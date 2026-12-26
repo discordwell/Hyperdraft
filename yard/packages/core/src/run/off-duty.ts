@@ -2,7 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardDef } from "../content.ts";
-import type { EncSim, Game, Sim } from "../rules.ts";
+import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
 import type { DeckWork } from "../ops.ts";
@@ -15,7 +15,6 @@ import { leavePiece, piecesToLeave } from "./kit.ts";
 import { gainGold, healRun, nextChoice } from "./rewards.ts";
 import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
-import { jobDef } from "./jobs.ts";
 
 /** Rule 109: an off-duty action is used, on this day (ruling 22's afterLead reads it). */
 export function spendOffDuty(run: RunState): void {
@@ -26,13 +25,13 @@ export function spendOffDuty(run: RunState): void {
   run.actLog.lastOffDuty = run.day;
 }
 
-/** Rule 110: the HP Rest heals on this run now, 30% of max HP rounded down and no more than is missing (0 at full HP). The board shows it (BoardView.restHeals). */
+/** Rule 110: the HP Rest heals on this run now, its share of max HP rounded down and no more than is missing (0 at full HP). The board shows it (BoardView.restHeals). */
 export function restHealOf(game: Game, run: RunState): number {
-  return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, game.content.economy.restHeal)));
+  return Math.max(0, Math.min(run.maxHp - run.hp, mulBps(run.maxHp, economyValue(game, run, "restHeal"))));
 }
 
 /**
- * Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. `studies`: at a stop that offers a Study
+ * Rest: heal (`restHealOf`), spend an off-duty action, end the day. `studies`: at a stop that offers a Study
  * beside it, for a run whose Rest goes on to one (`Economy` "restAndStudy").
  */
 export function rest(sim: Sim, studies = false): void {
@@ -187,15 +186,6 @@ export function raiseTier(sim: Sim, uid: CardUid): void {
 export function canPractise(game: Game, run: RunState, uid: CardUid): boolean {
   const card = run.deck[uid];
   return card !== undefined && card.lifetime === "run" && card.tier < topTier(game) && practisable(cardDef(game.content, card.card));
-}
-
-/** Whether the case makes the card that closes it better (content `JobDef.closer`). */
-export const closerCounts = (es: EncSim): boolean => es.enc.job !== undefined && jobDef(es.game, es.enc.job.id).closer === true;
-
-/** The card a case that closes as it stands makes better for good: the last one played or spent, where its kind of lead does so and it still can be. */
-export function betteredByClose(es: EncSim): CardUid | null {
-  const { closer } = es.enc;
-  return closer !== undefined && closerCounts(es) && canPractise(es.game, es.run, closer) ? closer : null;
 }
 
 /** The highest tier an upgrade reaches (Tuning.topTier): 1 unless the game says otherwise. */

@@ -648,7 +648,7 @@ export type EndRun = { readonly told: readonly Told[]; readonly hunt: number | n
 /**
  * What a run of the turn's end and the hunt's turn does to each figure standing on `now` (shape.tsx `After`), read from
  * what the run tells and the state it leaves: the page's own copy (`outcomeOf`), or the engine's turn on the real state
- * in the proof (test/after.test.tsx).
+ * in the proof (test/foretold.test.tsx).
  */
 export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<number, StrikerAhead>>): Omit<After, "hidden"> {
   const then = quiet(run.after);

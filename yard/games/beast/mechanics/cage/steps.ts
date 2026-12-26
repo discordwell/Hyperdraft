@@ -1,5 +1,5 @@
-// A room's optional step, judged by the cage (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
-// `optional`; synthesis 12, "A tip"; B5.14-optional-pays, B5.14-optional-list). The acts write each room's step on its
+// A room's optional step, judged by the cage (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps;
+// synthesis 12, "A tip"; B5.14-optional-pays, B5.14-optional-list). The acts write each room's step on its
 // case (`CaseData.step`, from content/act{1,2,3}/steps.ts). The fight's page names it while the fight goes on (the
 // cage's view, `CageView.step`); as the fight is won, the cage judges it from the cells it shut and pays it at once, or,
 // for a step taken in place of the prize money, offers it on the reward page beside the prize money it would give back
@@ -20,6 +20,7 @@ import { caseDef, caseHere, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf
 import type { CageRun, CageState, CageStep, StepOwed, StepPay } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { caseDataOf } from "./data.ts";
+import { notOwn, ownCells } from "./house.ts";
 import { moneyWorth } from "./value.ts";
 
 /**
@@ -35,7 +36,7 @@ const TIP_WORTH = 2;
 export const stepOf = (game: Game, caseId: string): CageStep | null => caseDataOf(game, caseId).step ?? null;
 
 /** What a little healing heals and a little prize money pays, in this game. */
-export function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): number {
+function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): number {
   return pays === "heal" ? Math.max(1, Math.round(maxHp * STEP_HEAL_SHARE)) : Math.max(1, Math.round(game.content.economy.cardPrice.common * STEP_GOLD_OF_COMMON));
 }
 
@@ -46,9 +47,12 @@ export function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): nu
  */
 export type StepNow = "open" | "kept" | "lost" | "met";
 
-/** Whether a thing of this kind is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
+/** Whether nobody of the room's own is left to shut in, and somebody else is. */
+const onlyOthers = (es: EncSim, s: CageState): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => notOwn(s, e.uid)) && !es.enc.waves.some((w) => w.came === 0);
+
+/** Whether a thing of this kind, of the room's own, is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
 function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
-  if (es.enc.enemies.some((e) => (e.enemy as string) === thing)) return true;
+  if (es.enc.enemies.some((e) => (e.enemy as string) === thing && !notOwn(s, e.uid))) return true;
   const c = caseHere(es);
   if (es.enc.waves.some((w, i) => w.came === 0 && (c.waves[i]?.enemies ?? []).some((slot) => (slot.enemy as string) === thing))) return true;
   const calls = caseDataOf(es.game, es.enc.caseId).calls ?? [];
@@ -56,31 +60,36 @@ function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
   return (s.waiting ?? []).includes(thing);
 }
 
-/** The step as the fight stands (`StepNow`), judged from the cells it shut and the things that got out. */
-export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
+/**
+ * The step as the fight stands (`StepNow`), judged from the cells it shut and the things that got out: the room's own, for
+ * nobody asks for whoever came along from an earlier fight or for a pizza (house.ts `notOwn`; 2026-12-24). One of its own who
+ * has moved out is not shut in, so a step that asks for all of them is lost.
+ */
+function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
   const won = es.enc.outcome === "victory";
   const j = step.judge;
-  const cells = s.cells;
+  const cells = ownCells(s, es.enc.enemies.map((e) => e.uid));
   switch (j.judge) {
     case "or-prize":
       return won ? "met" : "open";
     case "clean":
-      if ((s.escaped ?? 0) > 0) return "lost";
+      if ((s.escaped ?? 0) > 0 || s.ownMoved === true) return "lost";
       return won ? "met" : "open";
     case "one-cell":
-      // A fight not yet won has something still to shut, which takes a second door.
+      if (s.ownMoved === true) return "lost";
       if (won) return cells.length === 1 ? "met" : "lost";
-      return cells.length === 0 ? "open" : "lost";
+      // A fight not yet won has something still to shut, which takes a second door: whoever is none of its own may have it.
+      return cells.length === 0 ? "open" : cells.length === 1 && onlyOthers(es, s) ? "kept" : "lost";
     case "first": {
-      const first = cells[0];
-      if (first === undefined) return won ? "lost" : "open";
-      const only = first.kinds.length > 0 && first.kinds.every((k) => k === j.thing);
+      const first = s.firstShut ?? cells[0];
+      if (first === undefined) return won || !stillToShut(es, s, j.thing) ? "lost" : "open";
+      const only = first.length > 0 && first.every((k) => k === j.thing);
       return !only ? "lost" : won ? "met" : "kept";
     }
     case "last": {
-      if (won) return cells[cells.length - 1]?.kinds.includes(j.thing) === true ? "met" : "lost";
-      // Shut in already with none of its kind left to shut: something after it is still to be shut.
-      return cells.some((c) => c.kinds.includes(j.thing)) && !stillToShut(es, s, j.thing) ? "lost" : "open";
+      if (won) return cells[cells.length - 1]?.includes(j.thing) === true ? "met" : "lost";
+      // None of its kind left to shut: something is still to be shut, after it or with it gone, unless all that is left is none of the room's own.
+      return stillToShut(es, s, j.thing) || (cells[cells.length - 1]?.includes(j.thing) === true && onlyOthers(es, s)) ? "open" : "lost";
     }
   }
 }
@@ -91,7 +100,7 @@ export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
  * The Fight a tip would name now: of the stops he can still reach from where he stands, the nearest (then the leftmost)
  * of a kind the plan shows and deals as it is entered, whose fight is not dealt yet. Null with none, or off a map.
  */
-export function stopToTell(game: Game, run: RunState): MapStop | null {
+function stopToTell(game: Game, run: RunState): MapStop | null {
   const map = run.map;
   const rules = mapRulesOf(game);
   if (map === undefined || rules === null) return null;

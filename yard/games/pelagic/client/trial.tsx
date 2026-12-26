@@ -90,7 +90,7 @@ export function doorOf(fight: Fight, from: number): GameState {
 }
 
 /** The key that goes from there into the fight. */
-export const wayIn = (stops: readonly { readonly id: string; readonly kind: string }[]): ActionKey => actionKey({ t: "travel", stop: stops.find((s) => s.kind === LAST_STOP)!.id }) as string as ActionKey;
+const wayIn = (stops: readonly { readonly id: string; readonly kind: string }[]): ActionKey => actionKey({ t: "travel", stop: stops.find((s) => s.kind === LAST_STOP)!.id }) as string as ActionKey;
 
 /** What `store.openStart` opens them by: each boss's name. */
 export const BOSS_STARTS: Readonly<Record<string, (seed: number) => PgState>> = Object.fromEntries(NAMES.map(([name, f]) => [name, (n: number): PgState => ({ inner: doorOf(f, n), draft: null, spending: false })]));

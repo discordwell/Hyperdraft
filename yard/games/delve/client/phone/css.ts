@@ -31,8 +31,12 @@ export const PHONE_CSS = [
   // A won run's wagers on a phone 300 px high (views.tsx `Ending`, its `low`): the slab is all the room over her belt.
   `[data-form="phone"] [data-region="ending"]:has(> [data-low]) { padding: 2px 4px !important; }`,
   `[data-form="phone"] [data-region="ending"] > [data-low] { padding: 6px 10px !important; gap: 6px !important; }`,
-  `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: ${asText(14)} !important; padding: 0 14px !important; }`,
+  `[data-form="phone"] [data-ending] [data-region="why-lost"] button { font-size: ${asText(14)} !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: ${asText(15)} !important; }`,
+  // Three wagers on the lowest phone with the words at their largest need all of its height, or the ways on go down under her belt.
+  `[data-form="phone"] [data-region="ending"] > [data-low]:has([data-deal]) { padding: 2px 10px !important; gap: 3px !important; }`,
+  // On the slab the line that says there is no room for a run has the page's own one line, whatever size the words have.
+  `[data-form="phone"] [data-region="ending"] :is([data-low], [data-ending="credits"]) [data-region="keep-refused"] > p { font-size: 14px !important; text-wrap: nowrap !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: ${asText(13)} !important; line-height: 1.3 !important; }`,
   // The dark foot of an explanation's two stones lay on the tops of its first line. Regression (a phone's explanations held
   // through, 2026-12-24).

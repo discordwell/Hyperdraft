@@ -3,12 +3,12 @@
 // and the strip with the cost and the name, the words where one is pointed at. They are looked at and not taken here.
 
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { OfferedLay } from "../../../packages/shell/src/ui/Offered.tsx";
 import { offeredLay } from "../../../packages/shell/src/ui/Offered.tsx";
 import { TIP_SPARE, TIP_STANDS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { Card } from "./card.tsx";
 import { CardBarred } from "./barred.tsx";
 import { LISTED, ListFace } from "./card-list.tsx";
 import { faceTitle } from "./card-plus.tsx";

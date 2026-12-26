@@ -10,7 +10,7 @@ import type { MotionName } from "../motions.ts";
 export const MOUTHS = ["grin", "open", "oh", "clenched", "small"] as const;
 export type Mouth = (typeof MOUTHS)[number];
 /** The names a file gives its faces. */
-export const FACES = [...MOUTHS, "wink", "blink"] as const;
+export const FACES = [...MOUTHS, "line", "wink", "blink"] as const;
 
 /** How much of each he makes: the mouths come to 1. `aside` and `up`: how far his eyes are turned in his head, radians, to the picture's right and up. */
 export type Face = Record<Mouth, number> & { wink: number; blink: number; aside: number; up: number };
@@ -18,6 +18,21 @@ export const faceAs = (mouth: Mouth): Face => ({ grin: 0, open: 0, oh: 0, clench
 
 const clamp = (v: number, low = 0, high = 1): number => Math.min(high, Math.max(low, v));
 const ease = (v: number): number => { const u = clamp(v); return u * u * (3 - 2 * u); };
+
+/**
+ * What his lips do for a face. His "oh" is a pair of lips of its own, a thin ring that waits behind his mouth, so whatever
+ * mouth he makes shuts to a line first, and the ring opens out of that line; back the same way. `others`: how much is left
+ * of what the other mouths have him do; `line`: how far it is shut; `ring`: how far the ring is open, null while it waits.
+ * Regression (seen, 2026-12-24): the one went over into the other in between, so he had two mouths
+ * side by side and his teeth on his moustache.
+ */
+export type Lips = { readonly others: number; readonly line: number; readonly ring: number | null };
+export function lipsOf({ oh }: Pick<Face, "oh">): Lips {
+  if (oh <= 0.5) return { others: oh >= 1 ? 0 : (1 - 2 * oh) / (1 - oh), line: 2 * oh, ring: null };
+  const ring = ease(2 * oh - 1);
+  // His own lips are well behind it before one can look in.
+  return { others: 0, line: clamp(1 - 2.4 * ring), ring };
+}
 
 /** What he does at a moment, as his face goes by it. */
 export type Does = {
@@ -42,8 +57,8 @@ export type Does = {
 
 /** How long he keeps the face of a blow after it, an oh and a wink, in seconds. */
 export const HOLDS = { clenched: 0.42, oh: 0.62, wink: 0.62 } as const;
-/** How fast one mouth goes over into another, in seconds: a mouth flies open and comes back slowly. */
-const TURNS = { fast: 0.035, slow: 0.085 } as const;
+/** How fast one mouth goes over into another, in seconds: a mouth flies open and comes back slowly. His round one is two steps, so it takes a little longer. */
+const TURNS = { fast: 0.035, slow: 0.085, oh: 0.05 } as const;
 /** From where on a jaw that opens is an open mouth and no longer his grin, and where it is wide. */
 const OPENS = { from: 0.28, wide: 0.72 } as const;
 /** A gap in the clock longer than this, seconds: he is found with the face he is to have. */
@@ -63,8 +78,11 @@ const OF: Readonly<Partial<Record<MotionName, readonly [wind: Mouth | null, blow
   wipes: ["oh", "oh", "grin"],
   falls: ["oh", "clenched", "small"],
   // No grin at that door, nor as he goes from it.
-  walksOff: ["small", "small", "small"],
+  // Who locked this?
+  sits: ["oh", "oh", "oh"],
 };
+/** How round his mouth is for that: a small one. */
+const WHO_LOCKED = 0.8;
 /** The mouth he is to make, for as much as that is one: what a blow, a fright and his fear say goes before what he does. */
 export function mouthOf(does: Does, hitFor: number | null): Readonly<Record<Mouth, number>> {
   const { motion, at, jaw, fear, no, startled, time } = does, out = { grin: 0, open: 0, oh: 0, clenched: 0, small: 0 };
@@ -74,6 +92,7 @@ export function mouthOf(does: Does, hitFor: number | null): Readonly<Record<Mout
   const own = motion === null ? undefined : OF[motion]?.[at < 0.5 - 0.02 ? 0 : at < 0.62 ? 1 : 2];
   const wide = ease((jaw - OPENS.from) / (OPENS.wide - OPENS.from)), rest = own ?? null;
   if (rest === null) [out.open, out.grin] = [wide, 1 - wide];
+  else if (motion === "sits") [out.oh, out.grin] = [WHO_LOCKED, 1 - WHO_LOCKED];
   else out[rest] = 1;
   if (shut === 0) return out;
   for (const mouth of MOUTHS) out[mouth] *= 1 - shut;
@@ -82,7 +101,7 @@ export function mouthOf(does: Does, hitFor: number | null): Readonly<Record<Mout
 }
 
 /** His lids by themselves: once in a while, twice as often as he is afraid, and never on a beat one could count. Seconds in, 0 to 1 out. */
-export function blinksAt(time: number, fear = 0): number {
+function blinksAt(time: number, fear = 0): number {
   if (time === 0) return 0;
   const every = fear > 0.5 ? 1.9 : 3.7, k = Math.floor(time / every), chance = Math.sin((k + 1) * 12.9898) * 43758.5453, at = time - k * every - 0.4 - 0.7 * (every - 1) * (chance - Math.floor(chance));
   return at < 0 || at > 0.19 ? 0 : at < 0.06 ? at / 0.06 : at < 0.1 ? 1 : 1 - (at - 0.1) / 0.09;
@@ -108,7 +127,7 @@ export function faceClock(): (does: Does) => Face {
     const stays = gone === 0 && time !== 0 && asks === asked;
     asked = asks;
     for (const mouth of MOUTHS) {
-      const w = stays ? 0 : runs ? 1 - Math.exp(-gone / (to[mouth] > now[mouth] ? TURNS.fast : TURNS.slow)) : 1;
+      const w = stays ? 0 : runs ? 1 - Math.exp(-gone / (to[mouth] > now[mouth] ? (to.oh > 0.5 ? TURNS.oh : TURNS.fast) : to.oh > 0.5 ? TURNS.oh : TURNS.slow)) : 1;
       now[mouth] += (to[mouth] - now[mouth]) * w;
     }
     const all = MOUTHS.reduce((sum, mouth) => sum + now[mouth], 0) || 1;
@@ -123,6 +142,6 @@ export function faceClock(): (does: Does) => Face {
 
 /** The motions in which he talks to whoever watches: his eyes are in the camera, from when on, to when. */
 const TALKS: Readonly<Partial<Record<MotionName, readonly [from: number, to: number]>>> = {
-  wave: [0.3, 1], selfie: [0, 1], dare: [0.3, 1], read: [0.4, 0.7], dance: [0.2, 1], hush: [0.3, 0.9], gift: [0, 0.25], thumb: [0, 1], leans: [0, 1], over_there: [0, 1], wipes: [0.2, 1], so_tall: [0, 1], counts: [0, 1], rears: [0, 1],
+  wave: [0.3, 1], empty: [0.3, 1], selfie: [0, 1], dare: [0.3, 1], read: [0.4, 0.7], dance: [0.2, 1], hush: [0.3, 0.9], gift: [0, 0.25], thumb: [0, 1], leans: [0, 1], over_there: [0, 1], wipes: [0.2, 1], so_tall: [0, 1], counts: [0, 1], rears: [0, 1],
 };
 export const talksIn = (motion: MotionName | null, at: number): boolean => { const of = motion === null ? undefined : TALKS[motion]; return of !== undefined && at >= of[0] && at <= of[1]; };

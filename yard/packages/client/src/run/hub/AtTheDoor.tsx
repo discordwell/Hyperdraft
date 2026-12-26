@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useLayoutEffect } from "react";
-import type { DoorView } from "@yard/core";
+import type { DoorView, FavorView } from "@yard/core";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
 import { skin } from "../../shared/theme/skin.ts";
@@ -12,6 +12,7 @@ import { SYMBOLS, type SymbolName } from "../../shared/theme/symbols.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
 import { ScaledCard } from "../../shared/ui/card/Card.tsx";
+import { favorLine, favorTip } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
@@ -44,12 +45,17 @@ function Thing(props: { readonly door: DoorView; readonly act: number }) {
 
 /** The tag on the door, as shares of the door's own box: low, over the letter slot, clear of the pane and of what is chalked under it. */
 const TAG = { x: 0.1, y: 0.69, w: 0.8, h: 0.13 } as const;
+/** How high the tag is on a phone at the least, px: a thumb's (hub/style.ts). */
+const TAG_TAP = 74;
+/** Where the tag ends on a door that stands at `door`. */
+export const tagFoot = (door: Rect, phone: boolean): number => door.y + TAG.y * door.h + Math.max(TAG.h * door.h, phone ? TAG_TAP : 0);
 
 /** Who is at the door, what he has and what it costs, under the pointer on him and on his tag. */
 function useOffer(door: DoorView, gold: number) {
-  const { name, gets, price } = door;
+  const { name, gets, price, owes } = door;
   const short = price - gold;
-  return useTip({ title: `${name}, at the door`, line: `$${price}: ${gets}. Today only.${short > 0 ? ` You need $${short} more.` : ""}`, page: pageOfCall(name) });
+  const does = owes === undefined ? "" : ` ${favorLine(owes.text, owes.card.symbols)}`;
+  return useTip({ title: `${name}, at the door`, line: `$${price}: ${gets}.${does} Today only.${short > 0 ? ` You need $${short} more.` : ""}`, page: pageOfCall(name) });
 }
 
 /** Himself behind the glass, or the whole door with him where nothing else is behind it: a press on him is a press on his tag. */
@@ -79,9 +85,23 @@ export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; rea
   );
 }
 
+/**
+ * Somebody who will owe you one: pointed at, it says what he does for you. Regression (a newcomer on Hard, 2026-12-25): a
+ * favor cost $100, and neither the door, the talk nor its picture said what it did.
+ */
+function Owing(props: { readonly door: DoorView; readonly owes: FavorView; readonly act: number }) {
+  const tip = useTip(favorTip(props.owes));
+  return (
+    <div {...tip} className="door-good">
+      <Thing door={props.door} act={props.act} />
+      <b>{capital(props.door.gets)}</b>
+    </div>
+  );
+}
+
 /** What he has, drawn as itself: a card's face, a relic with its words, or the words of what he does. */
 function Good(props: { readonly door: DoorView; readonly act: number; readonly frame: Frame }) {
-  const { card, relic, gets } = props.door;
+  const { card, relic, gets, owes } = props.door;
   const k = Math.min(1.8, (props.frame.size.h - 150) / skin.card.wide.h);
   if (card !== undefined)
     return (
@@ -89,6 +109,7 @@ function Good(props: { readonly door: DoorView; readonly act: number; readonly f
         <ScaledCard face={card} act={props.act} textFloor={props.frame.form === "phone" ? phoneTextFloor(k) : undefined} />
       </div>
     );
+  if (owes !== undefined) return <Owing door={props.door} owes={owes} act={props.act} />;
   return (
     <div className="door-good">
       {relic !== undefined && (

@@ -1,10 +1,10 @@
-# Moult: whole runs on Hard (0574a5107a), read by 01:56 UTC on 25 December 2026
+# Moult on Hard and on Regular (live d233d74d6, which plays as 00f9bc5b5 did), read by 14:27 UTC on 25 December 2026
 
-- **Hard is too kind to a strong player again.** Our strongest test player won 23 of 40 runs, 17 on the build before. The one that chooses as people do won 5 of 40, 3 before.
-- **Act 2 asks a strong hand nothing.** The strongest lost one run there, to The Porter. Three of four fights cost it 5 health or less.
-- **By habit Act 2 is a real act.** Seven runs ended there, four of them at a boss, and each of its bosses takes 10 to 19 health.
-- **The door of Act 3 is open now.** The Three Gentlemen of the Seam end nobody any more. What still ends runs there: Doorhead and Master Gunner, Two Coursers, The King Scratches, and Loy.
-- **Somebody new sees more of the game.** One who thinks before each card came through Act 1 in 13 of 40 runs, 4 before. The Stag still stops six of eight.
-- **What to change first:** the rooms of Act 2 that both strong players walk through: Dubber and Sabre Wasp, Earwig and Blackbeetle, Two Blackbeetles, Dubber and Chucker-out, Spitter and Long-legs.
-- **After that:** give the Three Gentlemen a part of their question back.
-- How: forty runs by each of the two strong players on the same starts as before (on 1411770c6), 72 and 40 by two newcomers. All see only what a player sees.
+- **Regular is nearly where it should be.** Somebody who knows such games and has never seen this one won 25 of 98 runs its lead played and 2 of 20 of ours. The aim is about 30 of 100, and 25 to 45 will do.
+- **Hard is a little too hard for a first run:** none of 98 by its lead's count on e03479985, where about 4 of 100 is the aim. 25 ended in Act 1, 40 in Act 2 and 33 in Act 3, where Loy ended all ten who got that far.
+- **No single room on Hard stands in the way any more.** Our own twenty first runs, on 821680496, ended in sixteen different fights, none of them more than twice. The three Gentlemen of the Seam ended one of the nine runs that met them, six before they were softened.
+- **What wears a first run down on Hard is Act 2 as a whole:** an ordinary fight takes 15 blood there, 4 in Act 1, and its boss 30. Eleven of our twenty ended in it, none in Act 1. The other nine came to Act 3 with 56 blood of 65. Two Coursers, one of the first rooms of Act 3, were softened after that.
+- **On Regular Loy is still the hardest door,** and ended 18 of the 43 runs that met Loy in its lead's count, 24 of 42 before. As the squire Loy takes 34 blood in five turns, in four shells 64 in nine.
+- **For good players, on Hard,** by its lead's counts: the strongest won 34 of 96 on 4ecf50aa0, by habit 9 of 96. So Hard is a little kind to the strongest. A careful reader, with everything the page tells and as much time as it liked, won two of three and lost the third to Loy in four shells.
+- **What to change first:** nothing until the owner has said what Hard shall be. After that, on Hard, what an ordinary fight of Act 2 takes. The words are done: [moult-words.md](moult-words.md).
+- How: whole runs, a new start each. Twenty can be some twenty in a hundred off either way, ninety-eight some ten. The player sees only what a player sees, looks one turn ahead and slips now and then.

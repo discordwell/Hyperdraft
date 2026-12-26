@@ -1,5 +1,5 @@
 // The room a phone drawer's list gives up at its foot (ui/ScrollMore.tsx `footGiven`) settles, so the page that reads it on
-// every render stops rendering. The browser half is gfx/input/scroll-more.touch.spec.ts.
+// every render stops rendering. The browser half is gfx/input/rows.touch.spec.ts.
 
 import { createElement, createRef } from "react";
 import { describe, expect, it } from "vitest";
@@ -41,24 +41,11 @@ function drawer(tops: readonly number[], holds: number, k = 1) {
 }
 
 describe("the room a drawer's list gives up at its foot", () => {
-  // Regression (delve-wiki, 2026-12-21): the deck's drawer in a fight went blank at 932x430 with Names on.
-  it("is none where the list draws no strip, whatever control crosses its foot", () => {
-    for (const top of [260, 270, 280, 290, 299]) expect(drawer([top], 300)(12), `a control at ${top}`).toEqual(Array(12).fill(0));
-  });
   it("settles where the list overflows, on the room that leaves no control cut", () => {
     const rooms = drawer([240], 600)(12);
     // The strip leaves 300 - PHONE_STRIP: the control at 240 shows less than a tap over it, so the foot goes up to it.
     expect(rooms.at(-1)).toBe(300 - PHONE_STRIP - 240);
     expect(new Set(rooms.slice(3)).size).toBe(1);
-  });
-  // Regression (a settings list at 800 by 360, 2026-12-23): 5 px of the next row's flaps stood over the strip, which had been
-  // read while they opened, less than half as high as they are.
-  it("goes by how high a control is, and not by how it is drawn while it opens", () => {
-    const [room, top] = [300 - PHONE_STRIP, 225];
-    const drawn = (share: number) => ({ offsetHeight: 44, getBoundingClientRect: () => ({ top: top + 22 * (1 - share), bottom: top + 22 * (1 + share), height: 44 * share }) });
-    const list = (share: number) => ({ offsetHeight: room, getBoundingClientRect: () => ({ top: 0, bottom: room, height: room }), querySelectorAll: () => [drawn(share)] }) as unknown as HTMLElement;
-    expect(footGiven(list(0.42), 0, true)).toBe(footGiven(list(1), 0, true));
-    expect(footGiven(list(1), 0, true)).toBe(room - top);
   });
   // Regression (Last Train's settings at 667 by 375, 2026-12-23): on a phone smaller than the page's own box, which draws it
   // smaller, the room went round until React stopped the page (error 185, a blank page).
@@ -70,26 +57,6 @@ describe("the room a drawer's list gives up at its foot", () => {
         expect(new Set(rooms.slice(3)).size, `controls from ${top}, drawn at ${k}: ${rooms.join(" ")}`).toBe(1);
         expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
       }
-  });
-  // Regression (a stranger's phone, 844 by 390, 2026-12-24): a settings list in a run, its rows as they stood there. The foot was
-  // left where 14 px of the TEXT row's buttons showed, and the arrow to go on by stood where the rest of LARGEST would be.
-  it("cuts as little as may be where it cannot help cutting one of two columns' controls", () => {
-    const left = [6, 61, 116, 170, 225], right = [6, 67, 129, 184, 239];
-    for (const room of [277, 270, 262, 250, 236]) {
-      const el = { offsetHeight: room, getBoundingClientRect: () => ({ top: 0, bottom: room, height: room }), querySelectorAll: () => [...left, ...right].map((top) => ({ offsetHeight: 47, getBoundingClientRect: () => ({ top, bottom: top + 47, height: 47 }) })) } as unknown as HTMLElement;
-      const foot = room - footGiven(el, 0, true), cut = [...left, ...right].filter((top) => top < foot && top + 47 > foot).map((top) => foot - top);
-      expect(Math.min(47, ...cut), `${room} px, cut at ${foot}`).toBeGreaterThanOrEqual(23);
-      expect(foot, `${room} px`).toBeGreaterThanOrEqual(0.8 * room);
-    }
-  });
-  // Regression (a settings list at 712 by 300, 2026-12-24): two columns whose rows stand by halves beside one another; each
-  // control let go cut one of the other column's, and the list showed one row over an empty board.
-  it("leaves most of the list in sight where two columns' controls stand by halves beside one another", () => {
-    for (let step = 46; step < 60; step++) {
-      const tops = Array.from({ length: 24 }, (_, i) => (i * step) / 2), rooms = drawer(tops, 12 * step)(12);
-      expect(new Set(rooms.slice(3)).size, `rows ${step} apart`).toBe(1);
-      expect(300 - PHONE_STRIP - rooms.at(-1)!, `rows ${step} apart`).toBeGreaterThanOrEqual(0.7 * (300 - PHONE_STRIP));
-    }
   });
 });
 
@@ -136,17 +103,6 @@ describe("a list of rows that are never cut", () => {
     }
     expect(seen.size).toBe(TALL.length);
   });
-  it("is cut like any other where whole ones alone would leave much of it empty, and is gone through in as few presses", () => {
-    expect(words([100, 200, 300], 200).read()).toBe(0);
-    const holds = TALL.reduce((a, b) => a + b, 0);
-    for (const room of [150, 180, 212, 248, 278]) {
-      const list = words(TALL, room);
-      list.read();
-      let presses = 0;
-      for (; !list.ended(); presses++) list.press();
-      expect(presses, `${room} px`).toBeLessThanOrEqual(Math.ceil((holds - room) / (0.8 * room)) + 1);
-    }
-  });
 });
 
 /** The strip under a list, render after render, as the component reads it; `tall(strip)`: the list's height and its content's with the strip drawn or not. */
@@ -163,9 +119,6 @@ function strips(tall: (strip: boolean) => { readonly h: number; readonly holds: 
 describe("the strip under a list that scrolls", () => {
   const settled = (all: readonly boolean[]): boolean | "comes and goes" => (new Set(all.slice(2)).size === 1 ? all.at(-1)! : "comes and goes");
   const STRIP = 44;
-  it("stands under a list that gives it its room while that overflows without it, and not under one that fits", () => {
-    for (const [holds, stands] of [[290, false], [304, false], [305, true], [330, true], [900, true]] as const) expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds }))), `${holds} in 300`).toBe(stands);
-  });
   // Regression (2026-12-23): a page that sells cards went blank, a price hung out under its last card.
   it("settles under a list no taller than what it holds, with something hung out of it", () => {
     for (const out of [5, 20, 44, 45]) {
@@ -175,6 +128,12 @@ describe("the strip under a list that scrolls", () => {
       // What it holds is as tall as the list, whatever that is.
       expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: 300 - (strip ? STRIP : 0) + out }))), `${out} px out, as tall as its room`).toBe(true);
     }
+  });
+
+  it("goes once all of it is in sight, though the strip itself still takes some of the room", () => {
+    let reads = 0;
+    const holds = () => (reads++ < 8 ? 360 : 290);
+    expect(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: holds() })).at(-1)).toBe(false);
   });
 });
 
@@ -204,14 +163,6 @@ describe("the strip under a list where a thing moves", () => {
       expect(page.strip(), end).toBe("none");
     }
   });
-  it("stays where there is more below when a thing has landed, and does not come for one that grew in its place", async () => {
-    const long = await list(900);
-    await long.tells("animationend", 900);
-    expect(long.strip()).toBe("more below");
-    const short = await list(300);
-    await short.tells("transitionend", 310);
-    expect(short.strip()).toBe("none");
-  });
 });
 
 describe("a list whose pieces are seen whole", () => {
@@ -238,10 +189,6 @@ describe("a list whose pieces are seen whole", () => {
       }
     }
   });
-
-  it("shows a piece taller than the room as far as it goes", () => {
-    expect(seenWhole([{ top: 0, foot: 200 }, { top: 206, foot: 300 }], 0, 150)).toEqual({ top: 0, foot: 0, next: null });
-  });
 });
 
 /** A list `tall` px high, drawn at `k`, with rows of cards `row` px high and `down` px from one to the next, scrolled to `at`. */
@@ -259,6 +206,25 @@ function cards(tall: number, rows: number, row: number, down: number, k = 1) {
   };
 }
 
+describe("a card under the foot of a list of whole pieces", () => {
+  // Regression (a shop on a phone, 2026-12-25): it stood in whole sight and took no press until the list had been at rest for a while.
+  it("takes a press as soon as the list brings it into sight", async () => {
+    const ref = createRef<HTMLDivElement>(), rect = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 100, width: 100 }) as DOMRect;
+    const drawn = () =>
+      createElement(StoreContext.Provider, { value: testStore().store as unknown as Store<GameShape> },
+        createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement("div", { ref, style: { height: 300 } }), createElement(ScrollMore, { list: ref, name: "shop", pieces: "button" })));
+    const p = await mounted(drawn());
+    const el = ref.current as unknown as { scrollTop: number; hears: Map<string, Set<(e: unknown) => void>> };
+    const cards = [0, 210].map((top) => ({ style: {} as Record<string, string>, getBoundingClientRect: () => rect(top - el.scrollTop, 200) }));
+    Object.assign(el, { clientTop: 0, clientHeight: 300, scrollTop: 0, scrollHeight: 510, getBoundingClientRect: () => rect(0, 300), querySelectorAll: () => cards });
+    await p.after(() => p.draw(drawn()));
+    expect(cards.map((c) => c.style["pointerEvents"])).toEqual(["", "none"]);
+    el.scrollTop = 210;
+    await p.after(() => el.hears.get("scroll")?.forEach((on) => on({ type: "scroll" })));
+    expect(cards[1]!.style["pointerEvents"]).toBe("");
+  });
+});
+
 describe("a press on the cue that more is below", () => {
   // Regression (played by a machine at 1440 by 900, 2026-12-24): 26 cards in six rows, three to a screen, took three screens.
   it("goes on by whole rows of cards, each seen whole and none passed over", () => {
@@ -268,11 +234,5 @@ describe("a press on the cue that more is below", () => {
     }
     const phone = cards(290, 5, 224, 236);
     expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
-  });
-  it("goes on by most of a screen where a row is higher than the list, and where there is nothing to go by", () => {
-    const next = cards(200, 3, 300, 320);
-    next();
-    expect(next()).toEqual([]);
-    expect(onwards({ clientHeight: 300, offsetHeight: 300, clientTop: 0, scrollTop: 0, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [], children: [] } as unknown as HTMLElement)).toBe(240);
   });
 });

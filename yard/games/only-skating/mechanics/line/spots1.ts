@@ -11,7 +11,7 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, leavesDown, lost, mark, moved, noTrick, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff, wordsOnly } from "./spot-verbs.ts";
 import { GOLDER } from "./effects.ts";
 
 /** A landing's number of tricks, or null for a ride. */
@@ -81,10 +81,10 @@ const onAndOff = (s: LineState | undefined): { readonly n: number; readonly on: 
 
 export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
-    says: "On your first ride the back two fall down the stairs and don't hit you.",
-    rule: "Once, while two or more of them stand: ride on, and everybody behind the front one falls down the stairs and loses the move he shows. The front one still hits you, and they still close in.",
+    says: "On your first ride the back two trip on the stairs and don't hit you.",
+    rule: "Once, while two or more of them stand: ride on, and everybody behind the front one trips on the stairs and loses the move he shows. The front one still hits you, and they still close in.",
     more: "It works once, while two or more of them stand: they lose the move they show. The front one still hits you, and they still close in.",
-    passes: "He doesn't fall down the stairs: he hits you when you ride on.",
+    passes: "He doesn't trip on the stairs: he hits you when you ride on.",
     name: "Down the stairs",
     thing: "helmets",
     sign: (_, at) => figure(at === null ? 2 : null, [SPARES]),
@@ -92,7 +92,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     does: ({ es }, end) => {
       const n = theirs(es).length - 1;
-      return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one falls down the stairs." : `The back ${numberWord(n)} fall down the stairs.` } : null;
+      return end.t === "ride" && n > 0 ? { n, says: n === 1 ? "The back one trips on the stairs." : `The back ${numberWord(n)} trip on the stairs.` } : null;
     },
     did: ({ es }) => theirs(es).slice(1).forEach((uid) => waits(es, uid)),
     gone: (at) => {
@@ -131,7 +131,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     note: (at) => (second(at) ? "they kneel now" : "next turn"),
   },
   "a1-sacks": {
-    says: "Fell the Sergeant and his men go home: the fight is won.",
+    says: (hard) => `Fell the Sergeant and you win: each man still up costs the boss ${gateOf(hard)} health.`,
     rule: (hard) => `All fight: when the Sergeant falls, every Trooper still up goes home and the fight is over. Each who does takes ${gateOf(hard)} health off whoever waits at the gate, before you get there.`,
     more: (hard) => `Each man who goes home takes ${gateOf(hard)} health off whoever waits at the gate.`,
     name: "They go home",
@@ -163,7 +163,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "It pays once, and as many plain cards as you like may be in the line.",
     name: "The whole stair",
     thing: "steps",
-    sign: () => figure("=1"),
+    // Regression (2026-12-25): it said =1 whatever lay in the line.
+    sign: (_, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length;
+      return figure(`${n}/1`, [], { bad: n > 1 });
+    },
+    skips: noTrick,
     pays: [{ pays: "card" }],
     does: ({ s }, end) => (landed(s, end) === 1 ? { n: 1, says: "The whole stair in one trick." } : null),
   },
@@ -205,6 +210,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const { n, on, same } = onAndOff(at?.s);
       return figure(`${n >= 3 && !same ? 2 : Math.min(n, 3)}/3`, [], { ...(on === undefined ? {} : { kind: on }), bad: n >= 3 && !same });
     },
+    skips: noTrick,
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => {
       const { n, on, same } = onAndOff(s);
@@ -298,7 +304,12 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     passes: "No bell hangs over him.",
     name: "Down it comes",
     thing: "great-bell",
-    sign: (h, at) => figure(BELLS - (at?.now.on.length ?? 0), [strikes(bell(h))]),
+    // The numbers of the bells that still hang; with tricks on the line how many, which is the number of the one that falls: in red where none does.
+    sign: (h, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length, up = [1, 2, 3].filter((x) => at?.now.on.includes(x) !== true);
+      return figure(n > 0 ? n : up.length === BELLS ? `1\u2013${BELLS}` : up.join(", "), [strikes(bell(h))], { bad: n > 0 && !up.includes(n) });
+    },
+    skips: noTrick,
     pays: [{ pays: "tip" }],
     allFight: true,
     does: ({ es, s, now }, end) => {
@@ -432,7 +443,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     pays: [],
     does: ({ es }, end) => {
       const him = end.t === "land" && kindOf(es, "knight").includes(end.foe) && end.landing.deals <= TAP ? leftOf(es, "attendant", end)[0] : undefined;
-      return him === undefined ? null : { n: 1, foe: him, says: "The statue falls on the Attendant." };
+      return him === undefined ? null : { n: 1, foe: him, goes: [him], says: "The statue falls on the Attendant." };
     },
     did: ({ es }, _, did) => {
       goes(es, did.foe!);
@@ -496,6 +507,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       const n = at === null ? 0 : Math.min(at.s.tricksThisTurn, 3);
       return figure(`${n}/3`, [wordsOnly({ does: "forbids", n: "0" })], { bad: n === 2, rests: n === 3 });
     },
+    skips: noTrick,
     pays: [],
     place: true,
     foes: true,

@@ -97,7 +97,8 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
   }
   const hers = takesPlace(view).map(DROP.follower);
   const [small, whole] = [DROP.way("young"), DROP.way("whole")];
-  const could = (way: "young" | "whole", named: readonly string[]): boolean => hers.length > 0 && takes(playKey(card, named, { way }, thingAt(hers[0]!).id));
+  // In the place of any of hers: the rules offer one of two that are alike, and that may not be the first.
+  const could = (way: "young" | "whole", named: readonly string[]): boolean => hers.some((d) => takes(playKey(card, named, { way }, thingAt(d).id)));
   // One that names somebody comes unnamed only where there is nobody it could name.
   const grown = could("whole", []) || namesOf(view).some((d) => could("whole", [d]));
   const young = view.young !== null && could("young", []);

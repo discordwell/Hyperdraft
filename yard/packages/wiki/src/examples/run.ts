@@ -47,7 +47,7 @@ export const restAndBeat: RunExample = {
   id: "rest-and-walk-the-beat",
   title: "Resting, and walking the beat",
   teaches: [106, 108, 109, 110, 111, 114],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 10 }, hp: 40, board: [], offDutyLeft: 1 },
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 10 }, hp: 30, board: [], offDutyLeft: 1 },
   script: [
     expect({ check: "day", is: 10 }, { check: "board", leads: [] }, { check: "can", do: { do: "rest" }, is: true }, { check: "can", do: { do: "walkBeat" }, is: false }),
     act({ do: "rest" }),
@@ -140,7 +140,7 @@ export const dayTwo: RunExample = {
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
-export const fullBoard: RunExample = {
+const fullBoard: RunExample = {
   kind: "run",
   id: "a-full-board",
   title: "A full board",

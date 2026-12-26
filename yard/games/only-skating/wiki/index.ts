@@ -45,11 +45,14 @@ function itsBailiffs(caseId: string, game: Game): readonly OwnPart[] {
 function signOf(key: string): readonly OwnSign[] {
   const [plain, hard] = [spotSign(key, false)!, spotSign(key, true)!];
   const at = (n: string, onHard: string): string => (n === onHard ? n : `${n} (Hard ${onHard})`);
-  const rows = signRows(plain.figure, plain.pays), hards = signRows(hard.figure, hard.pays);
+  // The price tag hangs on Hard alone: it is a row of its own, and none that stands against one of Regular's.
+  const { priced, ...other } = hard.figure;
+  const rows = signRows(plain.figure, plain.pays), hards = signRows(other, hard.pays);
   const { kind } = plain.figure;
   return [
     { glyphs: [thingGlyph(plain.thing), ...(kind === undefined ? [] : [kind])], n: at(plain.figure.n ?? "", hard.figure.n ?? ""), says: rowOf(key)!.name },
-    ...rows.map((r, i) => ({ glyphs: r.glyphs, n: at(r.n, hards[i]?.n ?? r.n), says: r.says })),
+    ...rows.map((r, i) => ({ glyphs: r.glyphs, n: hards[i] === undefined ? `(Regular ${r.n})` : at(r.n, hards[i].n), says: r.says })),
+    ...(priced === undefined ? [] : [{ glyphs: [priced.own, "health"], n: `(Hard \u2212${priced.costs})`, says: priced.rule }]),
   ];
 }
 
@@ -69,7 +72,7 @@ export function caseParts(caseId: string, game: Game): readonly OwnPart[] {
   const its = [...itsBailiffs(caseId, game), ...itsSigns(caseId, game)];
   if (plain === null || hard === null) return its;
   const { passes } = rowOf(key!)!;
-  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule ? [] : [`On Hard: ${hard.rule}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
+  return [...its, { title: "The spot", signs: signOf(key!), lines: [plain.says, plain.rule, ...(plain.pays === "" ? [] : [paysSaid(plain.pays)]), ...(hard.rule === plain.rule || hard.rule === "" ? [] : [`On Hard: ${hard.rule}`]), ...(hard.tag === null ? [] : [`${hard.rule === "" ? "On Hard, in its place" : "And on Hard"}: ${hard.tag}`]), ...(passes === undefined ? [] : [`A Bailiff who comes for a debt is not one of them. ${passes}`])] }];
 }
 
 /** The health of a god's Bailiff, which the debt sets (mechanics/debt/bailiff.ts): in a fight that has him in its room, and where he comes for a debt. */
@@ -81,7 +84,7 @@ function health(foe: string, caseId: string | null): string | null {
 
 /** Who else is painted of a foe, and what becomes of it. */
 const PAINTED: Readonly<Record<string, readonly OwnPart[]>> = {
-  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The gate, once it is down" }] }],
+  town_clock: [{ title: "Who strikes it, and the way out", lines: [], painted: [{ art: "painted/town_clock/man", says: "The iron man under the face" }, { art: "felled/town_clock", says: "The face, once it is down" }] }],
 };
 
 /** What a foe does by the place it stands in and not by a move: the Town Clock's hour, the Giant's two hammers. */
@@ -139,6 +142,8 @@ export const wikiData: PackWikiData = {
   differ: START,
   own: {
     caseParts,
+    // On Hard the next ones step in beside the last who stands, in the places that say so (mechanics/line/spots.ts `spotBeside`).
+    nextLot: (caseId, on) => (on === "hard" && rowOf(caseLineOf(game, caseId as CaseId)?.trick ?? "")?.beside === true ? "as soon as only one still stands" : null),
     health,
     enemyParts,
     strongDeck,

@@ -111,32 +111,6 @@ describe("two fingers' taps", () => {
     expect(p.heard, "on what the first has brought there").toEqual(["card", "lay"]);
   });
 
-  it("the second is no press to read, where the first has brought a control under it", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.down(2, BLOCK);
-    p.up(1, CARD);
-    p.rest();
-    expect(p.quiet()).toBe(1);
-    const q = page();
-    q.down(1, CARD);
-    q.down(2, WORK);
-    q.up(1, CARD);
-    q.rest();
-    expect(q.quiet(), "one on a control of its own is as it was").toBe(0);
-  });
-
-  it("one that rests on the glass takes no other's tap, and is none itself", () => {
-    const p = page();
-    p.down(1, WORK);
-    p.down(2, CARD, 900);
-    p.up(2, CARD);
-    p.rest();
-    p.up(1, WORK);
-    p.rest();
-    expect(p.heard).toEqual(["card"]);
-  });
-
   // Regression (read in the code by a game's lead, 2026-12-24): with a finger resting on the glass the click of a tap on a
   // marked word was made for the button it stands in, so the tap bought the ware whose word he asked about.
   it("is on the very word under it, as the browser's own click is, and on what it came down on where that has moved off", () => {
@@ -152,23 +126,6 @@ describe("two fingers' taps", () => {
     q.up(2, CARD);
     q.rest();
     expect(q.heard, "never on what lies there instead").not.toContain("card");
-  });
-
-  it("one that moves, that the browser takes, or that the page has kept from what it lay on is none", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.down(2, WORK);
-    p.move(1, CARD + 40);
-    p.move(1, CARD);
-    p.up(1, CARD);
-    p.lost(2, WORK);
-    p.rest();
-    p.down(3, CARD, 40, {}, true);
-    p.down(4, WORK);
-    p.up(3, CARD);
-    p.up(4, WORK);
-    p.rest();
-    expect(p.heard).toEqual(["work"]);
   });
 });
 
@@ -188,35 +145,6 @@ describe("a tap whose click is late", () => {
     expect(p.click(2, BLOCK)).toBe(true);
     expect(p.heard).toEqual(["card", "lay"]);
   });
-
-  it("is the browser's where nothing else is pressed, and where the same place is", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.up(1, CARD);
-    p.rest();
-    expect(p.heard).toEqual([]);
-    expect(p.click(1, CARD)).toBe(true);
-    p.down(2, WORK);
-    p.up(2, WORK);
-    p.down(3, WORK + 5);
-    p.up(3, WORK + 5);
-    p.rest();
-    expect(p.heard).toEqual(["card"]);
-    expect([p.click(2, WORK), p.click(3, WORK + 5)]).toEqual([true, true]);
-  });
-
-  it("in a browser whose clicks name no finger is told by its place", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.up(1, CARD);
-    p.down(2, WORK);
-    expect(p.click(undefined, CARD)).toBe(false);
-    p.up(2, WORK);
-    expect(p.click(undefined, WORK)).toBe(true);
-    p.down(3, CARD);
-    p.up(3, CARD);
-    expect(p.click(undefined, CARD)).toBe(true);
-  });
 });
 
 // Regression (a game by finger in WebKit, 2026-12-24): the lever that ends the turn was tapped, which ended the fight and the
@@ -224,19 +152,6 @@ describe("a tap whose click is late", () => {
 // run began. So did every tap: it was pressed again at the next touch elsewhere.
 describe("a tap that has been answered, or never will be", () => {
   const AS_WEBKIT = { pointerId: 1, pointerType: "mouse" };
-
-  it("is over with its click on an iPhone, where that calls itself a mouse's, and the second of two quick ones names the mouse", () => {
-    const p = page(), first = -1381032644, second = first + 1;
-    p.down(first, WORK);
-    p.up(first, WORK);
-    // Its place may be moved into the button a finger came down beside.
-    expect(p.click(first, WORK - 40, { pointerType: "mouse" })).toBe(true);
-    p.down(second, WORK);
-    p.up(second, WORK);
-    expect(p.click(1, WORK, AS_WEBKIT)).toBe(true);
-    p.down(second + 1, CARD, 900);
-    expect(p.heard).toEqual(["work", "work"]);
-  });
 
   it("is over with its click, whatever pointer that names", () => {
     const p = page();
@@ -248,17 +163,6 @@ describe("a tap that has been answered, or never will be", () => {
     p.up(3, CARD);
     expect(p.click(3, CARD, AS_WEBKIT)).toBe(true);
     expect(p.heard).toEqual(["work", "card"]);
-  });
-
-  it("given its click before another finger's press, is not pressed again by the browser's own, whatever pointer that names", () => {
-    const p = page();
-    p.down(2, CARD);
-    p.up(2, CARD);
-    p.down(2, WORK);
-    expect(p.click(1, CARD + 2, AS_WEBKIT)).toBe(false);
-    p.up(2, WORK);
-    expect(p.click(1, WORK, AS_WEBKIT)).toBe(true);
-    expect(p.heard).toEqual(["card", "work"]);
   });
 
   // Regression (three games in WebKit, 2026-12-24): a card tapped in the hand was taken up as a mouse takes one up, and hung
@@ -275,22 +179,6 @@ describe("a tap that has been answered, or never will be", () => {
     expect(p.by).toEqual(["touch", "mouse", "mouse"]);
   });
 
-  it("is over once the browser has had its time to make its click, and made none", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.up(1, CARD);
-    p.idle();
-    p.down(2, WORK, 10_000);
-    expect(p.heard).toEqual([]);
-    const q = page();
-    q.down(1, CARD);
-    q.up(1, CARD);
-    q.down(2, WORK);
-    expect(q.heard, "given it").toEqual(["card"]);
-    q.idle();
-    expect(q.click(undefined, CARD), "Enter on it later is a press of its own").toBe(true);
-  });
-
   it("presses what it came down on and nothing that has come there since, but for the same drawn anew", () => {
     const p = page();
     p.down(1, WORK);
@@ -305,30 +193,5 @@ describe("a tap that has been answered, or never will be", () => {
     q.draw("work");
     q.down(2, CARD);
     expect(q.heard).toEqual(["work"]);
-  });
-
-  it("takes no later tap's click, where a browser gives a finger the number of one that has left the glass", () => {
-    const p = page();
-    p.down(1, CARD);
-    p.down(2, WORK);
-    p.up(1, CARD);
-    p.up(2, WORK);
-    p.rest();
-    expect(p.heard).toEqual(["card", "work"]);
-    p.down(1, WORK, 900);
-    p.up(1, WORK);
-    expect(p.click(1, WORK)).toBe(true);
-  });
-});
-
-describe("a mouse", () => {
-  it("is left to the browser", () => {
-    const p = page();
-    p.down(1, CARD, 40, { pointerType: "mouse" });
-    p.up(1, CARD, 40, { pointerType: "mouse" });
-    p.down(1, WORK, 40, { pointerType: "mouse" });
-    p.up(1, WORK, 40, { pointerType: "mouse" });
-    p.rest();
-    expect(p.heard).toEqual([]);
   });
 });

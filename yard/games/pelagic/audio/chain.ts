@@ -22,7 +22,7 @@ const GAP = [58, 84, 110, 160, 160, 160] as const;
 /** A one-off does not start again within this. */
 const AGAIN = 130;
 /** Voices at a time: the small sounds', and all but the heavy ones'. */
-export const SMALL_MOST = 6;
+const SMALL_MOST = 6;
 export const ALL_MOST = 10;
 
 /** How many events a chain has had when its waves reach the next size. */

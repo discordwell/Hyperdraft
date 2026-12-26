@@ -9,7 +9,9 @@ be written for it, and `GameClient.turn: false` puts the cut back.
   Firefox 144).
 - The picture goes only once the page that comes is on the glass, however long its first frame took, and so does whatever else
   the turn moves. The page's clock stands until then, so its replay and its stage begin at their beginning too.
-- `__yard.idle()` is false until the turn is over.
+- `__yard.idle()` is false until the turn is over. A game that shows a step before it takes it (a boat that sails to the stop he
+  pressed) calls `setsOff()` (`src/ui/under-way.ts`) as it begins, and what that returns right before it sends the step; else the
+  checks find the page idle, the run where it was, and call the press refused.
 - **A page that is being left shows none of the next one's moves.** While a step plays that leads to another page, the
   model's `legal` holds only what stood on this page already and does the same on both (the other cards of a shop). The rest
   comes as the picture changes: with a `cut` beat, else at the end of the step. In a fight that goes on every move is there
@@ -60,6 +62,8 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well. A title that
   hands something it has drawn on to the next page (a canvas, a layer) hands on a copy: taken off the title it is gone from the
   one that still stands there, and on a slow line that stood empty for three seconds.
+- The opening story read before the script ([pages.md](pages.md), "Before the script") stands over the script's page in the same way,
+  until that is whole, however long it takes: he has all of the page already. A press on it goes to the script's page.
 - `GameClient.needs(page, obs)` names what cannot be read off a page: what is painted into a canvas, or what an opening plays with.
   It is a list of addresses, the most important first, fetched in that order and before anything else. A promise may stand in the
   list for what the game fetches in a way of its own. `null`: nothing. The names are those below, `intro` and `over:<panel>` too.

@@ -1,200 +1,118 @@
-// A page comes whole (src/app/whole.ts; the Mac, 2026-12-24: "Nothing is shown half"): what a page that is drawn still
-// lacks, how long that is waited for, and in which order what a game names is fetched. How a turn waits for it is turn.test.ts's.
+// A page comes whole (src/app/whole.ts; the Mac, 2026-12-24: "Nothing is shown half"): what a page that is drawn still lacks,
+// how long that is waited for, and in which order what a game names is fetched. How a turn waits for it: turn.test.ts. Why
+// each of these is kept: KEEP.md.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Lacks, Looks, Staged } from "../src/app/whole.ts";
-import { BARE, LACKS_NOTHING, LONGEST_MS, LOOKS, MADE_MS, fetchNeeded, lacking, untilWhole } from "../src/app/whole.ts";
-import { askFor, awaited, forgetComing, hasLanded, toCome } from "../src/art/coming.ts";
+import type { Lacks, Staged } from "../src/app/whole.ts";
+import { BARE, LACKS_NOTHING, LONGEST_MS, MADE_MS, fetchNeeded, lacking, untilWhole } from "../src/app/whole.ts";
+import { askFor, forgetComing, hasLanded } from "../src/art/coming.ts";
 
-afterEach(() => {
-  forgetComing();
-  vi.unstubAllGlobals();
-});
+afterEach(() => (forgetComing(), vi.unstubAllGlobals()));
 
-/** The page's time and pictures by hand: a look is made with each picture of 16 ms. */
-function pictures(makes = MADE_MS) {
-  let [at, then] = [0, [] as (() => void)[]];
-  const by: Pick<Looks, "now" | "next" | "makes"> = { now: () => at, next: (f) => void then.push(f), makes: () => makes };
-  const pass = (ms: number): void => {
-    for (const end = at + ms; at < end; ) {
-      at += 16;
-      const now = then;
-      then = [];
-      for (const f of now) f();
-    }
-  };
-  return { by, pass, now: () => at };
-}
 const files = (...names: string[]): Lacks => ({ files: names, made: false });
 const settled = (): Promise<void> => new Promise((r) => setTimeout(r));
-/** Whether a promise has resolved. */
-async function over(p: Promise<unknown>): Promise<boolean> {
-  let is = false;
-  void p.then(() => (is = true));
-  await settled();
-  return is;
-}
 
-describe("waiting for a page to be whole", () => {
-  it("is nothing for one that is", () => {
-    expect(untilWhole(() => LACKS_NOTHING, { ...pictures().by, until: () => LONGEST_MS })).toBeNull();
+describe("a page that comes", () => {
+  /** One that lacks this, and whether it is still waited for so many ms later, of which each picture takes 16. */
+  function comes(...lacks: Lacks[]) {
+    let [at, next, over] = [0, () => {}, false];
+    const page = { lacks: lacks[0]!, after: async (ms: number) => {
+      for (const end = at + ms; at < end; ) ((at += 16), next());
+      await settled();
+      return !over;
+    } };
+    void untilWhole(() => page.lacks, { now: () => at, next: (f) => void (next = f), makes: () => MADE_MS, until: () => LONGEST_MS })!.then(() => (over = true));
+    return page;
+  }
+
+  it("is waited for until nothing of it is missing, a picture that the last one had it ask for too", async () => {
+    const page = comes(files("a.webp"));
+    await page.after(800);
+    page.lacks = LACKS_NOTHING;
+    await page.after(16);
+    page.lacks = files("b.webp");
+    expect(await page.after(500)).toBe(true);
+    page.lacks = LACKS_NOTHING;
+    expect(await page.after(32)).toBe(false);
   });
 
-  it("ends once nothing is missing any more, though a picture that lands has the page ask for the next", async () => {
-    const { by, pass } = pictures();
-    let lacks = files("a.webp");
-    const told: number[] = [];
-    const whole = untilWhole(() => lacks, { ...by, until: () => LONGEST_MS, told: (l) => told.push(l.files.length) })!;
-    pass(800);
-    lacks = LACKS_NOTHING;
-    pass(16);
-    lacks = files("b.webp");
-    pass(500);
-    expect(await over(whole)).toBe(false);
-    lacks = LACKS_NOTHING;
-    pass(32);
-    expect(await over(whole)).toBe(true);
-    expect([told[0], told.at(-1)]).toEqual([1, 0]);
+  // Regressions (HOLD FAST and a first fight on the owner's line, 2026-12-24): the part of the script that draws a fight took longer
+  // than five seconds, and the fight came with nothing on it, or with none of its figures.
+  it("is waited for five seconds, and where it has nothing to show for as long as that takes and five more", async () => {
+    const page = comes(files("a.webp")), bare = comes(files(BARE));
+    expect([await page.after(LONGEST_MS - 50), await page.after(100)]).toEqual([true, false]);
+    expect(await bare.after(LONGEST_MS * 3)).toBe(true);
+    bare.lacks = files("foe.webp");
+    expect([await bare.after(LONGEST_MS - 50), await bare.after(100)]).toEqual([true, false]);
   });
 
-  it("ends when its time is up, whatever is missing", async () => {
-    const { by, pass } = pictures();
-    const whole = untilWhole(() => files("a.webp"), { ...by, until: () => LONGEST_MS })!;
-    pass(LONGEST_MS - 50);
-    expect(await over(whole)).toBe(false);
-    pass(100);
-    expect(await over(whole)).toBe(true);
-  });
-
-  // Regression (HOLD FAST, 2026-12-24): on a line of 80 KB a second the part of its script that draws a fight took longer than that, and the fight came with nothing on it.
-  it("does not end before a page has anything to show, however long that takes", async () => {
-    const { by, pass } = pictures(), page = '[data-region="app"] [data-loading-page]', on: Record<string, object | null> = { [page]: { dataset: { loadingPage: "bare" } } };
-    vi.stubGlobal("document", { images: [], querySelector: (q: string) => on[q] ?? null });
-    const wait = () => untilWhole(lacking({ scene: null, stageApi: null, stageSays: false }, false), { ...by, until: () => LONGEST_MS })!;
-    const whole = wait(), pictured = wait();
-    pass(LONGEST_MS * 3);
-    expect([await over(whole), await over(pictured)]).toEqual([false, false]);
-    on[page] = null;
-    pass(32);
-    expect(await over(whole)).toBe(true);
-  });
-
-  // No picture of it could be asked for before: a first fight on the owner's line came with none of its figures (2026-12-24).
-  it("gives a page that had nothing to show its time from then on", async () => {
-    const { by, pass } = pictures();
-    let lacks = files(BARE);
-    const whole = untilWhole(() => lacks, { ...by, until: () => LONGEST_MS })!;
-    pass(LONGEST_MS * 3);
-    lacks = files("foe.webp");
-    pass(LONGEST_MS - 50);
-    expect(await over(whole)).toBe(false);
-    pass(100);
-    expect(await over(whole)).toBe(true);
-  });
-
-  it("gives what this machine makes itself a little time after the last file, and no more", async () => {
-    const { by, pass, now } = pictures();
-    let lacks: Lacks = { files: ["a.webp"], made: true };
-    const whole = untilWhole(() => lacks, { ...by, until: () => LONGEST_MS })!;
-    pass(1000);
-    lacks = { files: [], made: true };
-    const from = now();
-    pass(MADE_MS - 50);
-    expect(await over(whole)).toBe(false);
-    pass(120);
-    expect([await over(whole), now() - from < MADE_MS + 100]).toEqual([true, true]);
+  it("has a little time after its last file for what this machine makes itself", async () => {
+    const page = comes({ files: ["a.webp"], made: true });
+    await page.after(1000);
+    page.lacks = { files: [], made: true };
+    expect([await page.after(MADE_MS - 50), await page.after(120)]).toEqual([true, false]);
   });
 });
 
 describe("what a page still lacks", () => {
-  const stage = (store: Partial<Staged>): Staged => ({ scene: null, stageApi: null, stageSays: false, ...store });
+  const page = (store: Partial<Staged> = {}, slow = true): Lacks => lacking({ scene: null, stageApi: null, stageSays: false, ...store }, slow)();
 
   it("is what it shows and asked for, not what only comes ahead of it", () => {
     vi.stubGlobal("Image", class {});
-    const here = askFor("assets/foe.webp");
-    askFor("assets/later.webp", false);
-    expect(toCome()).toEqual(["assets/foe.webp"]);
-    // Shown as well by now: it counts until the one that shows it is done.
-    const shown = askFor("assets/later.webp");
-    expect(toCome()).toEqual(["assets/foe.webp", "assets/later.webp"]);
-    shown();
+    const here = askFor("foe.webp");
+    askFor("later.webp", false);
+    expect(page().files).toEqual(["foe.webp"]);
+    // Shown as well by now.
+    askFor("later.webp");
     here();
-    expect(toCome()).toEqual([]);
-  });
-
-  it("is, of its stage, whether that has drawn, on a slow line alone", async () => {
-    let ready = (): void => {};
-    const scene = {}, api = { ready: () => new Promise<void>((on) => (ready = on)) };
-    const made = (store: Partial<Staged>, slow = true) => lacking(stage(store), slow)().made;
-    // None, one that has said nothing yet, one that says it will not draw, and one that does.
-    expect([made({}), made({ scene }), made({ scene, stageSays: true }), made({ scene, stageApi: api, stageSays: true })]).toEqual([false, true, false, true]);
-    expect(made({ scene }, false)).toBe(false);
-    const lacks = lacking(stage({ scene, stageApi: api, stageSays: true }), true);
-    expect(lacks().made).toBe(true);
-    ready();
-    await settled();
-    expect(lacks()).toEqual(LACKS_NOTHING);
+    expect(page().files).toEqual(["later.webp"]);
   });
 
   // Regression (a first fight filmed on a slow line, 2026-12-24): it waited for the pictures of its blows (test/stage/stands.test.ts).
-  it("is of a stage that says so only what that stands there with", async () => {
-    const api = { ready: () => new Promise<void>(() => {}), stands: () => Promise.resolve() };
-    const lacks = lacking(stage({ scene: {}, stageApi: api, stageSays: true }), true);
-    expect(lacks().made).toBe(true);
+  it("is, on a slow line, its stage until that stands there, and no more of it", async () => {
+    const never = new Promise<void>(() => {}), stage = (api: object) => ({ scene: {}, stageApi: api, stageSays: true }) as Partial<Staged>;
+    const [draws, blows] = [stage({ ready: () => never }), stage({ ready: () => never, stands: () => Promise.resolve() })].map((s) => lacking(s as Staged, true));
+    expect([draws!().made, blows!().made, page(stage({ ready: () => never }), false).made]).toEqual([true, true, false]);
     await settled();
-    expect(lacks()).toEqual(LACKS_NOTHING);
+    expect([draws!().made, blows!().made]).toEqual([true, false]);
   });
 
   // Regression (a first visit filmed on a slow line, 2026-12-24): the page over the chart waited 5 s for the engine that stands on the chart.
   it("is nothing of a stage that nobody sees", () => {
     vi.stubGlobal("Image", class {});
-    askFor("assets/engine.webp", "stage");
-    const api = { ready: () => new Promise<void>(() => {}) }, seen = stage({ scene: {}, stageApi: api, stageSays: true });
-    expect(lacking(seen, true)()).toEqual({ files: ["assets/engine.webp"], made: true });
-    expect(lacking({ ...seen, stageCovered: true }, true)()).toEqual(LACKS_NOTHING);
-    // It has the line all the same: what comes ahead waits for it.
-    expect(awaited()).toEqual(["assets/engine.webp"]);
+    askFor("engine.webp", "stage");
+    const seen = { scene: {}, stageApi: { ready: () => new Promise<void>(() => {}) }, stageSays: true };
+    expect([page(seen), page({ ...seen, stageCovered: true })]).toEqual([{ files: ["engine.webp"], made: true }, LACKS_NOTHING]);
   });
 
-  it("is a picture by its file's name; what has no ending the machine makes itself", () => {
-    vi.stubGlobal("Image", class {});
-    askFor("assets/foe-1a2b.webp");
-    askFor("act/push");
-    expect([lacking(stage({}), true)(), lacking(stage({}), false)()]).toEqual([{ files: ["assets/foe-1a2b.webp"], made: true }, { files: ["assets/foe-1a2b.webp"], made: false }]);
-  });
-
-  it("has no slow line where the page itself came at once", () => {
-    // In Node no page came at all.
-    expect([LOOKS.slow(), LOOKS.makes()]).toEqual([false, MADE_MS]);
+  // Regressions (2026-12-24, 25): a fight with nothing on it yet, and a story whose pictures a part of the script draws, which stood for
+  // three seconds as bare lines over an empty window.
+  it.each([["a page that has nothing to stand there with", "[data-loading-page]", { dataset: { loadingPage: "bare" } }, BARE], ["the opening story's picture", '[data-region="intro"] [data-art-status="coming"]', {}, "the script"]])("is the part of the script that draws %s", (_, on, it, lacks) => {
+    let drawn = false;
+    vi.stubGlobal("document", { images: [], querySelector: (what: string) => (what.includes(on) && !drawn ? it : null) });
+    expect(page().files).toEqual([lacks]);
+    drawn = true;
+    expect(page()).toEqual(LACKS_NOTHING);
   });
 });
 
-describe("what a game names", () => {
-  it("is fetched in its order, eight at a time, and is nothing once it is here", async () => {
-    const asked: string[] = [], come = new Map<string, () => void>();
-    vi.stubGlobal("Image", class {
-      private url = "";
-      set src(url: string) {
-        asked.push((this.url = url));
-      }
-      decode = (): Promise<void> => new Promise((on) => come.set(this.url, on));
-    });
-    const urls = Array.from({ length: 10 }, (_, i) => `w-${i + 1}.webp`), first = urls.filter((u) => u !== "w-2.webp").slice(0, 8);
-    hasLanded("w-2.webp");
-    let [read, all] = [() => {}, false];
-    const { here, parts } = fetchNeeded([...urls, new Promise<void>((on) => (read = on)), null], () => 7)!;
-    void here.then(() => (all = true));
-    /** Which of the things that were not here have come, by their places in the list. */
-    const landed = () => parts.flatMap((p, i) => (p.at === 7 ? [i] : []));
-    expect([asked, parts.length, landed()]).toEqual([first, urls.length, []]);
-    come.get("w-3.webp")!();
-    await settled();
-    expect([asked, landed()]).toEqual([[...first, "w-10.webp"], [first.indexOf("w-3.webp")]]);
-    for (const url of asked) come.get(url)!();
-    await settled();
-    expect([all, landed().length]).toEqual([false, urls.length - 1]);
-    read();
-    await settled();
-    expect([all, fetchNeeded(urls), fetchNeeded(null), fetchNeeded([])]).toEqual([true, null, null, null]);
+it("what a game says a page needs is fetched in its order, a few at a time, and is here once the last of it is", async () => {
+  const asked: string[] = [], come = new Map<string, () => void>();
+  vi.stubGlobal("Image", class {
+    src = "";
+    decode = (): Promise<void> => (asked.push(this.src), new Promise((on) => come.set(this.src, on)));
   });
+  const urls = Array.from({ length: 20 }, (_, i) => `w-${i + 1}.webp`), lands = (url: string) => (come.get(url)!(), settled());
+  hasLanded("w-2.webp");
+  let [read, all] = [() => {}, false];
+  void fetchNeeded([...urls, new Promise<void>((on) => (read = on)), null])!.here.then(() => (all = true));
+  const left = urls.filter((u) => u !== "w-2.webp"), some = asked.length;
+  expect([some < left.length, asked]).toEqual([true, left.slice(0, some)]);
+  await lands("w-3.webp");
+  expect(asked).toEqual(left.slice(0, some + 1));
+  for (const url of left.filter((u) => u !== "w-3.webp")) await lands(url);
+  expect(all).toBe(false);
+  read();
+  await settled();
+  expect([all, fetchNeeded(urls), fetchNeeded(null)]).toEqual([true, null, null]);
 });

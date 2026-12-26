@@ -33,7 +33,7 @@ const named = (w: string): RegExp => new RegExp(`(?<![\\w-])${escape(w)}(?:e?s)?
 const either = (w: string): RegExp => phrase(`${w.charAt(0).toLowerCase()}${w.slice(1)}`);
 
 /** The words a module rule defines: in quotes or in bold, three words at most. */
-export function definedWords(text: string): string[] {
+function definedWords(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(/\*\*([^*]+)\*\*|["“]([^"”]+)["”]/g)) {
     const w = (m[1] ?? m[2]!).trim().replace(/[.,;:!?]+$/, "");

@@ -23,6 +23,7 @@ import type { Act, TrainRun } from "../../mechanics/types.ts";
 import { TRAIN, flatActs } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, runTrain, take } from "../helpers/chart-walk.ts";
+import { couplesItself } from "../helpers/own-cards.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import type { Scene } from "../helpers/scene.ts";
@@ -162,7 +163,7 @@ export const PROOFS: Proofs = {
   // ---- the train --------------------------------------------------------------------------------------------------------
   "train-keeps": {
     says: "no",
-    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw. With a Carry On coupled behind it, both start the next fight coupled.",
+    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw. A Carry On is coupled as each of two fights starts, behind the card on top of the draw pile.",
     plays: [
       {
         setup: bull([c("Head", "headbutt"), ...spares(4), ...BLAST, ...many("Back", "brace", 4)]),
@@ -177,7 +178,7 @@ export const PROOFS: Proofs = {
       },
       {
         setup: bull([c("Head", "headbutt"), c("Carry", "carry_on"), ...spares(3), ...BLAST, ...many("Back", "brace", 4)]),
-        script: [end("{Head}@1,{Carry}@2"), ...blast("Bull"), now({ check: "ended", result: "victory" }), nextFight, now(car(1, "headbutt"), car(2, "carry_on"), outOfDraw("Head", "Carry"))],
+        script: [now(car(1, "headbutt"), car(2, "carry_on"), outOfDraw("Head", "Carry")), ...blast("Bull"), now({ check: "ended", result: "victory" }), nextFight, now(car(2, "carry_on"))],
       },
     ],
   },
@@ -348,7 +349,7 @@ export const PROOFS: Proofs = {
     ],
     run: () => {
       const moves: CardKey[] = [];
-      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k].rarity !== "special")) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k].rarity !== "special" && !couplesItself(k))) {
         // The Yard Bull's Drag keeps the pass still, and his second move hits Daisy alone.
         const dealt = take(buildExampleState(game, bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Card", key), ...many("Next", "brace", 9)])), "endTurn:1@1,2@2").state;
         const before = fightTrain(dealt).cars;
@@ -582,10 +583,11 @@ export const PROOFS: Proofs = {
   // ---- the pass ---------------------------------------------------------------------------------------------------------
   "pass-first": {
     says: "yes",
-    shows: "A fight opens with a pass that runs no carriage. With a Coal Shovel in the Berth the same first turn starts with its Heat made.",
+    shows: "A fight opens with a pass that runs no carriage. With a Coal Shovel in the Berth, or brought by a Carry On, the same first turn starts with its Heat made.",
     plays: [
       { setup: bull([...BLAST, ...spares(7)]), script: [now(heatIs(0), seen("free", t.startFlatcars)), ...blast("Bull"), nextFight, now({ check: "turn", is: 1 }, events("run:0"))] },
       { setup: drovers([c("Shovel", "coal_shovel"), ...spares(9)], { relics: [fitting("first_class_berth")], mech: berthOn2(t.startFlatcars, 1) }), script: [now({ check: "turn", is: 1 }, car(2, "coal_shovel"), heatIs(SHOVEL))] },
+      { setup: drovers([c("Shovel", "coal_shovel"), c("Carry", "carry_on"), ...spares(8)]), script: [now({ check: "turn", is: 1 }, car(1, "coal_shovel"), car(2, "carry_on"), heatIs(SHOVEL))] },
     ],
   },
   "pass-order": {
@@ -1131,8 +1133,8 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: `Each card of the pack played with ${SHOVEL_BETTER} Heat and a Cinder in hand: the cards that spend Heat are those the answer names, and the cards that burn the Cinder the three. As carriages the same do, and Well Done, which waits for more Heat.`,
     run: () => {
-      const heats = KEYS.filter((k) => fightTrain(playedWithBoth(k)).heat < SHOVEL_BETTER || k === "well_done");
-      const burns = KEYS.filter((k) => ashIsBurned(playedWithBoth(k)));
+      const heats = KEYS.filter((k) => !couplesItself(k) && fightTrain(playedWithBoth(k)).heat < SHOVEL_BETTER || k === "well_done");
+      const burns = KEYS.filter((k) => !couplesItself(k) && ashIsBurned(playedWithBoth(k)));
       const [first, second] = answerOf("heat-cards").split(". ") as [string, string];
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
@@ -1393,10 +1395,12 @@ export const PROOFS: Proofs = {
   },
   "dining-opening": {
     says: "yes",
-    shows: `A Dining Car carriage starts the turn with ${ENERGY + DINING} energy, on the first draw alone. Held by the Rail Gang's Drag, or with the Rustler on it, it gives none.`,
+    shows: `A Dining Car carriage starts the turn with ${ENERGY + DINING} energy, on the first draw alone. Held by the Rail Gang's Drag it gives it too, and with the Rustler on it none.`,
     plays: [
       { setup: drovers([c("Dining", "dining_car"), ...spares(9)]), script: [now(energyIs(ENERGY)), end("{Dining}@1"), now(seen("drawnPast", 0), energyIs(ENERGY + DINING))] },
-      { setup: gang([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "drag"), energyIs(ENERGY))] },
+      // Regression (a careful reader's run, 25 December 2026): the page said a Dining Car that Drag held still worked, and it
+      // missed the hand drawn as the turn began, so its energy never came.
+      { setup: gang([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "drag"), energyIs(ENERGY + DINING))] },
       { setup: rustlers([c("Dining", "dining_car"), ...spares(9)]), script: [end("{Dining}@1"), now(sits(1, "boarder"), energyIs(ENERGY))] },
     ],
   },
@@ -1424,7 +1428,7 @@ export const PROOFS: Proofs = {
         script: [end("{Shovel}@1,{Switch}@2"), now(events(couples("Shovel", 1), couples("Switch", 2), ...shovels("Shovel", 1), ...fires("Switch", 2), "hook:0@1/Switch", ...shovels("Shovel", 1), ...shovels("Shovel", 1), "run:1"))],
       },
       {
-        setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)]),
+        setup: fightOf("a3_devil", { Devil: 1 }, [c("Switch", "dead_mans_switch"), c("Shovel", "coal_shovel"), ...spares(18)], { hp: 900 }),
         // He pulls on his second turn.
         script: [play("Spare1"), end("{Switch}@1,{Shovel}@2"), end(), now(events("pull:0@0/Switch", ...shovels("Shovel", 2), "run:0"))],
       },

@@ -8,6 +8,7 @@ import { KINDS, emptyBar } from "../types.ts";
 import { refusedNext, tallyAfter } from "./boards.ts";
 import { NO_COMPANY, lineStarts, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
+import { marksIn } from "./spot-verbs.ts";
 import { keepsBonus, spotStarts } from "./spots.ts";
 import { staleLands } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -28,7 +29,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always";
   // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
-  const company = { ...NO_COMPANY, ...kept?.company };
+  // What an earlier build let a card wait from one fight into the next, it lets go.
+  const company = { ...NO_COMPANY, ...kept?.company, waits: null };
   const bar = fightStarts(kept);
   return {
     cards: [],
@@ -52,7 +54,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     wipedOut: false,
     deathGrip: { armed: false, spent: false },
     spot: { shape: kase.spot, kinds: [...kase.kinds], ultimate, bonus: keepsBonus(kase.trick) && kase.bare !== true, ...(kase.bare === true ? { bare: true as const } : {}), trick: spotStarts(kase) },
-    marks: kept?.marks?.act === es.run.act ? kept.marks : { act: es.run.act, of: {} },
+    marks: marksIn(kept?.marks, es.run.act),
     grabbedBy: null,
     roped: false,
     whistled: false,
@@ -85,8 +87,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     aimers: [],
     bailed: false,
     sponsored: false,
-    wonWith: null,
-    over: null,
+    landedWith: null,
     notches: kept?.notches ?? {},
     company,
     refused: kept?.refused ?? null,
@@ -95,6 +96,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     mostTricks: 0,
     longest: kept?.record?.longest ?? 0,
     ...(kept?.record === undefined ? {} : { record: kept.record }),
+    ...(kept?.record?.near === undefined ? {} : { near: kept.record.near }),
   };
 }
 
@@ -112,7 +114,7 @@ export function copyLine(s: LineState): LineState {
   const c: LineState = {
     ...(s as Plain),
     cards: s.cards.map((x) => (x.also === undefined ? { ...x, put: { ...x.put } } : { ...x, put: { ...x.put }, also: { ...x.also } })),
-    bar: one(s.bar), printed: one(s.printed), did: one(s.did), wonWith: s.wonWith && one(s.wonWith), deathGrip: one(s.deathGrip),
+    bar: one(s.bar), printed: one(s.printed), did: one(s.did), landedWith: s.landedWith && one(s.landedWith), deathGrip: one(s.deathGrip),
     spot: { ...s.spot, trick: s.spot.trick && { ...s.spot.trick, on: list(s.spot.trick.on) } }, next: { ...s.next, back: list(s.next.back) },
     lifted: list(s.lifted), landedOn: list(s.landedOn), mostTaken: list(s.mostTaken), gotUp: list(s.gotUp), keptDown: list(s.keptDown), biggestOn: list(s.biggestOn), flinch: list(s.flinch), seized: list(s.seized), aimers: list(s.aimers),
     marks: s.marks, lost: s.lost, chips: s.chips, notches: s.notches, company: s.company,
@@ -123,7 +125,7 @@ export function copyLine(s: LineState): LineState {
 }
 
 /**
- * What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and the longest line.
+ * What the run remembers of her landings once this fight is over: the biggest at an ordinary one, the longest line, and those that came nearest to what the gods ask for.
  * Regression (2026-12-24, somebody's whole evening): the Stairs of Old asked for a number she had never seen. It was the most
  * that had reached anybody, which with Kicker is three times what LAND had said, and nothing said where it came from.
  */
@@ -131,21 +133,20 @@ function remembered(es: EncSim, s: LineState | null, before: Remembered | undefi
   if (s === null || s.landings === 0) return before;
   const { tier, id } = caseDef(es.game.content, es.enc.caseId), top = tier === "normal" ? s.biggest ?? 0 : 0, had = before?.best ?? 0;
   const at = top > had ? (id as string) : before?.at;
-  return { best: Math.max(had, top), ...(at === undefined ? {} : { at }), longest: Math.max(before?.longest ?? 0, s.longest) };
+  return { best: Math.max(had, top), ...(at === undefined ? {} : { at }), longest: Math.max(before?.longest ?? 0, s.longest), ...(s.near === undefined ? {} : { near: s.near }) };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with, but for a fight won on its first turn (a bar that grew from one such win to the next won most of Act 1 for nothing); the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar of her first line that could win it, so that riding on with that one adds nothing, but for a fight won on its first turn (a bar that grew from one such win to the next won most of Act 1 for nothing); the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
-  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
-  const company = s?.company ?? before?.company ?? NO_COMPANY;
-  const over = s?.over ?? before?.over ?? null;
+  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.firstWin ?? s.landedWith ?? s.bar) } : null;
+  const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), waits: null };
   const tally = tallyAfter(es, s, before?.tally);
   const held = s?.marks ?? before?.marks;
   const marks = held === undefined || Object.keys(held.of).length === 0 ? {} : { marks: held };
   const record = remembered(es, s, before?.record);
-  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && over === null && tally === undefined && Object.keys(marks).length === 0 && record === undefined ? null : { bar, notches, company, over, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks, ...(record === undefined ? {} : { record }) };
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) && tally === undefined && Object.keys(marks).length === 0 && record === undefined ? null : { bar, notches, company, ...(tally === undefined ? {} : { tally }), ...refusedNext(es, s), ...marks, ...(record === undefined ? {} : { record }) };
 }
 
 /** A Stash made a double of one of her cards: it has the points that card has gained for good, and is free if that one is the Inspector's. */

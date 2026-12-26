@@ -6,8 +6,8 @@
 // and the Ultimate bonus in `printOf`; Organ Trucks, Brass Kicktail and a grind spot's Block in `putOnBar`; Folded Deck,
 // Afterglow's save, Edge's spins that never decay and a flip spot in `decayOf`.
 
-import type { EncSim } from "../../../../packages/core/src/index.ts";
-import { addBlock } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import { part } from "../../content/keys.ts";
 import { blessingNumbers } from "../debt/blessings.ts";
@@ -16,7 +16,7 @@ import { blessingWorks } from "../state.ts";
 import type { Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
 import { saysNo } from "./boards.ts";
-import { isPlain, symbolsAt } from "./data.ts";
+import { cardLineOf, isPlain, symbolsAt } from "./data.ts";
 import { standing } from "./effects.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
@@ -53,6 +53,13 @@ export function symbolsHere(es: EncSim, s: LineState, d: CardLine, tier: number)
   if (kind !== null && isPlain(d, tier)) own[kind] = 1;
   return own;
 }
+
+/** The cards of her hand that would lie on the line as tricks on this ground, left to right. */
+export const tricksHeld = (es: EncSim, s: LineState): readonly CardUid[] =>
+  es.enc.piles.hand.map((h) => h.uid).filter((uid) => {
+    const d = cardLineOf(es.game, defOf(es.game, es.run, uid));
+    return d !== null && barSize(symbolsHere(es, s, d, es.run.deck[uid]?.tier ?? 0)) > 0;
+  });
 
 /**
  * What one play of a card puts on the bar: its print at its tier, plus a Wind Up waiting (on a spin trick), Bell-Metal
@@ -133,14 +140,6 @@ export function barCounted(es: EncSim, bar: BarRead): BarRead {
   const more = withFirst(es);
   if (more === 0) return bar;
   return Object.fromEntries(KINDS.map((k) => [k, bar[k] > 0 ? bar[k] + more : 0])) as Bar;
-}
-
-/**
- * The line's additions to the multiplier on this bar (LN665, LN666): `adds.perTrick` for each symbol on it, and
- * `adds.kinds` by how many kinds it holds, on top of spin's own figure (`spinTimes`).
- */
-export function mixAdds(t: LineTuning, bar: BarRead): number {
-  return t.adds.perTrick * barSize(bar) + (t.adds.kinds[kindsOn(bar).length] ?? 0);
 }
 
 /**

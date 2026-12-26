@@ -10,7 +10,7 @@ import type { AnyEntry, Turn } from "../../../../../wiki/src/entries.ts";
 import type { LitThing } from "../../lit-thing.ts";
 import { CardBox, Gl, Head, Pic, Plain, To, TurnSigns, useListWide, useShut } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
-import { cap, headOf, lineOf, once, picOf } from "../made.ts";
+import { cap, headOf, lineOf, nameAt, once, picOf, tierOf } from "../made.ts";
 import { fewTurns, nowSaid } from "../Peek.tsx";
 import type { LitPage } from "../state.ts";
 import { pageOfLit, useFrame } from "../state.ts";
@@ -61,8 +61,6 @@ function headsOf(w: Wiki, headed: readonly LitThing[], piles: LitPage["piles"] =
   return [...heads].map(([name, rows]) => ({ name, rows: [...rows.values()] }));
 }
 
-const tierOf = (t: LitThing): number => t.face?.tier ?? (t.face?.upgraded === true ? 1 : 0);
-
 export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
   const foes = lit.things.filter((t) => t.to.startsWith("e:")), whose = new Set(foes.flatMap((t) => t.who ?? []));
   const headed = lit.things.filter((t) => t.under !== undefined && !foes.includes(t) && !(t.who !== undefined && whose.has(t.who)));
@@ -99,9 +97,6 @@ export function gathered(w: Wiki, lit: LitPage, hard: boolean): Gathered {
 }
 
 const WHEN = ["Now", "Next"] as const;
-
-/** A card as it is called on that level. */
-const nameAt = (x: AnyEntry, tier: number): string => (x.kind !== "c" || tier === 0 ? x.it.name : (x.it.tiers[tier]?.name ?? `${x.it.name}+`));
 
 /** What a row says: what the page says of the thing now, where all that leads to its entry there says the same. */
 function saidOf(x: AnyEntry, { things, tier = 0 }: Row): { readonly name: string; readonly worn: string | null; readonly line: string } {
@@ -175,7 +170,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
   const alone = foes.length + cards.length + laid.length + heads.length === 0;
   return (
     <div className="wk-nowpage">
-      <Head name={fight?.name ?? "On the page"}>{lit.fight !== null && <p>Turn {lit.fight.turn}</p>}</Head>
+      <Head name={fight?.name ?? "On the page"}>{lit.fight !== null && <p>{lit.fight.says ?? `Turn ${lit.fight.turn}`}</p>}</Head>
       {alone && rest.length === 0 && <p className="wk-big">Nothing here has a page of its own.</p>}
       {foes.length > 0 && (
         <div className="wk-nfs">
@@ -191,7 +186,7 @@ export function NowPage(props: { readonly lit: LitPage }) {
                 <div>
                   <To to={f.to} className="wk-nf-name" opens={hidden}>
                     <b>
-                      {hidden ? f.things[0]!.title : x.it.name}
+                      <Plain text={hidden ? f.things[0]!.title : x.it.name} />
                       {f.n > 1 && <i> ×{f.n}</i>}
                     </b>
                     {f.worn !== null && <span>{f.worn}</span>}

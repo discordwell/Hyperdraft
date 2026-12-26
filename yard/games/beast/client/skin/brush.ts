@@ -25,6 +25,7 @@ export const ROOM_INKS = {
   laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
   boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
   padded: { deep: "#2c2017", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
+  good_time: { deep: "#2c2017", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
   showers: { deep: "#161d38", steel: "#a9b9d8", light: "#eef6ff", signal: "#7cc4ff" },
   isolation: { deep: "#1a1630", steel: "#a59dc2", light: "#e6f58c", signal: "#fff48a" },
   fire_door: { deep: "#17181d", steel: "#a6a8ab", light: "#ff5a40", signal: "#ff3a22" },
@@ -39,10 +40,13 @@ export const ROOM_INKS = {
   swing_doors: { deep: "#1f1126", steel: "#8a5f86", light: "#fff4ec", signal: "#ffc9bb" },
   light_well: { deep: "#0b1230", steel: "#6f86d2", light: "#ffe49a", signal: "#ffc24e" },
   own_cell: { deep: "#0f1a2a", steel: "#5c86a0", light: "#d8f0ff", signal: "#f45ab8" },
+  neighbours: { deep: "#0f1a2a", steel: "#5c86a0", light: "#d8f0ff", signal: "#f45ab8" },
   next_door: { deep: "#1e0a14", steel: "#8a4456", light: "#d4ffe8", signal: "#7fe8bc" },
   corner: { deep: "#0f1420", steel: "#5f7490", light: "#ffd8a8", signal: "#ff5a42" },
+  corner_balloons: { deep: "#0f1420", steel: "#5f7490", light: "#ffd8a8", signal: "#ff5a42" },
   lengthwise: { deep: "#241418", steel: "#b07a6c", light: "#fff2dc", signal: "#ffb08a" },
   cloakroom: { deep: "#1c1212", steel: "#9a6a5c", light: "#ffe6c0", signal: "#f0a070" },
+  coat_rack: { deep: "#1c1212", steel: "#9a6a5c", light: "#ffe6c0", signal: "#f0a070" },
   cube: { deep: "#0c1016", steel: "#7f8b99", light: "#cfe4ff", signal: "#ff2f2a" },
   bench: { deep: "#1b1226", steel: "#7f86c0", light: "#ffe3a0", signal: "#ff9f4a" },
   ramp: { deep: "#14181c", steel: "#7a8a6a", light: "#fff0b8", signal: "#f2c230" },
@@ -59,9 +63,11 @@ export const ROOM_INKS = {
   clockworks: { deep: "#06120d", steel: "#7ea48e", light: "#fff0b8", signal: "#ffc45a" },
   rot: { deep: "#110d0b", steel: "#b8a888", light: "#fff4d4", signal: "#ffeec8" },
   kitchen: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#e8ff9a" },
+  party: { deep: "#1a0a12", steel: "#c89aa0", light: "#fff0d0", signal: "#ffc890" },
   service_lift: { deep: "#0d1119", steel: "#94a0ae", light: "#fff0c0", signal: "#ffc070" },
   paper_cell: { deep: "#1a0b10", steel: "#d08a58", light: "#f4fbff", signal: "#a8d4ff" },
-  gold_cell: { deep: "#1e0d06", steel: "#d8a040", light: "#fff2b8", signal: "#ffc050" },
+  wish_cell: { deep: "#13141b", steel: "#9a9dab", light: "#ffe9b4", signal: "#4fd09a" },
+  rammed_door: { deep: "#0f1719", steel: "#7a8f92", light: "#fff3c4", signal: "#ffc23a" },
   mirror: { deep: "#0b0d16", steel: "#7c889c", light: "#cfe8ff", signal: "#ff6ac0" },
   lamp_post: { deep: "#08120f", steel: "#5c7a70", light: "#fff2a8", signal: "#ffd050" },
   long_legs: { deep: "#1b0a22", steel: "#a86a80", light: "#ffd8a0", signal: "#ffa070" },
@@ -73,10 +79,11 @@ export const ROOM_INKS = {
   brass_lift: { deep: "#0f0b12", steel: "#a8906c", light: "#fff0cc", signal: "#ffb070" },
   curtain: { deep: "#160916", steel: "#b05868", light: "#ffe8b8", signal: "#ffb878" },
   shadow_board: { deep: "#1e0b0a", steel: "#c87850", light: "#fff0c8", signal: "#ffc080" },
-  rat_hole: { deep: "#18140a", steel: "#b8b070", light: "#ffe8a8", signal: "#ffa848" },
+  name_plate: { deep: "#18140a", steel: "#b8b070", light: "#ffe8a8", signal: "#ffa848" },
   copier: { deep: "#0c122c", steel: "#6a84d0", light: "#e8fff0", signal: "#8cffc0" },
   night_shift: { deep: "#180e0e", steel: "#a87a54", light: "#fff0cc", signal: "#ffc880" },
   spare_room: { deep: "#0e1624", steel: "#8cacc4", light: "#fff0dc", signal: "#ffa898" },
+  white_room: { deep: "#12141e", steel: "#a9b0bc", light: "#f4f8ff", signal: "#d8ecff" },
   no_department: { deep: "#14151e", steel: "#9a9eaa", light: "#fff2dc", signal: "#ffd0a8" },
   scanner: { deep: "#0b1214", steel: "#8aa898", light: "#e8fff4", signal: "#7af0d0" },
   last_wall: { deep: "#14191d", steel: "#8d9a9e", light: "#eef6f2", signal: "#f6fbf8" },
@@ -86,11 +93,14 @@ export const ROOM_INKS = {
   lab: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   lab_last: { deep: "#0d1c26", steel: "#5c8790", light: "#a4ffb4", signal: "#58e08a" },
   typing: { deep: "#1a1228", steel: "#6f5c8c", light: "#ffe19a", signal: "#ffbe4a" },
-  burned: { deep: "#0a111f", steel: "#55728f", light: "#ffa662", signal: "#ff6a22" },
+  speakers: { deep: "#160c22", steel: "#7a6790", light: "#ffe9c4", signal: "#ffbf7a" },
+  tailor: { deep: "#1c0e18", steel: "#a87a8a", light: "#ffe4c8", signal: "#ffb890" },
+  burned: { deep: "#0a111f", steel: "#55728f", light: "#fff3cc", signal: "#ffe08a" },
   // The Yard's, under its own moon.
   floodlights: { deep: "#0c1628", steel: "#5b7f93", light: "#d8fbff", signal: "#8fe9ff" },
   kennels: { deep: "#0d1524", steel: "#5f8290", light: "#ffc49a", signal: "#ff4f36" },
   storm_drains: { deep: "#0a1622", steel: "#5d7f8d", light: "#ffc06a", signal: "#ff9a2e" },
+  helipad: { deep: "#0a1620", steel: "#7a9890", light: "#fff4d0", signal: "#ffd890" },
   dock: { deep: "#0c1824", steel: "#6d92a2", light: "#ffeeb4", signal: "#ffc24a" },
   // SCP-173's own.
   chamber: { deep: "#13171b", steel: "#868d93", light: "#f0f6fa", signal: "#c2452e" },
@@ -118,8 +128,10 @@ export function floorOf(backdrop: string): { readonly near: string; readonly far
   return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
 }
 
+/** The colour of a place's lamps. */
+export const lampsOf = (backdrop: string): string => (backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light);
 /** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
-export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light });
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: lampsOf(backdrop) });
 
 export function brush(paint: Pen, inks: Inks) {
   const { deep, signal } = inks;

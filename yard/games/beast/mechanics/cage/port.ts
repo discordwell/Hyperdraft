@@ -9,17 +9,21 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, rngKeys, rollFrom, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots, toDiscard } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
 import { handToBox, inHandAnew, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
+import { staysHome } from "./house.ts";
+import { COMES, placesLeft } from "./let-in.ts";
 import { remake } from "./made.ts";
 import { cardSaid } from "./named.ts";
-import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
+import { cageOps, caseDataOf, hidersIn, runRow, sizeIn, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
+import { keepsReach } from "./progress.ts";
 import { ringAhead } from "./ring.ts";
+import { inTurnsToCome, leavesAlone } from "./this-turn.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
 
@@ -33,19 +37,12 @@ const PLAYER: UnitRef = { unit: "player" };
 /** A thing's stacks of a status of the game's own table (core's `Statuses` type names the classic four). */
 export const stacksOf = (e: EnemyState, id: StatusKey): number => (e.statuses as unknown as StatusStacks)[id] ?? 0;
 
-/**
- * A thing's shown move's largest hit and how many times it lands, before any status: what Cornered is sized from (2.6).
- * 0 and 0 for a thing that shows no move, hesitates (a prize: the move does not land) or shows a move with no hit.
- */
-export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; readonly times: number } => largestHit(moveShown(es, e));
-
 /** The move a thing shows, or undefined for none and for one it loses. */
 const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
 const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
 const foeNow = (es: EncSim, uid: number): FoeState | undefined => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid];
-const watchedNow = (es: EncSim, uid: number): boolean => foeNow(es, uid)?.lostBy === "watched";
 
-function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
+export function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
   for (const op of action?.effect ?? []) {
     if (op.op !== "attack" || typeof op.amount !== "number" || op.amount <= best.hit) continue;
@@ -78,7 +75,7 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
     const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
     const { amount, times } = sizedNow(es, e, as);
     // What Hard adds is in the size already where it is on this turn, and on turn one is not yet.
-    const then = hardBlowOn(es, e.enemy, as, ahead) - hardBlowOn(es, e.enemy, as);
+    const then = harderOn(es, e.enemy, as, ahead) - harderOn(es, e.enemy, as);
     sum += computeHit(amount + more + then, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)) * times;
   }
   return sum;
@@ -86,17 +83,18 @@ function blowOf(es: EncSim, e: EnemyState, action: ActionDef | undefined, more =
 
 /**
  * What a thing that winds up will hit for as the fight stands: the move its order comes to in `turns` turns, with its count,
- * Cornered and Starstruck in it, and what it counts and the keys it turns (ring.ts) at each turn's start until then; `n`, as
- * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O-5 wound up for 21
+ * Cornered and Starstruck in it, and what it counts and the doors it reaches through (ring.ts) at each turn's start until then; `n`, as
+ * its wind-up is written, made harder the same way, where that move hits nobody. Regression (2026-12-22): O5 wound up for 21
  * with a count of 4 on her, and hit for 25; the Doorman winds up too, who counts and looks into the bag.
  */
 export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);
   if (e === undefined) return n;
   const d = thingDataOf(es.game, e.enemy);
-  const keys = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
-  const counts = (d?.counts ?? 0) * turns + keys;
-  return comesTo(es, e, turns, counts) || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + hardBlowOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
+  const doors = d?.ring === undefined ? 0 : ringAhead(d.ring, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.gate, turns);
+  const counts = (d?.counts ?? 0) * turns + doors;
+  const comes = inTurnsToCome(es.enc.mech?.[CAGE] as unknown as CageState | undefined, () => comesTo(es, e, turns, counts));
+  return comes || n + gotOut(es, e, n) + stacksOf(e, COUNTED) + stacksOf(e, BAG) + counts + harderOn(es, e.enemy, { amount: n, times: 1, flags: [] }, turns);
 }
 
 /**
@@ -125,27 +123,39 @@ export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: num
 
 /**
  * How much harder each hit of a thing's move of `times` hits lands on Hard on turn `turn` of a fight: the room's more
- * (`CaseData.blow`, and `GateData.blow` for the Doorman's second form), shared out over them. Nothing on turn one, and at
- * the front gate for the Doorman alone, so that SCP-3125's part and its script stay as they are.
+ * (`CaseData.blow`, and `DoormanGate.blow` for the Doorman's second form), shared out over them. Nothing on turn one, half of it on
+ * turn two but for a boss, and at the front gate for the Doorman alone. SCP-3125's two fights have none of it.
+ * Regression (a player by mouse, 2026-12-25): what a room wound up for on turn one all struck on turn two with the whole of it, 43 to 68 of his 70 health.
  */
 export function hardBlowIn(game: Game, c: Pick<CaseDef, "id" | "enemies">, enemy: string, times: number, turn: number): number {
   const { gate, blow: room = 0 } = caseDataOf(game, c.id);
-  const blow = enemy === gate?.risen ? (gate.blow ?? room) : room;
+  const his = gate?.fight === "doorman" ? gate : undefined;
+  const all = enemy === his?.risen ? (his.blow ?? room) : room, blow = turn === 2 && game.content.cases[c.id]?.tier !== "boss" ? Math.floor(all / 2) : all;
   if (blow === 0 || turn < 2) return 0;
-  if (gate !== undefined && enemy !== gate.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
+  if (his !== undefined && enemy !== his.risen && !c.enemies.some((x) => x.enemy === enemy)) return 0;
   return Math.ceil(blow / times);
 }
 
-/** The same of a thing in this fight, `ahead` turns from now; an attack that hits for nothing stays nothing. */
-export function hardBlowOn(es: EncSim, enemy: string, as: FoeAttack, ahead = 0): number {
-  if (es.run.difficulty !== "hard" || as.amount <= 0 || as.times <= 0) return 0;
-  return hardBlowIn(es.game, caseDef(es.game.content, es.enc.caseId), enemy, as.times, es.enc.turn + ahead);
+/** How much harder each hit of a thing's lands in this fight, `ahead` turns from now, than its kind's: for its size in the room, and for Hard. An attack that hits for nothing stays nothing, and any other hits for 1 at least. */
+export function harderOn(es: EncSim, enemy: string, as: FoeAttack, ahead = 0): number {
+  if (as.amount <= 0 || as.times <= 0) return 0;
+  const size = sizeIn(es.game, es.enc.caseId, enemy);
+  const hard = es.run.difficulty !== "hard" || size?.asIs === true ? 0 : hardBlowIn(es.game, caseDef(es.game.content, es.enc.caseId), enemy, as.times, es.enc.turn + ahead);
+  return Math.max(1 - as.amount, Math.ceil((size?.blow ?? 0) / as.times) + hard);
 }
 
-/** A thing's own push in this fight: its data's, and what Hard adds. */
-function pushOn(es: EncSim, push: number): number {
+/** A thing's own push in this fight: its kind's, or its size's in the room, and what Hard adds. */
+function pushOn(es: EncSim, enemy: string, its: number): number {
+  const size = sizeIn(es.game, es.enc.caseId, enemy), push = size?.push ?? its;
   const own = Math.round((push * cageTuning(es.game).pushBps) / 10000);
-  return es.run.difficulty === "hard" ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+  return es.run.difficulty === "hard" && size?.asIs !== true ? own + hardPushIn(es.game, caseDef(es.game.content, es.enc.caseId), push) : own;
+}
+
+/** The nerve of a thing that comes into this fight, where its size in the room says another than its kind's: for core's `addEnemy`. */
+export function nerveOn(es: EncSim, enemy: string): { readonly hp?: number } {
+  const size = sizeIn(es.game, es.enc.caseId, enemy);
+  const hp = es.run.difficulty === "hard" ? (size?.hard ?? size?.nerve) : size?.nerve;
+  return hp === undefined ? {} : { hp };
 }
 
 /** What a thing's first move hits for as the next turn starts, before anything but Hard adds to it. */
@@ -155,7 +165,7 @@ function firstBlow(es: EncSim, { enemy, opensWith }: Pick<EnemySlot, "enemy" | "
   const hits = (pattern.actions.find((a) => a.id === first)?.effect ?? []).flatMap((op) => {
     if (op.op !== "attack" || typeof op.amount !== "number") return [];
     const as = { amount: op.amount, times: typeof op.times === "number" ? op.times : 1, flags: op.flags ?? [] };
-    return [(as.amount + hardBlowOn(es, enemy, as, 1)) * as.times];
+    return [(as.amount + harderOn(es, enemy, as, 1)) * as.times];
   });
   return hits.reduce((n, x) => n + x, 0);
 }
@@ -167,6 +177,13 @@ export function comingBlows(es: EncSim): readonly { readonly enemy: string; read
   return waveSlots(es, next).map((slot) => ({ enemy: slot.enemy, hit: firstBlow(es, slot) }));
 }
 
+/** Who comes in on a turn of its own that is further off than the next, and on which: they stand there dark until then (`CageView.later`). */
+export const comingLater = (es: EncSim): readonly { readonly enemy: string; readonly turn: number }[] =>
+  es.enc.waves.flatMap((w, i) => {
+    const { due } = w;
+    return w.came === 0 && typeof due === "number" && due > es.enc.turn + 1 ? waveSlots(es, i).map((slot) => ({ enemy: slot.enemy as string, turn: due })) : [];
+  });
+
 /** A thing on the board as the rules read it (types.ts `ThingView`): its nerve and what is left of it, its data, its shown hit. */
 export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = hidersIn(es.game, es.enc.caseId)): ThingView {
   const d = thingDataOf(es.game, e.enemy) ?? NO_DATA;
@@ -177,7 +194,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: pushOn(es, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
+    push: pushOn(es, e.enemy, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
@@ -185,8 +202,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.wanes === undefined ? {} : { wanes: d.wanes }),
     hit,
     times,
-    // A move only his look holds back is still its own to lose (cage/foes/scp_173.ts).
-    blow: () => blowOf(es, e, move ?? (watchedNow(es, e.uid) ? moveOf(es, e) : undefined)),
+    blow: () => blowOf(es, e, move),
     bonus: stacksOf(e, CORNERED) + stacksOf(e, COUNTED),
     star: stacksOf(e, STARSTRUCK) > 0,
     stars: stacksOf(e, STARSTRUCK),
@@ -259,6 +275,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     things: real.things,
     health: real.health,
     row: real.row,
+    came: real.came,
     loseNerve: (uid, n) => {
       const e = find(uid);
       const took = e === undefined || n <= 0 ? 0 : Math.min(n, e.hp);
@@ -279,16 +296,13 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touched = true;
       return true;
     },
-    resume: () => {
-      touched = true;
-      return true;
-    },
     count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
     draw: (n) => {
       if (drawsNothing(es.game)) return 0;
       touch(n > 0);
       return Math.max(0, n);
     },
+    replace: (n) => (touch(n > 0), Math.max(0, n)),
     block: (n) => touch(n > 0),
     hurt: (n) => touch(n > 0),
     heal: (n) => {
@@ -329,22 +343,35 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
     askPick: () => touch(true),
     showMove: () => touch(true),
-    showAgain: () => touch(true),
     calls: real.calls,
     cardName: real.cardName,
     hand: real.hand,
     deck: real.deck,
     take: () => touch(true),
+    letGo: () => touch(true),
     remake: () => (touch(true), true),
     biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
     playedOut: real.playedOut,
     purse: real.purse,
     pay: (n) => touch(n > 0),
+    earn: (n) => touch(n > 0),
+    bring: () => (touch(true), -1),
+    fall: (uids) => touch(uids.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
       return [];
     },
+    places: real.places,
+    bringIn: (n) => {
+      touch(Math.min(n, real.places()) > 0);
+      return [];
+    },
+    bringBack: (kinds) => {
+      touch(kinds.some((kind) => !staysHome(es.game, kind)));
+      return [];
+    },
+    moveOut: () => touch(true),
     layEgg: () => touch(true),
     handToBox: () => touch(true),
     fromBox: (uids) => touch(uids.length > 0),
@@ -377,6 +404,7 @@ function layEgg(es: EncSim, by: EnemyUid): void {
   const half = e.maxHp / 2;
   const left = Math.floor(e.hp / 2);
   me.halved = (me.halved ?? 0) + 1;
+  keepsReach(s);
   s.written++;
   const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
   s.arrived[String(egg)] = es.enc.turn;
@@ -439,12 +467,11 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
     },
     hesitate: (uid) => hesitate(es, asUid(uid)),
-    resume: (uid) => resume(es, asUid(uid)),
-    showAgain: (uid) => void showAgain(es, asUid(uid)),
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
     draw: (n) => extra(() => void (n > 0 && !drawsNothing(es.game) && drawBelowPutBack(es, n))),
+    replace: (n) => extra(() => void (n > 0 && drawBelowPutBack(es, n))),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
@@ -456,6 +483,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     health: () => es.run.hp,
     row: () => runRow(es.game, es.run),
+    came: (uid) => {
+      const all = [...es.enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy })), ...es.enc.defeated.flatMap((d) => (d.caged === undefined ? [] : [{ uid: d.caged as number, enemy: d.enemy }]))], kind = all.find((x) => x.uid === uid)?.enemy;
+      return all.filter((x) => x.enemy === kind && x.uid < uid).length;
+    },
     emit: (ev, n, foe) => {
       const about = { ...(foe === undefined ? {} : { foe: asUid(foe) }), ...(card === null ? {} : { card }) };
       // The log's line names the thing and gives a count's new total ("D-Class 1 runs into the cage.", "You put up 6
@@ -472,11 +503,11 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     // No attack to core, so no status adds to it or takes from it (core `computeHit`).
     strikeFlat: (uid, amount) => {
-      if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
+      if (amount > 0 && find(uid) !== undefined && !leavesAlone(cage(), uid)) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
     },
-    lands: (uid, amount) => {
+    lands: (uid, amount, how) => {
       const e = find(uid);
-      return e === undefined ? 0 : computeHit(amount + hardBlowOn(es, e.enemy, { amount, times: 1, flags: [] }), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+      return e === undefined ? 0 : computeHit(amount + (how === undefined ? harderOn(es, e.enemy, { amount, times: 1, flags: [] }) : 0), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
@@ -507,7 +538,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       for (const uid of gone) toExhausted(es, uid);
       return gone.length;
     },
-    askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    askHand: (ev, n, must) => beginModuleChoice(es, { id: CAGE, ev }, n, must),
     askPick: (ev, n) => beginPick(es, { id: CAGE, ev }, n),
     showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
     calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
@@ -519,6 +550,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       const s = cage();
       if (s !== undefined) (s.tookNow ??= []).push(uid);
     },
+    letGo: (uid) => toDiscard(es, uid as CardUid),
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
@@ -538,14 +570,53 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     pay: (n) => {
       if (n > 0) gainGold(es, -n);
     },
+    earn: (n) => {
+      if (n > 0) gainGold(es, n);
+    },
+    bring: (kind) => {
+      const id = enemyId(kind), s = cage()!;
+      keepsReach(s);
+      s.written++;
+      const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...nerveOn(es, id) });
+      s.arrived[key(uid)] = es.enc.turn;
+      return uid;
+    },
+    // None of them will ever be shut in, so the fight has as many fewer to shut in, and `progress` never falls.
+    fall: (uids) => {
+      const s = cage()!, gone = uids.flatMap((uid) => find(uid) ?? []);
+      if (gone.length === 0) return;
+      s.written -= gone.length;
+      s.fell = [...(s.fell ?? []), ...gone.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string }))];
+      defeatEnemies(es, gone.map((e) => e.uid), "killed");
+    },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {
       const last = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
       return kinds.map((kind, i) => {
         const id = enemyId(kind);
-        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
+        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]!, ...nerveOn(es, id) }), turn: es.enc.turn };
       });
     },
+    places: () => placesLeft(es, cage() ?? { cells: [] }),
+    bringIn: (n) => {
+      const s = cage()!;
+      keepsReach(s);
+      return Array.from({ length: Math.min(n, placesLeft(es, s)) }, () => {
+        const uid = addEnemy(es, COMES, { origin: arrivalOrigin(es, COMES), cast: null, ownStep: null, from: null });
+        s.arrived[String(uid)] = es.enc.turn;
+        s.letIn = [...(s.letIn ?? []), uid];
+        s.written++;
+        return uid;
+      });
+    },
+    bringBack: (kinds) => {
+      const shut = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
+      return kinds.flatMap((kind, place) => {
+        const id = enemyId(kind);
+        return staysHome(es.game, kind) ? [] : [{ place, uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: shut[place]!, left: 0, acts: true }) }];
+      });
+    },
+    moveOut: (uid) => void defeatEnemies(es, [asUid(uid)], "fled"),
     layEgg: (uid) => layEgg(es, asUid(uid)),
     handToBox: (box) => handToBox(es, box),
     fromBox: (uids, kept) => {

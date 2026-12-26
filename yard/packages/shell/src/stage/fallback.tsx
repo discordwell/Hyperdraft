@@ -50,7 +50,7 @@ export type Ink = Pick<Measured, "top" | "bottom" | "feetX" | "width" | "height"
  * Regression (2026-12-22): the canvas always was, so a body lying in a box made for one who stands was a tenth of its
  * length.
  */
-export function stillBox(f: Pick<StageFigure, "feet" | "height" | "drawn">, canvas: { readonly w: number; readonly h: number } | null, idle: Ink | null, rest: Ink | null): { readonly left: number; readonly top: number; readonly height: number; readonly width?: number; readonly transform?: string } {
+function stillBox(f: Pick<StageFigure, "feet" | "height" | "drawn">, canvas: { readonly w: number; readonly h: number } | null, idle: Ink | null, rest: Ink | null): { readonly left: number; readonly top: number; readonly height: number; readonly width?: number; readonly transform?: string } {
   const tall = f.height * (f.drawn ?? 1);
   if (idle === null || rest === null) return { left: f.feet.x, top: f.feet.y - tall, height: tall, transform: "translateX(-50%)", ...(canvas === null ? {} : { width: (tall * canvas.w) / canvas.h }) };
   const k = tall / Math.max(1, idle.bottom - idle.top);

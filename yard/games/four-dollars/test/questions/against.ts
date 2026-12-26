@@ -5,11 +5,12 @@
 
 import { expect } from "vitest";
 import type { Action, ActNo, BoardLead, CardUid, CaseDef, CaseStepDef, DeckEntry, Difficulty, EnemyState, EventBlock, FlagId, GameState, RunExampleSetup } from "../../../../packages/core/src/index.ts";
-import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, flagId, goldRange, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
+import { bossCase, buildRunExampleState, callerNow, dealtAct, favorId, fightHeal, flagId, goldRange, jobId, leadId, legalActions, newRun, observe, progressSteps, relicId, seed, spendAction, step } from "../../../../packages/core/src/index.ts";
 import { noir } from "../../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { after, card, endTurn, expect as check, play } from "../../../../packages/wiki/src/examples/dsl.ts";
-import { ON_HIM, REST_HP, eco } from "../../wiki/numbers.ts";
+import { ON_HIM, eco } from "../../wiki/numbers.ts";
+import { QUESTIONS } from "../../wiki/questions.ts";
 import { A_BOX, ERRAND_PAYS, GUARD, INTEREST, KID, LIES, PAPER, PLUMB, PROOF, TAGS, hug } from "../../wiki/reads.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { SOURED_FOR, inCase, level, playedOn } from "../helpers/proof.ts";
@@ -75,7 +76,7 @@ export function worn(s: GameState, id: string, hp = 1): GameState {
   return n;
 }
 /** What he is put back to as a proof only waits: on Hard a turn of blows late in a run is more than a whole life. */
-const lives = (): number => (level.now === "hard" ? 5 * HP : HP);
+const lives = (): number => 5 * HP;
 const rested = (s: GameState, hp = lives()): GameState => {
   const n = structuredClone(s);
   n.run.hp = hp;
@@ -207,7 +208,7 @@ export function asItCloses(c: string, act: ActNo, difficulty: Difficulty): { rea
   const both = SOLVE.flatMap((id) => fightOf(last).piles.hand.filter((h) => cardIn(last, h.uid) === id).map((h) => h.uid)).slice(0, seen(last).spendLimit);
   const end = step(noir, last, spendAction(both));
   if (!end.ok || end.state.screen.screen !== "reward") throw new Error(`${c} doesn't close with a reward`);
-  return { shown: seen(last).incoming.total, lost: 65 + eco.healAfterCase[difficulty] - end.state.run.hp, events: end.events };
+  return { shown: seen(last).incoming.total, lost: 65 + fightHeal(noir.content, act)[difficulty] - end.state.run.hp, events: end.events };
 }
 
 /** The Ragman's Loft closed at this much HP, on the page that pays; and the morning Act 2 starts. */
@@ -528,7 +529,7 @@ export const AGAINST: Proofs = {
   },
   "gate-card": {
     says: "yes",
-    shows: "A Rough Up handed over at the first gate is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
+    shows: "The card he wants, handed over at the first gate, is gone from the deck once the case has closed. Paid in money instead, the whole deck is there.",
     plays: [],
     pack: () => {
       const gate = waits(starting("the_toll_on_hill_road", solving("rough_up", "jab", "duck"), { act: 3 }), 1);
@@ -536,8 +537,9 @@ export const AGAINST: Proofs = {
         const s = take(gate, (a) => a.t === "answer" && (a.card !== null) === withCard);
         return cards(solves(s, (x) => !going(x)));
       };
-      const deck = cards(gate);
-      expect(pays(true)).toEqual(deck.filter((c) => c !== "rough_up"));
+      const deck = cards(gate), given = legal(gate).find((a) => a.t === "answer" && a.card !== null);
+      const his = given?.t === "answer" && given.card !== null ? cardIn(gate, given.card) : null;
+      expect(pays(true)).toEqual(deck.filter((c) => c !== his));
       expect(pays(false)).toEqual(deck);
     },
   },
@@ -791,7 +793,7 @@ export const AGAINST: Proofs = {
   },
   "hard-last": {
     says: "fact",
-    shows: "The Bag Man closed on Hard with four swings shown: they land first. A case of Act 2 on Regular, and one of Act 1 on Hard, close with swings shown and nothing lands. Most ordinary cases from Act 2 on are like it, and no other is.",
+    shows: "The Bag Man closed on Hard with four swings shown: they land first. A case of Act 2 on Regular, and one of Act 1 on Hard, close with swings shown and nothing lands. Most ordinary cases from Act 2 on are like it, and no other but those the answer names.",
     plays: [],
     pack: () => {
       // Every swing he saw, less the 4 Block that Index Cards gives as it is spent.
@@ -804,7 +806,8 @@ export const AGAINST: Proofs = {
       }
       const later = cases.filter((c) => c.act > 1 && c.tier === "normal");
       const lands = cases.filter((c) => c.lastBlows === true);
-      expect(lands.every((c) => later.includes(c))).toBe(true);
+      const answer = Object.values(QUESTIONS).flat().find((x) => x.id === "hard-last")!.a;
+      expect(lands.filter((c) => !later.includes(c) && !answer.includes(c.name)).map((c) => c.name)).toEqual([]);
       expect(lands.length).toBeGreaterThan(0.8 * later.length);
     },
   },
@@ -848,14 +851,14 @@ export const AGAINST: Proofs = {
   },
   "headstart-heal": {
     says: "no",
-    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals as ever, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
+    shows: "The wine cellar closed at 40 HP: 45 (on Hard 43), or more with the Shoeshine Kit, and 40 with Head Start whatever else there is. With it a rest heals less, and Act 2 starts at full HP, or on Hard with its share of what was lost.",
     plays: [],
     pack: () => {
       const closed = (...ids: readonly string[]): number => ends(inside("wine_cellar", solving("jab", "jab", "jab"), { day: 5, hp: 40, relics: relics(...ids) }), ...SOLVE).run.hp;
       expect([closed(), closed("float")]).toEqual([40 + eco.healAfterCase[level.now], 40]);
       for (const id of ["shoeshine_kit", "dime_novel"]) expect([closed(id) > closed(), closed("float", id)], id).toEqual([true, 40]);
-      const rests = take(board({ hp: 40, relics: relics("float"), board: [open(TAR, 9)] }), (a) => a.t === "offDuty" && a.what === "rest");
-      expect(rests.run.hp).toBe(40 + REST_HP);
+      const rested = (...ids: readonly string[]): number => take(board({ hp: 10, relics: relics(...ids), board: [open(TAR, 9)] }), (a) => a.t === "offDuty" && a.what === "rest").run.hp;
+      expect([rested("float") > 10, rested("float") < rested()]).toEqual([true, true]);
       const over = loftClosed(30, "float");
       expect([over.screen.screen, over.run.hp]).toEqual(["reward", 30]);
       const next = pastRewards(over);

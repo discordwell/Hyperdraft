@@ -99,7 +99,7 @@ function Offered(props: Offers & { readonly at: Laid; /** They lie under one ano
 }
 
 /** One of them. All of it is the press that takes it, and what points at it takes it up as a slip of the leaf. */
-export function ThingEntry(props: { readonly of: Thing; readonly gone: boolean; readonly wide: number; readonly lines: number }) {
+function ThingEntry(props: { readonly of: Thing; readonly gone: boolean; readonly wide: number; readonly lines: number }) {
   const { id, name, says, k } = props.of, store = useStore();
   const tip = useTipOn(useForm() === "phone" ? { title: name, line: says } : { title: (k === null ? undefined : store.nameOf(k)) ?? name, line: "" }, says);
   return (

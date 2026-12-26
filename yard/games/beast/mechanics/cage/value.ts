@@ -25,6 +25,7 @@
 // - A power down, while anything is loose: never by the turns the room has left, which Fright shortens.
 // - Who waits in the cage behind Foot in the Door, by the next door, as far as the bars up hold it: what the leaf charges
 //   for its standing, and one cell of it and of who comes in beside it. Those bars are taken, and hold nobody loose.
+// - Who has moved out, by what it is in his next fight (`putOff`): a won fight's leaf counts it too.
 //
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
 // T5-leaf-after-end, LN354): the hand is discarded and the cage is empty but for who waits in it, so no term prices a card in hand or a cage the
@@ -32,25 +33,27 @@
 // hand could land, the turn's Loud and Star Power by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
+import { cardOf, caseHere, defOf, enemyDef, enemyId, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
 import { ajarNow, barsWaiting, doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
-import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
-import { cageOps, ruleCtx } from "./data.ts";
+import type { CageState, Cell, MadeCard, RuleCtx, ThingView } from "../types.ts";
+import { cageOps, ruleCtx, thingDataOf } from "./data.ts";
+import { isLetIn } from "./let-in.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
 import { foeStays } from "./foes/index.ts";
-import { cagePort, stacksOf } from "./port.ts";
+import { scriptAhead } from "./gate.ts";
+import { cagePort, largestHit, stacksOf } from "./port.ts";
 import { frightOf, headsOf, inCage, pushOf } from "./rules.ts";
 import { barsComing } from "./ops/turn.ts";
 import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
-export const FOE_STANDS = 4;
+const FOE_STANDS = 4;
 /** A bar, at a point of Fright's price: `sim.py` `value` prices a bar at 0.6 as far as the bars hold what is coming. */
 export const BAR = 0.6;
 /** A point of Block, at a point of Fright's price: `sim.py` `cardWorth` weighs Block and Fright alike. */
@@ -63,7 +66,7 @@ export const BLOCK = 0.6;
  */
 const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
-/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
+/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Perfect Lock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
@@ -75,10 +78,13 @@ export function moneyWorth(game: Game): number {
 }
 
 /** A point of prize money, in health, at the game's own card price, in this fight's game. */
-export const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
+const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
+
+/** The heads of a cell that are paid for: all but those of whom his own card let in (FREE PIZZA!, 2026-12-24). */
+export const paidHeads = (cell: Pick<Cell, "heads" | "letIn">): number => cell.heads - (cell.letIn?.heads ?? 0);
 
 /** What a cell pays as the fight is won (12.2, promise 22): the square of its heads. */
-export const cellPay = (cell: Pick<Cell, "heads">): number => cell.heads * cell.heads;
+export const cellPay = (cell: Pick<Cell, "heads" | "letIn">): number => paidHeads(cell) ** 2;
 
 /**
  * The rooms that walked in because a door cleared the one before: each wave that comes only as the room is cleared and
@@ -104,6 +110,16 @@ export function roomsBrought(es: EncSim): number {
   return v;
 }
 
+/**
+ * What those who moved out of this fight ask of him in his next (You Won a House!, 2026-12-24), at the leaf's own prices:
+ * each stands there with its whole nerve, or in the cage with its push, and is one more behind a door with another. A thing
+ * gone costs a leaf nothing, so a searching player would send away whatever he could. One who came for a pizza pays nothing there.
+ */
+function putOff(es: EncSim, s: CageState, prize: number): number {
+  const more = cellPay({ heads: 2 }) - cellPay({ heads: 1 });
+  return (s.movedOut ?? []).reduce((n, who) => n + (who.caged === true ? BAR * (thingDataOf(es.game, who.enemy)?.push ?? 0) : FOE_HP * enemyDef(es.game.content, enemyId(who.enemy)).hp + FOE_STANDS) - (who.free === true ? 0 : prize * more), 0);
+}
+
 /** The cage's operations on a card's face, or none for junk. */
 function opsOf(es: EncSim, uid: CardUid): ReturnType<typeof cageOps> {
   const face = faceOf(es.game, es.run, uid);
@@ -119,7 +135,6 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
     for (const o of opsOf(es, uid)) {
       const n = Number.isFinite(o.n) ? o.n : 0;
       if (o.ev === "scareByHype") per += n * FOE_HP;
-      else if (o.ev === "barsByHype") per += n * BAR;
       else if (o.ev === "cooldown") per += n * BLOCK;
       else if (o.ev === "megaphone") per += FOE_HP;
       else if (o.ev === "aimed" && ctx.t.hypeRule === "aimed") per += FOE_HP;
@@ -157,7 +172,7 @@ const HELD_THINGS = 10;
  * short the turn after; and bars past that half were worth nothing, so Duck before the noise lost four bars the Old
  * Padlock's door would have left standing.
  */
-export function barsHeld(bars: number, loose: readonly { readonly push: number; readonly runs: number }[]): number {
+function barsHeld(bars: number, loose: readonly { readonly push: number; readonly runs: number }[]): number {
   if (bars <= 0) return 0;
   const things = loose.slice(0, HELD_THINGS);
   const rest = loose.slice(HELD_THINGS).reduce((n, th) => n + th.push * th.runs, 0);
@@ -176,11 +191,20 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
   return held;
 }
 
+/** What a loose thing hits him for in `turns` more turns of its hardest move, each harder by its count than the last. */
+function hitsIn(es: EncSim, th: ThingView, turns: number): number {
+  const hardest = Math.max(0, ...enemyDef(es.game.content, enemyId(th.enemy)).pattern.actions.map((a) => { const { hit, times } = largestHit(a); return (hit + th.bonus) * times; }));
+  return turns * hardest + (th.counts * turns * (turns - 1)) / 2;
+}
+
 /** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. `rungs`: what a one-hand room has paid, in place of what its cells pay (one-hand.ts `oneHandWorth`). What he paid things in this fight is taken off, or a leaf would hold their Fright worth something and his money nothing. */
-export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
+export function cageValue(on: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
+  // Who comes in as his next turn starts stands on the board already for all that is priced here: with nobody loose, no bar, no power and no Hype was worth a thing on the turn he is given to prepare in (2026-12-25).
+  const ahead = scriptAhead(on, s), comes = ahead?.comes ?? null;
+  const es: EncSim = comes === null ? on : Object.create(on, { enc: { value: { ...on.enc, enemies: [...on.enc.enemies, comes] } } });
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
-  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0);
+  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0) - putOff(es, s, prize);
   if (es.enc.outcome !== null) return v;
 
   const port = cagePort(es, null);
@@ -195,7 +219,8 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
   if (waits.length === 0) v += BAR * barsHeld(coming, next);
   else {
     const push = waits.reduce((n, th) => n + pushOf(s, port, ctx, th), 0), up = coming + barsWaiting(s, port, ctx);
-    const heads = waits.reduce((n, th) => n + headsOf(s, th, ctx), 0), beside = next.reduce((n, th) => n + th.runs, 0);
+    const paid = (uid: number): boolean => !isLetIn(s, uid);
+    const heads = waits.reduce((n, th) => n + (paid(th.uid) ? headsOf(s, th, ctx) : 0), 0), beside = next.reduce((n, th, i) => n + (paid(loose[i]!.uid) ? th.runs : 0), 0);
     const holds = push === 0 ? 1 : Math.min(1, up / push);
     v += holds * (FOE_STANDS * waits.length + prize * heads * (heads + 2 * beside)) + BAR * barsHeld(Math.max(0, up - push), next);
   }
@@ -206,6 +231,9 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: num
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
+
+  // Where the room says when it is over, a loose thing costs him no more than the hits it still has in it.
+  if (ahead !== null) for (const th of loose) if (th.uid !== comes?.uid) v += Math.max(0, FOE_HP * th.left + FOE_STANDS - hitsIn(es, th, ahead.hits));
 
   // A Cornered thing's worse hits on its next move.
   for (const th of loose) {
@@ -358,7 +386,7 @@ function loudCards(game: Game, loud: number): number {
 /**
  * What a card meets as it lands, read from the pack on the probe's fight above (`A_FIGHT`): a regular thing's nerve and
  * push, the Loud the starter's hand makes, its big card and its bars card, and the Hype the Show's floor gives (The
- * Biscuit Tin). Each is the pack's own number; none is a win rate's.
+ * Tickle Monster). Each is the pack's own number; none is a win rate's.
  */
 export type CardFight = {
   readonly nerve: number;
@@ -374,7 +402,7 @@ export type CardFight = {
   readonly noise: number;
   /** The bars standing when a card that reads them lands: the starter's bars a hand, half of them put up before it. */
   readonly bars: number;
-  /** The Hype a reader meets where a deck makes any: the Show's floor (The Biscuit Tin), in the share of decks with a maker. */
+  /** The Hype a reader meets where a deck makes any: the Show's floor (The Tickle Monster), in the share of decks with a maker. */
   readonly hype: number;
   /** Aimed cards in a hand, at the starter's share. */
   readonly aimed: number;
@@ -464,7 +492,7 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "star":
       return f.hit * 0.25;
     case "scareByPush":
-      return fright(share(k.push)) * k.caged;
+      return fright(share(k.push * (f.loose - 1 + k.caged)));
     case "scareByStatuses":
       return fright(n * 0.5);
     case "scareByHype":
@@ -473,16 +501,13 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return fright(n * k.noise) * f.loose;
     case "megaphone":
       return fright(k.hype) * k.aimed;
+    // The rest of the hand's noise on one thing, so many times more; the others hear none of it, nor does the cage.
     case "louder":
-      return fright(k.loudAfter * n) * f.loose;
+      return fright(k.loudAfter * (n + 1)) - fright(k.loudAfter) * f.loose + BAR * k.loudAfter * k.caged;
     case "bars":
       return bars(n);
     case "double":
       return bars(k.bars);
-    case "barsByHype":
-      return bars(n * k.hype);
-    case "barsByNoise":
-      return bars(n * k.noise);
     case "barsByPush":
       return bars(share(k.push)) * k.caged;
     case "barsByClasses":
@@ -497,8 +522,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     // Each point of panic it takes off is a bar he does not need; Duck's takes the share it does not leave.
     case "calm":
       return BAR * k.panic * (1 - n / 100);
-    case "hypeByPanic":
-      return BAR * k.panic + hype(share(k.panic));
     // What the card pays for that panic. Every card that carries one calms whole, so it is read on all of it.
     case "barsByCalm":
       return bars(share(k.panic));
@@ -506,14 +529,10 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return n > 0 ? cards(k.panic / n) : 0;
     case "draw":
       return cards(n);
-    case "drawByHype":
-      return n > 0 ? cards(k.hype / n) : 0;
     case "drawByHeads":
       return cards(n * k.caged);
     case "prize":
       return f.hit;
-    case "prizeAll":
-      return f.hit * f.loose;
     case "hype":
       return hype(n);
     case "doubleHype":
@@ -559,7 +578,6 @@ function faceWorth(game: Game, face: CardFace): number {
   const t = cageTuning(game);
   // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
-  // A reader on the card meets the Hype the card's own words before it made (Trending's draw reads its own gain).
   // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count, three at the most
   // where he may give away as many as he likes (Down the Chute).
   const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? Math.min(3, o.n) : 0), 0);

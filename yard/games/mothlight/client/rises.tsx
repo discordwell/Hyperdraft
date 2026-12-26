@@ -38,7 +38,7 @@ export type Rise = { readonly at: number; readonly from: number; readonly to: nu
 /** What a sum starts from stands in a card's words once something is added to it (mechanics/words.ts): "4 damage, 4 more for", then "8 damage: 4, 4 more for". */
 const START = /: (\d+), (?=\d+ more)/;
 /** The numbers of `now` that are better than in `was`, the words round them the same: higher in a rule, lower for a cost. Null: none, or other words. */
-export function risesIn(before: string, now: string, cost = false): readonly Rise[] | null {
+function risesIn(before: string, now: string, cost = false): readonly Rise[] | null {
   const start = START.exec(now)?.[1], was = start === undefined || START.test(before) ? before : before.replace(/, (?=\d+ more)/, `: ${start}, `);
   if (before === now || was.replace(/\d+/g, "#") !== now.replace(/\d+/g, "#")) return null;
   const old = [...was.matchAll(/\d+/g)].map((m) => Number(m[0]));
@@ -47,7 +47,7 @@ export function risesIn(before: string, now: string, cost = false): readonly Ris
 }
 
 /** `now` with its risen numbers `f` of the way from what they were, 0 to 1. */
-export function countedTo(now: string, rises: readonly Rise[], f: number): string {
+function countedTo(now: string, rises: readonly Rise[], f: number): string {
   let i = -1;
   return now.replace(/\d+/g, (n) => {
     i++;

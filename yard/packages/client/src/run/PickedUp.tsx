@@ -11,6 +11,7 @@ import { useContext, useLayoutEffect } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useFrameNow } from "../shared/layout/phone.ts";
+import { RUN_PHONE } from "../shared/layout/run-phone.ts";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
@@ -20,7 +21,7 @@ import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipProps } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { undoPlace } from "../shared/ui/Undo.tsx";
+import { undoAt } from "../shared/ui/Undo.tsx";
 
 /** A face of the grid, or a ware (`className`): a press picks it up. Its key is what the second press will send. */
 export function PickTile(props: { readonly actionKey: string | null; readonly tip: TipProps; readonly className?: string; readonly children: ReactNode }) {
@@ -114,13 +115,15 @@ export function InHandPresses(props: { readonly actionKey: string; readonly pres
 /** Whatever is picked up, over the page it came from. */
 export function InHand(props: { readonly actionKey: string; readonly label: string; readonly press: ReactNode; readonly children: ReactNode }) {
   const store = useStore();
+  const snap = useSnap();
   // On a phone it stands in the middle of what UNDO leaves free.
   const frame = useFrameNow();
-  const right = frame?.form === "phone" ? frame.size.w - undoPlace(frame).x + 8 : 0;
+  const undo = frame?.form === "phone" ? undoAt(frame, snap) : null;
+  const aside = frame === null || undo === null ? 0 : undo.x > frame.size.w / 2 ? undo.x - 8 - frame.size.w : undo.x + undo.w + 8 - RUN_PHONE.beside;
   return (
     <>
       <Beside className="picked-up-behind" shut={() => store.pickUp(null)} />
-      <div role="dialog" aria-modal="true" aria-label={props.label} data-region="picked-up" className="dialog picked-up" style={right === 0 ? undefined : { left: `calc(50% - ${right / 2}px)` }}>
+      <div role="dialog" aria-modal="true" aria-label={props.label} data-region="picked-up" className="dialog picked-up" style={aside === 0 ? undefined : { left: `calc(50% + ${aside / 2}px)` }}>
         {props.children}
         <InHandPresses actionKey={props.actionKey} press={props.press} />
       </div>

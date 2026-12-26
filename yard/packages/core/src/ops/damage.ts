@@ -82,14 +82,17 @@ export const damage: OpModule<"damage"> = {
       return words(quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
     }
     const to = op.target.sel === "chosen" ? "" : `to ${unitPhrase(tc, op.target)}`;
-    const all = landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
-    // "Deal 4 damage to all enemies, and again for each of them."
-    return op.target.sel === "allEnemies" ? all.replace(EACH_ENEMY, "for each of them") : all;
+    // "Deal 8 damage to all enemies twice, plus 10 for each symbol": the hits stand by what they repeat.
+    const grows = typeof op.amount !== "number" && op.amount.base !== 0 && op.amount.per !== 0;
+    const all = landedText(tc, op, to) ?? (grows ? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: words(to, hits) })) : words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits));
+    if (op.target.sel !== "allEnemies") return all;
+    // "Deal 4 damage to all enemies, and again for each of them.", so what else was "them" is named.
+    return typeof op.amount !== "number" && op.amount.of.count === "torn" ? all.replace("for each of them", "for each circle") : all.replace(EACH_ENEMY, "for each of them");
   },
 };
 
 /** What a damage part of an attack that misses does where a miss hits the whole room: the same blows, at every enemy, `times` over. */
-const swept = (op: DamageOp, times: 1 | 2): DamageOp => ({ ...op, target: { sel: "allEnemies" }, times: scaled(op.times, times) });
+export const swept = (op: DamageOp, times: 1 | 2): DamageOp => ({ ...op, target: { sel: "allEnemies" }, times: scaled(op.times, times) });
 
 const scaled = (n: Amount, by: number): Amount => (typeof n === "number" ? n * by : { ...n, base: n.base * by, per: n.per * by });
 

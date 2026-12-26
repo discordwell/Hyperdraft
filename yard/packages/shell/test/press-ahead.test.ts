@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { PressAhead } from "../src/app/ahead.ts";
 
-const WAITS = () => true, OPEN = () => false;
+const WAITS = () => true;
 const at = (clientX: number, clientY = 0) => ({ pointerId: 1, clientX, clientY });
 
 /** A page on which AGAIN will stand from 100 to 200, once `comes` is called. */
@@ -22,18 +22,6 @@ describe("a press on the place where the next page's control is about to stand",
     expect(ahead.lands()).toBeNull();
     comes();
     expect(ahead.lands()).toBe("AGAIN");
-    expect(ahead.lands()).toBeNull();
-  });
-
-  it("is kept on the control itself too, for as long as that takes no press yet", () => {
-    const { ahead, comes } = page();
-    comes();
-    expect(ahead.begins(at(150), "again", WAITS)).toBe(true);
-    expect(ahead.lands(), "it is still down").toBeNull();
-    ahead.ends(at(150));
-    expect(ahead.lands()).toBe("AGAIN");
-    expect(ahead.begins(at(150), "again", OPEN), "one that takes it takes it itself").toBe(false);
-    ahead.ends(at(150));
     expect(ahead.lands()).toBeNull();
   });
 

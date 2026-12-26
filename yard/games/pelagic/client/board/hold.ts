@@ -11,7 +11,7 @@ import type { Pt } from "./measure.ts";
 import { nearWay, ofZone } from "./measure.ts";
 import type { Scene } from "./scene.ts";
 import type { LaneWay } from "./stand.ts";
-import { guardSpot } from "./stand.ts";
+import { openSpot } from "./stand.ts";
 
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
@@ -49,12 +49,13 @@ export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finge
   put({ kind: "s", ...keeps }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
   if (over !== undefined) put({ kind: "s", at: over.at }, -200);
   put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
-  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const q = guardSpot(l, 0, 1, m); return { lane: l.lane, off: nearWay(l.way, p), half: l.wide * 0.5, on: Math.hypot(q.x - p.x, q.y - p.y) < 20 }; });
+  const ways = [...s.lanes.values()].filter((l) => p.x >= m.maren.x + 96 && p.x <= l.way.way.pts[0]!.x + 90).map(({ way: l }) => { const q = openSpot(s.board.fish, l, m, f.id), from = Math.hypot(q.x - p.x, q.y - p.y), on = from < 20; return { lane: l.lane, off: on ? from / 100 : nearWay(l.way, p), half: l.wide * 0.5, on }; });
   // Where two lie over each other it is in the one whose middle is nearest, and the last one holds it less, least on a phone, where they cross; one that will not
   // come is never before one that will.
   const middle = Math.min(...ways.filter((w) => (w.lane.comes || w.lane.hidden) && w.off <= w.half).map((w) => w.off));
-  // Of seven strikes two cross where the shield of one is drawn: on a shield it is that strike it is let go at, whichever it guarded before.
-  const onShield = ways.some((w) => w.on && w.off <= middle);
+  // Of seven strikes two cross where the shield of one is drawn, and a second rank of guards stands on the strike beside its own (2026-12-25): on the place lit for
+  // it, it is that strike it is let go at, whichever it guarded before.
+  const onShield = ways.some((w) => w.on);
   for (const { lane, off, half } of ways)
     put({ kind: "g", guards: lane.ref }, Math.max(0, off - half, off - middle) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6), onShield ? 0 : middle < Infinity ? (m.phone ? 2 : 6) : 16);
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);

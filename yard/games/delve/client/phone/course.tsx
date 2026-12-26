@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { PAN_X } from "../../../../packages/shell/src/theme/touch.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -82,13 +83,8 @@ export const marksSide = (at: number, len: number): MarksSide => (at === len - 1
 export const anchorOf = (side: MarksSide): { readonly justifyContent: string; readonly transformOrigin: string } =>
   side === "right" ? { justifyContent: "flex-end", transformOrigin: "right center" } : side === "left" ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
 
-/** `anchorOf` the side a row over block `at` of `len` takes before `phoneMarksScales` moves it. */
-export function marksAnchor(at: number, len: number): { readonly justifyContent: string; readonly transformOrigin: string } {
-  return anchorOf(marksSide(at, len));
-}
-
 /** A phone's row of marks as `phoneMarksScales` stands it: its scale and the side it stands from. */
-export type MarksRow = { readonly scale: number; readonly side: MarksSide };
+type MarksRow = { readonly scale: number; readonly side: MarksSide };
 
 /**
  * The scale of each row of marks over the course on a phone, by its block (`at`) and its width unscaled (`w`): whole
@@ -142,7 +138,7 @@ export function CourseWindow(props: { readonly l: FightLayout; readonly children
   const v = l.phone.courseView;
   const span = l.phone.blocks * (l.course.block + l.course.gap) + l.den.w;
   return (
-    <div data-course-window="" style={{ position: "absolute", left: v.x, top: v.y, width: v.w, height: v.h, overflowX: "auto", overflowY: "hidden", touchAction: "pan-x", zIndex: 1 }}>
+    <div data-course-window="" style={{ position: "absolute", left: v.x, top: v.y, width: v.w, height: v.h, overflowX: "auto", overflowY: "hidden", touchAction: PAN_X, zIndex: 1 }}>
       <div style={{ position: "relative", left: -v.x, top: -v.y, width: v.x + span, height: v.y + v.h }}>{props.children}</div>
     </div>
   );

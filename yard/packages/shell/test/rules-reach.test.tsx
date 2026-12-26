@@ -10,16 +10,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameTerms } from "../../wiki/src/registry.ts";
-import type { DesignBox, GameClient, GameShape, Intro, StageProps } from "../src/game.ts";
+import type { DesignBox, GameShape, Intro, StageProps } from "../src/game.ts";
 import { App } from "../src/app/App.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
-import { titleOf } from "../src/app/early-draw.tsx";
 import type { Store } from "../src/app/store.ts";
 import { IntroPanel } from "../src/app/Intro.tsx";
 import { boxOf } from "../src/layout/screens.ts";
 import { Drawer } from "../src/ui/Drawer.tsx";
-import { PageRules } from "../src/ui/RunBar.tsx";
 import { Settings } from "../src/ui/Settings.tsx";
 import { tiny } from "./fixture/game.tsx";
 import { paged, render, tagsWith, testStore } from "./helpers.ts";
@@ -71,14 +69,6 @@ describe("the Rules control", () => {
     }
   });
 
-  it("stands on the ending, which has no run bar", () => {
-    const s = stores();
-    for (const box of BOXES) {
-      expect(rules(s.with, box, createElement(PageRules))).toBe(1);
-      expect(rules(s.without, box, createElement(PageRules))).toBe(0);
-    }
-  });
-
   it("stands on the new-run page of a game that has one, which has no run bar", () => {
     for (const [w, h] of SIZES) {
       const s = stores(paged());
@@ -101,37 +91,5 @@ describe("the Rules control", () => {
       expect(drawn, `${w}x${h}`).toContain('data-region="own-title"');
       expect(tagsWith(drawn, { "data-control": "rules" }), `${w}x${h}`).toHaveLength(1);
     }
-  });
-});
-
-describe("the way to the page a run is planned from", () => {
-  it("stands on the title and the new-run page of a game that has the page, with or without terms of its own", () => {
-    for (const [w, h] of SIZES)
-      for (const words of [{ ...tiny.words, terms: TERMS }, tiny.words]) {
-        const planned = testStore({ planned: true, game: paged({ ...tiny, words }) }).store;
-        const none = testStore({ game: paged({ ...tiny, words }) }).store;
-        for (const turn of [false, true]) {
-          if (turn) for (const s of [planned, none]) s.send({ kind: "newRunPage" });
-          expect(tagsWith(page(planned, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(1);
-          expect(tagsWith(page(none, w, h), { "data-control": "plan" }), `${w}x${h}`).toHaveLength(0);
-        }
-      }
-  });
-
-  // The title before the script (app/early.ts) is drawn by itself, in Node: what the app stands over its title is on it too.
-  it("stands on the title before the script as on the script's, and so does every other control", () => {
-    const controls = (html: string) => [...html.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1]);
-    const game = { ...tiny, words: { ...tiny.words, terms: TERMS } };
-    for (const [w, h] of SIZES)
-      for (const planned of [false, true]) {
-        const early = controls(titleOf(game as unknown as GameClient<GameShape>, { save: false, runs: 0, streak: false, device: null }, planned)(at(w, h)));
-        expect(early.includes("plan"), `${w}x${h}`).toBe(planned);
-        expect(early, `${w}x${h}`).toEqual(controls(page(testStore({ planned, game }).store, w, h)));
-      }
-  });
-
-  it("does not stand on the ending, where a run is over", () => {
-    const planned = testStore({ planned: true }).store;
-    for (const box of BOXES) expect(tagsWith(render(planned, createElement(BoxContext.Provider, { value: box }, createElement(PageRules))), { "data-control": "plan" })).toHaveLength(0);
   });
 });

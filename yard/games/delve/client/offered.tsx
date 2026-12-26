@@ -16,7 +16,7 @@ import { FacesAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { game } from "../content/index.ts";
 import { LESSON_CARDS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { darkOf, deskBunk, nightsAt, roomsOn } from "./bunk.tsx";
-import { Card, usePixels } from "./card.tsx";
+import { CardAhead, pixelsOf, usePixels } from "./card.tsx";
 import { engine, mapsNext, onMap, pagesNext, placesNext, turnsNext, whatIf } from "./engine.tsx";
 import { facesOn, laidOn, raisedOn } from "./faces.ts";
 import { besideHer } from "./frame/herself.tsx";
@@ -26,7 +26,7 @@ import { raisesAhead } from "./hand-lifts.tsx";
 import { placeOfAct } from "./grid.tsx";
 import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
-import { paintRockAhead } from "./hillmap.tsx";
+import { paintRockAhead, rockDrawn } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
 import { deskPair } from "./pair.tsx";
 import { phoneBunk, phoneRewardLayout, phoneTraderLayout } from "./phone/pages.tsx";
@@ -52,7 +52,7 @@ export type Offered = { readonly card: string; readonly w: number; readonly pic?
 type Box = { readonly size: Size; readonly form?: DesignBox["form"] | undefined };
 
 /** The cards a reward's or a stall's page offers, in the order they stand there; none on any other. */
-export function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
+function offeredOn(o: DelveObs, box: Box): readonly Offered[] {
   const phone = box.form === "phone", s = o.inner.screen;
   if (s.view === "reward" && s.choice?.choice === "card") {
     const { options } = s.choice, pairs = options.some((f) => f.partner !== undefined);
@@ -75,7 +75,7 @@ export function stillAt(card: string, w: number, px: number): string {
 }
 
 /** The cards whose pictures a page wants first: those it offers, then the deck's, which stand beside them there as strips on the forge or in the pack. */
-export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
+function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
   const offered = offeredOn(o, box), pic = stripPic(box.form === "phone");
   if (offered.length === 0) return [];
   return [...offered, ...[...new Set(o.inner.run.deck.map((c) => c.card as string).filter((card) => offered.every((x) => x.card !== card)))].map((card) => ({ card, w: pic.w, pic }))];
@@ -85,7 +85,7 @@ export function wantedOn(o: DelveObs, box: Box): readonly Offered[] {
 export const FIRST_CARDS: readonly string[] = [...new Set([...LESSON_CARDS, ...(game.content.starterDeck as readonly string[])])];
 
 /** What the title and the page a run starts from ask for: the first pages' cards at a hand's size, and then every other card not asked for yet. */
-export function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
+function askedFirst(size: Size, px: number): readonly { readonly key: string; readonly when: When }[] {
   const { w } = handCardOf(size.w, size.h), rest = Object.keys(game.content.cards).filter((card) => !FIRST_CARDS.includes(card) && !askedStill(card));
   const at = (when: When) => (card: string) => ({ key: stillAt(card, w, px), when });
   return [...FIRST_CARDS.map(at("next")), ...rest.map(at("later"))];
@@ -101,8 +101,14 @@ export function useFirstPictures(size: Size): void {
 /** What the rock of the map `m` stands on is drawn from, in either form; null without a map. */
 export const rockOf = (m: Model, box: Box): Rock | null => (box.form === "phone" ? phoneRock(m, box.size) : deskRock(m, box.size));
 
+/** Comes once the rock is drawn that the map of `m` stands on, for its page to come with (index.tsx `needs`); null where it is. */
+export function rockComes(m: Model, box: DesignBox): Promise<void> | null {
+  const rock = rockOf(m, box);
+  return rock === null ? null : rockDrawn(rock, pixelsOf(box));
+}
+
 /** What stands behind the page of `o` as it opens (skin/grounds.ts): a fight's place and the ground under it, the stall, the bunk, an event's place; nothing for any other page. */
-export function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
+function behindOn(m: Model, o: DelveObs, box: DesignBox): readonly string[] {
   const phone = box.form === "phone", place = placeOfAct(o.inner.run.act), page = overBelt(box.size, phone ? "phone" : "desk");
   const there = { ...m, obs: o, shown: o }, scene = sceneOf(there, box);
   if (scene !== null) {
@@ -127,7 +133,7 @@ const gardenOn = (box: Box): string => gardenBehind(overBelt(box.size, box.form 
 
 type First = { readonly behind: readonly string[]; readonly faces: readonly FaceAhead[] };
 /** What the first pages START may open are drawn with, a piece at a time: the garden, where every run begins, and the lesson's boards, which all lie in one place, with the first board's hand. */
-export function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
+function* firstAhead(m: Model, box: DesignBox): Generator<First | null, void> {
   yield { behind: [gardenOn(box)], faces: [] };
   const board = engine.starts![lessonStart(LESSON_STEPS[0]!)]!(0);
   yield null;
@@ -152,7 +158,7 @@ export function DrawnFirst({ model: m, box }: { readonly model: Model; readonly 
     let call = requestIdleCallback(one);
     return () => cancelIdleCallback(call);
   }, [w, h, box.form]);
-  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={Card} />;
+  return <FacesAhead key={`${w}:${h}:${box.form}`} faces={faces} card={CardAhead} />;
 }
 
 /** What is made before its page comes: the pictures of the cards it offers, what stands behind it, and its cards' faces in their sizes, or the rock of the act's map. */
@@ -234,5 +240,5 @@ export function DrawnAhead({ model: m, box }: { readonly model: Model; readonly 
       if (call !== 0) cancelIdleCallback(call);
     };
   }, [obs, shown, px, w, h, form]);
-  return <FacesAhead key={faces.of} faces={faces.all} card={Card} />;
+  return <FacesAhead key={faces.of} faces={faces.all} card={CardAhead} />;
 }

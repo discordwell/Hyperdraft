@@ -4,6 +4,8 @@ import { sides } from './kit.ts';
 import { ease } from './foe-pose.ts';
 import { KNEELS, drill, like } from './drill.ts';
 import { block, cloth, dome, folds, hanging, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Pose, type Ring, shown } from './man.ts';
+import { barefaced } from './body/mask.ts';
+import { BROAD, STANDS, withHammer } from './big/scp_035.ts';
 import { EASY, FOX, carrier, fist, goggles, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
 import { fox } from './units1.ts';
 
@@ -191,7 +193,8 @@ const STANDS_BY: Pose = like(EASY, {
 });
 /** Hammer Down: the biggest human there is, as broad as a door, in bomb-disposal plate, and a sledgehammer with a head like an anvil. */
 const hammer: Build = kit => {
-  const him = man(kit, .5), look = STEELY, { chest, head, tool, pelvis } = him, deep = hard(0x3c444b, .16), white = lit(0xf6f8f8, .5);
+  // He is the man SCP-035 wears, before it has him (2026-12-25): the same body out of the same painting, his face a bare pane.
+  const him = man(kit, .5, BROAD), look = STEELY, { chest, head, tool, pelvis } = him, deep = hard(0x3c444b, .16), white = lit(0xf6f8f8, .5);
   legs(him, look, { loose: 1.36 }); shirt(him, look, { broad: 1.34, loose: 1.2, collar: false });
   // Plates as thick as a hand: chest, belly, hips, thighs, shins.
   chest.shape(look.gear, plate([[-13.4, -8], [-14.6, 5], [-9, 11], [9, 11], [14.6, 5], [13.4, -8]], 4.6, 1.2), 0, 12.6, 9.6); chest.shape(look.gear, plate([[-13, -9], [-14, 5], [-9, 11], [9, 11], [14, 5], [13, -9]], 4.6, 1.2).rotateY(PI), 0, 12, -9.8);
@@ -224,6 +227,8 @@ const hammer: Build = kit => {
   // Up on his shoulder, as soon as anyone is in the cage and your bars count no more.
   const UP: Pose = like(STANDS_BY, { hips: [0, 49.4, 0], pelvis: [.02, -.15, 0], chest: [.04, -.1, 0], head: [.02, .2, 0], tool: [4, 9, 13, -3.86, 0, .24], elbows: [[-1, -.6, 0], [1, -.7, 0]] });
   const swung = (k: number): Pose => { const hits = k < .6 ? -.35 * sin(k / .6 * BACK) : -.35 + 1.35 * ease(k, .6, .74) - ease(k, .82, 1); return like(STANDS_BY, { hips: [0, 47 - 2 * max(0, hits), 3 * hits], pelvis: [.05, -.2 + .5 * max(0, hits), 0], chest: [.1 + .3 * max(0, hits), -.2 + .5 * hits, 0], head: [0, .2 - .4 * hits, 0], feet: [[-12, 9, 0, -.2, 0], [12, -8, 0, .5, 0]], tool: [-3, 13 + 3 * hits, 15 + 6 * hits, -2.3 + 1.5 * hits, .1, .3] }); };
+  barefaced(him);
+  him.rests = () => { him.fists[0] = him.fists[1] = 0; him.stand(withHammer(STANDS), [null, null], 0); };
   drill(kit, him, {
     easy: STANDS_BY, calm: .5,
     ready: like(UP, { hips: [0, 47, -4], pelvis: [0, -.45, 0], chest: [-.04, -.35, 0], head: [.05, .7, 0], feet: [[-13, -8, 0, -.8, 0], [13, 6, 0, .1, 0]], tool: [-3, 17, 9, -2.75, .2, .2], elbows: [[-1, -.2, 0], [1, -.4, .3]] }),

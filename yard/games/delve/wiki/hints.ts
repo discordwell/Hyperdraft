@@ -5,7 +5,7 @@
 //
 // The counts are of runs a machine played on Hard, on builds of 22 and 23 December 2026: under the ways 202 of the strongest
 // player's, 93 won; under the mistakes 30 of its own and 30 of a player with a person's habits, from the same starts. A count
-// says what stood in the decks that won, not what won them. test/hints.test.ts holds every foe to a line and every id to the game.
+// says what stood in the decks that won, not what won them.
 
 import type { How } from "../../../packages/wiki/src/entries.ts";
 import type { Hints } from "../../../packages/wiki/src/hints.ts";
@@ -106,7 +106,7 @@ export const hints: Hints = {
     // course.snaps. The Great Tor's snap got through 18 times of 20.
     "You hit a foe that snaps back while no wall stands. Lay a wall left of your hits and it won't snap. Only the Den Mother snaps past walls.",
     // foes/stone.ts. A stranger: "my best card was gone".
-    "You hit the Risen Stone with your best card. The first card that hits it each turn sticks in it and does nothing, so let a weak one go first. At three stuck cards it breaks apart and dies.",
+    "You hit the Risen Stone with your best card. The first card you lay that hits it each turn sticks in it and does nothing, so let a weak one go first. At three stuck cards it breaks apart and dies.",
     // run.rest. The strongest player slept at 38 health on average, and raised a card at 69.
     "You sleep at a Rest when you are hardly hurt. Raise a card there for free, or burn one you don't want to draw again.",
     // run.trader. A stranger ended with 273 gold and had walked past two Stalls.
@@ -140,12 +140,12 @@ export const hints: Hints = {
     delve_crawler: "Lay your hits under it, or use cards that hit every foe. Fell it before it gets to block 1, or it drops on you. In Glow Moss on Hard only the wall it hangs over meets its blow, so build where it will hang next.",
     delve_watch: "Leave the block in his lamplight empty, or lay Guard left of it. Walls don't stop his spear.",
     delve_serpent: "One card can take only one coil, so lay several middling hits, not one huge one. Cracks run through every coil.",
-    delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
+    delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works. In The Low Gallery on Hard, fell him before the Great Digger comes up, or the blocks left of its hole fill with stones.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit. Where it rides the Shell-Beast, hit it before you fell what it sits on.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it. On Hard your walls stop none of his blows once you are off it.",
     delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes more of its health than an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker. On Hard every blow after his first is 6 harder, so do not let him stand long.",
-    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
+    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast. On Hard no wall stops its breath either, and the gas goes off by itself on turn three, so have Guard for turns two and three.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody. In his own fight on Hard the Watch before him strikes on turn one, so lay Guard beside the dig.",
@@ -157,11 +157,12 @@ export const hints: Hints = {
     delve_toll: "He takes the best card left in your hand, so lay your good cards and leave a weak one. Fell him and they all come back.",
     delve_thief: "Put your strength into one large card each turn: that shakes a light out of his sack. The fewer lights he holds, the less often his Snatch hits. On Hard leave a small light lit too: with none he takes your thickest wall.",
     delve_bearer: "Under his shield a card can only dig. Dig there, and lay your hits on the other half.",
-    delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
+    delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work. On Hard stones fall on every block left of that hole while a Hod-carrier stands. Fell him, or leave nothing standing: then it comes up under block 2, and Guard laid on that block is in time.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
     delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks. On Hard its left foot comes down on turn one already: have a wall or Guard for that in your first Work.",
-    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. His third blow passes your walls: by then have small hits for his number, or Guard.",
+    // The words of the Great Blow as asked, 2026-12-25.
+    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole. The Great Blow, on turn three, passes your walls: by then have small hits for his number, or Guard.",
   },
 
   // The first morning's own, each with what it may come with.

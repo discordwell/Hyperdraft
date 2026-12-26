@@ -67,9 +67,6 @@ export type StageGeometry = { readonly head: number; readonly feet: number; read
  */
 export const STAGE = { head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92] } as const;
 
-/** The hero's idle height in stage units (a unit is the background's height), on the default stage. */
-export const DETECTIVE_HEIGHT = STAGE.feet - STAGE.head;
-
 /**
  * A sprite's pixels per stage unit: twice a plate's 941 rows, so a figure stays sharp on a 2x screen when its
  * background fills the screen's height. The hero's idle comes out 790 px tall on the default stage.
@@ -90,7 +87,7 @@ export const OVERLAY_MAX_HEIGHT = 1536;
 
 export const MANIFEST = "manifest.json";
 /** Test stand-ins only: background key to raining, over the scenes' own field. */
-export const RAINING_OVERRIDE = "raining.override.json";
+const RAINING_OVERRIDE = "raining.override.json";
 
 /**
  * A pose the generator drew at another scale than its character's idle: `ratio` is the pose's drawn scale over the
@@ -197,7 +194,7 @@ export type CharacterLayout = {
 export type Room = { readonly left: number; readonly right: number; readonly above: number; readonly below: number };
 
 /** One character's poses on one canvas, scaled so the idle figure is `idlePx` tall; `least` is room the canvas has whatever the poses need. */
-export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>, least: Room = { left: 0, right: 0, above: 0, below: 0 }): CharacterLayout {
+function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>, least: Room = { left: 0, right: 0, above: 0, below: 0 }): CharacterLayout {
   const idle = poses.get("idle");
   if (idle === undefined) throw new Error("no idle pose to take the scale from");
   if ((idle.drawn ?? 1) !== 1) throw new Error("the idle sets the scale; it cannot be drawn at another");
@@ -225,7 +222,7 @@ export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figur
 }
 
 /** A figure cropped to its box and centred on a square of `side`, filling it but for the margin. */
-export function layoutSquare(box: Box, side: number, margin = SQUARE_MARGIN): Placement {
+function layoutSquare(box: Box, side: number, margin = SQUARE_MARGIN): Placement {
   const room = side - 2 * Math.round(side * margin);
   const bw = box[2] - box[0];
   const bh = box[3] - box[1];
@@ -245,7 +242,7 @@ export function layoutCrop(box: Box, maxHeight: number): Placement {
 }
 
 /** A picture cut from its middle to the shape of `size`, then resized to it (a window view to its pane box). */
-export function layoutFit(raw: Size, size: Size): Placement {
+function layoutFit(raw: Size, size: Size): Placement {
   const want = size[0] / size[1];
   const [w, h] = raw[0] / raw[1] > want ? [Math.round(raw[1] * want), raw[1]] : [raw[0], Math.round(raw[0] / want)];
   const x = Math.floor((raw[0] - w) / 2);
@@ -254,7 +251,7 @@ export function layoutFit(raw: Size, size: Size): Placement {
 }
 
 /** A whole picture at the catalog's width (never wider than its own) and its own aspect: no crop. */
-export function layoutFlat(raw: Size, catalog: Size): Placement {
+function layoutFlat(raw: Size, catalog: Size): Placement {
   const w = Math.min(raw[0], catalog[0]);
   const size: Size = [w, Math.round((w * raw[1]) / raw[0])];
   return { box: null, size, canvas: size, at: [0, 0] };
@@ -331,7 +328,7 @@ const isBackgroundKind = (r: FinalsRow): boolean => BACKGROUND_KINDS.has(r.kind)
  * Every background key's `raining`: the override's, then for a key that shows another's picture (a case staged on
  * its district) the picture's, then its scene's field, else false; and the stage cuts (cuts.ts) of the picture it shows.
  */
-export function backgroundsOf(
+function backgroundsOf(
   rows: readonly FinalsRow[],
   scenes: Readonly<Record<string, { readonly raining?: boolean }>>,
   override: Readonly<Record<string, boolean>> = {},
@@ -359,7 +356,7 @@ export function backgroundsOf(
 }
 
 /** Why a polygon cannot be drawn: fewer than three points, or a point outside the plate; null when it can. */
-export function polygonFault(p: Polygon): string | null {
+function polygonFault(p: Polygon): string | null {
   if (p.length < 3) return `${p.length} points, not 3 or more`;
   const out = p.find(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1));
   return out === undefined ? null : `point [${out.join(", ")}] is outside the plate`;
@@ -391,7 +388,7 @@ function python<T>(cmd: "measure" | "render", jobs: readonly unknown[], work: st
   if (jobs.length === 0) return [];
   const file = join(work, `${cmd}.json`);
   writeFileSync(file, JSON.stringify(jobs));
-  const r = spawnSync("python3", [PY, cmd, file, "-j", String(j)], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
+  const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", [PY, cmd, file, "-j", String(j)], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
   if (r.status !== 0) throw new Error(`finals.py ${cmd} failed (exit ${r.status ?? r.signal})`);
   const lines = r.stdout.split("\n").filter((l) => l.trim() !== "");
   if (lines.length !== jobs.length) throw new Error(`finals.py ${cmd}: ${lines.length} results for ${jobs.length} jobs`);

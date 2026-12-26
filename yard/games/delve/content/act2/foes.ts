@@ -20,7 +20,7 @@ import { GEODE, GEODE_MOVES } from "../../mechanics/course/foes/geode.ts";
 import { BREAKS_FOR } from "../../mechanics/course/foes/maren.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
 import type { Num } from "../hard.ts";
-import { hardBase, onEither } from "../hard.ts";
+import { hardBase, onEither, rulesBlow } from "../hard.ts";
 import { RISE } from "../statuses.ts";
 import type { TurnOne } from "../turn-one.ts";
 import { slotOn } from "../turn-one.ts";
@@ -76,7 +76,7 @@ export type ActTwoFoe = {
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
 /** What the Gas Toad's breath hits for, for each block its gas lies over (mechanics/course/foes/toad.ts). */
-export const BREATH = [5, 8] as const;
+export const BREATH = rulesBlow(5, 10);
 
 /** The Foreman's blow at her walls, which two of his ids name (below). */
 const DRIVE = move("Drive", "club", batter([14, 22]));
@@ -129,9 +129,8 @@ export const FOES_TWO = {
   },
   // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
   // lies over one block. With more of it out it Breathes Out in their place, which its order leaves to the rule: the number
-  // for each block of gas. Her walls stop both, and not the blast. It has no Guard: what the blast would take from it is what it loses.
-  // The seventeen packs players carried to it on Hard (playtests/decks/delve-act2-packs.json), played by the strongest player:
-  // nobody ended, 19 health lost, 5.6 turns, five of them lost nothing. While walls stopped the blast nine lost nothing.
+  // for each block of gas. Her walls stop its blows, on Regular its breath, and never the blast. It has no Guard: what the blast would take from it is what it loses.
+  // What it costs on Hard, and why its breath goes past her walls there, stands in toad.ts.
   toad: {
     name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
     opener: move("Lick", "reach", hit([19, 30])),
@@ -171,19 +170,16 @@ export type ActTwoKey = keyof typeof FOES_TWO;
 export const ACT_TWO_KEYS = Object.keys(FOES_TWO) as ActTwoKey[];
 
 /** The King's people who come up the stair into this act: the Old Country's kinds, stated by act three. */
-export type KingsFolk = "household" | "hornblower";
+type KingsFolk = "household" | "hornblower";
 
 /** A foe an act-two fight holds: one of the act's, or one of the King's people. */
 export type InActTwo = ActTwoKey | KingsFolk;
 
-/** The King's people's names, as the Old Country states them: test/act2.test.ts holds them equal to the pack's. */
-export const FOLK_NAMES: Readonly<Record<KingsFolk, string>> = { household: "King's Miner", hornblower: "Horn-blower" };
+/** The King's people's names, the same as the Old Country's (content/act3/foes.ts). */
+const FOLK_NAMES: Readonly<Record<KingsFolk, string>> = { household: "King's Miner", hornblower: "Horn-blower" };
 
 /** A foe's name, as the board and a lead name it. */
 export const nameTwo = (key: InActTwo): string => (key === "household" || key === "hornblower" ? FOLK_NAMES[key] : FOES_TWO[key].name);
-
-/** The kinds this act adds to the probe pack's, for the art plan. */
-export const NEW_IN_ACT_TWO: readonly ActTwoKey[] = ["hod", "climber", "foreman"];
 
 /** A foe's content id: `delve_<key>`, as content/foes.ts names its own. */
 export const foeIdTwo = (key: InActTwo | Called): EnemyId => enemyId(`delve_${key}`);
@@ -192,9 +188,9 @@ export const foeIdTwo = (key: InActTwo | Called): EnemyId => enemyId(`delve_${ke
 
 /**
  * The caves' resize, content/foes.ts `RESIZE.salt` (the caves' course is five blocks, longer than draft-1's four),
- * written here and not imported so that content/foes.ts can import this file; test/act2.test.ts holds the two equal.
+ * written here and not imported so that content/foes.ts can import this file: change the two together.
  */
-export const SIZE_TWO = { hp: 1.25, hit: 1.2 } as const;
+const SIZE_TWO = { hp: 1.25, hit: 1.2 } as const;
 
 /** A foe's size against draft-1's: its health and its hits times these. */
 type Scale = { readonly hp: number; readonly hit: number };

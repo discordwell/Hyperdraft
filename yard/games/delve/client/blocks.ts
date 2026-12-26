@@ -41,9 +41,11 @@ export const BOARD_ROUND: CSSProperties = {
 export const QUIET_STONE = { background: RUN.shut[2], color: "var(--paper)", border: "var(--stroke-hair) solid currentColor" } as const;
 /** What the shell's "Why did I lose?" has to press under its lines on a lost run's page: SHOW ME, and the question again after it failed. As asked, 2026-12-24: quiet stone, so the next run keeps the only yellow button. */
 const WHY = `[data-region="ways"] [data-region="why-lost"]`;
+/** That, the mark of a run he kept, and the keys at the head of its page: beside the one yellow block of each. The key that asks SURE? has the shell's own ground. */
+const QUIETER = [WHY, '[data-region="last-runs"]', '[data-region="drawer-kept"] header'];
 
 /** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). So are the title's large ones (skin/title-page.ts), and the wiki's have its dress (skin-wiki.tsx). */
-const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(:where(.wk-root *, ${WHY} *))`;
+const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(:where(${[".wk-root", ...QUIETER].map((x) => `${x} *`).join(", ")}))`;
 const SHEETS = `:is([data-region="take-out"], [data-region="trade-pair"])`;
 /** How far a button goes down, px. */
 const DOWN = 4;
@@ -62,7 +64,7 @@ ${BUTTON}:is([data-selected="true"], [data-danger="true"]) { --side-ink: color-m
 ${LIVE}:active { translate: 0 ${DOWN}px; --side: 2px; --drop: 0px; transition-duration: 0s; }
 .mine-title ${BUTTON} { --side-ink: var(--game-ink-coal); --light: transparent; }
 .mine-title ${BUTTON}:disabled { opacity: .45; }
-${WHY} > button { ${Object.entries(QUIET_STONE).map(([k, v]) => `${k}: ${v};`).join(" ")} }
+${QUIETER.map((x) => `${x} button:not([data-asking])`).join(", ")} { ${Object.entries(QUIET_STONE).map(([k, v]) => `${k}: ${v};`).join(" ")} }
 /* It is still under a pointer that pressed its upper edge. */
 ${LIVE}:active::after { content: ""; position: absolute; inset: -${DOWN + 2}px 0 auto; height: ${DOWN + 2}px; }
 /* The deck opened to give a card up, and a trade's two cards, lie on a board over the page, where it was a blur of it. A press beside the board is still one on them. */

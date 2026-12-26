@@ -9,6 +9,7 @@ import { moduleRules } from "../../../packages/wiki/src/ask.ts";
 import type { EventEntry, EventKind, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { gods } from "../bible/story.ts";
+import { BESIDE2 } from "../content/act2.ts";
 import { BAILIFF_OF } from "../content/gods.ts";
 import { game } from "../content/index.ts";
 import { wayOf } from "../content/keys.ts";
@@ -19,7 +20,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { caseLineOf, cardLineOf, foeLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
-import { keepsBonus, spotSays } from "../mechanics/line/spots.ts";
+import { keepsBonus, rowOf, spotSays } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Kind } from "../mechanics/types.ts";
@@ -249,7 +250,8 @@ function withHard(plain: string, hard: string): string {
 function fightLines(id: string): readonly string[] {
   const its = caseLineOf(game, id as never), own = caseParts(id, game).flatMap((p) => p.lines);
   const key = its?.trick, [rule, hard] = key === undefined ? [undefined, undefined] : [spotSays(key, false)?.rule, spotSays(key, true)?.rule];
-  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard !== undefined ? withHard(x, hard) : x]));
+  const said = own.flatMap((x) => (x.startsWith("On Hard: ") ? [] : [x === rule && hard ? withHard(x, hard) : x]));
+  if (key !== undefined && rowOf(key)?.beside === true) said.push(`On Hard the next ones don't wait until nobody else is standing: they come as soon as only one still stands, and hit you for ${BESIDE2}. Block stops it.`);
   if (its === null || !keepsBonus(its.trick)) return said;
   if (its.bare === true) return [...said, "Bare floor. The place does nothing here."];
   return [...said, ...its.kinds.map((k) => sentences(ruleOf.get(`line.spot-${k}`)!)[0]!.replace(/^At an? (.+?) spot, (.)/, (_, kind: string, first: string) => `This is a ${kind === "Hands" ? "hand trick" : kind} spot. ${first.toUpperCase()}`))];
@@ -310,13 +312,12 @@ const signs: readonly SignEntry[] = [
   { sign: "kept", name: "Keeps a card", line: "It takes the top trick of your discard pile. You get it back when it falls." },
   { sign: "whistle", name: "Whistle", line: "You can't ride on next turn.", to: "t:whistled" },
   { sign: "roped", name: "Rope", line: "One kind of trick is roped off next turn, mostly grinds. On somebody who stands at the back: no landing reaches him yet.", to: "t:roped" },
-  { sign: "grabbed", name: "Grabs you", line: "You can land on no other foe until he falls. To ride on you have to tear loose.", to: "t:grabbed" },
-  { sign: "marked", name: "Marks you", line: "Your next landing is a fifth smaller.", to: "t:marked" },
+  { sign: "grabbed", name: "Grabs you", line: "Block doesn't stop it. You can land on no other foe until he falls, and to ride on you have to tear loose.", to: "t:grabbed" },
+  { sign: "marked", name: "Throws you off balance", line: "Your next landing is a fifth smaller.", to: "t:marked" },
   { sign: "heckled", name: "Heckles you", line: "Next turn, a trick of the same kind as the one before it scores nothing.", to: "t:heckled" },
   { sign: "shorthanded", name: "Takes a card", line: "You draw that many cards fewer next turn, but always one.", to: "t:shorthanded" },
   { sign: "framed", name: "Frames a trick", line: "If you ride on, your best trick counts only when you land on him.", to: "t:framed" },
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
-  { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
   { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
   { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },
@@ -324,6 +325,7 @@ const signs: readonly SignEntry[] = [
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
   { sign: "first", name: "At the front", line: "Only the one at the front hits you. The rest wait behind him." },
   ...KINDS.map((k): SignEntry => ({ sign: `no-${k}`, name: `No ${KIND_WORD[k].many}`, line: `Every ${KIND_WORD[k].one} you play costs you that much health while it stands there.`, to: `e:no_${k}` })),
+  ...KINDS.map((k): SignEntry => ({ sign: `net-${k}`, name: `His net, over ${KIND_WORD[k].many}`, line: `Next turn every ${KIND_WORD[k].one} you play costs you health, and Block doesn't stop it.`, to: "e:huntsman" })),
   ...KINDS.map((k): SignEntry => ({ sign: k, name: capital(KIND_WORD[k].one), line: `Over a Bailiff: play no ${KIND_WORD[k].many} this turn, and he does nothing. Over a Bought Skater: end your turn on a ${KIND_WORD[k].one}, and he does nothing.`, to: `t:${k}` })),
   { sign: "god-spin", name: capital(godName("spin")), line: "A debt to the Carver, or his Bailiff.", to: "t:the-carver" },
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
@@ -361,7 +363,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
   {
     id: "alabaster", name: "Lord Alabaster", under: MEET, pic: "e:lord", looks: ALABASTER, asks: ["the villain", "the bad guy", "the last boss", "who is the lord"],
-    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which."],
+    text: ["He takes the best places to skate out of the world and keeps them in his dome, so that nobody ever touches them. The Deep End is in there.", "On the map his men come behind you: every place you've skated is roped off and shut.", "You fight him at the end of Act 3, in one of three ways: [[e:lord|The Clean Floor]], [[e:lord_collection|The Collection]] or [[e:lord_deep|The Deep End]]. The map shows which. The last fight comes after him."],
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */

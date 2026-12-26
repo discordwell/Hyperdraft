@@ -60,7 +60,7 @@ function missing(sources: readonly Source[], html: string, where: string): reado
   return why.length === 0 ? [] : [`${where}: ${why.slice(0, 3).join("; ")}${why.length > 3 ? `; and ${why.length - 3} more` : ""}`];
 }
 
-export function wordsAdvice(game: Game): readonly Fault[] {
+function wordsAdvice(game: Game): readonly Fault[] {
   return workshopFaults(playerStrings(game)).map((f) => ({ code: "words", path: f.path, message: `${f.message}, and a player reads it` }));
 }
 

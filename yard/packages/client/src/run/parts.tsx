@@ -3,10 +3,10 @@
 // the skin's tokens; images come through the asset catalog (Art).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
 import { dollars, goldBounds } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
+import { StoreContext, useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings, favorLine } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
@@ -118,23 +118,29 @@ export const pickFact = (picks = 1): { readonly sym: SymbolName; readonly n?: st
 
 export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
 
+/** What he picks a card of his own for, where a case does something to his deck instead of handing him a thing. */
+const PICKED: readonly (readonly [RegExp, string])[] = [[/made better|upgrade/, "to upgrade"], [/thrown out/, "to take out of your deck for good"]];
+
 /** One of those things as its picture; whatever has none of its own is a thing you keep. */
 export function Given(props: { readonly said: string; readonly size: number }) {
-  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
+  // An exhibit has the sign of what goes into the Casebook, as on a step that gives one.
+  const exhibit = Object.values(useContext(StoreContext)?.game.content.flags ?? {}).some((f) => f.name === props.said);
+  const [, sym, n] = exhibit ? [null, "clue" as const, undefined] : GIVES.find(([is]) => is.test(props.said)) ?? [null, null, undefined];
   const count = n?.(props.said) ?? "";
   const sign = sym !== null ? { sym, ...(count === "" ? {} : { n: count }) } : /\bcards?\b/.test(props.said) ? pickFact(Number(/^\d+/.exec(props.said)?.[0] ?? 1)) : { sym: "relic" as const };
-  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
+  const picked = PICKED.find(([is]) => is.test(props.said))?.[1];
+  const line = picked === undefined ? "Yours as the case closes." : `Pick ${count === "" ? "a card" : `${count} cards`} ${picked} when the case closes.`;
+  return <Fact {...sign} size={props.size} focusable={false} tip={{ title: sentence(props.said), line }} />;
 }
 
-/** The kind of lead, stamped on its picture, in its words' own ink; `says`, what the kind does, is under the pointer on it, absent where the row it stands in says so. */
-export function JobStamp(props: { readonly job: JobView; readonly says?: string }) {
-  const asks = props.says !== undefined;
-  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.says ?? "" }, { focusable: asks });
+/** The kind of lead, stamped on its picture, in its words' own ink; `says`, what the kind does, is under the pointer on it. */
+export function JobStamp(props: { readonly job: JobView; readonly says: string }) {
+  const tip = useTip({ page: "t:lead", title: props.job.name, line: props.says }, { focusable: true });
   const pad = useTapPad(true);
   return (
-    <span {...(asks ? tip : {})} className="job-stamp" data-job={props.job.id}>
+    <span {...tip} className="job-stamp" data-job={props.job.id}>
       {props.job.name}
-      {asks && pad.node}
+      {pad.node}
     </span>
   );
 }
@@ -307,8 +313,8 @@ export function faceScaleAt(w: number, narrow: number, wide: number): number {
 }
 
 /** Where faceScaleAt's ramp starts and ends: it ends at the layout's step, so 1280 and wider draw as before. */
-export const FACE_RAMP_FROM = 1180;
-export const FACE_RAMP_TO = 1280;
+const FACE_RAMP_FROM = 1180;
+const FACE_RAMP_TO = 1280;
 
 /** The card reward's offers: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;

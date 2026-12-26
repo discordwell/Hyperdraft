@@ -10,6 +10,7 @@ import type { ActNo, CaseTier, Content, Economy, Gold, GoldRange, Grudges, PayWa
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { relicDef } from "../engine/lookup.ts";
+import type { Bps } from "../math.ts";
 import { idiv, timesWhole } from "../math.ts";
 import { mechEconomy } from "../mechanic.ts";
 
@@ -39,10 +40,18 @@ export function adjusted(game: Game, run: RunState, field: EconomyField, base: n
 export const fightHeal = (content: Pick<Content, "acts" | "economy">, act: ActNo): Economy["healAfterCase"] =>
   content.acts.find((a) => a.act === act)?.healAfterCase ?? content.economy.healAfterCase;
 
+/** The act from which on a won fight heals nothing on a setting, where those before it do heal; undefined where none is. */
+export const healsNoneFrom = (content: Pick<Content, "acts" | "economy">, difficulty: RunState["difficulty"]): ActNo | undefined =>
+  content.acts.find((_, i, acts) => i > 0 && acts.slice(i).every((a) => fightHeal(content, a.act)[difficulty] === 0) && fightHeal(content, acts[i - 1]!.act)[difficulty] > 0)?.act;
+
+/** The share of max HP a Rest heals on a setting before the relics' changes. */
+export const restOn = (eco: Pick<Economy, "restHeal" | "hard">, difficulty: RunState["difficulty"]): Bps => (difficulty === "hard" ? (eco.hard.restHeal ?? eco.restHeal) : eco.restHeal);
+
 /**
  * The run number a field names: card reward size (every card reward, the
  * boss's rares included, never the Fence), Study's upgrades, off-duty actions
- * per act, and the heal after a case (rules 96 and 133, after difficulty).
+ * per act, the heal after a case and what a Rest heals (rules 96, 110 and 133,
+ * after difficulty).
  * Lead lifespans are per lead (difficulty.ts leadLifespan).
  */
 export function economyValue(game: Game, run: RunState, field: Exclude<EconomyField, "leadLifespan">): number {
@@ -56,10 +65,13 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
       return adjusted(game, run, field, eco.offDutyPerAct);
     case "healAfterCase":
       return adjusted(game, run, field, fightHeal(game.content, run.act)[run.difficulty]);
-    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
+    case "restHeal":
+      return adjusted(game, run, field, restOn(game.content.economy, run.difficulty));
+    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole, or as much of it as one likes; a card made better takes every
     // copy of it along; a card passed takes one out of the deck, and for so much; a Rest cannot be slept through; a fight pays no gold; the
     // map's next row is open whole; more on the Fence's shelf, and so much off its prices; a Rest goes on to the Study.
     case "wholeOffer":
+    case "anyOffered":
     case "fixCopies":
     case "passRemoves":
     case "passCosts":
@@ -68,6 +80,7 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
     case "anyStop":
     case "fenceRelics":
     case "fenceLess":
+    case "fenceFirst":
     case "restAndStudy":
       return adjusted(game, run, field, 0);
     // So many times what a fight pays in money.

@@ -20,6 +20,8 @@ import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 import type { Take } from "./takes.ts";
 import { Takes } from "./takes.ts";
 import { sparing } from "../ui/spare.ts";
+import { wakeSound } from "./awake.ts";
+import { playThroughRinger } from "./ringer.ts";
 import { spread } from "./spread.ts";
 
 /** A bed drawn in the page. */
@@ -34,6 +36,8 @@ type FileBed = Extract<AudioBed, { readonly files: readonly string[] }>;
 export type AudioWorld = {
   /** A new context: on the first press, or before it for a game that draws early. */
   context(): AudioContext;
+  /** Has the machine asked for its sound beforehand, so that the page does not stand still for the context. Absent: nothing to ask. */
+  wakes?(): Promise<unknown>;
   /** Whether a context made before any press may wait for one with nothing said of it. Absent: it may. */
   waits?(): boolean;
   /** Whether the page was pressed before anything here could hear it: on the title that stands before the script. Absent: it was not. */
@@ -87,26 +91,14 @@ export const roundOf = (drawn: AudioBuffer, seconds: number): number => Math.min
 /** A file's media type by its extension, for `canPlayType`. */
 const TYPES: Readonly<Record<string, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"', mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav" };
 
-/**
- * Sound plays as the page's media, not as a ringtone: on iOS (Safari's `navigator.audioSession`, 16.4 and later) the
- * ringer switch then does not mute the game, its beds included (they play through the context). Elsewhere a no-op.
- */
-export function playThroughRinger(nav: unknown = globalThis.navigator): void {
-  const session = (nav as { audioSession?: { type: string } | null } | undefined)?.audioSession;
-  if (session === undefined || session === null) return;
-  try {
-    session.type = "playback";
-  } catch {
-    // A browser that names the session and refuses the type plays as it did.
-  }
-}
-
-export function browserWorld(): AudioWorld {
+/** `left`: the context the page before the script was heard by, if it was (app/early-sound.ts): he pressed for it, and a second one would stand the page still again. */
+export function browserWorld(left: () => AudioContext | null = () => null): AudioWorld {
   return {
     context: () => {
       playThroughRinger();
-      return new AudioContext({ latencyHint: "interactive" });
+      return left() ?? new AudioContext({ latencyHint: "interactive" });
     },
+    wakes: wakeSound,
     // The browser that tells beforehand what it lets sound (Firefox) is the one that warns of a context made too early.
     waits: () => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed",
     pressed: () => navigator.userActivation?.hasBeenActive === true,
@@ -206,13 +198,17 @@ function touch(m: Media): void {
   m.el.load?.();
 }
 
-/** Gives the element its file, which begins to come. */
+/** Gives the element its file, which begins to come; again, where it did not come before: such an element asks for nothing by itself any more. */
 function ask(m: Media): void {
   m.asked = true;
+  if ((m.el.error ?? null) !== null) m.held ??= m.el.src;
   if (m.held !== null) m.el.src = m.held;
   m.held = null;
   m.el.preload = "auto";
 }
+
+/** So long after its file did not come does a bed ask for it again, s, one time after the other. After the last it is named, and each press asks once more. */
+const AGAIN = [1, 4, 15, 40] as const;
 
 /** `HTMLMediaElement.HAVE_ENOUGH_DATA`: at the pace its file comes it will play through. */
 const ENOUGH = 4;
@@ -226,11 +222,15 @@ const loads = (el: HTMLMediaElement): boolean => el.networkState === 2 || (el.ne
 /** Whether a file nobody has heard anything of is on its way. */
 const comes = (m: Media): boolean => m.asked && loads(m.el) && !(m.el.currentTime > 0);
 
-/** Stops the file of an element where it is on its way and nobody has heard anything of it. The browser keeps what is here. */
-function letGo(m: Media): void {
-  if (!comes(m)) return;
+/** Stops the file of an element. The browser keeps what is here. */
+function drop(m: Media): void {
   m.asked = false;
   touch(m);
+}
+
+/** The same where it is on its way and nobody has heard anything of it. */
+function letGo(m: Media): void {
+  if (comes(m)) drop(m);
 }
 
 /** Comes once `is` holds, looked at every tenth of a second. */
@@ -300,8 +300,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   unlock(): void {
     if (this.ctx !== null) {
       if (this.ctx.state !== "running") void this.ctx.resume();
-      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one.
-      for (const bed of this.beds.values()) {
+      this.takes.again();
+      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one, and a loop
+      // that could not be drawn is drawn again.
+      for (const bed of [...this.beds.values()]) {
         if (bed.error === null || bed.resume === null || this.hidden) continue;
         bed.error = null;
         bed.resume();
@@ -437,6 +439,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
    */
   private async drawEarly(): Promise<void> {
     if (this.audio.early === false || !this.settings.sound) return;
+    // Before the page has all its pictures: he may press sooner, and the press makes the context itself then.
+    await this.world.wakes?.();
     await this.world.calm?.();
     await this.world.spare?.();
     if (this.ctx === null && this.made === null && this.world.waits?.() !== false)
@@ -450,7 +454,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     await this.takes.hands();
     for (const id of this.wanted) {
       const bed: AudioBed | undefined = this.audio.beds[id];
-      if (this.ctx === null && bed !== undefined && !("files" in bed)) await this.loopOf(id, bed).done;
+      if (this.ctx === null && bed !== undefined && !("files" in bed) && bed.live === undefined) await this.loopOf(id, bed).done;
     }
     void this.drawn();
   }
@@ -607,7 +611,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   /** Whether a bed can start now; a drawn loop that cannot is asked for, and the beds are laid again once it is there. */
   private isDrawn(id: string): boolean {
     const bed: AudioBed | undefined = this.audio.beds[id];
-    if (bed === undefined || "files" in bed) return true;
+    if (bed === undefined || "files" in bed || bed.live !== undefined) return true;
     const loop = this.loopOf(id, bed);
     if (loop.buffer !== null || loop.error !== null) return true;
     void loop.done.then(() => this.layBeds());
@@ -677,7 +681,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.layBeds();
   }
 
-  /** A drawn bed's loop, drawn once; past `GameAudio.loopsKept`, the one longest unasked for is let go. */
+  /** A drawn bed's loop, drawn once; past `LOOPS_KEPT` of them, the one longest unasked for is let go. */
   private loopOf(id: string, bed: DrawnBed): Loop {
     const had = this.loops.get(id);
     if (had !== undefined) {
@@ -694,7 +698,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       ),
     };
     this.loops.set(id, loop);
-    for (const old of [...this.loops.keys()]) if (this.loops.size > (this.audio.loopsKept ?? LOOPS_KEPT) && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
+    for (const old of [...this.loops.keys()]) if (this.loops.size > LOOPS_KEPT && !this.wanted.includes(old) && !this.soon.includes(old) && !this.beds.has(old)) this.loops.delete(old);
     return loop;
   }
 
@@ -735,6 +739,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
           () => {
             m.pause = null;
             el.pause();
+            // One heard, and gone before all of it was here: the line is for the page that stands.
+            if (loads(el) && bed.goesOn !== true) drop(m);
           },
           Math.max(0, (at - ctx.currentTime) * 1000) + 50,
         );
@@ -745,30 +751,61 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // to pause()". Nor is one cut short because the page was hidden, which plays again as the page shows (`shown`).
       // Regression (2026-12-23): it was held for broken, and a page hidden while its track still loaded had no music from
       // then on.
-      let tries = 0;
+      let tries = 0, missed = 0;
+      const wants = () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden;
+      const brings = () => void this.bring(m, bed, wants, () => now.resume?.());
+      // A line that breaks for a moment, or a server that begins anew, is no fault of the file's. Regression (2026-12-24, one
+      // who played the hosted page): two tracks that did not come once were silent from then on, named as of a kind the
+      // browser does not play.
+      const again = () => {
+        now.playing = false;
+        const wait = AGAIN[missed++];
+        if (wait !== undefined) return void setTimeout(() => {
+          if (wants()) brings();
+        }, wait * 1000);
+        now.error = `its file did not come, asked for ${missed} times (${el.src})`;
+        if (missed === AGAIN.length + 1) this.noteError(`bed ${id}: ${now.error}`);
+        this.layBeds();
+      };
+      // One that breaks off while it plays.
+      el.onerror = () => {
+        if (this.beds.get(id) === now && now.playing) again();
+      };
       now.resume = () => {
         const mine = ++tries;
         ask(m);
         void el.play().then(
           () => {
             if (this.beds.get(id) !== now) return;
+            missed = 0;
             fadeIn();
             this.layBeds();
           },
           (e: unknown) => {
             if (this.beds.get(id) !== now || this.hidden || mine !== tries || !m.asked) return;
+            if ((el.error ?? null) !== null) return again();
             fail(String(e));
             this.layBeds();
           },
         );
       };
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
-      void this.bring(m, bed, () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden, now.resume);
+      brings();
       return;
+    }
+    if (bed.live !== undefined) {
+      const at = tune ? Math.max(ctx.currentTime, this.tunesFrom) : ctx.currentTime;
+      now.stop = bed.live(ctx, gain, at);
+      now.loop = { from: at, at };
+      return fadeIn(at, tune ? TUNE.in : fade);
     }
     const loop = this.loopOf(id, bed);
     if (loop.buffer === null) {
       this.loops.delete(id);
+      now.resume = () => {
+        this.beds.delete(id);
+        this.layBeds();
+      };
       return fail(loop.error ?? "not drawn");
     }
     const src = ctx.createBufferSource();
@@ -1055,7 +1092,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   // What a test reads.
 
   noteError(e: string): void {
-    if (this.faults.length < 100) this.faults.push(e);
+    // Each once: what is asked for again at every press may fail at every press.
+    if (this.faults.length < 100 && !this.faults.includes(e)) this.faults.push(e);
   }
 
   private record(e: SoundLog): void {

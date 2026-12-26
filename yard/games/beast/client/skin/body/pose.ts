@@ -74,6 +74,8 @@ export type Drawn = {
   readonly holds: readonly [PropName | null, PropName | null];
   /** How far it has, 0 to 1. */
   readonly grips: number;
+  /** How far each is behind his back with it, 0 to 1 (hero.ts `TAKES`), the left one first; absent: neither. */
+  readonly behind?: readonly [number, number];
   /** Which way he faces in his act: 1 to the right. */
   readonly face: 1 | -1;
   /** The stage's clock, seconds: he breathes by it where he only sits. */
@@ -149,10 +151,10 @@ const STRETCH = 0.985;
 
 /**
  * His hands as he only stands there: the one at his back open to whoever watches, as one who shows something, the other
- * hanging heavy beside his belly. From his shoulder, in his arm's length: out to its side, up, to the front.
+ * hanging heavy beside his belly. Its pads look at us: held flat with its fingers to us it was a brown lump (2026-12-24). From his shoulder, in his arm's length: out to its side, up, to the front.
  */
 const AT_REST = [
-  { at: [0.36, -0.52, 0.56], along: [-0.55, 0.1, 0.84], palm: [0.12, 0.97, 0.12], own: 1, shut: [0, 0.1, 0.14, 0.2, 0.28] },
+  { at: [0.5, -0.42, 0.55], along: [-0.8, 0.45, 0.4], palm: [0.2, 0.5, 0.85], own: 1, shut: [0, 0.05, 0.1, 0.15, 0.2] },
   { at: [0.3, -0.84, 0.2], along: [0.06, -0.97, 0.22], palm: [-0.85, -0.1, -0.5], own: 0.6, shut: [0.25, 0.4, 0.45, 0.5, 0.55] },
 ] as const;
 
@@ -298,8 +300,9 @@ export function posed(him: Drawn, { unit, across: middle }: Built, m: Measure, o
   if (mend !== undefined) mend(out, m, { at: him.plays!.at, face: him.face, time: him.time, drawn: [inRoom(him, 0, unit), inRoom(him, 1, unit)] });
   for (const i of BOTH) flat(out, m, i, ruled.position.z);
   for (const i of BOTH) {
-    const { at, along, palm } = out.hands[i];
+    const { at, along, palm } = out.hands[i], away = him.behind?.[i] ?? 0;
     clears(at, m);
+    if (away > 0) reachesBack(out, m, i, away);
     at.applyQuaternion(out.chest).add(out.hips.at);
     along.applyQuaternion(out.chest);
     palm.applyQuaternion(out.chest);
@@ -314,6 +317,21 @@ function inRoom({ body, suit, arms }: Drawn, i: Side, unit: number): THREE.Vecto
   at.applyQuaternion(suit.quaternion).add(suit.position).applyQuaternion(body.quaternion).multiplyScalar(unit);
   at.y += HALF;
   return at;
+}
+
+/** Has a hand go behind him, `w` of the way: round his side and never through him, to where all of him is before what it holds, whichever way he is turned. */
+function reachesBack(out: Pose, m: Measure, i: Side, w: number): void {
+  const hand = out.hands[i], { at } = hand, side = sideOf(i), paw = PAW * m.tall, high = 0.45 * (m.neck.y - m.hips.y);
+  back.copy(out.chest).invert();
+  // Behind him in the picture, by whichever of his sides is turned from us; and beside him on the way there.
+  const there = new V(side * 0.35 * m.trunk.wide, high, -(max(m.trunk.back, 0.8 * m.trunk.wide) + 1.4 * paw)).applyQuaternion(back);
+  const by = new V(side * (m.trunk.wide + 2.6 * paw), 0.8 * high, -0.5 * paw).applyQuaternion(back);
+  const k = 1 - w;
+  at.multiplyScalar(k * k).addScaledVector(by, 2 * k * w).addScaledVector(there, w * w);
+  // It goes on as his arm does, and shut round what it has.
+  hand.own *= k;
+  hand.bent *= k;
+  for (let n = 0; n < 5; n++) hand.shut[n] = max(hand.shut[n]!, w * (n === 0 ? 0.8 : 1.05));
 }
 
 /** What is a sign of his hand's, his own hand makes; round a thing it holds, it is shut. `w`: how far. */

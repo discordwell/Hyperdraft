@@ -1,7 +1,7 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
 // a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
-// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card
+// pays it; where he takes a card in its place, the card goes in the same slot. The slot takes only the card
 // that answers. Beside it, on his row, his figure or his plate, a card plays, but one that answers him and cannot be
 // played on him does so there too (answer.ts `answersHim`), and the slot lights for it. A move he shows a turn ahead has
 // the same slot in grey (`later`), which takes the same card now: he does nothing next turn, and the slot stands filled
@@ -11,7 +11,7 @@
 // the hand but those his own takes, and how often still where that is more than once.
 
 import type { StopView } from "@yard/core";
-import { answerThing } from "@yard/core";
+import { answerThing, wordsOf } from "@yard/core";
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
@@ -41,8 +41,9 @@ const box = (u: number): CSSProperties => ({
 
 /** What will stop the move of somebody at the door (`uid` null) or just in, beside its grey chips: a card let go on it goes home. */
 export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
+  const store = useStore();
   const { stop, u } = props;
-  const what = answerThing(stop, {});
+  const what = answerThing(stop, wordsOf(store.game));
   const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: props.uid === null ? "You can do it once he is here." : "You can do it next turn." }, { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
@@ -149,13 +150,13 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const u = props.u ?? m.layout.u;
   const a = answerFor(m, uid, later);
   const who = m.enemyName(uid);
-  const what = a === null ? "" : answerThing(a, {});
+  const what = a === null ? "" : answerThing(a, wordsOf(store.game));
   const afford = a !== null && a.symbol === null && a.afford;
   const words =
     a === null
       ? { title: "", line: "" }
       : a.symbol === null
-        ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
+        ? { title: `${what} stops this${a.cards.length > 0 ? ", or the card he wants" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? ` ${afford ? "Or drag" : "Drag"} him the card he wants: he keeps it for good, and it uses no spend.` : ""}${a.open ? ` ${who} does nothing this turn.` : ""}` }
         : a.does !== undefined
           ? { title: `${a.does.name}: spend ${what} here`, line: a.does.says }
           : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing ${later ? "next" : "this"} turn.` };

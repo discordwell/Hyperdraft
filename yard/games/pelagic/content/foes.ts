@@ -1,8 +1,9 @@
 // The hunts' foes: a hunter for each fight and the kinds of kin, as data the fall reads (`mech.fall`, types.ts
 // `FallFoe`) and as core's actions. The rules: docs/yard/pelagic/anew/rules.md 2, 5 and 9.
 //
-// The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`), and
-// less again where the hunts step up (`STEPS_UP`); a kin is a creature, and its body is the same on both.
+// The numbers here are Hard's. On Regular a hunter has 0.85 of the health and each of its strikes is 1 less (`EASIER`), or
+// what its own `easier` says; a kin is a creature, and its body is the same on both. The plain hunts of Act 2 are set to
+// cost there a third of what they do on Hard (2026-12-25: they cost a newcomer 2 health of 80, and he won 13 of 20 runs).
 //
 // A hunter's turn is its place in `turns`: turn 1 it circles, from turn 2 it hunts, and the turn after the last of them it
 // frenzies, `frenzy` round and round, every strike `grows` more each turn. So the turn its frenzy begins is written once,
@@ -215,7 +216,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(7, "sting"), heavy(11), light(4)]] },
   // Eat the food before it does.
   "a1-shark": { name: "Blue Shark", health: 32,
-    own: { word: "told", says: "It eats 2 food on turn 4, and strikes harder for each." },
+    own: { word: "told", says: "If food lies on the sand as turn 4 starts, it eats up to 2 and strikes harder for each." },
     turns: again([[grow(1)], [light(3), light(1)], [heavy(10), light(4), light(2)], [eat(2), light(5), light(4), light(3)], [heavy(12), light(5), light(3), light(2)], [light(8), light(5), light(4)], [heavy(13), light(5), light(4)], [light(9), light(6), light(4)]]),
     frenzy: [[light(8), heavy(12), light(4)]] },
   // An answer to a full pack.
@@ -274,19 +275,19 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 58,
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
-    turns: [[grow(1)], [heavy(15, "gape"), light(8), light(4)], [light(11), light(8), light(5)], [heavy(16, "gape"), light(9), light(5)], [light(11), light(9), light(6)]],
-    frenzy: [[light(11), light(8), heavy(15, "gape")]], easier: { health: 75, strike: 5 } },
+    turns: [[grow(1)], [heavy(14, "gape"), light(6), light(4)], [light(9), light(7), light(4)], [heavy(15, "gape"), light(8), light(4)], [light(10), light(7), light(5)]],
+    frenzy: [[light(10), light(7), heavy(14, "gape")]] },
   // Whom to let live: a living one strikes for 2 now and then and any light stops it, and a dead one is a strike of the hunter's every turn, for good.
   "a2-first-cold": { name: "Cold Squid", health: 49, how: "reach",
     own: { word: "cannibal", each: 4, most: 8, says: "It eats its own dead, and strikes once more for each." },
     turns: [[grow(1)], [light(7), light(4)], [heavy(10), light(6), light(4)], [light(8), light(6), light(4)], [heavy(11), light(7), light(5)]],
-    frenzy: [[light(8), light(6), heavy(11)]], easier: { health: 75, strike: 4 } },
+    frenzy: [[light(8), light(6), heavy(11)]] },
   // When to wake it: her floor grows while it sleeps, and so does the seal. (Its strikes grow not at all on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 54,
     own: { word: "sleeps", from: 3, until: 5, turns: 4, fat: 15, harder: 2, says: "Each turn it sleeps, it gains 15 health and strikes 2 harder." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
     awake: [[heavy(13), light(6), light(5)], [light(9), light(6), light(5)], [heavy(14), light(8), light(5)], [light(10), light(7), light(6)]],
-    frenzy: [[light(10), heavy(13), light(5)]], easier: { health: 75, strike: 4 } },
+    frenzy: [[light(10), heavy(13), light(5)]], easier: { health: 85, strike: 2 } },
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
@@ -295,13 +296,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", several: true, health: 52,
     own: { word: "bites", says: "The small ones bite your biggest, and it stays that much smaller until it leaves your floor." },
-    turns: [[grow(1)], [light(9), light(6)], [heavy(12), light(7), light(5)], [light(10), light(7), light(6)], [heavy(13), light(7), light(6)]],
-    frenzy: [[light(11), heavy(12), light(5)]], easier: { health: 75, strike: 5 } },
+    turns: [[grow(1)], [light(7), light(5)], [heavy(11), light(6), light(4)], [light(8), light(6), light(5)], [heavy(12), light(6), light(5)]],
+    frenzy: [[light(9), heavy(11), light(4)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 62,
     own: { word: "tires", says: "It strikes weaker each turn, and on turn 5 at full strength again." },
-    turns: [[rest("Circle")], [light(17), light(9), light(3)], [light(13), light(7), light(3)], [light(7), light(4)], [light(20), light(11), light(5)], [light(15), light(8), light(3)], [light(8), light(5)]],
-    frenzy: [[light(20), light(11), light(5)]], easier: { health: 75, strike: 5 } },
+    turns: [[rest("Circle")], [light(16), light(8)], [light(12), light(7), light(3)], [light(7), light(4)], [light(18), light(10), light(4)], [light(14), light(7), light(3)], [light(8), light(5)]],
+    frenzy: [[light(18), light(10), light(4)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 72,
     own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
@@ -379,9 +380,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
     own: { word: "smells", says: "Their strikes are 1 stronger for each food on the sand." },
-    turns: [[grow(1)], [light(7), light(5), stir(3)], [heavy(11), light(6), stir(2)], [light(9), light(6), stir(2)], [heavy(12), light(6), stir(2)]],
+    turns: [[grow(1)], [light(7), light(5), stir(4)], [heavy(11), light(6), stir(3)], [light(9), light(6), stir(3)], [heavy(12), light(6), stir(3)]],
     // Two strikes and not three: each food is on every one of them.
-    frenzy: [[light(9), heavy(12), stir(2)]], grows: 2 },
+    frenzy: [[light(9), heavy(12), stir(3)]], grows: 2, easier: { health: 85, strike: 2 } },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 70,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
@@ -415,7 +416,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "You win once it is out of breath, and a guard that lives through its first strike costs it one." },
+    own: { word: "breath", at: 7, says: "You win once it is out of breath. A guard that lives through the first strike of a turn costs it one." },
     turns: [[grow(1)], [light(18), light(16)], [heavy(24), light(19)], [light(19), light(16), light(14)], [heavy(25), light(18), light(15)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
     frenzy: [[heavy(22), light(16), light(15), light(13)], [heavy(25), light(17), light(16), light(14)]], easier: { health: 85, strike: 5 } },
@@ -454,15 +455,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
 /** What Regular takes off Hard's numbers: a hunter's health in hundredths, and each of its strikes. */
 export type Easier = { readonly health: number; readonly strike: number };
 export const EASIER = { health: 85, strike: 1 } as const satisfies Easier;
-/**
- * The plain ones of Act 2, where a newcomer meets more strikes a turn than ever before: with what the others give, one took
- * 18 of a beginner's 88 health, three times as much as one of Act 1 (twenty runs on Regular, 2026-12-24).
- */
-export const STEPS_UP = { health: 75, strike: 2 } as const satisfies Easier;
-export const easierOf = (key: FightKey): Easier => {
-  const { act, tier } = FIGHTS.find((f) => f.key === key)!;
-  return HUNTER_SPECS[key]?.easier ?? (act === 2 && tier === "normal" ? STEPS_UP : EASIER);
-};
+export const easierOf = (key: FightKey): Easier => HUNTER_SPECS[key]?.easier ?? EASIER;
 
 const opOf = (m: Move, less: number): Op =>
   m.does === "strike" ? { op: "attack", amount: Math.max(1, m.n - less), times: 1, flags: [...m.flags] } : { op: "mech", id: FALL, ev: m.does, n: m.n };

@@ -19,7 +19,7 @@ boss! It should also let you undo shopping decisions and choices when you haven'
 - **A lost run goes on.** UNDO on its last page leads back into the fight, and the run is a run again: its save, its wins in a row, its record.
 - **A page he comes back to stands finished.** No film, no card flying in, no counting, no sting.
 - The save keeps all of it over a reload.
-- **A newer build of the game keeps the way.** Where it plays a step otherwise than the build the run was played on, the fight or the stop that step was in is gone over in one press, to where it began, and forward again the same.
+- **A newer build of the game keeps the way.** Where a step leads to another page than it did on the build the run was played on, the fight or the stop that step was in is gone over in one press, to where it began, and forward again the same. What differs and shows on no page costs nothing of the way; whoever then plays a step he had not taken there may have other luck.
 - **Why it ends there is said only where it is so**: "the last boss stays beaten" after a boss, "the game has changed since" where a newer build could keep no more of it.
 
 ## What a game writes

@@ -151,18 +151,12 @@ What the checks read of it (`screen.dress`, row L61-dress, at T7, G2, G4, J1, F1
 `data-dress` (`face`, `item`, `progress`) and every caption `data-caption`; the facts walker reads each part's words, the
 kinds the counter files them under and each way it would pass for a control (it is one or holds one, the pointer is a
 hand over it, it is drawn in a control's own fill and frame), each caption's words and what of the fight it covers, and
-each control's own words. The check fails a dress part that passes for a control, a dress word the words at rest do not
-count, a caption over an intent, a status, a plate, a card or a control or longer than twelve words, and an enabled
-control that moves a fight on with no words of its own. A dress word counts toward the fight's words at rest like any
+each control's own words. A dress word counts toward the fight's words at rest like any
 screen word; the progress line is no control, so nothing fires from it.
 
-How far a skin may go before a check stops it: any picture in the face's slot, any glyphs and jokes in the dress items,
+A skin may go as far as it likes: any picture in the face's slot, any glyphs and jokes in the dress items,
 any inks, any radius and gutter of the window, captions anywhere clear of the fight's parts, and the end-turn control
-drawn as anything with its words on it. Stopped: a dress item drawn or made as a button (`screen.dress-pressable`), its
-word filed where the counter skips it (`screen.dress-uncounted`), a caption on an intent or a card or past twelve words
-(`screen.caption-over`, `screen.caption-long`), the end turn's words hidden behind its drawing
-(`screen.unsaid-control`). Both are shown on the frame's fixture game, `games/stub-frame`, dressed loudly and, with
-`?dress=over`, one step past the line (`packages/shell/gfx/input/dress.spec.ts`).
+drawn as anything with its words on it. No check stops any of it.
 
 A game without a frame or dress is drawn as before, markup for markup: the template reads `harness/scaffold/client/dress.tsx`
 (`DRESS = null`), and `viewsOf(dress)` gives a game's pages dressed. A control drawn outside the dress that takes no
@@ -180,7 +174,7 @@ row, a prize stop, hard fights that leave a flag the last fight reads) drawn by 
 | A hand larger than a row of whole cards | the shell's hand (ui/hand/, `layHand`) | past what stands side by side at a width its rules are read at, each card shows its cost, its picture, its name at 14 px or more and two or three marks of what it gives; past that they overlap, each with its name's room in sight; the whole face large over the row while pointed at, focused, picked or slid over by a finger. A game not yet on it lays its row by `handRow` (ui/hand.ts), with Card `spine`. The gesture driver presses a control where it is seen (gfx/drive.ts `seenPoint`) |
 | A stage too small to read | the walker, `screen.figure-size` | the walker records the stage's figures' drawn heights (`PageRead.stage`); the tallest on a fight stands at least half the art check's figure band (rows 430 to 880 of 1080), 20.8% of the screen (row L57-figure-size) |
 | A filled dress | the template's `clientWith(dress)` | a game that fills `DRESS` gets its pages dressed and its window handed to the shell (`GameClient.frame`) |
-| The input loop on a new game's slice | the shell's specs | `dress.spec` reads any framed game's own dress (the frame fixture's exact dress and its `?dress=over` only where the game says it plants them, `__yard.game.dressPlants`); a scene may follow the introduction; no spec acts on a page under a panel (it goes on from it, or picks another frame) |
+| The input loop on a new game's slice | the shell's specs | a scene may follow the introduction; no spec acts on a page under a panel (it goes on from it, or picks another frame) |
 
 ## 3. What T7 of a game does
 

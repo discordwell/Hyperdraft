@@ -1,177 +1,165 @@
-// The hand in a fight (LN4015, the owner on this game, 2026-12-12: "sometimes I will click on a card and I don't actually
-// want to play it ... I need to drag it fully to make it clear that I want to play"): a press on a card picks it up and
-// shows where it goes, a press there plays it, and no press on the card does. Regression (2026-12-22): a card with one
-// play (a card with no target, and any card against one foe) took no press at all, so it could only be dragged.
+// The hand on the page of a fight: how a card is played, where it goes, what stands on it, and what lies about it.
 
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { Page } from "../../../../packages/shell/src/app/App.tsx";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { cuesOf } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { Shape } from "../engine.tsx";
-import { TABLE } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { waysOf } from "../fight.tsx";
-import { playedBy, standsOf } from "../flight.tsx";
+import { expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { ART_STEPS, PICTURE_LEAST, stepSaid, windowGap, windowWhole } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { layHand } from "../../../../packages/shell/src/ui/hand/lay.ts";
+import { game } from "../../content/index.ts";
+import { enc, fight, FILL, legal, page, play, withEnergy } from "../../test/table.ts";
+import { SINKS } from "../afloat.tsx";
 import client from "../index.tsx";
-import { beakOf } from "../outcome.tsx";
-import { say } from "../skin/light.ts";
+import { marksOf } from "../phone/marks.ts";
 import { playAt, playsOf } from "../phone/plays.tsx";
-import { HERO, enemyId, presentedHand } from "../table.tsx";
-import { enc, fight as room } from "../../test/table.ts";
+import { DEPTHS, FLOATS } from "../skin/swell.ts";
+import { HERO, handLay, layoutOf } from "../table.tsx";
+import { meantBy } from "../turning.ts";
+import { FORMS, WINDOWS, onPage, placeOf, sheets, tagsWith, valueOf } from "./on-page.tsx";
 
-const storeOf = (s: Shape["state"], aim: number | null = null): Store<Shape> => {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(s);
-  store.settleNow();
-  if (aim !== null) store.send({ kind: "local", msg: { t: "aim", card: aim } });
-  return store;
-};
-const drawn = (store: Store<Shape>): string => {
-  const b = boxFor({ w: 1440, h: 900 });
-  if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
-};
-/** The keys the page's controls of one name carry. */
-const keysOf = (markup: string, control: string): string[] => [...markup.matchAll(/<button[^>]*>/g)].map((x) => x[0]).filter((t) => t.includes(` data-control="${control}"`)).map((t) => t.match(/ data-action-key="([^"]*)"/)?.[1] ?? "");
+const CARDS = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [c.id as string] : [c.id as string, `${c.id}+`])).map((id) => id.replace("moth_", ""));
+const CAP = game.content.economy.handCap;
+/** A fight with two foes and all of these cards in hand. */
+function handOf(cards: readonly string[], energy: number): GameState {
+  const state = withEnergy(fight(cards, { room: "1_pool" }), energy), { piles } = enc(state);
+  Object.assign(piles, { hand: cards.map((_, i) => ({ uid: i + 1, paired: false })), window: [], unseen: [], discard: [] });
+  return state;
+}
+/** Hands that have every card of the game between them. */
+const HANDS = Array.from({ length: Math.ceil(CARDS.length / CAP) }, (_, i) => CARDS.slice(CAP * i, CAP * (i + 1)));
+/** The plays a press on the page makes. A press on the card itself, `aim`, picks it up: the key it carries is the keyboard's. */
+const playsOn = (html: string): readonly string[] => [...new Set(tagsWith(html, "data-action-key").filter((tag) => !tag.includes('data-control="aim"')).map((tag) => valueOf(tag, "data-action-key")).filter((key) => key.startsWith("play:")))].sort();
 
-/** Every scripted fight's cards that can be played now, each with its plays. */
-const hands = client.frames.scripted().flatMap((f) => {
-  if (f.save === null || !f.tags.includes("page:fight")) return [];
-  const s = f.save as Shape["state"];
-  const legal = client.engine.legal(client.engine.observe(s));
-  const uids = [...new Set(legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])))];
-  return uids.map((uid) => ({ frame: f.id, s, uid, ways: waysOf(legal, uid) }));
-});
-const of = (what: string, pick: (h: (typeof hands)[number]) => boolean) => {
-  const h = hands.find(pick);
-  if (h === undefined) throw new Error(`no scripted fight has ${what}`);
-  return h;
-};
-
-describe("a card of the hand", () => {
-  const free = of("a card with no target", (h) => h.ways.some((w) => w.at === TABLE));
-  const sole = of("a card with one foe to be for", (h) => h.ways.length === 1 && h.ways[0]!.at !== TABLE);
-  const several = of("a card with several foes to be for", (h) => h.ways.length > 1 && h.ways.every((w) => w.at !== TABLE));
-
-  it("with no target is picked up by a press and played by a press on the stage, there only while it is held", () => {
-    expect(keysOf(drawn(storeOf(free.s)), "play-here")).toEqual([]);
-    expect(keysOf(drawn(storeOf(free.s, free.uid)), "play-here")).toEqual([free.ways[0]!.key]);
-    expect(keysOf(drawn(storeOf(several.s, several.uid)), "play-here")).toEqual([]);
-  });
-
-  it("with a target is played by a press on any foe it can be for, however many stand", () => {
-    for (const h of [sole, several]) {
-      const m = drawn(storeOf(h.s, h.uid));
-      expect(keysOf(m, "aim-at").sort(), h.frame).toEqual(h.ways.map((w) => w.key as string).sort());
-      expect(keysOf(drawn(storeOf(h.s)), "aim-at"), h.frame).toEqual([]);
+// KEEP 9 (2026-12-12), 19 (2026-12-24): a click never spends a card; what is picked up marks every place that takes it, and no other.
+it.each(FORMS)("on a %s, no press on a card plays it: picked up, it can go to the places it is for and to no other, and they are marked", (on) => {
+  const wrong: string[] = [];
+  for (const cards of HANDS) {
+    const state = handOf(cards, 30), p = onPage(state), keys = legal(state).filter((k) => k.startsWith("play:")), { hand } = page(state);
+    expect(playsOn(p.html(on)), "at rest").toEqual([]);
+    for (const { uid, name } of hand) {
+      const ways = keys.filter((k) => k.split(":")[1] === String(uid)), places = ways.map((k) => k.split(":")[2] ?? "stage").sort(), wants = { ways, places };
+      p.pick(uid);
+      const html = p.html(on), lit = on === "desk" ? tagsWith(html, "data-spot").map((tag) => valueOf(tag, "data-spot")) : [...tagsWith(html, 'data-control="play-here"').map(() => "stage"), ...tagsWith(html, "data-column-of").filter((tag) => !tag.includes("background:transparent")).map((tag) => valueOf(tag, "data-column-of"))];
+      const does = { ways: playsOn(html), places: lit.sort() };
+      if (JSON.stringify(does) !== JSON.stringify({ ways: ways.sort(), places })) wrong.push(`${name}: ${JSON.stringify(does)}, and it goes to ${JSON.stringify(wants)}`);
+      p.pick(uid);
     }
-  });
-
-  it("says what to do next once it is picked, by name where it has one place, and nothing at rest", () => {
-    const next = (m: string): string | null => m.match(/data-where-it-goes=""[^>]*><span[^>]*>([^<]*)</)?.[1] ?? null;
-    expect(next(drawn(storeOf(free.s, free.uid)))).toBe("Click the sea.");
-    expect(next(drawn(storeOf(several.s, several.uid)))).toBe("Click where it goes.");
-    const foe = (client.engine.observe(sole.s).screen as { readonly enemies: readonly { readonly name: string }[] }).enemies[0]!.name;
-    expect(next(drawn(storeOf(sole.s, sole.uid)))).toBe(`Click ${foe}.`);
-    for (const h of [free, sole, several]) expect(next(drawn(storeOf(h.s))), h.frame).toBeNull();
-  });
-
-  // The owner, 2026-12-24: a card that needs a foe stays in the hand, one arrow goes from it to the pointer, and let go
-  // anywhere but on a foe it "lies as before". A foe alone took it from all over the water.
-  it("for a foe is let go on that foe alone, on a phone as well, and its arrow lies under every number of the page", () => {
-    for (const h of [sole, several]) {
-      const plays = playsOf(client.engine.legal(client.engine.observe(h.s)), h.uid);
-      expect(plays.map((x) => playAt(plays, enemyId(x.target!)))).toEqual(plays.map((x) => x.key));
-      for (const at of ["stage", HERO, null]) expect(playAt(plays, at), `${h.frame}: ${at}`).toBeNull();
-    }
-    const plays = playsOf(client.engine.legal(client.engine.observe(free.s)), free.uid);
-    for (const at of ["stage", HERO]) expect(playAt(plays, at)).toBe(free.ways[0]!.key);
-    const m = drawn(storeOf(several.s, several.uid)), arrow = m.indexOf("data-arrow-in=");
-    expect(arrow).toBeGreaterThan(0);
-    expect(m.slice(0, arrow)).not.toMatch(/data-(plate-of|intent-of|status)=/);
-  });
-
-  it("names every card of a hand of ten, and shows the whole face of one with its rules", () => {
-    const big = client.frames.scripted().find((f) => f.id === "fight-hand-15")!.save as Shape["state"];
-    const m = drawn(storeOf(big));
-    const names = [...m.matchAll(/data-card-name="true"[^>]*>([^<]+)</g)].map((x) => x[1]);
-    expect(names).toHaveLength(15);
-    expect(m).not.toContain('data-words="rules"');
-    const uid = Number(m.match(/data-hand-card="(\d+)"(?![^>]*data-cant)/)![1]);
-    expect(drawn(storeOf(big, uid)).match(/data-peek=""[\s\S]*data-words="rules"/)).not.toBeNull();
-  });
-
-  // Filmed 2026-12-23: "Deal 20 damage." in the hand flew off as "Deal 4 damage, 3 more for each energy left."
-  it("flies off, once played, with the words it had in the hand", () => {
-    const h = of("a card whose number the fight changes", ({ s, uid }) => ((o) => o.screen.view === "encounter" && o.screen.hand.find((c) => c.uid === uid)?.text !== o.run.deck.find((c) => c.uid === uid)?.text)(client.engine.observe(s)));
-    const obs = client.engine.observe(h.s), hand = presentedHand({ obs, shown: obs, view: client.engine.present(h.s) })!.hand;
-    const places = hand.map((_, i) => ({ x: 10 * i, y: 0, w: 9, h: 12 }));
-    const stand = standsOf(hand, places, { x: 100, y: 200 }).get(h.uid)!, i = hand.findIndex((c) => c.uid === h.uid);
-    expect([stand.held.text, stand.at]).toEqual([hand[i]!.text, { x: 100 + 10 * i, y: 200, w: 9, h: 12 }]);
-    expect(stand.held.text).not.toBe(obs.run.deck.find((c) => c.uid === h.uid)!.text);
-  });
-
-  // Filmed 2026-12-23: the blow that won a fight struck out the cost of every card left in the hand, and so did End turn
-  // with energy left: the page asked the next screen, or the next turn, what could be played in this one.
-  it("stands as it stood while the page shows a turn the game has left", () => {
-    const h = of("a foe alone and a card for it, with another to spare", ({ s, uid, ways }) => ((o) => o.screen.view === "encounter" && o.screen.enemies.length === 1 && ways.some((w) => w.at !== TABLE) && o.screen.hand.some((c) => c.uid !== uid && c.playable))(client.engine.observe(s)));
-    const state = structuredClone(h.s) as Shape["state"];
-    if (state.screen.screen !== "encounter") throw new Error("no fight");
-    state.screen.enc.enemies[0]!.hp = 1;
-    const shown = client.engine.observe(state), start = presentedHand({ obs: shown, shown, view: client.engine.present(state) })!.hand;
-    const end = client.engine.legal(shown).find((l) => l.action.t === "endTurn")!.key;
-    for (const key of [h.ways.find((w) => w.at !== TABLE)!.key, end]) {
-      const r = client.engine.step(state, key);
-      if (!r.ok) throw new Error(r.reason);
-      const obs = client.engine.observe(r.state), left = presentedHand({ obs, shown, view: client.engine.present(state) })!.hand;
-      expect(left.map((c) => [c.uid, c.playable, c.waits]), key).toEqual(start.map((c) => [c.uid, c.playable, true]));
-    }
-  });
+  }
+  expect(wrong).toEqual([]);
 });
 
-// Filmed 2026-12-23: a card the Bread Thief took lay in its beak only once your next turn was dealt, and stood in the hand
-// from one frame to the next as the bird fell.
-it("a card a thief takes flies to that thief's beak, and back from there as it falls", () => {
-  const does = (s: Shape["state"], t: "endTurn" | "play", at = 0) => {
-    const before = client.engine.observe(s), key = client.engine.legal(before).find((l) => l.action.t === t && (l.action.t !== "play" || l.action.target === at))!.key, r = client.engine.step(s, key);
-    if (!r.ok) throw new Error(r.reason);
-    const obs = client.engine.observe(r.state), cues = cuesOf(client.engine.shown(r.log, before, obs)), view = client.engine.present(s);
-    return { state: r.state, cues, beats: cues.flatMap((cue) => client.cues.beats(cue, { view, obs, before, level: "lively" })) };
-  };
-  let turn = does(room(["beam", "beam", "beam", "beam", "beam", "beam", "beam", "beam", "beam", "beam"], { room: "1_roost" }), "endTurn");
-  const robbed = () => turn.cues.flatMap((cue) => playedBy(cue, null) ?? []).filter((c) => c.to === "taken");
-  for (let i = 0; i < 4 && robbed().length === 0; i++) turn = does(turn.state, "endTurn");
-  const foes = enc(turn.state).enemies, taken = robbed();
-  expect(taken.length).toBeGreaterThan(0);
-  expect(turn.beats.flatMap((b) => (b.beat === "own" && b.move === say.takes ? [beakOf(b.who)] : []))).toEqual(taken.map((c) => c.by));
-  for (const card of taken) {
-    const thief = foes.find((e) => beakOf(enemyId(e.uid)) === card.by)!;
-    const weak = structuredClone(turn.state);
-    enc(weak).enemies.find((e) => e.uid === thief.uid)!.hp = 1;
-    expect(does(weak, "play", thief.uid).beats).toContainEqual({ beat: "card", uid: card.uid, from: card.by, to: "hand" });
+// KEEP 9, 19 (2026-12-24): let go anywhere but on its foe such a card lies as before, and an arrow goes from it to the finger.
+it("dragged on a phone, a card for a foe goes to that foe alone and by an arrow, any other to the open sea", () => {
+  for (const cards of HANDS) {
+    const state = handOf(cards, 30), p = onPage(state), ways = client.engine.legal(client.engine.observe(state as never));
+    for (const { uid, name } of page(state).hand) {
+      const plays = playsOf(ways, uid), takes = ["stage", HERO, "e1", "e2", null].filter((place) => playAt(plays, place) !== null);
+      if (plays.length === 0) { expect(takes, name).toEqual([]); continue; }
+      const foes = plays.flatMap(({ target }) => (target === null ? [] : [`e${target}`]));
+      expect(takes, name).toEqual(foes.length > 0 ? foes : ["stage", HERO, "e1", "e2"]);
+      expect(tagsWith(p.held(uid, null, "phone"), "data-arrow"), name).toHaveLength(foes.length > 0 ? 1 : 0);
+    }
   }
 });
 
-it("the last card played flies to the Sexton as the turn ends, goes under his spade and not down a throat, and comes back as he falls", () => {
-  const does = (s: Shape["state"], wants: string) => {
-    const before = client.engine.observe(s), key = client.engine.legal(before).find((l) => l.key === wants)!.key, r = client.engine.step(s, key);
-    if (!r.ok) throw new Error(r.reason);
-    const obs = client.engine.observe(r.state), cues = cuesOf(client.engine.shown(r.log, before, obs)), at = { view: client.engine.present(s), obs, before, level: "lively" } as const;
-    return { state: r.state, cues, beats: cues.flatMap((cue) => client.cues.beats(cue, at)) };
+// KEEP 55 (2026-12-22)
+it("says of every card that can't be played why not", () => {
+  const silent: string[] = [];
+  let refused = 0;
+  for (const cards of HANDS) for (const energy of [0, 1]) {
+    const state = handOf(cards, energy), can = new Set(legal(state).map((k) => k.split(":")[1])), html = onPage(state).html("desk"), says = tagsWith(html, 'data-fan="hand"').map((tag) => valueOf(tag, "data-tip-line"));
+    for (const [i, { uid, name }] of page(state).hand.entries()) {
+      if (can.has(String(uid))) continue;
+      refused++;
+      if (!/ .+\.$/.test(says[i]!)) silent.push(`${name} with ${energy} energy: "${says[i]}"`);
+    }
+  }
+  expect(silent).toEqual([]);
+  expect(refused).toBeGreaterThan(CARDS.length);
+});
+
+// KEEP 44 (2026-12-22): with seven cards and more the hand was only names; and (2026-12-25) with nine, for the place of one lost to the dark.
+it("shows every card of a hand up to ten with its words, the longest too", () => {
+  const long = [...CARDS].sort((a, b) => page(handOf([b], 3)).hand[0]!.text.length - page(handOf([a], 3)).hand[0]!.text.length).slice(0, CAP);
+  for (const dreads of [false, true]) for (let n = 1; n <= CAP; n++) {
+    const hand = handOf(long.slice(0, n), 3);
+    Object.assign(enc(hand).mech!["wick" as never] as object, { dreads });
+    expect(onPage(hand).html("desk").match(/data-words="rules"/g), `${n} cards${dreads ? " in the dark" : ""}`).toHaveLength(n);
+  }
+});
+
+// KEEP 44 (2026-12-24): a card in the dark sinks, its words float up, and those of a full hand lay on its name and its cost.
+it("has room over the words of a card in the dark for as far as they float up", () => {
+  const { hand, window } = layoutOf(WINDOWS.desk, []);
+  for (let n = 1; n <= CAP; n++) {
+    const card = layHand(n, hand.w, handLay(window.h, n))[0]!, picture = windowWhole(card.w, card.h);
+    for (const [step, part] of ART_STEPS.entries()) {
+      const strip = Math.round(picture * part), room = strip < PICTURE_LEAST ? 0 : strip;
+      expect(SINKS.desk * DEPTHS[stepSaid(step, room)]! * FLOATS, `${n} cards, ${part} of the picture`).toBeLessThanOrEqual(room + windowGap(room) + 1);
+    }
+  }
+});
+
+// KEEP 47 (2026-12-22)
+it("keeps Undo off End turn on the smallest phone", () => {
+  const p = onPage(handOf(["fold", "fold"], 3));
+  p.press("play:1");
+  const html = p.html("small phone"), [undo, end] = ["undo", "end-turn"].map((name) => placeOf(tagsWith(html, `data-control="${name}"`)[0]!)) as [ReturnType<typeof placeOf>, ReturnType<typeof placeOf>];
+  expect(undo.w * undo.h * end.w * end.h).toBeGreaterThan(0);
+  expect(undo.bottom <= end.y || end.bottom <= undo.y || undo.right <= end.x || end.right <= undo.x).toBe(true);
+});
+
+// KEEP 48 (2026-12-23)
+it.each(["phone", "small phone"] as const)("keeps the place of a lone relic clear of the lantern on a %s", (on) => {
+  const html = onPage(fight(["fold"], { relics: ["flint"] })).html(on), relic = placeOf(tagsWith(html, 'class="string-relics"')[0]!), lantern = placeOf(tagsWith(html, 'class="string-pip"')[0]!);
+  expect(relic.w * lantern.w).toBeGreaterThan(0);
+  expect(relic.right <= lantern.x || lantern.right <= relic.x).toBe(true);
+});
+
+// KEEP 48 (2026-12-23)
+it("leaves the rope and the boat their own press while a card is up", () => {
+  const p = onPage(handOf(["fold"], 3)), over = (css: string): number => Number(/z-index: ?calc\(var\(--z-live\) \+ (\d+)\)/.exec(css)![1]);
+  p.pick(1);
+  const html = p.html("desk"), ground = tagsWith(html, "data-at-once").find((tag) => tag.includes("z-index"))!, css = sheets().join("\n");
+  for (const thing of ["string", "boat"]) {
+    expect(html).toMatch(new RegExp(`class="${thing}[ "]`));
+    expect(over(new RegExp(`^\\.${thing} \\{[^}]*\\}`, "m").exec(css)![0]), thing).toBeGreaterThan(over(ground));
+  }
+});
+
+// KEEP 49 (2026-12-22)
+it("shows the cards of each pile at a press on it, and never the order they are drawn in", () => {
+  const state = play(withEnergy(fight([...CARDS.slice(0, 5), ...CARDS.slice(20, 40)], { room: "1_pool" }), 30), "endTurn:"), turned = structuredClone(state), { unseen, window, discard } = enc(state).piles;
+  enc(turned).piles.unseen.reverse();
+  const opened = (of: GameState, pile: string, on: "desk" | "phone"): string => {
+    const p = onPage(of), control = on === "phone" ? "piles" : `pile-${pile}`;
+    expect(tagsWith(p.html(on), `data-control="${control}"`)).toHaveLength(1);
+    p.store.openDrawer(pile);
+    return p.html(on);
   };
-  const cards = Array.from({ length: 10 }, () => "beam"), first = room(cards, { room: "2_under" }), sexton = enc(first).enemies[0]!.uid;
-  const turn = does(does(first, `play:1:${enemyId(sexton)}`).state, "endTurn:");
-  expect(turn.cues.flatMap((cue) => playedBy(cue, null) ?? [])).toContainEqual({ uid: 1, to: "taken" });
-  expect(turn.beats).toContainEqual({ beat: "own", move: say.takes, who: enemyId(sexton), ms: 0 });
-  expect(turn.beats.filter((b) => b.beat === "pose" && b.pose.startsWith("gulp"))).toEqual([]);
-  const weak = structuredClone(turn.state);
-  enc(weak).enemies.find((e) => e.uid === sexton)!.hp = 1;
-  const blow = client.engine.legal(client.engine.observe(weak)).find((l) => l.action.t === "play" && l.action.target === sexton)!.key;
-  expect(does(weak, blow).beats).toContainEqual({ beat: "card", uid: 1, from: "taken", to: "hand" });
+  const count = (html: string): number => tagsWith(html, "data-copies").reduce((n, tag) => n + Number(valueOf(tag, "data-copies")), 0);
+  expect(Math.min(unseen.length, discard.length)).toBeGreaterThan(3);
+  expect(count(opened(state, "draw", "desk"))).toBe(unseen.length + window.length);
+  expect(count(opened(state, "discard", "desk"))).toBe(discard.length);
+  expect(count(opened(state, "piles", "phone"))).toBe(unseen.length + window.length + discard.length);
+  expect(opened(turned, "draw", "desk")).toBe(opened(state, "draw", "desk"));
+  expect(opened(turned, "piles", "phone")).toBe(opened(state, "piles", "phone"));
+  // Fireflies were counted among "every card you own" (2026-12-22).
+  const jar = play(withEnergy(fight(["openjar", ...FILL]), 9), "play:1");
+  expect(page(jar).hand.map((c) => c.name)).toContain("Firefly");
+  const p = onPage(jar);
+  p.store.openDrawer("deck");
+  expect(count(p.html("desk"))).toBe(1 + FILL.length);
+});
+
+// KEEP 49 (2026-12-23): the edge is one of the cards under it, and a press there sent none.
+it("takes a press on the edge of a pile for that pile's card", () => {
+  const card = {}, edge = { closest: (of: string) => (of === ".deck-pile" ? { querySelector: () => card } : null) } as unknown as Element, alone = { closest: () => null } as unknown as Element;
+  expect([meantBy(edge) === card, meantBy(alone) === alone]).toEqual([true, true]);
+});
+
+// KEEP 44 (2026-12-22): the small card promised an energy that a dark lantern does not give, and tomorrow's three cards.
+it("promises on a phone's small card only what the play does now", () => {
+  for (const { name, text } of HANDS.flatMap((cards) => page(handOf(cards, 30)).hand)) {
+    const now = text.split(/(?:^|(?<=\. ))(?:When(?:ever)?|Next turn|Each of your next|If|With|While|Win) /)[0]!;
+    if (now !== text && now !== "") expect(marksOf(text), `${name}: ${text}`).toEqual(marksOf(now));
+  }
 });

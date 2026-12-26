@@ -6,7 +6,9 @@ export type HeadBox = { readonly x: number; readonly y: number; readonly side: n
 
 const SOLDIER: HeadBox = { x: 118, y: 0, side: 136 };
 const ATTENDANT: HeadBox = { x: 28, y: 14, side: 136 };
-export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
+export const HEADS: Readonly<Partial<Record<string, HeadBox>> & { readonly player: HeadBox }> = {
+  // Her own (person.player.webp), on the title after a run won (last-runs.tsx).
+  player: { x: 212, y: 0, side: 126 },
   brute: { x: 142, y: 0, side: 156 },
   trooper: SOLDIER,
   sergeant: SOLDIER,

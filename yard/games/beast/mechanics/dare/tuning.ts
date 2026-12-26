@@ -12,8 +12,9 @@ export type DareNumbers = DareTuning & {
   readonly budgetPrice: number;
   /** What a won dare on bars to spare pays (Double Dare; the cards round, 2026-12-22). */
   readonly tightPays: number;
-  /** What a dare on a clean break pays (clean.ts). */
+  /** What a dare on a clean break pays (clean.ts), and one on an empty hand (empty.ts). */
   readonly cleanPays: number;
+  readonly emptyPays: number;
 };
 
 export const DARE_TUNING: DareNumbers = {
@@ -24,6 +25,7 @@ export const DARE_TUNING: DareNumbers = {
   budgetPrice: 2,
   tightPays: 15,
   cleanPays: 10,
+  emptyPays: 10,
 };
 
 /** The dare's tuning in this game: the content's `tuning.mech.dare` over the defaults. */

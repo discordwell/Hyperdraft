@@ -7,22 +7,28 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Painted } from "../art/coming.ts";
 import { asIfNoneCame, asking } from "../art/coming.ts";
-import type { DesignBox, Difficulty, GameClient, GameShape } from "../game.ts";
-import { KEY, storageKey } from "../game.ts";
+import { heldAs } from "../art/held.ts";
+import type { DesignBox, Difficulty, GameClient, GameShape, Settings, Size } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
 import type { Past, PastRun } from "../session/past.ts";
 import { NO_PAST } from "../session/past.ts";
 import { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { memoryStore, writeLast, writePast } from "../session/save.ts";
+import { memoryStore, writeLast, writePast, writeSettings } from "../session/save.ts";
 import { BrowserClock } from "../stage/clock.ts";
+import { levelOf } from "../stage/level.ts";
 import { createReplayer } from "../stage/timeline.ts";
 import { skinCss } from "../theme/css.ts";
+import { FrameLine, FramePage, SCENE_IN_MS } from "../ui/Frame.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { asIfPlaced } from "../ui/scene-place.ts";
 import { ASK_WORDS, Page } from "./App.tsx";
 import { BoxContext } from "./box.ts";
 import { PartsContext, StoreContext } from "./context.tsx";
 import type { Asked, Kept } from "./early.ts";
+import { IntroPanel } from "./Intro.tsx";
 import { Store } from "./store.ts";
+import { standing, turnOf } from "./turn.ts";
 import { Upright } from "./Upright.tsx";
 import { Moving, SKIN_INKS } from "./waiting.ts";
 
@@ -103,6 +109,70 @@ export function newRunOf(game: Game, asked: Asked, planned = false): (box: Desig
     if (store.lastDifficulty !== difficulty || (store.givesUp() !== null) !== asked.save) throw new Error(`${game.id}'s new-run page is not the one asked for: ${JSON.stringify(asked)}`);
     return store;
   });
+}
+
+/** What of a player's settings a page of the story is drawn by. */
+export type StoryAs = Pick<Settings, "text"> & { readonly still: boolean };
+/**
+ * A page of the opening story, by its screen, for a box: its markup with its own pictures all here and no other's, `place` given
+ * to a picture drawn at the size its place comes out at (ui/scene-place.ts), and a file that a drawing holds named by `held`.
+ */
+export type StoryDrawn = {
+  readonly screens: number;
+  /** Drawn in the game's window. */
+  readonly framed: boolean;
+  /** The kind of page the run opens on under it, and the turn to it from the title. */
+  readonly kind: string;
+  readonly turn: ReturnType<typeof turnOf>;
+  readonly comesMs: number;
+  readonly page: (at: number, box: DesignBox, place: Size, held: (url: string) => string) => string;
+};
+
+/**
+ * The story a newcomer's run opens with, as IntroPanel draws it over the run's first page, or why it is not drawn before the
+ * script. Under it there is the run's page, which is made of chance: only a story that covers all of it can stand there alone.
+ */
+export function storyOf(game: Game, as: StoryAs, by: { readonly seed: number; readonly difficulty: Difficulty }): StoryDrawn | string | null {
+  if (game.words.intro === undefined) return null;
+  const storage = memoryStore(), clock = new BrowserClock();
+  clock.freeze();
+  writeSettings(storage, game.ns, { ...DEFAULT_SETTINGS, text: as.text, motion: as.still ? "reduced" : DEFAULT_SETTINGS.motion });
+  const store = new Store<GameShape>({ game, clock, storage, runlog: null, strict: false, randomSeed: () => by.seed, replayer: createReplayer, uncounted: true, planned: false });
+  const title = standing(game.views, store.getSnapshot());
+  store.newRun(by.difficulty);
+  const intro = store.introduced;
+  if (intro === null) return "its new run opens with no story";
+  if (intro.draw === undefined && game.frame === undefined) return "its pages are laid out by what their lines measure";
+  const snap = store.getSnapshot(), level = levelOf(snap.shell.settings.motion);
+  const page: StoryDrawn["page"] = (at, box, place, held) => {
+    store.openIntro(at);
+    const frame = game.frame === undefined ? null : { rect: game.frame.window(box), radius: game.frame.radius };
+    const { size } = box;
+    if (intro.draw === undefined && (frame!.rect.x > 0 || frame!.rect.y > 0 || frame!.rect.x + frame!.rect.w < size.w || frame!.rect.y + frame!.rect.h < size.h)) throw new Error("the run's own page stands round it");
+    const { introAt } = store.getSnapshot().shell;
+    const draw = () =>
+      renderToStaticMarkup(
+        createElement(
+          StoreContext.Provider,
+          { value: store },
+          createElement(
+            PartsContext.Provider,
+            { value: { Stage: null } },
+            createElement(
+              BoxContext.Provider,
+              { value: box },
+              frame === null ? null : createElement(FramePage, { at: frame }),
+              frame === null ? null : createElement(FrameLine, { at: frame }),
+              createElement("div", { style: { position: "absolute", inset: 0 } }, createElement(IntroPanel, { intro, at: introAt, box, level, frame, onGo: () => {}, onSkip: () => {} })),
+            ),
+          ),
+        ),
+      );
+    // Its own pictures are here when it stands, and are drawn so: every one its markup has, for one whose small copy the
+    // game brings itself is told of by nothing else (2026-12-25: such a page stood without its picture).
+    return heldAs(held, () => asIfPlaced(place, () => asIfNoneCame(draw, new Set([...asIfNoneCame(draw).matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/g)].map(([, src]) => src!.replace(/&amp;/g, "&"))))));
+  };
+  return { screens: introScreens(intro).length, framed: intro.draw === undefined, kind: game.views.route(snap.model, snap.shell).view, turn: turnOf(game, title, standing(game.views, snap), snap.shell.settings.speed), comesMs: SCENE_IN_MS[level], page };
 }
 
 /** The page of a phone held upright (app/Upright.tsx) in a browser that keeps nothing, for a game whose scene there is the same in any window (game.ts `cover`); null for any other. */

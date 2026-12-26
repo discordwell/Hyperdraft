@@ -20,7 +20,7 @@ export function windowOf(said: string): Window | null {
 export const SOFTWARE_GL = "--enable-unsafe-swiftshader";
 
 export type Visit = { readonly visit: "cold" | "warm"; readonly pressed: string | null; readonly read: SlowRead; readonly errors: readonly string[]; readonly watched: Watched; readonly files: readonly Got[] };
-export type VisitOptions = {
+type VisitOptions = {
   readonly line: Line;
   readonly window: Window;
   /** How long after a way into a run can be pressed it is pressed, ms: a player looks at the title for a while. */

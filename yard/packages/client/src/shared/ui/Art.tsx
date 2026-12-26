@@ -26,16 +26,18 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
   const shown = full === null || full.url === small || !stood.current ? full : hurry ? { url: small!, under: null } : { url: full.url, under: small };
   useWhole(at, shown?.url ?? null);
   if (r === null || r.url === null || shown === null) return null;
-  // A place shows its small copy, blurred, until its painting has come (tiny.ts): never an empty frame. The copy goes then,
-  // so none of it shows through a painting with a hole in it (the office's window).
+  // A place shows its small copy until its painting has come, and a blur (tiny.ts) until the copy has: never an empty frame.
+  // Both go then, so nothing shows through a painting with a hole in it (the office's window).
   const { url, under: copy } = shown;
-  const tiny = r.status === "real" ? (copy ?? tinyAt(r.url)) : null;
+  const behind = r.status === "real" ? [copy, tinyAt(r.url)].filter((p) => p !== null) : [];
   const fit = props.fit ?? "cover";
   const middle = props.style?.objectPosition ?? middleOf(props.assetKey) ?? undefined;
-  const under: CSSProperties = tiny === null ? {} : { backgroundImage: `url(${tiny})`, backgroundRepeat: "no-repeat", backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: middle ?? "50% 50%" };
+  const under: CSSProperties = behind.length === 0 ? {} : { backgroundImage: behind.map((p) => `url(${p})`).join(", "), backgroundRepeat: "no-repeat", backgroundSize: fit === "fill" ? "100% 100%" : fit, backgroundPosition: middle ?? "50% 50%" };
   return (
     <img
       ref={at}
+      // With its small copy there it can wait: the next page's first pictures go before it (app/hold.ts).
+      fetchPriority={copy === null ? "auto" : "low"}
       src={url}
       alt={props.alt ?? ""}
       draggable={false}

@@ -2,8 +2,9 @@
 // numbers that are written on End turn, on her bars and in the words of the moult. A player could not tell at a glance what End turn
 // would cost, and another had 27 Shell, thought to keep 20 and woke with 9 (2026-12-23).
 //
-// The turn is played to its end on a copy that knows no more than she does (core `forecastTurn`). Two things hang on what she cannot know,
-// and are told as the least and the most: which of the big claws is empty, and whether a grub is among the cards she then draws.
+// The turn is played to its end on a copy that knows no more than she does (core `forecastTurn`). Three things hang on what she cannot
+// know, and are told as the least and the most: which of the big claws is empty, whom a beetle kicks that loses its head only then, and whether a grub is among
+// the cards she then draws.
 
 import type { ActionKey, CardUid, EncSim, GameState, LogEntry } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, legalAction, legalActions, observe, redrawPiles, seed, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
@@ -31,10 +32,16 @@ const fighting = (state: GameState): state is Fighting => state.screen.screen ==
 const lostIn = (state: Fighting): number => (state.screen.enc.mech![MOULT] as unknown as { readonly lost: number }).lost;
 const simOf = (game: Game, state: GameState): EncSim => encSim({ game, state, log: createLog(false) });
 
-/** The fight as it may be where a claw is coming that she has not found out (mechanics/beasts/hasp.ts `found`): of a pair one is empty, and she is not told which. */
-function clawsEither(game: Game, state: Fighting): readonly Fighting[] {
+/**
+ * The fight as it may be where a claw is coming that she has not found out (mechanics/beasts/hasp.ts `found`): of a pair one is empty, and she is not told which.
+ * And where a Blackbeetle has its head yet: one that loses it as her turn ends kicks her, or another foe (`walksInto`). End turn said 55 for certain, and 42 came (2026-12-25).
+ */
+function eitherWay(game: Game, state: Fighting): readonly Fighting[] {
   const beastsOf = (s: Fighting): Beasts => (s.screen.enc.mech![MOULT] as unknown as { beasts: Beasts }).beasts;
-  const comes = state.screen.enc.enemies.some((e) => ((game.content.enemies[e.enemy]?.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? []).some((r) => r.is === "sham" && e.intent?.action === r.on && beastsOf(state).foes[e.uid]?.done !== true));
+  const comes = state.screen.enc.enemies.some((e) => ((game.content.enemies[e.enemy]?.mech?.[MOULT] as unknown as BeastData | undefined)?.rules ?? []).some((r) => {
+    const its = beastsOf(state).foes[e.uid];
+    return (r.is === "sham" && e.intent?.action === r.on && its?.done !== true) || (r.is === "walks" && its?.in !== true);
+  }));
   return !comes ? [state] : [true, false].map((guess) => {
     const copy = cloneState(state) as Fighting;
     beastsOf(copy).guess = guess;
@@ -87,7 +94,7 @@ function wakings(game: Game, then: GameState): readonly Fighting[] {
 type End = { readonly cost: EndCost; readonly wakes: readonly Fighting[] };
 function endsIn(game: Game, state: GameState): readonly End[] {
   if (!fighting(state) || state.screen.enc.outcome !== null) return [];
-  return clawsEither(game, state).map((s): End => {
+  return eitherWay(game, state).map((s): End => {
     let bites: readonly [number, number] = [0, 0], might = 0, misfit = 0, then: GameState | null = null;
     const f = forecastTurn(simOf(game, s), {
       listen: (e, theirs) => { if (e.e === "mech" && e.ev === "misfit") misfit += e.n; if (theirs && e.e === "status" && e.unit.unit === "player" && e.status === "grit") might -= e.delta; },

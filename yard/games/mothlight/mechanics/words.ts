@@ -13,16 +13,16 @@
 //   ~it ~a  "it" or "a foe" in place of "the foe"; ~bare without whom it reaches; ~once without how often it lands;
 //   ~again  only how often it lands once more: "hit 3 more times"
 
-import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
-import { computeHit, evalAmount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
-import type { CardData, CountOf } from "./kinds.ts";
+import type { Amount, CardDef, CardFace, CardNow, CardUid, Count, DelayedEffect, Effect, EffectCtx, EncSim, Game, Op } from "../../../packages/core/src/index.ts";
+import { cloneState, computeHit, createLog, encSim, evalAmount, evalCondition, hitFactors, hitOn, mechHitBonus, partsInHand, runEffect, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
+import type { CardData, CountOf, Does } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
-import { beamed, wouldBeam } from "./beam.ts";
-import { outOfReach } from "./foes.ts";
+import { beamed, holds, wouldBeam } from "./beam.ts";
+import { outOfReach, playOver } from "./foes.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
 /** The fight as a place's words begin, and what is played there; `known` false where a number can no longer be told. */
-type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean; /** What each hit of the card lands for, where one foe takes them all. */ readonly hits: readonly number[]; /** It happens on a later turn. */ readonly later?: true };
+type Now = { readonly es: EncSim; readonly ctx: EffectCtx; readonly known: boolean; /** What each hit of the card lands for, where one foe takes them all. */ readonly hits: readonly number[]; /** It happens on a later turn. */ readonly later?: true; /** Its number waits for the end of this turn. */ readonly open?: true };
 
 const SLOT = /([$#@])([bt]?)(\d+(?:[.!]\d+)*)(?:~(\w+))?/g;
 
@@ -41,14 +41,14 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
     const c = parts?.(k).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true, hits: c.es.enc.enemies.length === 1 ? (c.landed ?? []).map((h) => h.amount) : [] };
   };
-  // What a card does when it burns is told by the fight as it stands.
-  const burning: Now | null = now?.fight != null && now.inHand !== null
-    ? { es: now.fight, ctx: { source: { src: "card", card: now.inHand, attack: true }, target: null, subject: null, paired: false }, known: true, hits: [] } : null;
+  const last = parts?.(effect.length - 1).combat, whenBurns = data.sides[side].whenBurns ?? [];
+  const itself = last != null && burnsPlayed(last.es, last.ctx, face, effect);
+  const burning = now?.fight == null || now.inHand === null || whenBurns.length === 0 ? null : burnParts(itself ? last.es : now.fight, now.inHand, whenBurns, itself);
   const words = (wide ? WIDE.reduce((said, [one, every]) => said.replace(one, every), data.says[side]) : data.says[side]).replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
-    const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : effect, steps, card, side);
+    const op = opAt(of === "b" ? whenBurns : of === "t" ? "triggers" : effect, steps, card, side);
     const waits = of === "" && steps.length > 1 && effect[Number(steps[0])]?.op === "delay";
-    const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
+    const now = of === "" ? at(Number(steps[0])) : of === "b" ? (burning?.[Number(steps[0])] ?? null) : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
   return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
@@ -63,6 +63,27 @@ function keptNow(card: CardDef, now: CardNow | undefined): string {
   const fight = now?.fight;
   if (fight == null || now?.inHand !== null || fight.enc.phase !== "player" || !fight.enc.piles.habits.some((uid) => fight.run.deck[uid]!.card === card.id)) return "";
   return ` (${evalAmount(fight, { base: 0, per: 1, of: { count: "mech", id: WICK, of: "kept" satisfies CountOf } }, { source: { src: "case" }, target: null, subject: null, paired: false })} now)`;
+}
+/**
+ * What a card does when it burns, each part by the fight as it then begins. Another card burns it while that one is played,
+ * and a shut clam halves this too: Driftwood said 10 for its burning and 5 landed. One that burns `itself` does so when its
+ * play is over: in fog St. Elmo's Fire said 14, and 7 landed, for it had spent the light by then (2026-12-25).
+ */
+function burnParts(from: EncSim, card: CardUid, does: Effect, itself: boolean): readonly Now[] {
+  const es = encSim({ game: from.game, state: cloneState(from.state), log: createLog(false) }), ctx: EffectCtx = { source: { src: "card", card, attack: true }, target: null, subject: null, paired: false };
+  es.enc.piles.resolving = itself ? null : card;
+  if (itself) playOver(es);
+  return does.map((op) => {
+    const here = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
+    // What a draw brings is not yours to read here.
+    if (op.op !== "draw") runEffect(es, [op], ctx, null);
+    return { es: here, ctx, known: true, hits: [] };
+  });
+}
+/** Whether this card burns as it is played: its last part burns it, or everything does. `es`: the fight as that part begins. */
+function burnsPlayed(es: EncSim, ctx: EffectCtx, face: CardFace, effect: Effect): boolean {
+  const last = effect.at(-1);
+  return has(face, "exhaust") || holds(es, "boats") || (last?.op === "if" && last.then.some((op) => op.op === "mech" && op.ev === ("burnThis" satisfies Does)) && evalCondition(es, last.cond, ctx));
 }
 const has = (face: CardFace, word: CardFace["keywords"][number]): boolean => face.keywords.includes(word);
 
@@ -92,7 +113,7 @@ function each(of: Count): string {
   if (of.count === "mech") return EACH[of.of as CountOf] ?? of.of;
   if (of.count === "energy") return "energy left";
   if (of.count === "playedThisTurn") return "card you play first";
-  if (of.count === "exhausted") return "card burned this fight";
+  if (of.count === "exhausted") return "card in your burned pile";
   if (of.count === "differentStatusesOn") return "kind of mark on the foe";
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
@@ -152,11 +173,21 @@ function times(a: Amount, now: Now | null): string {
 
 /** Whether an amount is the same whichever foe the card goes to. */
 const aimless = (a: Amount): boolean => typeof a === "number" || !("target" in a.of) || (a.of.target.sel as string) !== "chosen";
+/**
+ * An amount that counts the burned pile, while a card is still to be chosen or drawn for burning: what lies there counts by
+ * now, and what has to be burned counts too. Regression (a reader's run, 2026-12-25): Sootfall said 51 and did 69.
+ */
+function soFar(a: Amount, { es }: Now): Exclude<Amount, number> | null {
+  if (typeof a === "number" || a.of.count !== "exhausted") return null;
+  const open = es.enc.pending?.choice, owed = open?.choice === "exhaustFromHand" && open.must === true ? open.remaining : 0;
+  return { ...a, base: a.base + a.per * owed };
+}
 /** What an amount comes to now: for a card not aimed yet, only where every foe gives the same. */
 function read(a: Amount, now: Now, on: (n: number, foe: Now["ctx"]["target"]) => number = (n) => n, whole = false): number | null {
-  if (!now.known) return null;
+  const is = now.known ? a : soFar(a, now);
+  if (is === null) return null;
   const foes = whole || !aimless(a) ? now.es.enc.enemies.map((e) => e.uid) : [null];
-  const all = new Set(foes.map((target) => on(evalAmount(now.es, a, { ...now.ctx, target }), target)));
+  const all = new Set(foes.map((target) => on(evalAmount(now.es, is, { ...now.ctx, target }), target)));
   return all.size === 1 ? [...all][0]! : null;
 }
 /** A hit of `n` from this card as it would land on a foe, or on one with no marks. `whole`: before the foe's own rule takes from it. */
@@ -191,15 +222,17 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const n = read(op.amount, now, (x, foe) => lands(now, x, foe), true) ?? (aimless(op.amount) ? read(op.amount, now, (x) => lands(now, x, null)) : null);
   const a = op.amount;
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
-  const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
+  // Where a card still to be chosen will raise it, this is what it starts from: Daybreak said 12 before a shut clam (2026-12-25).
+  const told = now.known || typeof a === "number" ? a : (soFar(a, now) ?? (a.base > 0 ? a.base : null));
+  const apiece = op.target.sel === "allEnemies" && told !== null ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))] : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
-    const why = now.later === true ? "" : from(a, n, "", read(a, now) ?? n);
+    const why = now.later === true && now.open !== true ? "" : from(a, n, "", read(told ?? a, { ...now, known: true }) ?? n);
     // "5 damage: its Bleeding, twice: once for each kind of mark on it"
     return typeof op.times === "number" || why === "" ? `${lots}${why}` : `${why}${lots.replace(/^ /, ", ")}`;
   };
   const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
-  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, a, alone)}${whom}${whys(apiece[0]!)}`;
+  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, told!, alone)}${whom}${whys(apiece[0]!)}`;
   if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!)}`;
   if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
@@ -235,8 +268,8 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
 
 /** A line of the Next turn list: when it comes, and what it does. */
 export function lineWords(es: EncSim, line: DelayedEffect): string {
-  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: line.open !== true, hits: [], later: true };
-  // What is still to come counts the whole turn, the cards after it too.
+  // What is still to come counts the whole turn, the cards after it too, and says what it comes to by now: Comet Tail said 7, and 9 landed with 2 Flame (2026-12-25).
+  const now: Now = { es, ctx: { source: line.source, target: null, subject: null, paired: false }, known: true, hits: [], later: true, ...(line.open === true ? { open: true } : {}) };
   const does = and(line.effect.map((op) => clause(op, now))).replace("card you play first", "card you play this turn");
   const left = line.turns ?? 1;
   const when = left > 1 ? `Each of your next ${left} turns` : "Next turn";

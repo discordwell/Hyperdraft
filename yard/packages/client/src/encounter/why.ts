@@ -3,10 +3,11 @@
 // number (WORDS rule 7). Regression (the Her Mark 4b look, finding 2): Act 2's first case, Section Four, has no enemies,
 // and every attack in a fresh hand said "it targets an enemy and none is on the board (rule 71)".
 
-import type { HandCardView } from "@yard/core";
+import type { CardView, HandCardView } from "@yard/core";
+import { cardNow, cardWords } from "../shared/ui/card/words.ts";
 
 /** The core's reason without the rule it cites at its end. */
-export function plainWhy(why: string): string {
+function plainWhy(why: string): string {
   return why.replace(/ \(rules? [^()]*\)$/, "");
 }
 
@@ -22,7 +23,7 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^Junk cannot be played$/, "Junk cannot be played."],
   [/^it cannot be played$/, "It cannot be played."],
   [/^it costs (\d+) energy to hit and you have \d+$/, "It costs $1 to hit now."],
-  [/^it costs (\d+) energy and you have (\d+)$/, "It costs $1, you have $2."],
+  [/^it costs (\S+)(?: energy)? and you have (\S+)$/, "It costs $1, you have $2."],
   [/^it needs a target, and none can be aimed at now$/, "Nobody can be aimed at now."],
   [/^there is nobody here he can take$/, "Nobody here he can take."],
   [/^nobody can get you out of this one$/, "Nobody gets you out of this."],
@@ -32,6 +33,18 @@ const SAID: readonly (readonly [RegExp, string])[] = [
   [/^you can spend nothing this turn anyway$/, "You cannot spend this turn anyway."],
   [/^It is being read out\..*$/, "It is being read out."],
 ];
+
+/** The core's reasons that are nobody to play it on. */
+const NOBODY = /^(?:it targets an enemy|it needs a target|nobody )/;
+
+/**
+ * A hand card's explanation, and first why it cannot be played where there is nobody to play it on: its cost and its marks
+ * are on its face, and this is not. Regression (six fights on Hard, 2026-12-25): Hush Money at the Toll.
+ */
+export function handWords(face: CardView | HandCardView, paired: boolean, mark?: { readonly title: string; readonly line: string }) {
+  const words = cardWords(face, cardNow(face, paired), mark);
+  return "why" in face && face.why !== null && NOBODY.test(face.why) ? { ...words, line: `${cannotPlay(face)} ${words.line}` } : words;
+}
 
 /** Why this card cannot be played now. */
 export function cannotPlay(face: Pick<HandCardView, "why" | "type"> | null): string {

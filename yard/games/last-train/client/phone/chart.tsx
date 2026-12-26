@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
+import { PAN_Y } from "../../../../packages/shell/src/theme/touch.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -35,7 +36,7 @@ import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
 export const COLUMN_W = PHONE_FACE.w + 2;
 
 /** The run page's parts on a phone: the chart's sheet, all of the page under the bar, and the Berth's column beside it. */
-export function phoneRunLayout(size: Size, column: boolean): { readonly sheet: Rect; readonly column: Rect | null } {
+function phoneRunLayout(size: Size, column: boolean): { readonly sheet: Rect; readonly column: Rect | null } {
   const h = size.h - BAR_H;
   const col: Rect | null = column ? { x: size.w - SIDE - COLUMN_W, y: BAR_H + GAP, w: COLUMN_W, h: h - GAP - FOOT } : null;
   return { sheet: { x: 0, y: BAR_H, w: col === null ? size.w : col.x - GAP, h }, column: col };
@@ -63,7 +64,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
         </div>
       )}
       {L.column !== null && (
-        <div data-region="stop-offers" style={{ ...at(L.column), overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+        <div data-region="stop-offers" style={{ ...at(L.column), overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: PAN_Y }}>
           <BerthPick berth={parts.berth} o={o} />
         </div>
       )}

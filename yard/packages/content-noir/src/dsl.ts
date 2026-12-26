@@ -29,7 +29,7 @@ export const scry = (n: Amount): Op => ({ op: "scry", n });
 export const gainEnergy = (n: Amount): Op => ({ op: "gainEnergy", n });
 /** A card of yours puts n on the page you owe on (content RivalDef `page`). */
 export const book = (n: number): Op => ({ op: "mech", id: "case", ev: "owe", n });
-export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
+export const drink = (n: 1 | 2 | 5 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
 
@@ -77,15 +77,16 @@ export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal
   return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
 }
 
-/** `symbolWorth`: once every other step of the case is full, any symbol goes on him too, each worth so much of his health (mechanics case/lays.ts). */
+/** `symbolWorth`: once every other step of the case is full, any symbol goes on this one too, each worth so much health (mechanics case/lays.ts). */
 export function defeat(enemy: DefeatTarget, more: Pick<DefeatGoal, "symbolWorth"> = {}): DefeatGoal {
   return { goal: "defeat", enemy, ...more };
 }
 
-/** What a symbol is worth on a man himself, in his health: one number, whoever he is. */
-export const A_SYMBOL = 6;
-/** He is the last of the case, and in the end any symbol goes on him too: Captain Royce, the Ragman, the Professor, Victor and Soldier Dace. */
-export const defeatOrLay = (enemy: DefeatTarget): DefeatGoal => defeat(enemy, { symbolWorth: A_SYMBOL });
+/** What a symbol is worth on somebody, in health: one number for Acts 1 and 2, and twice it in Act 3, where they stand that much longer. */
+const A_SYMBOL = 6;
+export const A_SYMBOL_IN_ACT_3 = 12;
+/** The last of the case, on whom any symbol goes too in the end: Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, and in Act 3 the County Recorder and Matron Pruce. */
+export const defeatOrLay = (enemy: DefeatTarget, worth = A_SYMBOL): DefeatGoal => defeat(enemy, { symbolWorth: worth });
 
 /** A way through a step by something done: `says` is its line, `mark` what its tile shows, `count` how often it is wanted, `pic` its picture where the mark is a word. */
 export function deed(says: string, mark: string, what: Deed, count = 1, pic?: DeedGoal["pic"]): DeedGoal {
@@ -152,6 +153,9 @@ export function says(said: string | readonly [line: string, more: string], short
 /** The same for a rule whose line gives numbers that are its own on Hard: the rule, and what of it is otherwise there. */
 export const saysOnHard = (room: CaseRules, hard: CaseRules): MechData => ({ case: { ...room, hard } });
 
+/** A room as it is, whose man on Hard your Block only half stops (mechanics case/rooms/half-block.ts), said as the fight begins with the room's own rule. */
+export const halfStopped = (who: EnemyId, room: Required<Pick<CaseRules, "says" | "rule">>): MechData => saysOnHard(room, { says: { ...room.says, line: `${room.says.line} Against him your Block counts half.` }, rule: { ...room.rule, halves: who } });
+
 /** Rule 183: steps open together, in one beat. */
 export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
   return { steps: [first, ...rest] };
@@ -217,10 +221,10 @@ function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
   return [first, ...rest];
 }
 
-type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef };
+type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef; readonly says?: string };
 
 function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
-  return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
+  return swaps.map(({ from, to, ...s }) => ({ ...s, from: from.id, to: to.id }));
 }
 
 /** Nothing: what is left of a move that a step has put a stop to. */

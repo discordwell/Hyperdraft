@@ -4,6 +4,8 @@
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
+import { FOOT, NOTCHES, blocksPinned, showsBlocks, strapOf, tierPinned } from "./pins.ts";
+import { readsAt } from "./reads.ts";
 import { FAMILIES, loadType } from "./typefaces.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
@@ -186,30 +188,9 @@ export const voxel: Skin = {
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
   // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
+  // How it is read by a player who has the text larger, and what its words keep clear of, the page adds (index.tsx).
   card: { frame: "game", reads: (_, w, h) => readsAt(w, h), upgradePlus: true, pinned: (what, h, at) => <><Notches n={tierPinned(what)} h={h} />{at !== undefined && <Blocks n={blocksPinned(what)} w={at.w} h={h} />}</> },
 };
-
-/** What a card has its letters at (the shell's `FaceReads`), in design px. */
-export type Reads = { readonly name: number; readonly words: number; readonly first: number; readonly one: true };
-
-/**
- * What a card's face `w` by `h` has its name, its words and the first thing it does at, wherever it stands: one size on all
- * cards of a hand and every name on one line, as asked (2026-12-24). The words' is the largest at which all but a few of the
- * cards keep their picture (test/face-room.test.tsx). A card with more to say gives up picture and not letters, and each
- * picture has all that its own card's words leave, so no card ends in a white field.
- *
- * The name's goes by the face's width: the largest at which all but the few longest stand.
- */
-export function readsAt(w: number, h: number): Reads {
-  const words = h < 130 ? 13 : h < 150 ? 15.5 : h < 180 ? 14 : h < 200 ? 15.5 : w < 156 ? 16 : 17;
-  const name = h < 180 ? (w < 120 ? 14 : 15.5) : Math.min(19, Math.max(15.5, Math.floor(w / 4.4) / 2));
-  return { name, words, first: Math.round(2.8 * words) / 2, one: true };
-}
-
-/** What a face has pinned on it (`CardFace.pinned`): the tier it fires at, for its notches, and how many blocks it takes where that is more than one. */
-export const pinnedOf = (tier: number, blocks = 1): string => (blocks > 1 ? `${tier}|${blocks}` : String(tier));
-export const tierPinned = (what: string | undefined): number => Number(what?.split("|")[0] ?? NaN);
-export const blocksPinned = (what: string | undefined): number => Number(what?.split("|")[1] ?? 1);
 
 /**
  * The blocks a card takes, small, at the foot of a face `w` by `h` that is not as wide as they are, as the ground has them
@@ -218,17 +199,15 @@ export const blocksPinned = (what: string | undefined): number => Number(what?.s
  */
 export function Blocks(props: { readonly n: number; readonly w: number; readonly h: number }) {
   const { n, w, h } = props;
-  if (n < 2 || w > 0.6 * n * h) return null;
+  if (!showsBlocks(n, w, h)) return null;
   const one = Math.min(26, (w - 12) / n);
   return (
     <span data-blocks={n} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "center", gap: 2, pointerEvents: "none" }}>
-      {Array.from({ length: n }, (_, i) => <span key={i} style={{ width: one - 2, height: 8, boxSizing: "border-box", background: INK.stone, border: `1.5px solid ${INK.key}`, boxShadow: `inset 0 2px 0 ${INK.paper}` }} />)}
+      {Array.from({ length: n }, (_, i) => <span key={i} style={{ width: one - 2, height: FOOT, boxSizing: "border-box", background: INK.stone, border: `1.5px solid ${INK.key}`, boxShadow: `inset 0 2px 0 ${INK.paper}` }} />)}
     </span>
   );
 }
 
-/** The most notches drawn one by one; past them (a card honed all fight) a number stands on the strap. */
-const NOTCHES = 5;
 /** What the strap is cut from: the tier's metal, and from the last, which is red, the colour of a card's gain. */
 const strapInk = (tier: number): string => (tier >= Object.keys(METAL).length - 1 ? INK.moss : (cardFrame(tier)["--card-frame" as keyof CSSProperties] as string));
 
@@ -243,11 +222,10 @@ const strapInk = (tier: number): string => (tier >= Object.keys(METAL).length - 
 function Notches(props: { readonly n: number; readonly h: number }) {
   const { n } = props;
   if (!(n > 0)) return null;
-  const u = Math.max(0.8, Math.min(1.6, props.h / 157));
-  const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
+  const { u, w, tall, out, top, line } = strapOf(n, props.h), many = n > NOTCHES;
   return (
-    <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -6 * u, top: 40 * u, pointerEvents: "none", overflow: "visible" }}>
-      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: strapInk(n), stroke: INK.text, strokeWidth: 1.5 }} />
+    <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -out * u, top: top * u, pointerEvents: "none", overflow: "visible" }}>
+      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: strapInk(n), stroke: INK.text, strokeWidth: line }} />
       {many ? (
         <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
       ) : (

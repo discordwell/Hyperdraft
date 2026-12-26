@@ -12,6 +12,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { givesBack } from "../mechanics/cage/foes/lizard.ts";
 import { stepSays } from "../mechanics/cage/words.ts";
 import { look } from "./art.tsx";
 import { run, useMoves } from "./door.tsx";
@@ -32,21 +33,35 @@ const PAID = "You get it when you win the fight.";
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const amount = (p: Pay): string => (p.least === p.most ? String(p.least) : `${p.least} to ${p.most}`);
 
-/** The tag's words: what each number of things pays while the cage is empty, then what one more would make it. */
-export function payTip(pays: CageView["pays"]): TipWords & { readonly line: string } {
+/** Those a card of his lets in (FREE PIZZA!): as asked, 2026-12-24, they bring no prize money, and the pay says so. */
+const UNPAID = `Whoever comes for the pizza brings no ${MONEY}.`;
+
+/** What a door on the cage gives at once beside what the heads pay: what each SCP-1779 in it has eaten, twice over (2026-12-24); with a card held, as the cage stands after it. */
+export const backIn = (cage: Partial<Pick<CageView, "things">>, pv: Pick<PlayPreview, "things"> | null = null): number => (cage.things ?? []).reduce((n, x) => n + (x.foe !== undefined && (pv?.things[String(x.uid)]?.inCage ?? x.inCage) ? givesBack(x.foe) : 0), 0);
+
+/**
+ * The tag's words: what each number of things pays while the cage is empty, then what one more would make it. `back`: what a door
+ * gives at once beside that (`backIn`). `free`: how many of those here bring nothing.
+ */
+export function payTip(pays: CageView["pays"], back = 0, free = pays.free ?? 0): TipWords & { readonly line: string } {
+  if (free > 0) {
+    const { free: _, ...paid } = pays, words = payTip(paid, back, 0);
+    return pays.rungs.length === 0 ? { title: "What the cage pays", line: UNPAID } : { ...words, line: `${words.line} ${UNPAID}` };
+  }
   const { at, rungs } = pays;
   if (at === 0) {
     const each = rungs.slice(0, 3).map((p, i) => (i === 0 ? `1 thing shut in it pays ${amount(p)} ${MONEY}` : i === 1 ? `2 together pay ${amount(p)}` : `${i + 1} pay ${amount(p)}`));
     return { title: "What the cage pays", line: `${each.join(", ")}. ${PAID}` };
   }
-  const next = rungs[at];
+  const next = rungs[at], p = rungs[at - 1]!;
+  if (back > 0) return { title: `This cage pays ${amount({ least: p.least + back, most: p.most + back })}`, line: `${back} at once, as the door shuts: twice what was eaten. ${amount(p)} for how many are in it, when you win the fight${next === undefined ? "" : `, or ${amount(next)} with one more`}.` };
   return { title: `This cage pays ${amount(rungs[at - 1]!)}`, line: `${next === undefined ? "" : `One more in it before the door shuts makes it ${amount(next)}. `}${PAID}` };
 }
 
 /** The same, what the cells shut so far pay, and the room's bonus while it can be had, as the rows a phone's cage lists under a tap. */
-export function payRows(pays: CageView["pays"], step?: CageView["step"]): readonly { readonly title: string; readonly line: string }[] {
+export function payRows(pays: CageView["pays"], step?: CageView["step"], back = 0): readonly { readonly title: string; readonly line: string }[] {
   const shut = pays.shut.reduce((n, x) => n + x, 0);
-  return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
+  return [...(pays.rungs.length === 0 && pays.free === undefined ? [] : [payTip(pays, back)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }]), ...(step === undefined || !bonusShown(step, false) ? [] : [bonusTip(step)])];
 }
 
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */
@@ -74,24 +89,36 @@ const APART = { desk: 5, phone: 2 }, EDGE = 1.5;
 /** The prices a slip shows, with the number of things of the first: on a phone where the cage stands, and the next two. */
 function pricesOf(pays: CageView["pays"], preview: PlayPreview | null, phone: boolean): { readonly from: number; readonly shown: readonly Pay[] } {
   const after = preview?.pays, now = pays.rungs;
-  const rungs = after === undefined || after.at === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
-  const from = phone ? Math.max(0, Math.min(pays.at === 0 ? 0 : pays.at - 1, rungs.length - PHONE_RUNGS)) : 0;
+  // More of them can be in it than now: what steps back out of the cells has its price there too (Group Photo, 2026-12-24).
+  const rungs = after === undefined || after.at === 0 ? now : [...after.rungs, ...now.slice(after.rungs.length)];
+  const from = phone ? Math.max(0, (after?.at ?? 0) - PHONE_RUNGS, Math.min(pays.at === 0 ? 0 : pays.at - 1, rungs.length - PHONE_RUNGS)) : 0;
   return { from, shown: rungs.slice(from, phone ? from + PHONE_RUNGS : undefined) };
+}
+/** How many in the room bring nothing (FREE PIZZA!), and whether it is the card held that would let some of them in (`held`). */
+type Unpaid = { readonly n: number; readonly held: boolean };
+/** They have a price of their own, after all the others: 0 (asked for so, 2026-12-24: the page says it while the card is held). */
+function unpaidOf(pays: CageView["pays"], preview: PlayPreview | null): Unpaid | null {
+  const now = pays.free ?? 0, then = preview?.pays.free ?? now;
+  return now === 0 && then === 0 ? null : { n: Math.max(now, then), held: then > now };
 }
 const priceSays = (p: Pay): string => (p.most === p.least ? String(p.least) : `${p.least}–${p.most}`);
 const bonusSays = (step: Step): string => (step.gives.n > 0 ? `${step.gives.kind === "card" ? "+" : ""}${step.gives.n}` : "");
 const wideOf = (text: string, px: number): number => widthOf(text, px, "loud") * SPARE;
-const paysWide = (shown: readonly Pay[], s: Set): number => (shown.length === 0 ? 0 : 2 * s.pad + s.glyph + shown.reduce((w, p) => w + s.gap + 2 * (s.rung + EDGE) + wideOf(priceSays(p), s.px), 0));
+const chipWide = (says: string, s: Set): number => s.gap + 2 * (s.rung + EDGE) + wideOf(says, s.px);
+const paysWide = (shown: readonly Pay[], unpaid: boolean, back: number, s: Set): number =>
+  shown.length === 0 && !unpaid ? 0 : 2 * s.pad + s.glyph + shown.reduce((w, p) => w + chipWide(priceSays(p), s), 0) + (unpaid ? chipWide("0", s) + s.glyph + 1 : 0) + (back > 0 ? chipWide(`+${back}`, s) : 0);
 const bonusWide = (step: Step, s: Set): number => 2 * s.pad + 2 * s.glyph + 1 + s.gap + (step.gives.n > 0 ? s.gap + wideOf(bonusSays(step), s.px) : 0);
 
 /**
  * How the two hang in one line across `room` px: closer set where they are too wide, and where there is no room for both
- * even so, the bonus's is not there and the price's stays (asked for so, 2026-12-24).
+ * even so, the bonus's is not there and the price's stays (asked for so, 2026-12-24). `unpaid`: the price has the 0 of
+ * those who bring nothing beside it. `back`: what a door gives back at once, told beside the prices.
  */
-export function slipsIn(room: number, shown: readonly Pay[], step: Step | null, on: "desk" | "phone"): { readonly set: Sets; readonly bonus: boolean; readonly wide: number } {
-  const wide = (set: Sets): number => paysWide(shown, set.pays) + (step === null ? 0 : (shown.length === 0 ? 0 : APART[on]) + bonusWide(step, set.bonus));
+function slipsIn(room: number, shown: readonly Pay[], step: Step | null, on: "desk" | "phone", unpaid = false, back = 0): { readonly set: Sets; readonly bonus: boolean; readonly wide: number } {
+  const priced = shown.length > 0 || unpaid;
+  const wide = (set: Sets): number => paysWide(shown, unpaid, back, set.pays) + (step === null ? 0 : (priced ? APART[on] : 0) + bonusWide(step, set.bonus));
   const set = wide(SETS[on].wide) <= room ? SETS[on].wide : SETS[on].close;
-  return wide(set) <= room || step === null || shown.length === 0 ? { set, bonus: step !== null, wide: wide(set) } : slipsIn(room, shown, null, on);
+  return wide(set) <= room || step === null || !priced ? { set, bonus: step !== null, wide: wide(set) } : slipsIn(room, shown, null, on, unpaid, back);
 }
 
 /** How far under the cage's foot a slip hangs at the most, the plate's own edge, and what is between the two at the least. */
@@ -103,7 +130,7 @@ const FOOT = { desk: { under: 12, edge: 3, clear: 4 }, phone: { under: 2, edge: 
  * to the gate as it takes to begin at the cage's edge. It is a part of the cage's `plate`, and stands on it as that grows a
  * second row (cage.tsx `CagePlate`), or on the page where there is none. `line`: the slips themselves, from there.
  */
-export function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: boolean): { readonly at: CSSProperties; readonly line: CSSProperties } {
+function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: boolean): { readonly at: CSSProperties; readonly line: CSSProperties } {
   const { under, edge, clear } = FOOT[phone ? "phone" : "desk"];
   const x = Math.max(cage.x + (cage.w * CAGE_BODY) / 2, cage.x + Math.min(cage.w, wide) / 2), foot = cage.y + cage.h + under;
   return {
@@ -116,9 +143,9 @@ export function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: 
  * What hangs on the open cage, `rect` its own box and `plate` its plate's, which it is a part of (`onFootRail`): what the
  * cage pays while it is `open`, and beside that the room's bonus, which is told once the fight is `won` too. `tight`: the door would burst the cage, and they
  * hang askew; `burst`: it has, and as the bars give, the price the cage stood at comes off and falls to the floor
- * (2026-12-22). `clear`: a card is held, its prices are what he weighs, and every tooltip stands clear of them.
+ * (2026-12-22). Beside its prices stands what a door gives back at once (`backIn`), now or with the card held. `clear`: a card is held, its prices are what he weighs, and every tooltip stands clear of them.
  */
-export function CageSlips(props: { readonly cage: Pick<CageView, "pays" | "step">; readonly rect: Rect; readonly plate: Rect | null; readonly preview: PlayPreview | null; readonly open?: boolean; readonly won?: boolean; readonly tight?: boolean; readonly burst?: boolean; readonly clear?: boolean }) {
+export function CageSlips(props: { readonly cage: Pick<CageView, "pays" | "step"> & Partial<Pick<CageView, "things">>; readonly rect: Rect; readonly plate: Rect | null; readonly preview: PlayPreview | null; readonly open?: boolean; readonly won?: boolean; readonly tight?: boolean; readonly burst?: boolean; readonly clear?: boolean }) {
   const { rect, burst = false, open = true, won = false, clear = false } = props;
   const { pays } = props.cage;
   const store = useStore();
@@ -164,17 +191,21 @@ export function CageSlips(props: { readonly cage: Pick<CageView, "pays" | "step"
   const was = stood.current;
   const lost = falls === "off" ? was.pays.rungs[was.pays.at - 1] : undefined;
   const now = falls === "hangs" ? was : { pays, rect };
-  const step: Step | null = props.cage.step === undefined || !(open || won) || !bonusShown(props.cage.step, won) ? null : won ? { ...props.cage.step, now: "met" } : props.cage.step;
   const preview = falls === null ? props.preview : null;
+  // A card held has it back that was lost (2026-12-24), so its sign is there again.
+  const then = won ? undefined : preview?.bonus, asks: Step | undefined = then === "back" && props.cage.step !== undefined ? { ...props.cage.step, now: "open" } : props.cage.step;
+  const step: Step | null = asks === undefined || !(open || won) || !bonusShown(asks, won) ? null : won ? { ...asks, now: "met" } : asks;
   const { from, shown } = pricesOf(now.pays, preview, phone);
-  const { set, bonus, wide } = slipsIn(now.rect.w, open ? shown : [], step, phone ? "phone" : "desk");
+  const unpaid = open ? unpaidOf(now.pays, preview) : null;
+  const [back, backThen] = falls === null ? [backIn(props.cage), backIn(props.cage, preview)] : [0, 0];
+  const { set, bonus, wide } = slipsIn(now.rect.w, open ? shown : [], step, phone ? "phone" : "desk", unpaid !== null, backThen);
   const askew = props.tight === true || falls === "hangs";
   const { at, line } = onFootRail(now.rect, props.plate, wide, phone);
   return (
     <div data-cage-slips="" style={at}>
       <div style={line}>
-        {open && shown.length > 0 && <PayTag tag={tag} pays={now.pays} from={from} shown={shown} preview={preview} set={set.pays} askew={askew} clear={clear} phone={phone} />}
-        {step !== null && bonus && <BonusSign step={step} set={set.bonus} askew={askew} clear={clear} />}
+        {open && (shown.length > 0 || unpaid !== null) && <PayTag tag={tag} pays={now.pays} from={from} shown={shown} unpaid={unpaid} back={back} backThen={backThen} preview={preview} set={set.pays} askew={askew} clear={clear} phone={phone} />}
+        {step !== null && bonus && <BonusSign step={step} then={then} set={set.bonus} askew={askew} clear={clear} />}
       </div>
       {lost !== undefined && (
         <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.w * 0.1, top: phone ? -12 : -17, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", ...SLIP_LIT, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
@@ -201,18 +232,20 @@ const bonusTip = (step: Step): { readonly title: string; readonly line: string }
 
 /**
  * The room's bonus as one sign beside the cage's price (as asked, 2026-12-23: an icon and its number on the page, no
- * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won.
+ * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won. `then`: the card held
+ * loses it, so it is struck, or has it back; either dashed, as all that will be is (2026-12-24).
  */
-function BonusSign(props: { readonly step: Step; readonly set: Set; readonly askew: boolean; readonly clear: boolean }) {
-  const { step, set } = props;
-  const words = bonusTip(step);
+function BonusSign(props: { readonly step: Step; readonly then: PlayPreview["bonus"]; readonly set: Set; readonly askew: boolean; readonly clear: boolean }) {
+  const { step, then, set } = props;
+  const words = then === "lost" ? { title: `Bonus: ${step.name}`, line: "This card loses it." } : bonusTip(step);
   const tip = useTip(words, { focusable: false });
   const lit = step.now !== "open";
   return (
-    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), gap: set.gap, padding: `4px ${set.pad}px`, fontSize: set.px, ...(lit ? SLIP_LIT : {}) }}>
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(then === undefined ? {} : { "data-preview": "", "data-step-then": then })} {...(lit ? { "data-lit": "" } : {})} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), position: "relative", gap: set.gap, padding: `4px ${set.pad}px`, fontSize: set.px, ...(lit ? SLIP_LIT : {}), ...(then === undefined ? {} : { outline: `${EDGE}px dashed ${PALETTE.ink}`, outlineOffset: -EDGE }) }}>
       <Glyph name="liked" size={set.glyph + 1} />
       <Glyph name={PAID_IN[step.gives.kind]} size={set.glyph} />
       {step.gives.n > 0 && <span>{bonusSays(step)}</span>}
+      {then === "lost" && <GoneStroke in={set.pad - 2} />}
     </div>
   );
 }
@@ -222,13 +255,13 @@ function BonusSign(props: { readonly step: Step; readonly set: Set; readonly ask
  * the cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted for You held over the last thing
  * loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
  */
-function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly from: number; readonly shown: readonly Pay[]; readonly preview: PlayPreview | null; readonly set: Set; readonly askew: boolean; readonly clear: boolean; readonly phone: boolean }) {
+function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly from: number; readonly shown: readonly Pay[]; readonly unpaid: Unpaid | null; readonly back: number; readonly backThen: number; readonly preview: PlayPreview | null; readonly set: Set; readonly askew: boolean; readonly clear: boolean; readonly phone: boolean }) {
   const { set, phone } = props;
   const { at, rungs: now } = props.pays;
-  const words = payTip(props.pays);
+  const words = payTip(props.pays, props.back, props.unpaid?.n ?? 0);
   const tip = useTip(words, { focusable: false });
   const then = props.preview?.pays.at ?? at;
-  const same = (k: number, p: Pay): boolean => p.least === now[k - 1]!.least && p.most === now[k - 1]!.most;
+  const same = (k: number, p: Pay): boolean => p.least === now[k - 1]?.least && p.most === now[k - 1]?.most;
   return (
     <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), gap: set.gap, padding: `${phone ? 2 : 3}px ${set.pad}px`, fontSize: set.px }}>
       <Glyph name="prize" size={set.glyph} />
@@ -247,6 +280,12 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
           </span>
         );
       })}
+      {props.unpaid !== null && (
+        <span data-pays-none={props.unpaid.n} {...(props.unpaid.held ? { "data-preview": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: `${phone ? 1 : 2}px ${set.rung}px`, borderRadius: 4, border: `${EDGE}px ${props.unpaid.held ? `dashed ${PALETTE.ink}` : "solid transparent"}` }}>
+          <Glyph name="loose" size={set.glyph} />0
+        </span>
+      )}
+      {props.backThen > 0 && <span data-gives-back-in={String(props.backThen)} {...(props.backThen === props.back ? {} : { "data-preview": "" })} style={{ padding: `${phone ? 1 : 2}px ${set.rung}px`, borderRadius: 4, border: `${EDGE}px ${props.backThen === props.back ? "solid transparent" : `dashed ${PALETTE.ink}`}`, background: "var(--game-ink-teal)", color: PALETTE.paper }}>+{props.backThen}</span>}
     </div>
   );
 }
@@ -294,15 +333,33 @@ export function CountPay(props: { readonly tally: Tally; readonly at: { readonly
   );
 }
 
-/** A shut cell's tag: what it pays. `i`: its place among the fight's cells; `at`: the tag's middle. */
-export function CellPay(props: { readonly i: number; readonly pays: number; readonly at: { readonly x: number; readonly y: number } }) {
+/**
+ * What a slip pays is gone with the card held: one stroke from edge to edge over the sign and its number. Regression (seen
+ * on a still, 2026-12-24): a stroke through the number alone made a 1 a plus sign.
+ */
+function GoneStroke(props: { /** How far inside its box it begins and ends. */ readonly in: number }) {
   const phone = useForm() === "phone";
-  const tip = useTip({ title: `This cell pays ${props.pays}`, line: PAID }, { focusable: false });
+  return <span aria-hidden="true" data-gone-stroke="" style={{ position: "absolute", left: props.in, right: props.in, top: "50%", height: phone ? 2 : 3, borderRadius: 2, background: PALETTE.pink, transform: "translateY(-50%) rotate(-16deg)", pointerEvents: "none" }} />;
+}
+
+/**
+ * A shut cell's tag: what it pays. `i`: its place among the fight's cells; `at`: the tag's middle. `then`: what it pays with
+ * the card held played, where that is not the same: dashed, and what is gone struck through, so nobody counts a head there
+ * and in the cage too (Group Photo; as asked, 2026-12-24).
+ */
+export function CellPay(props: { readonly i: number; readonly pays: number; readonly then?: number | undefined; readonly at: { readonly x: number; readonly y: number } }) {
+  const phone = useForm() === "phone";
+  const { pays, then = pays } = props, drops = then !== pays;
+  const tip = useTip({ title: `This cell pays ${pays}`, line: drops ? "This card empties it. The next door pays for whoever was in it." : PAID }, { focusable: false });
   return (
-    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} {...(drops ? { "data-preview": "", "data-cell-then": String(then) } : {})} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2, ...(drops ? { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 } : {}) }}>
       <Strip small />
-      <Glyph name="prize" size={phone ? 12 : 18} />
-      <span data-value-of={VALUE.cellPays(props.i)}>{props.pays}</span>
+      <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
+        <Glyph name="prize" size={phone ? 12 : 18} />
+        <span data-value-of={VALUE.cellPays(props.i)}>{pays}</span>
+        {drops && <GoneStroke in={-1} />}
+      </span>
+      {drops && then > 0 && <span>{then}</span>}
     </div>
   );
 }

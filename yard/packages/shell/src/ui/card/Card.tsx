@@ -120,8 +120,8 @@ export type CardProps = {
   readonly nameLeast?: number | undefined;
   /** The most its picture's window is tall, in px of the page's design, for a game that draws marks of its own under it; too low for the face's glyph, none. */
   readonly windowMost?: number | undefined;
-  /** What its words keep clear of at its left and its right, in px of the page's design, beside its margin: what a game draws there of the card next to it. */
-  readonly wordsClear?: readonly [left: number, right: number] | undefined;
+  /** What its words keep clear of at its left, its right and its foot, in px of the page's design, beside its margin: what a game draws there of the card next to it. Absent: what the game says of what it pins on the face itself (`CardSlots.clear`). */
+  readonly wordsClear?: readonly [left: number, right: number, foot?: number] | undefined;
   /**
    * Told once the face is fitted and its words stand whole in it at no size (`fitText`), or at none of `readAt` px or more:
    * whoever draws it to be read draws it larger.
@@ -182,7 +182,7 @@ const rowParts = (row: readonly CardMark[]) => {
  * width; where the height does not hold them so, they keep their rows; where the width does not either, they stand under
  * it in one row, or in theirs where the height is there, a little smaller where that saves the picture.
  */
-export function spineLay(rows: readonly (readonly CardMark[])[], room: number, tall: number): SpineLay | null {
+function spineLay(rows: readonly (readonly CardMark[])[], room: number, tall: number): SpineLay | null {
   const all = rows.map(rowParts);
   return (room < SPINE_PICTURE.from ? null : layBeside(all, room, tall)) ?? layAbove(all, room, tall);
 }
@@ -413,10 +413,13 @@ export function RulesText(props: RulesProps) {
   const now = sides?.(props.text) ?? null;
   if (now === null) return <SaidRules {...props} />;
   const before = props.was === undefined ? null : (sides?.(props.was) ?? null);
+  // The parts with a name are counted from 0, whatever stands above them.
+  const unnamed = now.filter((s) => s.name === "").length;
   return (
     <>
       {now.map((s, i) => (
-        <div key={i} data-side={i}>
+        <div key={i} data-side={s.name === "" ? "above" : i - unnamed}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={props.size * 1.1} style={{ verticalAlign: "-0.18em", marginRight: "0.34em" }} />}
           <span data-side-name="">
             {/* A part whose own cost is another says what it was, as the words under it do; a cost it only now has to say is none. */}
             <SaidRules {...props} text={s.name} was={props.inPlace === true && sameWords(before?.[i]?.name, s.name) ? before?.[i]?.name : undefined} />
@@ -667,8 +670,8 @@ export const WORDS_PAST_FIT = 0.3;
 export const nameFits = (name: HTMLElement): boolean => name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && wordsPast(name, "across") <= WORDS_PAST_FIT;
 
 /**
- * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
- * gfx/input/names.spec.ts), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts
+ * `wordsPast`), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
  * walker reads a title (gfx/facts.ts `sidesPast`). Regression (asks G2-fit-subpixel and G2-fit-input, the second game's
  * G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight` alone, so words 0.83 CSS px past
  * their box passed it, and the check, which reads window px, passed the same face at 1920 by 1080 (0.99) and failed it
@@ -715,10 +718,13 @@ const PICTURE_WORDS = 12;
  *
  * `air`: what is to be left blank over and under them together. The picture gives way to it, the words' size does not.
  * Regression (a newcomer with ten cards in hand, 2026-12-24): the last line of six stood on the card's edge, and was read as cut off.
+ * A card with no words asks for none. Regression (a game's wiki, photographed 2026-12-25): one whose game gives its words'
+ * box to the picture stood there with no picture at all.
  *
- * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another (larger.ts).
+ * `grow`: how many times the normal size the player has the text; `larger`: the size they then stand at, where it is another
+ * (larger.ts). `reads`: the size they are read at on a card raised for that, which grows with it whatever the picture gives.
  */
-export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0, grow = 1): Pick<Fit, "text" | "art" | "larger"> & { readonly fits: boolean; readonly free: number } {
+export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: number) => number, sizes: readonly number[] = TEXT_SIZES, least = 0, under: readonly number[] = [], wordsFirst = false, air = 0, grow = 1, reads = 0): Pick<Fit, "text" | "art" | "larger"> & { readonly fits: boolean; readonly free: number } {
   const was = { size: text.style.fontSize, line: text.style.lineHeight, h: pic.style.height, gap: pic.style.marginBottom };
   const all = [...sizes, ...under];
   const last = sizes.length - 1;
@@ -753,7 +759,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
   type Whole = { readonly text: number; readonly art: number; readonly fits: true; readonly free: number };
   const larger = (at: Whole): Whole & { readonly larger?: number } => {
     if (grow <= 1) return at;
-    const px = all[at.text]!, now = largerWords({ px, art: at.art, free: at.free }, (n, art) => (drawAt(n, art), wordsFit(text) ? free() : null), windowAt, steps, GLYPH_WINDOW, grow, air);
+    const px = all[at.text]!, now = largerWords({ px, art: at.art, free: at.free }, (n, art) => (drawAt(n, art), wordsFit(text) ? free() : null), windowAt, steps, GLYPH_WINDOW, grow, air, Math.floor(reads * grow));
     return now.px === px ? at : { ...at, art: now.art, free: now.free, larger: now.px };
   };
   try {
@@ -763,7 +769,7 @@ export function fitText(text: HTMLElement, pic: HTMLElement, windowAt: (step: nu
       draw(size, art);
       if (!wordsFit(text)) continue;
       const here: Whole = { text: size, art, fits: true, free: free() };
-      if (here.free >= air) return larger(here);
+      if (here.free >= air || wordsTall(text) === 0) return larger(here);
       if (size >= kept) close = here;
     }
     if (close !== null) return larger(close);
@@ -1183,7 +1189,7 @@ function ShellCard(props: CardProps) {
   // what the game's words leave to the mark over its picture they leave to it there as well.
   // How many times the normal size the player has the text; a game that says at what size its words are read is told it, and says that too.
   const factor = useTextFactor(), grown = props.larger === false ? 1 : factor;
-  const sized = labels && f.first === undefined ? null : (slots?.reads?.(f, w, h, grown) ?? null);
+  const sized = labels && f.first === undefined ? null : (slots?.reads?.(f, w, h, grown, at) ?? null);
   const asked = sized === null || props.reads === undefined ? sized : { ...sized, ...props.reads }, one = asked?.one === true;
   const read = phone && slots?.over === undefined && !one ? null : asked;
   const kept = phone && !one ? null : read;
@@ -1200,15 +1206,16 @@ function ShellCard(props: CardProps) {
   const nameLeast = props.nameLeast ?? (phone ? PHONE.text : undefined);
   const grow = one ? 1 : grown;
   const asIs = one ? lineNameSteps(kept!.name) : nameLeast !== undefined ? phoneNameSteps(narrow, words, nameLeast) : kept !== null ? keptNameSteps(narrow, words, kept.name, kept.whole) : nameSteps(narrow, words);
-  const names = largerNames(asIs, props.spine === true ? 1 : grow);
+  const names = largerNames(asIs, props.spine === true ? 1 : grow, one ? kept!.row : undefined);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   /** Its words stand under `first`, with no signs among them, and its window has what they leave (`WORDED`). */
   const worded = f.first !== undefined, wordsLeast = textLeast ?? (phone ? Math.max(PHONE.rules, Math.min(WORDED.phone.most, Math.round(h / WORDED.phone.perPx))) : TEXT_SIZES.at(-1)!);
   const lastFoot = worded && band === 0 ? WORDS_FOOT : 0;
+  const clear = props.wordsClear ?? slots?.clear?.(f, w, h, at, asked), clearFoot = clear?.[2] ?? 0;
   const fonts = useFontsIn();
   // A spine with its name in sight: the name across the top of what is in sight, the rest of the face left to the peek.
   const named = props.spine === true && props.inSight !== undefined && props.inSight >= NAME_IN_SIGHT ? props.inSight : null;
-  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${wordsFirst}|${band}|${grows}|${props.wordsClear ?? ""}|${grown}`;
+  const fitKey = `${f.first ?? ""}|${props.short ?? ""}|${title}|${pluses}|${f.upgraded}|${f.text}|${read?.text}|${w}|${h}|${fonts}|${labels}|${named}${phone ? "|phone" : ""}|${textLeast ?? 0}|${kept?.name ?? 0}|${kept?.first ?? 0}|${one}|${wordsFirst}|${band}|${grows}|${clear ?? ""}|${grown}`;
   // All a face is drawn from: every slot of the game's is asked with the face, its size and the form alone.
   const about = useMemo(() => JSON.stringify({ ...f, uid: 0 }), [f]), inside = useContext(ExplainContext);
   const faceKey = [about, form, w, h, fonts, labels, named, props.spine, props.inSight, props.tips, inside?.held, props.brief, props.kindWord, props.short, props.wordsFirst, props.textLeast, props.nameLeast, props.windowMost, props.wordsClear, props.reads === undefined ? "" : JSON.stringify(props.reads), grown, globalThis.devicePixelRatio].join("|");
@@ -1251,7 +1258,7 @@ function ShellCard(props: CardProps) {
       const column = text.parentElement!, bar = column.firstElementChild as HTMLElement;
       // A name still stepping down gives the words other room.
       if (next === now) {
-        const room = column.clientHeight - lastFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3);
+        const room = column.clientHeight - lastFoot - clearFoot - bar.offsetHeight - 2 * (narrow ? 2 : 3);
         const words = measured(text, once, one && kept!.first !== undefined ? kept!.first / kept!.words : null, (of) => {
           const at = shareFace(of, h, room, pictureMost(w, h), wordsLeast, props.short, one);
           return grow <= 1 ? at : largerShare(at, (px) => of.at(px, at.lines), room, WORDED.gap, Math.min(WORDED.picture, Math.round(h * WORDED.low)), grow);
@@ -1269,7 +1276,7 @@ function ShellCard(props: CardProps) {
     // those go after their glyphs is told by every step of it.
     if (next !== now && !labels) return settle();
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
-    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow));
+    const t = once("text", () => fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step, windowLeast), sizes, textLeast, under, wordsFirst, wordsFirst ? FOOT_AIR : 0, grow, kept === null && props.zone === "peek" ? textLeast : 0));
     const tall = grows && t.art === 0 ? tallStep(w - 2 * pad, h, pad, t.free) : 0;
     // Names under the glyphs that fit at none of the face's sizes: written after them instead, and fitted again.
     if ((!t.fits || t.text >= sizes.length) && labels && now.names === "under" && text.querySelector("[data-label-of]") !== null) next = { ...next, names: "after", text: 0, art: 0, tall: 0, larger: undefined };
@@ -1386,7 +1393,7 @@ function ShellCard(props: CardProps) {
             </div>
             {/* The words stand in the middle of their box, as a printed card's do: what a short text leaves free is split
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
-            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={worded ? now.art : stepSaid(now.art, artH)} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot === 0 ? {} : { marginBottom: -lastFoot, paddingBottom: lastFoot }), ...(props.wordsClear === undefined ? {} : { marginLeft: props.wordsClear[0], marginRight: props.wordsClear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
+            <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={worded ? now.art : stepSaid(now.art, artH)} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(lastFoot + clearFoot === 0 ? {} : { marginBottom: clearFoot - lastFoot, paddingBottom: lastFoot }), ...(clear === undefined ? {} : { marginLeft: clear[0], marginRight: clear[1] }), ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
                 {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} now={f.was?.now === true} stopped={f.stopped === true} size={said.px} tips={props.tips ?? false} />}
                 {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips ?? false} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips ?? false} names={now.names} was={f.was?.text} now={f.was?.now === true} inPlace={f.was?.inPlace === true} idle={f.idle} />}

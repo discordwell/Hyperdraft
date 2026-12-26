@@ -3,7 +3,7 @@
 // and checks read (T7 r5, unit words; LN496, LN606; ask T4-game-terms). The client hands it to the shell as
 // `words.terms` (client/index.tsx), so a rule word in any sentence the shell draws opens its popout on a hover and its
 // page on a click, and a thing on the page with no sentence (a kind on the bar, Grip, a feat, a god's mark, a debt's
-// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`; test/terms.test.tsx holds both ways).
+// crack, a Bailiff's sign) anchors its term by id (client/shape.tsx `TERM`).
 //
 // - A term's `page` is the game's own rules, word for word: the module rules it rests on (core `rulesOf`), or the
 //   sentence of one that is about it. The page keeps no rule of its own (B5.29-page-says).
@@ -36,6 +36,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Feat } from "../mechanics/feats.ts";
 import { featsOf, featsOn } from "../mechanics/feats.ts";
 import { spinTimes } from "../mechanics/line/bar.ts";
+import { figure } from "../mechanics/line/say.ts";
 import { cardFxOf, cardLineOf } from "../mechanics/line/data.ts";
 import { COUNTS, touches } from "../mechanics/line/effects.ts";
 import { stepsSaid } from "../mechanics/line/stale.ts";
@@ -177,7 +178,6 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:rope": [{ term: "roped", role: "makes", on: "you", way: "puts" }, reads("grind")],
   "line:grab": [{ term: "grabbed", role: "makes", on: "you", way: "puts" }, reads("ride")],
   "line:whistle": [{ term: "whistled", role: "makes", on: "you", way: "puts" }, reads("ride")],
-  "line:net": [reads("grip"), reads("ride")],
   "line:fee": [reads("ride")],
   "line:sand": [{ term: "sand", role: "makes", on: "you", way: "adds" }, reads("land")],
   "line:eat": [reads("spot")],
@@ -412,7 +412,7 @@ export function termsFor(g: Game): GameTerms {
       name: GOD_TRICK_NAME.seven20,
       kind: "term",
       forms: [GOD_TRICK_NAME.seven20, `${GOD_TRICK_NAME.seven20}s`],
-      short: `${Count(t.seven20)} spins as you land: spin's Ultimate. The landing hits ${times(at720)}.`,
+      short: `${Count(t.seven20)} spins as you land: spin's Ultimate. The last of them brings ${figure(at720 - spinTimes(t, t.seven20 - 1, false) + t.adds.perTrick)} to the multiplier, one before it ${figure(spinTimes(t, 1, false) - 1 + t.adds.perTrick)}.`,
       rules: only("line.spin", "line.ultimate", "line.spot-spin"),
     },
     ...godTricks,
@@ -421,7 +421,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Spot",
       kind: "term",
       forms: ["spot", "spots"],
-      short: "Where a fight is skated. The sign at the top left says what it does, and at its end which kinds of trick count for more.",
+      short: "Where a fight is skated. The sign at the top left shows the kinds it favours.",
       rules: only("line.spot", "line.spot-spin", "line.spot-grind", "line.spot-hands", "line.spot-flip", "line.ultimate-bonus"),
     },
     mark("grabbed", "Grabbed"),

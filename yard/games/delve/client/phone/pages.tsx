@@ -36,26 +36,6 @@ function frameParts({ w, h }: Size, depthTo = Infinity, fight = false): readonly
   ];
 }
 
-// ---- a popout --------------------------------------------------------------------------------------------------------
-
-/** A popout's width on a phone, and its close mark's (DESIGN 1.1 rule 1). */
-export const POPOUT_W = 300;
-
-/**
- * Where a pinned popout stands for a thing at `anchor` (rule 1): over it where the room over it holds `h`, else under
- * it, else at the box's top; its left edge over the anchor's, inside the box; its close mark at its top right. A popout
- * taller than the box scrolls inside it.
- */
-export function phonePopout(anchor: Rect, size: Size, h: number): { readonly box: Rect; readonly close: Rect; readonly scrolls: boolean } {
-  const w = Math.min(POPOUT_W, size.w - 2 * SIDE);
-  const most = size.h - 2 * FOOT;
-  const height = Math.min(h, most);
-  const y = anchor.y - GAP - height >= FOOT ? anchor.y - GAP - height : anchor.y + anchor.h + GAP + height <= size.h - FOOT ? anchor.y + anchor.h + GAP : FOOT;
-  const x = Math.max(SIDE, Math.min(anchor.x + anchor.w / 2 - w / 2, size.w - SIDE - w));
-  const box: Rect = { x: Math.round(x), y: Math.round(y), w, h: height };
-  return { box, close: { x: box.x + box.w - TAP, y: box.y, w: TAP, h: TAP }, scrolls: h > most };
-}
-
 // ---- the fight's page, whole -------------------------------------------------------------------------------------
 
 /** What the fight's page holds at the moment, besides its layout. */
@@ -99,7 +79,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
 }
 
 /** A raised card's sheet as parts, on `layer`. */
-export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number): Part[] {
+function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number): Part[] {
   return [
     part("sheet", "area", s.box, { layer }),
     part("face", "picture", s.face, { in: "sheet", layer }),
@@ -123,7 +103,7 @@ export const BESIDE = 124;
 /** The forge's head: its mark and what a raise takes. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
-export const FORGE_LEAST = 4 + FORGE_HEAD + 4;
+const FORGE_LEAST = 4 + FORGE_HEAD + 4;
 const TILE_GAP = 4;
 
 /** The forge in the column's room `r`: its slab, its head, as many tiles as stand whole; the rest scroll. */
@@ -164,7 +144,7 @@ const content = (size: Size, col: boolean): Rect => ({ x: SIDE, y: GAP, w: (col 
 // ---- the act's map, across ------------------------------------------------------------------------------------------
 
 /** The map's stops on a phone: a finger's size at least, the desk's 60 at most; a stop's own marks under it. */
-export const MAP_STOP = { least: TAP, most: 56 } as const;
+const MAP_STOP = { least: TAP, most: 56 } as const;
 export const UNDER_H = 16;
 /** How much wider the boss's column is than another's, in columns. */
 export const HALL_MORE = 0.6;
@@ -223,7 +203,7 @@ export const NIGHT_CHOICE = { title: 16, words: 66, tall: 84, narrow: 130, gap: 
 export type NightRooms = Rect & { readonly gap: number; readonly words: number };
 
 /** The choices on a phone. */
-export function phoneNightRooms(size: Size): NightRooms {
+function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y: c.y, w, h: c.h, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : NIGHT_CHOICE.words };
@@ -316,7 +296,7 @@ const cornerPlate = (c: Rect): Rect => ({ x: c.x, y: c.y, w: NARROW, h: TAP });
 export const PAIRS_ROW = { head: 176, narrow: 122, next: 104, skip: 72, under: 218 } as const;
 /** The first morning's lines in that row: three lines at this size stand in a finger's height. The heading and the next fight's line go by them. */
 export const PAIRS_LINES_PX = 12;
-export const PAIRS_LINES_H = 14;
+const PAIRS_LINES_H = 14;
 /** A pair's slab: the room round its cards, its line at its size in two lines, in three on a slab less than so `wide`, and the least its two cards are wide. */
 const SLAB = { pad: 5, says: 12, lineH: 15, wide: 218, least: 2 * SHEET_FACE_LEAST } as const;
 
@@ -539,7 +519,10 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
 /** A row of `n` pairs across `room`, scrolling where two readable faces a pair do not fit it, and their parts. */
 function pairParts(room: Rect, n: number, more: number): { readonly parts: Part[]; readonly pair: PairBox; readonly scrolls: boolean } {
   const w = Math.max(SLAB.least + 2 * SLAB.pad, Math.min(2 * READ_FACE_MOST.w, Math.floor((room.w - (n - 1) * GAP) / n)));
-  const pair = phonePair(w, room.h, more);
+  // The line under a pair is larger as far as its cards stay as high as at the normal size: on a low phone their words came out
+  // smaller for a player who asked for the largest (looked at on 712 by 300, 2026-12-25).
+  const high = phonePair(w, room.h, 0).front.h, says = mostPx(SLAB.says, more, (px) => phonePair(w, room.h, px / SLAB.says - 1).front.h >= high) ?? SLAB.says;
+  const pair = phonePair(w, room.h, says / SLAB.says - 1);
   const span = n * w + (n - 1) * GAP;
   const scrolls = span > room.w + 0.5;
   const x0 = scrolls ? room.x : Math.round(room.x + (room.w - span) / 2);
@@ -605,7 +588,7 @@ export const PACK_GAP = 6;
  * The ware at the room's edge is cut through, so the shelf says it goes on (2026-12-22: 720 wide showed three whole cards
  * and no fourth): at least `shown` of it in sight, and at least `hidden` of it not, or it reads as whole.
  */
-export const SHELF_CUT = { shown: 22, hidden: 12 } as const;
+const SHELF_CUT = { shown: 22, hidden: 12 } as const;
 /** How wide the crusher is on a phone. */
 export const TAKE_OUT_W = 90;
 
@@ -748,30 +731,3 @@ export function phoneNightLayout(size: Size, need: { readonly cards: number; rea
 
 /** Its Back's width. */
 const NIGHT_BACK_W = 96;
-
-// ---- the drawers ----------------------------------------------------------------------------------------------------
-
-/** A card in a drawer: its name in two lines at 12 px and its width's and tier's marks, a tab as the hand's. */
-export const DRAWER_TAB = { least: 128, h: 56 } as const;
-
-/**
- * A drawer (the deck, the draw pile, the discard, this run's counts): the whole page's height at the right, a strip
- * at the left still showing the page under it (a tap there shuts it, rule 1), its title and the close mark at the top,
- * the cards as tabs in columns under it, the rows scrolling. A tab raises the card's sheet over the whole box.
- */
-export function phoneDrawerLayout(size: Size, need: { readonly cards: number; readonly stats: boolean }): Page & { readonly cols: number; readonly scrolls: boolean } {
-  const panel: Rect = { x: Math.max(88, size.w - 640), y: 0, w: size.w - Math.max(88, size.w - 640), h: size.h };
-  const parts: Part[] = [part("page under", "control", { x: 0, y: 0, w: panel.x, h: size.h }, { layer: 1 }), part("panel", "area", panel, { layer: 1 })];
-  parts.push(part("title", "words", { x: panel.x + SIDE, y: 0, w: panel.w - 2 * SIDE - TAP - GAP, h: TAP }, { in: "panel", layer: 1, px: 16 }));
-  parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, { in: "panel", layer: 1 }));
-  const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
-  if (need.stats) {
-    parts.push(part("lines", "words", body, { in: "panel", layer: 1, px: 13 }));
-    return { size, parts, cols: 1, scrolls: false };
-  }
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const w = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  const fit = Math.floor((body.h + GAP) / (DRAWER_TAB.h + GAP));
-  for (let i = 0; i < Math.min(need.cards, cols * fit); i++) parts.push(part(`card ${i + 1}`, "control", { x: body.x + (i % cols) * (w + GAP), y: body.y + Math.floor(i / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: "panel", layer: 1, px: 12 }));
-  return { size, parts, cols, scrolls: need.cards > cols * fit };
-}

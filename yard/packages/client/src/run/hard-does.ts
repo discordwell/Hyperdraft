@@ -2,16 +2,21 @@
 // a line each, read off the numbers the game plays by. The wiki's page on Hard, a click further, has all of it.
 
 import type { Content } from "@yard/core";
-import { enemiesOfCase } from "@yard/core";
+import { enemiesOfCase, fightHeal, restOn } from "@yard/core";
 
 const some = (n: number, of: string): string => (n === 1 ? `a ${of}` : `${n} ${of}s`);
 
 export function hardDoes(content: Content): string {
-  const { healAfterCase: heal, hard } = content.economy;
+  const { restHeal, hard } = content.economy;
+  const rest = restOn(content.economy, "hard");
+  const [first] = content.acts;
+  // Only the first act's: from the second on a closed case heals nothing on either setting, and that act's first page says so (Seam.tsx).
+  const heal = fightHeal(content, first!.act);
   // From which act on they hit harder, by what each does on Hard in place of what it does on Regular (core `hardEffect`).
   const from = Math.min(...Object.values(content.cases).filter((c) => [...enemiesOfCase(content, c)].some((e) => content.enemies[e]!.pattern.actions.some((a) => a.hardEffect !== undefined))).map((c) => c.act));
   return [
-    heal.hard < heal.regular ? `You heal ${heal.hard} after a case, not ${heal.regular}.` : null,
+    heal.hard < heal.regular ? `You heal ${heal.hard} after a case in Act ${first!.act}, not ${heal.regular}.` : null,
+    rest === restHeal ? null : `A Rest heals ${rest / 100}% of your HP, not ${restHeal / 100}%.`,
     hard.waveEarlier > 0 ? `Enemies come in ${some(hard.waveEarlier, "turn")} sooner.` : null,
     hard.leadLifespan > 0 ? `Leads go cold ${some(hard.leadLifespan, "day")} sooner.` : null,
     // Not how much: a tenth in Act 1, and from there on each his own.

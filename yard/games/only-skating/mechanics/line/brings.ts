@@ -7,16 +7,17 @@
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { defOf, faceOf, playCost } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted } from "../state.ts";
-import type { Brings, LineCard, LineState, LineView } from "../types.ts";
+import type { Brings, LineState, LineView } from "../types.ts";
 import { barSize } from "../types.ts";
 import { holds, printOf } from "./bar.ts";
 import { PONY_TIMES, isPony } from "./boards.ts";
 import { cardLineOf } from "./data.ts";
-import { clausesOf } from "./effects.ts";
-import { hushedNow } from "./habits.ts";
+import { clausesOf, lasts } from "./effects.ts";
 import { NTH, numberWord } from "./say.ts";
-import { spotCounts, spotCountsSays } from "./spots.ts";
+import { netTakes } from "./spot-verbs.ts";
+import { spotNet, spotOwes } from "./spots.ts";
 import { shareNext, wornBar } from "./stale.ts";
+import { triedNow } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The points a trick has from her parts for being the turn's first and for the blessings she holds. */
@@ -40,30 +41,32 @@ const firstAgain = (es: EncSim, s: LineState): number =>
 
 const NOTHING_MORE: Brings = { adds: 0, times: 1, from: null, goes: 1, again: null };
 
-/** What the fight makes of a card of her hand if she plays it now. */
+/** That it goes off so often, why, and that what the card says is all of it. */
+const oftenSaid = (goes: number, waits: number, free: boolean, pays: ReturnType<typeof lasts> = null): string | null =>
+  goes === 1 ? null : `${waits > 0 ? "It has waited in your hand: it goes off" : free ? "It costs you nothing, so it happens" : "It happens"} ${goes === 2 ? "twice" : `${numberWord(goes)} times`}, and its numbers are for ${goes === 2 ? "both" : `all ${numberWord(goes)}`}.${waits > 0 && pays !== null ? ` Its ${pays} comes once.` : ""}`;
+
+/** What the fight makes of a card of her hand if she plays it now; nothing of one that lies elsewhere. */
 export function bringsNow(es: EncSim, s: LineState, uid: CardUid): Brings {
-  const inst = es.run.deck[uid], face = inst === undefined ? null : faceOf(es.game, es.run, uid);
-  const d = inst === undefined ? null : cardLineOf(es.game, defOf(es.game, es.run, uid));
-  if (inst === undefined || face === null || d === null) return NOTHING_MORE;
+  if (!es.enc.piles.hand.some((h) => h.uid === uid)) return NOTHING_MORE;
+  const inst = es.run.deck[uid], face = inst === undefined ? null : faceOf(es.game, es.run, uid), def = inst === undefined ? null : defOf(es.game, es.run, uid);
+  if (inst === undefined || face === null || def === null || def.type === "junk" || def.type === "habit") return NOTHING_MORE;
+  // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
+  const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, d = cardLineOf(es.game, def);
+  if (d === null) return { ...NOTHING_MORE, goes: 1 + waits, waits, again: oftenSaid(1 + waits, waits, false, lasts(es, uid)), now: triedNow(es, s, uid, 1 + waits, 0).now };
   const print = printOf(es, s, d, inst.tier), put = wornBar(print, shareNext(es, s, uid)), isTrick = barSize(put) > 0;
   const { twin, pony } = barSize(print) > 0 ? againNow(es, s, playCost(es, uid, face)) : { twin: 0, pony: 0 };
-  // The card that waited in her hand goes off once more for each turn it did (`company.ts` `waited`), and all else that does it again adds to that.
-  const waits = s.company.waits?.uid === (uid as number) ? s.company.waits.turns : 0, goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
-  const often = waits > 0 ? `It has waited in your hand: it goes off ${goes} times.` : `${twin > 0 ? "It costs you nothing, so it" : "It"} happens ${goes === 2 ? "twice" : `${numberWord(goes)} times`}.`;
-  const again = { goes, again: goes === 1 ? null : often };
+  const goes = 1 + waits + twin + pony + (isTrick ? firstAgain(es, s) : 0);
+  const net = spotNet(es, s), costs = isTrick ? goes * netTakes(net, put) : 0, priced = isTrick ? spotOwes(es, s, put) : null;
+  const { now, over, hushed, says } = triedNow(es, s, uid, goes, costs + (priced?.costs ?? 0));
+  const again = { goes, waits, again: oftenSaid(goes, waits, twin > 0, lasts(es, uid)), now, ...(costs > 0 ? { netted: { kind: net!.over!, costs } } : {}), ...(priced === null ? {} : { priced }) };
   if (!isTrick) return { ...NOTHING_MORE, ...again, ...(barSize(print) > 0 ? { bare: true } : {}) };
-  const { nose, cracked } = partsBring(es, s, uid);
-  // Each time is the turn's next trick: at the Masks the third done twice is its own fourth (2026-12-24: +0 stood on a card that brought 18).
-  const laid = Array.from({ length: goes }, (_, i): LineCard => ({ uid: uid as number, key: d.key, tier: inst.tier, points: 0, plain: false, put, nth: s.tricksThisTurn + 1 + i }));
-  const then = { ...s, cards: [...s.cards, ...laid] }, places = spotCounts(es, then, null);
+  const { nose, cracked } = partsBring(es, s, uid), each = over.reduce((a, n) => a + n, 0) / Math.max(1, over.length);
   // Whoever hushes one trick of the turn hushes that one of them, and on a heckled turn each after the first is a trick like the last.
-  const hushed = laid.flatMap((_, i) => (hushedNow(es, { ...s, tricksThisTurn: s.tricksThisTurn + i }) || (i > 0 && s.heckled) ? [i] : []));
-  const counts = laid.map((c, i) => (hushed.includes(i) ? 0 : places(c))), each = counts.reduce((a, n) => a + n, 0) / goes, odd = laid.find((c) => places(c) !== 1);
   const quiet = goes === 1 || hushed.length === 0 ? null : hushed.length === 1 ? `The ${NTH[hushed[0]! + 1]!} time scores nothing.` : "Only the first time scores.";
-  const from = [quiet, ...(odd === undefined ? [] : [spotCountsSays(es, then, odd)]), ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : [])].filter((x) => x !== null);
-  return { adds: nose + cracked, times: Number.isInteger(2 * each) ? each : 1, from: from.length === 0 ? null : from.join(" "), ...again };
+  const from = [quiet, says, ...(nose > 0 ? [`${nose} more from the Shrine Nose, for a turn's first trick.`] : []), ...(cracked > 0 ? [`${cracked} more from the Cracked Deck.`] : [])].filter((x) => x !== null);
+  return { adds: nose + cracked, times: over.length > 0 && Number.isInteger(2 * each) ? each : 1, from: from.length === 0 ? null : from.join(" "), ...again };
 }
 
 /** The cards of her hand of which the fight makes anything now, by uid. */
 export const handBrings = (es: EncSim, s: LineState): LineView["brings"] =>
-  Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), bringsNow(es, s, h.uid)] as const).filter(([, b]) => b.adds !== 0 || b.times !== 1 || b.goes !== 1 || b.bare === true));
+  Object.fromEntries(es.enc.piles.hand.map((h) => [String(h.uid), bringsNow(es, s, h.uid)] as const).filter(([, b]) => b.now !== undefined));

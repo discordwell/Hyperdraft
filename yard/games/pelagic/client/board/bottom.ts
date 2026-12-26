@@ -15,7 +15,7 @@ import { struckAt, waves } from "./stand.ts";
 /** One Waver's claw in the hedge before the crab: its place there, 0 the nearest to the crab, how far up it is, and how hard it has just been struck. */
 export type Claw = Moving & { readonly place: number; open: number; hit: number };
 /** The slime on one of hers: how much of it hangs, how much more the plan has the hunter throw on it, and how loose it is while it eats. */
-export type Slime = Moving & { hangs: number; soon: number; loose: number };
+type Slime = Moving & { hangs: number; soon: number; loose: number };
 export type BottomNow = {
   readonly claws: Map<number, Claw>;
   readonly slime: Map<number, Slime>;
@@ -34,7 +34,7 @@ export const curled = (h: Pick<Hunter, "own"> | null): boolean => curls(h) && h!
 export const warded = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "wards";
 
 /** What a strike of `throws` has left past each claw it meets, the first it meets first: the last of these is what lands on the crab. */
-export function leftPast(throws: number, lands: number, takes: number, claws: number): readonly number[] {
+function leftPast(throws: number, lands: number, takes: number, claws: number): readonly number[] {
   const met = takes <= 0 ? 0 : Math.min(claws, Math.ceil((throws - lands) / takes));
   return Array.from({ length: met }, (_, i) => Math.max(lands, throws - takes * (i + 1)));
 }

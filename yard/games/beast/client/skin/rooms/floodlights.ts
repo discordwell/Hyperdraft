@@ -5,7 +5,7 @@ import { TAU, ball, disc, dusk } from "./strokes.ts";
 import { night } from "./yard.ts";
 
 // The Floodlights (2026-12-23): masts of six lamps along the yard's wall, every glass on them broken but one. That one is cracked
-// and burning yet, and whatever broke the others is still going round it.
+// and burning yet, and what the helicopter on the pad is short of goes round it: a blade, a wheel and a piece of its tail (SCP-1661).
 
 const { deep, light } = ROOM_INKS.floodlights;
 
@@ -94,11 +94,12 @@ function wall(pen: Pen): void {
   b.rect(-1920, 620, 3840, 100, b.shade(620, FLOOR, `${deep}00`, `${deep}78`));
 }
 
-/** A moth as big as a car, dark against the light. */
-function moth(b: Brush): void {
-  for (const s of [-1, 1]) b.form("#14283a", `M0 -8C${s * 20} -58 ${s * 88} -66 ${s * 92} -30C${s * 94} -4 ${s * 50} 8 ${s * 18} 8C${s * 52} 16 ${s * 56} 48 ${s * 34} 54C${s * 14} 56 0 26 0 14Z`, 0, 0, 1);
-  b.form("#14283a", "M-8 -20C-6 -30 6 -30 8 -20L7 26C4 38 -4 38 -7 26Z", 0, 0, 1);
-}
+/** Parts of an aircraft that fly by themselves, dark against the light: a rotor's hub with what is left of its blades, a wheel on its leg, a piece of the tail with its ribs bare. */
+const PARTS: readonly ((b: Brush, pen: Pen) => void)[] = [
+  (b, pen) => { b.form("#14283a", "M-94 -5L-12 -10L-12 10L-94 9Z M12 -10L78 -34L86 -20L12 10Z M-9 8L9 8L22 52L6 56Z", 0, 0, 1); disc(pen, 0, 0, 17, "#14283a"); disc(pen, 0, 0, 7, "#7fa6b8"); },
+  (b, pen) => { b.stroke("#14283a", 13, [30, -52], [6, -14]); b.stroke("#14283a", 8, [44, -30], [10, -10]); disc(pen, -6, 14, 38, "#14283a"); disc(pen, -6, 14, 19, "#7fa6b8"); disc(pen, -6, 14, 14, "#14283a"); },
+  (b, pen) => { b.form("#14283a", "M-90 -20L30 -34L52 -62L80 -60L72 -6L78 22L40 26L-86 22L-74 8L-92 -2Z", 0, 0, 1); pen.fillStyle = "#7fa6b8"; for (let k = 0; k < 4; k++) pen.fillRect(-64 + k * 25, -16 - k * 2.4, 15, 30 + k * 2); },
+];
 
 export const floodlights: Room = {
   wall,
@@ -120,9 +121,9 @@ export const floodlights: Room = {
     // The current is not what it was: a dip now and then.
     { w: 860, h: 780, at: [LAMP.x, LAMP.y], color: light, lit: true, does: shines({ seen: 0.2, by: 0.01, every: 4.9, dips: 17 }) },
     // Round the lamp and to its left: on a phone the first thing's number is close on its right, and nothing moves behind that.
-    ...[[176, 132, 10, 0, 0.94], [160, 176, -13, 0.4, 0.72], [128, 92, 8, 0.7, 0.5]].map(([across, deep, every, late, size]): Part => ({
+    ...[[176, 132, 10, 0, 0.94], [160, 176, -13, 0.4, 0.72], [128, 92, 8, 0.7, 0.5]].map(([across, deep, every, late, size], k): Part => ({
       w: 200 * size!, h: 140 * size!, at: [LAMP.x - 80, LAMP.y], does: orbit({ across: across!, deep: deep!, every: every!, late: late!, strays: 12 }),
-      paint(pen) { pen.scale(size!, size!); pen.translate(100, 74); moth(brush(pen, ROOM_INKS.floodlights)); },
+      paint(pen) { pen.scale(size!, size!); pen.translate(100, 74); PARTS[k]!(brush(pen, ROOM_INKS.floodlights), pen); },
     })),
   ],
 };

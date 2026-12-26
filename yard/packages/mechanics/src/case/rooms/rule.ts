@@ -1,7 +1,7 @@
 // Room rules (docs/yard/four-dollars/fights.md, section 11, part 1): what one fight does its own way. One file a rule, in
 // the folder of the act whose fight has it (act1/, act2/, act3/); each folder's index.ts lists its own.
 
-import type { CardSymbol, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
+import type { CardDef, CardSymbol, CaseId, Content, Difficulty, EffectCtx, EncSim, EnemyState, EnemyUid, Json, Mechanic, StepKey } from "@yard/core";
 import { HESITATE, caseDef, enemyByUid, enemyDef, foundOutLater, hesitate, nextOf, showEnemyIntent } from "@yard/core";
 import type { Pool } from "../place.ts";
 
@@ -9,9 +9,10 @@ import type { Pool } from "../place.ts";
  * A fight's odd rule: `line`, said large as the fight begins, `short`, the same in a few words, or "" where the table shows
  * it all along, and the `sign` it folds into with his first press. The numbers in them are the data's own, written in from it.
  * `more`: what else there is to know of it, two sentences at the most, said after the line wherever the sign is explained
- * (`wholeRule`) and never on the slip.
+ * (`wholeRule`) and never on the slip. `ahead`: it asks for another way to play your cards, so the card of the lead that goes
+ * there says so in these words, and a road can be chosen for it.
  */
-export type Says = { readonly line: string; readonly more?: string; readonly short: string; readonly sign: RuleSign; /** What the number on the sign counts, said with it, where it is how many are left (`Left`). */ readonly count?: string; /** `short` is what there is to say just now, and no longer the rule's own few words. */ readonly news?: true };
+export type Says = { readonly line: string; readonly more?: string; readonly short: string; readonly ahead?: string; readonly sign: RuleSign; /** What the number on the sign counts, said with it, where it is how many are left (`Left`). */ readonly count?: string; /** `short` is what there is to say just now, and no longer the rule's own few words. */ readonly news?: true };
 
 /** The odd rule's line and what else there is to know of it, as its sign, the text game and the wiki say it. */
 export const wholeRule = (says: Pick<Says, "line" | "more">): string => (says.more === undefined ? says.line : `${says.line} ${says.more}`);
@@ -19,10 +20,10 @@ export const wholeRule = (says: Pick<Says, "line" | "more">): string => (says.mo
 /**
  * The small sign an odd rule folds into: `pic`, a thing of the place by the name of its drawing (the client's symbols,
  * traits and rule-things.ts), and what counts of it as things stand: a number, whom the thing is over or with (and `then`,
- * whom next), or the name of the card it is about; `off` once the rule has nothing more to say, `done` where you have done
+ * whom next), or the name of the card it is about; `relic`, one that lies there, its own picture in place of the thing's; `off` once the rule has nothing more to say, `done` where you have done
  * what it asks. The case gives the picture and what never changes (`Says`); the rule says the rest as it goes (`now.sign`).
  */
-export type RuleSign = { readonly pic: string; readonly n?: number | string; readonly who?: EnemyUid | "you"; readonly then?: EnemyUid | "you"; readonly word?: string; readonly off?: true; readonly done?: true };
+export type RuleSign = { readonly pic: string; readonly n?: number | string; readonly who?: EnemyUid | "you"; readonly then?: EnemyUid | "you"; readonly word?: string; readonly relic?: string; readonly off?: true; readonly done?: true };
 
 /**
  * How many are left of what the sign counts, and that number said out: nobody pointing at it should have to guess what it
@@ -60,7 +61,7 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
  * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left` (`Left`)
  * in it is the number on the rule's sign, a `dead` list of symbols stands there struck out, a `short` stands in place of
- * the short rule, a `line` in place of the whole one and a `more` in place of what is said after it, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * the short rule, a `line` in place of the whole one and a `more` in place of what is said after it, and what a `sign` in it says (RuleSign) in place of the sign's own; `leaves` is the health he goes out with if the case closes now, before any last blow; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
  * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
@@ -82,21 +83,26 @@ export type RoomRule<S extends Json = Json> = {
   readonly wasted?: (es: EncSim, s: S, n: number) => void;
   /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, its words, a clause, and `now`, the n it comes to as things stand (absent: as written). */
   readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string; readonly now?: (es: EncSim, s: S, n: number) => number }>>;
+  /** What a card of the fight's own says as things stand, whole, where it does something else for now than its face says; null for its face's words. */
+  readonly cardText?: (es: EncSim, s: S, card: CardDef) => string | null;
   /** What `value` counts goes out of the case with a win: gold, a card gone for good, somebody who owes you. Absent: it is this fight's alone, and a case won is worth the same whatever the room was like. */
   readonly carries?: true;
   /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
   readonly holds?: (es: EncSim, s: S) => boolean;
-} & Partial<Pick<Mechanic<S>, "turnAhead" | "beforeBlock" | "afterHit" | "afterFoeHit" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
+} & Partial<Pick<Mechanic<S>, "turnAhead" | "comesTo" | "beforeBlock" | "afterHit" | "afterFoeHit" | "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "counter" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {
   es.enc.mech = { ...es.enc.mech, case: s };
 }
 
-export function roomOf(es: EncSim): CaseRoom {
-  const room = (caseDef(es.game.content, es.enc.caseId).mech?.["case"] ?? {}) as CaseRoom;
-  return es.run.difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
+/** A case's room as it is on this difficulty, whether or not you are in it. */
+export function roomAt(content: Content, id: CaseId, difficulty: Difficulty): CaseRoom {
+  const room = (caseDef(content, id).mech?.["case"] ?? {}) as CaseRoom;
+  return difficulty === "hard" && room.hard !== undefined ? { ...room, ...room.hard } : room;
 }
+
+export const roomOf = (es: EncSim): CaseRoom => roomAt(es.game.content, es.enc.caseId, es.run.difficulty);
 
 export function saysOf(es: EncSim): Says | null {
   return roomOf(es).says ?? null;

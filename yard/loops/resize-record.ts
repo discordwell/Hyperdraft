@@ -92,12 +92,12 @@ export function edgeMove(a: Rect, b: Rect): number {
 }
 
 /** Test 1: frames whose stage is blank. */
-export function blankFrames(s: SweepScreen): Finding[] {
+function blankFrames(s: SweepScreen): Finding[] {
   return s.samples.filter((x) => x.blank === true).map((x) => ({ test: "blank", screen: s.name, text: `frame ${x.i} at ${x.vw}x${x.vh}: the stage is blank (its buffer was resized and nothing drawn yet)` }));
 }
 
 /** Test 2: at each stop, every box after the resize equals the fresh page's, and the same boxes are drawn. */
-export function staleLayouts(s: SweepScreen): Finding[] {
+function staleLayouts(s: SweepScreen): Finding[] {
   const out: Finding[] = [];
   for (const stop of s.stops) {
     const a = stop.resized.boxes;

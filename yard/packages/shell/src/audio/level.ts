@@ -2,7 +2,7 @@
 // `renderPatch`; its meter, tools/audio/loudness.ts): the last few ms faded to zero, then scaled in float to its bus's
 // sample peak less the sound's level, or to a momentary-loudness ceiling under that peak, whichever is lower, so a long
 // whistle never towers over a short click that peaks as high. The page draws a game's sounds itself (game.ts
-// `AudioSound`), so it levels each take the same way; test/audio-level.test.ts holds this meter to the shared one.
+// `AudioSound`), so it levels each take the same way.
 
 /** BS.1770 K-weighting at 48 kHz: the shelf, then the high-pass, each its `b` and its `a`. */
 const SHELF = [1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585] as const;

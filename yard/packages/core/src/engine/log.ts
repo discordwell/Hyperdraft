@@ -6,8 +6,9 @@
 
 import type { EventLog } from "../rules.ts";
 import type { BlockKind, EventBlock, GameEvent, LogEntry } from "../events.ts";
+import type { EnemyUid } from "../ids.ts";
 
-type OpenBlock = { readonly block: BlockKind; readonly label: string; readonly children: LogEntry[] };
+type OpenBlock = Omit<EventBlock, "children"> & { readonly children: LogEntry[] };
 
 const quiet: EventLog = {
   enabled: false,
@@ -36,16 +37,15 @@ export function createLog(enabled: boolean): EventLog {
       const at = top === undefined ? -1 : top.children.lastIndexOf(event);
       if (at !== -1) top!.children.splice(at, 1);
     },
-    open(block: BlockKind, label: string) {
-      open.push({ block, label, children: [] });
+    open(block: BlockKind, label: string, actor?: EnemyUid) {
+      open.push({ block, label, ...(actor === undefined ? {} : { actor }), children: [] });
     },
     close() {
       const top = open.pop();
       if (top === undefined) throw new Error("close() with no open block");
-      const finished: EventBlock = { block: top.block, label: top.label, children: top.children };
       const parent = open.at(-1);
-      if (parent === undefined) done.push(finished);
-      else parent.children.push(finished);
+      if (parent === undefined) done.push(top);
+      else parent.children.push(top);
     },
     take() {
       if (open.length > 0) throw new Error(`take() with ${open.length} block(s) still open: ${open.map((b) => b.block).join(", ")}`);

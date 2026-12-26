@@ -21,8 +21,8 @@ export const DEMO_BEATS = { aRise: 400, aSlide: 1300, aLight: 2000, aSpent: 2400
 type Plan = {
   /** The card that fills the step, its symbols, where it sits in the hand, where it stops, and the open step's tile. */
   readonly a: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly rest: Box; readonly tile: Box } | null;
-  /** The card that hits, where it sits, the enemy's plate and its HP now and after the card. */
-  readonly b: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: Box; readonly hp: Box; readonly now: number; readonly after: number } | null;
+  /** The card that hits, where it sits, where it goes, and the enemy's HP now and after the card. */
+  readonly b: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: { readonly x: number; readonly mid: number; readonly foot: number }; readonly hp: Box; readonly now: number; readonly after: number } | null;
   /** The waiting figure's chip, «1» on it. */
   readonly wait: Box | null;
 };
@@ -30,13 +30,15 @@ type Plan = {
 /**
  * Where the pale card stops: hung from the foot of the step's tile, no wider than it, and below any other tile there. It
  * stood on the tile, so what it matched was hidden, and on a phone, where a card is a wide tab, the next tile with it.
+ * `health`: his plate, which on a phone hangs there too: it stops under that then.
  */
-export function underTile(card: Box, tile: Box, tiles: readonly Box[]): Box {
+function underTile(card: Box, tile: Box, tiles: readonly Box[], health: Box | null = null): Box {
   const h = tile.h * 1.1;
   const w = Math.min((card.w / card.h) * h, tile.w);
   const x = tile.x + (tile.w - w) / 2;
   const foot = Math.max(tile.y + tile.h, ...tiles.filter((t) => t.x < x + w && t.x + t.w > x).map((t) => t.y + t.h));
-  return { x, y: foot + 10, w, h };
+  const y = foot + 10, hides = health !== null && x < health.x + health.w && x + w > health.x && y < health.y + health.h && y + h > health.y;
+  return { x, y: hides ? health.y + health.h + 10 : y, w, h };
 }
 
 /** Reads the page for the showing's places, in the encounter's own pixels. */
@@ -49,7 +51,7 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
   const aFrom = fits === undefined ? null : box(root.querySelector(`[data-hand-uid="${fits.uid}"]`));
   const aTile = box(tile);
   const tiles = [...root.querySelectorAll("[data-step-key]")].flatMap((e) => box(e) ?? []);
-  const a = fits !== undefined && aFrom !== null && aTile !== null ? { symbols: fits.face!.symbols, from: aFrom, rest: underTile(aFrom, aTile, tiles), tile: aTile } : null;
+  const a = fits !== undefined && aFrom !== null && aTile !== null ? { symbols: fits.face!.symbols, from: aFrom, rest: underTile(aFrom, aTile, tiles, box(root.querySelector('[data-region="his-health"]'))), tile: aTile } : null;
   // The other card: the first in the hand that plays on an enemy, and what the engine says it leaves him.
   let b: Plan["b"] = null;
   for (const f of faces) {
@@ -62,7 +64,10 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
     const hp = box(root.querySelector(`[data-enemy-uid="${opt.target}"] [data-enemy-hp]`));
     const from = box(root.querySelector(`[data-hand-uid="${f.uid}"]`));
     if (after === undefined || now === undefined || after >= now || plate === null || hp === null || from === null) continue;
-    b = { symbols: f.face.symbols, from, to: plate, hp, now, after };
+    // At his middle, as a card is thrown, and over his health at the least. Regression (seen on a desk, 2026-12-25): it lay
+    // on the Ragpicker's feet, close over his bar.
+    const man = box(root.querySelector(`[data-enemy-hit="${opt.target}"]`));
+    b = { symbols: f.face.symbols, from, to: { x: plate.x + plate.w / 2, foot: plate.y - 8, mid: man === null ? Infinity : man.y + man.h / 2 }, hp, now, after };
     break;
   }
   return { a, b, wait: box(root.querySelector("[data-tell]")) };
@@ -146,8 +151,8 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
     const slide = span(t, DEMO_BEATS.bRise, DEMO_BEATS.bSlide);
     const h = lerp(from.h, from.h * 0.6, slide);
     const w = (from.w / from.h) * h;
-    const cx = lerp(from.x + from.w / 2, to.x + to.w / 2, slide);
-    const cy = lerp(from.y + from.h / 2 - lift * rise, to.y - h / 2 - 8, slide);
+    const cx = lerp(from.x + from.w / 2, to.x, slide);
+    const cy = lerp(from.y + from.h / 2 - lift * rise, Math.min(to.mid, to.foot - h / 2), slide);
     return { x: cx - w / 2, y: cy - h / 2, w, h };
   };
   const a = t < DEMO_BEATS.aSpent ? aBox() : null;

@@ -3,13 +3,16 @@
 // Unit: operations and text (U2).
 
 import type { EnemyDef } from "../content.ts";
+import { EVERYTHING } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
-import type { Game, TextCtx } from "../rules.ts";
+import type { EncSim, Game, TextCtx } from "../rules.ts";
+import type { EffectCtx } from "../state.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { idiv } from "../math.ts";
 import { cardDef, enemyDef } from "../engine/lookup.ts";
+import { intentHidden } from "../engine/intents.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
 import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 
@@ -17,6 +20,9 @@ import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** What is laid on a step going again, everywhere in the same words, and never as what the step asks: "empties 2 circles on X", "empties every circle on X". */
+export const empties = (n: number, which: string): string => `empties ${n >= EVERYTHING ? "every circle" : plural(n, "circle", "circles")} on ${which}`;
 
 function joinList(items: readonly string[], conj: string): string {
   if (items.length <= 1) return items[0] ?? "";
@@ -105,10 +111,10 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies"; a name with a comma stays as it is ("2 Zombie Process, lying"). */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
   const name = enemyName(tc, id);
-  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
+  return name.includes(",") ? name : name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
 }
 
 /** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
@@ -212,7 +218,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "enemy";
     case "beaten":
-      return c.only === "down" ? "man you've put down here" : "man you've beaten here";
+      return c.only !== undefined ? "man you've put down here" : "man you've beaten here";
     case "litWindows":
       return "lit window";
     case "topCost":
@@ -307,7 +313,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "enemies":
       return "the number of enemies";
     case "beaten":
-      return c.only === "down" ? "the number of men you've put down here" : "the number of men you've beaten here";
+      return c.only !== undefined ? "the number of men you've put down here" : "the number of men you've beaten here";
     case "litWindows":
       return "the number of lit windows";
     case "topCost":
@@ -386,7 +392,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "enemies":
       return !atLeast && n === 1 ? "if there is only one enemy" : `if there are ${n} ${more} enemies`;
     case "beaten":
-      return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
+      return c.only !== undefined && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
     case "litWindows":
       return `if ${n} ${more} windows are lit`;
     case "topCost":
@@ -500,7 +506,27 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   if (combat === null || combat.countsUnknown === true) return null;
   const of = amount.of;
   if ((of.count === "differentStatusesOn" || of.count === "statusStacks" || of.count === "blow") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
+  if (movesHidden(combat.es, of, combat.ctx)) return null;
   return evalAmount(combat.es, amount, combat.ctx);
+}
+
+/**
+ * Whether a count turns on what somebody means to do and the player cannot see it. Bug (the played runs, 2026-12-25): with
+ * Smoked Glasses an upgraded Telegraphed said the coming blow in the hand ("Gain 14 Block"), and so did every card that
+ * counts those about to attack, or how many it makes attack.
+ */
+function movesHidden(es: EncSim, of: Count, ctx: EffectCtx): boolean {
+  switch (of.count) {
+    case "blow":
+      return selectUnits(es, of.target, ctx).some((u) => u.unit === "enemy" && intentHidden(es, u.uid));
+    case "blows":
+    case "quiet":
+    case "aboutToAttack":
+    case "goaded":
+      return es.enc.enemies.some((e) => intentHidden(es, e.uid));
+    default:
+      return false;
+  }
 }
 
 /**

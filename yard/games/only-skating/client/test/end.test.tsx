@@ -1,101 +1,152 @@
-// The end of a run (end.tsx): what is counted as it is played, and what the last page says of it. From yard/:
-//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/end.test.tsx
+// The end of a run (end.tsx): what is counted as it is played and said of it, the ending a won one is told, who waits in the
+// next one (next-up.tsx), what is kept of it, the whole road behind its map (road.tsx), and the end of an act.
 
-import { describe, expect, it } from "vitest";
-import { dealsOf } from "../../../../packages/core/src/index.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { expect, it } from "vitest";
+import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, newRun, seed } from "../../../../packages/core/src/index.ts";
+import type { RunLog } from "../../../../packages/protocol/src/index.ts";
+import { stateHash } from "../../../../packages/protocol/src/runlog/hash.ts";
+import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
+import { tellRun } from "../../../../packages/shell/src/kept/tell.ts";
+import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
+import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
+import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
+import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import { bestOf, heldWords, leftOf, runSaid } from "../counted.ts";
-import { leftWords, offeredLay } from "../end.tsx";
+import { art } from "../art.tsx";
+import { bestOf, runSaid } from "../counted.ts";
+import { NEW_DIARY, diaryAfter, endingOf } from "../diary.ts";
+import { Keeps } from "../end.tsx";
 import { engine } from "../engine.tsx";
-import { markBurns } from "../over.tsx";
+import client from "../index.tsx";
+import { NextUp } from "../next-up.tsx";
+import { markBurns, overNeeds, overPictures, toldAs } from "../over.tsx";
+import { offerOf, readHub } from "../shape.tsx";
+import { seamFromContent } from "../slice.tsx";
+import { FORMS, boxAt, elements, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
-type Step = Parameters<typeof bestOf>[0];
-const foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
-const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing: { deals: 90, fells: [2] } }];
-/** A step out of the last fight, as the slice is given one: Velvet's holder at 700 of 1,300 with a Bailiff by it. */
-const step = (key: string, after: unknown, shown: readonly unknown[] = []): Step =>
-  ({ key, shown, before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: after } }) as unknown as Step;
-const lost = { view: "over", result: "lost" };
+const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
 
-describe("the run's biggest landing", () => {
-  it("is the line landed at a turn's end, and stays through a smaller one", () => {
-    const one = bestOf(step("endTurn:land:1", { view: "encounter" }), null);
-    expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
-    expect(bestOf(step("endTurn:land:2", { view: "encounter" }), one)).toEqual(one);
-    expect(bestOf(step("endTurn:ride", { view: "encounter" }), one)).toEqual(one);
-  });
-  it("is told by the biggest foe it felled, not the first it touched", () => {
-    const s = step("endTurn:land:2", { view: "encounter" });
-    (s.before.screen as unknown as { mech: unknown }).mech = { line: { lands: [{ foe: 2, landing: { deals: 1_023_000, fells: [2, 1] } }] }, debt: {} };
-    expect(bestOf(s, null)).toEqual({ deals: 1_023_000, on: "The Receiver", of: 1300 });
-  });
+it("the biggest landing is the line landed at a turn's end, and stays through a smaller one", () => {
+  type Step = Parameters<typeof bestOf>[0];
+  const lands = [{ foe: 1, landing: { deals: 420, fells: [] } }, { foe: 2, landing: { deals: 90, fells: [2] } }], foe = (uid: number, name: string, hp: number, maxHp: number) => ({ uid, name, hp, maxHp, enemy: name, intent: null });
+  const step = (key: string): Step => ({ key, shown: [], before: { screen: { view: "encounter", case: { id: "a4_park" }, enemies: [foe(1, "The Receiver", 700, 1300), foe(2, "Bailiff 1", 20, 20)], mech: { line: { lands }, debt: {} } } }, after: { screen: { view: "encounter" } } }) as unknown as Step;
+  const one = bestOf(step("endTurn:land:1"), null);
+  expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
+  for (const key of ["endTurn:land:2", "endTurn:ride"]) expect(bestOf(step(key), one), key).toEqual(one);
 });
 
-describe("how close a lost run was", () => {
-  it("is the boss's health and the line she still held", () => {
-    const l = leftOf(step("endTurn:ride", lost))!;
-    expect(l).toEqual({ name: "The Receiver", hp: 700, of: 1300, held: false, line: 420 });
-    expect(leftWords(l)).toBe("The Receiver had 700 of 1,300 left.");
-    expect(heldWords(l)).toBe("You were holding 420.");
-    expect(heldWords({ ...l, hp: 420 })).toBe("You were holding 420. That wins it.");
-    expect(heldWords({ ...l, line: 10 })).toBeNull();
-  });
-  it("counts what her last landing did, and holds nothing over for it", () => {
-    const l = leftOf(step("endTurn:land:1", lost, [{ e: "hp", unit: { unit: "enemy", uid: 1 }, before: 700, after: 280 }]))!;
-    expect([l.hp, l.line]).toEqual([280, 0]);
-  });
-  it("is nothing on a won run", () => {
-    expect(leftOf(step("endTurn:land:1", { view: "over", result: "won" }))).toBeNull();
-  });
+// Regression (a player's evening on Hard, 2026-12-24): a run lost at its last fight was told no number at all, and one won had its biggest landing large.
+it.each(FORMS)("a lost run is told its biggest landing in every act, and nothing of it where she never landed (%s)", (form) => {
+  const lost = frame("ending-lost"), says = (act: number, best: object | null): string => markup(storeAt({ ...lost, run: { ...lost.run, act }, diary: { ...NEW_DIARY, best } } as unknown as GameState), boxAt(form));
+  for (const act of [1, 2, 3, 4]) {
+    expect(says(act, { deals: 41_865, on: "The Receiver", of: 9000 }).replace(/<style.*?<\/style>/gs, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " "), `act ${act}`).toMatch(/You lost .*Your biggest landing: 41,865 on the Receiver/);
+    expect(says(act, null)).not.toContain("biggest-landing");
+  }
 });
 
-describe("what beat her", () => {
-  // Regression (2026-12-23, a fresh player): "Greedygut beat you", whose 13 had gone whole into her Block, where the trooper after him felled her.
-  it("is whoever's blow took her last health, however much a bigger one hit her Block for", () => {
-    const s = structuredClone(fightOf(game, fight("a2-trench"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
-    s.run.hp = 1;
-    if (s.screen.screen !== "encounter") throw new Error("no fight");
-    const names = s.screen.enc.enemies.map((e) => game.content.enemies[e.enemy]!.name);
-    const beat: (string | undefined)[] = [], says = new Map<string | undefined, string | undefined>();
-    for (let block = 0; block < 90; block++) {
-      const at = structuredClone(s);
-      if (at.screen.screen === "encounter") at.screen.enc.player.block = block;
-      const r = engine.step(at, "endTurn:ride" as Parameters<typeof engine.step>[1]);
-      if (!r.ok || engine.ended(r.log) !== "lost") break;
-      const end = { before: engine.observe(at), after: engine.observe(r.state), shown: engine.shown(r.log, engine.observe(at), engine.observe(r.state)) };
-      const { by } = runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]);
-      beat.push(by?.name);
-      says.set(by?.name, by?.says);
-    }
-    // Each in the order they come at her, as her Block takes the ones before.
-    const order = beat.filter((x, i) => x !== beat[i - 1]);
-    expect(order[0]).toBe("The foes closing in");
-    expect(order.at(-1)).toBe(names.at(-1));
-    expect(order.length).toBeGreaterThan(2);
-    // The lot of them are nobody by name: "The foes closing in beat you." was said of it.
-    expect([says.get(order[0]), says.get(order.at(-1))]).toEqual(["They closed in.", undefined]);
-  });
+// Regression (2026-12-23, a fresh player): "Greedygut beat you", whose 13 had gone whole into her Block, where the trooper after him felled her.
+it("what beat her is whoever's blow took her last health, however much a bigger one hit her Block for", () => {
+  const s = structuredClone(fightOf(game, fight("a2-trench"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  s.run.hp = 1;
+  if (s.screen.screen !== "encounter") throw new Error("no fight");
+  const last = game.content.enemies[s.screen.enc.enemies.at(-1)!.enemy]!.name, beat: (string | undefined)[] = [];
+  for (let block = 0; block < 90; block++) {
+    const at = structuredClone(s);
+    if (at.screen.screen === "encounter") at.screen.enc.player.block = block;
+    const r = engine.step(at, "endTurn:ride" as Parameters<typeof engine.step>[1]);
+    if (!r.ok || engine.ended(r.log) !== "lost") break;
+    const end = { before: engine.observe(at), after: engine.observe(r.state), shown: engine.shown(r.log, engine.observe(at), engine.observe(r.state)) };
+    beat.push(runSaid(end.after, end as unknown as Parameters<typeof runSaid>[1]).by?.name);
+  }
+  // Each in the order they come at her, as her Block takes the ones before.
+  const order = beat.filter((x, i) => x !== beat[i - 1]);
+  expect([order[0], order.at(-1), order.length > 2]).toEqual(["The foes closing in", last, true]);
 });
 
-describe("the last picture of a won run", () => {
-  it("has the gods' mark burning over the plain ending until he has seen the other, whatever else this browser kept", () => {
-    expect(markBurns("a4-down", ["hard", "down"])).toBe(true);
-    expect(markBurns("a4-down", ["hard", "free"])).toBe(false);
-    expect(markBurns("a4-free", [])).toBe(false);
-  });
+it("a run won at the Last Park ends on the secret page where the line skated with Velvet, else on Down at Last, and is told it each time; a scene of the road is told once in a browser", () => {
+  const before = engine.observe(frame("last")), after = engine.observe(frame("ending-secret")), skated = [{ e: "mech", by: LINE, ev: LINE_EV.skated, n: 1 }], ends = (shown: readonly object[]) => endingOf({ before, after, shown } as never);
+  expect([ends(skated), ends([])]).toEqual(["a4-free", "a4-down"]);
+  const pictures = (id: string, told: ReadonlySet<string>) => {
+    const store = storeAt(frame(id));
+    client.frames.place(scripted().find((f) => f.id === id)!.tags, (i) => store.send(i));
+    return overPictures({ ...store.getSnapshot().model, shell: { told } });
+  };
+  const none = new Set<string>(), road = pictures("scene-a1-home", none), won = pictures("ending-secret", none), told = new Set([...road, ...won].map(toldAs));
+  expect([road.length > 0, won[0]?.picture]).toEqual([true, "scene/a4-free"]);
+  expect([pictures("scene-a1-home", told), pictures("ending-secret", told)]).toEqual([[], won]);
+  // The gods' mark burns over the plain ending until this browser has seen the other.
+  expect([markBurns("a4-down", ["hard", "down"]), markBurns("a4-down", ["hard", "free"]), markBurns("a4-free", [])]).toEqual([true, false, false]);
 });
 
-describe("a run won on Hard", () => {
-  // Regression (1024 by 768, 2026-12-24): the wall of seven boards ran off the page, and what Wheels said stood one word to a line.
-  it.each([[1024, 768], [1280, 800], [1440, 900], [1728, 934], [1800, 900]])("has the whole wall of boards and her words beside her cart at %d by %d", (w, h) => {
-    const fit = boxFor({ w, h }, "desk", true), boards = dealsOf(game).length;
-    if (!fit.ok) throw new Error(fit.reason);
-    const lay = offeredLay(fit.box, boards, true), wall = lay.wall * lay.small;
-    expect(wall).toBeLessThanOrEqual(lay.room);
-    expect(lay.beside ? lay.room - lay.gap - wall : lay.room).toBeGreaterThanOrEqual(300);
-    expect(lay.small).toBeGreaterThan(0.8);
-  });
+// The owner, 2026-12-24: "we should store run histories locally but only on demand".
+it("KEEP THIS RUN keeps the run at one press, and is then the way to its page", async () => {
+  const clock = new ManualClock(), storage = memoryStore(), runlog = new RunLogBox({ ns: client.ns, storage, url: null, transport: { post: () => Promise.resolve(200), beacon: () => true }, commit: null, now: () => 1, randomId: () => "0000-kept-0001", enabled: true });
+  const store = storeAt(null, { clock, storage, runlog });
+  store.newRun("hard", { seed: 3, intro: false });
+  for (let i = 0; i < 60 && store.obs()!.screen.view !== "over"; i++) {
+    store.settleNow();
+    clock.advance(1_000);
+    expect(store.press("endTurn:ride")).toBeNull();
+  }
+  store.settleNow();
+  const page = await live(store, "desk", <Keeps on="kerb" box={desk} />);
+  expect(store.shelf.runs()).toEqual([]);
+  await page.point("data-control", "keep-run");
+  await page.click();
+  const [run] = store.shelf.runs();
+  expect(run).toMatchObject({ result: "lost", difficulty: "hard" });
+  await page.point("data-control", "kept-open");
+  await page.click();
+  expect(store.getSnapshot().shell.drawer).toBe(`kept:${run!.runId}`);
+});
+
+// Regression (somebody new to it, 2026-12-25): of eight gifts of the gods taken in a run only the one that heals was told.
+it("a kept run tells every gift she takes where she took it, and among what she ended with", () => {
+  const first = frame("rest-offer"), gifts = offerOf(engine.observe(first) as never).filter((h) => readHub(h.key as string)?.t === "take");
+  expect(gifts.length).toBeGreaterThan(1);
+  for (const { key, name } of gifts) {
+    const header = { game: client.id, build: { schema: engine.schema, contentHash: engine.contentHash(null) }, setup: { seed: 1, difficulty: "hard" }, start: stateHash(first) };
+    const steps = tellRun({ ...client, begins: () => first } as never, { header, actions: [{ t: "act", key: key as string }], footer: null } as unknown as RunLog, null);
+    let told = steps.next();
+    while (told.done !== true) told = steps.next();
+    const { stops, relics, end } = told.value!.story, named = (ids: readonly string[] = []) => ids.map((r) => relics[r]!.name);
+    expect(stops.flatMap((s) => s.parts).flatMap((p) => named(p.got?.relics))).toEqual([name]);
+    expect(named(end!.relics)).toContain(name);
+  }
+});
+
+// What the page promises by showing him: the next run is another one.
+it("whoever waits in the next run is on the page of a lost one, is the one of the run that begins, and never the one she has just fallen to", async () => {
+  const store = storeAt(frame("ending-lost"), { storage: memoryStore() }), page = await live(store, "desk", <NextUp box={desk} difficulty="hard" />);
+  const shown = page.of("span").filter((k) => k["data-region"] === "next-up").map((k) => k["data-case"]);
+  store.newRun("hard", { intro: false });
+  expect(shown).toEqual([store.obs()!.run.map!.stops.find((s) => s.kind === LAST_STOP)!.case]);
+  const act1 = (s: GameState): CaseId => s.run.deal!.places[1]!.boss!;
+  for (let n = 1; n <= 20; n++) {
+    const was = hardRun(n), him = act1(was), lost = { ...was, run: { ...was.run, closed: [him], lastEncounter: { case: him } }, screen: { screen: "over", result: "lost" } };
+    expect(act1(hardRun(n + 900, engine.profiles.afterRun(NEW_PROFILE, lost as never, "lost") as never))).not.toBe(him);
+  }
+});
+
+// Regression (a player's evening on Hard, 2026-12-24): the map of a run lost in the Last Park had two stops on it, of the thirty she had come.
+it("the road behind the map of a run that has ended is every act she came through, each as she left it", () => {
+  const run = hardRun(3), at = (row: number) => run.run.map!.stops.find((s) => s.row === row)!.id;
+  const first = { ...run, run: { ...run.run, map: { ...run.run.map!, at: at(2), path: [at(0), at(1), at(2)] } } } as GameState, before = engine.observe(first as never), after = engine.observe({ ...first, run: { ...first.run, act: 2 } } as never);
+  const walked = (b: typeof before) => diaryAfter({ key: "x", before, after: b, shown: [], chance: undefined } as never, NEW_DIARY).walked!.map((w) => [w.act, w.stops.at(-1)!.id]);
+  expect([walked(before), walked(after)]).toEqual([[], [[1, at(2)]]]);
+});
+
+it("the seam between two acts is drawn over the page the step came to, a picture at a time, asks for no painting but the next, and is done once gone through", () => {
+  const seam = seamFromContent(1)!, store = storeAt(frame("seam-1")), send = (msg: object) => store.send({ kind: "local", msg } as never);
+  send({ t: "seamOf", act: 1 });
+  for (const [i, { lines, picture }] of seam.entries()) {
+    const { model } = store.getSnapshot(), Over = client.views.over(model)!, box = boxAt("desk");
+    expect([Over.name, overNeeds(`over:${Over.name}`, model)]).toEqual([`scene:${i + 1}`, filesOf(art, picture!)]);
+    expect(elements(markup(store, box, <Over.view box={box} model={model} send={() => {}} />)).some((e) => e.text.includes(lines[0]!.text))).toBe(true);
+    send({ t: "scene" });
+  }
+  expect([seam.length > 1, store.getSnapshot().model.seam]).toEqual([true, null]);
 });

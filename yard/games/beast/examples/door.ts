@@ -18,7 +18,6 @@
 import type { CaseId, DeckEntry, ExampleSetup, Json, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../content/act1/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { fightId } from "../content/keys.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import type { DoorForecast } from "../mechanics/cage/words.ts";
@@ -41,22 +40,22 @@ function fight(room: CaseId, deck: readonly DeckEntry[], rest: Partial<ExampleSe
   return { case: room, difficulty: "regular", hp: 70, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: {}, ...rest };
 }
 
-/** The Tenant (one D-Class, Moth), D-Class (three, Moth1 to Moth3 in board order) and Act 2's lab (four specimens, S1 to S4). */
-const TENANT = pieceCaseId({ key: "tenant" });
-const MOTHS = fightId("moths");
+/** One Prisoner (a D-Class, Moth), Three Prisoners (Moth1 to Moth3 in board order), two rooms no map deals, and Act 2's lab (four specimens, S1 to S4). */
+const TENANT = pieceCaseId({ key: "one_prisoner" });
+const MOTHS = pieceCaseId({ key: "three_prisoners" });
 const LAB = pieceCaseId({ key: "a2_lab" });
 /** SCP-1048 and the bear it has built, the two of Bear Hugs. */
 const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
-/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, a D-Class, SCP-966 and a Site Security, and ten bars up. */
+/** Feeding Time, one hand long (content/one-hand.ts): four asleep, SCP-4743, a Little Bear, SCP-9192 and SCP-3092, and eight bars up. */
 const FEEDING = pieceCaseId({ key: "feeding" });
-const FOUR_ASLEEP = { Bear: 1, Moth: 2, Shoes: 3, Guard: 4 };
-/** Room for One More (content/one-more.ts): a Site Security, Fox Shield and a D-Class in the cage with just the bars that hold them, an Researcher and SCP-966 asleep outside. */
+const FOUR_ASLEEP = { Balloons: 1, Bear: 2, Crying: 3, Gorilla: 4 };
+/** Room for One More (content/one-more.ts): a Little Bear, SCP-3168 and SCP-1779 in the cage with just the bars that hold them, SCP-3198 and SCP-9192 asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
-/** The Service Lift (content/lift.ts): an Researcher, a D-Class and a Site Security asleep, ten bars up, and prizes for a push of 7, 12 and 17. */
+/** The Service Lift (content/lift.ts): SCP-3168, SCP-3198 and SCP-3092 asleep, five bars up, and prizes for a push of 3, 7 and 11. */
 const LIFT = pieceCaseId({ key: "lift" });
-/** Two of Everything (content/copy-room.ts): a Maz Hatter, a Sound Man and a Wrong Copy asleep, and four bars up. */
+/** Two of Everything (content/copy-room.ts): SCP-4743, SCP-1370 and a Wrong Copy asleep, and four bars up. */
 const COPIES = pieceCaseId({ key: "a2_copies" });
-const THREE_INSIDE = { Guard: 1, Hands: 2, Moth: 3, Chair: 4, Shoes: 5 };
+const THREE_INSIDE = { Bear: 1, House: 2, Lizard: 3, Squad: 4, Crying: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
 /** Maz Hatters run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
@@ -95,7 +94,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // 12 bars over its push of 8: the door shuts on it, the last thing in the room, and the fight is won. It never got
       // out, so the Tenant's bonus, Stay for tea, pays as the fight is won (A4 r1: the cage's `step`).
       end(),
-      { expect: [events("shut:1", "taken:12", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
+      { expect: [events("shut:1", "taken:12", "paid:1"), { check: "ended", result: "victory" }] },
     ],
   },
 
@@ -141,7 +140,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // Its push of 7 is one more than the 6 bars: he holds the door for it. Shut with none out: the Tenant's bonus pays
       // (A4 r1).
       end("hold"),
-      { expect: [events("held:2", "shut:1", "taken:6", "paid:1", "step:1"), { check: "ended", result: "victory" }] },
+      { expect: [events("held:2", "shut:1", "taken:6", "paid:1"), { check: "ended", result: "victory" }] },
     ],
   },
 
@@ -172,7 +171,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.run-in (promise 3) -------------------------------------------------------------------------------------
   {
     id: "run-in",
-    title: "A thing runs into the cage after the card that broke it has landed, Loud and all, and no card can aim at it there",
+    title: "A thing runs into the cage after the card that broke it has landed, Loud and all, and a card that frightens cannot aim at it there",
     teaches: [],
     setup: fight(LAB, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], FOUR_SPECIMENS),
     script: [
@@ -232,7 +231,6 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "hold-door",
     title: "Held two bars short, the door costs 4 health that your Block does not stop, and shuts",
     teaches: [],
-    // At 60 health, so the bonus's heal as the fight is won (below) does not hide the door's price under his 70.
     setup: fight(TENANT, [card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH, hp: 60 }),
     script: [
       play("Cover"),
@@ -241,10 +239,9 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsA"),
       // Push 8 over 6 bars: 2 short, 2 health a bar.
       { expect: [seen("bars", 6), seen("push", 8), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 }), { check: "block", is: COVER }, can({ do: "endTurn", payload: "hold" }, true)] },
-      // The held door takes 4 past his Block: 56. The moth never got out, so the Tenant's bonus, Stay for tea, heals 7
-      // as the fight is won (A4 r1): 63.
+      // The held door takes 4 past his Block.
       end("hold"),
-      { expect: [events("held:4", "shut:1", "taken:6", "paid:1", "step:1"), { check: "hp", is: 63 }, { check: "ended", result: "victory" }] },
+      { expect: [events("held:4", "shut:1", "taken:6", "paid:1"), { check: "hp", is: 56 }, { check: "ended", result: "victory" }] },
     ],
   },
   {
@@ -360,7 +357,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // is quiet, and the next turn's bars shut it in.
   {
     id: "tenant-burst",
-    title: "The Tenant on Hard: 8 bars, the D-Class frightened 6 past what it breaks at, the burst leaves it at half of that with no extra push, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
+    title: "One D-Class on Hard: 8 bars, the D-Class frightened 6 past what it breaks at, the burst leaves it at half of that with no extra push, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
     teaches: [],
     // No Duck in the deck: the first hand's rule would move it up over a card the line plays.
     setup: fight(TENANT, [
@@ -448,7 +445,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       {
         expect: [
           door({ heads: 1, short: 0, press: "shut", hold: null, holdOff: null, takes: 12 }),
-          { check: "intent", actor: "S1", is: "Hose Down 3 (does nothing now)" },
+          { check: "intent", actor: "S1", is: "Stare 3 (does nothing now)" },
           { check: "incoming", is: 9 },
           { check: "refused", payload: "shut", is: null },
           { check: "refused", payload: "burst", is: "The cage would not burst: the bars hold, so ending the turn shuts the door." },
@@ -498,7 +495,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       {
         expect: [
           door({ heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }),
-          { check: "intent", actor: "S1", is: "Hose Down 4" },
+          { check: "intent", actor: "S1", is: "Stare 4" },
           { check: "incoming", is: 13, afterBlock: 0 },
           { check: "refused", payload: "burst", is: null },
           { check: "refused", payload: "shut", is: "The door would not shut: the bars are short, so pressing on lets the cage burst." },
@@ -533,7 +530,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     id: "last-shut",
     title: "In Two Guards the door shuts on the first guard and the fight goes on; it is won as the door shuts on the second",
     teaches: [],
-    setup: fight(fightId("guards"), [
+    setup: fight(pieceCaseId({ key: "two_guards" }), [
       card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsD", "put_up_bars"), card("BarsA", "put_up_bars"),
       card("SurpriseD", "surprise"), card("SurpriseE", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("Hello", "hello"),
     ], { enemies: { Guard1: 1, Guard2: 2 } }),
@@ -565,85 +562,85 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: FOUR_ASLEEP }),
     script: [
-      { expect: [seen("bars", 10), seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
-      // The bear 6, the moth 1 and then 7, and the last of each from Loud: their push and panic are 11, one past the ten bars that stood there.
-      play("SurpriseA", "Bear"),
-      play("SurpriseB", "Moth"),
-      play("SurpriseC", "Moth"),
+      { expect: [seen("bars", 8), seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
+      // The balloons 6 on the 3 of their dream, the bear 1 and then 7 and 13: their push and panic are past the eight bars that stood there, and under fourteen.
+      play("SurpriseA", "Balloons"),
+      play("SurpriseB", "Bear"),
+      play("SurpriseC", "Bear"),
       { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep", [3, 4])] },
       play("Bars"),
       end(),
-      { expect: [events("shut:2", "taken:16", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [events("shut:2", "taken:14", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
     ],
   },
   {
     id: "one-hand-wakes",
-    title: "A card that frightens the guard asleep in Feeding Time wakes him: left out, he hits once for his 6, and the three his noise reached sleep on",
+    title: "A card that frightens SCP-3092, asleep in Feeding Time, wakes it: left out, it hits once for its 4, and the three the noise reached sleep on",
     teaches: [],
     setup: fight(FEEDING, [card("SurpriseA", "surprise")], { enemies: FOUR_ASLEEP }),
     script: [
-      play("SurpriseA", "Guard"),
+      play("SurpriseA", "Gorilla"),
       { expect: [...thing(3, { inCage: false }), seen("oneHand.asleep", [1, 2, 3]), seen("oneHand.behind", [])] },
       end(),
-      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 64 }, { check: "gold", is: 0 }] },
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 66 }, { check: "gold", is: 0 }] },
     ],
   },
   {
     id: "one-hand-bursts",
-    title: "One too many in Feeding Time: the cage bursts, the three that get out hit once each, the guard still asleep does not, and nothing is paid",
+    title: "One too many in Feeding Time: the cage bursts, the two that get out spend their hits on its eight bars, the one a card woke hits you, SCP-3092 still asleep does not, and nothing is paid",
     teaches: [],
     setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("SurpriseD", "surprise")], { enemies: FOUR_ASLEEP }),
     script: [
-      play("SurpriseA", "Bear"),
-      play("SurpriseB", "Moth"),
-      play("SurpriseC", "Moth"),
-      play("SurpriseD", "Shoes"),
-      { expect: [...thing(0, { inCage: true }), ...thing(2, { inCage: true }), seen("oneHand.rungs.2.now", "held")] },
+      play("SurpriseA", "Balloons"),
+      play("SurpriseB", "Bear"),
+      play("SurpriseC", "Bear"),
+      play("SurpriseD", "Crying"),
+      { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.asleep", [4])] },
       end(),
-      { expect: [events("burst:3", "breaks:4", "breaks:6"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 61 }, { check: "gold", is: 0 }] },
+      { expect: [events("burst:2", "breaks:4", "breaks:4"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 66 }, { check: "gold", is: 0 }] },
     ],
   },
   {
     id: "one-hand-inside",
-    title: "Three are in the cage already in Room for One More: two scares put the Researcher in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
+    title: "Three are in the cage already in Room for One More: two scares put SCP-3198 in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
     teaches: [],
     setup: fight(ONE_MORE, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")], { enemies: THREE_INSIDE }),
     script: [
-      { expect: [seen("bars", 13), seen("push", 13), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
-      // The chair 6 and then 12, 4 past its nerve; its own 3 more, and 2 from Loud on each of the three.
-      play("SurpriseA", "Chair"),
-      play("SurpriseB", "Chair"),
-      { expect: [seen("push", 26), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
+      { expect: [seen("bars", 8), seen("push", 8), ...thing(0, { inCage: true }), ...thing(2, { inCage: true }), ...thing(3, { inCage: false }), seen("oneHand.asleep", [4, 5])] },
+      // The squad 6 and then 12, past its nerve, and 2 from Loud on each of the three.
+      play("SurpriseA", "Squad"),
+      play("SurpriseB", "Squad"),
+      { expect: [seen("push", 20), ...thing(3, { inCage: true }), seen("oneHand.rungs.0.now", "held"), seen("oneHand.asleep", [5])] },
       play("BarsA"),
       play("BarsB"),
       play("BarsC"),
       end(),
-      { expect: [events("shut:4", "taken:31", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
+      { expect: [events("shut:4", "taken:26", "paidRungs:10"), { check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 70 }, { check: "gold", is: 10 }] },
     ],
   },
   {
     id: "one-hand-push",
-    title: "In The Service Lift the shut cage's push is the prize: a Researcher with extra push and a D-Class push 10, twelve bars hold them, and that wins what the first two signs pay",
+    title: "In The Service Lift the shut cage's push is the prize: SCP-3168 with extra push and SCP-3198 push 8, eleven bars hold them, and that wins what the first two signs pay",
     teaches: [],
-    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
+    setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { House: 1, Squad: 2, Gorilla: 3 } }),
     script: [
-      { expect: [seen("bars", 6), seen("oneHand.rungs.0.push", 4), seen("oneHand.rungs.1.push", 9), seen("oneHand.rungs.2.push", 14)] },
-      // The chair in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
-      play("SurpriseA", "Chair"),
-      play("SurpriseB", "Moth"),
-      // The moth is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the guard, who hits for 6.
-      play("SurpriseC", "Guard"),
+      { expect: [seen("bars", 5), seen("oneHand.rungs.0.push", 3), seen("oneHand.rungs.1.push", 7), seen("oneHand.rungs.2.push", 11)] },
+      // The house in front has 3 Fright from its dream: this one runs it in, and every noise after it is panic.
+      play("SurpriseA", "House"),
+      play("SurpriseB", "Squad"),
+      // The squad is at 7 of its 8 by now, so the noise of this one runs it in too. It wakes the gorilla, which hits for 4.
+      play("SurpriseC", "Gorilla"),
       play("Bars"),
-      { expect: [seen("push", 10), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
+      { expect: [seen("push", 8), seen("oneHand.rungs.0.now", "held"), seen("oneHand.rungs.1.now", "held")] },
       end(),
-      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 64 }, { check: "gold", is: 10 }] },
+      { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "hp", is: 66 }, { check: "gold", is: 10 }] },
     ],
   },
   {
     id: "one-hand-copy",
     title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what you may have two of",
     teaches: [],
-    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Specimen: 1, Typewriter: 2, Copy: 3 } }),
+    setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Balloons: 1, Robot: 2, Copy: 3 } }),
     script: [
       { expect: [seen("bars", 4), seen("oneHand.rungs.2.pays", "copy"), seen("oneHand.rungs.2.card", null)] },
       play("SurpriseA", "Copy"),
@@ -663,11 +660,11 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     setup: fight(pieceCaseId({ key: "chairs" }), [
       card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Bump", "bump"), BIG_BARS, card("BarsA", "put_up_bars"),
       card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"), card("HelloB", "hello"),
-    ], { enemies: { Chair1: 1, Chair2: 2, Guard: 3 } }),
+    ], { enemies: { Bear1: 1, Guard: 2, Bear2: 3 } }),
     script: [
-      // Both chairs at their nerve exactly, in one cell; the guard is left at 7.
-      play("SurpriseA", "Chair1"),
-      play("SurpriseB", "Chair2"),
+      // Both bears at their nerve exactly, in one cell; the guard is left at 7.
+      play("SurpriseA", "Bear1"),
+      play("SurpriseB", "Bear2"),
       // The bars before the last scare, for the guard shuts the door as they run in.
       play("BigBars"),
       play("BarsA"),
@@ -684,7 +681,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
         expect: [
           events("shut:1", "taken:12", "paid:5", "step:1"),
           { check: "ended", result: "victory" },
-          // 5 for the two cells, and 5 for the room's bonus: a chair in before the guard.
+          // 5 for the two cells, and 5 for the room's bonus: a bear in before the guard.
           { check: "gold", is: 10 },
           { check: "carried", id: CAGE, at: "cells.0.heads", is: 2 },
           { check: "carried", id: CAGE, at: "cells.1.heads", is: 1 },

@@ -30,6 +30,7 @@ import { answerOf, answeringCards, bribesLeft, bribingCards, earlyAnswerOf, earl
 import { secondOf } from "./engine/second.ts";
 import type { GameEvent } from "./events.ts";
 import { hisCards } from "./ops/playsYours.ts";
+import { attackNow } from "./ops/attack.ts";
 import { tradeOf } from "./ops/trade.ts";
 import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
@@ -44,7 +45,7 @@ import { decayStatuses } from "./engine/statuses.ts";
 import { addEnemy } from "./engine/encounter.ts";
 import { legalAction } from "./engine/step.ts";
 import type { MechEvent } from "./mechanic.ts";
-import { mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
+import { mechEnemyOpUnlogged, mechFoePuts, mechIntentText, payloadsOf } from "./mechanic.ts";
 import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, known, landingAndStopped, partsOf, zeroed } from "./parts.ts";
@@ -72,6 +73,10 @@ export type SpendLanding = {
   readonly steps: readonly StepLanding[];
   /** The steps somebody else puts symbols on in their turn, and how many lie there then; absent where nobody does. */
   readonly theirs?: readonly { readonly step: StepKey; readonly after: number }[];
+  /** How often what a step asks to be done has been done by then (`TurnForecast.deeds`); absent where none asks. */
+  readonly deeds?: readonly { readonly step: StepKey; readonly times: number }[];
+  /** The steps that ask another number by then, and that number (`TurnForecast.asks`); absent where none does. */
+  readonly asks?: readonly { readonly step: StepKey; readonly size: number }[];
   /** How many symbols of the cards put on a step by hand, and of the wilds these made, lie on that very step, or are tried there and nobody knows yet. */
   readonly own: number;
   /** The steps it fills, in order: those it places on, and a Defeat step already true as its beat opens (rule 35). */
@@ -108,7 +113,7 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
-  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`). */
+  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`, `EncounterView.scene`). */
   readonly next?: IntentView;
   /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
@@ -117,6 +122,8 @@ export type PlanActor = {
    * part in the coming enemy turn; `intent` is its move in the enemy turn after, numbers as that turn would land them.
    */
   readonly justIn: boolean;
+  /** It moves before your cards land, for one of them spent past your limit (content `DealRules` oneGoesFirst). Absent for whoever does not. */
+  readonly first?: true;
   /** Its move cannot be known (`unknown` names why). */
   readonly unknown: boolean;
   /** Its hits on you, before Block and past it, as they land in order. */
@@ -132,17 +139,17 @@ export type EndTurnPlan = {
   /** The health you will have lost when your next turn begins, whatever took it, and each foe as it stands then (`TurnForecast.lost`, `foes`): what a page says an end of turn costs. */
   readonly lost: number;
   readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
-  /** The health left to each foe who loses some as your turn ends, before any of them comes to act (`TurnForecast.struck`). Absent when nobody does. */
+  /** The health left to each foe who loses some before your next turn begins (`TurnForecast.struck`). Absent when nobody does. */
   readonly struck?: Readonly<Record<EnemyUid, number>>;
   /** The run ends on it (`TurnForecast.falls`). */
   readonly falls: boolean;
   readonly landing: SpendLanding;
+  /** What the case's own count comes to (`TurnForecast.comesTo`); absent where it says none. */
+  readonly comesTo?: number;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
   /** It closes all the same before you play again, by what others do or what you have in play (`TurnForecast.closesThen`): Mrs. Abernathy's hatchet takes the last man, or Airtight Case as your next turn starts. Absent when it does not, and where something of it cannot be known. */
   readonly closesThen?: true;
-  /** The card it makes better for good as it closes so (`TurnForecast.betters`). Absent for none. */
-  readonly betters?: CardUid;
   /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in (just in, rule 54: they do not act), the Scene. */
   readonly actors: readonly PlanActor[];
   /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
@@ -161,6 +168,8 @@ export type EndTurnPlan = {
   /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
   readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
+  /** What is not known only adds to `lost`: "at least". Absent where nothing is unknown, and where it can come out lower too. */
+  readonly least?: true;
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
@@ -179,6 +188,8 @@ export type EndTurnPlan = {
    * one number. Absent when nobody does, and where you fall first.
    */
   readonly trade?: { readonly foe: EnemyUid; readonly lost: number; readonly had: number; readonly gets: number };
+  /** Who comes in because the enemies' own turn leaves nobody standing (the last man climbs out of the ring), as a wave's tell says it. Absent when nobody does, and where that wave's own tell stands already. */
+  readonly tell?: TellView;
 };
 
 /** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
@@ -205,21 +216,26 @@ export function intentView(now: EncSim, f: Move, after = false): IntentView | nu
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now, after }, def.effect);
   // A move of the turn after that counts what your next turn makes anew is told as it is written: its number now is not the one that lands.
-  const guess = parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
+  // One the module sizes (Rooke's question) has no such words: it is told as its least, and what your turn adds to it.
+  const [blow] = def.effect, adds = after && def.effect.length === 1 && blow!.op === "attack" ? attackNow(f.at, blow!, ctx).more : undefined;
+  const guess = adds === undefined && parts.some((p) => p.part === "plays" || (p.part === "hit" && p.more !== undefined));
   const own = f.actor.actor === "enemy" && enemyByUid(now, f.actor.uid) !== null ? mechIntentText(now, f.actor.uid) : null;
-  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be.
-  const nothing = f.nothing === "noEffect" && parts.some((p) => p.part === "hit" && p.counting === true) ? null : f.nothing;
-  const text = own ?? actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  // Hits counted up as you play are none yet, which is no move that does nothing: it says what each would be. Nor is one with
+  // a word to a module that comes to something its log does not show (mechanic.ts `unlogged`), asked of the fight as it stands.
+  const { actor } = f;
+  const something = parts.some((p) => p.part === "hit" && p.counting === true) || (actor.actor === "enemy" && def.effect.some((o) => o.op === "mech" && typeof o.n === "number" && mechEnemyOpUnlogged(now, o, o.n, actor.uid)));
+  const nothing = f.nothing === "noEffect" && something ? null : f.nothing;
+  const text = own ?? `${actionText({ game: f.at.game, combat: nothing === null && !guess ? { es: f.at, ctx } : null }, def, f.actor.actor)}${adds === undefined ? "" : `, and ${adds}`}`;
   const held = nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
   // One rule for every place a move is shown: what stops it stands with it from the first moment.
   const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
+  return { action: def.id, name: def.name, text, ...(own === null ? {} : { worded: true }), hesitate: f.intent.hesitate, nothing, ...(held === null ? {} : { heldBy: held }), parts: nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
 }
 
-/** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
-export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
-  const intent = enemyByUid(es, uid)?.intent ?? null;
+/** The move an enemy on the board shows, or `move` where it is another of his that is asked for, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
+export function intentNow(es: EncSim, uid: EnemyUid, move?: ActionId): IntentView | null {
+  const intent = move === undefined ? (enemyByUid(es, uid)?.intent ?? null) : { action: move, hesitate: false };
   return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
 }
 
@@ -389,7 +405,7 @@ function waveSlot(origin: string): { readonly wave: number; readonly slot: numbe
 }
 
 /** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
-export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
+export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[]; readonly least: boolean; readonly tell: TellView | null } {
   const kase = caseHere(es);
   const waiting = waitingSlots(
     kase,
@@ -399,13 +415,14 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   // It acts when its turn comes on the copy: not when it falls or flees first or the case closes first, Hesitate (whose
   // `nothing` is always null) included.
   const acts = (f: ActorForecast): boolean => f.shown && f.came;
+  const nextIn = (f: ActorForecast): Pick<PlanActor, "next"> => (f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! });
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
     const hidden = intentHidden(es, e.uid);
     // A hidden move of his is never read on the copy, and his cards lie on the table all the same.
     const plays = f.came ? hisCards(f.at, f.at.enc.enemies.reduce((n, x) => n + (x.uid === e.uid ? aboutToPlay(f.at, x) : 0), 0)).filter((uid) => known(es, uid)) : [];
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null }, true)! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f, f.justIn), ...nextIn(f), acts: hidden ? f.came : acts(f), justIn: f.justIn, ...(f.first === true ? { first: true } : {}), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, ...(plays.length === 0 ? {} : { plays }), statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
@@ -419,8 +436,12 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     const arrival: PlanArrival = { enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast, wave: ws?.wave ?? null, waiting: at === -1 ? null : at, from: f.arrival.from };
     return { uid, arrival, intent: intentView(es, f, true), acts: false, justIn: true, unknown: f.unknown, hits: 0, pastBlock: 0, statuses: { ...e.statuses } };
   });
-  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
-  return { actors: [...board, ...arrivals, scene], unknown: fc.unknown };
+  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), ...nextIn(fc.scene), acts: acts(fc.scene), justIn: false, unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
+  // Moves come on top of the number; a card not seen or a thing found out can change it either way (Knock Three Times: the
+  // last knock may win the case), and so can a move that strikes his own. Regression (Smoked Glasses at Both Sides of the
+  // Street, 2026-12-25): the strikers closed the case among themselves before the truck came, and "At least −15" had stood there.
+  const least = fc.unknown.length > 0 && fc.unknown.every((u) => u.why === "hiddenIntents" && u.less !== true);
+  return { actors: [...board, ...arrivals, scene], unknown: fc.unknown, least, tell: fc.emptied === null ? null : tellView(es, fc.emptied.comes, fc.emptied.wave) };
 }
 
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
@@ -433,10 +454,10 @@ export function comeInText(arrivals: readonly ArrivalView[]): string {
  * Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they
  * come in: those fixed as its tell first showed (ruling 24), with rule 55's cap when it can cut them, read on the board
  * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
- * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
+ * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one. `wave`: another
+ * one the end of this turn brings in.
  */
-export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null {
-  const wave = toldWave(es.enc);
+export function tellView(es: EncSim, comes: readonly ComesIn[], wave = toldWave(es.enc)): TellView | null {
   if (wave === null) return null;
   const slots = waveSlots(es, wave);
   if (slots.length === 0) return null;
@@ -478,7 +499,7 @@ export function onInText(es: EncSim, i: number): string {
 }
 
 /** Rule 176 (ruling 27): the same, part by part, as the screen draws it. */
-function onInParts(es: EncSim, i: number): PartView[] {
+export function onInParts(es: EncSim, i: number): PartView[] {
   const on = onInOf(es, i);
   return on === null ? [] : partsOf({ es, ctx: on.ctx, how: null, now: es }, on.effect);
 }
@@ -547,10 +568,10 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
     },
   });
-  const { actors, unknown } = planOf(es, fc);
+  const { actors, unknown, least, tell } = planOf(es, fc);
   const last = trades.at(-1);
   const trade = last === undefined ? null : tradeOf(last);
-  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), ...(fc.betters === null ? {} : { betters: fc.betters }), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
+  return { lost: fc.lost, foes: fc.foes, ...(Object.keys(fc.struck).length === 0 ? {} : { struck: fc.struck }), falls: fc.falls, landing: { steps, ...(theirs.size === 0 ? {} : { theirs: [...theirs].map(([step, after]) => ({ step, after })) }), ...(fc.deeds.length === 0 ? {} : { deeds: fc.deeds }), ...(fc.asks.length === 0 ? {} : { asks: fc.asks }), own, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, ...(fc.comesTo === null ? {} : { comesTo: fc.comesTo }), closes: fc.closes, ...(fc.closesThen ? { closesThen: true as const } : {}), actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.gold === 0 ? {} : { gold: fc.gold }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, ...(least ? { least: true as const } : {}), kept: fc.kept, bleedNext: fc.bleedNext, meter: fc.meter, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }), ...(tell === null ? {} : { tell }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

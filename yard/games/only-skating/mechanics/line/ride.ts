@@ -23,15 +23,16 @@ import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, barCounted, blessingSize, cameOff, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
 import { setLinePoints } from "./counts.ts";
+import { cardName } from "./card-name.ts";
 import { addPoints, fire, fireLine, flinches, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
-import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
-import { partNow } from "./fit.ts";
+import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, offLine, setStacks } from "./foes.ts";
+import { bailsAt, partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
+import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotStays, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -225,6 +226,7 @@ export function lapEnds(es: EncSim, s: LineState): void {
   if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
   closeIn(es, s, null, hit, LINE_EV.rode);
   pitPays(es, hit);
+  if (es.enc.outcome === null) dropsOut(es, s);
 }
 
 /** The points each health of a closing-in hit is on her line under Hangtime, and 0 with none of it in play. */
@@ -389,7 +391,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (es.enc.outcome !== null) return;
   }
   s.bailed = false;
-  delete s.crumples;
+  dropsOut(es, s);
   if (es.enc.turn === t.closing.enough) emitMech(es, LINE, LINE_EV.enough, t.closing.enough, () => ENOUGH_SAYS.join(" "));
   habitsAtTurnStart(es, s);
   interestAtTurnStart(es, s);
@@ -404,6 +406,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.shuffled = false;
   s.windUps = 0;
   s.landedOn = [];
+  s.landedWith = null;
   if (es.enc.turn === 1 && holds(es, "long_ride_home")) partDid(es, "long_ride_home", barSize(s.bar));
   // The sponsor is paid as the fight opens, by whoever has it.
   if (es.enc.turn === 1 && holds(es, "sponsors_sticker") && es.run.gold >= t.parts.stickerCoin) {
@@ -433,20 +436,30 @@ export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
 }
 
 /**
- * Crumple Zone: what of a hit goes past her Block comes off the points of her line first, halved before it where the card is
- * fixed, and what the line has no points for goes on to her. The part of the hit that is not hers to take. The symbols
- * stay. On the copy that asks what is coming at her (Duck!) it is all coming: what this takes is not yet known there.
+ * Crumple Zone: nothing of a hit reaches her. What goes past her Block comes off the points of her line, half of it where the
+ * card is fixed, for as long as there are any; the symbols stay. The part of the hit that is not hers to take. On the copy
+ * that asks what is coming at her (Duck!) it is all coming: what this takes is not yet known there.
  */
 function crumple(es: EncSim, s: LineState, hit: IncomingHit, amount: number): number {
   if (s.crumples === undefined || onlyAsked()) return 0;
   // The Scab's Bailiff's hit rots her Block before it meets it (debt `debtBeforeBlock`).
   const { block } = es.enc.player, holds = block - (hit.flags.includes(dueFlag("grind")) ? Math.round(block * debtTuning(es.game).manners.rot) : 0);
-  const past = Math.max(0, amount - holds), comes = Math.ceil(past / s.crumples);
-  const points = s.trickPoints + s.plainPoints, takes = Math.min(points, comes);
-  const spared = past - (comes - takes);
+  const past = Math.max(0, amount - holds), points = s.trickPoints + s.plainPoints, takes = Math.min(points, Math.ceil(past / s.crumples.part));
   if (takes > 0) setLinePoints(s, points - takes);
-  if (spared > 0) crumpled.set(es.enc, { off: takes, spared });
-  return spared;
+  if (past > 0) crumpled.set(es.enc, { off: takes, spared: past });
+  return past;
+}
+
+/**
+ * The ride it was for is over, and the card is off the line with its points and its symbols, whatever of it a foe has left there.
+ * One card guards one ride: on Slow Grind and Let It Ride it used to lie there for all of them, and she had nothing to do but ride.
+ */
+function dropsOut(es: EncSim, s: LineState): void {
+  const by = s.crumples?.card, c = s.cards.find((x) => x.uid === by);
+  delete s.crumples;
+  if (c === undefined) return;
+  offLine(s, c);
+  emitMech(es, LINE, LINE_EV.dropsOut, c.uid, () => `${cardName(es, c.uid)} drops out of the line.`, { card: c.uid as CardUid });
 }
 
 /** Before Block: a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
@@ -490,8 +503,7 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
 
 /** At 0 health: Bail Money pays for her with all the coin she has, and she stays up at what it buys, never over her most health. What is left of the turn does not touch her, but for what she pays herself, and it pays for that once a turn: where health lost brings coin (Whiplash Claim), it would buy back more health than she pays for ever. */
 export function lineKeepsUp(es: EncSim, s: LineState): boolean {
-  if (s.bailed) return false;
-  const health = holds(es, "bail_money") ? Math.min(es.run.maxHp, partNow(es, "bail_money")) : 0;
+  const health = bailsAt(es, s);
   if (health <= 0) return false;
   gainGold(es, -es.run.gold);
   s.bailed = true;
@@ -510,8 +522,8 @@ export const lineShortOf = {
   },
 };
 
-/** What stays in her hand as her turn ends: all of it with Cargo Shorts, and the card Lost Property holds for her. */
-export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]);
+/** What stays in her hand as her turn ends: all of it with Cargo Shorts, the card Lost Property holds for her, and what the place leaves there. */
+export const lineKeepsHand = (es: EncSim, s: LineState): readonly CardUid[] => (holds(es, "cargo_shorts") ? es.enc.piles.hand.map((h) => h.uid) : [...(waitsNow(es, s) === null ? [] : [s.company.waits!.uid as CardUid]), ...spotStays(es, s)]);
 
 /** Block kept through her next turn's start: all of it (`keepsAll`, or the Unbending Plate), or none. */
 export const lineKeepsBlock = (es: EncSim, s: LineState): number => (keepsAll(s) || holds(es, "unbending_plate") ? es.enc.player.block : 0);

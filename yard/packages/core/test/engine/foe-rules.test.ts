@@ -1,5 +1,5 @@
 // A module's rules for single foes (mechanic.ts `FoeRules`; delve, 2026-12-22): what one does before, in place of and
-// after its move, the move it shows, and the attack it sizes, the same in the turn and in what is shown of it.
+// after its move, the move it shows, and the attack it sizes, the same in the turn and in what is shown of it (KEPT.md, bugs 4 to 7).
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
@@ -18,28 +18,59 @@ import { clearedBy } from "../../src/observe.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
 import { foldEvents, projectView } from "../../src/view.ts";
-import { A, E, K, capture, caseModule, drinkModule, labels, sim } from "./harness.ts";
+import type { ActionId, EnemyDef, EnemyId, EventBlock, Game, GameEvent, GameState, LogEntry } from "../../src/index.ts";
+import { actionId, caseId, cloneState, createLog, encSim, enemyId, newRun, seed, startEncounter } from "../../src/index.ts";
+import { noir } from "../../../content-noir/src/index.ts";
 
-const module = caseModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
-const drink = drinkModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
-const was = drinkModule.hooks;
+const A = { jab: actionId("jab"), guard: actionId("guard"), bite: actionId("bite") }, E = { dummy: enemyId("dummy"), rat: enemyId("rat") }, ROOM = caseId("room");
+const foeOf = (id: EnemyId, name: string, hp: number, moves: readonly [ActionId, EnemyDef["pattern"]["actions"][number]["effect"]][]): EnemyDef =>
+  ({ id, name, acts: [1], role: "test", hp, pattern: { actions: moves.map(([m, effect]) => ({ id: m, name: m, effect })), opener: [], then: { kind: "cycle", order: moves.map(([m]) => m) }, swaps: [] }, triggers: [] }) as unknown as EnemyDef;
+const FOES = {
+  [E.dummy]: foeOf(E.dummy, "Dummy", 20, [[A.jab, [{ op: "attack", amount: 3, times: 1 }]], [A.guard, [{ op: "gainBlock", amount: 5, target: { sel: "self" } }]]]),
+  [E.rat]: foeOf(E.rat, "Rat", 5, [[A.bite, [{ op: "attack", amount: 2, times: 1 }]]]),
+};
+
+/** Two modules that do nothing of themselves; each case below gives them its rules. */
+const quiet = (id: string, role: Mechanic["role"]) => ({ id, role, secondWay: false, writes: [], tuning: {}, rules: [], check: () => [], hooks: {} }) as { -readonly [k in keyof Mechanic]: Mechanic[k] };
+const module = quiet("case", "defining"), drink = quiet("drink", "risk");
+module.endTurn = { none: () => "", menu: () => [""], problem: () => null, name: () => "End", cards: () => [], search: { seeds: () => [""] } };
 afterEach(() => {
-  drink.hooks = was;
-  delete module.foes;
+  drink.hooks = {};
+  for (const key of ["foes", "intentHidden", "hitWords", "beforeBlock"] as const) delete module[key];
   delete drink.foes;
-  delete module.intentHidden;
-  delete module.hitWords;
-  delete module.beforeBlock;
 });
 
-const fight = (foes: FoeRules, over: Parameters<typeof sim>[0] = {}): EncSim => {
-  module.foes = foes;
-  // The engine's own operations, since the harness's stand-in for an attack asks no module.
-  const s = sim({ caseId: K.fight, turn: 2, enemies: [{ enemy: E.dummy, intent: A.jab }], ...over });
-  const es: EncSim = { ...s, game: { ...s.game, rules: { ...s.game.rules, ops: { ...s.game.rules.ops, ...coreOps } } } };
+const some = Object.values(noir.content.cases).find((c) => c.tier === "normal" && c.enemies.length > 0)!;
+/** A fight in its first turn, each foe showing its first move, with a block of the log open. */
+function fight(foes: FoeRules, enemies: readonly EnemyId[] = [E.dummy]): EncSim {
+  const kase = { ...some, id: ROOM, waves: [], enemies: enemies.map((enemy) => ({ enemy, cast: null, ownStep: null })) };
+  const game = { ...noir, rules: { ...noir.rules, mechanics: { defining: module, risk: drink } }, content: { ...noir.content, tuning: { ...noir.content.tuning, firstInWait: false }, enemies: { ...noir.content.enemies, ...FOES }, cases: { ...noir.content.cases, [ROOM]: kase } } } as unknown as Game;
+  const state: GameState = { ...cloneState(newRun(game, { seed: seed(11), difficulty: "regular" })), screen: { screen: "board" } }, log = createLog(true);
+  startEncounter({ game, state, log }, { caseId: ROOM, soured: false, street: null });
+  const es = encSim({ game, state, log });
   es.enc.mech = { case: {}, drink: {} };
+  module.foes = foes;
+  log.take();
+  log.open("play", "outside");
   return es;
-};
+}
+const three = [E.dummy, E.dummy, E.dummy], two = [E.dummy, E.dummy];
+
+type Told = GameEvent | { readonly block: string };
+const flatten = (entries: readonly LogEntry[]): Told[] => entries.flatMap((x): Told[] => ("block" in x ? [{ block: (x as EventBlock).block }, ...flatten((x as EventBlock).children)] : [x]));
+/** What is told while `body` runs. */
+function capture(es: EncSim, body: () => void): Told[] {
+  es.log.close();
+  es.log.take();
+  es.log.open("play", "test");
+  body();
+  es.log.close();
+  const out = flatten(es.log.take());
+  es.log.open("play", "outside");
+  return out;
+}
+/** Its hits and its shown moves, a line each. */
+const labels = (told: readonly Told[]): string[] => told.flatMap((ev) => (!("e" in ev) ? [] : ev.e === "hit" ? [`hit:${ev.target.unit}:${ev.amount}`] : ev.e === "intent" ? [`intent:${ev.actor}:${ev.action}`] : []));
 
 describe("a module's rules for its foes", () => {
   it("sizes an attack once as it starts, and the move shown says the same number", () => {
@@ -102,7 +133,7 @@ describe("a module's rules for its foes", () => {
   it("has what its own rule sets going after its move done before the next foe moves, and forecast there", () => {
     const es = fight({
       acted: (sim, _s, uid) => { if (uid === sim.enc.enemies[0]!.uid) pushEffect(sim, [{ op: "attack", amount: 9, times: 1 }], { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null); },
-    }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] });
+    }, two);
     expect(forecastTurn(es).hits).toBe(15);
     expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"))).toEqual(["hit:player:3", "hit:player:9", "hit:player:3"]);
   });
@@ -110,7 +141,7 @@ describe("a module's rules for its foes", () => {
   it("moves again before the next foe while a module says so, each time the next move of its order, and shows the one after", () => {
     const moves = (times: number) => {
       let left = times;
-      const es = fight({ again: (_es, _s, uid) => uid === es.enc.enemies[0]!.uid && left-- > 0 }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] });
+      const es = fight({ again: (_es, _s, uid) => uid === es.enc.enemies[0]!.uid && left-- > 0 }, two);
       const [first, second] = es.enc.enemies.map((e) => e.uid);
       const order = enemyDef(es.game.content, E.dummy).pattern;
       const did: string[] = [];
@@ -126,7 +157,7 @@ describe("a module's rules for its foes", () => {
   // his plate read "0 damage" over the 34 he hit for.
   it("shows a move as one that does nothing only where no move of its turn does anything", () => {
     const nothing = (...lands: readonly boolean[]) => {
-      const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.rat, intent: A.bite }] });
+      const es = fight({}, [E.rat]);
       const nth = (sim: EncSim): number => sim.enc.enemies[0]!.cursor.taken - es.enc.enemies[0]!.cursor.taken;
       module.foes = { again: (sim) => nth(sim) < lands.length - 1, attack: (sim, _s, _foe, as) => ({ ...as, times: lands[nth(sim)] === true ? 1 : 0 }) };
       return forecastTurn(es).enemies.get(es.enc.enemies[0]!.uid)!.nothing;
@@ -150,7 +181,8 @@ describe("a module's rules for its foes", () => {
         defeatEnemies(es, [uid], "killed");
       },
     });
-    const es = fight(fells("one"), { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: null }] });
+    const es = fight(fells("one"), two);
+    es.enc.enemies[1]!.intent = null;
     drink.foes = fells("other");
     runEnemyTurn(es);
     expect([asked.length, es.enc.enemies.length, es.enc.outcome]).toEqual([1, 1, null]);
@@ -161,7 +193,7 @@ describe("a module's rules for its foes", () => {
     const foe = es.enc.enemies[0]!;
     const cursor = { ...foe.cursor };
     const other = enemyDef(es.game.content, foe.enemy).pattern.actions.find((a) => a.id !== A.jab)!.id;
-    expect(labels(capture(es, () => showMove(es, foe.uid, other)))).toEqual(["[play]", `intent:${foe.uid}:${other}`]);
+    expect(labels(capture(es, () => showMove(es, foe.uid, other)))).toEqual([`intent:${foe.uid}:${other}`]);
     expect([foe.intent, foe.cursor]).toEqual([{ action: other, hesitate: false }, cursor]);
     expect([showMove(es, foe.uid, other), labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))]).toEqual([false, false]);
   });
@@ -200,7 +232,7 @@ describe("a module's rules for its foes", () => {
           return true;
         },
       },
-      { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] },
+      three,
     );
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);
     const middle = es.enc.enemies[1]!;
@@ -219,7 +251,7 @@ describe("a module's rules for its foes", () => {
   });
 
   it("gets a fallen foe up with part of its health and the move it was about to make, which it makes that turn", () => {
-    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) });
     const uid = es.enc.enemies[0]!.uid;
     const before = projectView(es.state);
     const block = capture(es, () => defeatEnemies(es, [uid], "killed"));
@@ -232,7 +264,7 @@ describe("a module's rules for its foes", () => {
   });
 
   it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
-    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const es = fight({}, three);
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);
     const before = projectView(es.state);
     const by = { source: { src: "enemy" as const, enemy: es.enc.enemies[1]!.uid }, target: null, subject: null, paired: false };
@@ -245,7 +277,7 @@ describe("a module's rules for its foes", () => {
   // Regression (2026-12-22): the Beast's Masked Man burned a cell open, and the page still held who had been in it among
   // the caged, for the list was taken from with no event to say so.
   it("one a module lets out of its cage comes in as new, and is among the caged no more, in the view too", () => {
-    const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
+    const es = fight({}, three);
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);
     const start = projectView(es.state);
     const folded = (blocks: ReturnType<typeof capture>) => foldEvents(start, [{ block: "play", label: "", children: blocks.filter((e) => "e" in e) }]).encounter!;
@@ -255,6 +287,19 @@ describe("a module's rules for its foes", () => {
     const both = [...one, ...capture(es, () => out(first!))];
     expect([folded(both).caged, projectView(es.state).encounter!.caged]).toEqual([undefined, undefined]);
     expect(folded(both).enemies.map((e) => e.uid)).toEqual([third, 4, 5]);
+  });
+
+  it("one a module puts back as if it had never gone makes its move in the turn that comes, where a new one waits a turn", () => {
+    const hits = (acts: boolean): number => {
+      const es = fight({}, two);
+      const [, second] = es.enc.enemies.map((e) => e.uid);
+      defeatEnemies(es, [second!], "caged");
+      const uid = addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null, was: second!, ...(acts ? { acts } : {}) });
+      const it = es.enc.enemies.find((e) => e.uid === uid)!;
+      expect([it.justIn, it.intent !== null]).toEqual([!acts, true]);
+      return labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length;
+    };
+    expect([hits(false), hits(true)]).toEqual([1, 2]);
   });
 
   it("a module changes the move a foe shows, and a turn lost stays lost", () => {
@@ -271,7 +316,7 @@ describe("a module's rules for its foes", () => {
     const shown = { ...foe.intent! };
     expect(resume(es, foe.uid)).toBe(false);
     hesitate(es, foe.uid);
-    expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual(["[play]", `intent:${foe.uid}:${shown.action}`]);
+    expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual([`intent:${foe.uid}:${shown.action}`]);
     expect(foe.intent).toEqual(shown);
     expect(labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))).toBe(true);
   });
@@ -295,11 +340,11 @@ describe("a module's rules for its foes", () => {
   it("the defining module may answer a foe a risk hook brings in with a write of its own; the risk hook still may not write", () => {
     const enter = (es: EncSim) => void addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null });
     const met = { came: (_es, s, foe) => void ((s as { met?: number }).met = foe) } satisfies FoeRules;
-    const es = fight(met);
-    drink.hooks = { ...was, turnStart: enter };
+    const es = fight(met), other = fight(met);
+    drink.hooks = { turnStart: enter };
     runTurnStart(es);
     expect(es.enc.mech!["case"]).toEqual({ met: es.enc.enemies.at(-1)!.uid });
-    drink.hooks = { ...was, turnStart: (sim) => (enter(sim), void ((sim.enc.mech!["case"] as { mine?: number }).mine = 1)) };
-    expect(() => runTurnStart(fight(met))).toThrow(/L62/);
+    drink.hooks = { turnStart: (sim) => (enter(sim), void ((sim.enc.mech!["case"] as { mine?: number }).mine = 1)) };
+    expect(() => runTurnStart(other)).toThrow(/L62/);
   });
 });

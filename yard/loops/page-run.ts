@@ -18,7 +18,8 @@
 //
 // The first act of a turn that can be taken back is: UNDO pressed, the page as it was before the act, the act made again.
 // A page may stand still after that and after nothing else, until something changes: whether its turn still ends is asked
-// on pages beside the run's (undo-holds.ts).
+// on pages beside the run's (undo-holds.ts). So is how every page the run comes to lies, at a desk, on a laptop and on a
+// phone (laid.ts): words over words, a thing over what one reads or presses, what runs off the edge.
 //
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
 // MACHINE_EXIT when no browser could be started, or it went away in the middle of the run.
@@ -26,9 +27,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import type { Manifest } from "../packages/core/node/manifest.ts";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
+import { inOrder } from "../packages/shell/gfx/corner-signs.ts";
 import { free, perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
 import { LATER } from "../packages/shell/src/app/early.ts";
 import { MOTION_TAG } from "../packages/shell/src/page.ts";
@@ -39,20 +42,23 @@ import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
 import { type HandHook, KEY, storageKey } from "../packages/shell/src/game.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
-import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
+import { everyFrames, gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
+import { gameCache } from "./cache.ts";
 import { graphicsOf } from "./client.ts";
+import { beginLooks, ofCore, pageNamed } from "./laid.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
+import { saveAfter } from "./one-act.ts";
 import { type Player, coreIn } from "./heads.ts";
 import type { Door, E, Pick, S } from "./own-player.ts";
 import { anyPick, doorPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
 import { enginePlayer } from "./player.ts";
 import { type Kept, keptRun, openRunStore } from "./run-store.ts";
-import { MACHINE_EXIT, loopGame, needClient } from "./steps.ts";
+import { MACHINE_EXIT, YARD, loopGame, needClient } from "./steps.ts";
 import { PageDied, openUp } from "./page-up.ts";
 import { named, undoHolds } from "./undo-holds.ts";
 import { readWiki } from "./wiki-open.ts";
-import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
+import { type Browser, type Client, type Page, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
 const SEEDS = 20;
 /** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
@@ -185,7 +191,7 @@ const PLANTS: Readonly<Record<string, () => void>> = { leaving: plantLeavingThro
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
  * gathers the files the page asked for in vain: it goes on without a picture its build does not carry, and says nothing.
  */
-async function play(browser: Browser, dist: string, client: Client, seed: number, newPick: () => Pick, plant: (() => void) | null, own: boolean, flat: boolean, absent: Set<string>): Promise<Played> {
+async function play(browser: Browser, dist: string, client: Client, seed: number, newPick: () => Pick, plant: (() => void) | null, own: boolean, flat: boolean, absent: Set<string>, comes: (s: S) => void): Promise<Played> {
   const e = client.engine;
   const ctx = await browser.newContext({ viewport: sizeOf(SIZE) });
   ctx.setDefaultTimeout(WAIT_MS);
@@ -220,10 +226,9 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
     if (kind === "ending" || amiss.has(kind)) return;
     // A game with a page of its own (Ponderous) has these in that page's frame, which fills the window; M is that page's too, and opens its own map.
     const own = await page.locator('iframe[data-region="play"]').count() > 0;
-    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ name: c, x: r.left, y: r.top, right: r.right, pressed }))[0] ?? null), CORNER);
     const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
-    // Side by side, or one under the other.
-    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : inOrder(row).join() !== row.map((c) => c.name).join() ? `another order on ${kind}` : "");
     // On the map's own page its sign stands pressed, and M does nothing there.
     const sign = at[CORNER.indexOf("map")];
     if (tried || own || sign == null || sign.pressed) return;
@@ -280,6 +285,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
       return await found("crash", `the page throws as it loads and never comes up: ${words(x)}`);
     }
     let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
+    comes(s);
     let parted = false;
     const pick = newPick();
     /**
@@ -404,10 +410,11 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
       // here pressed, `his:<orders>`, and what the rules answer for him may be another (PONDEROUS, 2026-12-24).
       const rec = await page.evaluate((k) => ((JSON.parse(localStorage.getItem(k) ?? "null") as { readonly rec?: unknown } | null)?.rec ?? null) as Kept | null, storageKey(client.ns, KEY.save));
       const run = rec === null ? null : keptRun(client, rec);
-      if (run !== null && from(run.final as S) === null) {
+      const last = run?.steps.at(-1);
+      if (run !== null && last !== undefined && from(run.final as S) === null) {
         s = run.final as S;
         gone = run.result === "won" || run.result === "lost" ? run.result : null;
-        byItself.add(run.steps.at(-1)!.entry.key.split(":")[0]!);
+        byItself.add(last.entry.key.split(":")[0]!);
         return null;
       }
       return `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
@@ -498,6 +505,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
         if (!r.ok) return await found("refused", `the engine refused ${key}, which it offered: ${r.reason}`);
         const before = s;
         s = r.state;
+        comes(s);
         n++;
         last = key;
         await heard();
@@ -541,6 +549,47 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
 /** How the run went in the page: its actions, how it ended, what the page logged, and what stopped it. */
 type Played = { readonly n: number; /** Of those, the ones taken through the page's hook. */ readonly hooked: number; /** How many acts were taken back and made again. */ readonly undone?: number; readonly result: string | null; readonly logged: readonly string[]; readonly notes: readonly string[]; readonly finding: PageFinding | null; /** Whether its record was taken by the site's store and played again. */ readonly kept?: boolean };
 
+/** Where the pictures of what lies wrong go (laid.ts), and how a line names it. */
+const picturesOf = (m: Manifest): { readonly pictures: string; readonly called: string } => ({ pictures: join(YARD, gameCache(m.id), "laid"), called: `yard/${gameCache(m.id)}/laid` });
+
+const NONE = { now: 0, best: 0, wins: 0, runs: 0 };
+/** Runs behind a player, the most a title says of them. */
+const PAST = { streaks: { regular: NONE, hard: { now: 2, best: 3, wins: 9, runs: 12 } }, last: [true, false, true].map((won) => ({ won, difficulty: "hard", at: null, where: "in act two", by: won ? null : "A foe" })) };
+/** Lays in a page what it keeps for a player who comes back: a run just begun, and those behind him. */
+async function cameBack(client: Client, seed: number): Promise<(page: Page) => Promise<void>> {
+  const { key, slot } = await saveAfter(client, { seed, difficulty: "regular", keys: [], acts: {}, act: 1, result: null }, 0);
+  const kept = [[key, slot], [storageKey(client.ns, KEY.past), JSON.stringify(PAST)]] as const;
+  return (page) => page.evaluate((all) => all.forEach(([k, v]) => localStorage.setItem(k, v)), kept);
+}
+
+/** What an app of its own opens over the board of an act (packages/client/src/shared/hooks/test-hooks.ts `place`). */
+const OVER_A_BOARD = ["map", "file", "calendar", "close"];
+/** A game whose client is an app of its own: its page is not played here, and the pages of one run played by the rules alone are looked at. */
+async function looksOnly(m: Manifest, dist: string, seed: number): Promise<{ readonly notes: readonly string[] } | null> {
+  const states = everyFrames(await loadGame(gameRefOf(m)), { kind: "run", skill: "greedy", seed, difficulty: "regular" }, 1).map((f) => f.save);
+  return withBrowser(`the pages of ${m.id}`, async (env) => {
+    Object.assign(process.env, env);
+    const server = await serve(0, dist);
+    try {
+      const browser = await launch().catch(() => null);
+      if (browser === null) return null;
+      try {
+        const back = (page: Page): Promise<void> => page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown, o: { save: true }): Promise<void> } }).__yard.loadSave(save, { save: true }), states[0] as unknown);
+        const looks = beginLooks(browser, server.url, { flat: await drawsSlowly(browser), back, ...picturesOf(m) });
+        for (const s of states) {
+          looks.comes({ name: ofCore(s, () => "between fights"), state: s, tags: [] });
+          if (s.screen.screen === "board") for (const over of OVER_A_BOARD) looks.comes({ name: `act ${s.run.act}, the ${over}`, state: s, tags: [`screen:${over}`] });
+        }
+        return { notes: await looks.end() };
+      } finally {
+        await browser.close();
+      }
+    } finally {
+      server.close();
+    }
+  });
+}
+
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
   const c = needClient(m, "the page run");
@@ -560,8 +609,11 @@ async function main(argv: readonly string[]): Promise<number> {
     return r.finding === null ? 0 : 1;
   };
   const given = flag("--seed") === undefined ? null : Number(flag("--seed"));
-  if (c.kind !== "shell") return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [], notes: [] });
   const dist = flag("--site") ?? graphicsOf(m, c).dist;
+  if (c.kind !== "shell") {
+    const seen = existsSync(join(dist, "index.html")) ? await looksOnly(m, dist, given ?? 1) : null;
+    return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [], notes: seen?.notes ?? [] });
+  }
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
   // Two copies of Delve! opened on a bare page until the script had come, and only a line of the build's had said so (2026-12-23).
   const bare = readFileSync(join(dist, "index.html"), "utf8").includes(LATER) ? [] : [`its title does not stand in its built page: it opens on a bare one until the script has come. pnpm client:build --game ${m.id} says why`];
@@ -594,18 +646,21 @@ async function main(argv: readonly string[]): Promise<number> {
         // Thirty of Harrow's pictures were missing on the site and no check had a word for it (2026-12-22).
         const absent = new Set<string>();
         const flat = await drawsSlowly(browser);
+        const back = await cameBack(client, run.seed).catch(() => () => Promise.resolve());
+        const looks = beginLooks(browser, server.url, { flat, back, ...picturesOf(m) });
         const [p, undo] = await Promise.all([
-          play(browser, dist, client, run.seed, run.newPick, plant, own, flat, absent),
+          play(browser, dist, client, run.seed, run.newPick, plant, own, flat, absent, (s) => looks.comes({ name: pageNamed(client.engine, s), state: s, tags: [] })),
           undoHolds(browser, server.url, client.engine, run, { flat, size: sizeOf(SIZE), waitMs: WAIT_MS, plant }),
         ]);
         if (!browser.isConnected()) {
           console.error(`page-run: the browser itself went away after ${p.n} actions of the run (${p.finding?.what ?? "no word why"}): the page was not judged`);
           return MACHINE_EXIT;
         }
+        const lies = await looks.end();
         const wiki = existsSync(join(dist, "wiki/index.html")) ? await readWiki(browser, `${server.url}wiki/`) : null;
         const vain = [...absent].sort();
         const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${undo.is === "holds" ? `, and ${undo.said}` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo.is === "stuck" ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo.is === "stuck" && p.finding !== null ? [undo.said] : []), ...bare, ...missing, ...(wiki?.faults ?? [])], notes: [...p.notes, ...(undo.is === "not tried" && p.finding === null ? [undo.said] : [])] });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${undo.is === "holds" ? `, and ${undo.said}` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo.is === "stuck" ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo.is === "stuck" && p.finding !== null ? [undo.said] : []), ...bare, ...missing, ...(wiki?.faults ?? [])], notes: [...p.notes, ...(undo.is === "not tried" && p.finding === null ? [undo.said] : []), ...lies] });
       } finally {
         await browser.close();
       }

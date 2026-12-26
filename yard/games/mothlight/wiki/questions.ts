@@ -3,14 +3,12 @@
 // them, the likeliest first, in the game and on the hosted wiki, and the ask box gives the answer to one asked in other
 // words at once.
 //
-// - Every answer is played: test/questions/*.ts hold a proof for each id here, a fight or a stop through the real `step`,
-//   and client/test/wiki-questions.test.tsx for the few about the page itself (Undo, the save, where a card is let go).
-//   test/wiki-questions.test.ts fails for a question with none. Change an answer and its proof together.
+// - An answer is played once before it is written, in the game itself, and again where a rule it speaks of changes.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them. They get the same answer, so one that a "Yes" would
 //   answer the wrong way round is no other way to say it.
 // - Every number is read from the pack, every name too. No answer says what is good to play.
-// - A page that is open from the start names nobody of a later act and no choice in the dark water (test/terms.test.ts).
+// - A page that is open from the start names nobody of a later act and no choice in the dark water (test/wiki.test.ts).
 
 import { cardTextAt, computeHit } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
@@ -479,7 +477,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
 /**
  * The questions on a choice in the dark water, by its address in the wiki. The file the page in the game reads holds no
- * page for one, and says no choice's name before it is met (test/terms.test.ts), so these go with the wiki's own entries
+ * page for one, and says no choice's name before it is met (test/wiki.test.ts), so these go with the wiki's own entries
  * (entries.ts `questions`) and not with the terms' `questions`.
  */
 export const EVENT_QUESTIONS: Readonly<Record<string, readonly Question[]>> = {

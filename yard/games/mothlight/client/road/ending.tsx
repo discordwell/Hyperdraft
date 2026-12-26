@@ -109,7 +109,7 @@ export const Keep = () => <KeepRun style={OWN_BOARD} box={BARE} labels={KEEP} />
  * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that
  * is too little, over the ways in two rows. In a window of 1440 by 900 seven were dots of 4 px (2026-12-24).
  */
-export const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
+const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
   const size = Math.min(54, room / Math.max(1, relics) - 14);
   return size < 40 ? { size: 44, over: true } : { size, over: false };
 };
@@ -118,7 +118,7 @@ export const keptAt = (room: number, relics: number): { readonly size: number; r
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
 
 /** Every picture the last page may stand on if the run ends in a fight with `foes`; `last`: it is the run's last fight. */
-export const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
+const endsOf = (foes: readonly string[], act: number, last: boolean): readonly Picture[] => [...new Set(foes)].map((foe) => pictureOf(lostTo(foe), act)).concat(last ? [pictureOf("won", act), ...HER_LAYERS] : []);
 
 /** Those, painted while the fight goes on (a film of a run's end, 2026-12-23: the page stood empty for four seconds). */
 export function EndAhead({ o }: { readonly o: Observation | null }) {

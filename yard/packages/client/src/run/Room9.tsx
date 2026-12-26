@@ -8,7 +8,7 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { useEffect, useState } from "react";
 import type { DealOffer } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
@@ -21,12 +21,15 @@ import { PersonFace, Portrait } from "../shared/ui/Face.tsx";
 import { Block } from "../shared/ui/His.tsx";
 import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { undoThere } from "../shared/ui/Undo.tsx";
 import { augieOffers, othersFor, unseenCases } from "./Bench.tsx";
 import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
 import { useHold } from "./hub/parts.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Leaf, leafAt, useFallen } from "./end/Leaf.tsx";
 import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
+import { ToldFirst, useToldFirst } from "./ToldFirst.tsx";
+import { KeepRun } from "./kept/KeepRun.tsx";
 import type { Room9Thing } from "./room9-scenes.ts";
 import { room9Scene, sitsIn } from "./room9-scenes.ts";
 import "./style.ts";
@@ -74,11 +77,14 @@ function OnTable(props: { readonly thing: Room9Thing }) {
 /** What he kept, on the table beside his cards: two large, a dozen small. */
 const relicSize = (n: number): number => (n <= 2 ? 72 : n <= 10 ? 46 : n <= 18 ? 38 : 30);
 
-/** Somebody else who may tell the next: a face, whose way of telling it is under the pointer. A press begins it. */
-function Other(props: { readonly id: string; readonly name: string; readonly face: string; readonly rule: string; readonly act: number; readonly press: () => void }) {
+/** Somebody else who may tell the next, and how. */
+type Telling = { readonly id: string; readonly name: string; readonly face: string; readonly rule: string };
+
+/** A face, whose way of telling it is under the pointer. A click begins it; a finger's first press says it (ToldFirst.tsx). */
+function Other(props: Telling & { readonly act: number; readonly lit: boolean; readonly press: (e: MouseEvent) => void }) {
   const tip = useTip({ page: null, title: props.name, line: props.rule });
   return (
-    <button type="button" {...tip} className="end-other" data-control="witness" data-witness={props.id} data-move-on="again" aria-label={`Hard, as ${props.name} tells it. ${props.rule}`} onClick={props.press}>
+    <button type="button" {...tip} className="end-other" data-control="witness" data-witness={props.id} data-lit={props.lit ? "" : undefined} data-move-on="again" aria-label={`Hard, as ${props.name} tells it. ${props.rule}`} onClick={props.press}>
       <Portrait art={props.face} act={props.act} />
     </button>
   );
@@ -88,13 +94,25 @@ function Other(props: { readonly id: string; readonly name: string; readonly fac
 function Others(props: { readonly witnesses: readonly DealOffer[]; readonly augie: boolean; readonly act: number }) {
   const store = useStore();
   const { profile } = useSnap();
+  const { open, press } = useToldFirst((id) => {
+    const d = props.witnesses.find((x) => x.id === id);
+    if (d === undefined) store.next("hard");
+    else store.callWitness(d.tuning);
+  });
+  const them: readonly Telling[] = [
+    ...(props.augie ? [{ id: "augie", name: "Augie Sloane", face: "bust/augie", rule: augieOffers(unseenCases(store.pageGame, profile)) }] : []),
+    ...props.witnesses.flatMap((d) => {
+      const w = witnessOf(d.tuning);
+      return w === null ? [] : [{ id: d.id, name: w.name, face: w.face, rule: d.face }];
+    }),
+  ];
+  const told = them.find((x) => x.id === open);
   return (
     <div className="end-others" data-region="bench">
-      {props.augie && <Other id="augie" name="Augie Sloane" face="bust/augie" rule={augieOffers(unseenCases(store.pageGame, profile))} act={props.act} press={() => store.next("hard")} />}
-      {props.witnesses.map((d) => {
-        const w = witnessOf(d.tuning);
-        return w === null ? null : <Other key={d.id} id={d.id} name={w.name} face={w.face} rule={d.face} act={props.act} press={() => store.callWitness(d.tuning)} />;
-      })}
+      {them.map((x) => (
+        <Other key={x.id} {...x} act={props.act} lit={x.id === open} press={press(x.id)} />
+      ))}
+      {told !== undefined && <ToldFirst name={told.name} face={<Portrait art={told.face} act={props.act} />} line={told.rule} at={{ "data-control": "witness", "data-witness": told.id }} onClick={press(told.id)} />}
     </div>
   );
 }
@@ -187,7 +205,10 @@ export function Room9() {
             <ToTitle />
           </div>
         </div>
-        {others !== null && run !== undefined && <Others {...others} act={run.act} />}
+        <div className="end-beside" data-undo={undoThere(snap) || undefined}>
+          <KeepRun />
+          {others !== null && run !== undefined && <Others {...others} act={run.act} />}
+        </div>
       </nav>
     </EndPage>
   );

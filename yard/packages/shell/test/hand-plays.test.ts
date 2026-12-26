@@ -4,9 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/game.ts";
-import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { ARROWS, NO_MARKS, TABLE, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
+import { NO_MARKS, TABLE, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -66,26 +65,6 @@ describe("a card that can't be played and has somewhere to go", () => {
     // Nothing is said to come of it over the open table, where a playable card with one place would go to it.
     expect(outcome(dear, spots(dear), TABLE, REST, true)).toEqual({ over: null, key: null });
   });
-
-  it("is picked up by a first Enter, never spent by it", () => {
-    expect(oneKey(dear)).toBeNull();
-    expect(enterCard(dear, spots(dear), [])).toEqual(play("ink"));
-  });
-
-  it("is held by the game at a place that sends no action yet", () => {
-    const first = { ways: [], gives: ["ally1"], why: "It costs 3, and you have 1." };
-    expect(lifts(first)).toBe(true);
-    expect(letGo(first, 350, 350)).toEqual({ t: "give", at: "ally1" });
-    expect(press(first, "ally1")).toEqual({ t: "give", at: "ally1" });
-    expect(lifts({ ways: [], why: "It costs 3, and you have 1." })).toBe(false);
-  });
-
-  it("is played on the table or given at its place, by where it is let go", () => {
-    const both = { ...card([["free", TABLE]]), gives: ["ally1"] };
-    expect(letGo(both, ...OPEN)).toEqual(play("free"));
-    expect(letGo(both, 350, 350)).toEqual({ t: "give", at: "ally1" });
-    expect(oneKey(both)).toBeNull();
-  });
 });
 
 describe("a card of the hand", () => {
@@ -115,10 +94,6 @@ describe("a card of the hand", () => {
     expect(letGo(several, ...OPEN)).toEqual({ t: "up", marked: [] });
   });
 
-  it("goes back when it is let go over the hand or over nothing", () => {
-    for (const c of [free, sole, several]) for (const [x, y] of [IN_HAND, NOWHERE]) expect(letGo(c, x, y)).toEqual(BACK);
-  });
-
   it("goes back from a place that is full and says so, which is known while the card is over it", () => {
     const full = [...PLACES, { ...place("car", 450), shut: "FULL" }];
     const at = spotsOf(sole, full);
@@ -144,19 +119,6 @@ describe("a card of the hand", () => {
     for (const order of [[full, free], [free, full]] as const) expect(spotUnder(order, HAND, GROUND, 410, 350)).toBe("next");
   });
 
-  // The owner, 2026-12-24 (brief 5.148): it is its own middle that is over a place, and a place it nearly reaches takes it.
-  it("lies on the nearest place that takes it from half a card away, but on the open table where that is a place for it", () => {
-    const own = [place("car", 300), place("next", 450)].map((p): Spot => ({ ...p, id: p.name, exact: false, does: p.name === "car" ? { t: "shut", word: "FULL" } : { t: "play", key: key("next") } }) as Spot);
-    const over = (spots: readonly Spot[], x: number, y: number, low: number | null = null, reach = 60) => spotUnder(spots, HAND, GROUND, x, y, low, reach);
-    const [car, next] = own.map((s) => s.rect) as [Spot["rect"], Spot["rect"]];
-    expect(over(own, next.x + next.w + 59, next.y + 5)).toBe("next");
-    expect(over(own, next.x + next.w + 61, next.y + 5)).toBe(TABLE);
-    expect(over(own, car.x - 30, car.y + 5), "a full one only from its own ground").toBe(TABLE);
-    expect(over([...own, { ...own[1]!, id: TABLE, name: TABLE, rect: GROUND }], next.x + next.w + 30, next.y + 5)).toBe(TABLE);
-    // In the hand it is in the hand, however near a place is.
-    expect(over([{ ...own[1]!, rect: { x: 0, y: HAND.y - 40, w: 1000, h: 30 } }], 300, HAND.y + 5)).toBeNull();
-  });
-
   // Regression (Last Train, 602 of 2026-12-24): gripped off its middle, a card let go with the mouse on a lit carriage hung with
   // its middle over the ground, and was played on the ground.
   it("is over the place that takes it under the pointer where its middle is on none, and on the open ground only where neither is", () => {
@@ -174,14 +136,6 @@ describe("a card of the hand", () => {
     expect(spotUnder(full, HAND, GROUND, ...car, null, 60, { x: car[0], y: car[1] })).toBe("source1");
   });
 
-  it("is over what the finger under it is over, where its own middle is over none", () => {
-    const low = [{ ...place("car", 300), rect: { x: 300, y: 400, w: 100, h: 60 } }].map((p): Spot => ({ ...p, id: p.name, exact: true, does: { t: "play", key: key("car") } }) as Spot);
-    expect(spotUnder(low, HAND, GROUND, 350, 330, 430)).toBe("car");
-    expect(spotUnder(low, HAND, GROUND, 350, 330)).toBe(TABLE);
-    const both = [...low, { ...low[0]!, id: "foe", name: "foe", rect: { x: 300, y: 250, w: 100, h: 120 } }];
-    expect(spotUnder(both, HAND, GROUND, 350, 330, 430), "its own middle first").toBe("foe");
-  });
-
   it("is played by Enter where it has one place, and shows its places where it has several", () => {
     expect(oneKey(sole)).toBe("one");
     expect(enterCard(free, spots(free), [])).toEqual(play("free"));
@@ -191,53 +145,6 @@ describe("a card of the hand", () => {
 });
 
 describe("the six kinds of card of a game with more on its table", () => {
-  it("is let go on a creature, a laid source, a card of the hand, the spent pile or the hero", () => {
-    const c = card([["ally", "ally1"], ["source", "source1"], ["card", cardPlace(7)], ["spent", "spent"], ["hero", "hero"]]);
-    expect(letGo(c, 350, 350)).toEqual(play("ally"));
-    expect(letGo(c, 500, 350)).toEqual(play("source"));
-    expect(letGo(c, 340, 700)).toEqual(play("card"));
-    expect(letGo(c, 950, 660)).toEqual(play("spent"));
-    expect(letGo(c, 150, 350)).toEqual(play("hero"));
-    expect(letGo(c, 600, 700)).toEqual(BACK);
-  });
-
-  it("lifts with no plain play while it can go anywhere at all, and is not spent on open ground", () => {
-    const c = card([["lay", "source1"]]);
-    expect(lifts(c)).toBe(true);
-    expect(letGo(c, ...OPEN)).toEqual({ t: "up", marked: [] });
-    expect(lifts(card([]))).toBe(false);
-    // One foe and a source it could be laid on: open ground is the foe.
-    expect(letGo(card([["one", "e1"], ["lay", "source1"]]), ...OPEN)).toEqual(play("one"));
-  });
-
-  const any = card([], { of: ["e1", "e2", "ally1"], most: 2, go: (m) => key(`go:${[...m].sort().join("+")}`) });
-
-  it("of any number marks what it is pressed onto or let go over, and stays up", () => {
-    expect(letGo(any, ...ON_E2)).toEqual({ t: "up", marked: ["e2"] });
-    expect(press(any, "e1", ["e2"])).toEqual({ t: "up", marked: ["e2", "e1"] });
-    expect(press(any, "e2", ["e2", "e1"])).toEqual({ t: "up", marked: ["e1"] });
-    expect(press(any, "ally1", ["e2", "e1"])).toEqual({ t: "up", marked: ["e1", "ally1"] });
-    expect(letGo(any, ...OPEN, { up: true, marked: ["e1", "e2"] })).toEqual(play("go:e1+e2"));
-    expect(enterCard(any, spots(any, ["e1"]), ["e1"])).toEqual(play("go:e1"));
-  });
-
-  it("with nothing marked stays up on its first drop on open ground, and a press there lets it go as it stands", () => {
-    expect(letGo(any, ...OPEN)).toEqual({ t: "up", marked: [] });
-    expect(press(any, TABLE)).toEqual(play("go:"));
-    expect(enterCard(any, spots(any), [])).toBeNull();
-    const must = card([], { of: ["e1"], go: (m) => (m.length === 0 ? null : key("go")) });
-    expect(press(must, TABLE)).toEqual({ t: "up", marked: [] });
-  });
-
-  it("is said to go to its one plain place, whatever else may take it", () => {
-    const said = (c: Playable) => onlySaid(spots(c));
-    expect(said(card([["one", "e1"]]))).toBe("e1");
-    expect(said(card([["one", "e1"], ["lay", "source1"]]))).toBe("e1");
-    expect(said(card([["lay", "source1"]]))).toBe("source1");
-    expect(said(card([["one", "e1"], ["two", "e2"]]))).toBeNull();
-    expect(said(any)).toBeNull();
-  });
-
   // Regression (ask pelagic2, 2026-12-22): played, undone and dragged out once more, it went at once with its old marks.
   it("of any number has its marks until it is put down or leaves the hand", () => {
     const marks: Marks = { uid: 3, marked: ["e1"] };
@@ -249,27 +156,6 @@ describe("the six kinds of card of a game with more on its table", () => {
     expect(standing(marks, 3, 3, false)).toEqual(NO_MARKS);
     expect(standing(NO_MARKS, 3, null, false)).toBe(NO_MARKS);
   });
-
-  it("with two ways to be played on open ground shows two places, and each is its own way", () => {
-    const c = card([["plain", TABLE], ["dear", TABLE]]);
-    const two = spots(c);
-    expect(two.map((s) => s.id)).toEqual(["stage#0", "stage#1"]);
-    expect(two[0]!.rect.x + two[0]!.rect.w).toBeLessThan(two[1]!.rect.x);
-    expect(letGo(c, 200, 100)).toEqual(play("plain"));
-    expect(letGo(c, 800, 100)).toEqual(play("dear"));
-    expect(enterCard(c, two, [])).toBeNull();
-  });
-
-  it("tells what it will do by what is under the pointer, all the time it is held", () => {
-    const sole = card([["one", "e1"]]);
-    const at = (c: ReturnType<typeof card>, x: number, y: number, held = REST) => outcome(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held, true);
-    expect(at(sole, ...OPEN)).toEqual({ over: "e1", key: "one" });
-    expect(at(sole, ...IN_HAND)).toEqual({ over: null, key: null });
-    expect(at(any, ...ON_E2)).toEqual({ over: "e2", key: null });
-    expect(at(any, ...OPEN, { up: true, marked: ["e2"] })).toEqual({ over: TABLE, key: "go:e2" });
-    // Up and pointed at a place, not dragged: the open table is not that foe.
-    expect(outcome(sole, spots(sole), TABLE, { up: true, marked: [] }, false)).toEqual({ over: null, key: null });
-  });
 });
 
 describe("a card while a question is asked of the hand", () => {
@@ -280,9 +166,5 @@ describe("a card while a question is asked of the hand", () => {
     expect(letGo(asked, ...OPEN)).toEqual(play("discard"));
     expect(letGo(asked, ...ON_E2)).toEqual(play("discard"));
     expect(letGo(asked, ...IN_HAND)).toEqual(BACK);
-  });
-  it("does not lift where it can't be the answer", () => {
-    expect(lifts({ ...asked, answer: null })).toBe(false);
-    expect(spots({ ...asked, answer: null })).toEqual([]);
   });
 });

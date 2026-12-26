@@ -30,7 +30,7 @@ import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
 import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
-import { undoPlace, undoThere } from "../../shared/ui/Undo.tsx";
+import { undoAt, undoThere } from "../../shared/ui/Undo.tsx";
 import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { PIN_TAKES } from "./Carry.tsx";
 import { harrow } from "./city.ts";
@@ -185,7 +185,7 @@ const GAP = 16;
  * measured height, contained, never cropped (each blank a word is set over stays on screen at every size; at 1024 wide a
  * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together.
  */
-export function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
+function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
   const top = head + GAP;
   const below = cardH > 0 ? cardH + GAP : 0;
   const h = Math.max(0, Math.min(H - top - below - GAP, (W - 2 * GAP) / FOUND_ASPECT));
@@ -294,7 +294,7 @@ export function Close(props: { readonly frame: Frame; readonly left?: boolean })
   const done = typing.chars >= total;
   const H = props.frame.size.h;
   const phone = props.frame.form === "phone";
-  const undo = undoPlace(props.frame);
+  const undo = undoAt(props.frame, snap);
   // The receipt stands in a column at the left, and the found thing and the words have the rest.
   const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
   const left = his.column + (slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP));

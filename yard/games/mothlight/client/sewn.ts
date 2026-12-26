@@ -5,7 +5,7 @@
 // one had seen it (a first run on film, 2026-12-24).
 
 /** When each note of `card.better` sounds (audio/things.ts), and how long the needle takes over what is sewn on one, in ms at the plain speed. */
-export const NOTES = [200, 400, 600] as const, PULL_MS = 140;
+const NOTES = [200, 400, 600] as const, PULL_MS = 140;
 /** When the thread is pulled tight and the plus is struck, in the same ms: the sound has a note of its own for it. */
 export const TIGHT = 830;
 /** How long the card takes to come up to the needle, and to be small again as it goes, in the same ms; and how much of the window's height it comes up to, at most so many times its own. */
@@ -17,7 +17,7 @@ export type Line = { readonly x: number; readonly y: number; readonly w: number 
 export type Stitch = { readonly x: number; readonly y: number; /** Which of the three notes it is made on, and where among its stitches, 0 to 1. */ readonly note: number; readonly at: number };
 
 /** The seam along the foot of each line of new words, in stitches as long as the words are, shared between three notes. */
-export function stitches(lines: readonly Line[]): readonly Stitch[] {
+function stitches(lines: readonly Line[]): readonly Stitch[] {
   const all = lines.flatMap(({ x, y, w }) => {
     // One number is shorter than three stitches: they stand about its middle, and on the card.
     const long = lines.length === 1 ? Math.max(LEAST, w) : Math.max(STITCH, w), n = Math.max(1, Math.round((long + GAP) / (STITCH + GAP))), from = Math.max(GAP, x + w / 2 - (n * STITCH + (n - 1) * GAP) / 2);

@@ -30,29 +30,34 @@ import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { GATE_WORDS, GateCard } from "./gate-page.tsx";
+import { useContractH } from "./deals.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DRAWER } from "./shape.tsx";
-import { CHALK } from "./skin.tsx";
+import { CHALK, useLarger } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
 import { LineHold, TitlePicture, UprightPicture } from "./title-line.tsx";
 import { Ways } from "./title-ways.tsx";
 import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
-import { FOOT, SIDE, TAP } from "./phone/rect.tsx";
+import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
+import { ON_HARD } from "./hard.ts";
+import { DESK } from "./title-ways-css.ts";
 
 /**
  * Each quiet control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
  * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's SETTINGS anchored none.
  */
-export const COVER_TIPS = {
+const COVER_TIPS = {
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
   videos: { title: "Past videos", line: "Your finished runs on this device: how each ended, and the plans he chalked." },
@@ -60,12 +65,12 @@ export const COVER_TIPS = {
 } as const;
 
 /** The cover's tagline, in his chalk (packet section 2: "*Like & shut the door* in his chalk"; LN17, 2026-12-10). */
-export const COVER_LINE = "Like & shut the door";
+const COVER_LINE = "Like & shut the door";
 
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.38, most: 760 } as const;
 
-/** The sponsors' contracts across the page's foot on the desk: how high they lie, and how far under the card. */
+/** The sponsors' contracts across the page's foot on the desk: how high they lie, higher where larger words ask for it, and how far under the card. */
 const CONTRACTS = { h: 280, gap: 20 } as const;
 /** The hall, darkened under words that stand on no paper. */
 const VEIL = "color-mix(in srgb, var(--ground) 86%, transparent)";
@@ -76,11 +81,13 @@ const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 export const LETTERS = "#fff5d8";
 const { deep: DARK, light: LAMP } = DEEP_CELLS;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
-export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
+export const NAME = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` } as const satisfies CSSProperties;
 /** The most words of the name take across, of its size. */
 const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
 /** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
 const WAYS_FOOT = 118;
+/** How much more of it larger words take, a third row of what Hard does among them, as a share of `--text-more`. */
+const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
@@ -95,13 +102,13 @@ const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rota
 function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly width: number; readonly foot: number }) {
   const store = useStore();
   const { words } = store.game;
-  const phone = props.box.form === "phone";
+  const phone = props.box.form === "phone", larger = useLarger(), high = useContractH(CONTRACTS.h);
   const back = (
-    <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
+    <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" style={larger ? { flex: "none" } : undefined} onClick={() => props.send({ kind: "title" })}>
       BACK
     </TipButton>
   );
-  const small: CSSProperties = { margin: 0, fontSize: phone ? 13 : "var(--fs-md)", lineHeight: 1.35 };
+  const small: CSSProperties = { margin: 0, fontSize: phone ? asText(13) : "var(--fs-md)", lineHeight: 1.35 };
   const says = <p style={small}>Sign with a sponsor below, or start without one.</p>;
   if (phone)
     return (
@@ -113,8 +120,8 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
       </div>
     );
   return (
-    <>
-      <div data-region="new-run" className="col" style={{ position: "absolute", left: props.left, bottom: props.foot + CONTRACTS.h + CONTRACTS.gap, width: props.width, gap: 14, color: LETTERS }}>
+    <div style={{ position: "absolute", left: props.left, right: props.left, bottom: props.foot, display: "flex", flexDirection: "column", gap: CONTRACTS.gap }}>
+      <div data-region="new-run" className="col" style={{ width: props.width, gap: 14, color: LETTERS }}>
         <h2 className="display" style={{ ...NAME, fontSize: `min(var(--fs-title), ${Math.floor(props.width / across(words.title))}px)` }}>
           {words.title}
         </h2>
@@ -126,8 +133,8 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
           <DealWall shown />
         </div>
       </div>
-      <DealOffer send={props.send} style={{ position: "absolute", left: props.left, right: props.left, bottom: props.foot, height: CONTRACTS.h, justifyContent: "flex-start" }} />
-    </>
+      <DealOffer send={props.send} style={{ ...high, justifyContent: "flex-start" }} />
+    </div>
   );
 }
 
@@ -140,12 +147,39 @@ export function UprightCover() {
   return <UprightPicture w={w} h={h} />;
 }
 
+/** Where the keys at the desk's head end, and the least the name shrinks to under them. */
+const KEYS_END = 60, NAME_LEAST = 40;
+/** The room between the lines at the left on a desk, and how large his line is there where the name is small, of the name's size. */
+const APART = 12, CHALK_SHARE = 0.52;
+/** Under this height a desk's page that says a save was refused, to somebody who has finished a run, leaves out who he is. */
+const LOW = 864;
+
+/**
+ * A desk's name and his line under it, in the room that is left between the keys at the head and what the page says under
+ * them: in a low window the name gives of its size (the least of `usual`, over `lines` lines), and stands in one line, at `inOne` at the most, where that is
+ * larger. The browser measures that room (`cqh`), so the page before the script has the same name, whatever is said there and however large.
+ * Regression (1024 by 768 with larger words, 2026-12-24; 1440 by 789 with a run to go on with, 2026-12-25): EVERYBODY stood under SETTINGS.
+ */
+function nameSizes(usual: readonly number[], lines: number, inOne: number): { readonly name: string; readonly chalk: string } {
+  const besides = APART + CHALKED.marginTop, both = (n: number): string => `(100cqh - ${besides}px) / ${(n * NAME.lineHeight + CHALK_SHARE).toFixed(2)}`;
+  const name = `min(${usual.map((n) => `${n}px`).join(", ")}, max(${NAME_LEAST}px, (100cqh - ${besides + CHALKED.fontSize}px) / ${(lines * NAME.lineHeight).toFixed(2)}, ${both(lines)}, min(${inOne.toFixed(2)}px, ${both(1)})))`;
+  return { name, chalk: `min(${CHALKED.fontSize}px, ${usual.map((n) => `${Math.round(n * CHALK_SHARE)}px`).join(", ")}, ${name} * ${CHALK_SHARE} + 0.5px)` };
+}
+
+/** How high over a desk's foot the ways to begin stand with larger words: over the lines under them and the `notice`. */
+function largerFoot(w: number, need: { readonly edge: number; readonly saved: boolean; readonly notice: string | null }, textPx: (px: number) => number): number {
+  const says = textPx(DESK.says), small = textPx(14), inner = w - 2 * need.edge;
+  const rows = (text: string, px: number, room: number, leading: number): number => wrap(text, px, room).lines * px * leading;
+  const ways = Math.min(inner, Math.max(inner / 2, need.saved ? DESK.saved : DESK.least)), one = (ways - (need.saved ? 3 : 2) * DESK.gap) / (need.saved ? DESK.wider + 3 : 3);
+  return Math.max(WAYS_FOOT + WAYS_MORE * (textPx(1) - 1), Math.ceil(9 + rows(ON_HARD, says, one, 1.3) + (need.notice === null ? 0 : 4 + rows(need.notice, small, inner, 1.25)) + 14));
+}
+
 /** A key at the page's head, quieter than the ways to begin; `px`: its word's size on a phone. */
 const keyStyle = (word: string, px: number | null): CSSProperties => ({ pointerEvents: "auto", ...(px === null ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(word, px), minHeight: TAP, padding: 0, fontSize: px, whiteSpace: "nowrap" }) });
 
 /** The title: his ways to begin, or the first page of a run on Hard with his sponsors' contracts; one component for both, so the hall and him in it go on from the one to the other. */
 export function Cover(props: ViewProps<Shape>) {
-  const store = useStore();
+  const store = useStore(), textPx = useTextPx(), larger = useLarger();
   const snap = useSnap();
   const calm = levelOf(snap.shell.settings.motion) === "off";
   const line = useRef<HTMLDivElement>(null);
@@ -174,7 +208,7 @@ export function Cover(props: ViewProps<Shape>) {
   // The line about recorded runs keeps its room for everybody who may be told it: the page before the script cannot say it,
   // and nothing moves as it comes.
   const fresh = !finished && save.kind === "none";
-  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: [...(starts.ending === null ? [] : [starts.ending.word]), ...keys.map((k) => k.word)], ran: finished, title: words.title, hook: words.hook ?? "", saved: starts.onward !== null, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null });
+  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: [...(starts.ending === null ? [] : [starts.ending.word]), ...keys.map((k) => k.word)], ran: finished, title: words.title, hook: words.hook ?? "", saved: starts.onward !== null, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null }, textPx);
   const edge = desk ? Math.round(Math.max(16, W * 0.03)) : SIDE;
   const foot = Math.round(H * 0.06);
   // What stops growing at some width is said in CSS: the page before the script (the shell's app/early.ts) stands between
@@ -184,8 +218,11 @@ export function Cover(props: ViewProps<Shape>) {
   // A desk's name goes over as many lines as it has long words, each whole left of the hand with the money.
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = reachOn(props.box.size, !desk).money - H * 0.02 - edge;
-  // A low window's gives some of its size to what stands under it.
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, aroundHim / longest));
+  // A low window's gives some of its size to what stands under it. Regression (2026-12-25): of the two sizes the page had the
+  // least alone, whose bend lies between two widths, and at 1920 by 970 the name moved 2 px as the script came.
+  const sizes = desk ? nameSizes([Math.floor(H * 0.24 - 76), Math.floor(aroundHim / longest)], wrap(words.title, 1, longest, "display").lines, Math.min(aroundHim, W * COLUMN.share, COLUMN.most) / across(words.title)) : { name: phone!.titlePx, chalk: phone!.linePx };
+  const hooked = phone?.hooked ?? !(save.kind === "stale" && finished && H < LOW);
+  const waysFoot = desk && larger ? largerFoot(W, { edge, saved: starts.onward !== null, notice: fresh ? RECORD_NOTICE : null }, textPx) : `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))`;
   // The gate's heading on its one line keeps left of that hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
@@ -202,18 +239,20 @@ export function Cover(props: ViewProps<Shape>) {
       ) : atGate !== null ? (
         <GateCard at={atGate} paper={gatePaper} name={{ ...NAME, fontSize: gateSize }} phone={!desk} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
-        <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS }}>
+        <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS, ...(phone !== null && phone.more < textPx(1) - 1 ? { "--text-more": phone.more } : {}) }}>
           {/* What lies over him takes a press only where there is something to press. */}
-          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, pointerEvents: "none", ...(desk ? { bottom: WAYS_FOOT } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
-            <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
-              <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
-                {words.title}
-              </h1>
-              <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.52)) } : { fontSize: phone!.linePx, lineHeight: 1.1 }) }}>
-                {COVER_LINE}
-              </p>
-              {words.hook !== null && phone?.hooked !== false && (
-                <p data-words="story" style={{ margin: 0, fontSize: desk ? "var(--fs-lg)" : TITLE_LINES.hook, lineHeight: 1.3, maxWidth: desk ? "32em" : undefined, textWrap: "balance" }}>
+          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, pointerEvents: "none", ...(desk ? { top: KEYS_END, bottom: waysFoot } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
+            <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? APART : 4, ...(desk ? { flex: "1 1 0", minHeight: 0, marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
+              <div className="col" style={desk ? { flex: "1 1 0", minHeight: 0, justifyContent: "flex-end", gap: APART, containerType: "size" } : { display: "contents" }}>
+                <h1 className="display" style={{ ...NAME, fontSize: sizes.name, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
+                  {words.title}
+                </h1>
+                <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? CHALKED : { lineHeight: 1.1 }), fontSize: sizes.chalk }}>
+                  {COVER_LINE}
+                </p>
+              </div>
+              {words.hook !== null && hooked && (
+                <p data-words="story" style={{ margin: 0, fontSize: desk ? "var(--fs-lg)" : asText(TITLE_LINES.hook), lineHeight: 1.3, maxWidth: desk ? "32em" : undefined, textWrap: "balance" }}>
                   {words.hook}
                 </p>
               )}
@@ -221,7 +260,7 @@ export function Cover(props: ViewProps<Shape>) {
                   these runs."): one line, on a phone a finger tall for the marks. Nothing for a browser that never finished a run. */}
               {(phone?.ran ?? finished) && (
                 <div data-region="past" className="row" style={{ pointerEvents: "auto", gap: desk ? 14 : 8, alignItems: "center", flexWrap: "nowrap", ...(desk ? {} : { minHeight: TAP, margin: "-4px 0" }) }}>
-                  <StreakLine style={{ fontSize: desk ? "var(--fs-md)" : TITLE_LINES.hook }} />
+                  <StreakLine style={{ fontSize: desk ? "var(--fs-md)" : asText(TITLE_LINES.hook) }} />
                   <LastRuns {...(desk ? {} : { most: 4 })} />
                 </div>
               )}
@@ -235,7 +274,7 @@ export function Cover(props: ViewProps<Shape>) {
               <Ways starts={starts} {...(phone === null ? {} : { joke: phone.joke })} />
             </div>
           </div>
-          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : TITLE_LINES.small, lineHeight: 1.25, textWrap: "wrap" }} />
+          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
           <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
             {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
             {starts.ending !== null && (

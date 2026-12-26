@@ -172,11 +172,11 @@ const TURNED_MS = { stands: 640, goes: 120 } as const;
  * From a card let go to where it lands, in ms at Normal, and Maren's own move with it (ADDENDUM 149, point 4; the shell
  * gives a pose 500, and a card flies as long as the pose it goes with). A source has its own (`lays`).
  */
-export const LANDS_MS = 300;
+const LANDS_MS = 300;
 /** From a card leaving a place to the next thing that happens (the shell's own time for it). */
 const FLIES_MS = 90;
 /** Links of a chain that play in full; each after them takes a moment, and is counted (CLIENT.md 3.8). */
-export const FULL_LINKS = 5;
+const FULL_LINKS = 5;
 /** Mouthfuls that come at their own pace; more than these close up, and never to less than this share of it. */
 const EASY = { most: 3, closest: 0.4 } as const;
 const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most / Math.max(1, n)));

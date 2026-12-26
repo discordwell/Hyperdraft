@@ -9,16 +9,17 @@
 import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 
 /** The most signs a plate shows before the rest fold. */
-export const PLATE_MOST = 4;
+const PLATE_MOST = 4;
 
 /**
  * A plate's own signs by their keys, in the order they are given room after what he must act on this turn (`PlateSign.now`):
  * its push on the bars and where it stands; what hides, stops or halves its move; what makes its hits harder or softer;
  * what the next card aimed at it does more of; and what comes of it later.
  */
-export const SIGN_ORDER: readonly string[] = [
+const SIGN_ORDER: readonly string[] = [
   "push",
   "in-cage",
+  "belly",
   "mark-leftOver",
   "mark-paired",
   "mark-hiding",
@@ -26,6 +27,7 @@ export const SIGN_ORDER: readonly string[] = [
   "mark-stopped",
   "mark-turn",
   "mark-halved",
+  "mark-still",
   "mark-keys",
   `status-${BAG}`,
   `status-${CORNERED}`,
@@ -41,14 +43,14 @@ export const SIGN_ORDER: readonly string[] = [
 ];
 
 /** Whether a chip is one of the thing's own signs, by its key: not its Block, nor what the card held makes of it (its forecast, its pick). */
-export const ownSign = (key: string): boolean => /^(push|in-cage|mark-.+|status-.+|sign-.+)$/.test(key);
+export const ownSign = (key: string): boolean => /^(push|in-cage|belly|mark-.+|status-.+|sign-.+)$/.test(key);
 
 /**
- * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: the Doorman's keys on his belt
- * and round his head where the stage is 3D (skin/doorman.ts `ringOfKeys`), and on a desk the net at a loose guard's side
- * with the cards in it (signs.tsx `Net`). The cards SCP-106 has are in his chest on both (behind.tsx `Sunk`).
+ * The marks a thing's figure wears as it is drawn, which its plate needs no second sign for: on a desk the net at a loose
+ * guard's side with the cards in it (signs.tsx `Net`). The cards SCP-106 has are in his chest on both (behind.tsx `Sunk`).
+ * The doors open in the Doorman's coat are counted on his plate too: how many stand open far in there nobody counts.
  */
-export const wornBy = (x: { readonly inCage: boolean; readonly foe?: { readonly ask: string } }, drawn: { readonly in3D: boolean; readonly phone?: boolean }): readonly ("keys" | "net")[] => [...(drawn.in3D ? (["keys"] as const) : []), ...((drawn.phone === true && x.foe?.ask !== "scp_106") || x.inCage ? [] : (["net"] as const))];
+export const wornBy = (x: { readonly inCage: boolean; readonly foe?: { readonly ask: string } }, phone = false): readonly "net"[] => ((phone && x.foe?.ask !== "scp_106") || x.inCage ? [] : ["net"]);
 
 /** A sign as the fold reads it. `now`: he must act on it this turn, so it is always up. `changed`: the card held changes it, so it is up while that card is. */
 export type PlateSign = { readonly key: string; readonly now?: boolean; readonly changed?: boolean };

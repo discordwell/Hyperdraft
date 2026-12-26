@@ -17,21 +17,23 @@ import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
-import { HAULS } from "../mechanics/line/spots-bosses.ts";
+import { DIPPED, HAULS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import type { SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
-import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
+import { hangsHere } from "./hung.tsx";
+import { ASIDE, FALL, HAULS_MS, SAND_CART, SWINGS_ON, besideHim } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
-import { TIPPED, TIPS, tipsFor } from "./tips.ts";
+import { DIPS, TIPPED, TIPS, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
-import { Scrape, ThingMark, grownBy } from "./land.tsx";
-import { CHALK_PX, chalkedAt } from "./chalked.ts";
+import { Strip } from "./cost.tsx";
+import { Scrape, ThingFace, ThingMark, grownBy } from "./land.tsx";
+import { CHALK_PX, chalkedAt, useLyingOnChalk } from "./chalked.ts";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
 import { UNSURE } from "./num.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
@@ -42,8 +44,8 @@ import { signMeans } from "./spot-sign.tsx";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
-import { INK_EDGE, clamp01, figure, slam, useSince } from "./sum.tsx";
-import type { EndNumbers, Numbers } from "./would.ts";
+import { INK_EDGE, clamp01, figure, sinceOf, slam, useSince } from "./sum.tsx";
+import type { EndNumbers, Numbers, ThingStands } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
 
@@ -116,7 +118,11 @@ export function PlacePays(props: { readonly paid: PlacePaid; readonly large?: bo
 // ---- whether it would be done ------------------------------------------------------------------------------------------------
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another, or has the place on its side already. */
-export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined) === true;
+export const wouldDo = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">): boolean => trick.good || turn?.ends.some((e) => e.trick !== undefined && !onlyCosts(e.trick.mark)) === true;
+/** What is no doing of it: an end that only costs her here, as riding on under the Cook's pot does. */
+const onlyCosts = (mark: SpotMark | undefined): boolean => mark?.does === "costs" && mark.most !== true;
+/** How much of the trick a landing does as the line lies: the same on whomever she lands. */
+export const trickIn = (turn: LineTurn | null): number | null => turn?.ends.find((e) => e.trick !== undefined)?.trick?.n ?? null;
 /** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */
 export const wakes = (turn: LineTurn | null, trick: Pick<SpotTrickView, "good">, then: Numbers["spot"] | undefined): boolean => (then == null ? wouldDo(turn, trick) : then.does === true || then.state === "done");
 
@@ -175,9 +181,9 @@ export function stands(at: { readonly trick: Did; readonly next: Did | null; rea
  * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
 export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; /** The trick as the step being shown leaves it: this one, where none is. */ readonly next: SpotTrickView | null; readonly paid: Paid | null; /** Her last landing: a thing left loose on the place goes at the first of the fight (`LOOSE`). */ readonly landed: Landed | null; readonly guard: number | null; /** What hangs on their health, as the page shows that now. */ readonly live: SpotTrickView["things"]; readonly l: Pick<FightLayout, "stage" | "foes" | "hero"> }) {
-  const { turn, paid, guard, next } = props;
+  const { turn, paid, guard, next } = props, store = useStore();
   const now = props.trick.things;
-  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
+  const trick: SpotTrickView = { ...props.trick, things: { ...now, ...(hangsHere(props.trick) ? { [ASIDE]: +besideHim(props.l) } : {}), ...(guard === null || props.trick.n === 0 || now["plates"] === undefined ? {} : { plates: Math.min(1, guard / props.trick.n) }), ...props.live } };
   const { stage, foes } = props.l;
   const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
@@ -211,7 +217,9 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (name === null || paid === null) return;
     // The hand is at one from here on, whatever the page still says of the turn that is over.
     if (paid.thing === "falls" && own !== null && paid.to !== null) play(own, paid.to);
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests);
+    // What goes under the glass stands there before it comes down.
+    if (name === "case") play("kept", paid.n / 10);
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (LASTS[name] ?? (name.startsWith("fall-") ? FALL.ms : HOLD.trick)) / 1000, where(paid.foe), paid.rests, () => sinceOf(store, paid) ?? 0);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);
@@ -221,7 +229,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
   }, [down]);
   // Regression (2026-12-24): with motion off the stage draws only a new scene, and pointing at an end of the turn makes none: the
   // Giant held up the hammer of the end she had pointed at before.
-  const still = levelOf(useSnap().shell.settings.motion) === "off", store = useStore();
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
   useEffect(() => {
     if (still) store.stageApi?.draw();
   }, [still, things, turn, places, mark, when, down]);
@@ -288,8 +296,8 @@ export function Pours(props: { readonly landed: Landed | null; readonly paid: Pa
   );
 }
 
-/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS + SWINGS_ON };
+/** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, his collection goes back up on its chains, and the Ditch's flood stands until it has cost her what it costs. */
+const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, water: 2300, cart: SAND_CART.ms, [DIPPED]: DIPS.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
@@ -314,20 +322,32 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
 /** Places whose number is written on a thing that goes when the trick is done: it goes with it, and the next one's comes with that. */
 const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
 
-/** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. */
-const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
+/** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. What another thing of the place does (the Cook dips her) leaves them. */
+const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || (paid.to !== null && paid.thing !== null) || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
 /** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
 const BROUGHT_MS = 500;
 
-/** The rule's own numbers, in chalk on the place, once its set is drawn. */
-function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes">; readonly lit: boolean; readonly phone: boolean }) {
-  const since = useSince(props.paid);
+/** Places whose numbers are one each for what may happen: only the one that would is lit. */
+const ONE_LIT: ReadonlySet<string> = new Set(["a1-bells"]);
+
+/**
+ * The rule's own numbers, in chalk on the place, once its set is drawn. `under`: what lies on the stage while a landing is
+ * pointed at, besides what says so itself (chalked.ts `useLiesOnChalk`); a number that would show from under one of those is not there for as long. `does`: how much of the trick would be done.
+ * Regression (2026-12-25, somebody new to the Two Brothers): the 300 on the barrel stood in the middle of a large 1424, half
+ * hidden and green, and was read as health given back to somebody.
+ */
+function ChalkedNumbers(props: { readonly under: readonly Rect[]; readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes" | "u">; readonly lit: boolean; readonly does: NonNullable<Numbers["spot"]>["n"]; readonly phone: boolean }) {
+  const since = useSince(props.paid), under = [...props.under, ...useLyingOnChalk()];
   return (
     <>
       {chalkedNow(props.trick, props.paid, since).map((n, i) => {
         const to = chalkedAt(props.trick.key, i, props.l, props.phone);
-        return to === null || n === null ? null : (
-          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: CHALK_PX[props.phone ? "phone" : "desk"], lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        if (to === null || n === null) return null;
+        const high = CHALK_PX[props.phone ? "phone" : "desk"], half = (high * Math.max(2, String(n).length)) / 4;
+        if (under.some((r) => r.x < to.x + half && to.x - half < r.x + r.w && r.y < to.y && to.y - high < r.y + r.h)) return null;
+        const lit = props.lit && (!ONE_LIT.has(props.trick.key) || n === props.does);
+        return (
+          <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: to.x, top: to.y, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: high, lineHeight: 1, color: lit ? "var(--hot)" : "var(--paper)", opacity: lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
             {n}
           </span>
         );
@@ -337,8 +357,8 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
-  const trick = props.line.spot.trick, text = useTextFactor();
+export function SpotThing(props: { /** The thing and her line as the ride she points at would leave them. */ readonly next?: ThingStands | null; /** The numbers that lie on them while a landing is pointed at. */ readonly under: readonly Rect[]; readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb" | "u">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
+  const trick = props.line.spot.trick, text = useTextFactor(), next = props.next ?? null;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
   // The numbers stand on the thing, so they wait for the thing to be drawn.
@@ -354,22 +374,25 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
         {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
         <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={landed} foeName={props.name} hp={props.hp} block={props.block} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
+        {next !== null && <NextTurn next={next} thing={rowOf(trick.key)?.thing ?? ""} at={p} low phone={props.phone === true} />}
       </>
     );
   }
   if (!drawn) return null;
+  if (next !== null)
+    return (
+      <>
+        <NextTurn next={next} thing={rowOf(trick.key)?.thing ?? ""} at={to} phone={props.phone === true} />
+        <ChalkedNumbers under={props.under} trick={{ ...trick, chalked: next.chalked }} paid={props.paid} l={props.l} lit={next.lands !== null} does={null} phone={props.phone === true} />
+      </>
+    );
   // As much of it as the line still lacks, or with the card looked at would.
   const { wants, comes } = props.line, made = comes?.deals ?? 0, then = props.then?.total ?? made, will = then === UNSURE ? null : (then as number), lacks = wants === null || !props.live || will === null || made >= wants || Math.max(made, will) === 0 ? null : Math.max(0, wants - will);
-  const bar = LACKS[props.phone === true ? "phone" : "desk"];
   return (
     <>
-      {lacks !== null && (
-        <span data-lacks={lacks} aria-hidden="true" style={{ display: "flex", position: "absolute", left: to.x - bar.wide / 2, top: to.y + bar.under, width: bar.wide, height: bar.high, background: COSTS.theirs, outline: `2px solid ${COSTS.ink}`, pointerEvents: "none" }}>
-          <Scrape of={{ hp: wants!, max: wants!, leaves: lacks, falls: lacks === 0, nth: 0, signs: lacks === 0 ? ["land"] : [], up: null, would: will !== made }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
-        </span>
-      )}
-      {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
-      <ChalkedNumbers trick={trick} paid={props.paid} l={props.l} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
+      {lacks !== null && <Lacks wants={wants!} lacks={lacks} would={will !== made} at={to} phone={props.phone === true} />}
+      {own && <RingSays trick={trick} lacks={lacks === null ? null : Math.max(0, wants! - made)} at={to} r={Math.max(props.phone === true ? FINGER : 0, Math.round((props.l.stage.h * RING_R) / 1000))} />}
+      <ChalkedNumbers under={props.under} trick={trick} paid={props.paid} l={props.l} lit={props.live && rowOf(trick.key)?.asksAfter !== true && wakes(props.turn, trick, props.then?.spot)} does={props.then?.spot == null ? trickIn(props.turn) : props.then.spot.n} phone={props.phone === true} />
     </>
   );
 }
@@ -377,12 +400,39 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
 /** The bar on a thing that takes a landing of so much, as a foe's under him: how wide and high it is, and how far under the ring's middle, px. */
 const LACKS = { desk: { wide: 116, high: 22, under: 10 }, phone: { wide: 66, high: 14, under: 6 } } as const;
 
+/** As much of what the thing takes as the line is short of. */
+function Lacks(props: { readonly wants: number; readonly lacks: number; readonly would: boolean; readonly at: Point; readonly phone: boolean }) {
+  const { wants, lacks, at: to } = props, bar = LACKS[props.phone ? "phone" : "desk"];
+  return (
+    <span data-lacks={lacks} aria-hidden="true" style={{ display: "flex", position: "absolute", left: to.x - bar.wide / 2, top: to.y + bar.under, width: bar.wide, height: bar.high, background: COSTS.theirs, outline: `2px solid ${COSTS.ink}`, pointerEvents: "none" }}>
+      <Scrape of={{ hp: wants, max: wants, leaves: lacks, falls: lacks === 0, signs: lacks === 0 ? ["land"] : [], up: null, would: props.would }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
+    </span>
+  );
+}
+
+/** With the ride pointed at, the thing against the line as that would leave it: how much that is short, or what landing it there next turn would do. */
+function NextTurn(props: { readonly next: ThingStands; readonly thing: string; readonly at: Point; /** LAND stands on the thing: under that. */ readonly low?: boolean; readonly phone: boolean }) {
+  const { next, phone } = props, z = NEXT_TURN[phone ? "phone" : "desk"], gives = next.lands?.gives, to = { x: props.at.x, y: props.at.y + (props.low === true ? z.under : 0) };
+  if (next.lands === null) return <Lacks wants={next.wants} lacks={Math.max(0, next.wants - next.comes)} would at={to} phone={phone} />;
+  return (
+    <span data-next-turn="" aria-hidden="true" style={{ position: "absolute", left: to.x, top: to.y, transform: "translateX(-50%)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      <Strip h={z.h} f={z.f} endPad={`0 ${z.h * 0.16}px`} end={<Glyph name="turns" style={{ width: "1em", height: "1em" }} />}>
+        <span style={{ display: "inline-flex", alignItems: "center" }}><ThingFace thing={props.thing} n={gives?.pours ?? next.lands.hit} gives={{ n: gives === undefined || gives.rest !== undefined ? next.comes : gives.n, of: next.comes }} px={z.f * 0.86} /></span>
+      </Strip>
+    </span>
+  );
+}
+/** That strip's height and letters, and how far under the thing's middle it hangs where LAND stands on that, px. */
+const NEXT_TURN = { desk: { h: 36, f: 26, under: 34 }, phone: { h: 24, f: 18, under: 20 } } as const;
+
 /** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
 const RING_R = 60;
-/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is. A card held over the stage goes to the stage. */
-function RingSays(props: { readonly trick: SpotTrickView; readonly at: Point; readonly r: number }) {
-  const { trick, at: to, r } = props;
-  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: trick.rule, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
+/** As much about its middle as a finger finds it by, px. */
+const FINGER = 22;
+/** What the ring on a thing of the place is for: pointed at, it brings the place's sentence back as its sign does (spot-sign.tsx `SAYS_PLACE`), and says what each number of that is, and the one on its bar (`lacks`). A card held over the stage goes to the stage. */
+function RingSays(props: { readonly trick: SpotTrickView; readonly lacks: number | null; readonly at: Point; readonly r: number }) {
+  const { trick, lacks, at: to, r } = props;
+  const row = rowOf(trick.key), tip = useTip({ title: row?.name ?? "", line: `${lacks === null ? "" : `Your line is ${lacks} short of it. `}${trick.rule}`, extra: signMeans(trick.sign, trick.state === "open" ? trick.pays : [], row?.either === true) }, { focusable: false, page: "t:spot" });
   return <span {...tip} aria-hidden="true" data-says-place="" data-ring-says="" style={{ position: "absolute", left: to.x - r, top: to.y - r, width: r * 2, height: r * 2, borderRadius: "50%", zIndex: 0 }} />;
 }
 

@@ -18,6 +18,8 @@ import { introScreens } from "../../../packages/shell/src/game.ts";
 import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { LATEST_MS } from "../../../packages/shell/src/app/turn.ts";
 import { sayTouch, thingAt } from "../../../packages/shell/src/audio/touch.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { refusals } from "../../../packages/shell/src/ui/refused.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -27,14 +29,16 @@ import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { ON_BOARD } from "./board.tsx";
 import { mapIsPage } from "./chart.tsx";
-import { CAR_STANDS_HEARD, CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
+import { CAR_STANDS_HEARD, CLOSES_HEARD, COMES_HEARD, GOES, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { FOES } from "./heard.ts";
 import { INTRO } from "./intro.ts";
+import { MEETS } from "./leaf.ts";
 import { BOOT_HEARD, HALTS_HEARD, POST_HEARD, WINS, landsHeard } from "./rail/says.ts";
 import { RIDER_TALL } from "./road.tsx";
 import type { Model } from "./shape.tsx";
 import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { presentedHand } from "./table.tsx";
+import { TURNS } from "./turn.tsx";
 
 type Ask = SoundAsk & { readonly sound: HandSound | TrainSound | SharedSound };
 const ask = (sound: Ask["sound"], more: Omit<SoundAsk, "sound"> = {}): Ask => ({ sound, ...more });
@@ -51,7 +55,9 @@ const GOES_BACK = ask("hand.latch", { rate: 0.88 });
 const TAKES_BACK = ask("hand.undo");
 const GRIP = ask("hand.grip");
 const SKIPS = ask("hand.skip");
+/** The next picture of the story runs along its rail and is home; one that does not run is only home. */
 const PICTURE = ask("hand.slide");
+const HOME = ask("hand.home");
 /** The act's chart closes over a stop's page, or opens on one or on a fight: quicker than it is unrolled over the land a fight was won on (beats.tsx `day`). */
 export const CHART_TURNS = ask("chart.open", { rate: 1.25, gain: -4 });
 
@@ -187,11 +193,18 @@ const ONE_MOVE = { stays: 50, turns: LATEST_MS + 100 } as const;
 /** The last page of the run's introduction: left from any before it, the rest is skipped. */
 const LAST = `intro:${introScreens(INTRO).length - 1}`;
 
+/** The next picture as it comes: in the opening, or over a page of the run. */
+function comes(to: string, model: Model | null): readonly Ask[] {
+  const { settings } = model?.shell ?? {};
+  const k = settings === undefined ? 1 : levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed];
+  return k === 0 ? [HOME] : [{ ...PICTURE, rate: k ** -0.5 }, { ...HOME, after: MEETS * k * (to.startsWith("intro:") ? TURNS.leaves : GOES.closes) }];
+}
+
 /** A picture of the story gone on from: into the next, or off the last of them to the game. */
-function turned(from: string | null, to: string | null): Ask | null {
+function turned(from: string | null, to: string | null, model: Model | null): Ask | readonly Ask[] | null {
   if (from === null || !/^(intro|scene):/.test(from)) return null;
   if (from.startsWith("intro:") && from !== LAST && to?.startsWith("intro:") !== true) return SKIPS;
-  return to === null ? GOES_ON : PICTURE;
+  return to === null ? GOES_ON : comes(to, model);
 }
 
 /** What the page's own state says was done where no control was pressed. A step the run took is its cues'. */
@@ -277,7 +290,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
     }
   };
   /** The page has changed, and says `a` where no press was heard to do it. */
-  const alone = <A extends Ask | null>(a: A): A | null => {
+  const alone = <A extends Ask | readonly Ask[] | null>(a: A): A | null => {
     const pressed = now() < its;
     its = Number.NEGATIVE_INFINITY;
     return pressed ? null : a;
@@ -302,9 +315,9 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
       if (to !== null) step = to.shell.revision;
       return alone(from === null || to === null ? null : atOnce(from, to));
     },
-    over: (from: string | null, to: string | null): Ask | null => {
+    over: (from: string | null, to: string | null, model: Model | null = null): Ask | readonly Ask[] | null => {
       last = null;
-      return alone(turned(from, to));
+      return alone(turned(from, to, model));
     },
     model: (from: Model, to: Model): Ask | null => {
       last = to;

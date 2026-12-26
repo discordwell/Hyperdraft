@@ -17,7 +17,6 @@ type Folded = { readonly encounter: { readonly statuses: unknown; readonly enemi
 type Fold = (view: never, event: never) => unknown;
 
 const { engine: template } = await import("../../../harness/scaffold/client/engine.tsx");
-const { engine: bench } = await import("./bench/engine.tsx");
 
 const START = { e: "encounterStarted", case: "scaffold_first", beats: [], meter: null, augie: "start", opening: null } as never;
 const ARRIVED = { e: "arrived", enemy: 3, def: "scaffold_dummy", hp: 10, cast: null, from: null } as never;
@@ -29,12 +28,5 @@ describe("the fold of a game with a status of its own", () => {
     const v = fold(fold(BOARD, START) as never, ARRIVED) as Folded;
     expect(v.encounter?.statuses).toEqual({ rise: 0 });
     expect(v.encounter?.enemies.map((e) => e.statuses)).toEqual([{ rise: 0 }]);
-  });
-
-  it("the bench's: the same", () => {
-    const fold = bench.fold as unknown as Fold;
-    const v = fold(fold({ inner: BOARD, bench: [null, null] } as never, START) as never, ARRIVED) as { readonly inner: Folded };
-    expect(v.inner.encounter?.statuses).toEqual({ rise: 0 });
-    expect(v.inner.encounter?.enemies.map((e) => e.statuses)).toEqual([{ rise: 0 }]);
   });
 });

@@ -4,7 +4,8 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey, UnitRef } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, RelicId, StepKey, UnitRef } from "@yard/core";
+import { weighs } from "../shared/timeline/blows.ts";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -39,7 +40,7 @@ export type FxRequest =
   /** The case is closed: its file comes to the middle and is stamped with these words. */
   | { readonly fx: "closed"; readonly words: string }
   /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
-  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number }
+  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number; /** As large as one of so many points. */ readonly as?: number }
   /** Block goes from one of you to the other. */
   | { readonly fx: "shield"; readonly from: UnitRef; readonly to: UnitRef; readonly n: number }
   /** What it pays flies into the purse. */
@@ -47,6 +48,8 @@ export type FxRequest =
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   /** `hold`: it stays up this long, ms, where it is words to read. */
   | { readonly fx: "pop"; readonly target: string; /** Where the energy has just become what this was, and this what the energy was, the two numbers are seen to change places instead (Switcheroo). */ readonly trades?: number; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  /** A relic becomes his in the middle of a fight: from where it lay, on the rule's sign, it flies to his others. */
+  | { readonly fx: "kept"; readonly relic: RelicId }
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
@@ -77,13 +80,15 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
   hit: (e, d) => {
     const through = Math.max(0, e.amount - e.absorbed);
-    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
+    const blow = d.cue.t === "event" ? d.cue.blow : undefined;
+    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: blow?.nth ?? 0, ...(blow?.ends === true ? { as: weighs(e, blow) } : {}) };
   },
-  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0 }),
+  hp: (e, d) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0, ...(d.cue.t === "event" && d.cue.blow !== undefined ? { as: weighs(e) } : {}) }),
   // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`); one that covers somebody else flies there first.
   block: (e) => (e.from === undefined || e.delta <= 0 ? null : { fx: "shield", from: e.from, to: e.unit, n: e.delta }),
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
-  energy: null,
+  // A turn begins by adding; what takes some as it begins (the dive below the trunk) is seen to.
+  energy: (e, d) => (e.delta < 0 && d.cue.t === "event" && d.cue.within.includes("turnStart") ? { fx: "pop", target: "[data-energy-burst]", text: `\u2212${-e.delta} ENERGY`, dir: "up" } : null),
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
   spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down", ...(e.lasts === "turn" ? { trades: e.delta } : {}) }),
   arrived: null,
@@ -130,7 +135,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   actStarted: null,
   told: null,
   ending: null,
-  relic: null,
+  relic: (e) => ({ fx: "kept", relic: e.relic }),
   piece: null,
   pieceRefused: null,
   relicWorn: null,

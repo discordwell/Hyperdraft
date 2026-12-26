@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAct, mechAimable, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechAtNobody, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechFoeStands, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Content, EnemyDef, EnemySlot, Mark, PatternSwap } from "../content.ts";
@@ -32,14 +32,14 @@ import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
-import { changeEnergy, paysGold } from "./energy.ts";
+import { changeEnergy, energySaid, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
 import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
-import { ruleCited, wordsOf } from "../text/words.ts";
+import { ruleCited, sumSaid, sumShort, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
 
 export type EncounterStart = {
@@ -146,6 +146,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
 export function startEncounter(sim: Sim, start: EncounterStart): void {
   const { game, state, log } = sim;
   const run = state.run;
+  delete run.onward;
   const def = withMore(game, run, effectiveCase(game, run, start.caseId, start.soured), start.job);
   const key = encounterKey(start.caseId, start.street);
   const enc: EncounterState = {
@@ -190,7 +191,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     const slot = def.enemies[i]!;
     if (!slotComes(run, slot)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
-    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...(slot.hp === undefined ? {} : { hp: slot.hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...opensWithOf(run, slot) });
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep, from: null, ...slotHealth(run, slot), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.skip === undefined ? {} : { skip: slot.skip }), ...opensWithOf(run, slot) });
   });
   const joins = game.content.acts.find((a) => a.act === run.act)?.joins;
   if (def.tier === "normal" && def.enemies.length > 0 && joins !== undefined && run.flags.includes(joins.flag)) newEnemy(es, joins.enemy, { origin: "joined" as EnemyOrigin, cast: null, ownStep: null, from: null });
@@ -216,12 +217,21 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (enc.outcome === null) startPlayerTurn(es);
 }
 
+/** The fight this one leads on to now that it is won, or null (content CaseDef `leadsOn`), where a module said it goes on (`leadOn`). */
+const onwardTo = ({ game, enc }: EncSim): CaseId | null => (enc.onward !== undefined && enc.outcome === "victory" ? (caseDef(game.content, enc.caseId).leadsOn ?? null) : null);
+
+/** A module's word that this fight, once it is won, goes on to the one its case leads on to: at once, or he is asked first, at the run's last fight (`RunState.onward`). */
+export function leadOn(es: EncSim, how: NonNullable<EncounterState["onward"]>): void {
+  if (caseDef(es.game.content, es.enc.caseId).leadsOn === undefined) throw new Error(`${es.enc.caseId} leads on to no fight`);
+  es.enc.onward = how;
+}
+
 /**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
  * leave the deck. Records `run.lastEncounter`. Each module's run state closes
- * on the fight either way. Victory -> run/rewards.ts closeCase; loss -> rule
- * 99, the `over` screen.
+ * on the fight either way. Victory -> run/rewards.ts closeCase, or the fight it leads on to at once (`leadOn`), which
+ * starts as any does; loss -> rule 99, the `over` screen.
  */
 export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
@@ -229,7 +239,8 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  const next = onwardTo(es);
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(next === null ? {} : { onward: next, ...(enc.onward === "asked" ? { asks: true as const } : {}) }) });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -251,6 +262,11 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (next !== null && enc.onward === "now") {
+      if (!run.closed.includes(enc.caseId)) run.closed.push(enc.caseId);
+      log.close();
+      return startEncounter(es, { caseId: next, soured: false, street: null });
+    }
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
@@ -295,9 +311,9 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${cost} gold and you have ${enc.player.energy}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${energySaid(es.game, cost)}${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
-  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, face))) {
+  if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, uid, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
     // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
@@ -333,11 +349,12 @@ export const needsTarget = (face: CardFace): boolean => aimed(face.effect);
 const GIVES: ReadonlySet<OpKind> = new Set(["block", "draw", "gainEnergy", "gainGrit", "scry", "fill", "heal"]);
 
 /**
- * Whether an aimed card is played with nobody on the board, for what it gives you: the rest of it does nothing.
+ * Whether an aimed card is played at nobody: with nobody on the board, for what it gives you, where the rest of it does
+ * nothing; or where the module says so (mechanic.ts `atNobody`).
  * Regression (2026-12-24, a first player in a room with nobody in it): a card that says 6 damage and 4 Block could not
  * be played for the Block.
  */
-export const playsAlone = (es: EncSim, face: CardFace): boolean => es.enc.enemies.length === 0 && face.effect.some((op) => GIVES.has(op.op) && !namesChosen(op));
+export const playsAlone = (es: EncSim, uid: CardUid, face: CardFace): boolean => (es.enc.enemies.length === 0 && face.effect.some((op) => GIVES.has(op.op) && !namesChosen(op))) || mechAtNobody(es, uid);
 
 /** Whether an Attack card does all it says twice where it does not miss (content `DealRules` landsTwice). */
 export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.game, "landsTwice") === true && !isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "attack";
@@ -365,11 +382,11 @@ export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?:
     // A Habit goes on happening twice for as long as it is in play. Regression (a player on Hard, 2026-12-24): only what it did as it was played did.
     if (!isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "habit") es.enc.habitsTwice = [...(es.enc.habitsTwice ?? []), uid];
   }
-  const { face, ctx, cost } = startCardPlay(es, uid, target, how);
+  const { face, ctx, cost, given } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
   const again = landsTwice(es, uid) && !hitsNobody(ctx);
-  const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
+  const effect = mechPlaying(es, uid, cost, playedEffect(es, face), given);
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
   // The case waited for a blow that whoever was held still by this card no longer has.
   if (es.enc.pending === null && closesAfterBlows(es)) settle(es);
@@ -395,18 +412,17 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
  */
-export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number } {
+export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number; /** It lay in the hand for nothing (`HandCard.free`), whatever else would have paid for it. */ readonly given: boolean } {
   const { enc, log } = es;
   const face = faceNow(es, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
-  enc.closer = uid;
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
     // He is asked now, so he owes you nothing from now on: what he does may end the fight, and no play finishes after that.
     useFavor(es, uid);
     runCardPlayed(es, uid, null);
-    return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
+    return { face, cost: 0, given: true, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
@@ -440,12 +456,12 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   const source = { src: "card", card: uid, attack: def.type === "attack" } as const;
   const aim = target === null ? null : aimedTo(es, uid, target);
   const ctx: EffectCtx = {
-    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired,
+    source, target: aim, ...(how === undefined ? {} : { how }), subject: null, paired, ...(cost === 0 ? { free: true } : {}),
     ...(uids === null ? {} : { beside: { left: uids.slice(0, at).reverse(), right: uids.slice(at + 1) } }),
   };
   runCardPlayed(es, uid, next);
   const sweeps = misses ? missSweeps(es) : 0;
-  return { face, cost, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
+  return { face, cost, given: held.free === true, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
 }
 
 /**
@@ -532,7 +548,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
-  runCardDone(es, uid, ctx.target);
+  runCardDone(es, uid, ctx.target, ctx.free === true);
 }
 
 /** The cards whose plays some card counts (the `timesPlayed` count). */
@@ -562,7 +578,7 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   }
   const gone = [...removed];
   // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
-  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0);
+  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0 && !mechFoeStands(es, e.uid));
   for (const e of dead) {
     defeatEnemy(es, e.uid, "killed");
     gone.push(e.uid);
@@ -610,7 +626,7 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = h
     // Whoever lies has left the row as surely as whoever stays down: what he held, or stood in, is no longer his.
     return runFoeGone(es, was);
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const } : {}) });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const, ...(gone!.falls === undefined ? {} : { fell: true as const }) } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
   runFoeGone(es, was);
 }
@@ -679,8 +695,16 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * (delve's body that gets up, 2026-12-22); absent, all of it. `was`: the uid a module caged it under this fight, of one
  * the module lets out again (the Beast's burned cell, 2026-12-22): it is among the caged no more. `skip`: the moves into
  * its pattern it starts (content `EnemySlot.skip`). `opensWith`: the moves it makes before its order (`EnemySlot.opensWith`).
+ * `acts`: it was in the room all along, so it is not just in, and makes its move in the enemy turn that comes (the Beast's
+ * Group Photo, 2026-12-24).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true; readonly acts?: true };
+
+/** The health a slot gives whoever stands in it (content `EnemySlot.hp`, `hardHp`); nothing where it is his kind's. */
+export function slotHealth(run: Pick<RunState, "difficulty">, slot: Pick<EnemySlot, "hp" | "hardHp">): { readonly hp?: number } {
+  const hp = run.difficulty === "hard" ? (slot.hardHp ?? slot.hp) : slot.hp;
+  return hp === undefined ? {} : { hp };
+}
 
 /** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardOpensWith`, `hardAtIt`). */
 export function opensWithOf(run: Pick<RunState, "difficulty">, slot: EnemySlot): Pick<Arrival, "opensWith"> {
@@ -719,10 +743,10 @@ export function addEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyUid
   // not attack right away."): an arrival during your turn is just in. It sits out the enemy turn that follows and shows
   // now the move it makes in the one after, rolled as that turn's intents are (rule 48's key names the turn it acts on).
   if (es.enc.phase === "player" && es.enc.turn > 0) {
-    added.justIn = true;
+    added.justIn = arrival.acts !== true;
     runFoeCame(es, added.uid);
     // An arrival its own gift felled has no intent to show.
-    if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + 1);
+    if (es.enc.enemies.includes(added)) showEnemyIntent(es, added.uid, es.enc.turn + (added.justIn ? 1 : 0));
   }
   return added.uid;
 }

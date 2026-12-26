@@ -7,7 +7,7 @@ import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs
 import { rule } from './ends/index.mjs'
 
 /** What each of the two has for itself. Everything else is there once. */
-export const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound', 'call', 'wait', 'salvo']
+const SIDE = ['x', 'y', 'face', 'lights', 'lightsMax', 'parts', 'speed', 'dash', 'slide', 'rung', 'orders', 'crew', 'still', 'helm', 'fire', 'bays', 'tube', 'guns', 'shut', 'shuts', 'ships', 'gone', 'dead', 'hand', 'deck', 'pile', 'again', 'rerun', 'thrown', 'seam', 'kept', 'tugged', 'stuck', 'took', 'worn', 'seal', 'aim', 'aimed', 'grip', 'bound', 'call', 'wait', 'salvo']
 export function swap(s) {
   const h = s.him; let v // every name of SIDE, one by one and not in a loop: whoever looks ahead does this all the time, and the loop was a quarter of a captain's thinking
   v = s.x; s.x = h.x; h.x = v; v = s.y; s.y = h.y; h.y = v; v = s.face; s.face = h.face; h.face = v; v = s.lights; s.lights = h.lights; h.lights = v;
@@ -134,14 +134,14 @@ const blind = (q) => !!(q.by || q.side)
 function go(s) {
   const chairs = (fn) => { const a = fn(s, 0), b = them(s, () => fn(s, 1)); return [a, b] }
   const guns = chairs(() => gunsOf(s)), by = chairs(() => (s.helm && s.helm.in === 0 ? s.helm.by : 0)), far = chairs((_, i) => (by[i] ? 1 : pace(s))), stands = [false, false], dark = chairs(() => course(s, s.helm && s.helm.in === 0 ? s.helm.by : 0).swept)
-  const fire = () => { const all = chairs((_, i) => shoots(s, guns[i])); chairs((_, i) => { for (const shot of all[i]) shot() }) }
+  const fire = () => { if (!guns.some((g) => g.brings.some(Boolean))) return; const all = chairs((_, i) => shoots(s, guns[i])); if (all[0].length || all[1].length) chairs((_, i) => { for (const shot of all[i]) shot() }) } // with no gun loaded nobody changes chairs for it: that is what a turn's end does most
   const hit = (i, fn) => (i ? them(s, fn) : fn(s))
   fire()
   chairs((_, i) => { if (by[i] && !s.helm) { by[i] = 0; far[i] = pace(s); dark[i] = course(s, 0).swept } }) // an arm that these guns broke off took the swing with it (ends/rake.mjs)
-  const burns = chairs((_, i) => drives(s) && !by[i]), takes = chairs(() => Math.abs(s.slide) > 1); let pushes = 0
+  const burns = [drives(s) && !by[0], drives(s.him) && !by[1]], takes = [Math.abs(s.slide) > 1, Math.abs(s.him.slide) > 1]; let pushes = 0
   for (let k = 0; k < Math.max(...far); k++) {
     const w = chairs((_, i) => wants(s, k ? 0 : by[i], k < far[i] && !stands[i])); let ram = null, on = -1, off = -1 // on: whose bow drives on. off: whose side takes the other along
-    chairs((_, i) => { if (w[i].halted) { stands[i] = true; say({ t: 'held', id: 'me', by: 'mass' }) } }) // the mass lets nobody past
+    if (s.mass) chairs((_, i) => { if (w[i].halted) { stands[i] = true; say({ t: 'held', id: 'me', by: 'mass' }) } }) // the mass lets nobody past
     if (meet(w[0].covers, w[1].covers)) {
       const a = meet(w[0].bow, w[1].covers), b = meet(w[1].bow, w[0].covers)
       if (a && b) ram = 'both'; else if (a || b) ram = a ? 0 : 1
@@ -182,7 +182,7 @@ function rammed(s, way, by) {
  *  (The lead, 23 December 2026: "where a deck has no turn that makes one laugh, change ONE card so that it has". The deck of the ram had its bow in him once in four matches and won 21 of 100.) */
 function pushed(s, way, bow, had) {
   const first = !bow && !had, n = loses(s, !first ? CARDS.ahead2.pushes : s.him.parts.includes('ram') ? PARTS.ram.hits : RULES.ram), cost = first ? them(s, () => loses(s, costs(s))) : 0
-  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0] }); reached(s, sideOf(s, way), Infinity); if (bow && !s.still) s.still = 2
+  say({ t: 'ram', by: 'him', to: 'me', side: sideOf(s, way), dmg: n, cost, swings: [0], ...(bow && { bow: 1 }) }); reached(s, sideOf(s, way), Infinity); if (bow && !s.still) s.still = 2
   s.him.still = 2; return budge(s, D[way], 'him')
 }
 

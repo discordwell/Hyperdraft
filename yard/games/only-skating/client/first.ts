@@ -14,13 +14,14 @@ import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
-import { firstPictures, headsOf, picturesOf } from "./next.ts";
+import { drawnWith, firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { allCame, bodiesCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
 import { overNeeds } from "./over.tsx";
 import { SPOT_IDS, spotOfFight } from "./spots.ts";
 import { caseAt } from "./stop-figure.tsx";
+import { stoodFor } from "./standing.ts";
 import { encounterOf, placeIn } from "./table.tsx";
 
 const spotsOf = (fights: readonly string[]): readonly SpotId[] => [...new Set(fights.map(spotOfFight).filter((s) => s !== null))];
@@ -120,12 +121,13 @@ export function useNextRun(): void {
 
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), a picture of the story with its painting (over.tsx), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), a picture of the story with its painting (over.tsx), a page between two fights with what it is drawn with (next.ts `drawnWith`), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
   const script = pageNeeds(page), model = page.startsWith("over:") ? (told()?.getSnapshot().model as Model | undefined) : undefined;
   if (model !== undefined) return overNeeds(page, model);
+  if (obs === null) return script;
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (obs === null || enc === null) return script;
+  if (enc === null) return stoodFor(obs) ? script : [script, ...drawnWith(page, obs)];
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));

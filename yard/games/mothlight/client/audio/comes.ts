@@ -43,7 +43,7 @@ export const COMING = {
 /** The notes they catch on along the row, over the A: a fourth, an octave, and the fourth over that. */
 const ROW = [0, 5, 12, 17] as const;
 /** What is heard of the one at `n` in the row as the page brings it. */
-export function heardRising(n: number, burns: boolean): readonly SoundAsk[] {
+function heardRising(n: number, burns: boolean): readonly SoundAsk[] {
   const at = COMES.first + n * COMES.next;
   return [{ sound: "ware.up", rate: 1 + 0.06 * (n % 3), after: at, real: true }, ...(burns ? [{ sound: "ware.lit", rate: semitones(ROW[Math.min(n, ROW.length - 1)]!), after: at + COMES.up * CATCHES_AT, real: true } as const] : [])];
 }

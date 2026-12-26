@@ -9,10 +9,10 @@ import { spawnSync } from "node:child_process";
 import { type AddressInfo, createServer } from "node:net";
 
 /** How many ports from YARD_GFX_PORT up the loops serve on: the input contract spec serves on the eighth. */
-export const PORT_SPAN = 8;
+const PORT_SPAN = 8;
 
 /** Whether nothing listens on `port` of 127.0.0.1 now. */
-export function portFree(port: number): Promise<boolean> {
+function portFree(port: number): Promise<boolean> {
   return new Promise((done) => {
     const srv = createServer();
     srv.once("error", () => done(false));
@@ -29,9 +29,9 @@ async function systemPort(): Promise<number> {
   return port;
 }
 
-/** The first base of `candidates` whose span of ports is all free, or null after `tries`. */
-export async function freeSpan(span = PORT_SPAN, candidates: () => Promise<number> = systemPort, tries = 20): Promise<number | null> {
-  for (let i = 0; i < tries; i++) {
+/** The first base of `candidates` whose span of ports is all free, or null after twenty tries. */
+export async function freeSpan(span = PORT_SPAN, candidates: () => Promise<number> = systemPort): Promise<number | null> {
+  for (let i = 0; i < 20; i++) {
     const base = await candidates();
     if (base + span - 1 > 65535) continue;
     let all = true;

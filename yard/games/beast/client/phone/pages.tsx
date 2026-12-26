@@ -20,31 +20,11 @@ import { ON_HARD } from "../hard.ts";
 import { SPARE } from "../letters.ts";
 import { himOn } from "../title-lies.ts";
 import { PHONE as WAYS } from "../title-ways-css.ts";
-import { BAR_H, ENDING_BUTTON_PX, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
 import { machineInside } from "../machine.tsx";
-
-// ---- a popout ------------------------------------------------------------------------------------------------------
-
-/** A popout's width on a phone (DESIGN 1.1 rule 1: a tap on a thing that only says what it is pins its words). */
-export const POPOUT_W = 300;
-
-/**
- * Where a pinned popout stands for a thing at `anchor`: over it where the room over it holds `h`, else under it, else
- * at the box's top; its middle over the anchor's, inside the box; its close mark at its top right. A popout taller than
- * the box scrolls inside it.
- */
-export function phonePopout(anchor: Rect, size: Size, h: number): { readonly box: Rect; readonly close: Rect; readonly scrolls: boolean } {
-  const w = Math.min(POPOUT_W, size.w - 2 * SIDE);
-  const most = size.h - 2 * FOOT;
-  const height = Math.min(h, most);
-  const y = anchor.y - GAP - height >= FOOT ? anchor.y - GAP - height : anchor.y + anchor.h + GAP + height <= size.h - FOOT ? anchor.y + anchor.h + GAP : FOOT;
-  const x = Math.max(SIDE, Math.min(anchor.x + anchor.w / 2 - w / 2, size.w - SIDE - w));
-  const box: Rect = { x: Math.round(x), y: Math.round(y), w, h: height };
-  return { box, close: { x: box.x + box.w - TAP, y: box.y, w: TAP, h: TAP }, scrolls: h > most };
-}
 
 // ---- the fight's page, whole -------------------------------------------------------------------------------------
 
@@ -107,7 +87,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
 }
 
 /** A card's sheet as parts, on `layer`. */
-export function sheetParts(s: CardSheet, layer: number): Part[] {
+function sheetParts(s: CardSheet, layer: number): Part[] {
   return [
     part("sheet", "area", s.box, { layer }),
     part("face", "picture", s.face, { in: "sheet", layer }),
@@ -121,7 +101,7 @@ export function sheetParts(s: CardSheet, layer: number): Part[] {
 // ---- the right column and the way on ---------------------------------------------------------------------------
 
 /** The right column's width on the pages between fights: a trophy's row (its picture, its name, its price), a way on. */
-export const COL_W = 156;
+const COL_W = 156;
 
 /** The column's room: right of the page, under the bar, to its foot. */
 const column = (size: Size): Rect => ({ x: size.w - SIDE - COL_W, y: BAR_H + GAP, w: COL_W, h: size.h - FOOT - BAR_H - GAP });
@@ -140,9 +120,6 @@ function wayParts(col: Rect, names: readonly string[]): { readonly parts: Part[]
   }
   return { parts, top: names.length === 0 ? col.y + col.h : y + GAP };
 }
-
-/** Lines of `chars` letters at `px` in `w`, with a tenth more for what breaks at spaces waste. */
-const linesOf = (chars: number, px: number, w: number): number => Math.max(1, Math.ceil((textW(chars, px) * 1.1) / Math.max(1, w)));
 
 // ---- the plan of the floor, across --------------------------------------------------------------------------------
 
@@ -265,9 +242,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.lockers !== undefined && need.lockers.length > 0) {
     parts.push(part("offer", "area", c));
     const inside = lockersInside(c.w, c.h, need.lockers.length);
-    for (const [k, t] of need.lockers.entries()) {
+    for (const k of need.lockers.keys()) {
       const r = inside[k]!;
-      const take = takeInLocker(t, r);
+      const take = takeInLocker(r);
       parts.push(part(`locker ${k + 1}`, "area", { ...r, x: c.x + r.x, y: c.y + r.y }, { in: "offer" }));
       parts.push(part(`take ${k + 1}`, "control", { ...take, x: c.x + r.x + take.x, y: c.y + r.y + take.y }, { in: `locker ${k + 1}`, px: 15 }));
     }
@@ -391,106 +368,7 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
   return { size, parts, scrolls: tall > body.h, tabs, tall };
 }
 
-// ---- the scene, the rest just taken, the ending, the title -------------------------------------------------------
-
-/** A scene's picture's share of the page on a phone, at its left (the shell's phone `SceneWindow`: 0.58). */
-export const SCENE_PICTURE = 0.58;
-
-/**
- * A scene over a page (an act's way in, a story's panel): the shell's phone `SceneWindow`, the picture at the left its
- * whole height, its lines and GO ON in a column at the right, under the bar.
- */
-export function phoneSceneLayout(size: Size, need: { readonly bar: BarNeeds; readonly lineChars: number }): Page {
-  const win: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const pw = Math.round(win.w * SCENE_PICTURE);
-  const right: Rect = { x: pw + SIDE, y: win.y + SIDE, w: win.w - pw - 2 * SIDE, h: win.h - 2 * SIDE };
-  const lh = Math.min(right.h - TAP - GAP, linesOf(need.lineChars, 14, right.w) * lineH(14) + 8);
-  return {
-    size,
-    parts: [
-      ...phoneBar(size, need.bar).parts,
-      part("window", "area", win, { layer: 1 }),
-      part("picture", "picture", { x: 0, y: win.y, w: pw, h: win.h }, { in: "window", layer: 1 }),
-      part("lines", "words", { x: right.x, y: right.y, w: right.w, h: lh }, { in: "window", layer: 1, px: 14 }),
-      part("go on", "control", { x: right.x + right.w - 140, y: right.y + right.h - TAP, w: 140, h: TAP }, { in: "window", layer: 1, px: 14 }),
-    ],
-  };
-}
-
-/** The rest just taken, over the run page (views.tsx `RestedOver`): the whole window is GO ON, its words in the middle. */
-export function phoneRestedLayout(size: Size, need: { readonly bar: BarNeeds }): Page {
-  const win: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const w = Math.min(360, win.w - 4 * SIDE);
-  const h = 44 + 8 + lineH(18) + 8 + lineH(14) + 12 + TAP;
-  const slab: Rect = { x: Math.round((size.w - w) / 2), y: Math.round(win.y + (win.h - h) / 2), w, h };
-  return {
-    size,
-    parts: [
-      ...phoneBar(size, need.bar).parts,
-      part("go on", "control", win, { layer: 1 }),
-      part("heal", "words", { x: slab.x, y: slab.y, w, h: 44 }, { in: "go on", layer: 1, px: 28 }),
-      part("slept", "words", { x: slab.x, y: slab.y + 52, w, h: lineH(18) }, { in: "go on", layer: 1, px: 18 }),
-      part("his health", "words", { x: slab.x, y: slab.y + 52 + lineH(18) + 8, w, h: lineH(14) }, { in: "go on", layer: 1, px: 14 }),
-      part("go on words", "words", { x: slab.x + (w - 140) / 2, y: slab.y + h - TAP, w: 140, h: TAP }, { in: "go on", layer: 1, px: 16 }),
-    ],
-  };
-}
-
-/** One of the ending's buttons at its least: "TITLE SCREEN" and its padding. */
-export const ENDING_BUTTON_W = Math.ceil(textW("TITLE SCREEN", ENDING_BUTTON_PX, "display") + 16);
-
-/**
- * The ending (views.tsx `Ending`): the run bar; its picture at the left as a scene's stands, its page of lines at the
- * right; on its last page, the won words, then one row of what he caught at the gate (a tap names each; the row scrolls
- * across past the column) led by his block (a tap opens it: the desk's pinned block); the buttons at the right foot
- * (CONTINUE with the page's dots, or NEXT VIDEO and TITLE SCREEN, side by side where both stand, else stacked), where
- * the right thumb is.
- */
-export function phoneEndingLayout(size: Size, need: { readonly bar: BarNeeds; readonly last: boolean; readonly won: boolean; readonly caught: number; readonly block: boolean; readonly buttons: number }): Page & { readonly caughtScrolls: boolean } {
-  const win: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const pw = Math.round(win.w * SCENE_PICTURE);
-  const right: Rect = { x: pw + SIDE, y: win.y + SIDE, w: win.w - pw - 2 * SIDE, h: win.h - SIDE - FOOT };
-  const parts: Part[] = [...phoneBar(size, need.bar).parts, part("picture", "picture", { x: 0, y: win.y, w: pw, h: win.h })];
-  let y = right.y + right.h;
-  const across = need.buttons * ENDING_BUTTON_W + (need.buttons - 1) * GAP <= right.w;
-  if (across && need.buttons > 0) {
-    y -= TAP;
-    const bw = (right.w - (need.buttons - 1) * GAP) / need.buttons;
-    for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: Math.round(right.x + k * (bw + GAP)), y, w: Math.floor(bw), h: TAP }, { px: ENDING_BUTTON_PX }));
-    y -= GAP;
-  } else
-    for (let k = need.buttons - 1; k >= 0; k--) {
-      y -= TAP;
-      parts.push(part(`button ${k + 1}`, "control", { x: right.x, y, w: right.w, h: TAP }, { px: ENDING_BUTTON_PX }));
-      y -= GAP;
-    }
-  if (!need.last) {
-    y -= 12;
-    parts.push(part("dots", "picture", { x: right.x, y, w: right.w, h: 12 }));
-    y -= GAP;
-  }
-  const row = need.last ? (need.block ? 1 : 0) + (need.won ? need.caught : 0) : 0;
-  const per = Math.max(1, Math.floor((right.w + 4) / (TAP + 4)));
-  const caughtScrolls = row > per;
-  if (row > 0) {
-    y -= TAP;
-    let k = 0;
-    if (need.block) parts.push(part("block", "explain", { x: right.x, y, w: TAP, h: TAP }));
-    for (let c = 0; c < (need.won ? need.caught : 0); c++) {
-      const at = (need.block ? 1 : 0) + c;
-      if (at >= per) break;
-      parts.push(part(`caught ${++k}`, "explain", { x: right.x + at * (TAP + 4), y, w: TAP, h: TAP }));
-    }
-    y -= GAP;
-  }
-  if (need.last && need.won) {
-    y -= lineH(16);
-    parts.push(part("won", "words", { x: right.x, y, w: right.w, h: lineH(16) }, { px: 16 }));
-    y -= GAP;
-  }
-  parts.push(part("lines", "words", { x: right.x, y: right.y, w: right.w, h: y - right.y }, { px: 14 }));
-  return { size, parts, caughtScrolls };
-}
+// ---- the title ------------------------------------------------------------------------------------------------------
 
 /** The title's name on a phone (cover.tsx's h1): as large as fits across and as the room over the ways lets it be, `usual` before anything else gives its room to it; and how far under the box's top it stands. */
 const TITLE_PX = { least: 24, usual: 30, most: 46 } as const;
@@ -501,8 +379,8 @@ export const TITLE_LINES = { line: 16, hook: 13, small: 12 } as const;
 const TITLE_KEY = { px: 16, small: 14, rows: 3, gap: 6 } as const;
 /** Under the shell's own two at the top right (ui/RunBar.tsx `PageRules`). */
 const KEYS_Y = 12 + TAP + TITLE_KEY.gap;
-/** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow and its words; and the line under each. */
-const TITLE_WAYS = { row: 610, saved: 690, word: WAYS.word + 4, joke: 22, line: WAYS.says * 1.25 } as const;
+/** The ways to begin (title-ways-css.ts): the widest row of three, and with CONTINUE before them; a still's word with its frame; the room over them for his arrow and its words. */
+const TITLE_WAYS = { row: 610, saved: 690, word: WAYS.word + 4, joke: 22 } as const;
 /** The least a way is wide: under it the room for its line would take more than its picture has. */
 const WAY_LEAST = 90;
 /** How far left of his middle (title-lies.ts `himOn`) the ways to begin end, so that of the young man too something is seen down to his shoe, and how far right of it the quiet keys begin, past his horn; in heights of the box. (As asked, 2026-12-24: nothing lies over his mouth or his eyes.) */
@@ -517,22 +395,27 @@ export const titleKeyW = (word: string, px: number = TITLE_KEY.px): number => Ma
  * and along the foot the ways to begin, as large as he lets them be, with what is said of each under its own. The name is
  * as large as they leave room for. Where that is too little his runs give theirs, then the words by his arrow (`joke`; title-ways.tsx), then
  * over a save that is refused the hook (`hooked`), then the ways. `rowW`: the ways' width, and `most` where it stops.
+ * Larger words take a little of the ways' room, and are less large where that is not enough (`more`, their `--text-more`):
+ * at 712 by 300 what Hard does ran off the page's foot (2026-12-24).
  */
 export function phoneTitleLayout(
   size: Size,
   need: { readonly keys: readonly string[]; readonly ran: boolean; readonly title: string; readonly hook: string; readonly saved: boolean; readonly refused?: string | null; readonly notice?: string | null },
-): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow" } {
-  const { small, hook, line } = TITLE_LINES, W = TITLE_WAYS;
+  /** A size as the player has the words. */ textPx: (px: number) => number = (px) => px,
+): Page & { readonly titlePx: number; readonly linePx: number; readonly wordsW: number; readonly keysW: number; readonly keyPx: number; readonly rowW: number; readonly most: number; readonly foot: number; readonly ran: boolean; readonly hooked: boolean; readonly joke: "whole" | "arrow"; readonly more: number } {
+  const { line } = TITLE_LINES, W = TITLE_WAYS;
   const { middle } = himOn(size, true);
+  let more = textPx(16) / 16 - 1;
+  const small = () => TITLE_LINES.small * (1 + more), hook = () => TITLE_LINES.hook * (1 + more), ways = () => WAYS.says * (1 + more);
   const x = SIDE, wordsW = Math.round(size.w * 0.44);
-  const notice = need.notice == null ? 0 : wrap(need.notice, small, size.w - 2 * SIDE).lines * Math.ceil(small * 1.25) + 4;
+  const notice = (): number => (need.notice == null ? 0 : wrap(need.notice, small(), size.w - 2 * SIDE).lines * Math.ceil(small() * 1.25) + 4);
   // The ways: one of three, or one beside CONTINUE, which is `wider`. A still is twice as wide as it is high.
   const gaps = (need.saved ? 3 : 2) * WAYS.gap, shares = need.saved ? WAYS.wider + 3 : 3;
   const most = need.saved ? W.saved : W.row;
   const across = need.saved ? size.w - 2 * SIDE : middle - CLEAR.ways * size.h - SIDE;
   /** The room under them, for the longest of their lines, and with it the row their feet stand on. */
-  const under = (one: number): number => 7 + W.line * wrap(ON_HARD, WAYS.says, one * SPARE).lines;
-  const row = (one: number): number => size.h - FOOT - notice - under(one);
+  const under = (one: number): number => 7 + ways() * 1.25 * wrap(ON_HARD, ways(), one * SPARE).lines;
+  const row = (one: number): number => size.h - FOOT - notice() - under(one);
   const tall = (one: number): number => one / 2 + W.word;
   const top = (one: number): number => row(one) - tall(one * (need.saved ? WAYS.wider : 1));
   const titleMost = Math.min(TITLE_PX.most, Math.floor(wordsW / Math.max(1, textW(need.title, 1, "display"))));
@@ -546,14 +429,16 @@ export function phoneTitleLayout(
     return [
       { name: "title", px, h: Math.ceil(px * 0.94) + 6 },
       { name: "line", px: linePx, h: Math.ceil(linePx * 1.1) + 4 },
-      ...(hooked ? [{ name: "hook", px: hook, h: wrap(need.hook, hook, wordsW).lines * Math.ceil(hook * 1.3) + 2 }] : []),
-      ...(need.refused == null ? [] : [{ name: "refused", px: small, h: wrap(need.refused, small, wordsW).lines * lineH(small) + 2 }]),
+      ...(hooked ? [{ name: "hook", px: hook(), h: wrap(need.hook, hook(), wordsW).lines * Math.ceil(hook() * 1.3) + 2 }] : []),
+      ...(need.refused == null ? [] : [{ name: "refused", px: small(), h: wrap(need.refused, small(), wordsW).lines * lineH(small()) + 2 }]),
     ];
   };
   const fits = (px: number): boolean => TITLE_TOP + lines(px).reduce((sum, l) => sum + l.h, 0) + (ran ? TAP : 0) + joke <= top(one);
   if (!fits(usual)) ran = false;
   if (!fits(usual)) joke = 0;
   if (!fits(least) && need.refused != null) hooked = false;
+  const whole = one;
+  while (!fits(least) && more > 0) if (--one < whole * 0.85) [one, more] = [whole, Math.max(0, more - 0.03)];
   while (!fits(least) && one > WAY_LEAST) one--;
   let titlePx = least;
   while (titlePx < titleMost && fits(titlePx + 1)) titlePx++;
@@ -567,7 +452,7 @@ export function phoneTitleLayout(
   }
   if (ran) {
     const marks = 4 * TAP;
-    parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook }));
+    parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook() }));
     for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: x + wordsW - marks + k * TAP, y, w: TAP, h: TAP }));
   }
   // The quiet keys, against the right edge, over as many lines as they take.
@@ -597,17 +482,17 @@ export function phoneTitleLayout(
     const ww = way === "CONTINUE" ? one * WAYS.wider : one;
     parts.push(part(way, "control", { x: at, y: feet - tall(ww), w: ww, h: tall(ww) }, { px: WAYS.px }));
     const of = { CONTINUE: "where his run stands", REGULAR: "how far back UNDO goes", HARD: "what Hard does" }[way];
-    if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: WAYS.says }));
+    if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: ways() }));
     at += ww + WAYS.gap;
   }
-  if (notice > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice + 4, w: size.w - 2 * SIDE, h: notice - 4 }, { px: small }));
-  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow" };
+  if (notice() > 0) parts.push(part("runs are recorded", "words", { x, y: size.h - FOOT - notice() + 4, w: size.w - 2 * SIDE, h: notice() - 4 }, { px: small() }));
+  return { size, parts, titlePx, linePx, wordsW, keysW, keyPx, rowW, most, foot: size.h - feet, ran, hooked, joke: need.saved || joke > 0 ? "whole" : "arrow", more };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------
 
 /** The shell's phone drawer: a sheet at the right, `max(360px, 64%)` of the box wide (ui/Drawer.tsx on the shell-box branch). */
-export const drawerPanel = (size: Size): Rect => {
+const drawerPanel = (size: Size): Rect => {
   const w = Math.min(size.w, Math.max(360, Math.round(size.w * 0.64)));
   return { x: size.w - w, y: 0, w, h: size.h };
 };
@@ -615,85 +500,6 @@ export const drawerPanel = (size: Size): Rect => {
 /** How wide a drawer's body is: less its sides and the edge at its left. */
 export const drawerBodyW = (size: Size): number => drawerPanel(size).w - 2 * 12 - 2;
 
-/** A drawer's needs: which drawer, and how many of what it lists. */
-export type DrawerNeeds =
-  | { readonly kind: "videos"; readonly videos: number }
-  | { readonly kind: "video"; readonly acts: number; readonly caught: number }
-  | { readonly kind: "book"; readonly pages: number };
-
-/** A row of the videos' list and of the book on a phone: its picture (72 by 44, a thing's 44), its words at 13 px. */
-export const LIST_ROW = 56;
-
 /** A drawer's past video: its plan drawn small (the past sheet), and what it caught as pictures a tap's size. */
 export const PAST_PLAN_H = 200;
 
-/**
- * Rows laid down a drawer's body one under another, each whole or not at all: a row past the body's foot is not laid,
- * and the body scrolls to it (`cut`).
- */
-function flowIn(body: Rect): { row(h: number): Rect | null; readonly cut: () => boolean } {
-  let y = body.y;
-  let cut = false;
-  return {
-    row(h) {
-      if (cut || y + h > body.y + body.h + 0.5) {
-        cut = true;
-        return null;
-      }
-      const r = { x: body.x, y, w: body.w, h };
-      y += h + GAP;
-      return r;
-    },
-    cut: () => cut,
-  };
-}
-
-/**
- * A drawer on a phone (the shell's sheet at the right, its title and close mark at the top; a strip of the page left in
- * sight, which a tap shuts it on): the past videos a row each; a past video's sheets, its plan and what it caught; the
- * Site's book a page a row. Rows past the drawer's foot scroll in it (`scrolls`). The map's is its plan alone
- * (`phonePlanOver`); the deck and the piles are lists of cards (`saidTabs`).
- */
-export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { readonly scrolls: boolean } {
-  const panel = drawerPanel(size);
-  const L = { in: "panel", layer: 1 } as const;
-  const parts: Part[] = [part("page under", "control", { x: 0, y: 0, w: panel.x, h: size.h }, { layer: 1 }), part("panel", "area", panel, { layer: 1 })];
-  parts.push(part("title", "words", { x: panel.x + SIDE, y: 0, w: panel.w - 2 * SIDE - TAP - GAP, h: TAP }, { ...L, px: 16 }));
-  parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, L));
-  const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
-  const f = flowIn(body);
-  const list = (prefix: string, n: number, kind: "control" | "explain"): void => {
-    for (let k = 0; k < n; k++) {
-      const r = f.row(LIST_ROW);
-      if (r === null) return;
-      parts.push(part(`${prefix} ${k + 1}`, kind, r, { ...L, px: 13 }));
-    }
-  };
-  switch (need.kind) {
-    case "videos":
-      list("video", need.videos, "control");
-      break;
-    case "video": {
-      const head = f.row(TAP);
-      if (head !== null) {
-        parts.push(part("back", "control", { x: head.x, y: head.y, w: TAP, h: TAP }, L));
-        const tabs = need.acts > 1 ? need.acts * (TAP + GAP) : 0;
-        parts.push(part("video words", "words", { x: head.x + TAP + GAP, y: head.y, w: head.w - TAP - GAP - tabs, h: TAP }, { ...L, px: 13 }));
-        if (tabs > 0) for (let k = 0; k < need.acts; k++) parts.push(part(`sheet ${k + 1}`, "control", { x: head.x + head.w - (need.acts - k) * (TAP + GAP) + GAP, y: head.y, w: TAP, h: TAP }, { ...L, px: 13 }));
-      }
-      const plan = f.row(PAST_PLAN_H);
-      if (plan !== null) parts.push(part("past plan", "picture", plan, L));
-      const per = Math.max(1, Math.floor((body.w + 4) / (TAP + 4)));
-      for (let k = 0; k < need.caught; k += per) {
-        const r = f.row(TAP);
-        if (r === null) break;
-        for (let c = 0; c < Math.min(per, need.caught - k); c++) parts.push(part(`caught ${k + c + 1}`, "explain", { x: r.x + c * (TAP + 4), y: r.y, w: TAP, h: TAP }, L));
-      }
-      break;
-    }
-    case "book":
-      list("page", need.pages, "explain");
-      break;
-  }
-  return { size, parts, scrolls: f.cut() };
-}

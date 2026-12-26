@@ -310,12 +310,12 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
  * anything in a later act. A boss reads its variants' flags and its cases'
  * flags.
  */
-export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
+function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
   return flagReaders(game, run, flag, day).length > 0;
 }
 
 /** The cases still to come that read the flag if it is set on `day` (flagStillRead's), this act's first, a boss's after. */
-export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
+function flagReaders(game: Game, run: RunState, flag: FlagId, day: number): CaseDef[] {
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   const late = actDef(game, run).lateCase;
@@ -694,6 +694,8 @@ export type LeadInfo = {
   readonly reward: string;
   /** The same as data, one entry per different pay of its routes, in route order. */
   readonly pays: readonly LeadPay[];
+  /** What each route of a split lead pays, in route order, where they don't pay alike. */
+  readonly routePays?: readonly (readonly LeadPay[])[];
   readonly cold: string;
   /** The same as data: what going cold the day after its last day does. */
   readonly goesCold: LeadCold;
@@ -858,7 +860,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game, op.grant)] : []));
-  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
+  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier) && !run.relics.some((r) => { const held = game.content.relics[r]; return held?.noRelic === true && (held.against ?? kase.tier) === kase.tier; }), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -884,7 +886,9 @@ export function payText(game: Game, pay: LeadPay, more: readonly string[] = []):
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
   const gold = pay.goldRange ?? pay.gold;
-  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${sumSaid(w, gold)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const relic = article(relicWord(w));
+  const two = pay.relic && pay.gives?.includes(relic) === true;
+  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${sumSaid(w, gold)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [two ? `two ${relicWord(w)}s` : relic] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []).filter((g) => !two || g !== relic), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
@@ -901,8 +905,11 @@ export function jobPayText(game: Game, id: JobId, act: number): string | null {
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => paidAs(game, run, caseDef(game.content, c), open.job));
-  const rewards = [...new Set(cases.map((c) => rewardText(game, run, c, open.soured)))];
-  const pays = [...new Map(cases.flatMap((c) => rewardsOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
+  // One where its routes pay alike, else each route's own.
+  const said = cases.map((c) => rewardText(game, run, c, open.soured));
+  const rewards = new Set(said).size === 1 ? said.slice(0, 1) : said;
+  const byRoute = cases.map((c) => rewardsOf(game, run, c, open.soured));
+  const pays = [...new Map(byRoute.flat().map((p) => [JSON.stringify(p), p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)
@@ -919,8 +926,9 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
     behind: (neverCold(game, run, open.lead) ? [] : owedLeads(game, run))
       .filter((o) => o.by > (lastOpenTo(game, run, run.day, open.lastDay) ?? run.day) && o.by <= open.lastDay && run.leads.some((l) => l.lead === o.lead))
       .map((o) => ({ day: o.by, title: leadDef(game.content, o.lead).title })),
-    reward: rewards.join(" or "),
+    reward: def.target.kind === "split" && rewards.length > 1 ? def.target.routes.map((r, i) => `${r.name}: ${rewards[i]!}`).join(". ") : rewards[0]!,
     pays,
+    ...(rewards.length > 1 ? { routePays: byRoute } : {}),
     cold,
     goesCold,
     redPencil: cases.some((c) => c.tier === "elite"),

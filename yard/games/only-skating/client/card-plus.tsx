@@ -62,20 +62,25 @@ const ends = (name: HTMLElement): number => name.getBoundingClientRect().right +
 /** As much of a Style's name as tells it from the others: about three letters of the phone's text. */
 const TELLS = 21;
 /** Whether the row leaves out its signs: some name shows less than tells it, of the `whole` it is, in px. */
-export const signsGo = (names: readonly { readonly shown: number; readonly whole: number }[]): boolean => names.some((n) => n.shown < Math.min(TELLS, n.whole));
+const signsGo = (names: readonly { readonly shown: number; readonly whole: number }[]): boolean => names.some((n) => n.shown < Math.min(TELLS, n.whole));
 /**
- * What a phone's one row of Styles in play keeps when it is full. The shell's plaque (ui/InPlay.tsx) cuts a name at its
+ * What a phone's Styles in play keep when their `rows` are full: with two of them each row then has half of them, side by side. The shell's plaque (ui/InPlay.tsx) cuts a name at its
  * end and gives the room to the sign before it, which every Style shares, and to the count behind it. So where a name
  * would keep less than TELLS, the whole row leaves its signs out (ROW); and the + that is cut off with the end of a name comes
  * again behind what is left of it, before the count. `on`: what the row shows and how wide it is, for it is measured
  * anew when that changes.
  */
-export function CutPlus(props: { readonly on: string }) {
+export function CutPlus(props: { readonly on: string; readonly rows: number }) {
   useLayoutEffect(() => {
     const row = document.querySelector<HTMLElement>('[data-region="in-play"]');
     if (row === null) return;
     const plaques = [...row.querySelectorAll<HTMLElement>("[data-in-play]")].map((plaque) => ({ plaque, name: plaque.querySelector<HTMLElement>(".display > span") }));
     row.removeAttribute("data-no-signs");
+    row.removeAttribute("data-halved");
+    if (new Set(plaques.map((p) => p.plaque.offsetTop)).size > props.rows) {
+      row.style.setProperty("--across", `${Math.ceil(plaques.length / props.rows)}`);
+      row.setAttribute("data-halved", "");
+    }
     for (const { plaque, name } of plaques) {
       plaque.removeAttribute("data-cut-plus");
       name?.style.removeProperty("clip-path");
@@ -90,11 +95,12 @@ export function CutPlus(props: { readonly on: string }) {
       while (n > 1 && rightOf(name, n) > ends(name)) n--;
       name.style.clipPath = `inset(0 ${name.getBoundingClientRect().right - rightOf(name, n)}px 0 0)`;
     }
-  }, [props.on]);
+  }, [props.on, props.rows]);
   return <style>{ROW}</style>;
 }
 /** The + stands before the count, which is the plaque's second span; in a full row the count stands on the plaque's corner and takes no room of the name. */
-const ROW = `[data-no-signs] { gap: 4px !important; }
+const ROW = `[data-halved] { display: grid !important; grid-template-columns: repeat(var(--across), minmax(0, auto)); justify-content: start; }
+[data-no-signs] { gap: 4px !important; }
 [data-no-signs] .display { padding: 0 3px !important; }
 [data-no-signs] .display > svg { display: none; }
 [data-no-signs] .display > span:nth-of-type(2):not([data-lit]) { position: absolute; top: -8px; right: -4px; padding: 1px 2px; background: var(--chip); border-radius: 3px; }

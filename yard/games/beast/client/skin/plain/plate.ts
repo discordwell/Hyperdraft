@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { HIGH, WIDE } from "../paint.ts";
 import type { Set as OfPicture } from "../set.ts";
+import { inPlain, LAMP_FROM } from "../body/lamp.ts";
 
 // What the graphics card makes of a card's shot (stills.ts `draw`), worked out here where there is none (cards.ts, the
 // wiki's build): the same figures by the same lamps, each pixel lit as the cast's coat is (kit.ts `gloss` over three's
@@ -118,7 +119,8 @@ function fill(a: number[], b: number[], c: number[], known: Float32Array, near: 
 /** A shape's two colours, by how nearly white it is there. */
 function inTwo({ dark, lit, chin }: NonNullable<Shaded>, known: Float32Array, k: number): Rgb {
   const r = known[k + 6]!, g = known[k + 7]!, b = known[k + 8]!, share = chin === null ? THREE.MathUtils.smoothstep(min(r, g, b), .45, .52) : known[k + 1]! < chin ? 0 : THREE.MathUtils.smoothstep(min(r, g, b), .34, .5);
-  const mixed = (from: number, own: number, to: number): number => from + .07 * own + (to - from - .07 * own) * share;
+  // A little of its own is left in a drawn thing (set.ts `shadeOf`), and nothing in him (../body/surface.ts).
+  const left = chin === null ? .07 : 0, mixed = (from: number, own: number, to: number): number => from + left * own + (to - from - left * own) * share;
   return [mixed(dark.r, r, lit.r), mixed(dark.g, g, lit.g), mixed(dark.b, b, lit.b)];
 }
 
@@ -127,6 +129,7 @@ function litBy({ sky, rim, key, spark }: OfPicture["lamps"], eye: THREE.Camera):
   const flat = eye instanceof THREE.OrthographicCamera, stands = new THREE.Vector3().setFromMatrixPosition(eye.matrixWorld), ahead = new THREE.Vector3(0, 0, 1).transformDirection(eye.matrixWorld);
   const suns = [rim, key].map(({ position, color, intensity }) => ({ way: position.clone().normalize(), light: color.clone().multiplyScalar(intensity) }));
   const above = sky.color.clone().multiplyScalar(sky.intensity), below = sky.groundColor.clone().multiplyScalar(sky.intensity), own = new THREE.Color(), light = new THREE.Color();
+  const his = new THREE.Vector3(...LAMP_FROM).transformDirection(eye.matrixWorld);
   const n = new THREE.Vector3(), v = new THREE.Vector3(), l = new THREE.Vector3(), half = new THREE.Vector3(), rgb = ["r", "g", "b"] as const;
   return (known, k) => {
     n.fromArray(known, k + 3).normalize();
@@ -154,6 +157,8 @@ function litBy({ sky, rim, key, spark }: OfPicture["lamps"], eye: THREE.Camera):
     }
     const up = .5 * n.y + .5, edge = coat < 0 ? 0 : (1 - nv) ** 3 * (.38 + n.y * .28);
     for (const [m, c] of rgb.entries()) out[m]! += ((below[c] + (above[c] - below[c]) * up) * own[c] * (1 - metal)) / PI + own[c] * glow + [.28, .67, .69][m]! * edge;
+    // His own body alone is as dull as that (body.ts `DULL`): it stands in his own lamp too, as it does in the game (../body/lamp.ts).
+    if (coat < -.95) inPlain([own.r, own.g, own.b], n.dot(his)).forEach((got, m) => { out[m]! += got * (1 - min(1, max(0, out[m]!))); });
     return out;
   };
 }

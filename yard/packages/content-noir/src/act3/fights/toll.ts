@@ -3,9 +3,10 @@
 
 import type { CaseStepDef, EnemyDef, SymbolsGoal } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId } from "@yard/core";
+import type { CaseRules } from "@yard/mechanics";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, attack, cycle, inOrder, says, step, stoppedBy, symbols } from "../../dsl.ts";
+import { action, attack, cycle, inOrder, saysOnHard, step, stoppedBy, symbols } from "../../dsl.ts";
 
 const CASE = caseId("the_toll_on_hill_road");
 const GATEKEEPER = enemyId("the_man_at_the_gate");
@@ -18,6 +19,22 @@ const PRICE = 12;
 const DEARER = 6;
 /** What a gate asks. */
 const GATE = 2;
+
+const GROWS = `His toll grows by ${RISES} each turn, and his price by $${DEARER} each time you pay it.`;
+const ONE_A_TURN = { short: "Spending opens one gate a turn", sign: { pic: "gate", n: 1 } } as const;
+const RULE: CaseRules = {
+  says: { line: "Every gate has a toll. Take the hit, pay the money, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more.", more: GROWS, ...ONE_A_TURN },
+  rule: { id: "gates" },
+};
+/** On Hard no cheap card will do for him once the best of the hand is played. */
+const RULE_ON_HARD: CaseRules = {
+  says: {
+    line: "Every gate has a toll. Take the hit, pay the money, or give him your best card, and he keeps it.",
+    more: `He wants the best one you begin the turn with: play it, and he takes no other. ${GROWS} Spending opens one gate a turn, and Fill opens more.`,
+    ...ONE_A_TURN,
+  },
+  rule: { id: "gates", best: true },
+};
 
 const any = (n: number): SymbolsGoal => symbols(n, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]));
 const gate = (id: string, name: string, at: number): CaseStepDef => step(id, name, [any(GATE)], { at, pose: "key", subject: { thing: "the gatepost", at: 0.38 } });
@@ -33,7 +50,7 @@ const people: readonly EnemyDef[] = [
 export const toll: Fight = {
   kase: {
     id: CASE, name: "The Toll on Hill Road", act: 3, tier: "normal", street: false,
-    mech: says("Every gate has a toll. Take the hit, pay the money, or give him your dearest card, and he keeps it. Spending opens one gate a turn. Fill opens more.", "Spending opens one gate a turn", { pic: "gate", n: 1 }, { rule: { id: "gates" } }),
+    mech: saysOnHard(RULE, RULE_ON_HARD),
     place: { plate: "bg/case/the_toll_on_hill_road", mirror: false, ways: [] },
     opening: null,
     people: [],

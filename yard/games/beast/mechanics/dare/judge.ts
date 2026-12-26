@@ -8,10 +8,11 @@
 // A Hundred Days' cell of one); Slam the Door on an empty cage or short bars shuts nothing and leaves no mark (LN249).
 // A tight dare (2026-12-22, Double Dare) is won by a door the bars held with its bet to spare or fewer, whatever it shuts
 // on, and lost by any other.
-// A dare on a clean break is won by what clean.ts says.
+// A dare on a clean break is won by what clean.ts says, and one on an empty hand by what empty.ts says.
 
 import type { OpenDare, TurnMark, Verdict } from "../types.ts";
 import { cleanDoor } from "./clean.ts";
+import { emptyDoor } from "./empty.ts";
 
 /** One dare's verdict by this turn's marks. */
 export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
@@ -20,18 +21,14 @@ export function judge(d: OpenDare, marks: readonly TurnMark[]): Verdict {
   if (mark.kind !== "door") return "lost";
   if (d.tight === true) return mark.spare !== undefined && mark.spare <= d.bet ? "won" : "lost";
   if (d.clean !== undefined) return cleanDoor(mark) ? "won" : "lost";
+  if (d.empty !== undefined) return emptyDoor(mark) ? "won" : "lost";
   return mark.heads >= d.bet ? "won" : "lost";
 }
 
 /**
  * Whether a dare can still be won, with `most` the most heads the next door could shut in; null where that can still grow.
- * What is on the door itself, its bars or the calm in there, he can still bring about as long as there is anyone to shut in.
+ * What is on the door itself, its bars or the calm in there, and what is in his hand he can still bring about as long as
+ * there is anyone to shut in.
  */
-export const winnable = (d: Pick<OpenDare, "bet" | "tight" | "clean">, most: number | null): boolean => most === null || most >= (d.tight === true || d.clean !== undefined ? 1 : d.bet);
+export const winnable = (d: Pick<OpenDare, "bet" | "tight" | "clean" | "empty">, most: number | null): boolean => most === null || most >= (d.tight === true || d.clean !== undefined || d.empty !== undefined ? 1 : d.bet);
 
-/** Every open dare judged, in the order taken: the won, the lost, and those still open. */
-export function judgeAll(open: readonly OpenDare[], marks: readonly TurnMark[]): { readonly won: readonly OpenDare[]; readonly lost: readonly OpenDare[]; readonly open: readonly OpenDare[] } {
-  const by: Record<Verdict, OpenDare[]> = { won: [], lost: [], open: [] };
-  for (const d of open) by[judge(d, marks)].push(d);
-  return by;
-}

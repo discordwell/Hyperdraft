@@ -16,7 +16,7 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { SHAPES } from "../../src/shared/assets/shapes.gen.ts";
 import { stopOf } from "../../src/shared/theme/weight.ts";
 import { ActorView, poseShape } from "../../src/stage/actors.ts";
-import { beginsAt, bodyOf, bodyWith, endsAt, hasCome, outlineIn, outlineOf, unpack } from "../../src/stage/body.ts";
+import { bodyWith, hasCome, unpack } from "../../src/stage/body.ts";
 import type { DirectorEnv, Rig, Who } from "../../src/stage/director.ts";
 import { Director, OVERLAP_PX } from "../../src/stage/director.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
@@ -129,27 +129,5 @@ describe("his fist meets the man it is for", () => {
       if (!(deep >= 4) || deep > OVERLAP_PX + 14) off.push(`${id}: ${Math.round(deep)}`);
     }
     expect(off).toEqual([]);
-  });
-});
-
-describe("where somebody's body begins", () => {
-  // A trunk 100 wide and 400 tall, an arm held out at 300, a stick on the floor before him.
-  const box = (x0: number, x1: number, y0: number, y1: number): number[] => [x0, y0, x1, y0, x1, y1, x0, y0, x1, y1, x0, y1];
-  const o = outlineOf(new Float32Array([...box(0, 100, 0, 400), ...box(-120, 0, 290, 310), ...box(-180, 0, 0, 8)]), null, 4);
-  it("is his trunk and not the arm or the stick before it", () => {
-    for (const up of [4, 200, 300, 390]) expect(beginsAt(o, up, -1)).toBeCloseTo(0, -1);
-    expect(beginsAt(o, 300, 1)).toBeCloseTo(100, -1);
-  });
-  it("is there for a fist over his head too", () => {
-    expect(beginsAt(o, 700, -1)).toBeCloseTo(0, -1);
-  });
-  it("ends with whatever is furthest out between two heights", () => {
-    expect(endsAt(o, 250, 350, -1)).toBeCloseTo(-120, -1);
-    expect(endsAt(o, 100, 200, -1)).toBeCloseTo(0, -1);
-    expect(endsAt(o, 500, 600, -1)).toBeNull();
-  });
-  it("is found in the body somebody is drawn in", () => {
-    const rag = outlineIn(bodyOf("char.ragpicker.idle")!, "hit", -1);
-    expect(beginsAt(rag, 0.74 * bodyOf("char.ragpicker.idle")!.tall, -1)).not.toBeNull();
   });
 });

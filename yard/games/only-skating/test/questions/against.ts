@@ -11,9 +11,10 @@ import { FIGHTS, FIGHT_KEYS, STARTER, fight, foe } from "../../content/keys.ts";
 import { AGAIN, FOLLOWS } from "../../content/map.ts";
 import type { Bar, BlessingId, Kind } from "../../mechanics/types.ts";
 import { DEBT } from "../../mechanics/types.ts";
+import { shareWord } from "../../mechanics/line/say.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import type { FightOpts } from "../helpers/fight.ts";
-import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
+import { act, debtIn, edit, endTurn, fightOf, firstLanding, flat, inHand, lineIn, nextFight, plantHand, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, blockIs, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, viewOf, wins } from "../helpers/proof.ts";
 import type { Way } from "../helpers/stops.ts";
@@ -56,7 +57,6 @@ function pileOf(s: GameState, uid: number): string {
   const has = (xs: readonly unknown[]): boolean => (xs as readonly number[]).includes(uid);
   return has(piles.hand.map((h) => h.uid)) ? "hand" : has(piles.discard) ? "discard" : has(piles.exhausted) ? "away" : has([...piles.window, ...piles.unseen]) ? "draw" : "nowhere";
 }
-const inDeck = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}+${c.tier}`).sort();
 const trickOf = (s: GameState) => lineIn(game, s).spot.trick!;
 /** What of the line the ends of the turn take now: "ride", "land:3", "thing". */
 const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("endTurn:") ? [k.slice(8)] : []));
@@ -65,8 +65,8 @@ const ends = (s: GameState): string[] => legal(s).flatMap((k) => (k.startsWith("
  * The Last Park with the Receiver just out of Velvet and her next turn begun, the rails cleared: the landing that brought it
  * out was these cards.
  */
-function receiverOut(cards: readonly CardKey[] = ["kickflip"]): GameState {
-  const park = only(room("a4-park"), (e) => e.enemy === foe("velvet"));
+function receiverOut(cards: readonly CardKey[] = ["kickflip"], hard = false): GameState {
+  const park = only(room("a4-park", { hard }), (e) => e.enemy === foe("velvet"));
   const held = landsOn(park, "velvet", 99);
   expect(his(held, "velvet").hp).toBe(1);
   const out = lands(plays(edit(game, held, (es) => void (es.enc.player.energy = 9)), cards));
@@ -345,7 +345,7 @@ export const PROOFS: Proofs = {
       const done = lands(lined(stair, 1, { spin: 1 }));
       expect([on(done), trickOf(done).state, done.run.gold]).toEqual([true, "done", stair.run.gold]);
       expect(pagesOf(wins(done))).toEqual(["card", "card"]);
-      expect(pagesOf(lands(lined(stair, HUGE)))).toEqual(["card", "card"]);
+      expect(pagesOf(lands(lined(stair, HUGE, { spin: 1 })))).toEqual(["card", "card"]);
       expect(pagesOf(lands(edit(game, three(stair), (es) => es.enc.enemies.forEach((e) => (e.hp = 1)))))).toEqual(["card"]);
       // A plain card stays up through their polish.
       const up = lands(rides(rides(plays(later(room("a2-bowl")), ["ollie"]))));
@@ -517,6 +517,26 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  dipped: {
+    says: "fact",
+    shows: "riding on under a pot costs the answer's health for each 100 of its heat, with Block for all that is thrown at her, on Regular and on Hard; landing on the pot costs its splash alone",
+    run: (a) => {
+      const [regular, hard] = /(\d+) health for each 100 of its heat, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      for (const [is, n] of [[false, regular], [true, hard]] as const) {
+        const s = room("a2-boss", { hard: is, block: 200 }), heat = trickOf(s).n;
+        expect(hp(s) - hp(rides(s))).toBe(Math.floor((heat * n) / 100));
+        expect(hp(s) - hp(endTurn(game, lined(s, heat), "thing").state)).toBe(Math.floor(heat / 100));
+      }
+    },
+  },
+  "more-than-the-pots": {
+    says: "fact",
+    shows: "a landing of the four pots' heat takes that off him, one of 100 more takes 100 more, and one of 50 more than the first pot takes the first pot's",
+    run: () => {
+      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(endTurn(game, lined(s, points), "thing").state, "cook").hp;
+      expect([1020, 1120, 200].map(takes)).toEqual([1020, 1120, 150]);
+    },
+  },
   "one-shot-the-lord": {
     says: "fact",
     shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",
@@ -558,6 +578,29 @@ export const PROOFS: Proofs = {
       expect(show(wall) - show(bare)).toBe(4);
     },
   },
+  "what-to-give": {
+    says: "fact",
+    shows: "on Hard it asks as many times as there are things, and has had each once; by the trick it takes twice as much for two tricks as for one, the quarter less of less health; its hit takes more each turn it isn't given, and after it it makes no move; on Regular it asks for nothing",
+    run: () => {
+      const asks = (s: GameState) => viewOf(s).tolls?.asks ?? [];
+      const n = (s: GameState, toll: string): number => asks(s).find((t) => t.toll === toll)!.n;
+      const give = (s: GameState, toll: string): GameState => act(game, s, asks(s).find((t) => t.toll === toll)!.key).state;
+      const [one, two] = [receiverOut(["kickflip"], true), receiverOut(["kickflip", "kickflip"], true)];
+      expect(n(two, "tricks")).toBe(2 * n(one, "tricks"));
+      expect(n(edit(game, one, (es) => void (es.run.hp = 20)), "share")).toBeLessThan(n(edit(game, one, (es) => void (es.run.hp = 80)), "share"));
+      expect([give(one, "hit"), give(one, "flat")].map((s) => his(s, "receiver").intent!.hesitate === true)).toEqual([true, false]);
+      let s = one;
+      const had: string[] = [], hits: number[] = [];
+      for (let turn = 0; turn < 9 && on(s); turn++) {
+        hits.push(n(s, "hit"));
+        had.push(asks(s)[0]!.toll);
+        s = lands(lined(give(s, had.at(-1)!), HUGE));
+      }
+      expect([had.at(-1), hits]).toEqual(["hit", [...new Set(hits)].sort((a, b) => a - b)]);
+      expect([on(s), new Set(had).size, had.length]).toEqual([false, asks(one).length, asks(one).length]);
+      expect(asks(receiverOut())).toEqual([]);
+    },
+  },
   "kept-cards": {
     says: "fact",
     shows: "four cards land and put it down: through all of the next turn they are in no pile of hers, as the one after starts they are among them again, and the next fight's deck has every card",
@@ -588,22 +631,24 @@ export const PROOFS: Proofs = {
       }
     },
   },
-  "thrown-out": {
+  "tricks-kept": {
     says: "fact",
-    shows: "a landing that clears the room and the next fight's deck is short of its last trick; the same trick Fixed is there without its Fix; a landing that leaves one up takes nothing",
-    run: () => {
-      const s = room("a3-seen");
-      const last = Object.values(s.run.deck)[0]!.uid;
-      const next = (x: GameState): GameState => nextFight(game, wonHere(x), fight("a3-masks"));
-      const cleared = lands(lined(s, HUGE));
-      expect(next(cleared).run.deck[last]).toBeUndefined();
-      expect(inDeck(next(cleared))).toHaveLength(DECK.length - 1);
-      const fixed = lands(lined(room("a3-seen", { fixed: [0] }), HUGE));
-      expect(next(fixed).run.deck[last]!.tier).toBe(0);
-      expect(next(lands(lined(s, foeHp(s)[0]!))).run.deck[last]).toBeDefined();
-      // The last room's landing wins: nobody is left to step in.
-      const kept = edit(game, lands(lined(room("a3-seen", { fixed: [0] }), HUGE)), (es) => es.enc.waves.forEach((w) => (w.came = 1)));
-      expect(next(lands(lined(kept, HUGE))).run.deck[last]).toBeDefined();
+    shows: "on Regular tricks left in her hand are there again next turn and the plain card isn't; on turn 1 they cost nothing, on turn 2 the answer's number each past any Block; the landing that wins costs nothing; on Hard they go, and cost nothing",
+    run: (a) => {
+      const [from, each] = /from turn (\d+) on each of them costs you (\d+) health/.exec(a)!.slice(1).map(Number) as [number, number];
+      const held = (s: GameState): GameState => edit(game, plantHand(game, s, ["kickflip", "tail_grab", "ollie"]), (es) => es.enc.enemies.forEach((e) => (e.intent = null)));
+      const uids = (s: GameState): number[] => read(game, s).enc.piles.hand.map((h) => h.uid as number), again = (s: GameState): GameState => edit(game, held(s), (es) => void (es.enc.player.block = 80));
+      const first = held(room("a3-first-brooms", { block: 80 })), kept = uids(first), second = rides(first);
+      expect([hp(second), kept.map((uid) => pileOf(second, uid))]).toEqual([hp(first), ["hand", "hand", "discard"]]);
+      expect(read(game, second).enc.turn).toBe(from);
+      const now = again(second);
+      expect(hp(now) - hp(rides(now))).toBe(2 * each);
+      const last = edit(game, now, (es) => es.enc.waves.forEach((w) => (w.came = 1)));
+      const won = lands(lined(edit(game, last, (es) => void es.enc.enemies.splice(1)), HUGE));
+      expect([on(won), won.run.hp]).toEqual([false, hp(last)]);
+      const hard = held(room("a3-first-brooms", { hard: true, block: 80 })), then = rides(hard), late = again(then);
+      expect(uids(hard).map((uid) => pileOf(then, uid))).toEqual(["discard", "discard", "discard"]);
+      expect(hp(rides(late))).toBe(hp(late));
     },
   },
   // ---- the dark gods --------------------------------------------------------------------------------------------------------
@@ -627,7 +672,7 @@ export const PROOFS: Proofs = {
   },
   "bailiff-starts-small": {
     says: "yes",
-    shows: "in every act a Bailiff alone with her: nothing on turn 1, then twice as much each turn until the answer's most, the Carver's half as much again; and in the next fight nothing and then the small hit again",
+    shows: "in every act a Bailiff alone with her: nothing on turn 1, then twice as much each turn until the answer's most, the Carver's too; and in the next fight nothing and then the small hit again",
     run: (a) => {
       const [early, late] = /up to (\d+) in the first two acts and (\d+) in the last two/.exec(a)!.slice(1).map(Number) as [number, number];
       const blows = (s0: GameState, turns: number): { readonly hits: readonly number[]; readonly s: GameState } => {
@@ -642,7 +687,7 @@ export const PROOFS: Proofs = {
       };
       for (const actNo of [1, 2, 3, 4] as const)
         for (const god of ["hands", "spin"] as const) {
-          const top = (actNo < 3 ? early : late) * (god === "spin" ? 1.5 : 1);
+          const top = actNo < 3 ? early : late;
           const { hits, s } = blows(room("a1-first-boots", { act: actNo, debt: owes([GIFT[god]]) }), 9);
           expect(hits[0], `act ${actNo} ${god}`).toBe(0);
           expect(hits[1]).toBeGreaterThan(0);
@@ -809,8 +854,8 @@ export const PROOFS: Proofs = {
     shows: "runs with parts, coin and a debt cross into each act on both settings: the deck, the parts, the coin, the blessings and the debts are the same after, and she has the answer's share of her lost health back",
     run: (a) => {
       for (const difficulty of ["regular", "hard"] as const) {
-        const got: number[] = [];
-        for (let actNo = 2; actNo <= 3; actNo++) {
+        const got: string[] = [];
+        for (let actNo = 2; actNo <= 4; actNo++) {
           let s = until(4, (x) => x.run.act === actNo - 1 && atBoss(x), difficulty, takesParts);
           s = structuredClone(s);
           Object.assign(s.run, { hp: 20, maxHp: 120, gold: 321, mech: { ...s.run.mech, [DEBT]: owing(game, ["frenzy"], ["callus"]) } });
@@ -824,11 +869,13 @@ export const PROOFS: Proofs = {
           const holds = (x: GameState) => ({ deck: Object.keys(x.run.deck).length, parts: x.run.relics, coin: x.run.gold, gifts: debtRunOf(x.run)!.blessings, owed: debtRunOf(x.run)!.owed });
           expect(before.run.relics.length).toBeGreaterThan(0);
           expect(holds(s)).toEqual(holds(before));
-          got.push((s.run.hp - before.run.hp) / (before.run.maxHp - before.run.hp));
+          const share = (s.run.hp - before.run.hp) / (before.run.maxHp - before.run.hp);
+          got.push(share === 1 ? "all" : shareWord(share));
         }
-        expect(got).toEqual(difficulty === "regular" ? [1, 1] : [0.9, 0.9]);
+        const [second, third, last] = got;
+        if (difficulty === "regular") expect(third).toBe(second);
+        expect(a).toContain(difficulty === "regular" ? `${second} the health you've lost, but only ${last} of it before the Last Park` : `${second} going into Act 2, ${third} into Act 3 and ${last} before the Last Park`);
       }
-      expect(a).toContain("all the health you have lost, nine tenths of it on Hard");
     },
   },
   "street-while-under": {

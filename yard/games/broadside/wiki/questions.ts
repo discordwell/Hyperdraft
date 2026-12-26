@@ -3,8 +3,7 @@
 // `PAGES`), the likeliest first. In the game and on the hosted wiki they stand under that page's lines, and the ask box
 // gives the answer to one asked in other words at once.
 //
-// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, through the game's own `step`, and
-//   fails for a question with none. Change an answer and its proof together.
+// - Play an answer before you write it, and again when the rule it tells of changes: no test reads these sentences.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them.
 // - "You" is the player, "she" the great ship, "he" the captain. Every number is read from the tables the rules read.
@@ -19,36 +18,35 @@ import * as table from "../play/run/table.mjs";
 
 /** A card's numbers. One that a card has not is missing, and `num` throws at it. */
 type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "far" | "boards" | "turns" | "fly", number>>>;
-export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
-export const RULES = core.RULES as unknown as {
+const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
+const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
   readonly armor: Readonly<Record<"port" | "starboard" | "bow" | "stern", number>>;
   /** The last turn of a match against one who leaves, and of a small fight; and so many spaces apart a match is over before that. */
   readonly lasts: number; readonly long: number; readonly apart: number;
 };
-export const PARTS = core.PARTS as unknown as { readonly bunkers: { readonly go: number }; readonly patrol: { readonly fuel: number }; readonly rail: { readonly hits: number } };
-export const { FOES } = core;
+const PARTS = core.PARTS as unknown as { readonly bunkers: { readonly go: number }; readonly patrol: { readonly fuel: number }; readonly rail: { readonly hits: number } };
+const { FOES } = core;
 /** To change the stop she is under way to; and what a ship that was taken brings after a fight that is won. */
-export const { TURNED, TAKEN } = table as unknown as { readonly TURNED: { readonly hull: number }; readonly TAKEN: { readonly steel: number } };
+const { TURNED, TAKEN } = table as unknown as { readonly TURNED: { readonly hull: number }; readonly TAKEN: { readonly steel: number } };
 /** So many ships can be out, with no part that adds to it (play/grid/shadow/ships.mjs `mayOut`). */
-export const OUT = 5;
+const OUT = 5;
 /** How long and how wide a great ship is, in spaces: so many small ones find room along a side of it and at an end. */
-export const LONG = 7;
-export const WIDE = 3;
+const LONG = 7;
+const WIDE = 3;
 /** So many turns it takes his back to run, once it has a way (play/grid/shadow/ends/halves.mjs `aims`). */
-export const RUNS = 2;
+const RUNS = 2;
 /** The flights as Scramble looks for them: all cost the same, so by name (core.mjs `flights`). */
-export const FLIGHTS = Object.keys(WORDS.cards).filter((id) => CARDS[id]?.fly === 1 && id !== "claw" && !id.endsWith("2")).sort();
+const FLIGHTS = Object.keys(WORDS.cards).filter((id) => CARDS[id]?.fly === 1 && id !== "claw" && !id.endsWith("2")).sort();
 
 type Begins = { readonly him: { readonly crew: number; readonly bound: { readonly armor: number; readonly until: number } } };
 const begins = (id: string, hard: "hard" | "regular"): Begins => fight.start(1, id, hard, { deck: [] }) as unknown as Begins;
 /** How many orders a captain gives in a turn. */
-export const HIS_ORDERS = { hard: begins("match.headlong", "hard").him.crew, regular: begins("match.headlong", "regular").him.crew };
 /** Cold Start as he begins: so much more armor on every side, until this turn. */
-export const SLEEPS = begins("match.coldstart", "hard").him.bound;
+const SLEEPS = begins("match.coldstart", "hard").him.bound;
 
 /** A card's number, by the card's id. */
-export const num = (id: string, of: keyof Card): number => { const n = CARDS[id]?.[of]; if (n === undefined) throw new Error(`wiki/questions.ts: ${id} has no ${of}`); return n; };
+const num = (id: string, of: keyof Card): number => { const n = CARDS[id]?.[of]; if (n === undefined) throw new Error(`wiki/questions.ts: ${id} has no ${of}`); return n; };
 
 const { CAPTAIN, END, JAM, QUIET, REGULAR, SIGNALS, WRECK, YARD } = table;
 if (JAM.at !== 0.5 || JAM.brings !== 1) throw new Error("wiki/questions.ts: a hold jams at another share of her hull than half, or brings more than one card");
@@ -97,8 +95,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "u:signs": [
     { id: "times-two", q: "What does the ×2 on my ship do?", a: "For one order that ship works twice this turn. The next turn it rests and does nothing.", also: ["how do I make a ship attack twice", "why is my ship resting", "does ×2 cost an order"] },
-    { id: "pale-ship", q: "What is the pale ship beside a ship?", a: `That same ship, where it will lie when this turn ends. Who has none stays where it is. A ship that is only an outline comes one turn later. She has one too, ${word(RULES.ahead)} spaces ahead, and a ${card("torpedo")} you lay now starts from there.`, also: ["what do the see-through ships mean", "what is the empty outline of a ship", "where will the enemy be next turn", "I aimed my torpedo at a ship and it had moved"] },
-    { id: "end-second", q: "What is the second number on End turn?", a: "What the turn after can take from her hull. The lower number is on its way already, the higher one is the most a captain can do then. You have this turn and the next to do something about it.", also: ["it says she is lost next turn, can I still stop it", "what does 0–5 mean", "what can he do next turn"] },
+    { id: "pale-ship", q: "What is the pale ship beside a ship?", a: `That same ship, where it will lie when this turn ends. Who stays has only an outline round itself. An outline with "next turn" beside it is where a ship will be one turn later still. She has both, ${word(RULES.ahead)} spaces ahead and ${word(2 * RULES.ahead)}, and a ${card("torpedo")} you lay now starts from the pale one.`, also: ["what do the see-through ships mean", "what is the empty outline of a ship", "where will the enemy be next turn", "I aimed my torpedo at a ship and it had moved"] },
+    { id: "end-second", q: "What is the second number on End turn?", a: "What the next turn can take from her hull, not this one. The lower number is on its way already, the higher one is the most a captain can do then. You have this turn and the next to do something about it.", also: ["it says she breaks next turn, can I still stop it", "what does up to −5 mean", "what can he do next turn"] },
   ],
 
   // ---- against a captain -------------------------------------------------------------------------------------------------
@@ -107,7 +105,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "armor-once", q: "I sent four ships at his side. Why did he lose nothing?", a: `His armor takes ${SIDE} off all that hits a long side in one turn, once and not from every hit. What gets past it hits whatever lies in that bay, and an empty bay costs him hull.`, also: ["does his armor take 2 off every hit or only once", "why does my gun do only 1 to him", "my hits do nothing to the big ship", "does each bay have its own armor", "do I have to hit the same bay with everything", "is armor per hit or per side"] },
     { id: "ram-stop", q: "How do I stop him from ramming me?", a: `Lay a ${card("grapple")} on him the turn before, or send a ${card("tug")} to his bow while there is still room in front of it: it pushes him back one space, and he falls short. Ships and torpedoes in his way do not stop him, and armor does nothing against a ram.`, also: ["can I block a ram with my ships", "the −5 at my side won't go away", "how do I get out of the way of his bow", "does armor stop a ram", `does ${card("seal")} help when he rams me`, "what protects me from being rammed"] },
     { id: "ram-straight", q: "I only went straight on. Why do I ram him?", a: `She goes ${word(RULES.ahead)} spaces ahead every turn without any order, and when his ship lies there her bow goes into it. That takes ${RULES.ram} from him and ${RULES.ramCost} from her, and a red rim round her bow says so a turn before.`, also: ["how do I see a ram coming", "there is −12 at my bow and I did nothing", "why did my ship drive into him"] },
-    { id: "his-swing", q: "Can I see which way he will turn?", a: "No. In the turn in which he may have ordered a swing, red arrows at his bow show where he can turn to and still hit you. Point at him to see each place he can lie. The turn after, before you give your orders, his pale ship shows where he goes.", also: ["he turned and nothing told me", "what are the red arrows at his bow", "does he know my orders when he gives his"] },
+    { id: "his-swing", q: "Can I see which way he will turn?", a: "No. In the turn in which he may have ordered a swing, arrows with a question mark at his bow show where he can turn to and still hit you. Point at him to see each place he can lie. The turn after, before you give your orders, his pale ship shows where he goes.", also: ["he turned and nothing told me", "what are the arrows with a question mark at his bow", "does he know my orders when he gives his"] },
     { id: "captain-mends", q: "Does a captain get his hull back every turn like the small ones?", a: `No. What he loses stays lost for the whole match. His ${card("corvette")}s do not mend by themselves either: one at hull 1 is still at 1 the next turn.`, also: ["does damage on the big ship stay", "does the boss heal", "are his Corvettes whole again next turn"] },
     { id: "bow-plates", q: "What are the white bars in front of my bow?", a: `Her armor: ${word(RULES.armor.bow)} plates, and only against a captain. Each turn in which they stop something she loses one for the rest of the match, and she begins the next match with all ${word(RULES.armor.bow)} again.`, also: ["do I have armor too", "do I have armor in the small fights", "one of the lines at my bow is gone", "is the armor on my bow back in the next fight", "does my bow armor grow back", "can I repair the plates on my bow"] },
     { id: "half-and-far", q: "Do I still win if he is at half his hull and goes too far away?", a: `No, not while a ship of his is out. When a turn ends and his middle is more than ${RULES.apart} spaces from hers, he gets away, however little hull he has left. With none of his ships out he breaks at half his hull, however far away he is.`, also: ["what happens when we get too far apart", "can the match end before turn twelve"] },
@@ -119,7 +117,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "undo-and-him", q: "If I undo my orders, does he change his?", a: "No. He has given his orders before you give yours, and they stand, whatever you order or take back.", also: ["can he see what I do and react to it", "does he do something else when I take a move back"] },
   ],
   "u:hard": [
-    { id: "his-orders", q: "Does a captain get as many orders as I do?", a: `On Hard he does, ${word(HIS_ORDERS.hard)} a turn. On Regular he gets ${word(HIS_ORDERS.regular)}, and you still have ${word(RULES.orders)}.`, also: ["how many cards can he lay in a turn", "is he weaker on Regular", "what does he do differently on Hard"] },
+    { id: "his-orders", q: "Does a captain get as many orders as I do?", a: `Yes, ${word(RULES.orders)} a turn. On Regular he looks only one turn ahead, on Hard further.`, also: ["how many cards can he lay in a turn", "is he weaker on Regular", "what does he do differently on Hard"] },
   ],
 
   // ---- her words ---------------------------------------------------------------------------------------------------------

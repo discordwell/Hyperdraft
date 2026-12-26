@@ -391,17 +391,18 @@ export const TOGETHER: Proofs = {
   },
   "come-none": {
     says: "fact",
-    shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
-    plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
+    shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in, the second brings it in once more; the third cannot be played, and can be spent.",
+    plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), card("Third", "come_on_in"), ...jabs(2)]), script: [play("Door"), check({ check: "canPlay", card: "Third", is: true }), play("Again"), check({ check: "canPlay", card: "Third", is: false }, { check: "canSpend", card: "Third", is: true })] }],
   },
   "sleep-both": {
     says: "yes",
-    shows: "On Ninth Street after Sleep on It: a Fill and a Smoking Gun put symbols on the case and the next turn still counts twice. One Jab spent, and it does not.",
+    shows: "On Ninth Street after Sleep on It: a Fill, a Smoking Gun and the Jab beside The Old One-Two put symbols on the case and the next turn still counts twice. One Jab spent at the end, and it does not.",
     plays: [],
     pack: () => {
-      const night = (...then: Play["script"]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it"), card("Gun", "smoking_gun"), card("Fill", "snap_judgment"), ...jabs(4)]), script: [play("Sleep"), ...then] });
+      const night = (...then: Play["script"]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it"), card("Gun", "smoking_gun"), card("Fill", "snap_judgment"), card("Two", "the_old_one_two"), ...jabs(4)]), script: [play("Sleep"), ...then] });
       const slept = (events: readonly GameEvent[]) => events.some((e) => e.e === "countsTwice");
       expect(slept(night(play("Gun", "Mugger"), play("Fill"), endTurn()))).toBe(true);
+      expect(slept(night(play("Two", "Mugger"), act({ do: "choose", card: "J1" }), endTurn()))).toBe(true);
       expect(slept(night(endTurn("J1")))).toBe(false);
     },
   },
@@ -450,7 +451,12 @@ export const TOGETHER: Proofs = {
   },
   "crack-who": {
     says: "fact",
-    shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all.",
+    shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all. The two gravediggers, who only dig till you hit one, take up the shovel.",
+    pack: () => {
+      const deck = [card("Wise", "crack_wise"), ...ducks(9)];
+      const graves = inCase("box_forty_one", { deck, shuffles: [order(deck)], enemies: { Dominic: 1, Cap: 2 } });
+      expect(eventsOf({ setup: graves, script: [play("Wise")] }).flatMap((e) => (e.e === "intent" && e.goaded === true ? [String(e.action)] : []))).toEqual(["the_shovel", "the_shovel"]);
+    },
     plays: [
       { setup: wise, script: [endTurn(), after(bullBlock(8))] },
       { setup: wise, ...bothWays((d) => [play("Wise"), check(club(CLUB[d])), endTurn(), after(bullBlock(0))]) },
@@ -469,7 +475,7 @@ export const TOGETHER: Proofs = {
       {
         setup: ninth(drunkDeck.map((c) => (c.label === "DuckA" ? card("Loud", "drunk_and_disorderly") : c.label === "SweetTalk" ? card("Bounce", "ricochet") : c)), { seed: 189 }),
         script: [
-          play("GinA"), play("GinB"), play("Shot"), play("Loud"), play("Bounce"), endTurn(), check({ check: "misses", are: ["NeedleBeer"] }), play("NeedleBeer", "Mugger"),
+          play("Loud"), play("Bounce"), endTurn(), check({ check: "misses", are: ["NeedleBeer"] }), play("NeedleBeer", "Mugger"),
           // 6 swings of 4 at 4 Drunk, at each of them.
           check(mugger(MUGGER - 24), { check: "enemies", are: ["Mugger"] }, { check: "status", unit: "Mugger", status: "bleeding", is: says("ricochet", "applyStatus").base }),
         ],
@@ -477,9 +483,12 @@ export const TOGETHER: Proofs = {
     ],
   },
   "disorderly-sober": {
-    says: "no",
-    shows: "With it in play and no Drunk a Jab hits the one it is aimed at.",
-    plays: [{ setup: ninth([card("Loud", "drunk_and_disorderly"), ...jabs(4)]), script: [play("Loud"), play("J1", "Mugger"), check(mugger(MUGGER - says("jab", "damage").base), pickpocket(PICKPOCKET))] }],
+    says: "yes",
+    shows: "Laid down sober, it leaves you at 5 Drunk, and the turn after a Needle Beer is drawn to miss. The same turn without it, or with Iron Liver, has no miss.",
+    plays: ([[true, []], [false, []], [true, ["iron_liver"]]] as const).map(([laid, worn]) => ({
+      setup: ninth(drunkDeck.map((c) => (c.label === "DuckA" ? card("Loud", "drunk_and_disorderly") : c)), { seed: 189, ...relics(...worn) }),
+      script: [...(laid ? [play("Loud"), check({ check: "drunk", is: 5 })] : []), endTurn(), check({ check: "misses", are: laid && worn.length === 0 ? ["NeedleBeer"] : [] })],
+    })),
   },
   "murder-back": {
     says: "fact",

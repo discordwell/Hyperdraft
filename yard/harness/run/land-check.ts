@@ -71,7 +71,7 @@ export const worstFirst = (logged: readonly string[]): readonly string[] => {
 };
 
 /** The test files a run that was stopped had finished, by the lines vitest prints as each ends. */
-export function finishedIn(out: string): readonly { readonly file: string; readonly tests: number; readonly failed: number }[] {
+function finishedIn(out: string): readonly { readonly file: string; readonly tests: number; readonly failed: number }[] {
   return out.split("\n").flatMap((l) => {
     const m = /^ *\S (?:\|[^|]+\| )?(\S+\.test\.tsx?) \((\d+) tests?(?: \| (\d+) failed)?/.exec(l);
     return m === null ? [] : [{ file: m[1]!, tests: Number(m[2]), failed: Number(m[3] ?? 0) }];

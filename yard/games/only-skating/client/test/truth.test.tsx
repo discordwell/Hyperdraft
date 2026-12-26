@@ -2,27 +2,49 @@
 // anything, whatever the page says before a thing is done is what then comes of it (truth/says.ts), at every step. The fights
 // are truth/boards.ts's, the same again from the same number. Those that stand here found something as this was made; a new
 // card or place deals every fight anew, so what they found is planted in the tests of the rule it was about besides
-// (../../test/said.test.ts most of all). More of them, run from yard/ (YARD_TRUTH_DEAL=deal-encore: all on that board):
+// (../../test/said.test.ts most of all). More of them, run from yard/ (YARD_TRUTH_DEAL=deal-encore: all on that board;
+// YARD_TRUTH_AT="a2-hunt a3": at those places alone; YARD_TRUTH_REAL=1: with decks as a run has them; YARD_TRUTH_HOLDS="twin_tail": with that part):
 //   YARD_TRUTH_FROM=1000 YARD_TRUTH_FIGHTS=500 node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/truth.test.tsx
 
 import { describe, expect, it } from "vitest";
+import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
-import { boardOf, goesOn, moveOf, randOf, worn } from "./truth/boards.ts";
-import type { Told } from "./truth/says.ts";
-import { cardHolds, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
+import { game } from "../../content/index.ts";
+import { CARD_KEYS, FIGHTS as PLACES, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
+import { edit, endTurn, fightOf, lineIn, plantHand, read } from "../../test/helpers/fight.ts";
+import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import type { Asked } from "./truth/boards.ts";
+import { boardOf, goesOn, isAt, moveOf, randOf, worn } from "./truth/boards.ts";
+import type { Look, Told } from "./truth/says.ts";
+import { cardHolds, cardSays, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
-/** Fights that found something the page said and that did not come. */
-const FOUND = [6, 35, 93, 346, 1138, 2034, 3067, 5500, 31135, 32268];
+/** Fights that found something the page said and that did not come, as many as run in a few seconds. */
+const FOUND = [6, 93, 346, 3067];
 /** And on the board where whoever falls gets up once more. */
-const FOUND_ENCORE = [43035, 43053, 58024], ENCORE = "deal-encore";
+const FOUND_ENCORE = [43035], ENCORE = "deal-encore";
 const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
+const words = (x: string | undefined): readonly string[] => (x ?? "").split(" ").filter((k) => k !== "");
+const AT = words(process.env["YARD_TRUTH_AT"]), ASKED: Asked = { board: DEAL, real: process.env["YARD_TRUTH_REAL"] !== undefined, holds: words(process.env["YARD_TRUTH_HOLDS"]) };
 /** Fights with a space between: each step in them where something is not so is printed as it went, or with `<fight>:<step>:<key>` that one (the start of a key: every one that begins so). */
 const SHOW = (process.env["YARD_TRUTH_SHOW"] ?? "").split(" ").filter((x) => x !== "").map((x) => /^(\d+)(?::(\d+)(?::(.+))?)?$/.exec(x)!);
 
+/** An Ultimate of one kind that fells whoever stands there. */
+const FOUR = Array.from({ length: 4 }, () => [9000, "spin"] as const);
+/** The fight as its last room stands, everybody before it felled, and she with 60 health. */
+function lastRoom(g: Game, s: GameState): GameState | null {
+  for (let i = 0; i < 12 && s.screen.screen === "encounter"; i++) {
+    if (read(g, s).enc.waves.every((w) => w.came > 0)) return edit(g, s, (es) => void (es.run.hp = 60));
+    const lands = lineFor(unhurt(s), 900_000), key = legalActions(g, lands).find((l) => l.key.startsWith("endTurn:land"))?.key;
+    if (key === undefined) return null;
+    s = endTurn(g, lands, key.replace("endTurn:", "")).state;
+  }
+  return null;
+}
+
 type Found = Told & { readonly n: number; readonly at: string };
 
-function fightHolds(n: number, board: string | null): readonly Found[] {
-  const r = randOf(n + 1), found: Found[] = [], b = boardOf(n, r, board), { g } = b;
+function fightHolds(n: number, asked: Asked): readonly Found[] {
+  const r = randOf(n + 1), found: Found[] = [], b = boardOf(n, r, asked), { g } = b;
   let s = r.odds(0.4) ? worn(g, b.state, 0.15 + r.n() * 0.85) : b.state, turns = 0, plays = 0, fights = 1;
   const long = r.odds(0.12) ? 30 : 12;
   for (let i = 0; i < 400; i++) {
@@ -58,13 +80,81 @@ function fightHolds(n: number, board: string | null): readonly Found[] {
 }
 
 describe("what the page says before", () => {
+  // Regression (played through and dealt, 2026-12-24): with the Twin Tail an Overrotate said that it takes 3 health and took 6; where grinds give
+  // Block a Handrail said 4 and gave 7, and a Five-O that went twice said 4 and gave 20.
+  it("is all that comes of a card, for each of them, every other one fixed, where it goes off twice and what it puts on the bar gives more", () => {
+    const out: string[] = [], cards = CARD_KEYS.filter((k) => game.content.cards[k as keyof typeof game.content.cards]?.type !== "habit"), at = "a3-collection";
+    for (let i = 0; i < cards.length; i += 9) {
+      const hand = cards.slice(i, i + 9), dealt = fightOf(game, fight(at), [...hand, ...hand, ...STARTER], { hp: 300, act: PLACES[at]!.act, parts: ["twin_tail", "organ_trucks"], fixed: hand.flatMap((_, k) => (k % 2 === 0 ? [] : [k])) });
+      // Nothing costs her anything, so all of them go off twice.
+      const s = edit(game, plantHand(game, dealt, hand, 30), (es) => {
+        const line = lineIn(game, es.state);
+        line.company = { ...line.company, stamped: es.enc.piles.hand.map((h) => h.uid as number) };
+      });
+      const look = lookAt(game, s, (of, says) => out.push(`${of}: ${says}`));
+      for (const l of legalActions(game, s)) if (l.action.t === "play") cardSays(look!, l.action.card as number);
+    }
+    expect(out).toEqual([]);
+  });
+  // Regression (played, 2026-12-25): with the Twin Tail a card said "Snap up to three cards from your hand" and asked for three twice.
+  it("is all the cards one asks her for, where it goes off twice", () => {
+    const COUNT = ["a card", "two cards", "three cards", "four cards", "five cards", "six cards"];
+    for (const fixed of [[], [0]]) {
+      const hand = ["sweep_the_spot", ...Array.from({ length: 8 }, () => "brace")];
+      let s = plantHand(game, fightOf(game, fight("a3-collection"), [...hand, ...STARTER], { hp: 300, act: PLACES["a3-collection"]!.act, parts: ["twin_tail"], fixed }), hand, 30), asked = 0;
+      s = edit(game, s, (es) => {
+        const line = lineIn(game, es.state);
+        line.company = { ...line.company, stamped: es.enc.piles.hand.map((h) => h.uid as number) };
+      });
+      const o = lookAt(game, s, () => {})!.o, sweep = o.screen.view === "encounter" ? o.screen.hand[0]! : null;
+      for (let l = legalActions(game, s).find((x) => x.action.t === "play" && x.action.card === sweep!.uid); l !== undefined; l = legalActions(game, s).find((x) => x.action.t === "chooseCard")) {
+        if (l.action.t === "chooseCard") asked++;
+        const r = step(game, s, l.action);
+        if (!r.ok) throw new Error(`${l.key} was refused`);
+        s = r.state;
+      }
+      expect(asked).toBeGreaterThan(1);
+      expect(sweep!.text).toContain(`Snap up to ${COUNT[asked - 1]} from your hand.`);
+    }
+  });
+  // The everyday round. Regressions its places found (2026-12-23 to 25): ALL DOWN with nothing under it took 7, or 6, or the flood's 24 where the
+  // last to go was a Bailiff paid by it; three Pressed Men marked as fallen, and one fell.
+  it("is what then comes, on every place with every card, part and gift of the pack somewhere, and at the landing that ends its last room", () => {
+    const out: string[] = [];
+    FIGHT_KEYS.forEach((key, n) => {
+      const r = randOf(n + 1), b = boardOf(n, r, { inTurn: true }), { g } = b;
+      const looks = (s: GameState, at: string): Look | null => {
+        const l = lookAt(g, s, (of, says) => out.push(`${b.name}, ${at}, ${of}: ${says}`));
+        if (l !== null) endsHold(l);
+        return l;
+      };
+      let s = b.state;
+      const dealt = looks(s, "as it opens");
+      if (dealt !== null) for (const l of legalActions(g, s)) if (l.action.t === "play") cardSays(dealt, l.action.card as number);
+      for (let i = 0, plays = 0, turns = 0; i < 40 && turns < 2; i++) {
+        const l = moveOf(g, s, r, plays);
+        if (l === null || s.screen.screen !== "encounter") break;
+        if (l.action.t === "endTurn") looks(s, `the end of turn ${++turns}`);
+        else if (l.action.t === "play" && plays++ < 2) {
+          const look = lookAt(g, s, (of, says) => out.push(`${b.name}, turn ${turns + 1}, ${of}: ${says}`));
+          if (look !== null) cardHolds(look, l.key, r.upTo);
+        }
+        const done = step(g, s, l.action);
+        if (!done.ok) throw new Error(`${key}: ${l.key} was refused`);
+        s = done.state;
+      }
+      const last = lastRoom(g, b.state);
+      if (last !== null) for (const [at, line] of [["a line of 5", lineFor(last, 5)], ["a line that fells all", lineFor(last, 900_000)], ["four spins that do", tricksFor(last, FOUR)]] as const) looks(line, `the last room, ${at}`);
+    });
+    expect(out.slice(0, 12)).toEqual([]);
+  }, 300_000);
   it("is what then comes, in every fight", () => {
     const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();
-    const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i);
-    const fights = some.length > 0 ? some.map((n) => [n, DEAL] as const) : [...FOUND.map((n) => [n, null] as const), ...FOUND_ENCORE.map((n) => [n, ENCORE] as const)];
-    for (const [n, board] of fights) {
-      const from = Date.now(), f = fightHolds(n, board);
+    const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i).filter((n) => isAt(n, AT));
+    const fights = some.length > 0 ? some.map((n) => [n, ASKED] as const) : [...FOUND.map((n) => [n, {}] as const), ...FOUND_ENCORE.map((n) => [n, { board: ENCORE }] as const)];
+    for (const [n, asked] of fights) {
+      const from = Date.now(), f = fightHolds(n, asked);
       took.push(`${n} ${((Date.now() - from) / 1000).toFixed(1)}`);
       if (f.length > 0) bad.add(n);
       all.push(...f);

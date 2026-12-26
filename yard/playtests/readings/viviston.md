@@ -1,10 +1,9 @@
-# HOLD FAST: another first fight on Hard (live since 21:29, cb6017c58), read by 21:23 UTC on 24 December 2026
+# HOLD FAST: Hard and Regular on 0ddc3ca41 (live since 25 December), read by 11:34 UTC on 25 December 2026
 
-- **Who knows what each part is worth wins nearly every run on Hard:** 92 of 96. Who fights as well and takes the parts that look good wins 55, and most of those lost runs end in Act 3.
-- **A newcomer gets past the first fight now, and still loses more than half of the runs in Act 1.** It ends 7 of 96 runs where it ended 17, and one run was won. More of them reach the hard fights and the boss of the act, and end there: 41 runs, where it was 30. This newcomer makes the best move it sees half of the time and tries things out the other half.
-- **It matters which part one takes.** What looks good on a part is not always what wins with it.
-- **In Tow is bolder now:** no hand on the ship it holds takes a place while anything stands before the bay nearest your tail. By the game's own count the Sentence costs 16 blood instead of 22.
-- **A deck built on where a ship stands is a real way to play, and In Tow made it stronger.** By the same count it now saves 40 blood a fight, where the best deck saves 54; before, it was 31 and 50. At a boss of Act 3 it loses 11 blood and the usual deck 16.
-- **Keelhaul is a fair part, and two are enough.** A third adds nothing. Keeping the wreck makes no fight easier or harder.
-- **What to change first:** the hard fights of Act 1, if a newcomer on Hard should see Act 2 more often. Otherwise nothing.
-- How: 96 whole runs on Hard by each of three players, all of them of the game's own kind, the newcomer's on de7cb4935, which has the live fights, the other two on 36ec94f6c, which differs from it in the first fights of Act 1. Keelhaul and the wreck were counted on the build before, on 114 hard fights, each played again with none to three Keelhauls.
+- **A first run on Hard is lost.** Somebody who knows such games and has never seen this one won 7 of 200. 24 ended in Act 1, 95 in Act 2 and 74 in Act 3.
+- **An attentive reader wins it all the same.** A language model that read every line of the page and did the sums won ten first runs of ten on Hard, on a build a few hours older, with most of its blood left.
+- **The last fight decides for whoever knows the game.** He won 44 of 96 on Hard, and 45 of the 52 he lost ended there. Absolute ended the most. Nobody loses him Act 1, and Act 2 ended three runs.
+- **One who takes what looks good won 15 of 96.** Act 2 costs him nearly twice as much as it costs the one who knows, and he brings less to the last fight.
+- **On Regular 66 of 200 first runs were won.** None ended in Act 1.
+- **What the readers missed is said on the page now:** since build 48cafe0af8 the ship behind the last one says that a new fight begins with it and every hand is back in the deck, and a ship in pieces says when it can lose no more this turn. That a hand with cargo can't take hold of a ship, the page said all along; only our text version did not.
+- How: whole runs, a new start each. All see only what a player sees. Every game beside the others: [hard.md](hard.md).

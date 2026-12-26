@@ -4,38 +4,55 @@
 // beside "The Town Clock is down", its lower edge under the first card.
 
 import type { ReactNode } from "react";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { ArtTable } from "../../../packages/shell/src/game.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
+import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
 import type { Beaten, SeamPicture } from "./shape.tsx";
 
-/** The bosses painted with all that is round them as they lie (`felled.<foe>`), so wide for their height; any other is cut out. */
-export const PRINTS: ReadonlySet<string> = new Set(["town_clock", "pay_wagon", "giant"]);
-const PRINT_WIDE = 3 / 2;
-
-/** That a boss is down, as the page says it: "The Town Clock is down". */
-export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`;
-
 const FELLED = "felled/";
-/** The page of his fall: him by the figure he is, whichever way he fought. */
-export const fallOf = (boss: Beaten): SeamPicture => ({ picture: `${FELLED}${looksLike(boss.enemy)}`, lines: [{ by: null, text: `${isDown(boss)}.` }] });
+/** Where pictures are asked for by their key (art.tsx `art`). */
+type Pictures = Pick<ArtTable, "picture">;
+/** How a beaten boss is painted: a `page` as every picture of the story, 16 to 9; or as he was before he had one, a small `print` with all that is round him, or himself `cut` out. */
+export type FallPicture = { readonly key: string; readonly as: "page" | "print" | "cut" };
+const PRINT_WIDE = 3 / 2;
+/**
+ * The picture there is of a boss's fall. His page is `felled.<foe>`, by the way he fought where he has several, and takes the
+ * place of what stood in for it as soon as its file is there; that has its shape in its name (`felled.<whose figure he is>.print`, `.cut`).
+ */
+export function fallPicture(art: Pictures, enemy: string): FallPicture | null {
+  const him = `${FELLED}${looksLike(enemy)}`;
+  const all: readonly FallPicture[] = [{ key: `${FELLED}${enemy}`, as: "page" }, { key: `${him}/print`, as: "print" }, { key: `${him}/cut`, as: "cut" }, { key: him, as: "page" }];
+  return all.find((p) => art.picture(p.key) !== null) ?? null;
+}
+
+const named = (boss: Pick<Beaten, "name">): string => `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)}`;
+/** That a boss is down, as the page says it: "The Town Clock is down". */
+export const isDown = (boss: Pick<Beaten, "name" | "both">): string => `${named(boss)} ${boss.both === true ? "are" : "is"} down`;
+/** Who is painted as he falls, and stands yet: somebody new (2026-12-25) read that the Giant was down, and there it stood with its eyes lit. */
+const FALLING: ReadonlySet<string> = new Set(["giant"]);
+
+/** The act after which she alone is left. */
+export const BEFORE_VELVET = game.content.acts.at(-1)!.act - 1;
+/** The page of his fall, at the end of `act`. Once Lord Alabaster was down somebody new (2026-12-25) did not know whether they had won. */
+export const fallOf = (boss: Beaten, act: number): SeamPicture => ({ picture: `${FELLED}${boss.enemy}`, lines: [{ by: null, text: `${FALLING.has(boss.enemy) ? `${named(boss)} comes down` : isDown(boss)}.${act === BEFORE_VELVET ? ` One boss is left: ${game.content.enemies["velvet" as keyof typeof game.content.enemies]!.name}.` : ""}` }] });
 /** Whose fall a picture of the story is, or null. */
 export const whoFell = (p: Pick<ScenePicture, "picture">): string | null => (p.picture?.startsWith(FELLED) === true ? p.picture.slice(FELLED.length) : null);
 
 /** A page of the story as it is drawn: a boss's print whole in its own shape, one cut out on the ground of his place (`plate`); any other as it is. */
-export function drawnAs(p: ScenePicture, plate: string): ScenePicture & { readonly wide?: number } {
-  const who = whoFell(p);
-  return who === null ? p : PRINTS.has(who) ? { ...p, wide: PRINT_WIDE } : { ...p, picture: plate, front: <LiesThere who={who} /> };
+export function drawnAs(p: ScenePicture, plate: string, art: Pictures): ScenePicture & { readonly wide?: number } {
+  const who = whoFell(p), fell = who === null ? null : fallPicture(art, who);
+  if (who === null) return p;
+  if (fell === null) return { ...p, picture: plate };
+  return fell.as === "cut" ? { ...p, picture: plate, front: <LiesThere who={who} url={art.picture(fell.key)!} /> } : { ...p, picture: fell.key, ...(fell.as === "print" ? { wide: PRINT_WIDE } : {}) };
 }
 
 /** On the ground of his place: him as he lies. */
-function LiesThere(props: { readonly who: string }): ReactNode {
-  const url = useStore().game.art.picture(`${FELLED}${props.who}`);
-  if (url === null) return null;
+function LiesThere(props: { readonly who: string; readonly url: string }): ReactNode {
   return (
     <span aria-hidden="true" data-felled={props.who} style={{ position: "absolute", left: "14%", right: "14%", top: "26%", bottom: "5%", pointerEvents: "none" }}>
       <span style={{ position: "absolute", left: "10%", right: "10%", bottom: "-3%", height: "13%", background: "radial-gradient(closest-side, rgba(0,0,0,.72), transparent)" }} />
-      <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
+      <img src={props.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />
     </span>
   );
 }

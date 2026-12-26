@@ -89,7 +89,7 @@ and most of them in `places.ts`: a place's rocks and washes, a figure's markings
 | The Sparks | `#4e426d` to `#3e3556` | violet stone `#54395e` | deep violet | one chain of living light over one pool |
 | The Bottom | `#8876aa` to `#b9a6d5` | pale lilac silt `#d4cedb` | sulphur yellow | the lit pool and the far chimneys; from the turn on, the bones' mat |
 
-These are the colours a fight paints (`water` in the palette; `art/packet.test.ts` holds the table to it). A card's
+These are the colours a fight paints (`water` in the palette, which is what counts where this table differs). A card's
 window on the Bottom has greener water, `#697f78` to `#b9b3c2` (`cardWater`).
 
 **The Bottom's two plates.** The story keeps the old bones for its turn (*Like the Reef*, row 6 of Act 3, story 7.4).

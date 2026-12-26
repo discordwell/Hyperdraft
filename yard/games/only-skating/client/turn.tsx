@@ -18,7 +18,7 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
-import type { BlessingId, DebtRun, Kind, Landing, LineState } from "../mechanics/types.ts";
+import type { BlessingId, DebtRun, Kind, LandPrice, Landing, LineState, ThingPrice } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
 import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
@@ -28,7 +28,7 @@ import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TookBy, TurnOf, To
 import { ART, mechOf, planHides, readEnd } from "./shape.tsx";
 import { look } from "./art.tsx";
 import { blowSays, carries, madeOf, reachesNext } from "./playback.ts";
-import { Counted, blowsOf, withEnergy, withFall, withGrip } from "./bill.ts";
+import { Counted, blowsOf, withEnergy, withFall, withGrip, withWants } from "./bill.ts";
 import type { Bill, BillPart, PartWhy } from "./bill.ts";
 import { fixedFrom } from "./signs.tsx";
 import { faceOf, viewOfFace } from "./table.tsx";
@@ -54,7 +54,7 @@ type Read = {
   /** What of that was a price and no hit: the place's for the landing, a gift's. */
   price: number;
   /** Who had taken what by then, and the Ultimates landed. */
-  before: Pick<Read, "foes" | "ultimates"> | null;
+  before: Pick<Read, "foes" | "ultimates" | "coin"> | null;
   /** Their turn ran (not when the landing ended the fight). */
   theirs: boolean;
   /** The fight ended with nobody of theirs left. */
@@ -177,7 +177,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.ev === LINE_EV.spotDone) r.trick = "done";
       else if (e.ev === LINE_EV.spotLost) r.trick ??= r.theirs ? "lostLater" : "lost";
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
-      else if (e.ev === LINE_EV.grip || e.ev === FOE_EV.netted) r.grip += 1;
+      else if (e.ev === LINE_EV.grip) r.grip += 1;
       else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.crumpled) {
         // A blow her line takes is one that meets her, and stands over him though none of it is left for her.
@@ -211,7 +211,7 @@ function readStep(log: readonly LogEntry[], askerOf: (by: EffectSource) => Asker
         r.theirs = true;
         r.own = Math.max(0, -r.hers);
         r.known = [...r.bill.parts];
-        r.before = { foes: new Map([...r.foes].map(([uid, f]) => [uid, { ...f }])), ultimates: new Set(r.ultimates) };
+        r.before = { foes: new Map([...r.foes].map(([uid, f]) => [uid, { ...f }])), ultimates: new Set(r.ultimates), coin: r.coin };
       }
       const acts = x.block === "enemyAct" || x.block === "sceneAct";
       if (acts) r.acts = true;
@@ -268,7 +268,14 @@ function beginsWith(before: GameState, after: GameState, usual: number, hidden: 
 function goesOver(g: Game, state: GameState, blows: readonly Of<"hit">[], landing: Landing, thing: boolean): NonNullable<End["over"]> {
   const on = (e: Of<"hit">): number => (e.target.unit === "enemy" ? (e.target.uid as number) : -1), reached = new Set<number>([...landing.fells, ...Object.keys(landing.hurts).map(Number)]);
   const his = blows.filter((e) => reached.has(on(e))), first = his.filter((e, i) => his.findIndex((x) => on(x) === on(e)) === i), times = carries(g, state.run.relics);
-  return first.map((e, i) => ({ uid: on(e), n: thing ? his.filter((x) => on(x) === on(e)).reduce((n, x) => n + blowSays(x, null), 0) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
+  const allOf = (uid: number): Pick<Of<"hit">, "amount" | "absorbed" | "taken"> => his.filter((x) => on(x) === uid).reduce((n, x) => ({ amount: n.amount + x.amount, absorbed: n.absorbed + x.absorbed, taken: n.taken + (x.taken ?? 0) }), { amount: 0, absorbed: 0, taken: 0 });
+  return first.map((e, i) => ({ uid: on(e), n: thing ? blowSays(allOf(on(e)), landing.deals + (landing.rest?.foe === on(e) ? landing.rest.n : 0)) : blowSays(e, reachesNext(landing.deals, first.slice(0, i), times)) }));
+}
+
+/** The tricks a landing makes better for good, and what it says of them: by a card of the line (High Five), and by what she skates on (the Notched Deck). */
+function betterBy(price: LandPrice | ThingPrice | null): Pick<End, "fixes"> {
+  const notches = price !== null && "notches" in price ? price.notches : undefined, by = [...(price?.fixes === undefined ? [] : [price.fixes]), ...(notches === undefined ? [] : [{ of: [notches.of], says: notches.says }])];
+  return by.length === 0 ? {} : { fixes: { of: [...new Set(by.flatMap((b) => b.of))], says: by.map((b) => b.says).join(" ") } };
 }
 
 /** One end of the turn, priced by its own step, with the line's words for it. `usual`: the energy a turn of hers begins with. */
@@ -287,6 +294,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const goes = (f: { readonly goes: boolean; readonly late: boolean; readonly falls: boolean }): boolean => !f.falls && (f.goes || f.late);
   const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 || goes(f) ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(goes(f) ? { goes: true as const } : {}), ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.down < 0 ? { hit: f.down + f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}), ...(f.twice ? { twice: true as const } : {}), ...(f.by === undefined ? {} : { by: f.by }) }] : []));
   const known = { takes: Math.max(0, -r.hers), blocked: r.blocked, coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held, ...(r.price > 0 && r.price < -r.hers ? { price: r.price } : {}), ...(r.bail > 0 ? { bail: r.bail } : {}) };
+  const brought = (read.before ?? read).coin;
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
   const thing = end.t === "thing" ? (line?.thing ?? null) : null;
@@ -309,22 +317,25 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const spends = end.t !== "ride" ? 0 : !hidden ? (r.wipeOut ? 0 : r.grip) : line === null || line.ride.wipeOut ? 0 : line.ride.grip;
   const fell = withFall(withGrip(bill, spends), end.t === "ride" && r.wipeOut && !hidden && !r.won && (line?.ride.less ?? 0) > 0);
   const learns = end.t !== "ride" || hidden ? [] : (line?.ride.better ?? []).map(({ uid, n }): BillPart => ({ why: "learns", n, ...asker(g, state, { src: "card", card: uid as CardUid, attack: false }) }));
+  const beside = (end.t === "ride" ? line?.ride : (land ?? thing))?.beside;
+  const hook = land?.hook === true ? land.costs : undefined, parts = [...fell.parts, ...learns].map((p): BillPart => (hook === undefined || p.why !== "strikes" ? p : { ...p, says: hook }));
   return {
     key: l.key as string as ActionKey,
     kind: end.t,
     foe: end.t === "land" || end.t === "skate" ? end.foe : null,
     name,
     words,
-    ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, ...(did.then === undefined ? {} : { then: did.then }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
+    ...(did === undefined || row === null ? {} : { trick: { name: did.name ?? row.name, says: did.says, thing: row.thing, n: did.n, ...(did.then === undefined ? {} : { then: did.then }), ...(did.where === undefined ? {} : { where: did.where }), ...(did.mark === undefined ? {} : { mark: did.mark }), ...(did.pays === undefined ? {} : { pays: did.pays }) } }),
+    ...(r.won || beside === undefined ? {} : { beside }),
     ...(land?.arrives === undefined || r.won || (land.landing.door?.shuts ?? 0) > 0 ? {} : { arrives: land.arrives }),
     ...(lets === undefined || own === null ? {} : { trick: { name: own.name, says: lets.says, thing: own.thing, mark: lets.mark } }),
     deals: thing?.each ?? land?.landing.deals ?? null,
     ultimates: KINDS.filter((k) => r.ultimates.has(k)),
-    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }) } }),
+    ...(thing === null ? {} : { gives: { n: thing.each, of: madeOf(thing.landing), ...(thing.landing.pours === undefined ? {} : { pours: thing.landing.pours.length }), ...(thing.landing.rest === undefined ? {} : { rest: thing.landing.rest.n }) } }),
     ...debts,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
-    ...(land?.collected === undefined || r.won ? {} : { collects: { n: land.collected, blow: land.nextBlow ?? null } }),
+    ...(land?.collected === undefined || land.wears === undefined || r.won ? {} : { collects: { by: land.wears.by, n: land.collected, wears: land.wears.n } }),
     ...(land?.cards === undefined || r.won ? {} : { cards: land.cards }),
     brings: land?.brings ?? false,
     wins: r.won,
@@ -333,15 +344,20 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(end.t === "ride" || (land ?? thing) === null ? {} : { over: goesOver(g, state, r.blows, (land ?? thing)!.landing, thing !== null) }),
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
-    ...((land ?? thing)?.fixes === undefined ? {} : { fixes: (land ?? thing)!.fixes! }),
-    ...(land?.landing.door === undefined ? {} : { door: land.landing.door }),
+    ...betterBy(land ?? thing),
+    ...(r.won || (land ?? thing)?.pile === undefined ? {} : { pile: (land ?? thing)!.pile! }),
+    ...(r.won || ((land ?? thing)?.landing.keeps?.hand.length ?? 0) === 0 ? {} : { fromHand: (land ?? thing)!.landing.keeps!.hand }),
+    ...(r.won || land?.besides === undefined ? {} : { besides: land.besides }),
+    ...(did !== undefined && did.later === undefined && row?.alone === true ? { alone: true as const } : {}),
+    ...((land ?? thing)?.landing.door === undefined ? {} : { door: (land ?? thing)!.landing.door! }),
     ...(by?.signs === undefined || hidden ? {} : { signs: by.signs }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
-    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
+    ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [], ...(line.ride.onLine === undefined ? {} : { onLine: line.ride.onLine }), ...(line.ride.decays === undefined ? {} : { decays: line.ride.decays }) } }),
     ...(hidden && r.own > 0 ? { own: r.own } : {}),
-    bill: withEnergy({ ...fell, parts: [...fell.parts, ...learns] }, beginsWith(state, done.state, usual, hidden) ?? usual, usual),
+    bill: withEnergy(withWants({ ...fell, parts }, r.won ? undefined : by?.wants), beginsWith(state, done.state, usual, hidden) ?? usual, usual),
     ...(r.hers > 0 && !hidden ? { gains: r.hers } : {}),
+    ...(brought > 0 ? { coin: brought } : {}),
   };
 }
 
@@ -369,13 +385,14 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   const usual = (obs.screen.view === "encounter" ? obs.screen.energyPerTurn : 0) + (mech?.line.energyOver ?? 0);
   const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech, usual) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
-  const place = rowOf(mech?.line.spot.trick?.key ?? "");
+  const place = rowOf(mech?.line.spot.trick?.key ?? ""), his = enc.enemies.filter((e) => e.enemy === place?.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) }));
   return {
     ends,
     sticker: ride,
     noRide: ride === null ? noRideOf(g, state, obs) : null,
-    ...(place?.wholeOnLand === true ? { wholeOnLand: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => ({ uid: e.uid as number, name: foeName(obs, e.uid) })) } : {}),
-    ...(place?.oneBlow === true ? { oneBlow: enc.enemies.filter((e) => e.enemy === place.boss).map((e) => e.uid as number) } : {}),
+    ...(place?.wholeOnLand === true ? { wholeOnLand: his } : {}),
+    ...(place?.asksAfter === true ? { hitsBack: his } : {}),
+    ...(place?.oneBlow === true ? { oneBlow: his.map((e) => e.uid) } : {}),
   };
 }
 
@@ -410,7 +427,8 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
 export function godsIn(g: Game, state: GameState, obs: Observation): Gods {
-  return mechOf(obs)?.debt ?? godsOfRun(g, state.run.act, debtRunOf(state.run));
+  const near = lineRunOf(state.run)?.record?.near;
+  return mechOf(obs)?.debt ?? { ...godsOfRun(g, state.run.act, debtRunOf(state.run)), ...(near === undefined ? {} : { near }) };
 }
 
 /** The run's gods of a state. Reads the state; writes nothing. */

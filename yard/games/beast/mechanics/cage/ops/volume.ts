@@ -5,7 +5,6 @@
 // - `mosh n` (Shake It Off): the cage is calmed, and every loose thing takes n percent of the panic taken off as Fright. What
 //   that Fright runs in comes in after it, as it is. A converter: it spends what it reads, the panic loud cards put on
 //   the cage.
-// - `aimByNoise n` (Stage Dive, aimed): frighten its thing n for each Loud this turn (`CageState.noise`).
 // - `stack n` (Speaker Stack, a power): for the rest of the fight, every card of Loud 3 or more puts up n percent
 //   of its Loud, as it landed, as bars. Copies add their percent (the fixer's F4).
 // - `loudUp n` (Turn It Up): every card played after it this turn is Loud n more, quiet cards too. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
@@ -14,11 +13,17 @@
 //   another read.
 // - `calmAfter` (Mic Drop): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
+// - `wall n` (Wall of Sound, 2026-12-24): for the rest of this turn nothing in the cage hears the noise of his cards
+//   (this-turn.ts `hearsCards`) and none of that noise goes past a nerve, so no push has any of it, and each card's noise
+//   puts up n bars for each Loud on it. Copies add their bars.
 //
 // - `saves n` (Hold It In, 2026-12-24): while he holds its card every other card he plays is quiet, and it saves up the Loud
 //   each would have had, every lift in it. Its own Loud is what it has saved. A copy counts for itself. n 1 (its better face): the cage
 //   does not hear it when it comes out.
 //   On a turn he plays one, no other keeps anything quiet or saves, so what comes out is never saved up again.
+//
+// - `catcher n` (Stage Dive, 2026-12-24): with nobody in the cage as the card is played he loses n health, which Block does not
+//   stop. Whoever sleeps in there or never leaves catches him too. Refused where it would cost the last of his health.
 //
 // The family keeps no count on a fight's screen: the turn's Loud and the panic its readers read are the cage's own counts
 // (counts.ts). Its state is plain JSON (`VolumeState`).
@@ -27,6 +32,7 @@ import type { CountDef, EncSim } from "../../../../../packages/core/src/index.ts
 import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
 import { CAGE, POOL_WORDS, key } from "../../types.ts";
+import { asleepIn } from "../deals.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
@@ -45,6 +51,8 @@ export type VolumeState = {
   armed: number;
   /** `calmAfter`'s calms waiting for their card's Loud step to end. */
   calm: number;
+  /** The bars each Loud puts up this turn, every Wall of Sound's added; absent with none played. */
+  wall?: number;
   /** The Loud each Hold It In in his hand has saved up, by uid; one that is not here has saved none. */
   saved?: Record<string, number>;
   /** Those of them the card being played has brought to his hand: they do not hush it, for its horn said its Loud as he lifted it. */
@@ -109,6 +117,9 @@ function timesOf(n: number, noun: string): string {
   }
 }
 
+/** How many are in the cage to catch him: whoever ran in, whoever stays in there, and those asleep (deals.ts). */
+const caughtBy = (s: CageState): number => s.inCage.length + asleepIn(s);
+
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
 function apply(ev: PoolCardEv, w: WordAct): void {
@@ -116,12 +127,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "mosh":
       if (w.s.inCage.length === 0) return w.kit.idle("emptyCage");
       w.kit.frightenLoose(pct(w.kit.calm(), w.n));
-      return;
-    case "aimByNoise":
-      if (w.aim === undefined) return;
-      // A reader that reads nothing says so (T5 r8, looker-first-timer F3).
-      if (w.s.noise === 0) w.port.emit("volume:noNoise", 0);
-      w.kit.frighten(w.aim.uid, w.n * w.s.noise);
       return;
     case "stack":
       vol(w.s).stack += w.n;
@@ -133,6 +138,10 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "calmAfter":
       vol(w.s).calm += 1;
+      return;
+    case "wall":
+      vol(w.s).wall = (vol(w.s).wall ?? 0) + w.n;
+      w.port.emit("volume:wall", vol(w.s).wall!);
       return;
     case "loudAsTop":
       w.s.loudAs = Math.max(w.s.loudAs ?? 0, w.n * (w.s.loudest ?? 0));
@@ -146,6 +155,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (w.n > 0) w.s.unheard = true;
       return;
     }
+    case "catcher":
+      if (caughtBy(w.s) > 0) return;
+      w.port.emit("volume:dropped", w.n);
+      w.port.hurt(w.n);
+      return;
     default:
       throw new Error(`the Volume has no word ${String(ev)}`);
   }
@@ -153,8 +167,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 
 /** What each of its words that counts something would give now, as `apply` reads it (ops/family.ts `Family.now`). */
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
-  if (fight === null) return null;
-  return ev === "aimByNoise" ? n * fight.s.noise : ev === "mosh" ? pct(panicIn(fight.s), n) : null;
+  return fight !== null && ev === "mosh" ? pct(panicIn(fight.s), n) : null;
 }
 
 // ---- the points --------------------------------------------------------------------------------------------------------
@@ -166,6 +179,7 @@ const at: Points = {
     v.loudUp = 0;
     v.armed = 0;
     v.calm = 0;
+    delete v.wall;
     delete v.came;
     delete v.out;
   },
@@ -177,8 +191,14 @@ const at: Points = {
   },
   loud: ({ s, n }) => n + (peek(s)?.loudUp ?? 0),
   hush: ({ s, ctx, card, n }) => (card !== null && hushers(s, ctx, card.uid).length > 0 ? 0 : n),
-  afterNoise: ({ s, port, kit, landed, big }) => {
-    const stack = peek(s)?.stack ?? 0;
+  // What a card's own Fright breaks runs in with that Fright's panic, and none of the card's noise.
+  noisePanic: ({ s, rough }) => ((peek(s)?.wall ?? 0) > 0 ? 0 : rough),
+  afterNoise: ({ s, port, kit, loud, landed, big }) => {
+    const { stack = 0, wall = 0 } = peek(s) ?? {};
+    if (wall > 0) {
+      port.emit("volume:walled", wall * loud);
+      kit.addBars(wall * loud);
+    }
     if (!big || stack <= 0) return;
     const bars = pct(landed, stack);
     if (bars <= 0) return;
@@ -211,13 +231,13 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   switch (ev) {
     case "mosh":
       return `calm the cage. Frighten every loose thing by ${timesOf(k, "the push calmed")}`;
-    case "aimByNoise":
-      return `frighten ${who} ${num} for each Loud this turn`;
     case "stack":
       return `this fight, each Loud of ${said.bigLoud} or more puts up ${k === 150 ? "1½ times the" : timesOf(k, "as many")} bars`;
     case "loudUp":
       // Exact wording asked for, 2026-12-24.
       return `this turn, every card after this one gets Loud +${num}, quiet ones too`;
+    case "wall":
+      return `this turn, your noise stays out of the cage and puts up ${k === 1 ? "a bar" : q((m) => (m === 1 ? "bar" : "bars"))} for each Loud`;
     case "calmAfter":
       // No "everything in it falls back to its nerve" here: what the card pays follows, and `panic`'s tip says it.
       return "after its noise, calm the cage";
@@ -225,6 +245,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "loudAsTop":
       // 2026-12-24: "as loud as your loudest card this turn" promised what Hold It In lets out, which is printed on no card.
       return `Loud ${num}, or the highest Loud printed on a card you played this turn`;
+    case "catcher":
+      return `with nobody in the cage to catch you, lose ${num} health`;
     // What it has saved is its Loud, its last sentence (words.ts `clausesOf`).
     case "saves":
       // Exact wording asked for, 2026-12-24, both faces.
@@ -236,14 +258,18 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
 
 function line(ev: string, n: number): string | null {
   switch (ev) {
-    case "volume:noNoise":
-      return "You have made no noise this turn yet.";
     case "volume:loudUp":
       return `This turn, every card after this one gets Loud +${n}, quiet ones too.`;
     case "volume:lifted":
       return `Turn It Up: this card is Loud ${n} more.`;
+    case "volume:wall":
+      return `This turn, your noise stays out of the cage and puts up ${n === 1 ? "a bar" : `${n} bars`} for each Loud.`;
+    case "volume:walled":
+      return "Wall of Sound turns the noise into bars.";
     case "volume:stack":
       return "Speaker Stack turns the noise into bars.";
+    case "volume:dropped":
+      return "Nobody is in the cage to catch you.";
     case "volume:saved":
       return `Hold It In saves up Loud ${n}.`;
     default:
@@ -275,13 +301,14 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The panic the card takes off, at a bar a point for the calm, and as Fright on what is loose.
     case "mosh":
       return BAR * k.panic + fright((k.panic * n) / 100) * LOOSE;
-    case "aimByNoise":
-      return fright(n * k.noise);
     case "stack":
       return (BAR * BIG_LOUD_A_FIGHT * n) / 100;
     // n more Loud on each card after it, on what is loose, less the panic it puts on the cage (value.ts prices `loud` so).
     case "loudUp":
       return CARDS_AFTER * n * (FOE_HP * LOOSE - BAR * k.caged);
+    // The Loud of the cards after it, as bars, and off the cage.
+    case "wall":
+      return BAR * (Math.min(n * k.loudAfter, 2 * k.push) + k.loudAfter * k.caged);
     // The panic in the cage as it lands, and what its own noise and Fright put there (value.ts `panicMet`), taken off.
     case "calmAfter":
       return BAR * k.panic;
@@ -289,6 +316,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // one: about a point and a half of Loud over its own.
     case "loudAsTop":
       return n * LOUDER_BY * (FOE_HP * LOOSE - BAR * k.caged);
+    // Half the turns somebody is in there already, or a small one can go in first.
+    case "catcher":
+      return -n * Math.max(0, 1 - k.caged) * 0.5;
     // Noise he had anyway, all of it at once on a turn he picks, and with the cage as he likes it; the better face's puts no panic there.
     case "saves":
       return SAVES * (FOE_HP * LOOSE - (n > 0 ? 0 : BAR * k.caged));
@@ -322,8 +352,8 @@ const WAITS = 0.75;
 
 const grows: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   mosh: "panic in the cage",
-  aimByNoise: "this turn's Loud",
   stack: "loud cards of 3 or more",
+  wall: "this turn's Loud",
   loudAsTop: "the loudest card this turn",
   saves: "the Loud of your other cards",
 };
@@ -341,12 +371,13 @@ export const volume: Family = {
   // Shake It Off's calm, and then its floor of Fright with what the calm adds to it.
   joins: (ev, k, _q, last) => (ev === "mosh" && last.ev === "scareLoose" ? `calm the cage. ${last.text.charAt(0).toUpperCase()}${last.text.slice(1)}, plus ${timesOf(k, "the push calmed")}` : null),
   line,
+  refuse: (ev, { s, port, n }) => (ev === "catcher" && caughtBy(s) === 0 && port.health() <= n ? "nobody is in the cage to catch you, and the fall would cost the last of your health" : null),
   counts: (): readonly CountDef[] => [],
   value,
   at,
   trophies: {},
   shown: (s, _ctx, say) => {
     const v = s.fam?.volume;
-    return { fight: v !== undefined && v.stack > 0 ? [say("stack", v.stack)] : [], turn: v !== undefined && v.loudUp > 0 ? [say("loudUp", v.loudUp)] : [] };
+    return { fight: v !== undefined && v.stack > 0 ? [say("stack", v.stack)] : [], turn: [...(v !== undefined && v.loudUp > 0 ? [say("loudUp", v.loudUp)] : []), ...(v?.wall === undefined ? [] : [say("wall", v.wall)])] };
   },
 };

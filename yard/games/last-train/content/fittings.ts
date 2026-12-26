@@ -61,8 +61,8 @@ export const FITTINGS = {
   cab_lantern: { name: "Cab Lantern", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }], says: "Gain {next} more energy on your first turn." },
   breakfast_shovel: {
     name: "Breakfast Shovel", rarity: "common",
-    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", when: { count: "heat", least: 5 }, then: [{ do: "heal", n: 5 }] }],
-    says: "Each time your train activates, first generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
+    rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", then: [{ do: "heal", n: 3 }] }],
+    says: "Each time your train activates, first generate {heat} Heat. Heal {heal} more after each fight.",
   },
   // Uncommon.
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
@@ -114,7 +114,7 @@ export const FITTINGS = {
   fireproof_paint: {
     name: "Fireproof Paint", rarity: "rare",
     rules: [{ do: "while", what: "fireproof", who: "front" }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "light", who: "front" }] }],
-    says: "As your {on.nth|nth} turn starts, set your front carriage alight. It never burns up: when it would, its fire goes out.",
+    says: "As your {on.nth|nth} turn starts, set your front carriage alight. Your front carriage never burns up: when it would, its fire goes out.",
   },
   open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },

@@ -1,5 +1,5 @@
 // The card between acts (rule 186; story v3 7): the act's painting full bleed, Augie standing in it, laid out like the
-// title, and the act's number in display type (ACT TWO). No name: none of the three reads plainly cold, so the words
+// title, and the act's number in display type (ACT TWO), with what is otherwise from here on under it, where anything is. No name: none of the three reads plainly cold, so the words
 // table cuts them (VOICE.md, the act card; BUILD-WORDS W3). And a beat's wordless panel (core `beatOpened.panel`, the
 // Ball's rupture), full bleed, no words.
 
@@ -13,7 +13,7 @@ import "./style.ts";
 
 const ORDINAL = ["", "ONE", "TWO", "THREE"] as const;
 
-export function ActCard(props: { readonly card: Card }) {
+export function ActCard(props: { readonly card: Card; /** What is otherwise from this act on, a line each (Seam.tsx). */ readonly says?: readonly string[] }) {
   const c = props.card;
   useEffect(() => sound("place"), [c.act]);
   return (
@@ -24,6 +24,11 @@ export function ActCard(props: { readonly card: Card }) {
       </WholePicture>
       <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "clamp(400px, 40%, 560px)", padding: "72px 48px", gap: 12, justifyContent: "center", background: "linear-gradient(to right, var(--ink) 70%, transparent)" }}>
         <h1 className="act-word" style={{ fontSize: "calc(var(--fs-title) * 1.4)", lineHeight: 0.9, margin: 0, letterSpacing: "0.06em" }}>ACT {ORDINAL[c.act] ?? c.act}</h1>
+        {(props.says ?? []).map((line) => (
+          <p key={line} className="act-says" data-words="rules">
+            {line}
+          </p>
+        ))}
       </div>
     </div>
   );

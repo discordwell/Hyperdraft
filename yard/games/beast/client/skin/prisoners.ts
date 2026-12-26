@@ -2,8 +2,14 @@
 // key says it behind a `+`, as a stance's does: the first, the second or the third of his kind, by the order they came to
 // the fight in, so he is the same man for as long as he is in it.
 
-/** How many of them there are: the D-class (staff.ts), and those of the Maz Hatters, who come by four (units2.ts). */
-const PEOPLE: Readonly<Record<string, number>> = { "enemy/beast_moth": 3, "enemy/beast_a2_specimen": 4 };
+/** How many of them there are: the D-class (staff.ts), those of the Maz Hatters, who come by four (units2.ts), the small fry (fodder/), those of the other numbers who come in twos and threes (scps/), and what comes after SCP-3125 (big/spider.ts). */
+const PEOPLE: Readonly<Record<string, number>> = {
+  "enemy/beast_moth": 3, "enemy/beast_a2_specimen": 4,
+  "enemy/beast_balloons": 3, "enemy/beast_hut": 3, "enemy/beast_gorilla": 2, "enemy/beast_pin": 4, "enemy/beast_lizard": 3, "enemy/beast_scout": 2,
+  "enemy/beast_a3_spider": 5,
+  "enemy/beast_a2_gull": 4, "enemy/beast_a2_suit": 3, "enemy/beast_a3_scrap": 3,
+  "enemy/beast_squonk": 3, "enemy/beast_a2_brass": 2, "enemy/beast_a3_squid": 3, "enemy/beast_a3_corgi": 3, "enemy/beast_a3_goat": 4, "enemy/beast_a3_gator": 3,
+};
 const MARK = "who_";
 
 /** A figure's key as it stands for the `n`th thing of a fight: one of `PEOPLE`'s with which of them he is, any other's as it is. */
@@ -14,11 +20,12 @@ export function dressedAs(key: string, n: number): string {
 /**
  * Has everybody on a stage keep who he is for as long as he is on it, and no two of a kind there be one man while there are
  * others to be: whoever comes in is the first of them that nobody else there is. Regression (seen in the Showers,
- * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room.
+ * 2026-12-24): by the numbers of the fight alone the prisoner who waited at the door was the one who stood in the room. `nths`: which of its kind each is in
+ * the fight, where the page knows: the same as on his cell afterwards.
  */
-export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[]) => readonly F[] {
+export function casting(): <F extends { readonly id: string; readonly art: string }>(figures: readonly F[], nths?: ReadonlyMap<string, number>) => readonly F[] {
   const is = new Map<string, number>();
-  return (figures) => {
+  return (figures, nths) => {
     const there = new Set(figures.map((f) => f.id));
     for (const id of is.keys()) if (!there.has(id)) is.delete(id);
     const kindOf = (art: string): string => art.split("+")[0]!;
@@ -28,7 +35,8 @@ export function casting(): <F extends { readonly id: string; readonly art: strin
       let who = is.get(f.id);
       if (who === undefined) {
         const others = new Set(figures.filter((o) => o.id !== f.id && kindOf(o.art) === kind).map((o) => is.get(o.id)));
-        who = Array.from({ length: many }, (_, k) => k).find((k) => !others.has(k)) ?? nthOf(f.id) % many;
+        const nth = nths?.get(f.id);
+        who = nth !== undefined ? nth % many : Array.from({ length: many }, (_, k) => k).find((k) => !others.has(k)) ?? nthOf(f.id) % many;
         is.set(f.id, who);
       }
       return { ...f, art: dressedAs(f.art, who) };

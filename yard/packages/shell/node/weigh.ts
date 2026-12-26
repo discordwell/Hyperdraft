@@ -15,7 +15,7 @@ export type Weights = Readonly<Record<string, number>>;
 const WORD_KB = 3;
 
 /** From how many KB a title is told that it is heavy: over three seconds of the line a hotel or a train gives anybody (`LINE_KB` a second), before anything of it can be pressed or is whole. */
-export const TITLE_KB = 1000;
+const TITLE_KB = 1000;
 const LINE_KB = 300;
 
 /** What to say of all a title is drawn with: `parts` by kind, `pictures` each by its file's name. */

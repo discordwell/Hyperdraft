@@ -7,6 +7,8 @@
 // 2026-12-23, as asked: "a card is never seen without its picture". Measured then on a busy page: drawn there, a picture
 // was 9 ms of work and came after two seconds, one of them the browser's own wait before `canvas.toBlob`.
 
+import { WAITS } from "../../../../packages/shell/src/app/turn.ts";
+import { askFor } from "../../../../packages/shell/src/art/coming.ts";
 import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import { Asked, sooner, type When } from "./asked.ts";
 import type { Cells } from "./ground.ts";
@@ -28,6 +30,8 @@ const SPARE = 4;
  * on a slow machine, and a reward opened on three signs.
  */
 const LATE = 16, PART = 4;
+/** The same under the picture of the page before (the shell's `WAITS`), where nothing moves: longer, for a page is as long in coming as its pictures are. */
+const UNSEEN = 40;
 
 /**
  * Every picture made, by its key, for as long as the page stands: a card in the hand or a copy of it in flight may load
@@ -39,6 +43,12 @@ const made = new Map<string, string>();
 const last = new Map<string, string>();
 /** Every picture asked for and not there yet, and how soon it is wanted. */
 const wanted = new Map<string, When>();
+/**
+ * Those of them whose card stands on the page in its sign, each with the call that says it does no more: on a slow line the
+ * page before stays until they are drawn (the shell's app/whole.ts). Regression (130 KB a second, 2026-12-24): the worker's
+ * script came after the first page, which opened with three of its six cards in their signs.
+ */
+const missed = new Map<string, () => void>();
 /** The cards a picture was asked for. */
 const known = new Set<string>();
 /** Those nothing could draw. */
@@ -91,6 +101,7 @@ export function askStill(key: string, when: When = "now"): void {
   if (was !== undefined && !sooner(when, was)) return;
   known.add(cardOf(key).card);
   wanted.set(key, when);
+  if (when === "now" && stillOf(key) === null) missed.set(key, askFor(`still/${key}`));
   const by = (drawer ??= hire());
   if (by !== "page" && by.ready) return by.worker.postMessage({ key, when });
   if (now?.key === key) now = { ...now, when };
@@ -170,7 +181,7 @@ function work(left?: IdleDeadline) {
     now = { ...next, canvas, parts: still(canvas.getContext("2d", { willReadFrequently: true })!, card) };
   }
   const { key, canvas, parts } = now;
-  const end = performance.now() + (left === undefined || left.didTimeout ? PART : left.timeRemaining() - SPARE);
+  const end = performance.now() + (missed.size > 0 && document.documentElement.hasAttribute(WAITS) ? UNSEEN : left === undefined || left.didTimeout ? PART : left.timeRemaining() - SPARE);
   let over: boolean;
   try {
     do over = parts.next().done === true;
@@ -200,6 +211,8 @@ function land(key: string, url: string) {
 function done(key: string, url: string | null) {
   // One hurried while the worker was at it comes twice: the first is kept.
   if (!wanted.delete(key)) return;
+  missed.get(key)?.();
+  missed.delete(key);
   if (url !== null) {
     made.set(key, url);
     last.set(key.slice(0, key.lastIndexOf("/")), url);

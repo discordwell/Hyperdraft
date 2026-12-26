@@ -9,7 +9,7 @@ import { relicsOffered } from "@yard/core";
 import type { Errand } from "../assets/ahead.ts";
 import { ahead, pictureErrand } from "../assets/ahead.ts";
 import type { Here } from "../assets/next.ts";
-import { actCardKeys, filesOf, firstBeatKeys, inHand, nextFrom, receiptHead } from "../assets/next.ts";
+import { actCardKeys, filesOf, firstBeatKeys, inHand, nextFrom, receiptHead, smallCard } from "../assets/next.ts";
 import { makeReady } from "../assets/ready.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
@@ -44,10 +44,14 @@ export function stockNext(session: Session | null): string[] {
   return stockOf((session.lookDayOff("fence") ?? session.lookClosedDayOff("fence"))?.screen);
 }
 
-/** The painted files the page after a won fight stands on: the face on its receipt and what it offers. */
+/**
+ * The painted files the page after a won fight stands on: the face on its receipt and what it offers. Regression (filmed on a
+ * line of 75 KB a second, 2026-12-25): waited for by their paintings, 140 KB beside the page's own tune, two cards of three
+ * came as empty frames six seconds after the last blow.
+ */
 export function rewardPictures(s: Snapshot): string[] {
   const head = s.encounter === null ? null : receiptHead(s.encounter.case.id);
-  return s.obs === null ? [] : filesOf([...(head === null ? [] : [head]), ...offeredIn(s.obs.screen)], s.obs.run.act);
+  return s.obs === null ? [] : filesOf([...(head === null ? [] : [head]), ...offeredIn(s.obs.screen).map(smallCard)], s.obs.run.act);
 }
 
 const panels = (c: Cutscene | null): string[] => (c?.panels ?? []).map((p) => p.panel.replace(".", "/"));
@@ -113,7 +117,7 @@ export function installFetchAhead(store: Store): void {
     // What he is offered next is a second away and holds the page up: it waits behind nothing. Nor do the pictures between
     // two acts, which come one after another.
     if (typeof Image !== "undefined") {
-      for (const url of filesOf(here.offered, here.act)) void makeReady(url);
+      void Promise.all(filesOf(here.offered.map(smallCard), here.act).map(makeReady)).then(() => filesOf(here.offered, here.act).forEach((url) => void makeReady(url)));
       void filesOf(here.seam, here.act).reduce((before, url) => before.then(() => makeReady(url)), Promise.resolve());
     }
     // Who stands in the scene goes with the stage that draws them, not after it; and after the fight's page, as the stage does.

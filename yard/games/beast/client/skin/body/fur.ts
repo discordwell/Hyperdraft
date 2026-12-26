@@ -92,10 +92,10 @@ export async function comb(figure: Pick<Figure, "scene">, still = false): Promis
 }
 
 /** Has fur grow on `model`, which is a copy of `figure` (the shell's figure/copy.ts). `still`: he is drawn once and stands still, and has the finest. `share`: how much of all his fur is on what is there of him (paw.ts). */
-export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, still = false, share = 1): Fur | null {
+export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, still = false, share = 1, room: THREE.IUniform<THREE.Color> = { value: new THREE.Color(0) }): Fur | null {
   const long = longOf(figure), all = meshesOf(model), tufts = all.filter((mesh) => mesh.name === TUFTS), coats = all.flatMap((mesh) => {
     const pelt = mesh instanceof THREE.SkinnedMesh && mesh.name !== TUFTS ? peltFor(mesh.geometry, long) : null;
-    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, long, still, tufts, share)];
+    return pelt === null ? [] : [coatOf(mesh as THREE.SkinnedMesh, pelt, long, still, tufts, share, room)];
   });
   if (coats.length === 0) return null;
   return {
@@ -106,14 +106,14 @@ export function furred(model: THREE.Object3D, figure: Pick<Figure, "scene">, sti
 }
 
 type Coat = Pick<Fur, "goesTo" | "blown"> & { readonly mesh: THREE.Mesh };
-const lengths = new THREE.Vector3(), size = new THREE.Vector2();
-function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[], share: number): Coat {
+const lengths = new THREE.Vector3(), part = new THREE.Vector4();
+function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolean, tufts: readonly THREE.Mesh[], share: number, room: THREE.IUniform<THREE.Color>): Coat {
   const most = Math.round((still ? finest() : beginsWith()) * share), { skeleton } = skin, late: LateBones = lateBones(skeleton), own = [skin.material].flat()[0]!;
   if (skeleton.boneTexture === null) skeleton.computeBoneTexture();
   const { map = null, emissiveMap = null, emissive = null, emissiveIntensity = 1 } = own as Partial<THREE.MeshStandardMaterial>;
   const uniforms: FurUniforms = {
     map: { value: map }, glowMap: { value: emissiveMap }, glow: { value: emissiveMap === null || emissive === null ? new THREE.Color(0) : emissive.clone().multiplyScalar(emissiveIntensity) }, boneTexture: { value: skeleton.boneTexture }, lateTexture: { value: late.texture }, bound: { value: skin.bindMatrix }, inward: { value: new THREE.Matrix4() },
-    longest: { value: pelt.long }, wide: { value: STRAND.wide }, pixel: { value: 0.001 }, grown: { value: 1 }, time: { value: 0 }, sways: { value: 1 }, light: { value: 1 },
+    longest: { value: pelt.long }, wide: { value: STRAND.wide }, pixel: { value: 0.001 }, grown: { value: 1 }, time: { value: 0 }, sways: { value: 1 }, room, light: { value: 1 },
   };
   const shape = join(strandsFor(pelt, most)), mesh = new THREE.Mesh(shape, furMaterial(uniforms));
   let clock = 0, many: number = still ? most : Math.round(manyNow() * share), from = many, since: number | null = null, to = many;
@@ -146,8 +146,8 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
     const drawn = Math.min(shape.attributes["root"]!.count, Math.max(1, to === 0 ? from : many));
     shape.instanceCount = drawn;
     uniforms.wide.value = STRAND.wide * Math.min(WIDEST, Math.sqrt((STANDARD * share) / drawn));
-    renderer.getDrawingBufferSize(size);
-    const flat = (camera as THREE.OrthographicCamera).isOrthographicCamera === true, eye = camera as THREE.OrthographicCamera & THREE.PerspectiveCamera, high = renderer.getRenderTarget()?.height ?? size.y;
+    // The part of the canvas he is drawn into: many of him on one sheet had strands as thin as if each filled it.
+    const flat = (camera as THREE.OrthographicCamera).isOrthographicCamera === true, eye = camera as THREE.OrthographicCamera & THREE.PerspectiveCamera, high = renderer.getCurrentViewport(part).w;
     uniforms.pixel.value = flat ? (eye.top - eye.bottom) / eye.zoom / high : (2 * Math.tan((eye.fov * Math.PI) / 360) * camera.position.distanceTo(mesh.getWorldPosition(lengths))) / eye.zoom / high;
   };
   return {
@@ -174,7 +174,7 @@ function sinks(skin: THREE.SkinnedMesh, much: THREE.IUniform<number>, long: numb
       before.call(material, shader, renderer);
       shader.uniforms["furGrown"] = much;
       shader.vertexShader = `attribute vec4 _fur; attribute vec3 furOut; uniform float furGrown; varying float vFur;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\n\tvFur = _fur.w * _fur.w * ${long.toFixed(4)} * furGrown;\n\ttransformed -= furOut * (vFur * ${SINKS.toFixed(2)});`)}`;
-      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .55 + .12) * vec3(.42, .36, .34), smoothstep(.01, .06, vFur));")}`;
+      shader.fragmentShader = `varying float vFur;\n${shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n\tdiffuseColor.rgb *= mix(vec3(1.), (diffuseColor.rgb * .5 + .3) * vec3(.62, .52, .46), smoothstep(.01, .06, vFur));")}`;
     };
     material.customProgramCacheKey = () => `${key} under fur ${long}`;
   }

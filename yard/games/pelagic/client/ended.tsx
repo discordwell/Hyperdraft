@@ -29,7 +29,7 @@ import { Slope, fellAcross } from "./slope.tsx";
 import { UndoControl } from "./undo.tsx";
 
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
-export const WON_PICTURE = ART.won;
+const WON_PICTURE = ART.won;
 
 /** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many hunts. */
 export function endingSaid(o: PgObs, won: boolean): string {

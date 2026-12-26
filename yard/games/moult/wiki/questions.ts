@@ -3,7 +3,7 @@
 // jar, `r:` a relic, `e:` a foe. They stand on that page, the likeliest first, and the ask box answers one asked in other
 // words at once.
 //
-// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, a fight or a run of the pack through
+// - Every answer is played: test/wiki.test.ts holds a proof for each id here, a fight or a run of the pack through
 //   the real `step`, and fails for a question with none. Change an answer and its proof together.
 // - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
 // - `also` are other ways to say the question. Nothing shows them, and the same answer must fit each: none that wants a "Yes"
@@ -15,6 +15,7 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
 import { DRAGS, HITS_MORE } from "../mechanics/beasts.ts";
+import { FINDS } from "../mechanics/moult.ts";
 import { N, Said, amid, blowOf, blowsOf, card, foe, hitOf, mightFor, relic, ruleOf, said } from "./reads.ts";
 
 const { economy: eco } = game.content;
@@ -53,7 +54,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "might-on-card", q: "Is my Might already in the number on the card?", a: `Yes. With ${N.might} Might a ${card("cut")} no longer says ${N.cut} but ${N.cut + N.might}, and ${N.cut + N.might} is what it does.`, also: ["is the damage on the card with my Might", "does the number on my cards change with Might"] },
     { id: "might-next-fight", q: "Is my Might gone when the fight ends?", a: "Yes. You keep it until the fight is over, and you start the next one with none.", also: ["do I lose my Might after the fight", "is my strength back to nothing in the next fight"] },
     { id: "might-each-hit", q: "Do I get my Might on every hit of a card that hits more than once?", a: `Yes, all of it on every hit. With ${N.might} Might and all your limbs, ${card("four")} does ${four.n + N.might} ${said(limbs)} times, ${limbs * (four.n + N.might)} damage.`, also: ["does strength count for each hit", "does Might count for all the hits of one card"] },
-    { id: "long-fight", q: "Why do the foes have Might all of a sudden?", a: `The fight has gone on too long. From turn ${DRAGS.from} the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second and ${DRAGS.might[2]} in the third. Against a boss it begins on turn ${DRAGS.boss}. On Hard it begins on turn ${DRAGS.hard[2]} in the third act, but against a boss no sooner.`, also: ["what does a long fight mean", "what is Dragging on", "why do they hit harder every turn"] },
+    { id: "long-fight", q: "Why do the foes have Might all of a sudden?", a: `The fight has gone on too long. From turn ${DRAGS.from} the foes gain Might as each turn starts: ${DRAGS.might[0]} in the first act, ${DRAGS.might[1]} in the second and ${DRAGS.might[2]} in the third. Against a boss it begins on turn ${DRAGS.boss}. On Hard it begins on turn ${DRAGS.hard[2]} in the third act, and against Loy on turn ${DRAGS.loy}. Loy keeps it from one shell to the next there.`, also: ["what does a long fight mean", "what is Dragging on", "why do they hit harder every turn"] },
   ],
   "t:limb": [
     { id: "limb-back", q: "How do I get a limb back?", a: "Moult. The first moult of a turn grows them all back, even if you have only 1 Shell on and get no Might for it.", also: ["I lost an arm", "how do I get my arm back", "grow back a limb", "regrow limbs", "how much Shell do I need to grow my limbs back"] },
@@ -86,7 +87,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "end-turn-number", q: "What does the number on End turn mean?", a: "It is the health you lose if you end your turn now, and with no number there you lose none. Point at the button and it says how much Shell you wake with.", also: ["what is the minus on End turn", "why does End turn say nothing when I am being hit"] },
     { id: "more-to-come", q: "I killed everybody. Why isn't the fight over?", a: "On Hard, some fights have more foes on the way. The sign at the edge of the picture shows how many, and which turn they come after. They come in even if nobody is left.", also: ["what is the 2 at the top right", "where did the extra foe come from", "how many more foes are coming"] },
     { id: "jar-is-no-card", q: "Does a jar count as a card I played?", a: `No, and neither does a moult. A foe that counts your cards or eats one takes no notice of either, except that the ${foe("death_watch")} counts a moult. A hit from a jar is a hit like any other, though.`, also: ["does a jar set off a foe that waits for my first card", `does a jar stop ${card("stool")} landing twice`, "does moulting count as playing a card"] },
-    { id: "hard-what-changes", q: "What is different on Hard?", a: `The foes in ordinary fights have more health. From the second act on more foes come into many fights. In the third every foe hits once more with each attack from stop ${HITS_MORE.from[0]} on, and twice more from stop ${HITS_MORE.from[1]}, but Loy only once. You heal nothing after a won fight and less after a boss, and your deck starts with a ${card("grit_in")}, a card you can't play. You can't undo past anything new you have seen.`, also: ["Regular or Hard, what changes", "what is the difference between Regular and Hard"] },
+    { id: "hard-what-changes", q: "What is different on Hard?", a: `The foes in ordinary fights have more health. From the second act on more foes come into many fights. In the third every foe hits once more with each attack from stop ${HITS_MORE.from[0]} on, and twice more from stop ${HITS_MORE.from[1]}. Loy's blows are heavier and hit once more each turn, up to ${HITS_MORE.loy} times more, and the first ${FINDS.hard} hits each turn can't miss. You heal nothing after a won fight and less after a boss, and your deck starts with a ${card("grit_in")}, a card you can't play. You can't undo past anything new you have seen.`, also: ["Regular or Hard, what changes", "what is the difference between Regular and Hard"] },
     { id: "undo-far", q: "How far back can I undo?", a: "On Regular, back to the last boss you beat or to the start of the run, over whole fights and even after you have died. On Hard, only back to where you last saw something new.", also: ["how do I play the last fight again", "what can I do after I died"] },
     { id: "undo-hard", q: "Why won't it let me undo on Hard?", a: "You have seen something new since: a card you drew, the foes' turn, or the next stop. What showed you nothing new can be taken back.", also: ["undo is greyed out", "why can I undo some cards and not others"] },
     { id: "who-waits", q: "Can I see who is waiting at a fight before I go there?", a: "No. The map says only Fight or Hard fight until you are there. It does name the boss, from the start of the act.", also: ["does the map tell me which enemies are there", "do I know what the hard fight will be"] },
@@ -134,7 +135,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "slater-heals", q: "Why did the Slater's health go up?", a: "It ate. When it sheds its front half, it eats that and your old shell. It heals for all the Shell in its own half, and for half of what is in yours.", also: ["the boss healed and I don't know why", "how do I stop the Slater healing"] },
   ],
   "e:stag": [
-    { id: "stag-throw", q: "What stops the Stag's throw?", a: `Taking your Shell off. The fall takes as much health as you are wearing Shell, and from turn ${DRAGS.boss} the Stag's Might on top. But an old shell lying there with more in it is thrown at you instead, and only new Shell stops that.`, also: ["why did the Stag's throw do nothing to me", "the throw said 0", "how does the Stag's throw work"] },
+    { id: "stag-throw", q: "What stops the Stag's throw?", a: `Taking your Shell off. The fall takes as much health as you are wearing Shell, and from turn ${DRAGS.boss} the Stag's Might on top. An old shell standing in front of you doesn't stop it.`, also: ["why did the Stag's throw do nothing to me", "the throw said 0", "how does the Stag's throw work"] },
   ],
   "e:wallfish": [
     { id: "kill-before-the-door", q: `Can I kill ${amid("wallfish")} before it shuts its door?`, a: `No. The hit that would take it below half its health stops there, and it shuts itself in with ${lid} Shell. The hit that breaks the lid goes no further either. It shuts the door only once, so the hit after that can kill it.`, also: ["can I skip the snail's lid", "can one big hit kill the snail"] },
@@ -225,7 +226,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "grip-lets-go", q: `Does a hit from ${card("busy")} make me let go with ${card("grip")}?`, a: `No, nor does any hit from a card that stays in play. You let go when you play another attack, and a second ${card("grip")} is one.`, also: ["does hitting back count as another attack", `can I hold two foes with two ${card("grip")}`] },
   ],
   "c:slab": [
-    { id: "slab-order", q: `What order does ${card("slab")} play my cards in?`, a: "From left to right, as they lie in your hand, each at the nearest foe it can be aimed at. Cards you draw on the way stay in your hand.", also: [`who do the cards from ${card("slab")} hit`, `what happens to cards I draw during ${card("slab")}`] },
+    { id: "slab-order", q: `What order does ${card("slab")} play my cards in?`, a: "From left to right, as they lie in your hand, each at the nearest foe it can be aimed at. Cards you draw on the way stay in your hand. Upgraded, it plays each card twice at the same foe, and if the first kills it, the second is lost.", also: [`who do the cards from ${card("slab")} hit`, `what happens to cards I draw during ${card("slab")}`] },
   ],
 
   // ---- twice ----------------------------------------------------------------------------------------------------------

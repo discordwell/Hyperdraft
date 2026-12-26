@@ -5,7 +5,7 @@ import { bodies } from './future.js'
 
 const FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]], same = (a, b) => String(a) === String(b)
 /** How something ends that is gone for good. */
-export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost'])
+export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost', 'under' /* her own torpedo or mine that she comes over */])
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }, ends = (g) => (g.long ? { ...END, bow: [g.long[1] - 0.3, 0], stern: [g.long[0] + 0.2, 0] } : END) /* half of a great ship: ../shadow/ends/halves.mjs */
 const pose = (g) => g && { at: g.at, facing: g.facing }
 export const turned = (a, b) => !!a && !!b && String(a.facing) !== String(b.facing)
@@ -18,7 +18,7 @@ const walked = new WeakMap()
  *  marks: [{ to, place, at, n, by, of, all, brought, stops, armor, lost, then }], what goes from each part of her, from each side of him and from everybody small. Those on her add up to what End turn costs. all: what comes to a side of him, n of it goes through. lost: the cards that go with it. then: she has turned before it lands.
  *  crosses: [{ to, cells, bay, mine }], who and what is gone.
  *  blows: [{ by, id, bay, how, to, part, n, dmg, his, hurts, kills, stops, from, at, turned, pose }], every blow there is, hers and his. by: a key: an id, 'him:4' for his bay 4, 'him:bow' for his bow, 'him:port' and 'him:starboard' for his arms, 'rubble', 'cable'. from, at: the spaces it leaves and lands on. turned: whoever fires has come round before. pose: where the two great ships lie at that moment. stops: null, or { why: 'armor' | 'guard' | 'tough', who, more }. */
-export function walk(turn) {
+function walk(turn) {
   if (!turn) return { marks: [], crosses: [], blows: [], gone: [], dry: [] }
   if (walked.has(turn)) return walked.get(turn)
   const seen = turn.before, marks = new Map(), crosses = [], blows = [], gone = [], body = new Map(bodies(seen).map((b) => [b.id, b])), at = new Map([...body].map(([id, b]) => [id, b.at])), great = { me: seen.me, him: seen.him }, now = { me: pose(seen.me), him: pose(seen.him) }, first = seen.ships?.some((p) => p.done) ? 'hitrun' : 'seam' /* by whom a small foe is open already */
@@ -103,8 +103,11 @@ export const taken = ({ turns: [turn] }) => walk(turn)
 const sum = (l, f = (q) => q) => l.reduce((n, q) => n + f(q), 0)
 /** The whole of it.
  *   now     [{ part, n, lost, by, then }]: with this End turn. part: her bay 0 to 5, 'bow', 'stern', 'port', 'starboard'. by: keys, as in `blows`
- *   next    [{ part, from, to, by, card }]: the turn after. from: on its way already; to: the most he can take; card: the most needs a card that he may hold
- *   after   [{ part, n }]: the End turn after that, as things stand
+ *   next    [{ part, from, to, by, card, does }]: the turn after. from: on its way already; to: the most he can take; card: the most needs a card that he may hold; does: the keys of whoever would do it, as in `heat`, so that each number can be tied to them
+ *   after   [{ part, n, does }]: the End turn after that, as things stand
+ *   stays   the ids of all that lie when this turn is over where they lie now, and the same way round; leaves: of those that go away for good, as nobody's work
+ *   spent   [{ to, side }]: at which bow a plate is gone when this turn is over, though it cost no hull
+ *   doomed  [{ id, bay, mine, does }]: who is crushed under her, and what is lost in a bay of hers, not with this turn but with the one after
  *   top     { from, to, card, lost }: all of `next` together, as it stands on End turn. lost: it is all that she would have left
  *   left, worst   her hull after this turn, and after the next at the worst
  *   heat    Map(key -> 'now' | 'later'): 'now' strikes with this End turn, 'later' can in the turn after. Whoever is not in it can do neither
@@ -122,29 +125,40 @@ export function sight(f, later = null, ahead = []) {
   const parted = (q) => (q?.sides ?? []).filter((s) => s.n > 0).map((s) => { const part = s.side.startsWith('falls') ? 'bow' : s.bays?.length === 1 ? s.bays[0] : s.side; return { part, side: s.side.startsWith('falls') ? 'bow' : s.side, n: s.n } }), coming = parted(ahead[1])
   const top = later && later.laid?.n > later.most ? { n: later.laid.n, who: later.laid.who, card: true } : later ? { n: later.most, who: later.by, card: false } : null, most = new Map()
   for (const w of top?.who ?? []) if (w.hull > 0) { const k = w.side ?? 'bow', q = most.get(k) ?? { part: k, to: 0, by: [] }; q.to += w.hull; q.by.push(w.id); most.set(k, q) }
+  /** Whose blows of that END come to this part of her. */
+  const strikes = (t, part) => [...new Set(walk(t).blows.filter((b) => b.to === 'me' && b.hurts && (b.part === part || b.side === part)).map((b) => b.by))]
   const over = !turn || turn.over != null, next = over ? [] : top && sum([...most.values()], (q) => q.to) >= sum(coming, (q) => q.n)
     ? [...most.values()].map((q) => { const mine = coming.filter((c) => c.side === q.part), n = sum(mine, (c) => c.n); return { part: mine.length === 1 && n >= q.to ? mine[0].part : q.part, from: Math.min(q.to, n), to: q.to, by: q.by, card: top.card } })
     : coming.map((q) => ({ part: q.part, from: q.n, to: q.n, by: [], card: false }))
+  const third = f.turns[2], keysOf = (id, bays) => (id === 'guns' ? (bays ?? []).map((b) => `him:${b}`) : id === 'ram' ? ['him:bow'] : id === 'arm' ? ['port', 'starboard'].filter((k, i) => seen.him?.end?.arms?.[i]).map((k) => `him:${k}`) : [id])
+  for (const m of next) m.does = [...new Set([...(second && m.from ? strikes(second, m.part) : []), ...(top?.who ?? []).filter((w) => w.hull > 0 && (w.side ?? 'bow') === m.part).flatMap((w) => keysOf(w.id, w.bays))])]
   const all = { from: Math.min(sum(next, (q) => q.from), sum(next, (q) => q.to)), to: sum(next, (q) => q.to), card: next.some((q) => q.card) }; all.lost = all.to > 0 && all.to >= left && !over
   if (!over) {
-    const warm = (id, bays) => { for (const k of id === 'guns' ? (bays ?? []).map((b) => `him:${b}`) : id === 'ram' ? ['him:bow'] : id === 'arm' ? ['port', 'starboard'].filter((k, i) => seen.him?.end?.arms?.[i]).map((k) => `him:${k}`) : [id]) if (!heat.has(k)) heat.set(k, 'later') }
+    const warm = (id, bays) => { for (const k of keysOf(id, bays)) if (!heat.has(k)) heat.set(k, 'later') }
     for (const w of later?.ways ?? []) if (!w.needs?.length) for (const q of w.who ?? []) if (sum(w.who.filter((o) => o.side === q.side), (o) => o.hull) > 0) warm(q.id, q.bays)
-    if (top?.card) for (const q of top.who) if (q.hull > 0) warm(q.id, q.bays)
+    for (const q of top?.who ?? []) if (q.hull > 0) warm(q.id, q.bays) // whoever is counted in the number is red, also when he needs a card or his Throttle for it: his guns stood in "up to −8" and had no rim (24 December 2026)
     if (second) for (const b of walk(second).blows) if (b.hurts) warm(b.id === 'him' && b.bay != null ? 'guns' : b.how === 'ram' ? 'ram' : b.how === 'arm' ? 'arm' : b.id, [b.bay]) // (an arm: which of the two is not known before he has gone)
     if (f.turns[2]) for (const b of walk(f.turns[2]).blows) if (b.hurts && b.to === 'me' && bay(b.bay) === null && b.id !== 'him') warm(b.id)
   }
-  for (const b of blows) if (b.hurts) heat.set(b.by, 'now')
-  const was = new Map(bodies(seen).map((b) => [b.id, b])), born = new Map((turn?.events ?? []).filter((e) => e.t === 'new' && e.piece).map((e) => [e.piece.id, e])), dead = new Map(gone.map((q) => [q.id, q])), pale = []
+  const was = new Map(bodies(seen).map((b) => [b.id, b])), born = new Map((turn?.events ?? []).filter((e) => e.t === 'new' && e.piece).map((e) => [e.piece.id, e]))
+  for (const b of blows) if (b.hurts) {
+    heat.set(b.by, 'now'); const sent = !was.has(b.id) && born.get(b.id)?.piece; if (!sent || sent.mine || born.get(b.id).bay != null) continue
+    const from = [...was.values()].filter((q) => !q.mine && q.id !== 'him' && !/^(torpedo|mine)$/.test(q.kind)).map((q) => [q.id, Math.hypot(q.at[0] - sent.at[0], q.at[1] - sent.at[1])]).sort((m, n) => m[1] - n[1])[0]; if (from?.[1] < 2) heat.set(from[0], 'now') // whoever does everything twice (Wait for It) sends a torpedo that strikes in the same turn: it is its ship that one sees
+  }
+  const dead = new Map(gone.map((q) => [q.id, q])), pale = []
   if (turn) for (const b of bodies(turn.after)) {
     if (dead.has(b.id) || b.hull <= 0) continue; const q = was.get(b.id), e = born.get(b.id); if (q && same(q.at, b.at) && q.face === b.face) continue
     pale.push({ id: b.id, kind: b.kind, card: b.card, great: b.great, half: b.half, hull: b.hull, hullMax: b.hullMax, big: b.big, cells: b.cells, mine: b.id === 'me' || !!b.mine, at: b.at, face: b.face, from: q ? { at: q.at, face: q.face } : e?.bay != null ? { of: e.his ? 'him' : 'me', bay: e.bay } : null, comes: !!e?.due, dead: false })
   }
   for (const q of gone) { const b = was.get(q.id); if (q.moved && b && q.why !== 'fuel') pale.push({ id: q.id, kind: b.kind, card: b.card, great: b.great, hull: 1, big: b.big, cells: [q.at], mine: !!b.mine, at: q.at, face: b.face, from: { at: b.at, face: b.face }, comes: false, dead: true }) }
+  const lie = new Map(turn ? bodies(turn.after).map((b) => [b.id, b]) : []), stays = [...was.values()].filter((b) => { const q = lie.get(b.id); return q && !dead.has(b.id) && same(q.at, b.at) && q.face === b.face }).map((b) => b.id), leaves = (turn?.gone ?? []).filter((e) => e.why === 'left' && was.has(e.id) && !was.get(e.id).mine && !/^(torpedo|mine)$/.test(was.get(e.id).kind)).map((e) => e.id)
+  const spent = [...new Set((turn?.events ?? []).filter((e) => e.t === 'hit' && e.plate !== undefined).map((e) => e.to))].map((to) => ({ to, side: 'bow' }))
+  const doomed = over || !second ? [] : [...walk(second).gone.filter((q) => q.why === 'crushed' && lie.has(q.id)).map((q) => ({ id: q.id, bay: null, mine: q.mine })), ...walk(second).blows.filter((b) => b.lost && b.to === 'me' && typeof b.part === 'number').map((b) => ({ id: 'me', bay: b.part, mine: true, does: strikes(second, b.part) }))].filter((q, i, l) => l.findIndex((o) => o.id === q.id && o.bay === q.bay) === i)
   const there = new Set((turn?.after?.ships ?? []).filter((q) => q.mine === false).map((q) => q.id)), steps = new Map(), swings = []
   if (!over) for (const w of later?.ways ?? []) if (!w.needs?.length) { for (const q of w.who ?? []) if (there.has(q.id) && q.hull > 0 && !(steps.get(q.id)?.n >= q.hull)) steps.set(q.id, { id: q.id, part: q.side ?? 'bow', n: q.hull, at: q.at ?? null }); if (w.by && w.most > 0 && seen.him?.sealed) swings.push({ by: w.by, n: w.most }) }
   const guns = [...new Set((later?.ways ?? []).filter((w) => !w.by && !w.needs?.length && !over).flatMap((w) => (w.who ?? []).filter((q) => q.id === 'guns' && q.hull > 0).flatMap((q) => q.bays ?? [])))]
   return {
-    now, next, guns, after: over ? [] : parted(ahead[2]).map(({ part, n }) => ({ part, n })), top: all, left, worst: Math.max(0, left - all.to), heat, pale, steps: [...steps.values()].sort((a, b) => b.n - a.n), swings, blows, gone, dry, sure: !seen.him || !!later || over,
+    now, next, guns, after: over ? [] : parted(ahead[2]).map(({ part, n }) => ({ part, n, does: third ? strikes(third, part) : [] })), stays, leaves, spent, doomed, top: all, left, worst: Math.max(0, left - all.to), heat, pale, steps: [...steps.values()].sort((a, b) => b.n - a.n), swings, blows, gone, dry, sure: !seen.him || !!later || over,
     his: marks.filter((m) => m.to === 'him').map((m) => ({ part: m.place, n: m.n, all: m.all, armor: m.armor })), small: marks.filter((m) => m.to !== 'me' && m.to !== 'him').map((m) => ({ id: m.to, n: m.n, of: m.of ?? null, took: m.took ?? null, mine: !!was.get(m.to)?.mine })),
   }
 }

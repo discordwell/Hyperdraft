@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
 import { stageGaveUp, stageThrew } from "./available.ts";
+import { madeAhead } from "./ahead.ts";
 import { type Easel, keptEasel } from "./easel.ts";
 import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
-import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
+import type { NextScene, Rect, Shot, StageProps, StageProbe, Theatre, Travelled } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import type { Rig } from "../stage/director.ts";
@@ -43,13 +44,25 @@ const LIES = {up:.22, narrow:.05, far:1.2, lands:.3};
 const ROLLS = 260;
 /** Whoever stands further right in the row stands nearer to the one who plays, by this much of the way between them, so that of two who stand close one is all before the other. */
 const ROW = .25;
+/** How far each line of a crowd (`StageFigure.line`) stands behind the one before it: more than one of them is deep. */
+const LINE = 1.4;
 
 /** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
 
-export function makeStage(style:Cinema) {
+/** Draws a scene as it opens: everybody in his place, and nobody has moved yet. */
+function opens(on:ReturnType<typeof world>, {scene:{rect,figures,below = 0,mood,scenery},scale,form}:NextScene): void {
+  const unit = 5/rect.h;
+  on.size(scale,form,rect.h/(rect.h+below),[rect.w,rect.h+below]);
+  for (const {id,art,feet,height} of figures) on.place(id,art,(feet.x-rect.w/2)*unit,(rect.h/2-feet.y+height*MIDDLE)*unit,height*UNIT*unit,0,0,0,0,1);
+  on.draw(0,0,[0,0],mood,scenery);
+}
+
+export function makeStage(style:Cinema): Theatre {
   const easels = keptEasel(style);
-  return function CinemaStage(props:StageProps) {
+  const next = madeAhead(easels,(on,backdrop) => world(on,style,backdrop),opens);
+  return Object.assign(CinemaStage,{ahead:(coming:NextScene | null) => unavailable() ? Promise.resolve() : next.ahead(coming)});
+  function CinemaStage(props:StageProps) {
   const latest = useRef(props);
   latest.current = props;
   const whole = useRef<HTMLDivElement>(null);
@@ -79,17 +92,22 @@ export function makeStage(style:Cinema) {
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
+    // As on the painted stage (stage/app.ts): one that stands on more pages than the fight goes on from one to the next.
+    // Regression (filmed, 2026-12-24): no dark is drawn here, and yet whoever stands elsewhere on the next page was set down
+    // there a moment after it had turned, for all to see.
+    director.dips = (table.pages ?? []).length === 0;
     director.there = alive.current;
     driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
-      on = easels.take();
+      const made = next.take(backdrop);
+      on = made?.on ?? easels.take();
       Object.assign(on.canvas.dataset,{cinema:"fight",coast:backdrop});
       // For the check of the picture's size (gfx/resize.ts): the most a game asks for under this place's lamp.
       const {widest} = litAt(style,backdrop) ?? {};
       if (widest === undefined) delete on.canvas.dataset["widest"]; else on.canvas.dataset["widest"] = String(widest);
       frame.prepend(on.canvas);
-      scene = world(on,style,backdrop);
+      scene = made?.scene ?? world(on,style,backdrop);
     } catch (error) { stageThrew(error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
@@ -111,7 +129,7 @@ export function makeStage(style:Cinema) {
         if (from === null || rig === undefined) return [];
         left.set(fx,from);
         const under = director.rigs.get(fx.to ?? fx.who) ?? rig, ground = (r:Rig):number => (latest.current.scene.rect.h/2-director.standsOn(r))*5/latest.current.scene.rect.h;
-        return [{...(fx.kind === "sent" ? {sent:{what:fx.what,ground:[ground(rig),ground(under)] as const}} : {}),art:rig.art,tall:(fx.kind === "sent" ? under : rig).height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
+        return [{...(fx.kind === "sent" ? {sent:{what:fx.what,...(fx.falls === undefined ? {} : {falls:fx.falls}),ground:[ground(rig),ground(under)] as const}} : {}),art:rig.art,tall:(fx.kind === "sent" ? under : rig).height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
       });
     }
     // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
@@ -148,8 +166,13 @@ export function makeStage(style:Cinema) {
       const ms = stamp-t0, over = still ? 0 : shot.over ?? 0;
       return {on:over === 0 ? 1 : ease.inOut(Math.min(1,ms/over)),near:still || shot.over !== undefined ? 0 : Math.min(1,ms/NEARS.over)};
     };
+    /** The part of the stage a cut shows at `stamp`: where one on its way to another part sets out from. */
+    const showsAt = (now:NonNullable<typeof cut>, stamp:number, whole:Rect, still:boolean):Rect => {
+      const {on,near} = came(now,stamp,still), to = nearer(now.shot.part,near), was = now.from ?? whole, way = (a:number, b:number) => a+(b-a)*on;
+      return {x:way(was.x,to.x),y:way(was.y,to.y),w:way(was.w,to.w),h:way(was.h,to.h)};
+    };
     /** What goes along with a picture as it is drawn (game.ts `StageApi.drawn`). */
-    const after = new Set<() => void>();
+    const after = new Set<(on:number) => void>();
     function draw() {
       end.drew();
       const current = latest.current;
@@ -171,7 +194,7 @@ export function makeStage(style:Cinema) {
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       const below = current.scene.below ?? 0;
-      if (shot !== null && (cut === null || !same(cut.shot,shot))) cut = {shot,t0:renders === 0 ? stamp-(shot.over ?? 0) : stamp,from:travelled === null ? undefined : {x:travelled.x,y:0,w:width/travelled.nearer,h:(height+below)/travelled.nearer}};
+      if (shot !== null && (cut === null || !same(cut.shot,shot))) cut = {shot,t0:renders === 0 ? stamp-(shot.over ?? 0) : stamp,from:travelled !== null ? {x:travelled.x,y:0,w:width/travelled.nearer,h:(height+below)/travelled.nearer} : cut !== null && shot.over !== undefined ? showsAt(cut,stamp,{x:0,y:0,w:width,h:height+below},reduced) : undefined};
       scene.size(current.scale,current.form ?? "desk",height/(height+below));
       const way = cut === null ? null : came(cut,stamp,reduced);
       scene.look(cut === null || way === null ? null : nearer(cut.shot.part,way.near),width,height,way?.on,below,cut?.shot.stands ? 0 : undefined,cut?.from);
@@ -217,9 +240,9 @@ export function makeStage(style:Cinema) {
         const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.narrow || scene.deep(rig.who) ? LIES.narrow : LIES.up)*lies.down;
         const lane = style.clears ? laneOf(rig,stamp) : 0, past = ease.inOut(Math.max(0,-lane)), before = ease.inOut(Math.max(0,lane));
         const does = director.toldOf(rig,stamp);
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,does,blow.bend,director.heads(rig,stamp));
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || (shot.over ?? 0) > 0 || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,does,blow.bend,director.heads(rig,stamp));
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.max(does?.over ?? 0,rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0);
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.max(does?.over ?? 0,rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0) - LINE*rig.line;
           group.position.y += BEHIND.up*past-NEARER.down*before;
           group.scale.multiplyScalar(1-BEHIND.small*past+NEARER.large*before);
         }
@@ -246,15 +269,16 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * director.glowAt(stamp) ** 2);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
-      // It comes nearer as one with what lies on it, and grows over what the page had under it.
-      const gone = director.travelledAt(stamp);
+      // It comes nearer as one with what lies on it, and grows over what the page had under it. A cut goes on from there (`cut.from`), so
+      // under one it lies on the stage no more, though the step that brought it nearer plays on for a while.
+      const gone = shot === null ? director.travelledAt(stamp) : null;
       travelled = gone && {...gone,from:{x:current.scene.rect.x,y:current.scene.rect.y}};
       if (whole.current) whole.current.style.transform = gone ? `scale(${gone.nearer})` : "";
       scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery,(gone?.x ?? 0)*unit);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
-      for (const does of after) does();
+      for (const does of after) does(way?.on ?? 1);
     }
     update.current = () => {
       const current = latest.current;
@@ -322,7 +346,7 @@ export function makeStage(style:Cinema) {
   if (failed) return <StandardStage {...props} />;
   return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
-    <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
+    <div style={{position:"absolute",inset:0,background:style.dusk ?? "linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;
 }
 }

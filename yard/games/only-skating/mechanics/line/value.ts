@@ -12,7 +12,7 @@
 // start is added, since the leaf counts no Block of hers. A landing leaves a fresh line, worth nothing. The line carries
 // nothing into the run (it ends with the fight), so no term is `runWorth`'s, and a won leaf prices it at nothing.
 // Sized by behaviour, never by a win rate (X4-contract): with it the searching player rides a line under cover where it
-// lands without it (test/value.test.ts).
+// lands without it.
 //
 // `progress`: the most health taken off the case's own foes so far, over their health (promise 40). A foe off the board
 // counts whole; one on it counts the most it has been down, so a mend gives nothing back, and a foe that came in later is
@@ -21,7 +21,7 @@
 // `relicWorth`: what a part is worth a fight, from its own numbers and a usual fight of the probe pack (`A_FIGHT`). A3 and T5 measure the fight; these are the draft's.
 
 import type { CardId, CardUid, DeckCard, EncSim, EnemyId, EnemyUid, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
+import { defOf, enemyDef, enemyMaxHp, faceOf, waveSlots } from "../../../../packages/core/src/index.ts";
 import type { Bar, BarRead, Kind, LineState, LineTuning, Moment } from "../types.ts";
 import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
@@ -41,7 +41,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
-import { spotBrings, spotWorth } from "./spots.ts";
+import { spotBrings, spotNet, spotStays, spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -62,8 +62,8 @@ export const COIN_HP = 0.1;
 
 // ---- the next hand ---------------------------------------------------------------------------------------------------
 
-/** What the next hand likely adds to a line: trick points, plain points, and symbols by kind (fractions: an expectation). */
-export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead };
+/** What the next hand likely adds to a line: trick points, plain points, and symbols by kind (fractions: an expectation); and how many of its tricks have a symbol of each kind (`of`). */
+export type NextHand = { readonly tricks: number; readonly plain: number; readonly bar: BarRead; readonly of: BarRead };
 
 /**
  * The next hand, likely, on `energy`, `more` cards past the turn's own draw: the cards she draws from (the draw pile, and the discard pile when the draw pile
@@ -75,8 +75,8 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
   const draw = es.game.content.tuning.draw + more;
   const top = [...p.window, ...p.unseen];
   const pool = top.length >= draw ? top : [...top, ...p.discard];
-  const bar = emptyBar();
-  if (pool.length === 0 || energy <= 0) return { tricks: 0, plain: 0, bar };
+  const bar = emptyBar(), of = emptyBar();
+  if (pool.length === 0 || energy <= 0) return { tricks: 0, plain: 0, bar, of };
   const held = pool.flatMap((uid) => {
     const d = cardLineOf(es.game, defOf(es.game, es.run, uid));
     if (d === null) return [];
@@ -94,9 +94,12 @@ export function nextHand(es: EncSim, energy: number, more = 0): NextHand {
     if (isPlain(h.d, h.tier)) plain += share * h.d.points[h.tier];
     else tricks += share * h.d.points[h.tier];
     const s = symbolsAt(h.d, h.tier);
-    for (const k of KINDS) bar[k] += share * s[k];
+    for (const k of KINDS) {
+      bar[k] += share * s[k];
+      if (s[k] > 0) of[k] += share;
+    }
   }
-  return { tricks, plain, bar };
+  return { tricks, plain, bar, of };
 }
 
 /** That hand with the card Lost Property holds for her, which goes off as often as it has waited and once. */
@@ -105,7 +108,7 @@ function withWaiting(es: EncSim, s: LineState, hand: NextHand): NextHand {
   if (w === null) return hand;
   const bar = { ...hand.bar } as Bar;
   for (const k of KINDS) bar[k] += w.bar[k];
-  return { tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
+  return { ...hand, tricks: hand.tricks + w.tricks, plain: hand.plain + w.plain, bar };
 }
 
 // ---- a landing next turn -------------------------------------------------------------------------------------------------
@@ -121,7 +124,7 @@ function inVelvet(es: EncSim): number {
 
 /** The foes of the rooms still to come, by the health each comes in with. */
 const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: number }[] =>
-  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : (caseDef(es.game.content, es.enc.caseId).waves[i]?.enemies ?? []).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
+  es.enc.waves.flatMap((w, i) => (w.came > 0 ? [] : waveSlots(es, i).map((x) => ({ enemy: x.enemy, hp: enemyMaxHp(es.game, es.run, enemyDef(es.game.content, x.enemy)) }))));
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
@@ -204,6 +207,12 @@ function freshOf(s: LineState, t: LineTuning): LineState {
   return { ...s, cards: [], trickPoints: 0, plainPoints: 0, bar: lineStarts(s.company), closing: 0, held: 0, mult: 0, windUps: 0, ridden: 0, rode: false, riding: null, tookOnRide: false, grip: s.grip };
 }
 
+/** What a net of the place's will cost her next turn, in health: each trick of the kind it went over that the next hand likely has and she has the energy for. */
+function netCosts(es: EncSim, s: LineState, hand: NextHand): number {
+  const net = spotNet(es, s);
+  return net === null || net.over === null ? 0 : net.costs * hand.of[net.over];
+}
+
 /** The open line's worth at a leaf, in health. Reads the fight and the line, and writes nothing. */
 export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // The line carries nothing into the run: no term is `runWorth`'s.
@@ -236,16 +245,25 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v -= wipe.hp;
   if (due.grip) v -= grip;
   v += BLOCK_HP * keeps * Math.min(es.enc.player.block, lineKeepsBlock(es, s), BLOCK_ENOUGH);
+  v -= netCosts(es, s, handOpen);
   // What waits for the wipe-out her next turn starts with, and the coin her cards took.
   if (due.wipeOut) v += FOE_HP * es.enc.piles.habits.reduce((n, uid) => n + saysAt(es, uid, "wipeOut", pricesOf(t)), 0);
   v += takenOut(es, s);
   v += COIN_HP * spotWorth(es, s);
   v += callWorth(es, s, handFresh);
+  v += CARD_HP * staysNext(es, s);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
   // The same of one that falls and gets back up, and of whoever the place has still to bring in: Suet's next pot comes with a man.
   v -= FOE_HP * (toRise(es, s) + spotBrings(es, s));
   return Number.isFinite(v) ? v : 0;
+}
+
+/** The tricks the place has left in her hand, read once her turn is over: each a card more for the next, as far as a hand has room beside its draw. The one that waits for her is counted with that hand (`withWaiting`). */
+function staysNext(es: EncSim, s: LineState): number {
+  if (es.enc.phase === "player") return 0;
+  const { economy, tuning } = es.game.content;
+  return Math.min(economy.handCap - tuning.draw, spotStays(es, s).filter((uid) => uid !== s.company.waits?.uid).length);
 }
 
 /** What one card's clauses for a moment are worth as it comes, in foe health. */
@@ -266,18 +284,12 @@ function companyGives(es: EncSim, s: LineState): number {
   return companyWorth(es, s, before, w, fightsAhead(es)) + waitsWorth(es, s, w);
 }
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper, the worms and whoever threw one out did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  // A card that only lost its Fix is in the deck still: it was there Fixed.
-  const had = [...left];
-  for (const x of s.lost) {
-    if (x.stays === true) had.splice(had.findIndex((c) => c.card === x.card && !c.upgraded), 1);
-    had.push(x);
-  }
-  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, had));
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------

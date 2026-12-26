@@ -19,11 +19,14 @@ const LIT_MS = 700;
 const LIT = "@keyframes yard-in-play { from { opacity: 1; transform: scale(1.18); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1); } }";
 const PLAQUE_H = 30;
 
+/** What it says comes to nothing any more (`CardFace.idle`): its plaque is faint. */
+const doneFor = (f: CardFace): boolean => (f.idle ?? []).length > 0;
+
 /** The faces as plaques: one a card and tier, in the order first played. */
 export function plaquesOf(faces: readonly CardFace[]): readonly { readonly face: CardFace; readonly uids: readonly number[] }[] {
   const out: { face: CardFace; uids: number[] }[] = [];
   for (const f of faces) {
-    const same = out.find((p) => p.face.id === f.id && titleOf(p.face) === titleOf(f));
+    const same = out.find((p) => p.face.id === f.id && titleOf(p.face) === titleOf(f) && doneFor(p.face) === doneFor(f));
     if (same === undefined) out.push({ face: f, uids: [f.uid] });
     else same.uids.push(f.uid);
   }
@@ -39,8 +42,8 @@ function Plaque(props: { readonly face: CardFace; readonly uids: readonly number
   // Its press room is inside its width: with less than a tap the next plaque would lie on it.
   const room: CSSProperties = phone ? { ...pressRoom({ w, h: PLAQUE_H }), flex: "0 1 auto", minWidth: Math.max(w, PHONE.tap) } : {};
   return (
-    <span {...tip} data-in-play={face.id} data-card-uid={uids[0]} data-card-zone={props.zone} role="img" aria-label={`${name}, in play: ${face.text}`} style={{ display: "inline-flex", pointerEvents: "auto", ...room }}>
-      <span className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 6, height: PLAQUE_H, minWidth: phone ? w : 0, padding: phone ? "0 6px 0 4px" : "0 10px 0 6px", boxSizing: "border-box", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 4, fontSize: phone ? PHONE.text : "var(--fs-md)", ...(phone ? { letterSpacing: 0 } : {}), lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span {...tip} data-in-play={face.id} data-done={doneFor(face) ? "" : undefined} data-card-uid={uids[0]} data-card-zone={props.zone} role="img" aria-label={`${name}, in play: ${face.text}`} style={{ display: "inline-flex", pointerEvents: "auto", ...room }}>
+      <span className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 4 : 6, height: PLAQUE_H, minWidth: phone ? w : 0, padding: phone ? "0 6px 0 4px" : "0 10px 0 6px", boxSizing: "border-box", background: "var(--chip)", color: doneFor(face) ? "color-mix(in srgb, var(--on-chip) 42%, var(--chip))" : "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 4, fontSize: phone ? PHONE.text : "var(--fs-md)", ...(phone ? { letterSpacing: 0 } : {}), lineHeight: 1, whiteSpace: "nowrap" }}>
         {face.glyph !== null && <Glyph name={face.glyph} size={phone ? 16 : 20} />}
         <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "clip" }}>{name}</span>
         {uids.length > 1 && <span>×{uids.length}</span>}

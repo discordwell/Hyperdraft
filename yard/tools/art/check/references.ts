@@ -12,7 +12,7 @@ import type { Band, Colour } from "./pixels.ts";
 import { BANDS } from "./pixels.ts";
 import type { References, Source, Spread } from "./rules.ts";
 
-export class ReferencesError extends Error {
+class ReferencesError extends Error {
   override name = "ReferencesError";
 }
 

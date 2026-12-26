@@ -19,7 +19,7 @@ import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { BAR, Card, DeadSymbols, MissStamp } from "../shared/ui/card/Card.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
+import { cardName, costOn } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
@@ -29,6 +29,7 @@ import { askedOf, pickingOf, reachedBy } from "./asked.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { drinkMarks, drinkSaid } from "./drink-marks.ts";
 import { guideMarks } from "./guide.ts";
+import { handPlaces } from "./hand-places.ts";
 import { Cuffs, Reach, pullsOf } from "./Hand.tsx";
 import { SlotNo, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
@@ -37,9 +38,10 @@ import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { nowKey } from "./places.ts";
+import { SpendPress } from "./SpendPress.tsx";
 import { TabName } from "./TabName.tsx";
 import { playControl } from "./targeting.ts";
-import { cannotPlay } from "./why.ts";
+import { cannotPlay, handWords } from "./why.ts";
 import { PHONE_ENC, RAISED, phoneRaisedRects } from "../shared/layout/encounter-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 
@@ -55,7 +57,9 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const spendable = store.spendable();
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   const area = m.layout.hand;
-  const veil = useVeil(m, m.layout.handCards);
+  const laid = handPlaces(store).of(m);
+  const spots = m.hand.map((h) => laid.get(h.uid as CardUid));
+  const veil = useVeil(m, spots);
   const tags = handTags(m);
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const selected = m.hand.findIndex((h) => h.uid === snap.selected && !h.staged);
@@ -63,7 +67,7 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
   const would = reachedBy(store.currentSession(), m, source);
   const asked = new Set(askedOf(m).map((c) => c.card as number));
   const foot = tabFoot(m.hand.flatMap((h, i) => {
-    const [r, face] = [m.layout.handCards[i], m.faceOf(h.uid)];
+    const [r, face] = [spots[i], m.faceOf(h.uid)];
     return r === undefined || face === null ? [] : [{ w: r.w, symbols: tabSymbols(face, drinkMarks(m, face)), name: cardName(face) }];
   }));
   return (
@@ -71,14 +75,14 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
       <div data-region="hand" style={at(area, { pointerEvents: "none" })} />
       {veiled && <div {...veil} data-hand-veil="true" aria-hidden="true" style={at({ x: area.x, y: area.y - 4, w: area.w, h: area.h + 8 }, { zIndex: 20, background: "var(--ink)", opacity: 0.6 })} />}
       {m.hand.map((h, i) => {
-        const r = m.layout.handCards[i];
+        const r = spots[i];
         if (r === undefined) return null;
         return <PhoneTab key={h.uid} foot={foot} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
-      <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
-      <Reach m={m} from={source} to={would} rectOf={(_, i) => m.layout.handCards[i]} side={24} hangs={0.18} />
-      {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
+      <Cuffs m={m} rectOf={(_, i) => spots[i]} side={20} hangs={0.8} />
+      <Reach m={m} from={source} to={would} rectOf={(_, i) => spots[i]} side={24} hangs={0.18} />
+      {selected >= 0 && spots[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={spots[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
   );
 }
@@ -103,7 +107,7 @@ export function tabLines(w: number, symbols: number): { readonly symbols: "besid
  * needs one line, so that a picture is not a strip over an empty foot (five cards on the smallest phone). One height for
  * the whole hand. A letter of the display face is counted a little wide, so a name that is near its room keeps two lines.
  */
-export function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
+function tabFoot(hand: readonly { readonly w: number; readonly symbols: number; readonly name: string }[]): number {
   const LETTER = 0.42 * PHONE.text;
   const short = hand.every((c) => tabLines(c.w, c.symbols).symbols === "beside" && c.name.length * LETTER <= c.w - 4);
   return short ? PHONE_ENC.row - 15 : PHONE_ENC.row;
@@ -132,7 +136,7 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
   const { m, slot, index } = props;
   const uid = slot.uid;
   const raw = m.faceOf(uid);
-  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
+  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(raw, slot.paired, props.tag?.words));
   if (raw === null) return null;
   const r = props.rect;
   const pending = m.live ? m.enc.pending : null;
@@ -153,7 +157,7 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
   // On a narrow tab whose symbols have a line of their own the cost stands on the picture, where that is high enough, and
   // the name has both its lines. Regression (a picture of ten cards on a phone, 2026-12-24): it lay on INDEX CARDS.
   const onPicture = !beside && r.w < 84 && picture >= DISC.narrow + 3;
-  const disc = beside || onPicture ? DISC.narrow : DISC.wide;
+  const disc = beside || onPicture ? DISC.narrow : DISC.wide, cost = costOn(raw, beside ? 11 : 12);
   // What a press does to it while cards are to be chosen, on every one of them: over its picture, or in its symbols' place
   // where it shows none. Regression (a first player on a phone, 2026-12-24): of nine cards only the last said EXHAUST, so
   // only that one seemed to go.
@@ -228,8 +232,8 @@ function PhoneTab(props: { readonly foot: number; readonly m: EncounterModel; re
         </span>
       )}
       <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: beside ? "flex-start" : "center", gap: beside || r.w < 84 ? 1 : 2, padding: beside ? "1px 2px 0" : r.w < 84 ? "2px 4px 2px 5px" : "3px 5px 3px 6px" }}>
-        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: beside ? 11 : 12, lineHeight: 1 }}>
-          {raw.cost ?? "–"}
+        <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: beside || onPicture ? 2 : 5, top: onPicture ? -disc - (strip ? 1 : 3) : beside ? 1 : 5, width: disc, height: disc, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: cost?.px ?? 12, lineHeight: 1 }}>
+          {cost?.text ?? "–"}
         </span>
         {beside && (
           <span data-tab-symbols={raw.symbols.join(" ")} aria-hidden="true" style={{ flex: "none", display: "flex", alignItems: "center", paddingLeft: disc + 2, height: disc + 1 }}>
@@ -346,9 +350,7 @@ export function RaisedFace(props: { readonly m: EncounterModel; readonly slot: H
         )}
         {!aiming && props.spendable && (
           <span style={{ display: "flex", minHeight: TAP, width: "100%", pointerEvents: "auto" }}>
-            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
-              SPEND ▸
-            </UiButton>
+            <SpendPress m={m} uid={uid} />
           </span>
         )}
       </div>

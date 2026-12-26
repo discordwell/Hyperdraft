@@ -4,8 +4,8 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EndTurnPlan, EnemyId, EventBlock, Game, GameState, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, playerEvents, playerView, statusTableOf, takesMore, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
@@ -20,7 +20,9 @@ import type { WayList } from "../session/lines.ts";
 import { wayOf } from "../session/lines.ts";
 import type { Eve } from "../session/eve.ts";
 import type { Gone } from "../session/undo.ts";
-import { firstPast, storedPast, withRun, withoutRun, writePast } from "../session/past.ts";
+import { firstPast, storedPast, whereSaid, withRun, withoutRun, writePast } from "../session/past.ts";
+import type { EndedRun, Keeps } from "../session/kept.ts";
+import { figureOf, keepsOf, keptDrawer, keptIn, keptRunOf } from "../session/kept.ts";
 import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
 import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, slotEnvelope, writeSettings } from "../session/save.ts";
 import type { Clock } from "../timeline/clock.ts";
@@ -42,6 +44,8 @@ import { setText } from "../theme/text.ts";
 import { motionLevel, systemReduced } from "../../stage/level.ts";
 import { stageReach } from "../../stage/reach.ts";
 import { firstDeal } from "./opening.ts";
+import type { PageView } from "./hold.ts";
+import { plainView } from "./hold.ts";
 import { goesBack, paced } from "./pace.ts";
 import type { Cutscene, CutsceneId, Seam, SeamPhase } from "./seam.ts";
 import { endingScene, firstPhase, nextPhase, scenePictures, seamPlanOf, withoutSeen } from "./seam.ts";
@@ -49,7 +53,7 @@ import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits" | `kept:${string}`;
 
 export type Staging = { readonly spend: readonly CardUid[]; /** The step each card was put on by hand. */ readonly sent: SentTo };
 
@@ -113,7 +117,7 @@ export type Prologue = ({ readonly phase: "freeze" } | { readonly phase: "black"
 };
 
 /** A wordless panel as a beat opens (core `beatOpened.panel`: the Ball's rupture, `panel.ball`), until the beat's turn plays. */
-export type BeatPanel = { readonly panel: string };
+export type BeatPanel = { readonly panel: string; /** Until when in the running replay it stands. */ readonly till?: number };
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
@@ -453,6 +457,8 @@ export class Store {
   private pageVariant: TuningName | null;
   /** The runs this browser remembers (session/past.ts): as stored when the page opens, and with each run counted since. */
   private pastNow: Past;
+  /** The runs he has kept in this browser, and what tells them (session/kept.ts). */
+  readonly keeps: Keeps;
   readonly errors: string[] = [];
 
   /** Whether the title says runs are recorded: this page records, and this browser never started a run. */
@@ -467,6 +473,7 @@ export class Store {
     this.pageVariant = this.variantNamed(deps.variant);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game, this.pageVariant);
     this.pastNow = firstPast(deps.storage);
+    this.keeps = keepsOf(deps.game, deps.storage);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, {
       strict: deps.strict,
       statuses: statusTableOf(deps.game),
@@ -517,6 +524,9 @@ export class Store {
   };
 
   getSnapshot = (): Snapshot => this.snap;
+
+  /** The page as React draws it: the one before it while one waits for its pictures (hold.ts `holdPages`). */
+  drawn: PageView = plainView(this);
 
   private emit(): void {
     this.snap = this.build();
@@ -627,8 +637,10 @@ export class Store {
     let fresh = false;
     for (const o of obs)
       if (o.screen.view === "encounter") {
+        // A fight the page is opened on half way: who fell before was somebody, and who stands keeps the figure and the coat he came in as.
+        const fell = this.enemies.size > 0 ? [] : (this.session?.fallen() ?? []).map((k) => ({ ...k, name: this.game.content.enemies[k.enemy]?.name ?? k.enemy, maxHp: 0 }));
         // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
-        for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
+        for (const e of [...o.screen.enemies, ...fell].sort((a, b) => a.uid - b.uid)) {
           const had = this.enemies.get(e.uid);
           if (had !== undefined && had.maxHp === e.maxHp) continue;
           const seen = had ?? this.seen(e.uid, e.enemy, e.cast, o.screen.enemies.map((x) => x.uid));
@@ -705,6 +717,11 @@ export class Store {
   /** Whether something he opened lies over the page: a drawer, the way back, the wiki. What tells itself waits until it is shut. */
   covered(): boolean {
     return this.drawer !== null || this.wayOpen || this.deps.wikiOpen?.() === true;
+  }
+
+  /** Whether END TURN is heard: not in the first moment of a hand that has just been dealt. */
+  endsTurn(): boolean {
+    return this.deps.clock.now() >= this.endsFrom;
   }
 
   private isInert(): boolean {
@@ -1201,10 +1218,37 @@ export class Store {
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(won: boolean, run: RunAt, left: boolean): RunEnd {
     const at = new Date().toISOString();
-    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, { won, difficulty: run.difficulty, at, where: `on day ${run.day} of Act ${run.act}`, by: null, ...(left ? { left: true as const } : {}) });
+    const by = won || left ? undefined : this.session?.profile.beatenBy, id = left ? undefined : this.session?.runId();
+    const r = withRun(storedPast(this.deps.storage) ?? this.pastNow, {
+      won,
+      difficulty: run.difficulty,
+      at,
+      where: whereSaid(run),
+      by: by === undefined ? null : (by.cast ?? this.deps.game.content.enemies[by.enemy as EnemyId]?.name ?? null),
+      ...(by === undefined ? {} : { foe: figureOf(by.enemy, by.cast) }),
+      ...(left ? { left: true as const } : {}),
+      ...(id === undefined ? {} : { run: id }),
+    });
     this.pastNow = r.past;
     writePast(this.deps.storage, r.past);
     return r.end;
+  }
+
+  private endedNow: EndedRun | null = null;
+  /** The run on the page once it has ended, as he may keep it; null while it goes on, for a frame's, and for one that was not recorded. */
+  endedRun(): EndedRun | null {
+    const s = this.session;
+    if (s === null || s.mode !== "run" || s.obs().screen.view !== "over") return null;
+    const lines = s.recordLines(), end = lines?.at(-1), run = lines === null ? null : keptRunOf(lines);
+    if (lines === null || run === null || end?.t !== "end") return null;
+    if (this.endedNow?.lines.at(-1) !== end) this.endedNow = { run, lines };
+    return this.endedNow;
+  }
+
+  /** The page of a run he kept, over whatever is on screen; null shuts it. */
+  openKept(runId: string | null): void {
+    this.drawer = runId === null ? null : keptDrawer(runId);
+    this.emit();
   }
 
   /**
@@ -1345,7 +1389,7 @@ export class Store {
         this.skip();
         return "skipped";
       }
-      if (this.deps.clock.now() < this.endsFrom) return "inert";
+      if (!this.endsTurn()) return "inert";
     }
     if (this.snap.hook) this.hook = false;
     const place = this.place();
@@ -1361,13 +1405,14 @@ export class Store {
     if (this.timeline.busy()) this.timeline.finish();
     const rest = this.restBeat(key);
     const act = s.obs().run.act;
+    const ends = key.startsWith("endTurn:") && s.isLegal(key) ? s.planOf(key) : null;
     const acted = s.act(key, rest, { press: this.presses, place });
     const r = acted.ok && rest.length > 0 ? { ...acted, replay: { ...acted.replay, holds: { ...acted.replay.holds, rest: restHold(act) } } } : acted;
     if (!r.ok) {
       this.refuse(r.reason);
       return r.reason;
     }
-    this.afterCommit(r);
+    this.afterCommit(r, ends);
     return null;
   }
 
@@ -1376,7 +1421,8 @@ export class Store {
     return l !== undefined && l.action.t === "offDuty" && l.action.what === "rest" ? ["rest"] : [];
   }
 
-  private afterCommit(r: Committed): void {
+  /** `ends`: what the page said the end of this turn does, where that is what he pressed. */
+  private afterCommit(r: Committed, ends: EndTurnPlan | null = null): void {
     // A fight that starts numbers its enemies from 1 again: what the store remembered of the last fight's is no one's
     // now. The join's look (a trunk fault): the Jungle Buzzard, enemy 1, was laid out at the height of an earlier fight's
     // enemy 1, the memory keeping that enemy and its figure under the uid while the hit points matched.
@@ -1397,6 +1443,9 @@ export class Store {
     const s = this.session;
     if (r.runEnded !== null && s !== null && s.mode === "run" && s.counted === null && this.counts(tuningOf(s.game))) s.keepCounted(this.remember(r.runEnded === "won", r.after.run, false));
     this.intents = intentsOf(r.before);
+    // What his cards make of a move is what comes. Regression (Tar Street, 2026-12-25): the fire's sign said 8 with the cards
+    // laid that let Lottie's door go in, 4 from END TURN on, and 8 came off him.
+    for (const a of ends?.actors ?? []) if (a.arrival === null && !a.justIn && a.intent !== null) this.intents.set(a.uid === null ? "scene" : `e${a.uid}`, a.intent);
     this.scenery = stageAtReplay(r.before);
     this.replayAction = r.action;
     this.ask = null;
@@ -1446,6 +1495,8 @@ export class Store {
   private onCue(d: Delivered): void {
     const obs = this.session?.obs() ?? null;
     const c = d.cue;
+    // Nothing of the turn is told behind a beat's painting: it is gone as the next thing comes.
+    if (this.beatPanel?.till !== undefined && d.at >= this.beatPanel.till) this.beatPanel = null;
     // His turn begins: what he takes up is his while the hand is dealt under it. A press meant for the foes' turn still
     // finds the buttons shut, and END TURN ends nothing until the hand lies.
     if (this.lastKind === "other" && !d.snap && this.timeline.kind() === "own") {
@@ -1484,9 +1535,7 @@ export class Store {
         this.actCard = { act: e.act };
         this.still = null;
       } else if (e.e === "beatOpened" && e.panel !== undefined) {
-        this.beatPanel = { panel: e.panel };
-      } else if (e.e === "turnStarted" || e.e === "encounterEnded") {
-        this.beatPanel = null;
+        this.beatPanel = { panel: e.panel, till: d.at + d.dur };
       } else if (e.e === "ending" && obs !== null) {
         // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
         this.cutscene = endingScene(obs);
@@ -1544,7 +1593,8 @@ export class Store {
     const obs = s.obs();
     this.before = obs;
     this.shownObs = obs;
-    this.intents = intentsOf(obs);
+    // A fight that is over stands there still for a moment, as it ended.
+    if (obs.screen.view === "encounter") this.intents = intentsOf(obs);
     this.scenery = stageSettled(obs, this.scenery) ?? this.scenery;
     this.replayAction = null;
     this.actCard = null;
@@ -1588,8 +1638,15 @@ export class Store {
     this.emit();
   }
 
-  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
+  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. Under a beat's painting it takes that away, and the turn goes on. */
   skip(): void {
+    const till = this.beatPanel?.till;
+    if (till !== undefined) {
+      this.beatPanel = null;
+      this.timeline.passes(till);
+      this.emit();
+      return;
+    }
     this.timeline.skip();
     this.emit();
   }
@@ -1624,7 +1681,7 @@ export class Store {
     if (!this.spendable().has(uid)) {
       // The card goes back to the hand and the screen says no: words beside it say nothing more (a reader, 2026-12-24).
       return this.refuse(null);
-    } else if (this.staging.spend.length >= obs.screen.spendLimit) {
+    } else if (!takesMore(obs.screen, this.staging.spend.length)) {
       return this.refuse("Your spend slots are full.");
     } else {
       this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };
@@ -1935,7 +1992,7 @@ export class Store {
   }
 
   openDrawer(k: DrawerKind | null): void {
-    if (k !== null && this.drawer !== k) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
+    if (k !== null && this.drawer !== k && keptIn(k) === null) this.look(PILES.has(k) ? `pile:${k}` : `drawer:${k}`);
     this.drawer = this.drawer === k ? null : k;
     this.emit();
   }
@@ -1975,8 +2032,8 @@ export class Store {
     this.settings = { ...this.settings, ...patch };
     if (patch.record !== undefined) {
       this.deps.runlog?.setEnabled(patch.record);
-      // Off ends the run's record where it stands: nothing more of it is recorded or sent (session.ts).
-      if (!patch.record) this.session?.stopRecording();
+      // Off, the run on screen stays home from here: nothing more of it is sent (session.ts).
+      if (!patch.record) this.session?.stayHome();
     }
     this.timeline.speed = this.settings.speed;
     setText(this.settings.text);

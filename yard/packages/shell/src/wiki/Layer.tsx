@@ -19,6 +19,7 @@ import { later, useLater } from "../app/later.ts";
 import { Moving, SKIN_INKS } from "../app/waiting.ts";
 import type { WikiIndex } from "../game.ts";
 import { asText } from "../theme/text.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { closes } from "../ui/click.ts";
 import type { DesignBox } from "../layout/screens.ts";
 import { FramedLayer } from "./Framed.tsx";
@@ -164,7 +165,7 @@ function PlanFrame() {
 }
 
 /** Where the panel's words stand, under its head. */
-export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? asText(13) : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
+export const bodyStyle = (phone: boolean): CSSProperties => ({ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, fontSize: phone ? asText(13) : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 });
 
 /** The panel's front as the game draws it (game.ts `WikiParts.index`), which waits for nothing of the panel's own. */
 function Early(props: { readonly Index: ComponentType<WikiIndex>; readonly tap: number; readonly phone: boolean }) {

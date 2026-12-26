@@ -46,7 +46,7 @@ const W = wordsOf(game);
 const RELIC = W.relic ?? "relic";
 
 /** The deck opened at the shop, and shut with nothing taken and nothing paid (LN539). */
-export const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
+const OPEN_REMOVAL = { kind: "local", msg: { t: "removing", open: true } } as const;
 export const OPEN_SALE = { kind: "local", msg: { t: "removing", open: "sell" } } as const;
 export const SHUT_REMOVAL = { kind: "local", msg: { t: "removing", open: false } } as const;
 
@@ -137,7 +137,7 @@ export function Shop(props: Props) {
               })}
               {L.purse !== null && <Balance r={L.purse} money={gold} />}
               {removal !== null ? (
-                <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} onOpen={() => props.send(OPEN_REMOVAL)}>
+                <Opens r={L.remove} {...side} control={TAKE_OUT.open} words={{ title: `Remove a card: ${removal.price}`, line: "Open your deck and pick a card: she takes it off your hands for good. She takes one a visit." }} onOpen={() => props.send(OPEN_REMOVAL)}>
                   <span>REMOVE A CARD</span>
                   <PriceTag n={removal.price} can style={tag} {...costs(removal.price, removal.keys)} />
                 </Opens>

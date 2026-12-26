@@ -13,7 +13,7 @@ import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route
 import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Fills, Form } from "../layout/screens.ts";
-import { DESK_ONLY, boxOf } from "../layout/screens.ts";
+import { DESK_ONLY, boxOf, withBleed } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { SortLayer } from "../ui/Sort.tsx";
@@ -47,6 +47,7 @@ import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
 import { LIES_OVER, holdPage } from "./held.ts";
 import { PressAhead, browserAhead } from "./ahead.ts";
+import { followNextFight } from "./next-fight.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
@@ -63,6 +64,7 @@ import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
 import { Ending } from "./Ending.tsx";
 import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
+import { Under } from "./Under.tsx";
 import { Upright } from "./Upright.tsx";
 import { SKIN_INKS, Waiting } from "./waiting.ts";
 import { IntroPanel } from "./Intro.tsx";
@@ -89,16 +91,6 @@ tips.setWiki((page) => wiki.open(page));
 function useBox(forms: readonly Form[], fills: Fills, bleeds: boolean): BoxResult {
   const v = useViewport();
   return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
-}
-
-/**
- * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
- * it on each, in design px.
- */
-export function withBleed(box: DesignBox, window: number): DesignBox {
-  const left = Math.max(0, box.offset.x / box.scale);
-  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
-  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -347,7 +339,7 @@ const FIGHT_ALONE: readonly PageKind[] = ["fight"];
  * the first fight comes in once the player sees it. Regression (played, 2026-12-21): the first foes ran in behind the
  * introduction's pictures and were standing there when it closed.
  */
-export const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
+const stagePage = (kind: PageKind, intro: boolean, staged: readonly PageKind[]): PageKind => (intro && staged.includes("title") ? "title" : kind);
 
 /** How long the introduction's first picture stands alone before the stage of the page under it is built, in ms: a picture's own coming in, and a frame. */
 const FIRST_ALONE_MS = 400;
@@ -658,6 +650,7 @@ export function App() {
     document.title = pageTitle(store.game.words.title, variant, store.commit);
   }, [variant?.name, store.commit]);
 
+  useEffect(() => followNextFight(store), [store]);
   // The figures the pages just ahead may stand on their stage: their pictures are loaded while the player is still here.
   const soon = s.screen === "game" && !alone ? (views.soon?.(snap.model) ?? []) : [];
   useEffect(() => {
@@ -727,14 +720,14 @@ export function App() {
           {scene !== null && !unready && <StageLayer box={f} scene={scene} inert={inert.page} under={before} clears={store.clears()} frame={frame} />}
           {frame !== null && <FrameLine at={frame} />}
           {!unready && (
-            <div inert={inert.page} style={{ position: "absolute", inset: 0 }}>
+            <Under covered={intro !== null && s.screen === "game" && introCovers(store.game, intro, f.form)} size={f.size} from={intro?.paintedFrom} inert={inert.page}>
               <PresenceContext.Provider value={present}>
                 <AlongContext.Provider value={store.stageAlong()}>
                   {!alone && <Page box={f} />}
                 </AlongContext.Provider>
               </PresenceContext.Provider>
               {((s.screen === "game" && kind === "ending" && !hasCorner(views, snap)) || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
-            </div>
+            </Under>
           )}
         </>
       )}

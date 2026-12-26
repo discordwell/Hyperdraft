@@ -13,8 +13,7 @@ import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "../helpers/fight.ts";
-import { plantHand } from "../helpers/fixture.ts";
+import { act, debtIn, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, plantHand, play, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -731,18 +730,18 @@ export const PROOFS: Proofs = {
       expect(next.run.deck[read(game, next).enc.piles.window[0]!]!.card).toBe("three_sixty");
     },
   },
-  "what-comes-off": {
+  "one-ride": {
     says: "fact",
-    shows: "with Crumple Zone in the line, her Block goes first and then the line's points, with the cards and the symbols as they were and her health whole; a line with fewer points than the hits leaves her the rest; landed, the hits are hers",
+    shows: "with two Crumple Zones in the line no hit of a ride reaches her, on a line with fewer points than the hits as well; what her Block lets through is off the points, one of the two is out of the line and the rest lie as they were; so it is for the next ride, and the one after hurts; landed, the hits are hers",
     run: () => {
-      const s = blockIs(plays(hold(["nine_hundred", "crumple_zone"], { foes: 2 }), ["nine_hundred", "crumple_zone"]), 1), rode = rides(s), sum = (x: GameState): number => cards(x).reduce((n, c) => n + c.points, 0);
-      const without = blockIs(plays(hold(["nine_hundred", "rail_ride"], { foes: 2 }), ["nine_hundred", "rail_ride"]), 1), hurt = takes(without);
-      expect([hp(rode), sum(s) - sum(rode)]).toEqual([hp(s), hurt - 1]);
-      expect(cards(rode).map((c) => [c.key, c.put])).toEqual(cards(s).map((c) => [c.key, c.put]));
-      const small = marked(blockIs(plays(hold(["crumple_zone"], { foes: 2 }), ["crumple_zone"]), 0), { grip: 9 });
-      expect(hurt).toBeGreaterThan(sum(small));
-      expect([hp(small) - hp(rides(small)), sum(rides(small))]).toEqual([hurt - sum(small), 0]);
-      expect(hp(lands(s))).toBeLessThan(hp(s));
+      const s = blockIs(plays(hold(["nine_hundred", "crumple_zone", "crumple_zone"], { foes: 2 }), ["nine_hundred", "crumple_zone", "crumple_zone"]), 1);
+      const one = blockIs(rides(s), 0), two = blockIs(rides(one), 0), keys = (x: GameState): string[] => cards(x).map((c) => c.key);
+      expect([hp(one), hp(two), hp(rides(two)) < hp(two), hp(lands(s)) < hp(s)]).toEqual([hp(s), hp(s), true, true]);
+      expect([keys(one), keys(two)]).toEqual([["nine_hundred", "crumple_zone"], ["nine_hundred"]]);
+      expect(cards(one)[0]!.put).toEqual(cards(s)[0]!.put);
+      expect(cards(one)[0]!.points).toBeLessThan(cards(s)[0]!.points);
+      const small = blockIs(plays(hold(["crumple_zone"], { foes: 2 }), ["crumple_zone"]), 0);
+      expect([viewOf(small).points.tricks < takes(blockIs(plays(hold(["rail_ride"], { foes: 2 }), ["rail_ride"]), 0)), hp(rides(small))]).toEqual([true, hp(small)]);
     },
   },
   "which-fall-counts": {
@@ -777,37 +776,32 @@ export const PROOFS: Proofs = {
       expect([[...does(praise(at("a2-boss", 0)))], [...does(at("a2-boss", 0))].sort()]).toEqual([["Grab"], ["Bib Up", "Grab", "Take a Bite"]]);
     },
   },
-  "to-spare": {
+  "who-stays-out": {
     says: "fact",
-    shows: "On the Nose with 6 left over, with his Block counted and with a second foe's health, keeps out one lot; two in the line keep out two, 11 left over none, and the last lot kept out is the fight won",
+    shows: "On the Nose in a landing the room wouldn't clear without keeps out one lot and LAND says so; in one it would clear without, none; two in the line keep out two, and the last lot kept out is the fight won",
     run: () => {
       const deck: readonly CardKey[] = Array.from({ length: 24 }, (_, i) => (["kickflip", "on_the_nose", "double_take"] as const)[i % 3]!);
-      const room = (after: readonly CardKey[], leave: number, how: (es: EncSim) => void = () => undefined): GameState => {
-        const keys: readonly CardKey[] = ["kickflip", ...after], tall = edit(game, plantHand(game, fightOf(game, fight("a3-oath"), deck), keys, 20), (es) => es.enc.enemies.forEach((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 })));
-        const s = keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, tall), deals = viewOf(s).lands[0]!.landing.deals;
-        return edit(game, s, (es) => (Object.assign(es.enc.enemies[0]!, { hp: deals - leave }), how(es)));
-      };
+      const tall = (keys: readonly CardKey[]): GameState => keys.reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, edit(game, plantHand(game, fightOf(game, fight("a3-oath"), deck), keys, 20), (es) => es.enc.enemies.forEach((e) => Object.assign(e, { hp: PLENTY, maxHp: PLENTY, block: 0 }))));
+      const land = (s: GameState) => viewOf(s).lands[0]!, deals = (keys: readonly CardKey[]): number => land(tall(keys)).landing.deals;
+      const room = (keys: readonly CardKey[], health: number, how: (es: EncSim) => void = () => undefined): GameState => edit(game, tall(keys), (es) => (Object.assign(es.enc.enemies[0]!, { hp: health }), how(es)));
       const come = (s: GameState): number => read(game, s).enc.waves.filter((w) => w.came === 0).length;
       // One lot steps in as the room empties; whoever stays out is off the list as well.
-      const out = (s: GameState): number => come(s) - come(lands(s)) - 1;
-      expect([room([], 6), room(["on_the_nose"], 6), room(["on_the_nose"], 11), room(["on_the_nose", "double_take"], 6)].map(out)).toEqual([0, 1, 0, 2]);
-      expect(out(room(["on_the_nose"], 11, (es) => void (es.enc.enemies[0]!.block = 5)))).toBe(1);
-      const last = room(["on_the_nose"], 6, (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));
+      const out = (s: GameState): number => come(s) - come(lands(s)) - 1, alone = deals(["kickflip"]), nose = ["kickflip", "on_the_nose"] as const;
+      expect([room(["kickflip"], alone), room(nose, alone), room(nose, alone + 1), room([...nose, "double_take"], deals([...nose, "double_take"]))].map(out)).toEqual([0, 0, 1, 2]);
+      expect(land(room(nose, alone + 1)).words).toContain("stays out");
+      const last = room(nose, alone + 1, (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));
       expect(lands(last).screen.screen).not.toBe("encounter");
     },
   },
-  "when-the-hand-comes": {
+  "what-it-fixes": {
     says: "fact",
-    shows: "a line of five tricks with High Five behind a Kickflip brings the hand and one Fix after the fight, for the Kickflip alone; a second line of five brings none, one of six does; a Kickflip that is Fixed has 4 more points",
+    shows: "a Kickflip before High Five is Fixed as she lands and High Five is no more hers for the run; a Kickflip that is Fixed has 4 more points; High Five alone in the line stays hers",
     run: () => {
-      const five: readonly CardKey[] = ["pop_shove_it", "frontside_180", "rail_ride", "kickflip", "high_five"];
-      const done = (s: GameState): GameState => lands(plays(s, five)), waits = (s: GameState): readonly unknown[] => read(game, s).enc.bonusRewards;
-      const s = hold(five), once = done(s), kickflip = Object.values(s.run.deck).find((c) => c.card === card("kickflip"))!.uid;
-      expect(waits(once)).toEqual([{ grant: "deck", does: "upgrade", n: 1, of: [kickflip] }]);
-      expect(waits(done(plantHand(game, once, five, 9)))).toHaveLength(1);
-      const six = lands(plays(plantHand(game, once, [...five, "ollie"], 9), [...five.slice(0, 4), "high_five"]));
-      expect(waits(six)).toHaveLength(1);
-      expect(lineIn(game, done(hold(five, { fixed: ["kickflip"] }))).notches[kickflip as number]).toBe(4);
+      const uid = (s: GameState, k: CardKey) => Object.values(s.run.deck).find((c) => c.card === card(k))!.uid, hers = (s: GameState): boolean => Object.values(s.run.deck).some((c) => c.card === card("high_five") && c.lifetime === "run");
+      const s = hold(["kickflip", "high_five"]), next = lands(plays(s, ["kickflip", "high_five"])), kickflip = uid(s, "kickflip");
+      expect([s, next].map((x) => [x.run.deck[kickflip]!.tier, hers(x)])).toEqual([[0, true], [1, false]]);
+      expect(lineIn(game, lands(plays(hold(["kickflip", "high_five"], { fixed: ["kickflip"] }), ["kickflip", "high_five"]))).notches[kickflip as number]).toBe(4);
+      expect(hers(lands(plays(hold(["high_five"]), ["high_five"])))).toBe(true);
     },
   },
   // ---- the hand, and the gods ---------------------------------------------------------------------------------------------------

@@ -87,7 +87,7 @@ function passing(read: Shown, o: Observation | undefined): Shown {
 function readPage(page: Page): Promise<Shown> {
   return page.evaluate(async () => {
     await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-    // A page he has left still stands beside the one he came to, for as long as it takes to go; that it goes is laid.test.ts's.
+    // A page he has left still stands beside the one he came to, for as long as it takes to go.
     const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)].filter((e) => e.closest("[inert]") === null);
     const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr) ?? Number.NaN);
     const chips = (row: ParentNode): HTMLElement[] => all("[data-chip-sym]", row);
@@ -193,7 +193,9 @@ export function expected(o: Observation, room9: boolean): Shown {
     case "reward":
       // A page of a draft is one press for all that is picked on it, so none of its things carries a key of its own.
       if (s.choice.choice !== "thing" && s.choice.draft !== undefined) return { screen, ...run, keys: [], offers: [], relicOffers: [], draft: { lies: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : s.choice.options.map((r) => r.relic), picks: s.choice.picks ?? 1, after: s.choice.draft.after } };
-      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "card" || s.choice.choice === "thing" ? [] : s.choice.options.map((r) => r.relic) };
+      // Of several things to choose from, a card and a relic are drawn as they are anywhere else.
+      if (s.choice.choice === "thing") return { screen, ...run, keys, offers: s.choice.options.flatMap((t) => (t.gives === "card" ? [t.card.card] : [])), relicOffers: s.choice.options.flatMap((t) => (t.gives === "relic" ? [t.relic] : [])) };
+      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "card" ? [] : s.choice.options.map((r) => r.relic) };
     case "fence":
       return {
         screen,

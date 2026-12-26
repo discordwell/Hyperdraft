@@ -210,10 +210,10 @@ const bossIn = ({ w, h }: Size): Ground["boss"] => {
   return { x: (x * w) / wide, y: (y * h) / HIGH, rx: (190 * k * w) / wide, ry: (95 * k * h) / HIGH };
 };
 const ground = (w: number, h: number, more: Omit<Ground, "w" | "h" | "boss">): Ground => ({ w, h, boss: bossIn({ w, h }), ...more });
-/** The size each is laid out in once; a page of another size has the same map, stretched. The left edge is left free for the line that hangs there. */
+/** The size each is laid out in once; a page of another size has the same map, stretched. The left edge is left free for the line that hangs there. A phone's first stops stand under the run's signs (frame.ts `cornerRoom`), which covered the third of them. */
 const GROUNDS: Readonly<Record<Laid, Ground>> = {
   desk: ground(1728, 900, { picture: { w: 100, h: 69 }, clear: [0.7, 0.74], apart: [1.4, 1.9], from: 66, to: 640, low: 750, sides: [[160, 1230], [300, 1090]] }),
-  phone: ground(820, 900, { picture: { w: 88, h: 62 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 60, to: 644, low: 730, sides: [[112, 770], [112, 520]] }),
+  phone: ground(820, 900, { picture: { w: 88, h: 62 }, clear: [0.64, 0.64], apart: [1.3, 1.5], from: 82, to: 648, low: 730, sides: [[112, 770], [112, 520]] }),
 };
 /** How high a map is drawn that scrolls. */
 export const highOf = (laid: Laid): number => GROUNDS[laid].h;

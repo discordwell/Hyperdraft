@@ -1,69 +1,148 @@
-// A figure that comes for its victim on legs of its own (cinema/scene.tsx `Cast.gait`; game.ts Beat "attack" `raises`,
-// `holds`, `there` and `home`): what stands when, from the moment it draws back until it is home.
+// Who comes onto the stage, and who the page may give his plate and his intent: nobody who is not there yet.
 
-import { describe, expect, it } from "vitest";
-import type { Beat, FigureId } from "../../src/game.ts";
+import { expect, it } from "vitest";
+import type { StageFigure, StageScene } from "../../src/game.ts";
 import { Director } from "../../src/stage/director.ts";
-import { cueTiming } from "../../src/stage/timing.ts";
-import { fixtureTable, scene, tableEnv } from "./fixture.ts";
+import { StageDriver } from "../../src/stage/driver.ts";
+import { HERO, scene, tableEnv } from "./fixture.ts";
 
-const E1 = "e1" as FigureId, HERO = "hero" as FigureId;
-type Attack = Extract<Beat, { readonly beat: "attack" }>;
-const attack = (more: Partial<Attack> = {}): Attack => ({ beat: "attack", who: E1, at: [HERO], hits: 1, swing: "blow", weight: "medium", ...more });
-const stage = (): Director => {
-  const d = new Director({ ...tableEnv(fixtureTable()), gait: (who) => (who === E1 ? { stride: 90, jolt: 0 } : null) });
-  d.place(scene([{ id: E1, x: 1300 }]), 0);
+const fight = (...more: Parameters<typeof scene>[0]): StageScene => scene([{ id: "e1", x: 900 }, { id: "e2", x: 1060 }, ...more]);
+const change = (s: StageScene, id: string, o: Partial<StageFigure>): StageScene => ({ ...s, figures: s.figures.map((f) => (f.id === id ? { ...f, ...o } : f)) });
+const xAt = (d: Director, who: string, t: number): number => d.rigs.get(who)!.slot.at(t);
+
+/** A stage whose fight has begun, and the time by which everybody stands. */
+function begun(): Director {
+  const d = new Director(tableEnv());
+  d.enters = true;
+  d.place(fight(), 0);
+  for (let t = 0; t <= 3000; t += 16) d.present(t);
   return d;
-};
-/** The attack begun at `t`, and when its blow lands. */
-const comes = (d: Director, t: number, more: Partial<Attack> = {}): number => {
-  const b = attack(more), at = t + cueTiming([b], { level: "light", reach: (a, v) => d.reachMs(a, v) }).dur;
-  d.beat(b, t, at - t);
-  return at;
-};
-const lands = (d: Director, t: number): void => d.beat({ beat: "hit", who: HERO, amount: 6, blocked: false, by: "medium" }, t, 296);
-const x = (d: Director, t: number): number => { const r = d.rigs.get(E1)!; return r.slot.at(t) + r.side * r.lunge.at(t); };
-const told = (d: Director, t: number) => d.toldOf(d.rigs.get(E1)!, t);
+}
 
-describe("one that comes on legs of its own", () => {
-  // The regression (the polish of the whole run, 2026-12-23): 230 px of the way were gone 75 ms after it began.
-  it("draws back on its own spot before it sets out, and is told it is drawn back all the way to its victim", () => {
-    const d = stage(), rest = x(d, 0), blow = comes(d, 1000, { raises: 150 });
-    for (let t = 1000; t <= 1150; t += 10) expect(x(d, t), String(t)).toBeGreaterThanOrEqual(rest);
-    expect([1010, 1100].map((t) => told(d, t)?.steps ?? null)).toEqual([null, null]);
-    expect(told(d, 1075)!.swing!.at).toBeCloseTo(0.25);
-    const out = told(d, 1250)!;
-    expect(out.steps).toMatchObject({ way: -1 });
-    expect(out.swing).toEqual({ at: 0.5, left: 1 });
-    expect(told(d, blow)!.swing).toEqual({ at: 1, left: 1, rises: 0, tall: 1 });
-  });
+/** A stage as the page has it, on a clock moved by hand. */
+function page() {
+  const clock = { at: 0 }, s = new StageDriver({ now: () => clock.at } as unknown as ConstructorParameters<typeof StageDriver>[0], { progress: () => null }, tableEnv());
+  s.director.enters = true;
+  return { clock, s, d: s.director, present: () => [...s.director.present(s.time.now())].sort() };
+}
 
-  // The regression (found while this was made, 2026-12-23): the blow was off its body on the very frame it landed.
-  it("still has the blow on its body once it has landed, for a moment", () => {
-    const d = stage(), blow = comes(d, 1000, { raises: 150 });
-    lands(d, blow);
-    const left = [0, 150, 250, 500].map((ms) => told(d, blow + ms)?.swing?.left ?? 0);
-    expect(left[0]).toBe(1);
-    expect(left[1]).toBeGreaterThan(left[2]!);
-    expect(left[2]).toBeGreaterThan(0);
-    expect(left[3]).toBe(0);
-  });
+// Regression (2026-12-08): the hero appeared with no entry, and a foe's plate stood over an empty spot until he walked in.
+it("as a fight begins each walks in from his side, and is told as standing there only in his place", () => {
+  const d = new Director(tableEnv());
+  d.enters = true;
+  d.place(fight(), 0);
+  expect(d.present(0)).toEqual([]);
+  expect(xAt(d, "hero", 0)).toBeLessThan(0);
+  expect(xAt(d, "e1", 0)).toBeGreaterThan(1440);
+  for (let t = 0; t < 5000; t += 16) for (const who of d.present(t)) expect(xAt(d, who, t), `${who} at ${t} ms`).toBeCloseTo(d.rigs.get(who)!.slot.final(), 0);
+  expect(d.present(5000)).toEqual(["e1", "e2", "hero"]);
 
-  it("stands beside its victim for the blow it has still to come, strikes from there, and only then goes home", () => {
-    const d = stage(), rest = x(d, 0), first = comes(d, 1000, { raises: 90, holds: 1600 });
-    lands(d, first);
-    const stand = x(d, first + 300);
-    expect(stand).toBeLessThan(rest - 300);
-    expect(x(d, first + 440)).toBeCloseTo(stand, 0);
-    const second = comes(d, first + 450, { there: true, raises: 60, home: 380 });
-    for (let t = first + 450; t <= second; t += 10) expect(told(d, t)?.steps ?? null, String(t)).toBeNull();
-    lands(d, second);
-    expect(x(d, second + 380)).toBeCloseTo(rest, 0);
-  });
+  const off = new Director(tableEnv());
+  Object.assign(off, { enters: true, reduced: true });
+  off.place(fight(), 0);
+  expect(off.present(0), "with motion off").toEqual(["e1", "e2", "hero"]);
+});
 
-  it("whose next blow never comes does not stand there for ever", () => {
-    const d = stage(), rest = x(d, 0), blow = comes(d, 1000, { raises: 90, holds: 600 });
-    lands(d, blow);
-    expect(x(d, blow + 3000)).toBeCloseTo(rest, 0);
-  });
+// Regression (filmed, 2026-12-23): on CONTINUE in the middle of a turn everybody walked in again, one straight through another.
+it("nobody walks in where the fight was long under way, and one who comes later still does", () => {
+  const { clock, s, d, present } = page();
+  s.stands = true;
+  s.place(fight(), false, false);
+  expect(present()).toEqual(["e1", "e2", "hero"]);
+  clock.at = 1000;
+  d.beat({ beat: "arrive", who: "e3", from: "right" }, 1000, 350, []);
+  s.place(fight({ id: "e3", x: 1200 }), false, true);
+  expect(xAt(d, "e3", 1000)).toBeGreaterThan(1440);
+  expect(present()).not.toContain("e3");
+});
+
+// Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures.
+it("they come in once the introduction over them is gone, whoever stood there under it", () => {
+  const { clock, s, d, present } = page();
+  s.place(fight(), false, false, true);
+  clock.at = 5000;
+  s.place(fight(), false, false, true);
+  s.place(fight(), false, false);
+  expect(present()).toEqual([]);
+  expect(xAt(d, "e1", 5000)).toBeGreaterThan(1440);
+  clock.at = 10_000;
+  s.place(fight(), false, false);
+  expect(present()).toEqual(["e1", "e2", "hero"]);
+});
+
+// Regression (seen on a phone, 2026-12-24): one was taken away and asked for again within a tenth of a second, and was gone for good.
+it("one the scene takes away and has again before he is gone stays", () => {
+  const d = begun();
+  d.place(scene([{ id: "e1", x: 900 }]), 4000);
+  d.place(fight(), 4060);
+  for (let t = 4060; t < 7000; t += 16) d.present(t);
+  const back = d.rigs.get("e2")!;
+  expect([back.leaveAt, back.alpha.at(7000), back.slot.at(7000)]).toEqual([null, 1, 1060]);
+});
+
+// Regression (2026-12-23): what stood in one place hung for 600 ms in the next.
+it("nobody of the place before is in another one, on his way out or not", () => {
+  const d = begun();
+  d.place(scene([{ id: "e1", x: 900 }]), 4000);
+  d.place({ ...scene([]), figures: [], elsewhere: true }, 4010);
+  expect([...d.rigs.keys()]).toEqual([]);
+});
+
+// Regression (2026-12-22): a thing still to come stood dark in its place, and as it came in its dark figure slid off beside a second one.
+it("one who comes in as somebody who stood there is that one, in his place all the time", () => {
+  const d = new Director(tableEnv());
+  d.enters = true;
+  d.place(change(fight({ id: "later", x: 1220 }), "later", { kind: "waiting", dark: true }), 0);
+  for (let t = 0; t <= 3000; t += 16) d.present(t);
+  d.beat({ beat: "arrive", who: "e3", from: "right" }, 3000, 350, []);
+  d.place(change(fight({ id: "e3", x: 1220 }), "e3", { was: "later" }), 3016, true);
+  expect([...d.rigs.keys()].sort()).toEqual(["e1", "e2", "e3", "hero"]);
+  const r = d.rigs.get("e3")!;
+  for (let t = 3016; t < 4000; t += 16) expect([r.slot.at(t), r.alpha.at(t), d.present(t).includes("e3")]).toEqual([1220, 1, true]);
+  expect([r.value.at(3016) < 1, r.value.at(4000)], "and steps into the light").toEqual([true, 1]);
+});
+
+// Regressions (filmed, 2026-12-23): a boss's plates stood there two seconds before the game's crane had brought him, for another came after
+// him and moved his place, or for the page had hidden the stage meanwhile.
+it("one the game's own drawing brings is there only once it has brought him, whatever comes meanwhile, and at once with motion off or skipped", () => {
+  const brings = (then: (d: Director) => void = () => {}, reduced = false): Director => {
+    const d = begun();
+    d.reduced = reduced;
+    d.place(change(fight({ id: "e3", x: 1220 }), "e3", { comes: 2000 }), 4000, true);
+    then(d);
+    return d;
+  };
+  const both = change(change(fight({ id: "e3", x: 1130 }, { id: "e4", x: 1280 }), "e3", { comes: 2000 }), "e4", { comes: 2000 });
+  for (const then of [() => {}, (d: Director) => d.place(both, 4000, true), (d: Director) => d.snap(false, 4000)]) {
+    const d = brings(then);
+    for (let t = 4000; t < 6000; t += 16) expect(d.present(t)).not.toContain("e3");
+    expect(d.present(6001)).toContain("e3");
+  }
+  expect(brings((d) => d.snap()).present(4016)).toContain("e3");
+  expect(brings(undefined, true).present(4000)).toContain("e3");
+});
+
+// Regressions: his plate jumped to his new place while he walked there (2026-12-09), then went out until he was there (2026-12-23).
+it("the plate of one on his way to a new place goes with him or stands with him, never neither", () => {
+  const d = begun();
+  d.place(scene([{ id: "e1", x: 1100 }]), 5000);
+  let on = 0;
+  for (let t = 5000; t < 9000; t += 16) {
+    d.prune(t);
+    const away = d.away(t).get("e1");
+    expect(away !== undefined, `at ${t} ms`).toBe(!d.present(t).includes("e1"));
+    if (away === undefined) continue;
+    on++;
+    expect(away.x).toBeCloseTo(xAt(d, "e1", t) - 1100, 6);
+  }
+  expect(on).toBeGreaterThan(5);
+  expect(d.present(9000)).toContain("e1");
+});
+
+// Regression (played on a slow machine, 2026-12-24): one who got up and climbed onto another before a frame was drawn never had his plate.
+it("one who came in and climbed onto another before a frame was drawn is told as standing there", () => {
+  const d = begun();
+  d.beat({ beat: "arrive", who: "e3", from: "right" }, 4000, 350, []);
+  d.place(fight({ id: "e3", x: 1200, rides: "e2" }), 5000, true);
+  expect(d.present(5016)).toContain("e3");
 });

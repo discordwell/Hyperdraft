@@ -24,7 +24,7 @@ export const markSize = (m: Measure): number => letter(m, 16, 11.5);
 export const lentTall = (size: number): number => Math.round(size * 1.6);
 
 /** The mark at a corner of the numbers `p` (water.tsx `corner` puts it there). */
-export function markAt(p: Box, c: Corner, size: number): Box {
+function markAt(p: Box, c: Corner, size: number): Box {
   const w = size * 2.7 + 5;
   const h = size * 1.3;
   const l = c.right ? p.r - size * c.reach : p.l + size * c.reach - w;
@@ -85,7 +85,7 @@ export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): R
 }
 
 /** A creature's numbers as wide as they are written. */
-export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<FigureId, Box> {
+function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): ReadonlyMap<FigureId, Box> {
   const px = letter(m, 20, 13);
   const half = (plateH(m) * m.k) / 2;
   return new Map([...b.fish, ...b.kin].flatMap((x: Fish | Kin): [FigureId, Box][] => {
@@ -96,7 +96,7 @@ export function platesAt(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): 
 }
 
 /** The rule of the hunter's own under its life on a desk: as low as it is ever written, and what it does later with it. */
-export function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
+function ruleAt(b: Pick<Board, "hunter">, m: Measure): Box | null {
   if (m.phone || b.hunter === null || b.hunter.own === null) return null;
   const wide = lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / 2;
   const t = stagesAt(m).b;

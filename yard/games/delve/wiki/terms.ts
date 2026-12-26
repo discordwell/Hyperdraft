@@ -36,6 +36,7 @@ const GAME = "delve";
 export const T = {
   work: "work",
   block: "block",
+  more: "one-more-block",
   width: "width",
   tier: "level",
   metal: "metal",
@@ -51,9 +52,11 @@ export const T = {
   wall: "wall",
   flat: "stands-up-again",
   joins: "hits-with",
+  gains: "what-it-gains",
   behindWalls: "behind-your-walls",
   fold: "beside-walls",
   struck: "each-ore-hits",
+  lifts: "when-it-lifts",
   statuses: "statuses",
   thrown: "thrown-down",
   cairn: "cairn",
@@ -88,6 +91,7 @@ export const T = {
   undermined: UNDERMINED as string,
   blinded: BLINDED as string,
   wager: "wager",
+  loan: "on-loan",
 } as const;
 type TermId = (typeof T)[keyof typeof T];
 
@@ -158,12 +162,12 @@ const OP_SAYS: OpSays = {
   guard: () => ({ makes: [T.guard] }),
   tier: () => NONE,
   twice: () => NONE,
-  widen: () => NONE,
+  widen: () => ({ makes: [T.more] }),
   muffle: () => ({ reads: [T.noise] }),
   topple: (o) => ({ makes: [T.thrown], reads: [T.wall, ...whoReads(o.who)] }),
   stone: (o) => ({ reads: whoReads(o.who) }),
   light: () => ({ makes: [T.light] }),
-  edgeTier: () => ({ reads: [T.edge] }),
+  edgeTier: () => ({ reads: [T.edge, T.lifts] }),
   foldMend: (o) => ({ reads: [...countTerms(o.count), ...(o.who === null ? [] : whoReads(o.who))] }),
   loose: () => ({ makes: [T.loose, T.ore, T.noise] }),
   oreHits: (o) => ({ reads: [T.ore, ...whoReads(o.who)] }),
@@ -276,7 +280,7 @@ function fieldSays(d: CourseCardData): Says[] {
     d.feeds === undefined ? NONE : { makes: [feeds[d.feeds]] },
     d.kind === "edge" ? { makes: [T.edge] } : NONE,
     d.wall === undefined ? NONE : { makes: [T.wall] },
-    d.wall?.guards === true ? { makes: [T.guard] } : NONE,
+    d.wall?.guards === true ? { makes: [T.guard], reads: [T.gains] } : NONE,
     d.wall?.bites === undefined ? NONE : { status: { term: statusTerm(d.wall.bites.status), on: "foes", ways: ["puts"] } },
     d.wall?.healthPer === undefined ? NONE : { reads: countTerms(d.wall.healthPer.count) },
     d.digs === undefined ? NONE : { makes: [T.ore, T.noise], reads: [T.face] },
@@ -381,17 +385,17 @@ const MOMENTS: readonly { readonly ref: Ref; readonly terms: readonly TermId[]; 
   {
     ref: { kind: "card", id: "delve_shalewall" },
     terms: [T.cracks],
-    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck; test/pool/rules.test.ts S16 bites)",
+    why: "a wall's bite lands when a foe's hit strikes it, in the foes' turn, which the probe's Work never plays (mechanics/course/index.ts tellStruck)",
   },
   {
     ref: { kind: "card", id: "delve_rampart" },
     terms: [T.guard],
-    why: "Rampart gives Guard equal to each gain, and a wall gains only from the turn after the one it is laid in, which the probe's one turn never reaches (mechanics/course/work.ts wall mend; test/pool/mason.test.ts)",
+    why: "Rampart gives Guard equal to each gain, and a wall gains only from the turn after the one it is laid in, which the probe's one turn never reaches (mechanics/course/work.ts wall mend)",
   },
   {
     ref: { kind: "trophy", id: "delve_colours" },
     terms: [T.undermined],
-    why: "it gives Undermined only to a foe that holds both Cracks and Blinded, which the replayed fights never reached (content/keepsakes/core.ts colours; test/pool/keepsakes.test.ts colours)",
+    why: "it gives Undermined only to a foe that holds both Cracks and Blinded, which the replayed fights never reached (content/keepsakes/core.ts colours)",
   },
 ];
 
@@ -424,6 +428,8 @@ const PAYS = ((g: typeof game.content.economy.gold) => `A Fight pays ${goldText(
 const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
 /** A foe first met in the last act: the wiki hides it until asked (packages/wiki/src/ask.ts `spoilerFoe`), so no page names it. */
 const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.content.enemies[r.id as keyof typeof game.content.enemies]?.acts ?? [0])) === LAST_ACT;
+/** The cards no run is offered any more (content/index.ts `notOffered`), by their addresses: none has a page, and no line here sends a player to one. */
+export const GONE: ReadonlySet<string> = new Set((game.content.notOffered ?? []).map((id) => `c:${id}`));
 /** A line of `makerLines` with "lay" and "carry" said once each: "To gain Rise, lay A, B or C, or carry D or E." */
 const saidOnce = (line: string): string => {
   const at = line.search(/, (?:lay|carry) /);
@@ -432,7 +438,7 @@ const saidOnce = (line: string): string => {
   const by = ["lay", "carry"].map((verb) => things.filter((x) => x.startsWith(`${verb} `)).map((x) => x.slice(verb.length + 1))).flatMap((xs, i) => (xs.length === 0 ? [] : [`${["lay", "carry"][i]} ${xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} or ${xs.at(-1)}`}`]));
   return `${line.slice(0, at)}, ${by.join(", or ")}.`;
 };
-const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref)), say).map(saidOnce);
+const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref) && !(m.ref.kind === "card" && GONE.has(`c:${m.ref.id}`))), say).map(saidOnce);
 
 type Row = Omit<GameTerm, "makes" | "reads">;
 /** The words whose meaning a player has to learn, which a card's face sets bold (as asked, 2026-12-23): "dig", "the next card", "to its right" and "every foe" mean what they say. */
@@ -599,6 +605,15 @@ export const terms: GameTerms = {
       rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-thing", "course.on-block", "course.stone", "course.frozen"],
     }),
     row({
+      id: T.more,
+      name: "One more block",
+      kind: "keyword",
+      forms: ["(?<=\\+)1 block"],
+      short: "From your next turn on you have one block more, and you draw one card more each turn.",
+      page: ["It lasts for the rest of the fight."],
+      rules: ["course.draw"],
+    }),
+    row({
       id: T.width,
       name: "Width",
       kind: "keyword",
@@ -741,7 +756,8 @@ export const terms: GameTerms = {
       name: "wall",
       kind: "term",
       forms: ["walls?"],
-      short: "It takes what gets past your Guard. Its first number is its health, and it gains the second each turn after. With none left it breaks.",
+      // What is left of a hit, and that Ring Wall comes back, were said on no card (a reader, 2026-12-25).
+      short: "It takes what gets past your Guard: its first number is its health, and it gains the second each turn after. With none left it breaks and the rest of the hit goes on, but a Ring Wall stands up again the next time it activates.",
       page: [
         "The standing wall nearest the foes is struck first.",
         "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
@@ -772,6 +788,15 @@ export const terms: GameTerms = {
       rules: [],
     }),
     row({
+      id: T.gains,
+      name: "What it gains",
+      kind: "keyword",
+      forms: ["[Ww]hat it gains"],
+      short: "All the health it gains after you lay it: its own each turn, and what cards add. The health it is laid with gives you no Guard.",
+      page: ["Rampart gives you as much Guard while another wall stands beside it."],
+      rules: [],
+    }),
+    row({
       id: T.behindWalls,
       name: "Behind your walls",
       kind: "keyword",
@@ -798,12 +823,21 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.struck,
-      name: "Each ore dug hits",
+      name: "Digs hit",
       kind: "keyword",
-      forms: ["Each ore dug hits"],
-      short: "While Struck Lode stands, each ore you dig hits every foe. Struck Lode shakes 1 ore loose each turn itself, and that is its noise.",
-      page: ["Each hits for the number on Struck Lode. The ore it shakes loose is yours when the fight is won."],
+      forms: ["Digs hit"],
+      short: "While Struck Lode stands, each dig hits every foe once, for that much per ore it takes. Struck Lode also shakes 1 ore loose each turn: that is its noise, and no dig.",
+      page: ["What is added to a hit is added once for each dig, however much ore it takes. The ore Struck Lode shakes loose is yours when the fight is won."],
       rules: ["noise.heard"],
+    }),
+    row({
+      id: T.lifts,
+      name: "When it lifts",
+      kind: "keyword",
+      forms: ["when it lifts"],
+      short: "Temper makes its noise each time it activates with a tool to lift. Activated twice in a turn, it rings twice and gives its levels once.",
+      page: ["With no tool to its right it makes no noise."],
+      rules: ["course.temper-row", "noise.heard"],
     }),
     row({
       id: T.statuses,
@@ -818,8 +852,8 @@ export const terms: GameTerms = {
       id: T.thrown,
       name: "Throw down",
       kind: "keyword",
-      forms: ["[Tt]hrow down", "[Tt]hrown down", "[Tt]hrow(?= the wall)", "(?<=Cairns )fall"],
-      short: "A thing thrown down goes to the discard pile, and its block is free. A wall a Rebuild throws hits for its health.",
+      forms: ["[Tt]hrow down", "[Tt]hrown down", "[Tt]hrow(?= the wall| walls)", "(?<=Cairns )fall"],
+      short: "What is thrown goes to the discard pile, and its block is free. A wall that Rebuild throws hits for its health, and each that Topple throws for the health of all of them together.",
       page: [
         "Topple throws down the walls to its left, and leaves Ring Wall standing. Landslide throws down every Cairn on the blocks.",
         "A Rebuild throws the wall just left of it at the front foe each turn. That wall comes back to your hand next turn, a level higher for the rest of the fight.",
@@ -832,7 +866,7 @@ export const terms: GameTerms = {
       name: "Cairn",
       kind: "term",
       forms: ["Cairns?"],
-      short: "A pile of stones that stands on its block. Some cards get stronger with each Cairn standing. You find Cairns among the rewards.",
+      short: "A pile of stones that stands on its block, found among the rewards: some cards get stronger with each Cairn standing. A card that is also a Cairn counts as one, and does only what its own words say.",
       page: [
         "Some cards count as a Cairn, and Heaped Cairn counts as one more for each card laid on it. A Cairn counts only while it stands on a block, or beside the blocks once a Capstone lies on it.",
         "A card that counts them reads the blocks as it activates: a Cairn built to its left in this Work counts, one laid to its right does not yet.",
@@ -913,7 +947,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
-      forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
+      forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?", "reaching(?= hits?)"],
       short: "A hit that reaches passes your walls. Your Guard still takes it.",
       page: [
         "To stop it at your walls, lay Get Behind the Wall, for one turn, or stand a Gatepost to their left.",
@@ -991,7 +1025,7 @@ export const terms: GameTerms = {
       name: "the last block",
       kind: "term",
       forms: ["last block"],
-      short: "Where the ore is. A card that digs, laid there, digs in place of the rest of its words.",
+      short: "Where the ore is. A card that digs, laid there, digs in place of the rest of its words while any ore is left.",
       page: [
         ANY_LEVEL,
         COVERED,
@@ -1003,8 +1037,9 @@ export const terms: GameTerms = {
       name: "Digs",
       kind: "term",
       forms: ["digs?", "dug", "digging"],
-      short: "Laid on the last block, a card that digs takes that much ore in place of its other words. Each ore dug makes one noise.",
+      short: "Laid on the last block, a card that digs takes that much ore, or what is left there, in place of its other words. Each ore dug makes one noise.",
       page: [
+        "With the seam dug out it does what its other words say, so a card that activates twice never wastes one.",
         "A Muffle to its left quiets the dig. Ore shaken loose is no dig, and is heard all the same.",
         "The ore is yours when the fight is won.",
       ],
@@ -1099,10 +1134,10 @@ export const terms: GameTerms = {
       name: "what the noise wakes",
       kind: "term",
       forms: ["arrivals?", "[Ww]hat (?:the|your) noise wakes", "what sleeps by the seam"],
-      short: "A foe your noise woke. It steps in front of the others as the Work that woke it ends. A Crawler hangs over the last block instead.",
+      short: "A foe your noise woke: it steps in front of the others as that Work ends, or hangs over the last block if it is a Crawler. Once only such foes stand, each turn starts with more Rise for them.",
       page: [
         "One sleeps in the rock beside each fight's seam. It does not act on the turn it comes in.",
-        "While only foes the noise woke stand, each of them gains Rise at the start of each turn.",
+        "While only foes the noise woke stand, each of them gains Rise at the start of each turn: 1, then 2, then 3.",
         "What the winning Work wakes goes on ahead and waits with the act's boss.",
         "Only one waits there. Each one after makes it bigger instead: a fight's by a size, a dig on's by health and harder hits.",
         `In the boss's fight it steps in front of him ${stepsInWords(noiseTuning(game))}. What is left of that Work lands on it, and it does not act that turn.`,
@@ -1159,6 +1194,15 @@ export const terms: GameTerms = {
         `Win a run on Hard, and three wagers are laid out each time you start one there. Until then, each run on Hard you lose in Act ${game.tunings!.asks!.lostIn} adds one, up to three. You take one or none.`,
         ...dealsOf(game).map((d) => `${d.name}: ${d.face}`),
       ],
+      rules: [],
+    }),
+    row({
+      id: T.loan,
+      name: "On loan",
+      kind: "keyword",
+      forms: ["[Oo]n loan"],
+      short: "Lay it, and it goes back once the fight is won. The card laid after it gains a level for good, once for each card on loan.",
+      page: ["Only the wager Borrow What You Like has cards on loan."],
       rules: [],
     }),
     row({

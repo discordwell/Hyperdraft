@@ -1,5 +1,7 @@
 // Field Medic (2026-12-22, a man since 2026-12-24): as the turn ends, each loose one takes back whoever ran in last.
+// No room deals him since 2026-12-24 (SCP-1568 has his rule); he is here for the runs saved with him in them.
 
+import { takesBack } from "./crab.ts";
 import type { Foe } from "./foe.ts";
 import { IS_OUT, WORN_OUT } from "./words.ts";
 
@@ -11,8 +13,5 @@ export const stormArm: Foe = {
     IS_OUT,
     `${WORN_OUT} A Field Medic who has hold of it pulls in vain.`,
   ],
-  pulls: (x, { inCage, nth }) => {
-    const who = inCage.at(-1 - nth);
-    if (who !== undefined) x.kit.getOut(who, { foe: x.uid, kind: "pulled" });
-  },
+  ...takesBack,
 };

@@ -30,7 +30,7 @@ import { beastTunings } from "../variants/index.ts";
 import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
-// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
+// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/rules.test.ts runs each.
 export { examples } from "../examples/index.ts";
 
 /**
@@ -48,8 +48,8 @@ const BUFFERING: JunkCardDef = {
   says: "Does nothing but take a place in your hand.",
 };
 
-/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in their places, in this order. */
-const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant"];
+/** The cards that left the pool: nothing offers them, and a saved run that holds one keeps it and plays it. 2026-12-24: Got Your Nose!, Tug of War, Foot in the Door, Stampede, Traffic Jam, Hold It In, Just a Rehearsal and I'll Pay You to Get In came in the places of the first eight, in this order. The last four left as eight others got a rule of their own. */
+const GONE: readonly KindKey[] = ["got_you", "lean_in_hard", "steel_bars", "mosh_pit", "packed_house", "quiet_set", "night_shift", "bet_cant", "shout_out", "check_locks", "gift_card", "bet_i_can"];
 
 const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
@@ -240,7 +240,8 @@ const words: Partial<Words> = {
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",
   // LN161 (ask T7-junk-words): the hard setting's junk says it stays; that Hard puts it in, the new-run page says (client/hard.ts).
-  hardJunk: "It stays for good.",
+  // "In your deck": a reader took it to stay in the hand (2026-12-25).
+  hardJunk: "It stays in your deck for good.",
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Meet and Greet and counted by One More Thing, so its count is said as the chassis
   // says a count.
@@ -253,6 +254,7 @@ const words: Partial<Words> = {
   keptWhy: "one of each stays in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
   unknownHolds: "one hand to win something with, or a fight",
+  unknownUntil: "until you come to the stop before",
   // LN125: what the run's first choice (`firstChoice`) is called in the text game and the wiki; the page draws the room.
   opening: "Low security storeroom: take one",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does

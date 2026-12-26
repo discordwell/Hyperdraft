@@ -573,7 +573,8 @@ export class ActsRecord {
         else this.event(x, "foe", before);
         continue;
       }
-      let foe = waiting.shift();
+      // Whose act it is, as the block says; in the log of an older build, by his place in the row.
+      let foe = x.actor === undefined ? waiting.shift() : this.foes.find((f) => f.uid === x.actor);
       while (foe !== undefined && !this.foes.includes(foe)) foe = waiting.shift();
       const { row } = this;
       if (foe === undefined || row === null) {

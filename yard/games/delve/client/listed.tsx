@@ -9,16 +9,17 @@ import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RarityCorner } from "../../../packages/shell/src/ui/card/rarity.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { Pluses, Still } from "./card.tsx";
+import { wrap } from "./phone/rect.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { Blocks, blocksPinned, cardFrame, voxel } from "./skin.tsx";
+import { blocksPinned } from "./pins.ts";
+import { Blocks, cardFrame, voxel } from "./skin.tsx";
+import { sharesOf } from "./reads.ts";
 import type { Faced } from "./table.tsx";
 import { faceOf } from "./table.tsx";
-
-/** On a listed card that is a control with no words of its own to hold: it says what the card does itself, so it has a label and no tooltip. */
-export const LISTS = { "data-listed": "" } as const;
 
 /** A kind of card in a list: the first of it, and every one of it there is. */
 export type Each = { readonly card: CardView; readonly uids: readonly number[] };
@@ -39,7 +40,7 @@ export function useListed(words: TipWords, page: string | null = null): TipProps
   return useSaid(words, useForm() === "phone" ? { page } : { page, hovers: false });
 }
 
-/** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture (test/face-room.test.tsx). */
+/** The least a card is drawn at in a desk's list: every card at every level says all it says here at the hand's size, under a picture. */
 export const LISTED = { w: 160, h: 224 } as const satisfies Size;
 
 /** The least a strip is tall, and wide with its words beside its picture; its picture's width, a phone's sizes of its name and its words, the one size of both on a desk, and the frame and room beside its words, in px. As asked (2026-12-24): 16 px on the glass at least on a desk, at 1280 by 720 too, where the page is drawn at 15/16. */
@@ -50,6 +51,21 @@ export const LOW = { pic: 44, name: 14, words: 14 } as const;
 
 /** A strip's picture, beside its words or, `narrow`, under a phone's thumb over them. */
 export const stripPic = (narrow: boolean): Size => (narrow ? { w: 44, h: 44 } : { w: STRIP.pic, h: STRIP.least });
+
+/** The most a strip stands tall on a phone for a player who has the text larger than normal: a list there shows 160 px of itself at the least, and a card of it is seen whole. */
+const PHONE_MOST = 150;
+/** How much larger a phone's strip has its name and its words: as much as the player asks for, or as far as it stands no taller than that, or than at the normal size. */
+function stripBy(name: string, says: readonly Say[], narrow: boolean, larger: number): number {
+  const text = says.map((s) => s.words).join(""), inner = narrow ? NARROW - 2 * 3 - 2 * 6 : STRIP.wide - STRIP.pic - STRIP.round;
+  const tall = (by: number): number => {
+    const words = 1.18 * STRIP.words * by * wrap(text, STRIP.words * by, inner).lines;
+    return narrow ? Math.max(44, 1.1 * 13 * by * (1 + wrap(name, 13 * by, NARROW - 44 - 2 * 6 - 2 * 3).lines) + 4) + words + 6 : 1.1 * STRIP.name * by + words + 8;
+  };
+  return sharesOf(larger).find((by) => by === 1 || tall(by) <= Math.max(PHONE_MOST, tall(1)))!;
+}
+
+/** How wide a strip is in a phone's column (phone/pages.tsx `COL_W`). */
+const NARROW = 148;
 
 /** What a card's face says: its first thing, and the rest. */
 type Told = Pick<CardFace, "first" | "text">;
@@ -104,15 +120,17 @@ function Says(props: { readonly says: readonly Say[]; readonly done?: boolean })
  * of its level, its name, how many just like it there are or what else the list says of it (`aside`), and all it says.
  * `says`: its words where a raise is on offer; `done`: it was raised here, and keeps the room it took. `narrow`: its words
  * under its picture and its name, for a phone's column; `low`: in a phone's one row, as tall as that is, its words at this size. `rarity`: with the corner of its rarity, where a list goes by that. `children`: what the list says of it under that.
+ * `by`: how many times as large its name and its words stand, where the list reckons that (forge.tsx `onLedge`): else as many as the player has the text. One in a phone's one row has no room for more.
  */
-export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Strip(props: { readonly card: CardView; readonly o: Observation; readonly says?: readonly Say[]; readonly done?: boolean; readonly alike?: number; readonly aside?: ReactNode; readonly rarity?: boolean; readonly dim?: boolean; readonly narrow?: boolean; readonly low?: number | undefined; readonly by?: number | undefined; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { card: c, narrow = false, low, alike = 1 } = props, desk = useForm() !== "phone";
   const { face } = faceOf(c, c.uid as unknown as number, props.o);
-  const says = props.says ?? changed(face, face), pic = low === undefined ? stripPic(narrow) : { w: LOW.pic, h: STRIP.least };
+  const says = props.says ?? changed(face, face), larger = useTextFactor(), by = low !== undefined ? 1 : (props.by ?? (desk ? larger : stripBy(c.name, says, narrow, larger)));
+  const pic = low === undefined ? stripPic(narrow) : { w: LOW.pic, h: STRIP.least };
   const words = (
     // Its rules' words are marked as a card's own are (the shell's card/style.ts), bold where they have to be learned. None
     // opens as the pointer passes: at 1024 wide the words of "last foe" lay over three cards of the pack (2026-12-23). They open in the words a right click or a finger's hold keeps.
-    <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: low ?? (desk ? STRIP.desk : STRIP.words), lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
+    <span className="card-text" data-words="rules" data-worded="" style={{ display: "grid", fontFamily: "var(--font-body)", fontWeight: 500, fontSize: low ?? (desk ? STRIP.desk : STRIP.words) * by, lineHeight: 1.18, ...(narrow ? { padding: "2px 6px 4px" } : {}) }}>
       {props.done === true && <span aria-hidden="true" style={{ gridArea: "1/1", visibility: "hidden" }}><Says says={says} /></span>}
       <span style={{ gridArea: "1/1" }}><Says says={says} done={props.done === true} /></span>
     </span>
@@ -130,7 +148,7 @@ export function Strip(props: { readonly card: CardView; readonly o: Observation;
           <span style={{ position: "absolute", left: 0, right: 0, top: pic.h - 9 }}><Blocks n={blocksPinned(face.pinned)} w={Math.min(pic.w, 72)} h={pic.h} /></span>
         </span>
         <span className="col" style={{ flex: "1 1 0", minWidth: 0, justifyContent: "center", gap: 1, padding: narrow ? "2px 6px" : low === undefined ? "4px 8px" : "2px 8px" }}>
-          <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: desk ? STRIP.desk : narrow ? 13 : low === undefined ? STRIP.name : LOW.name, lineHeight: 1.1 }}>
+          <span className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: narrow ? "1px 6px" : "0 8px", fontSize: (desk ? STRIP.desk : narrow ? 13 : low === undefined ? STRIP.name : LOW.name) * by, lineHeight: 1.1 }}>
             <span data-tile-name="">{c.name}<Pluses of={face} /></span>
             {(props.aside != null || alike > 1) && (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, ...(narrow ? {} : { marginLeft: "auto" }) }}>

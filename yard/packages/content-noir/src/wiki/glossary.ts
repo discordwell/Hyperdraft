@@ -16,7 +16,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lips", name: "Lips", kind: "symbol", glyph: "lips", short: "One of the five symbols: talking.", forms: ["lips"], rules: [1] },
   { id: "key", name: "Key", kind: "symbol", glyph: "key", short: "One of the five symbols: getting in.", forms: ["keys?"], rules: [1] },
   { id: "book", name: "Book", kind: "symbol", glyph: "book", short: "One of the five symbols: knowing.", forms: ["books?"], rules: [1] },
-  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. It is never one of the different symbols that a Hunch or a card counts.", forms: ["wilds?"], rules: [2, 151, 92] },
+  { id: "wild", name: "Wild", kind: "symbol", glyph: "wild", short: "Counts as any one symbol on a step or for a pair. Where different symbols are counted, it is not one.", forms: ["wilds?"], rules: [2, 151, 92] },
 
   // Statuses
   { id: "grit", name: "Grit", kind: "status", glyph: "grit", canonical: "attackBonus", short: "+1 damage per stack on each hit of its owner's attacks, for the rest of the case.", rules: [73, 65] },
@@ -32,7 +32,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },
-  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "Drawn next to a card that shares a symbol with it; what a card says after \"Paired:\" happens only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
+  { id: "paired", name: "Paired", kind: "keyword", glyph: "link", short: "A card you draw next to one that shares a symbol with it is Paired, and so is that one, until it leaves your hand. What a card says after \"Paired:\" happens only then.", forms: ["Paired", "Pair", "pairs?"], rules: [91, 92, 93, 94, 157, 163] },
   { id: "drink", name: "Drink", kind: "keyword", glyph: "pour", short: "Playing the card adds this many Drunk, or 1 where no number stands.", forms: ["Drink", "drinks?"], rules: [80, 81] },
   { id: "miss", name: "Miss", kind: "keyword", glyph: "miss", short: "An attack you draw while Drunk may miss: it deals no damage this turn, but does the rest and can still be spent.", forms: ["miss", "misses", "missed"], rules: [167, 165, 171] },
   { id: "dead-symbols", name: "Dead symbols", kind: "keyword", glyph: "dead", short: "A card you draw while Drunk may have no symbols this turn: you can play it, but not spend it.", forms: ["dead symbols", "dead"], rules: [168, 165, 171] },
@@ -55,7 +55,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "hand", name: "Hand", kind: "term", canonical: "hand", short: "Your cards, in a row. At most 10.", forms: ["hand"], rules: [14, 18] },
   { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "As your turn ends, put cards from your hand on the case for their symbols. A card is played or spent, not both, unless it has Both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
   { id: "spend-limit", name: "Spend limit", kind: "term", short: "How many cards you may spend in a turn: 2, never below 1.", forms: ["spend limit"], rules: [23, 24] },
-  { id: "hunch", name: "Hunch", kind: "term", short: "Spend cards showing 4 different symbols in a turn for 1 wild; all 5 for 2.", rules: [26] },
+  { id: "hunch", name: "Hunch", kind: "term", short: "1 wild on the case. Spending 4 different symbols in a turn gets you one too; all 5 get you 2.", rules: [26] },
   { id: "floor", name: "Bad hand", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
 
   // The case
@@ -63,7 +63,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "step", name: "Step", kind: "term", glyph: "pip", short: "A part of the case: a number of the symbols it lists, or an enemy's defeat. Progress on it stays.", forms: ["steps?"], rules: [32, 34, 35, 37] },
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
   { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28, 194] },
-  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat, or, with five men, go on him (rule 197).", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33, 197] },
+  { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat, or, with seven people, go on them (rule 197).", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33, 197] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
   { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
@@ -92,7 +92,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "lead", name: "Lead", kind: "term", short: "A case on the board you may follow on a day: its hint, hint symbol, reward and last day are shown.", forms: ["leads?"], rules: [112, 113, 119] },
   { id: "day", name: "Day", kind: "term", short: "An act has 12. Each day you follow one lead or take one off-duty action.", forms: ["days?"], rules: [106, 107, 108] },
   { id: "off-duty", name: "Off duty", kind: "term", canonical: "restSite", short: "A day of Rest, Study or the shop instead of a lead: at most 4 an act, none before your first lead of the act, never two days running.", forms: ["off-duty"], rules: [109, 110] },
-  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 30% of your max HP.", rules: [110] },
+  { id: "rest", name: "Rest", kind: "term", canonical: "rest", short: "Off duty: heal 45% of your max HP.", rules: [110] },
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Hard cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },

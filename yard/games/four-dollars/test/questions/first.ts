@@ -43,8 +43,9 @@ const goons = (first: string, second: string): StatedPick[] =>
   [first, second].flatMap((does, i) => [...does].map((d, t): StatedPick => ({ actor: i === 0 ? "First" : "Second", turn: t + 1, action: actionId(d === "g" ? "grab" : "punch") })));
 /** The back room at Dunphy's: Silk Dunphy, who never swings, and two Goons. */
 const dunphys = (deck: InCase["deck"], picks: readonly StatedPick[] = goons("pppp", "pppp")): Setup => fight("the_back_room_at_dunphys", deck, { Silk: 1, First: 2, Second: 3 }, { picks });
-/** Five cards that cost nothing, so that no pot is won. */
+/** Cards that cost nothing, and cards that cost 2. */
 const shots = (n: number) => Array.from({ length: n }, (_, i) => card(`S${i + 1}`, "shot_of_rye"));
+const rough = (n: number) => Array.from({ length: n }, (_, i) => card(`R${i + 1}`, "rough_up"));
 
 // ---- the runs --------------------------------------------------------------------------------------------------------------
 
@@ -290,7 +291,7 @@ export const FIRST: Proofs = {
   },
   "upgrade-how": {
     says: "fact",
-    shows: "Study upgrades two cards and the day is over. The Hotel Night Man at the door sells one, and the day goes on. A Lesson upgrades the card that closes it.",
+    shows: "Study upgrades two cards and the day is over. The Hotel Night Man at the door sells one, and the day goes on. A Lesson upgrades a card you pick.",
     plays: [
       {
         setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 3 }, board: [open(TAR, 8)] },
@@ -305,7 +306,7 @@ export const FIRST: Proofs = {
       const deck = [...SOLVES, ...jabs(3)];
       const taught = solve(followed(TAR, "lesson", { deck, encounters: dealt("smoke_over_tar_street", deck) }));
       expect(taught.run.lastEncounter?.result).toBe("victory");
-      expect(better(taught)).toBe(1);
+      expect([better(taught), better(take(taught, (a) => a.t === "upgrade"))]).toEqual([0, 1]);
     },
   },
   "card-none": {
@@ -592,10 +593,10 @@ export const FIRST: Proofs = {
   },
   "dunphy-spent": {
     says: "no",
-    shows: "His number is 3 on turn 1. Two Rough Ups kept make 4 and win the pot of $8; the same two spent leave three Shots of Rye, which cost 0, and you pay $4. Two Jabs and three Shots make 2 and lose; a third Jab wins.",
+    shows: "His number is 7 on turn 1. Four Rough Ups kept cost 8 and close the case; with two of them spent the other two cost 4, and it stays open.",
     plays: [
-      ...([[[], 8], [["R1", "R2"], -4]] as const).map(([spent, gold]): Play => ({ setup: dunphys([card("R1", "rough_up"), card("R2", "rough_up"), ...shots(3)]), script: [check({ check: "gold", is: 99 }), endTurn(...spent), after({ check: "gold", is: 99 + gold })] })),
-      ...([[2, -4], [3, 8]] as const).map(([n, gold]): Play => ({ setup: dunphys([...jabs(n), ...shots(5 - n)]), script: [endTurn(), after({ check: "gold", is: 99 + gold })] })),
+      { setup: dunphys([...rough(4), ...shots(1)]), script: [endTurn(), check({ check: "ended", result: "victory", way: "cracked" })] },
+      { setup: dunphys([...rough(4), ...shots(1)]), script: [endTurn("R1", "R2"), check({ check: "screen", is: "encounter" })] },
     ],
   },
 

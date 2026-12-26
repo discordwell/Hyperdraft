@@ -1,7 +1,7 @@
 // The title once the game has come (TitlePage.tsx draws it): its facts from the save, and the night behind it, Augie on
 // Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D.
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { TuningName } from "@yard/core";
 import { unavailable } from "../../../shell/src/cinema/available.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -17,6 +17,7 @@ import type { Press } from "./TitlePage.tsx";
 import TITLE_FLAT from "./title-flat.webp";
 import { TitlePage, TitleStill, frontChoice } from "./TitlePage.tsx";
 import { titleTellers } from "./Tellers.tsx";
+import { LastRuns } from "./kept/LastRuns.tsx";
 import { hardDoes } from "./hard-does.ts";
 import type { TitleRun } from "./starts.ts";
 import { firstTime, givesUpOf, tellerIn } from "./starts.ts";
@@ -76,8 +77,12 @@ function OtherVariant(props: { readonly saved: TuningName }) {
   );
 }
 
+/** What he pressed last here: it is the lit one while what it leads to is on its way (shared/app/hold.ts). */
+let last: Press | null = null;
+
 /** What each of the title's buttons does. */
 export function pressTitle(store: Store, what: Press): void {
+  last = what;
   switch (what) {
     case "continue":
       store.continueRun();
@@ -106,6 +111,7 @@ export function Front() {
   const store = useStore();
   const snap = useSnap();
   const { save, past, profile, coming } = snap;
+  const waits = useSyncExternalStore(store.drawn.subscribe, store.drawn.waits, store.drawn.waits);
   const still = !useAnim();
   useEffect(() => titleComes(store.getSnapshot().session > 0), [store]);
   const state = save.kind === "ok" ? save.envelope.state : null;
@@ -115,5 +121,5 @@ export function Front() {
   const givesUp = open !== null ? givesUpOf(open, store.givesUp()?.ends ?? 0) : save.kind === "stale" ? givesUpOf(null, 0) : null;
   const hard = useMemo(() => hardDoes(store.pageGame.content), [store]);
   const tellers = useMemo(() => titleTellers({ profile, past }), [profile, past]);
-  return <TitlePage run={run} past={past} fresh={firstTime(snap)} givesUp={givesUp} tellers={tellers} records={store.recordNotice} hard={hard} press={(what) => pressTitle(store, what)} pressed={coming} note={note} still={still} behind={<Night still={still} />} />;
+  return <TitlePage run={run} past={past} fresh={firstTime(snap)} givesUp={givesUp} tellers={tellers} records={store.recordNotice} hard={hard} press={(what) => pressTitle(store, what)} pressed={coming ?? (waits ? last : null)} note={note} runs={<LastRuns />} still={still} behind={<Night still={still} />} />;
 }

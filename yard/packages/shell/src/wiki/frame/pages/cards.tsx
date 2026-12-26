@@ -189,7 +189,7 @@ const UNDER_FROM = 3;
 /** The sign between two of its faces, and the least width a face is read at, on a phone lying and one held upright. */
 const BETWEEN = 36, FACE_LEAST = 140, ARROW = 26;
 /** How wide the card on its own page stands, so that its upgrade beside it and its words have room. */
-export function pageWide(leaf: number, form: WikiForm, many: number): number {
+function pageWide(leaf: number, form: WikiForm, many: number): number {
   const most = CARD_W[form].page;
   // Upright its words stand under it, and it has the whole width with what it becomes; from three on two stand in a row, the first row's sign alone wanting.
   if (form === "tall") return Math.floor(Math.min(most, (leaf - ARROW * (Math.min(many, UNDER_FROM) - 1)) / Math.min(many, 2)));
@@ -253,6 +253,7 @@ export function CardPage(props: { readonly id: string; readonly ask: string | nu
           <SmallAsks on={`c:${c.id}`} asked={props.ask} />
           <Exact lines={c.exact} />
         </div>
+        {c.from !== undefined && <p className="wk-from">{c.from}</p>}
       </div>
     </div>
   );

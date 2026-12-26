@@ -10,9 +10,11 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
+import { O5 } from "../content/her-name.ts";
 import { game } from "../content/index.ts";
 import { art, look, stage } from "./art.tsx";
 import { later } from "../../../packages/shell/src/app/later.ts";
+import { sayStruckOut } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { audio } from "./audio.ts";
 import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
@@ -24,17 +26,18 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { mapGlyphs } from "./grid.tsx";
+import { mapGlyphs, opened } from "./grid.tsx";
 import { ON_HARD, hardLine } from "./hard.ts";
-import { INTRO } from "./intro.ts";
+import { INTRO } from "./intro.tsx";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
 import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { stills } from "./skin/site.tsx";
+import { siteComes, stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
+import type { BeastFace } from "./table.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { coached } from "./lesson.ts";
@@ -154,7 +157,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
-  stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o),
+  stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o.run.map === undefined ? o : { ...o, run: { ...o.run, map: opened(o.run.map) } }),
   slice,
   cues,
   stage,
@@ -172,8 +175,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   hooks: null,
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
-  sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
+  sort: { face: (c, o): BeastFace => ({ ...faceOf(c as unknown as CardView, c.uid, o), looked: true }), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  // A fight comes with the Site it is drawn in, and is not drawn under the story before that is here. Regression (a line of
+  // 130 KB a second, 2026-12-24): its hand asked for the Site's 460 KB beside the story's first picture, which came 2 s later for it.
+  needs: (page) => (page === "fight" ? siteComes() : null),
   storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
@@ -186,20 +192,23 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
   goesOn,
+  renamed: { "O-5": O5 },
   turn,
 };
 
 /** The look's words on the page: the choice alone. Where the kept cards go is under the pointer on it (the owner's rule, 2026-12-23). */
-export const LOOK_ASKS = "Keep or discard";
+const LOOK_ASKS = "Keep or discard";
 
 /**
  * What the look's line says under the pointer: the cards kept wait on top for the next hand, as a card put back does (cage.put-back), so a card's
  * draw after the look (Sneak Peek's own) takes from under them. Regression (the check of the look, 2026-12-20): the
  * shell's line said the card on the left is drawn first, and Sneak Peek's draw took another card.
  */
-export const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
+const LOOK_LINE = (n: number): string => (n === 1 ? "If you keep it, it waits for your next hand." : "The cards you keep wait for your next hand, the left one first.");
 
 // The page's own sheet for how one page becomes the next; a test draws no page.
 if (typeof document !== "undefined") wearTurns(document);
+// O5's name in every label a voice reads (../content/her-name.ts).
+if (typeof document !== "undefined") sayStruckOut(document);
 
 export default defineGame<Shape>(clientWith(DRESS));

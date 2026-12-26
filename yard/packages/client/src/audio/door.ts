@@ -14,6 +14,7 @@ import { isBack } from "../shared/app/pace.ts";
  * The pages: `open` and `close` a sheet comes and goes, `book` and `bookShut` the notebook, `leaf` a day is gone, `pin` a
  * lead has come, `turn` a page, `flip` a card turned over, `fly` it is yours, `taken` the deck has it, `coin` one coin, `stamp` it is settled, `step`
  * a foot on the street, `place` another place opens, `painting` one picture laid over the last, `act` the act's card.
+ * On his leaf: `heal` his heart has it.
  * The case's own file, once he has taken what it gives: `fileShuts` it falls shut, `fileGoes` it goes off the table.
  * A day off: `laid` a thing of what it offers is laid out, `lampOff` the lamp on his desk goes out at the end of it.
  * The way into a case: `tread` a foot of his on its floor, `file` its file is laid on the table.
@@ -24,6 +25,7 @@ export type DoorName =
   | "over" | "press" | "lift" | "carry" | "aim" | "back" | "clip" | "unclip" | "turnEnd"
   | "away" | "home"
   | "open" | "close" | "book" | "bookShut" | "leaf" | "pin" | "turn" | "flip" | "fly" | "taken" | "coin" | "stamp" | "step" | "place" | "painting" | "act"
+  | "heal"
   | "fileShuts" | "fileGoes"
   | "laid" | "lampOff"
   | "tread" | "file"

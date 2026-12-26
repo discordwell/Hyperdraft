@@ -30,6 +30,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DealTag } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { struck } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -50,6 +51,7 @@ import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, Pas
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { HOLDS, PALETTE } from "./skin.tsx";
 import { pictureOr } from "./skin/outline.ts";
+import { dressedAs } from "./skin/prisoners.ts";
 import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
@@ -64,7 +66,7 @@ export const NO_HISTORY: History = { videos: [], book: [] };
  * pack's observation nor the shell gives it to a view (ask G2-seed; this unit asks for `BeastObs.seed` in its report).
  * No seed is negative, so it is never read as one. The frames' history (`historyOf`) is made from states and keeps theirs.
  */
-export const SEED_UNREAD = -1;
+const SEED_UNREAD = -1;
 
 // ---- what a device keeps ---------------------------------------------------------------------------------------------
 
@@ -125,7 +127,7 @@ const dealIn = (tuning: string | undefined): Pick<PastVideo, "deal"> => {
 const dealOf = (v: PastVideo): Deal | null => engine.deals?.list.find((d) => d.id === v.deal) ?? null;
 
 /** The run's video once `step` ends it (`step.ended`), numbered `n`, with the plans kept and the act it ended in; else null. */
-export function videoOf(step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[], n: number): PastVideo | null {
+function videoOf(step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[], n: number): PastVideo | null {
   if (step.ended === null) return null;
   const all = withPlan(plans, keepPlan(step.after) ?? keepPlan(step.before));
   // The run's close has put the last fight's cells on the block; a step whose after holds none keeps what was before it.
@@ -287,7 +289,7 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
       </div>
       {/* His chalk on the door: one tally on a room he went through and shut, as the run page marks it (grid.tsx). */}
       {props.shut && <span aria-hidden="true" data-past-door={s.id} style={{ position: "absolute", left: b.x + b.w - 9 * u, top: b.y + 2 * u, width: 3 * u, height: b.h - 4 * u, borderRadius: 2, background: INK.chalk, transform: "rotate(12deg)", pointerEvents: "none" }} />}
-      {/* A hard room walked past: his chalk arrow on its corner, as the run page draws what it left (packet section 4; grid.tsx RoomMark). */}
+      {/* A hard room walked past: his chalk arrow on its corner, as the run page draws what it left (packet section 4; grid.tsx LeftMark). */}
       {s.left !== undefined && (
         <span aria-hidden="true" data-past-left={s.id} style={{ position: "absolute", left: b.x + b.w - mark * 0.6, top: b.y - mark * 0.4, display: "inline-flex", borderRadius: "50%", background: INK.sheet, boxShadow: `0 0 0 ${Math.round(u)}px ${INK.chalk}`, pointerEvents: "none" }}>
           <Glyph name={MARKS.left} size={mark} />
@@ -392,9 +394,9 @@ export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
  * Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with two eyes for every thing but the
  * few with a painted picture.
  */
-export function ThingPicture(props: { readonly enemy: string; readonly size: number }) {
+export function ThingPicture(props: { readonly enemy: string; readonly size: number; /** Which of several of its kind that look different (skin/prisoners.ts), from 0. */ readonly who?: number }) {
   const figure = look.figureArt(props.enemy);
-  const still = useStill(stills, figure);
+  const still = useStill(stills, dressedAs(figure, props.who ?? 0));
   return <img alt="" draggable={false} {...(typeof still === "object" ? { "data-still": figure } : { "data-outline": figure })} src={pictureOr(still, figure)} style={{ width: props.size, height: props.size, flex: "none", display: "block", objectFit: "contain" }} />;
 }
 
@@ -528,7 +530,7 @@ const CLASS_LINE: Readonly<Record<ThingClass, string>> = {
 const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** How a move's chip says it when pointed at. */
-export function moveLine(m: BookMove): string {
+function moveLine(m: BookMove): string {
   // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): a move that cuts the bars said "It hits for 9." and not the bars it
   // cuts off the cage, which the fight's own intent says.
   const does = m.does ?? [];
@@ -551,7 +553,7 @@ const BOOK_PAGE = 79;
 const BOOK_GAP = 8;
 
 /** The book's pages fitted to `h`, the box's height: at full size where they fit, else each page shorter, and closer. */
-export function bookFit(n: number, h: number): BookFit {
+function bookFit(n: number, h: number): BookFit {
   const room = h - BOOK_HEAD;
   if (n * BOOK_PAGE + Math.max(0, n - 1) * BOOK_GAP <= room) return { page: BOOK_PAGE, gap: BOOK_GAP, pad: 8, picture: 60, compact: false };
   const gap = 4;
@@ -560,7 +562,7 @@ export function bookFit(n: number, h: number): BookFit {
 }
 
 /** A page of the book's words on a phone, read by a tap on it: its class, then each move as its chip says it. */
-export function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
+function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
   const cls = classOf(e);
   const moves = movesOf(e).map((m) => `${m.name}: ${moveLine(m)}`);
   return { title: e.name, line: [cls === null ? null : `${CLASS_WORD[cls]}. ${CLASS_LINE[cls]}`, ...moves].filter((x) => x !== null).join(" ") };
@@ -586,7 +588,7 @@ function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
       <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1, ...marks }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>
           <span className="display" style={{ fontSize: f.compact ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
-            {e.name}
+            {struck(e.name)}
           </span>
           {cls !== null && (
             <span {...clsTip} role="img" aria-label={CLASS_WORD[cls]} data-book-class={cls} style={{ flex: "none", display: "inline-flex" }}>

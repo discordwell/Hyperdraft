@@ -16,7 +16,7 @@ import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { ActNo, FightKey, FoeKey } from "../content/keys.ts";
 import type { FightKind } from "../content/fights/rows.ts";
-import { fight } from "../content/keys.ts";
+import { FIGHTS, fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
 import type { FoeTrait } from "../mechanics/train/foe-words/rows.ts";
@@ -69,8 +69,8 @@ const onBoth = (regular: string, hard: string): string => {
 const onHardAlone = (x: string): string => `On Hard, ${x.charAt(0).toLowerCase()}${x.slice(1)}`;
 /** The rule of a thing a foe has of its own, as its badge says it in the first line, with Hard's numbers beside Regular's. */
 export const traitOnBoth = (foe: FoeKey, t: FoeTrait): string => {
-  const [regular, hard] = [FOES, HARD].map((all) => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!) as [string, string];
-  return traitsOf(FOES[foe].data).includes(t) ? onBoth(regular, hard) : onHardAlone(hard);
+  const says = (all: typeof HARD): string => foeTraitSays(all[foe].data, t, (k) => one(FOES[k as FoeKey].name)).split("\n")[0]!;
+  return traitsOf(FOES[foe].data).includes(t) ? onBoth(says(FOES), says(HARD)) : onHardAlone(says(HARD));
 };
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
@@ -139,12 +139,14 @@ export function fightParts(id: string): OwnPart[] {
     const name = FOES[k].name;
     return `${n > 1 ? `Each ${name}` : name} ${STANDS[FOES[k].data.at]}.`;
   });
+  const more = (FIGHTS[id as FightKey].onHard ?? []).map((x) => `On Hard ${one(FOES[x.foe].name)} ${STANDS[FOES[x.foe].data.at]} too.`);
   return [
     {
       title: "On the line",
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
+        ...more,
         ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes home."] : []),
       ],
     },
@@ -242,7 +244,7 @@ export function runParts(): OwnPart[] {
     {
       title: "After a fight",
       lines: [
-        `Win a fight, and you heal ${eco.healAfterCase.regular} health. When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`}.`,
+        `Win a fight, and you heal ${eco.healAfterCase.regular} health (${eco.healAfterCase.hard} on Hard). When you beat an act's boss you heal ${eco.bossHealMissing.regular === 10000 ? "all you have lost" : `${pct(eco.bossHealMissing.regular)} of the health you have lost`} (${pct(eco.bossHealMissing.hard)} of it on Hard).`,
         `A fight pays ${pays("normal")} money, a hard fight ${pays("elite")} and a boss ${pays("boss")}. The last boss pays nothing, for the run is won.`,
         `You are offered ${numberWord(eco.offerSize ?? 0)} cards. Take one, or skip them.`,
         `A hard fight also offers ${numberWord(eco.eliteRelicOffer)} fittings, and a boss ${numberWord(eco.offerSize ?? 0)} of its own. You can take one, or leave them.`,
@@ -297,7 +299,7 @@ export function runParts(): OwnPart[] {
       title: "Hard",
       lines: [
         `After a fight you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. Between acts you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost.`,
-        "Every foe has more health, and each of its hits does more.",
+        "Nearly every hit does more, and in Acts 1 and 2 the foes have more health. From Act 2 on some fights bring more foes.",
         `Your deck also holds ${one(game.content.cards[game.content.hardJunk]?.name ?? "")}, which never leaves it.`,
       ],
     },

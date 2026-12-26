@@ -39,7 +39,8 @@ export type Aloft = {
 };
 
 /** When each beacon goes out on the first page, the one beside Pip last, and how long one takes to. */
-export const OUT_AT = [1750, 2200, 2750] as const, GUTTERS = 420;
+export const OUT_AT = [1750, 2200, 2750] as const;
+const GUTTERS = 420;
 /** How long he takes down to the sea, from when that page begins to be seen through this one, and how long that takes. */
 export const DIVE_MS = 940, FADES = { from: 520, ms: 420 } as const;
 /** How far the gallery goes by under the eye, and toward it; and from his place on it to where he stands on the next page, as large as he is there (from a picture of it at 1728 by 934). */

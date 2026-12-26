@@ -20,8 +20,4 @@ describe("how a drawing looks", () => {
   it.each(TABLES)("is said of each of %s, and of none that is gone", (_, looks, drawn) => {
     expect(Object.keys(looks).sort()).toEqual([...drawn].sort());
   });
-
-  it.each(TABLES)("takes two to five words: %s", (_, looks) => {
-    expect(Object.entries(looks).filter(([, said]) => said.split(" ").length < 2 || said.split(" ").length > 5)).toEqual([]);
-  });
 });

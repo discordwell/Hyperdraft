@@ -13,6 +13,7 @@
 
 import type { Action, ActNo, Amount, CardDef, CardFace, CardFaceView, CardSymbol, Condition, Count, DeckCard as CoreDeckCard, DeckWork, EconomyField, Effect, Game, HubHeal, HubOffer, LegalAction, MapView, Observation, Passives, PassPay, RelicDef, RewardCard, StaticMod, StopDoes, Sym, ThingView, Trigger, Tuning } from "@yard/core";
 import { cardsForSale, drunkChances, facesTaken, faceSymbols, fenceOnlyCards, fightHeal, kindPools, LAST_STOP, modulesOf, ofUse, practisable, removableAt, rewardCards, secondShelfPrice, SYMBOLS, tradeWorth } from "@yard/core";
+import { restOf } from "./route-chain.ts";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -189,7 +190,7 @@ function amountOf(a: Amount, rates: PlayRates, localBlock = 0): number {
 const logistic = (z: number): number => 1 / (1 + Math.exp(-z));
 
 /** The share of plays (or of a hook's fires) a condition holds for, from the census; turnIs reads the turn reach. */
-export function condShare(c: Condition | null, rates: PlayRates): number {
+function condShare(c: Condition | null, rates: PlayRates): number {
   if (c === null) return 1;
   switch (c.cond) {
     case "paired":
@@ -260,7 +261,7 @@ type Given = { block: number; grit: number };
  * the window the operations after it read (Eyes Open's own Scry 3 opens its "If your window holds 2 or more"), and a
  * draw takes from it. Each operation that sets a hook off adds what the deck being read pays for it (PlayRates.pays).
  */
-export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play", before: Readonly<Given> = { block: 0, grit: 0 }): void {
+function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play", before: Readonly<Given> = { block: 0, grit: 0 }): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
   const given: Given = { ...before };
   // Grit adds to every hit. Only a reading that projects how much the deck holds (deckPolicy) prices it into the hits.
@@ -651,6 +652,8 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       // Run numbers, read once a case (a heal) or once a day; guesses in the card features' units.
       // A `set` is read against the heal it replaces (Head Start sets it to 0: Her Mark 5, the read's defect 2).
       if (s.field === "healAfterCase") return add(x, "heal", (s.set !== undefined ? s.set - healBase : (s.delta ?? 0)) * perTurn / turns);
+      // Head Start's smaller Rest is in the road's own reckoning (route-chain.ts `restOf`).
+      if (s.field === "restHeal") return;
       return add(x, "misc", (s.field === "studyUpgrades" ? 3 : s.field === "offDutyPerAct" ? 2 : 1) * (s.delta ?? 1) * perTurn / turns);
     case "blockStays":
       // About half a turn's Block is left when the blows are done, and is there again next turn: a guess.
@@ -729,14 +732,14 @@ function floorHeldAtOne(s: StaticMod, rates: PlayRates, tuning: Tuning | undefin
  * its unit and the status it names ("statusApplied.player.grit": form F4's "Whenever you gain Grit" fires on Grit
  * alone, not on every status an enemy puts on you), and one that counts only an enemy's statuses apart.
  */
-export function hookKey(t: Trigger): string {
+function hookKey(t: Trigger): string {
   if (t.on === "statusApplied") return t.by === "enemy" ? `statusApplied.${t.to}.byEnemy` : t.status === undefined ? `statusApplied.${t.to}` : `statusApplied.${t.to}.${t.status}`;
   if (t.on === "playerStepFilled" && t.optional) return "playerStepFilled.optional";
   return t.on;
 }
 
 /** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
-export function hookRate(rates: PlayRates, key: string): number | undefined {
+function hookRate(rates: PlayRates, key: string): number | undefined {
   // "Whenever a step fills" hears the optional step too.
   const own = key === "playerStepFilled" && rates.hooks[key] !== undefined ? rates.hooks[key] + (rates.hooks["playerStepFilled.optional"] ?? 0) : rates.hooks[key];
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
@@ -1254,7 +1257,7 @@ function drinkCounts(mean: number, most = 8): number[] {
  * as drinkCounts says, up to the cap; `change` adds Drunk to a turn's, or sets it, after that turn's drinks (index 0 the
  * first turn). The Drunk is a distribution over 0 to the cap, a fraction of a Drunk split between its two neighbours.
  */
-export function drunkTurns(tuning: Tuning, turns: number, perTurn: number, each: number, start: number, change: { readonly at: number; readonly add?: number; readonly set?: number } | null): { miss: number; dead: number }[] {
+function drunkTurns(tuning: Tuning, turns: number, perTurn: number, each: number, start: number, change: { readonly at: number; readonly add?: number; readonly set?: number } | null): { miss: number; dead: number }[] {
   const cap = tuning.drunkCap;
   const counts = drinkCounts(perTurn);
   const clamp = (d: number) => Math.max(0, Math.min(cap, d));
@@ -1496,7 +1499,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
     } else if (a.t === "offDuty") {
       add(x, "urgency", urgency);
       if (a.what === "rest") {
-        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000))), 1, x);
+        scaled(restFeatures(b, Math.min(b.maxHp - b.hp, restOf(game, b.relics, b.difficulty ?? "regular", b.maxHp))), 1, x);
       } else if (a.what === "study") {
         x["study"] = 1;
         add(x, "studyDay", actShare);
@@ -1587,7 +1590,7 @@ function doesFeatures(game: Game, b: BoardInput, does: StopDoes, row: number, ro
       return { x, hp: Math.max(1, hp - meanLoss(p.rates, "elite")) };
     }
     case "rest": {
-      const heal = Math.min(b.maxHp - hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
+      const heal = Math.min(b.maxHp - hp, restOf(game, b.relics, b.difficulty ?? "regular", b.maxHp));
       return { x: restFeatures(at, heal), hp: hp + heal };
     }
     case "study":
@@ -1782,7 +1785,7 @@ export function eliteRelicFeatures(game: Game, b: BoardInput, p: RunPolicy): Fea
  * What an elite's fight risks at `hp`, from the census's elite fights (PlayRates.loss, each quantile a 1/k chance): the
  * chance it costs `hp` or more, which is a death, and the HP it costs, a death counted at `hp`. No census, no risk read.
  */
-export function eliteRisk(hp: number, rates: PlayRates): { readonly death: number; readonly cost: number } {
+function eliteRisk(hp: number, rates: PlayRates): { readonly death: number; readonly cost: number } {
   const q = rates.loss?.["elite"];
   if (q === undefined || q.length === 0) return { death: 0, cost: 0 };
   return { death: q.filter((x) => x >= hp).length / q.length, cost: q.reduce((a, x) => a + Math.min(x, hp), 0) / q.length };
@@ -1827,7 +1830,7 @@ function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
  * What passing a card pays (core rewards.ts `passPay`; in a game whose deck is chosen from a collection: BRIEF 5.101), by the features that price
  * health and money elsewhere: the health as a rest's, a share of the most she can have, and the money as money gained.
  */
-export function passFeatures(pay: PassPay | undefined, maxHp: number): Features {
+function passFeatures(pay: PassPay | undefined, maxHp: number): Features {
   const x: Features = {};
   if (pay === undefined) return x;
   add(x, "rest", pay.health / Math.max(1, maxHp));
@@ -1907,7 +1910,7 @@ type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | 
  * `FenceDef.trade`) is priced in the deck's own cards: each card on it by the
  * one of the deck best given for it.
  */
-export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
+function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const eco = game.content.economy;
   const gold = b.gold;
   const shares = b.shares;

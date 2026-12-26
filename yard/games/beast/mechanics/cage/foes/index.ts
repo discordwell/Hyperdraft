@@ -8,6 +8,7 @@ import type { Family, FoldCtx, PointCtx, Points } from "../ops/family.ts";
 import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
+import { balloons } from "./balloons.ts";
 import { clerk } from "./clerk.ts";
 import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
@@ -21,7 +22,16 @@ import { fenceWalker } from "./fence_walker.ts";
 import { gateFire } from "./gate_fire.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
+import { gorilla } from "./gorilla.ts";
 import { guard } from "./guard.ts";
+import { gull } from "./gull.ts";
+import { hut } from "./hut.ts";
+import { king, pin } from "./king.ts";
+import { lizard } from "./lizard.ts";
+import { penguin } from "./penguin.ts";
+import { scout } from "./scout.ts";
+import { scrap } from "./scrap.ts";
+import { suit } from "./suit.ts";
 import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
@@ -44,7 +54,7 @@ import { scp939 } from "./scp_939.ts";
 import { scp2006 } from "./scp_2006.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
-import { runner } from "./runner.ts";
+import { runner, stepsIn } from "./runner.ts";
 import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
@@ -58,6 +68,20 @@ import { twin } from "./twin.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
+import { squonk } from "./squonk.ts";
+import { robot } from "./robot.ts";
+import { brass } from "./brass.ts";
+import { ink } from "./ink.ts";
+import { grub } from "./grub.ts";
+import { hawk } from "./hawk.ts";
+import { hider } from "./hider.ts";
+import { snake } from "./snake.ts";
+import { squid } from "./squid.ts";
+import { corgi } from "./corgi.ts";
+import { goat } from "./goat.ts";
+import { gator } from "./gator.ts";
+import { truck } from "./truck.ts";
+import { crab } from "./crab.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -111,6 +135,33 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_2006: scp2006,
   scp_1471: scp1471,
   scp_3199: scp3199,
+  // The small fry (2026-12-24).
+  balloons,
+  hut,
+  gorilla,
+  king,
+  pin,
+  lizard,
+  penguin,
+  scout,
+  gull,
+  suit,
+  scrap,
+  // More of the wiki in the rooms (2026-12-24).
+  squonk,
+  robot,
+  brass,
+  ink,
+  grub,
+  hawk,
+  hider,
+  snake,
+  squid,
+  corgi,
+  goat,
+  gator,
+  truck,
+  crab,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */
@@ -119,6 +170,9 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
 
+/** What a kind is, as its hover and its wiki page say it (`Foe.about`); null for one that says no more than what it does. */
+export const aboutOf = (enemy: string): string | null => FOES[keyOf(enemy)]?.about ?? null;
+
 /** What a thing asks now: its rule and what that does today, or that it is done for this fight. */
 export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "move">, hard: boolean): string | null {
   const foe = FOES[keyOf(th.enemy)];
@@ -126,7 +180,7 @@ export function saysNow(s: CageState, th: Pick<ThingView, "uid" | "enemy" | "mov
   if (me?.spent === true) return foe?.spent ?? null;
   const stands = me === undefined ? null : (foe?.stands?.(me, th.move ?? null) ?? null);
   if (stands !== null) return stands;
-  const today = th.move == null ? null : (foe?.today?.(th.move) ?? null);
+  const today = th.move == null ? null : (foe?.today?.(th.move, me) ?? null);
   return foe === undefined ? null : [(me?.slips === true ? foe.slipsSays : undefined) ?? foe.says(hard), ...(today === null ? [] : [today])].join(" ");
 }
 
@@ -209,6 +263,12 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       me.holds = [...(me.holds ?? []), ...cards];
       if (as === "takes") x.sign("takes", { thing: uid }, cards.length);
       else for (const card of cards) x.sign("sinks", { card });
+    },
+    drop: (cards) => {
+      if (cards.length === 0) return;
+      me.holds = (me.holds ?? []).filter((card) => !cards.includes(card));
+      x.sign("drops", { thing: uid }, cards.length);
+      for (const card of cards) port.letGo(card);
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
@@ -295,6 +355,9 @@ export function foesReach(p: PointCtx, card: CardInfo, at: number): readonly num
   return sent ? [...new Set(on)] : null;
 }
 
+/** What a loose thing asks that steps in front of anyone he aims at but its own kind (runner.ts `stepsIn`); undefined with none. */
+export const stepperIn = (s: CageState): FoeState["ask"] | undefined => asking(s).find((a) => a.foe.reaches === stepsIn && !s.inCage.includes(a.uid))?.me.ask;
+
 /** Whether the card he plays, or the next he will, misses a thing whole by the thing's own rule (`Foe.misses`). */
 export function foeMisses(s: CageState, uid: number): boolean {
   const a = asking(s).find((y) => y.uid === uid);
@@ -318,6 +381,12 @@ export function foeCounts(s: CageState, th: ThingView, fright: number): { readon
   const a = asking(s).find((y) => y.uid === th.uid);
   const finds = a?.foe.finds?.(selfOf(s, a)), more = a?.foe.brink?.(selfOf(s, a), th) ?? null;
   return { ...(finds === undefined ? {} : { finds }), ...(more === null ? {} : { brink: fright + more }) };
+}
+
+/** Whom a thing's next move is for in place of him, and the Fright it gives that one (`Foe.shoots`); null where it is for him. */
+export function foeShoots(s: CageState, port: CagePort, uid: number): { readonly on: number; readonly n: number } | null {
+  const a = asking(s).find((y) => y.uid === uid);
+  return a?.foe.shoots?.({ ...selfOf(s, a), row: port.things() }) ?? null;
 }
 
 /** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
@@ -479,6 +548,23 @@ const fold =
       (p as unknown as Record<string, number>)[field]!,
     );
 
+/** The bars each thing kept down of those put up at the last asking of `barsPut`, by uid (`foesTook`). */
+let took: readonly { readonly uid: number; readonly n: number }[] = [];
+/** What each thing kept down, or took, of the bars a card has just been asked for: read right after the points' `barsPut`. */
+export const foesTook = (): readonly { readonly uid: number; readonly n: number }[] => took;
+/** `barsPut`, each thing given what the one before it left, and what each of them kept noted. */
+const barsPut = (p: Parameters<NonNullable<Points["barsPut"]>>[0]): number => {
+  const by: { readonly uid: number; readonly n: number }[] = [];
+  let n = p.n;
+  for (const a of asking(p.s)) {
+    const left = a.foe.at?.barsPut?.({ ...selfOf(p.s, a), ctx: p.ctx, hard: p.ctx.hard === true }, { ...p, n, mine: false }) ?? n;
+    if (left < n) by.push({ uid: a.uid, n: n - left });
+    n = left;
+  }
+  took = by;
+  return n;
+};
+
 /** The number each folded point hands on (ops/index.ts `at`). */
 const FIELD: Readonly<Record<(typeof FOLD_POINTS)[number], string>> = {
   loud: "n", hush: "n", hears: "n", noisePanic: "rough", room: "room", heads: "heads", barsLeft: "left", holdPrice: "price", hypeRead: "hype", barsPut: "n", hypeGiven: "n",
@@ -493,6 +579,7 @@ export const foes: Family = {
   at: {
     ...runs,
     ...folds,
+    barsPut,
     turnStart: (p) => {
       foesEnter(p);
       runs.turnStart!(p);

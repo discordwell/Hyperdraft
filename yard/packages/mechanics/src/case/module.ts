@@ -3,11 +3,11 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
-import { activeTriggers, closerCounts, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf, takersOf } from "@yard/core";
+import type { CardUid, EffectSource, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
+import { activeTriggers, effectiveSymbols, faceOf, isAttack, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendMost, spendPayload, staticsOf, takersOf } from "@yard/core";
 import { FIRST, markFirst, markName, markProblem } from "./first.ts";
 import { layGiven } from "./given.ts";
-import { endTurnSpend, giveOver, pickToSpend, pitchNow, stepsFor, takesOn } from "./spend.ts";
+import { endTurnSpend, giveOver, hunchRule, pickToSpend, pitchNow, spendableCards, stepsFor, takesOn } from "./spend.ts";
 import { TEAR, blowSum, pickToTear, tearOff } from "./tear.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
@@ -18,30 +18,21 @@ import { roomRule, ruleOf } from "./rooms/played.ts";
 import { keep, roomOf, saysOf, wholeRule } from "./rooms/rule.ts";
 import type { CaseRoom, Left, RuleSign, Says } from "./rooms/rule.ts";
 
+/**
+ * A hit, wherever a room speaks of one, is an attack's. Damage from a Skill, a Habit, a relic or the Scene is none, as the
+ * wiki has it under Attack; a room that goes by damage hears `afterFoeHit`. Null: a hit still to come.
+ */
+const isHit = (source: EffectSource | null): boolean => source === null || isAttack(source, "damage");
+
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
   return es.enc.progress.optional !== null && !es.enc.progress.optional.filled;
 }
 
-/**
- * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
- * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
- * under Rosa's Tab (rule 168, V34c).
- */
-export function spendableCards(es: EncSim): CardUid[] {
-  const { piles } = es.enc;
-  const front = piles.window[0];
-  const deadOk = deadSpendable(es);
-  const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
-  for (const r of es.enc.rack ?? []) cards.push(r.card);
-  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
-  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
-}
-
-/** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */
+/** Every legal spend set: subsets of the spendable cards, up to as many as may be spent (core `spendMost`). */
 export function spendSets(es: EncSim): CardUid[][] {
   const spendable = spendableCards(es).sort((a, b) => a - b);
-  const limit = Math.min(spendable.length, Math.max(0, spendLimit(es)));
+  const limit = Math.min(spendable.length, spendMost(es));
   const out: CardUid[][] = [];
   // By size, then ascending uids: combinations in lexicographic order for each size.
   for (let size = 0; size <= limit; size++) {
@@ -108,10 +99,10 @@ export function spendOptions(es: EncSim, all = false): string[] {
   return out;
 }
 
-/** The spend in a payload, its uids ascending (the spend is a set, rule 27), and `put`, as they were put in; null when the payload is not a spend. */
-function spendOf(payload: string): { readonly spend: CardUid[]; readonly put: readonly CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo } | null {
+/** The spend in a payload, its uids ascending (the spend is a set, rule 27), or null when the payload is not a spend. */
+function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo } | null {
   const p = parseSpendPayload(payload);
-  return p === null ? null : { ...p, spend: [...p.spend].sort((a, b) => a - b), put: p.spend };
+  return p === null ? null : { ...p, spend: [...p.spend].sort((a, b) => a - b) };
 }
 
 /** A word reaches the room's rule. What comes of it may have sent somebody off, so the fight settles: with nobody left the room is cleared (rule 180). */
@@ -130,6 +121,8 @@ export type CaseView = {
   /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
   readonly rule?: string;
   readonly now?: Json;
+  /** How many different symbols give the Hunch's wild, where a relic or a Habit has made it another number than the game's (rule 26, V29); above 5, none do. */
+  readonly hunch?: number;
 };
 
 /** What a rule says in a few words as things stand, in place of the fight's own (`now.short`). */
@@ -154,8 +147,10 @@ function caseView(es: EncSim): CaseView | null {
   const sale = forSale(es);
   const rule = ruleOf(es);
   const now = rule?.observe?.(es, mechState(es, caseModule));
-  if (says === null && sale === null && rule === undefined) return null;
+  const { threshold } = hunchRule(es), changed = threshold !== es.game.content.tuning.hunch.threshold;
+  if (says === null && sale === null && rule === undefined && !changed) return null;
   return {
+    ...(changed ? { hunch: threshold } : {}),
     ...(says === null ? {} : { says: saysNow(es, says, now) }),
     ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
     ...(rule === undefined ? {} : { rule: rule.id }),
@@ -209,11 +204,11 @@ export const caseModule: Mechanic = {
     move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
     attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
     acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
-    hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    hurt: (es, s, foe, source) => { if (isHit(source)) ruleOf(es)?.foes?.hurt?.(es, s, foe, source); },
     answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
     reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
-    takes: (es, s, foe, amount, source) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) ?? amount,
-    struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
+    takes: (es, s, foe, amount, source) => (isHit(source) ? ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) : undefined) ?? amount,
+    struck: (es, s, foe, source) => { if (isHit(source)) ruleOf(es)?.foes?.struck?.(es, s, foe, source); },
     traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
     acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
   },
@@ -242,16 +237,16 @@ export const caseModule: Mechanic = {
     cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
     cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
     scried: (es, s) => ruleOf(es)?.hooks?.scried?.(es, s),
-    cardDone: (es, s, card, target) => {
+    cardDone: (es, s, card, target, free) => {
       layGiven(es);
-      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target);
+      ruleOf(es)?.hooks?.cardDone?.(es, s, card, target, free);
     },
     statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
     blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
-      const symbols = endTurnSpend(es, p.spend, p.optionalFirst, p.sent, p.put);
+      const symbols = endTurnSpend(es, p.spend, p.optionalFirst, p.sent);
       if (es.enc.outcome !== null) return;
       // What the spend itself changed of the rule's is in what each is given.
       ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
@@ -261,6 +256,7 @@ export const caseModule: Mechanic = {
   },
   observe: caseView,
   narrate: (view, words) => caseLines(view as CaseView, words),
+  cardText: (_game, card, _tier, _held, now) => (now?.fight == null ? null : (ruleOf(now.fight)?.cardText?.(now.fight, mechState(now.fight, caseModule), card) ?? null)),
   // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
   // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
   cardOp: {
@@ -279,6 +275,7 @@ export const caseModule: Mechanic = {
     sum: (es) => blowSum(es),
   },
   turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
+  comesTo: (es, s) => ruleOf(es)?.comesTo?.(es, s) ?? null,
   enemyOp: {
     apply: hear,
     text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
@@ -301,10 +298,9 @@ export const caseModule: Mechanic = {
     problem: (es, payload) => {
       const p = spendOf(payload);
       if (p === null) return `"${payload}" is not a spend: card uids joined by commas, each with "@" and the step it is put on if you say so, ":opt" for the optional step first`;
-      // One key for one spend (X4b): a spend is a set (rule 27), written in ascending uids, as the menu lists it. Where the
-      // case makes its closing card better, which of them goes in last is the player's to say, as the step a card is put on is.
+      // One key for one spend (X4b): a spend is a set (rule 27), written in ascending uids, as the menu lists it.
       const key = spendPayload(p.spend, p.optionalFirst, p.sent);
-      if (key !== payload && !(closerCounts(es) && spendPayload(p.put, p.optionalFirst, p.sent, true) === payload)) return `write the spend's cards in ascending order: ${key}`;
+      if (key !== payload) return `write the spend's cards in ascending order: ${key}`;
       if (!spendMenu(es).includes(spendPayload(p.spend, p.optionalFirst))) return "that spend is not legal now (rules 9, 22, 23, 42)";
       // The menu lists no cards put on a step: which of two open steps a card goes to is the player's to say, not a move of its own.
       return Object.values(p.sent).every((to) => takesOn(es, to) !== null) ? null : "that step takes no symbols now";

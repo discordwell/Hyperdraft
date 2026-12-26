@@ -38,9 +38,10 @@ export const figureStyle = `
 .road-figure[data-lamp="out"] .fig-low{animation:none!important;opacity:1;transition:opacity .2s}
 .road-figure{transition:filter .24s}
 .road-figure[data-lamp="out"]:not(:has(canvas)){filter:brightness(.6) saturate(.75)}
-[data-region="pip-mark"][data-lamp="out"] .fig-low{animation:none!important;opacity:1}
-[data-region="pip-mark"][data-lamp="out"] :is(.fig-near,.fig-far){animation:none!important;opacity:0}
-[data-region="pip-mark"][data-lamp="out"] .fig-lantern{filter:brightness(.42) saturate(.35)}
+/* Pip on the chart, and the picture of him on its way there (../../passages.ts): his lantern is out, and he is as bright as he was. */
+:is([data-region="pip-mark"][data-lamp="out"],[data-unlit]) .fig-low{animation:none!important;opacity:1}
+:is([data-region="pip-mark"][data-lamp="out"],[data-unlit]) :is(.fig-near,.fig-far){animation:none!important;opacity:0}
+:is([data-region="pip-mark"][data-lamp="out"],[data-unlit]) .fig-lantern{filter:brightness(.42) saturate(.35)}
 [data-region="pip-mark"] :is(.fig-low,.fig-near,.fig-far){transition:opacity .5s}
 .road-figure[data-lamp="full"] .fig-low{animation:none!important;opacity:0;transition:opacity .2s}
 .road-figure[data-lamp="out"] :is(.fig-near,.fig-far){animation:none!important;opacity:0}

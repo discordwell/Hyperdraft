@@ -13,6 +13,7 @@ import { foeLineOf } from "./data.ts";
 import { cardName } from "./card-name.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
 import { habitN, partsLeft, standsAgain } from "./park.ts";
+import { risen } from "./tolls.ts";
 import { KIND_WORD, NTH, numberWord } from "./say.ts";
 import { spotRises } from "./spots.ts";
 import { lineOf } from "../state.ts";
@@ -97,13 +98,6 @@ function allItRises(es: EncSim, s: LineState | null, enemy: EnemyId, max: number
   return (s === null ? null : spotRises(es, s, enemy))?.whole ?? secondPart(es.game, es.run.act, enemy, max);
 }
 
-/** The health of the whole fight: every foe the case set out with as it came, one that gets back up both times, and whoever has come since and stands. */
-export function wholeFight(es: EncSim): number {
-  const own = ownFoes(es);
-  const came = es.enc.enemies.filter((e) => !own.some((o) => o.uid === (e.uid as number)));
-  return Math.max(1, own.reduce((n, o) => n + o.max + o.back, 0) + came.reduce((n, e) => n + e.maxHp, 0));
-}
-
 /** Whether what the line fells as it stands stays down; `e`: whether this one does, who may have more of him to come all the same. */
 export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => (e === undefined || partsYet(es, s, e).length === 0) && !isEncore(es.game) && kindsOn(barCounted(es, s.bar)).length >= KEEPS_DOWN;
 
@@ -112,7 +106,7 @@ export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => 
  * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
-  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return;
+  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return risen(es, s);
   const place = spotRises(es, s, fallen.was.enemy);
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0 && partsYet(es, s, fallen.was).length === 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
@@ -143,9 +137,9 @@ const hitOf = (es: EncSim, foe: EnemyState, n: number): number => computeHit(n, 
 /** The spins of a landing the worms in her bearings take. */
 export const spinsLost = (es: EncSim): number => having(es, "worms").reduce((n, h) => n + h.n, 0);
 
-/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming. */
+/** Which trick of a turn scores nothing, or null: the soonest, where two foes hush her. The first, where one who has stepped in saw it coming, until she has played it: it is this turn's alone, and "trick number 1 each turn scores nothing" stood by her for the rest of it (2026-12-25). */
 function hushedNth(es: EncSim, s: LineState): number | null {
-  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true ? [1] : [])];
+  const ns = [...having(es, "hush").map((h) => h.n), ...(s.hushed === true && s.tricksThisTurn === 0 ? [1] : [])];
   return ns.length === 0 ? null : Math.min(...ns);
 }
 

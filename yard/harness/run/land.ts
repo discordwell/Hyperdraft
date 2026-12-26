@@ -101,7 +101,7 @@ export function joinOf(root: string, ours: string, theirs: string | null, messag
 }
 
 /** Where a word of the list stands in a line by itself: not inside a longer word, but a hump of one (`theirName`) counts. */
-export function saysWord(line: string, word: string): boolean {
+function saysWord(line: string, word: string): boolean {
   const joined = (a: string | undefined, b: string | undefined): boolean => a !== undefined && b !== undefined && ((/\p{L}/u.test(a) && /\p{L}/u.test(b) && !(/\p{Ll}/u.test(a) && /\p{Lu}/u.test(b))) || (/\d/.test(a) && /\d/.test(b)));
   const low = line.toLowerCase();
   const want = word.toLowerCase();

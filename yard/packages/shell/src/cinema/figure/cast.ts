@@ -95,6 +95,11 @@ const DIFFER = { turn: 13, size: 0.028, look: 0.24, bend: 0.07, holds: 0.1 } as 
  * A heavy one's weapon stays: a crook over his shoulder would stand high over him.
  */
 const NEXT = { turn: 10, size: 0.05, look: 0.22, holds: 0.26, stride: 1.12 } as const;
+/**
+ * And no one of a kind stands larger than this, as the second does: what hangs over a foe's head hangs where that one ends (a game's `top`).
+ * Regression (2026-12-25): the fifth trooper and the fifth Bailiff of an evening stood 7 in 100 larger, and reached into what hangs over them.
+ */
+const MOST = 1.03;
 const SIDES = [0, 1, -1] as const;
 
 /** How much further round than the rest of its kind each on many feet lies, one after another, degrees: they are all of a height, so that is what tells them apart first. */
@@ -315,7 +320,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   KINDS.set(figure, kind);
   const n = kind.stood++, own = (0.13 + n * 0.618) % 1, differs = (by: number, salt: number): number => by * 2 * ((0.5 + n * [0.618, 0.755, 0.57, 0.43, 0.29][salt]!) % 1 - 0.5);
   const other = SIDES[n % SIDES.length]!;
-  const size = (as.height / figure.tall) * (1 + differs(DIFFER.size, 0) + NEXT.size * other), front = as.turn + differs(DIFFER.turn, 1) - NEXT.turn * other, faces = as.turn <= 0 ? -1 : 1;
+  const size = (as.height / figure.tall) * Math.min(MOST, 1 + differs(DIFFER.size, 0) + NEXT.size * other), front = as.turn + differs(DIFFER.turn, 1) - NEXT.turn * other, faces = as.turn <= 0 ? -1 : 1;
   if (figure.crawl !== null) return crawler(figure, as, { n, own, size, front: as.turn + ASIDE[n % ASIDE.length]! });
   const behind: Behind = { value: 1 }, model = copyOf(figure, as, behind);
   // From the outside in: over in the picture's plane from its soles; round its upright; and the file, its soles at 0.

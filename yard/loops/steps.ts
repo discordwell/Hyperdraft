@@ -97,10 +97,10 @@ export const isVitest = (cmd: string): boolean => /(?:^|\/)vitest$/.test(cmd);
  * not how fast: the loop's budget holds the speed, and on a loaded machine a slow test runs out of its own timeout alone
  * as well. A test that hangs still fails, later.
  */
-export const ALONE_TIMEOUT_TIMES = 4;
+const ALONE_TIMEOUT_TIMES = 4;
 
 /** The longest timeout a vitest output names ("timed out in 120000ms"), in milliseconds, or null when it names none. */
-export function timeoutIn(output: string): number | null {
+function timeoutIn(output: string): number | null {
   const all = [...output.matchAll(/(?:Test|Hook) timed out in (\d+) ?ms/g)].map((m) => Number(m[1]));
   return all.length === 0 ? null : Math.max(...all);
 }

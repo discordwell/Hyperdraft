@@ -12,6 +12,8 @@ import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import { STAGE } from "../shared/app/parts.ts";
 import { useLater } from "../shared/app/later.tsx";
+import { isReady } from "../shared/assets/ready.ts";
+import { resolveAsset } from "../shared/assets/resolve.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
 import { SoftPlace } from "./SoftPlace.tsx";
 import type { Form, Rect } from "../shared/layout/screens.ts";
@@ -111,8 +113,12 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   latest.current = { x: props.rect.x, y: props.rect.y, w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
 
   // Where the stage's code has not come yet, the painting stands under the canvas first, and the code is asked for after
-  // it: together they halve the line between them.
-  const [painted] = useState(STAGE.got() === null && tinyOf(props.scene.plateKey, props.scene.act) !== null);
+  // it: together they halve the line between them. A painting that is here already stands from the first frame until the stage
+  // is made (filmed 2026-12-25: a fight waited for whole, app/hold.ts, came as a blur for two seconds more).
+  const [painted] = useState(() => {
+    const { plateKey, act } = props.scene, url = resolveAsset(plateKey, act)?.url ?? null;
+    return tinyOf(plateKey, act) !== null && (STAGE.got() === null || (url !== null && isReady(url)));
+  });
   const [here, setHere] = useState(false);
   const stage = useLater(STAGE, !failed && (here || !painted));
 
@@ -138,7 +144,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them,
       // and where his hand is (stage/reach.ts).
       const onPage = <P extends { readonly x: number; readonly y: number }>(p: P | null): P | null => (p === null ? null : { ...p, x: latest.current.x + p.x, y: latest.current.y + p.y });
-      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => onPage(a.hand()), chest: (who) => onPage(a.chest(who)), wall: (who, top, foot) => a.wall(who, top, foot, latest.current), hip: () => onPage(a.hip()), face: () => onPage(a.face()), struck: (who) => onPage(a.struck(who)), walks: () => a.walks(), leaves: () => a.leaves(), foot: (uid) => a.foot(uid), enters: (uid) => a.enters(uid) });
+      stageReach(store).set({ step: (uid, on) => a.stepOut(uid, on), dash: (uid, after) => a.dash(uid, after), hand: () => onPage(a.hand()), chest: (who) => onPage(a.chest(who)), wall: (who, top, foot) => a.wall(who, top, foot, latest.current), hip: () => onPage(a.hip()), face: () => onPage(a.face()), struck: (who) => onPage(a.struck(who)), walks: () => a.walks(), strolls: () => a.strolls(), leaves: () => a.leaves(), foot: (who) => a.foot(who), enters: (uid) => a.enters(uid) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);

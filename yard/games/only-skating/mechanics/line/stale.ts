@@ -10,9 +10,9 @@
 // that lands the line in the middle of a turn does not start the lap over.
 
 import type { CardUid, Effect, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import type { ActKey, Bar, BarRead, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView } from "../types.ts";
+import type { ActKey, Bar, BarRead, Brings, ByTier, CardLine, Clause, Do, LineCard, LineState, LineTuning, LineView } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, emptyBar } from "../types.ts";
-import { COUNTS, clausesOf } from "./effects.ts";
+import { COUNTS, LASTS, clausesOf } from "./effects.ts";
 import { shareWord } from "./say.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -66,12 +66,6 @@ export function playCounts(es: EncSim, s: LineState, uid: CardUid): number {
   return share;
 }
 const NONE: NonNullable<LineState["done"]> = { line: {}, turn: {} };
-
-/** One card of hers has become another in the middle of her turn (the Stamp of Approval): the new one is as used as the old one was, or a deck that lands itself is made fresh as it goes. */
-export function staleTurnsInto(es: EncSim, s: LineState, from: CardUid, to: CardUid): void {
-  const was = s.done?.turn[keyOf(es, from)] ?? 0;
-  if (was > 0) s.done = { ...s.done!, turn: { ...s.done!.turn, [keyOf(es, to)]: Math.max(was, s.done!.turn[keyOf(es, to)] ?? 0) } };
-}
 
 /** Her line has landed. */
 export function staleLands(es: EncSim, s: LineState): void {
@@ -132,6 +126,24 @@ export function wornOps(effect: Effect, share: number): Effect {
 }
 const some = (op: Op, n: number): Op[] => (n > 0 ? [op] : []);
 
+/**
+ * The same as a card of her hand says it: with the cards it draws and Snaps and the energy of all its times, and all the Block it brings, that of the place and of her
+ * parts too; where it gives none by itself, that Block stands after what it puts on the bar.
+ */
+export function oftenOps(effect: Effect, share: number, often?: Often): Effect {
+  const ops = wornOps(effect, share);
+  if (often?.now === undefined) return ops;
+  const { goes, now } = often, more = now.block, own = ops.findIndex((op) => op.op === "block" && typeof op.amount === "number");
+  const said = ops.flatMap((op, i): Op[] => {
+    if (op.op === "block" && typeof op.amount === "number") return some({ ...op, amount: op.amount * goes + (i === own ? more : 0) }, op.amount * goes + (i === own ? more : 0));
+    if ((op.op === "draw" || op.op === "gainEnergy" || op.op === "exhaustFromHand") && typeof op.n === "number") return [{ ...op, n: op.n * goes }];
+    return [op];
+  });
+  if (own >= 0 || more <= 0) return said;
+  const after = said.findIndex((op) => op.op === "mech" && op.id === LINE && op.ev === "trick") + 1;
+  return [...said.slice(0, after), { op: "block", amount: more }, ...said.slice(after)];
+}
+
 // ---- what it says ----------------------------------------------------------------------------------------------------------
 
 /** A clause at this share, as it is said. */
@@ -140,17 +152,34 @@ function wornClause(c: Clause, share: number): Clause[] {
   const does = c.do.map((d) => wornDo(d, share, c.purse)).filter((d) => d.n > 0);
   return does.length === 0 ? [] : [{ ...c, do: does }];
 }
-export const wornFx = (fx: ByTier<readonly Clause[]>, share: number): ByTier<readonly Clause[]> => [fx[0].flatMap((c) => wornClause(c, share)), fx[1].flatMap((c) => wornClause(c, share))];
+/** What comes to twice as much where a card goes off twice, so that one number says both; anything else it says is said once. */
+const ADDS_UP: ReadonlySet<ActKey> = new Set(["points", "block", "grip", "put", "lose", "draw", "energy", "coin", "heal", "drain", "strike", "nick", "spray", "mult", "add", "pebble", "later", "suits", "closingTimes", "handTimes", "wipe"]);
+/**
+ * A clause of a card that goes off more than once, with the numbers of all its times: what it does as it is played as often as it then did
+ * something (`did`), and what it does later once for each time it lies in the line; coin and health not for the turns it waited. What is paid in one lump buys as much for each of it; and
+ * "put a spin on the bar and add 5 to the line for each foe (2 now)" has all its times in the count, which is of the foes.
+ */
+function oftenClause(c: Clause, goes: number, did: number, waits: number): Clause {
+  const n = c.on === "play" ? did : c.on === "held" || c.spend !== undefined ? 1 : goes;
+  if (n <= 1 || (c.do.some((d) => d.act === "put" && d.per !== undefined) && c.do.filter((d) => d.per !== undefined).length > 1)) return c;
+  return { ...c, ...(typeof c.spend === "number" ? { spend: c.spend * n } : {}), do: c.do.map((d) => (ADDS_UP.has(d.act) && d.per !== "spent" ? { ...d, n: d.n * (LASTS[d.act] === undefined ? n : Math.min(n, goes - waits)) } : d)) };
+}
+export const wornFx = (fx: ByTier<readonly Clause[]>, share: number, often?: Often): ByTier<readonly Clause[]> => {
+  const all = (of: readonly Clause[]): readonly Clause[] => of.flatMap((c, i) => wornClause(c, share).map((x) => (often === undefined ? x : oftenClause(x, often.goes, often.now?.did[i] ?? 0, often.waits ?? 0))));
+  return [all(fx[0]), all(fx[1])];
+};
+/** How often a card of her hand goes off if she plays it now, and what that comes to. */
+export type Often = Pick<Brings, "goes" | "waits" | "now">;
 
 /** A card's line data at this share, but for its own points, which are counted with what her parts add to them (`data.ts` `lineHeld`). */
-export function wornLine(d: CardLine, share: number): CardLine {
-  if (share === 1) return d;
-  const each = <T, U>(of: ByTier<T>, f: (x: T) => U): ByTier<U> => [f(of[0]), f(of[1])];
+export function wornLine(d: CardLine, share: number, often?: Often): CardLine {
+  if (share === 1 && often?.now === undefined) return d;
+  const each = <T, U>(of: ByTier<T>, f: (x: T) => U): ByTier<U> => [f(of[0]), f(of[1])], put = often?.now?.put ?? null;
   return {
     ...d,
-    symbols: each(d.symbols, (s) => wornBar({ ...emptyBar(), ...s }, share)),
-    ...(d.reader === undefined ? {} : { reader: { ...d.reader, per: each(d.reader.per, (n) => wornStep(n, share)) } }),
-    ...(d.fx === undefined ? {} : { fx: wornFx(d.fx, share) }),
+    symbols: each(d.symbols, (s) => (put !== null ? { ...put } : wornBar({ ...emptyBar(), ...s }, share))),
+    ...(d.reader === undefined ? {} : { reader: { ...d.reader, per: each(d.reader.per, (n) => wornStep(n, share) * (often?.goes ?? 1)) } }),
+    ...(d.fx === undefined ? {} : { fx: wornFx(d.fx, share, often) }),
   };
 }
 

@@ -13,19 +13,20 @@ const landed = new Set<string>();
 /** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each: all of them, those who show it now, and of the page's stage those that draw with it now. */
 const asked = new Map<string, { readonly all: number; readonly shown: number; readonly stage: number }>();
 
-/** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`). */
+/** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`), or no others than these. */
 let noneCame = false;
+let onlyCame: ReadonlySet<string> | null = null;
 
 /** Whether a picture draws without a wait: it landed here before, or it is held in its address, as a drawing is. Always, where nothing loads (markup made outside a browser). */
-export const hasCome = (url: string): boolean => url.startsWith("data:") || url.startsWith("blob:") || (typeof Image === "undefined" ? !noneCame : landed.has(url));
+export const hasCome = (url: string): boolean => url.startsWith("data:") || url.startsWith("blob:") || (typeof Image === "undefined" ? !noneCame || onlyCame?.has(url) === true : landed.has(url));
 
-/** Draws markup as a page does before any of its pictures has come: the title that stands before the script (app/early.ts). */
-export function asIfNoneCame<T>(draw: () => T): T {
-  noneCame = true;
+/** Draws markup as a page does before any of its pictures has come, `but` these: the title that stands before the script (app/early.ts), and a page of the story with its own (app/early-story.ts). */
+export function asIfNoneCame<T>(draw: () => T, but: ReadonlySet<string> | null = null): T {
+  [noneCame, onlyCame] = [true, but];
   try {
     return draw();
   } finally {
-    noneCame = false;
+    [noneCame, onlyCame] = [false, null];
   }
 }
 

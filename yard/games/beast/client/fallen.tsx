@@ -135,7 +135,7 @@ export function fallenFigures(fallen: readonly Fallen[], layout: Pick<Layout, "s
  * A fallen person's viewer status, as the tooltip over them says it: one whole sentence (docs/yard/harness/WORDS.md).
  * 2026-12-13, beast LN205, the owner: "how many of your videos they liked and whether they were a subscriber or not."
  */
-export function viewerLine(p: Pick<Fallen, "liked" | "subscribed">): string {
+function viewerLine(p: Pick<Fallen, "liked" | "subscribed">): string {
   return `They liked ${p.liked === 0 ? "none" : p.liked} of your videos and ${p.subscribed ? "were a subscriber" : "were not a subscriber"}.`;
 }
 

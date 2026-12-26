@@ -27,6 +27,8 @@ Today a room has one `line`, and whatever it has to say stands in it, so some li
 - `observe` may give a `more` in place of the case's own, as it may give a `line`.
 - Test: a room with `more` shows `line` alone on the slip, and both when its sign is pointed at.
 
+**Built** on 2026-12-25: `says([line, more], …)` in `dsl.ts`, and `wholeRule` wherever both are said. The slip itself still shows the line alone, and says the second sentence to whoever points at it or holds it with a finger: read only at the sign it folds into, it came after the first card was played.
+
 Paths below are inside `yard/`. "Printed" is the number in the fight's file, which Regular shows. On Hard `packages/content-noir/src/level.ts` raises it.
 
 ## 1. Down Number Nine
@@ -62,7 +64,7 @@ It stands in the place of the man a turn and of the cage's flat 4. With everybod
 
 **The test players.** `value` already counts who would come home, and needs nothing. A player that plans two steps ahead has to read the cage's size after the first of them fills.
 
-**Tests.** `packages/content-noir/test/acts-2-3.test.ts`: the cage asks 2. `act2-fights.test.ts`, "Down Number Nine": two steps filled in one turn bring two men and the cage asks 4; a turn with none filled brings one; a man put down takes 1 off the cage; the wave's two men put 2 on it; it never asks less than 1.
+**Tests.** `packages/content-noir/test/acts-2-3.test.ts`: the cage asks 2. `act2-fights.test.ts`, "Down Number Nine": two steps filled in one turn bring two men and the cage asks 4; a turn with none filled brings one; a man put down takes 1 off the cage; it never asks less than 1. (The last wave's two men put 2 on it until 25 December 2026. They are nobody of Nell's now: `staying.md`.)
 
 **A run saved before.** The step keeps the size it was saved with until the next man comes or goes, and is right from then on.
 
@@ -71,6 +73,13 @@ It stands in the place of the man a turn and of the cage's flat 4. With everybod
 **Measured.** Fourteen boards, the quick player, Hard: 18.8 health and 2.9 turns before, 20.8 and 2.6 after; two fell before and three after. On another sixteen boards 12.6 and 14.4, and 2.2 men home in a won fight where it was 1.4. The strongest on four boards: 14.8 and one fell before, 5.3 and none after, every time on turn 2. On these he makes the rule pay, so do not count on it to make the run harder; the number below is the first to raise.
 
 **The next number.** Dig at 22 on Hard: `deep_shift: { hit: 1.8 }` in `MEN`. That one has not been counted; at 24 the fourteen boards lost 26.4 a fight and three fell. He stands at Sluice Gate Nine too, so that fight is counted with it. More health for him is no answer: at 22 with a third more health the room took 30.3 and four fell.
+
+**Built** on 2026-12-25, with Dig at 22 on Hard from the start. Two things are otherwise than above.
+
+- The last wave, and whoever stands up again, come after the enemies' turn, where `foes.came` is not told. So the cage's size is set as your turn starts, too.
+- `MEN.deep_shift` reaches The Long Drift as well: two of its men are Deep Shift.
+
+Counted with the quick player on Hard, before and after. Sluice Gate Nine, 14 fights: 17.8 health in 4.9 turns and five fell; 19.5 in 5.2 and four. The Long Drift, 8 fights: 14.1 and 18.6 in five turns, and nobody fell. The room itself, 14 fights: 18.8 health in 2.9 turns and two fell; 25.4 in 2.7 and three. The strongest on four boards: 18.8 in 2.5 turns and one fell.
 
 ## 2. Yes or No, Mr. Sloane
 
@@ -164,6 +173,14 @@ Today the Torpedoes lengthen the speech too. From now on only those who clap do.
 
 **The next numbers.** Down: 5 for each who claps, then 273 health on Hard. Up: his ribbon and his strikes, not his health. With 363 health he took 14 to 17 and the fight went to turn 5 and 6, which is too long.
 
+**Built** on 2026-12-25. Three things are otherwise than above.
+
+- The crowd turns from what the step does as it fills (`{ op: "mech", id: "case", ev: "turns", n }`, 40, and 50 in `hardOnFill`), and not from `stepFilled`. So the step's tab, its words and the wiki say it.
+- Each who turns acts in a block of his own, and the log's block says whose it is (core `EventBlock.actor`). So the page shows him do it out of his turn.
+- Hale stands at 301 on Hard, for his health is rounded up. His hint in the wiki says "for 40, or 50 on Hard", since it has to be true on both.
+
+Counted again with the quick player on Hard, 9 for each: ten boards of careful runs 13.0 health in 4.8 turns and two fell; 11.6 in 4.4 and none. Ten of a person's habits 6.5 in 4.9 and one fell; 7.3 in 4.5 and one.
+
 ## 4. The last man in Every Death in Harrow and The Quiet House
 
 **Now.** Two hard cases of Act 3 end with a man or woman at full health when every other step is done, and a hand of symbols has nothing to do. Acts 1 and 2 already have the answer: once every other step is full, any symbol goes on the man himself, each worth 6 of his health. In Act 3 that is next to nothing.
@@ -200,6 +217,10 @@ In Acts 1 and 2 a symbol stays worth 6.
 
 **Measured.** The quick player, Hard. Every Death in Harrow on both sets of boards, 22 fights: 28.4 before, 24.4 after, in the same five turns. With 12 a symbol and no more health it was 16.3 on ten of them, which is too kind; with 6 a symbol 19.9 against 21.4, which is next to nothing. The Quiet House on 12 boards of a person's habits: 7.8 in 5.4 turns and one fell; 8.8 in 4.4 and none. By hand in Every Death both steps were full on turn 3, and on turn 4 three spends were worth 60 to 80 of the 240 he had left, about what the same three cards hit for. That is the question, and it closes.
 
+**Built** on 2026-12-25. Two more places say what a symbol is worth, and both spoke of a man or of the old number: the slip that comes out as the last step opens now reads "Any symbol goes here now: 12 health each.", and the step pointed at reads "Any symbol goes here, each worth 12 health. What you hit and what you put here add up." Counted at their doors, the quick player, Hard, 24 fights each, half strong decks and half middling: Every Death in Harrow 26.1 health in 5.3 turns before and 23.5 in 4.9 after, one fell before and two after; The Quiet House 8.1 in 5.1 and 9.0 in 4.3, one fell before and none after.
+
+**Said from the start** in Every Death in Harrow, whose rule it is, since 2026-12-25 (somebody missed it for a whole fight): "Once every other step is full, any symbol goes on the Recorder too: 12 health each." Its sign, a wild and −12: "In the end any symbol goes on him".
+
 **The next number.** His hits, 1.4 to 1.6 and hers 1.15 to 1.3.
 
 ## 5. Air
@@ -217,7 +238,7 @@ It stands in the place of a dive with one answer. Nobody who takes the trunk los
 | What the divers came for, lens or key | 3 / 4 (4 / 5 today) | 3 / 4 |
 | The strongroom, key or boot | none | 6 / 8 |
 | Air | 10, from turn 8 each turn takes some | the same, and 3 a turn once the trunk is up |
-| Pays, all the way down | 14 to 20 gold, a card, a relic, the slab | 35 to 45 gold, a card, a relic, the slab |
+| Pays, all the way down | 14 to 20 gold, a card, a relic, the slab | 35 to 45 gold, a card, two relics (one until it was counted, 2026-12-25), the slab |
 | Pays, turned back at the trunk | as above | 14 to 20 gold, a card, the slab |
 
 **Where.**
@@ -243,7 +264,7 @@ It stands in the place of a dive with one answer. Nobody who takes the trunk los
 
 **The wiki.** The Diver's hint: "Beating him pays nothing. Go down by spending cards, which costs no energy, and keep your 10 energy for Block and for the men in your way. Choose the strongroom only if you fill a big step fast: below the trunk you have two turns, or three." The new case has a page of its own.
 
-**Measured.** The dive as today took 8.9 in 3.6 turns on eight boards. A dive with no bet, where he could simply go further down, was tried on sixteen: 12.1 before and 9.7 after, 15 of 16 reached the trunk both times, and the quick player never went below it. That is why the choice stands before the first card. By hand a strong deck did today's whole dive on turn 1 and laid all eight for the strongroom on turn 2 with two breaths left. Nobody has counted the choice itself.
+**Measured.** The dive as today took 8.9 in 3.6 turns on eight boards. A dive with no bet, where he could simply go further down, was tried on sixteen: 12.1 before and 9.7 after, 15 of 16 reached the trunk both times, and the quick player never went below it. That is why the choice stands before the first card. By hand a strong deck did today's whole dive on turn 1 and laid all eight for the strongroom on turn 2 with two breaths left. The choice itself, counted: `fights.md`, 47.
 
 ## 6. Captain Royce
 
@@ -284,6 +305,15 @@ It stands in the place of a first turn in which he only talks. Both prices last 
 
 **Measured.** One paper costs a strong deck 6 to 8 health a case for the rest of the run, by the count of the one who tried it. So a relic for a paper is close to even, and that is what makes it a question. By hand twice, one signed and one not. Not counted over whole runs.
 
+**Built** on 2026-12-25. Four things are otherwise than above.
+
+- On turn 1 the pen says "The Press Card is yours." and not that he holds back one blow, which was untrue there (`RoomRule.cardText`).
+- Pointed at on turn 1, the sign says what the relic does before "Each paper makes the last boss ask 1 more."
+- A relic gained in a fight was not seen going anywhere. It leaves the sign, hangs large over the drawer, and is on the shelf as it lands.
+- The test players had never signed a paper of his, before or after: his room counted the papers lent for the fight too, so the search priced each a second time, at some 200 to 300 health. They read it right now, and a relic is worth to them what one is at the door.
+
+Counted at his door, the quick player, Hard, 24 fights each, half strong decks and half middling: 10.8 health in 4.7 turns before and 9.6 in 4.4 after, nobody fell; he signs on turn 1 in 23 of the 24. The strongest on six strong decks: 7.0 before, 0.5 after. Part of that is that they now sign for a blow as well.
+
 ## 7. Ma Mulcahy's Table
 
 **Now.** They swing first and sit down on turn 3. A strong deck never sees the supper the room is about.
@@ -303,8 +333,8 @@ It stands in the place of a turn 1 in which they waited. The 8 less is so that a
 **Words.**
 
 - Hard, `line`: "They're at supper: hit one, and all three get up with 2 Grit."
-- Hard, `more`: "Left alone they mend 8, and they came hungry. Every other turn they sit down again."
-- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Left alone at supper they mend 8."
+- Hard, `more`: "Only an attack gets them up; left alone they mend 8. Every other turn they sit down again."
+- Regular, `line`: "Every other turn is supper: hit one then, and all three get up with 2 Grit." `more`: "Only an attack gets them up. Left alone at supper they mend 8."
 - `short`: "Hit nobody at supper", as today.
 
 **The test players.** Nothing new.
@@ -340,8 +370,8 @@ It stands in the place of "three noisy turns", which goes, and the step asks mor
 
 **Words.**
 
-- `line`: "Every card you play puts 1 on Wake the ward."
-- `more`: "Play more in a turn than there are of them, and they stand still."
+- `line`: "Play more cards in a turn than there are of them, and they stand still." What the sign at its head counts.
+- `more`: "Every card you play puts 1 on Wake the ward."
 - `short`: as today, "2 more cards, and they stop".
 
 **The test players.** They see it in the row. One that plans its cards by what they do has to count 1 symbol for each.
@@ -383,13 +413,13 @@ One number for the whole run, said before it begins. A limit that got shorter in
 - `packages/core/src/engine/forecast.ts`: what is shown beside END TURN has these moves in it as the cards are laid.
 - On Hard whoever has gone first has no last blow as the case closes. The others keep theirs.
 
-**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again.
+**Signs.** The seventh card laid lights the first man in the row, the eighth the next, and the number over END TURN counts those blows in. Take the card back, and he is dark again. The next free place is red and says under the pointer who moves for one more; once nobody is left to, it is a free place like the first six (2026-12-25).
 
 **Words.**
 
-- On her page before the run: "Anybody you beat gets up again. Only the steps close a case. Spend more than 6 cards in a turn, and for each one more somebody goes first."
+- On her page before the run: "Nobody stays down: only steps win. Spend 6 cards a turn; for each more, somebody moves early."
 - Exactly: "Whoever you beat lies still for your next 2 turns, then stands with 50% of their health. A step that asks for two or more asks for 25% more. Your spend limit is 6, and you can go past it: for each card more, the first of them who hasn't moved makes his move before your cards land, on turn 1 the one he shows for the next, and he has no other that turn. With nobody left to move it costs nothing. A case with no steps closes as it always did."
-- On the man, pointed at while he is lit: "He goes first: you're past your limit."
+- On the man, pointed at while he is lit: "He moves early: you're past your limit."
 
 **The test players.** They have to try spends past the limit; `spendSets` offers them, and the moves are played out in front of them. Watch that the longer list does not eat their time.
 

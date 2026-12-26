@@ -1,5 +1,5 @@
-// The Gas Toad (2026-12-24): the second boss of Act 2. It breathes gas out over her blocks, one more each turn, from the last
-// one towards her. The first card or thing of hers that hits or digs in the gas sets off all of it, and the toad takes three
+// The Gas Toad (2026-12-24): the second boss of Act 2. It breathes gas out over her blocks, one more each turn, on Hard two,
+// from the last one towards her. The first card or thing of hers that hits or digs in the gas sets off all of it, and the toad takes three
 // times what she does.
 //
 // When to set it off is the whole fight, so what the blast would do to her and to it stand on the page all the time, and
@@ -7,12 +7,19 @@
 // sets it off is up by then. Left alone the gas has every block after four turns, and in the fifth it reaches her and goes
 // off by itself.
 //
+// On Hard it has them after two and goes off in the third, and its breath goes past her walls as the blast does (2026-12-25, as
+// asked: "it asks another question before it hits harder"). At one block a turn her hitters had two or three clear blocks until
+// the toad fell, and one good wall met its blow and its breath: 34 packs at the door of a boss of Act 2 lost 13 health to it, 12
+// of them 5 at most, and it ended none. So on Hard its turns go round, its blow, its breath, the blast, and walls meet
+// the first alone: they lose 19, 9 of them 5 at most, and it ends one. With its breath still stopped by walls, and that and its
+// blows a quarter bigger, 13 lost 5 at most and it ended three: size takes from the weak packs and not from the strong ones.
+//
 // Its own blow comes only in a turn that starts with gas over one block at most. With a blow in every turn, setting off one
 // block's worth each turn was free: Guard for the blow met the blast as well, and nobody waited. With more gas out it is
 // its breath that hits her, by the blocks the gas lies over as its move comes. Gas gone off is breath gone too, so each turn
 // is the one or the other.
 //
-// Walls stop its blow and its breath, and the blast alone goes past them. It was the other way round for a day: one good wall
+// Walls stop its blow, and on Regular its breath; the blast goes past them. It was the other way round for a day: one good wall
 // laid in the first turn met every blow and every blast, mended whole while the toad breathed, and eleven of seventeen
 // players' packs paid nothing.
 
@@ -39,6 +46,10 @@ function clear({ c, data, me }: Pick<FoeCtx, "c" | "data" | "me">): number[] {
   return Array.from({ length: c.len }, (_, i) => c.len - 1 - i).filter((b) => !gasOf(me).includes(b) && !lit.some((l) => l.at <= b && b < l.at + l.width));
 }
 
+/** How many blocks more it spreads over a turn: Regular, Hard. Where none of it lies, after a blast, it starts again with one. */
+const SPREADS = [1, 2] as const;
+const spreadsBy = (x: FoeCtx): number => (gasOf(x.me).length === 0 ? 1 : SPREADS[x.hard ? 1 : 0]);
+
 /** Its gas lies over these blocks now, and the blast is worth what they make it. */
 function lies(x: FoeCtx, blocks: readonly number[]): void {
   const { me } = x;
@@ -48,10 +59,10 @@ function lies(x: FoeCtx, blocks: readonly number[]): void {
   if (next === undefined) delete me.next;
   else me.next = next;
 }
-/** When it goes off by itself, as her turn starts: in the toad's next turn with nowhere left to spread, in the one after with one block left. */
+/** When it goes off by itself, as her turn starts: in the toad's next turn with nowhere left to spread, in the one after where it is to have every block by then. */
 function dues(x: FoeCtx): void {
   const left = clear(x).length;
-  if (gasOf(x.me).length === 0 || left > 1) delete x.me.due;
+  if (gasOf(x.me).length === 0 || left > spreadsBy(x)) delete x.me.due;
   else x.me.due = left === 0 ? 1 : 2;
 }
 
@@ -79,16 +90,16 @@ const blocksOf = (gas: readonly number[]): string => {
 
 export const toad: Foe = {
   // Its words as asked, 2026-12-24.
-  says: () => "Each turn its gas spreads over one more block. The first card that hits there sets off all of it, and it takes three times what you take. Its breath hits harder with every block. Walls stop the breath, not the blast.",
-  brief: () => "Each turn its gas spreads one block, and a card that hits there sets it off: it takes three times what you take. Walls stop its breath, not the blast.",
+  says: (hard) => `Each turn its gas spreads over ${hard ? "two more blocks" : "one more block"}. The first card that hits there sets off all of it, and it takes three times what you take. Its breath hits harder with every block. Walls stop ${hard ? "neither the breath nor the blast" : "the breath, not the blast"}.`,
+  brief: (hard) => `Each turn its gas spreads ${hard ? "two blocks" : "one block"}, and a card that hits there sets it off: it takes three times what you take. Walls stop ${hard ? "neither breath nor blast" : "its breath, not the blast"}.`,
   more: [
     `The blast strikes you for ${GAS.first[0]} with gas over one block, and for ${GAS.more[0]} more with each further one. On Hard for ${GAS.first[1]}, and ${GAS.more[1]} more.`,
     "A card that digs there sets it off as well. It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
     "Your Guard meets the blast, your walls do not. Only the Guard you have by then counts, so lay it to the left of the card that sets it off.",
     "Cards and things that neither hit nor dig are safe in the gas. A wall can stand there, and so can a Cairn.",
     "A light burns the gas off its own block as it is lit, and no gas spreads over a block where a light stands. Lights beside your blocks change nothing.",
-    "After a blast the air is clear, and the gas starts again at the last block.",
-    `In a turn that starts with gas over two blocks or more it breathes out in place of its blow. That hits you for ${BREATH[0]} for each block the gas lies over when its turn comes, on Hard for ${BREATH[1]}. Your Guard meets it, then your walls.`,
+    "After a blast the air is clear, and the gas starts again with the last block alone. On Hard it spreads over two blocks a turn from there on.",
+    `In a turn that starts with gas over two blocks or more it breathes out in place of its blow. That hits you for ${BREATH[0]} for each block the gas lies over when its turn comes, on Hard for ${BREATH[1]}. Your Guard meets it, then your walls. On Hard it goes past your walls.`,
     "Once the gas has gone off, its breath does nothing that turn.",
     "With no block left to spread over, it goes off by itself on the toad's next turn, before its move.",
     "When it loses its move, the gas does not spread and does not go off by itself. A card can still set it off.",
@@ -110,6 +121,7 @@ export const toad: Foe = {
   },
   shows: moveFor,
   blow: (x, as) => (x.move !== BREATHES ? null : { amount: as.amount * breathFrom(x), times: breathFrom(x) > 0 ? 1 : 0 }),
+  over: (x) => x.hard && x.move === BREATHES,
   spent: ({ me }) => TIMES * (me.n ?? 0),
   owes: (x) => (gasOf(x.me).length <= 1 ? x.wouldLand(x.order, 0) : x.me.due === 1 ? (x.me.n ?? 0) : BREATH[x.hard ? 1 : 0] * gasOf(x.me).length),
   swings: (x, { card, block, width }) => {
@@ -131,10 +143,10 @@ export const toad: Foe = {
     return x.es.enc.outcome !== null || !x.es.enc.enemies.some((e) => e.uid === (x.foe as number));
   },
   after: (x) => {
-    const [next] = clear(x);
-    lies(x, next === undefined ? gasOf(x.me) : [...gasOf(x.me), next]);
+    const more = clear(x).slice(0, spreadsBy(x));
+    lies(x, [...gasOf(x.me), ...more]);
     dues(x);
-    if (next !== undefined) x.sign("spreads", { block: next }, x.me.n);
+    for (const block of more) x.sign("spreads", { block }, x.me.n);
     if (x.me.due === 1) x.sign("looms", { foe: x.foe }, x.me.n);
   },
 };

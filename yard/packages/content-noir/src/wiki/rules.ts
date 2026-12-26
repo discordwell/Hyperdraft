@@ -52,7 +52,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   25: "Spent cards go to your discard pile, in their order in your hand from left to right, before their symbols are placed.",
   26: "**Hunch:** if the cards you spend in a turn, Both cards included, and any you spent earlier in it, show 4 different symbols in all, you get 1 wild; if they show all 5, you get 2.",
   27: "A card you let go on a step puts its symbols there. A step you press goes first: it takes what it can of everything that comes, in your turn and in theirs, until it is full or you press it again. All your other symbols and wilds are placed to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost. The order you pick cards in never matters.",
-  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens, or, with five men, go on him (rule 197).",
+  28: "Symbols no open step takes go to the optional step if it takes them (rule 42), and are otherwise lost. When the open beat had only a Defeat left before they were placed, they are held first, up to what the later steps still need, and placed when the next beat opens, or, with seven people, go on them (rule 197).",
   29: "**Bad hand:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, placed on the case, whatever the optional step or a Fill did.",
 
   // The case
@@ -61,13 +61,13 @@ export const playerRules: Readonly<Record<number, string>> = {
   31: "Only the steps of the open beat can take progress.",
   32: "A symbol step asks for a number of symbols and lists the ones it accepts, such as \"2 of lens or book\".",
   33: "When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.",
-  34: "Progress on a step stays until the case ends, unless something takes it off.",
+  34: "Progress on a step stays until the case ends, unless something empties it.",
   35: "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
   37: "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete. One way is always symbols.",
   38: "**Fill N** puts N wilds on the case at once, placed like spent symbols. A Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them. One as the case starts, where more than one step could take it, waits for the first card you play or for that.",
   39: "**Victory:** the case closes the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181; on Hard, rule 137). Nothing happens after that, not even the rest of the effect that filled it.",
-  194: "**A case ends with its man:** when the man the last beat of a hard or boss case asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
-  197: "With five men (in Act 1: Captain Royce, the Ragman, the Professor and Victor), once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, on top of what you hit, whatever his Block and whoever stands before him.",
+  194: "**A case ends with its man:** when the man the last beat of a hard or boss case asks you to beat is down for good, by blows or, with seven people, by symbols too (rule 197), everybody else runs and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so.",
+  197: "With seven people, once every other step is full, any symbol goes on their own step too: 6 health each in Acts 1 and 2, and 12 in Act 3. It comes on top of what you hit, whatever their Block and whoever stands before them.",
   40: "Victory is checked after every hit, every step that fills and every enemy that is defeated or flees; then the game checks whether the room is cleared (rule 180).",
   41: "An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the case ends.",
   42: "The optional step takes what the case has no use for. Put it first (rule 27), and it takes all it can, leaving the case the most it can use. One that changes the fight itself, such as Hold the lamp, takes none unless you do.",
@@ -97,7 +97,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   63: "Some intents add a Junk card to your discard pile or to the top of your draw pile.",
   154: "**Incoming** is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, in all, after your Block absorbs what it can as each hit lands.",
   155: "An intent shows its action as a glyph and a number; an arrival shows who and how many. One who does nothing if you end your turn now, whatever the reason, shows a pause.",
-  176: "**Waves:** a case's enemies come in waves. The first is on the board from turn 1. Each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
+  176: "**Waves:** a case's enemies come in waves. The first is on the board from turn 1. Each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first. Come On In calls the next one too, and with none left the last one once more, once a case.",
   177: "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before, and first acts in that turn's enemy turn. A wave due on an earlier wave's turn comes the turn after.",
   178: "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin tossed as the intents of turn N−1 are shown.",
   179: "**The tell:** during the turn before a wave comes in on its turn, the screen shows who comes, fixed when the tell first shows; how many, after rule 55's cap where it can still cut them; and where from.",
@@ -108,7 +108,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. Its tooltip says what it means, and an effect that spares its bearers names them.",
 
   // Damage and statuses
-  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
+  64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack, nor a hit where a case speaks of one.",
   65: "Each hit of an attack starts from its number: add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 2/3 if the attacker is Shaken, round down, then the target's Block absorbs what it can.",
   66: "Damage that is not an attack is changed by no status, and Block absorbs it.",
   67: "Damage that hits several times works out each hit separately. Damage aimed at several enemies hits each of them, left to right, before its next hit.",
@@ -160,7 +160,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Encounters and the run
   95: "A case starts in this order: the opening line, if any, is said; your deck is shuffled into your draw pile; your Drunk, Block and statuses are cleared; start-of-case effects happen in the order you got them; every enemy and the Scene show their first intents; your first turn starts.",
   175: "A case may open with a line, a beat may say one as it opens, and a step may say one as it fills, unless its speaker is an enemy neither on the board nor waiting to come in. A line shows until your next action and is never a turn.",
-  96: "When you close a case, you heal 5 HP, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+  96: "When you close a case, you heal 5 HP in Act 1 and none after that, gain its money, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
@@ -174,7 +174,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   105: "A lead or case that reads a flag or the kit shows the change on the lead before you choose it, or, for a cold open or a boss, when the case starts.",
   // The kit (story v2 BUILD R4, rules 187 to 191 there; Her Mark stage 4, wave c, 2026-12-10): the next free numbers as
   // they landed, after the traits (188), in the plan's order; Act 1's two chalk steps named by their cases as the game
-  // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
+  // shows them (the steps' own names say "mark", which the interface's words keep for the title).
   189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
   190: "Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays $15.",
   191: "A hard case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays $15.",
@@ -186,7 +186,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. The page shows those you still have days for.",
-  110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
+  110: "The off-duty actions are **Rest** (heal 45% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if it is a hard case.",
   113: "A lead's hint symbol is the one most steps of its case name. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the one named earliest along the case, then to the first in symbol order.",
@@ -221,7 +221,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
   132: "On Hard, each act offers 3 hard cases. The third arrives on a rolled day from 3 to 10 other than day 4 and the others' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case.",
-  133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
+  133: "On Hard, you heal 3 HP after a case in Act 1, and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",

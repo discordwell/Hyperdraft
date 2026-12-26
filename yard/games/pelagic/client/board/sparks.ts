@@ -45,7 +45,7 @@ const wordOf = (h: Pick<Hunter, "own"> | null): string | undefined => h?.own?.wo
 /** One that cuts whoever strikes it, by as many as strike. */
 const cuts = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "cuts";
 /** Whom of hers its teeth will shut on: each whose strike gets to it. */
-export const cutBy = (b: Pick<Board, "fish" | "hunter">): readonly Fish[] => (cuts(b.hunter) ? b.fish.filter((f) => f.strike?.at === "h" && f.strike.n > 0) : []);
+const cutBy = (b: Pick<Board, "fish" | "hunter">): readonly Fish[] => (cuts(b.hunter) ? b.fish.filter((f) => f.strike?.at === "h" && f.strike.n > 0) : []);
 
 /** One that takes only so much in a turn, then jets out of reach; and whether it has. */
 export const jets = (h: Pick<Hunter, "own"> | null): boolean => h?.own?.jet != null;
@@ -56,7 +56,7 @@ export const farOff = (m: Measure): Pt & { readonly s: number } => ({ x: m.W - 8
 /** One whose strikes are as much stronger as she has followers. */
 export const crowds = (h: Pick<Hunter, "own"> | null): boolean => wordOf(h) === "crowds";
 /** Whom it will count as its turn begins: hers that will not have sunk by then, and who comes with the card in the hand. */
-export function crowdOf(b: Pick<Board, "fish" | "ghosts" | "hunter">): readonly { readonly id: number; readonly art: string }[] {
+function crowdOf(b: Pick<Board, "fish" | "ghosts" | "hunter">): readonly { readonly id: number; readonly art: string }[] {
   if (!crowds(b.hunter)) return [];
   const all = [...b.fish.filter((f) => f.dies !== "now" && f.dies !== "end" && !f.leaves), ...b.ghosts.filter((x) => !x.goes)];
   return all.map(({ id, art }) => ({ id, art })).slice(0, b.hunter!.own!.will);

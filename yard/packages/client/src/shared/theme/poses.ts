@@ -48,3 +48,6 @@ export const THING_OF: Readonly<Record<string, ThingId>> = {
   paper_trail: "book",
   public_record: "book",
 };
+
+/** What he strikes with where the blow of a card lands on a later turn than it was played: Called Shot's is the one. */
+export const OWED_THING: ThingId = "cue";

@@ -44,11 +44,12 @@ export type Envelope = {
   readonly profile: ClientProfile;
   readonly receipt: CaseReceipt | null;
   /**
-   * The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder); "off" for a run that is not recorded (started
-   * while RECORD RUNS was off, or switched off since: session.ts `stopRecording`), so a reload never rebuilds its
-   * record from the journal; absent in a save from before the record.
+   * The run's record so far (BRIEF 5.13, @yard/protocol RunRecorder); "off" in a save by a build that recorded nothing
+   * while RECORD RUNS was off; absent in a save from before the record.
    */
   readonly rec?: RecorderState | "off";
+  /** The record is for this browser alone, and nothing more of the run is sent: RECORD RUNS was off as it began, or has been since (session.ts `stayHome`). */
+  readonly home?: true;
   /** The variant the run plays (core variant.ts; its state's `run.tuning`, spelled out); absent in a save from before it: the default. */
   readonly variant?: TuningName;
   /** What the run's end did to the player's count (past.ts), once it is counted, so its page says it again after a reload. */
@@ -94,9 +95,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back = 0): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back = 0, home = false): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === 0 ? {} : { back }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === 0 ? {} : { back }), ...(home ? { home: true as const } : {}) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -155,16 +156,17 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
   const end = savedEnd(state.run.difficulty, env.end);
   const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
-  const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
+  const played = savedGame(game, state);
+  const own = played !== null && env.contentHash === hashOf(played);
+  const moved = own || env.contentHash !== state.contentHash ? null : continueRetired(game, state);
   if (moved !== null) {
     const now = tuningOf(gameForRun(game, moved.run));
     return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read), ...undo } };
   }
-  const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
-  if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...savedRead(env.read), ...undo, ...(env.eve === undefined ? {} : { eve: env.eve }) };
+  if (!own || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(env.home === true ? { home: true as const } : {}), ...(variant === null ? {} : { variant }), ...savedRead(env.read), ...undo, ...(env.eve === undefined ? {} : { eve: env.eve }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }
@@ -217,7 +219,7 @@ export type Settings = {
   /**
    * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
    * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
-   * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
+   * off, nothing of a run is sent (session.ts `stayHome`).
    */
   readonly record: boolean;
   /** How far this browser's player has come with the lesson (run/teach): never left (he may stand in it: `lessonAt`), left early, or taken to its end. */

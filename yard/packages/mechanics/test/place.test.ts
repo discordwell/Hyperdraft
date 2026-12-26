@@ -40,6 +40,10 @@ test("a card lies on the step it was put on, whatever else of the turn lies ther
   expect(laid(["lips", "key", "lips"], null, "opt")).toMatchObject({ opt: ["lips", "key"], ray: ["lips"] });
   expect(laid(["lips", "lips", "book"], "roy")).toMatchObject({ roy: ["lips", "lips"], ray: ["book"] });
   expect([laid(["lips", "lips"], "roy", "ray"), laid(["lips", "lips"], "opt", "ray")]).toMatchObject([{ roy: ["lips"], ray: ["lips"] }, { opt: ["lips"], ray: ["lips"] }]);
+  // On a step that still waits it lies once those before it have filled.
+  const waits = beats([[{ key: "a", goals: [sym(1, "lens", "lips")] }], [{ key: "b", goals: [sym(3, "lips", "book")] }]]);
+  const on = (step: string) => planPlacementDetail(waits, { symbols: ["lens", "lips"], wilds: 0 }, null, [], undefined, [{ key: k(step), take: { symbols: ["lips"], wilds: 0 }, made: 0 }]).steps.map((s) => [s.key, ...s.take.symbols]);
+  expect([on("a"), on("b")]).toEqual([[["a", "lips"]], [["a", "lens"], ["b", "lips"]]]);
 });
 
 /** A step for the oracle: symbols, or a Defeat that is already true or not. */

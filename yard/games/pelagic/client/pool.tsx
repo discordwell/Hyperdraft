@@ -311,7 +311,7 @@ const middle = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 const samePool = (a: FallView, b: FallView): boolean => a.manaNow === b.manaNow && a.sources.map((x) => x.card).join() === b.sources.map((x) => x.card).join() && TINTS.every((c) => a.mana[c] === b.mana[c]);
 
 /** Where the drops of what has come into the pool set out from, and in what colours. `anew`: her turn fills it from all she has. */
-export function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readonly Omit<Bead, "id">[] {
+function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readonly Omit<Bead, "id">[] {
   const { sources } = to;
   const of = (i: number): Bead["from"] => middle(laid.tokens[i] ?? laid.tokens.at(-1)!);
   const falls = (i: number, colours: readonly Colour[], nth: number): Omit<Bead, "id"> => ({ colour: colours[0] ?? "any", from: of(i), ms: MS.falls, after: nth * MS.apart });

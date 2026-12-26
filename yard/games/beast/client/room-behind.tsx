@@ -125,7 +125,7 @@ export type Written = readonly [from: number, to: number];
 const black = (left: number): string => `rgb(0 0 0 / ${Number((1 - left).toFixed(3))})`;
 
 /** The shade across a page: `LEFT` where it is written and wherever that is not known, `BESIDE` well away from it. */
-export function shadeOver(written: Written | null): string {
+function shadeOver(written: Written | null): string {
   if (written === null) return `linear-gradient(90deg, ${black(LEFT)}, ${black(LEFT)})`;
   const [from, to] = written;
   return `linear-gradient(90deg, ${black(BESIDE)} ${from - FADES}px, ${black(LEFT)} ${from}px, ${black(LEFT)} ${to}px, ${black(BESIDE)} ${to + FADES}px)`;

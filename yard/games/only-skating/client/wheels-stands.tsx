@@ -106,13 +106,17 @@ export function WheelsStands(props: { readonly page: WheelsPage; readonly tall: 
   const { page, tall, reaches = 0 } = props, store = useStore(), { motion } = useSnap().shell.settings, desk = useForm() !== "phone";
   const w = tall * CANVAS.wide, h = tall * CANVAS.high, left = tall * (page === "won" ? WHEELS_BROAD.all - WHEELS_BROAD.left - (CANVAS.wide - CANVAS.mid) : WHEELS_BROAD.left - CANVAS.mid);
   const still = levelOf(motion) === "off" || store.clock.frozen();
-  // Her answers are asked for once the page stands with her in it. One is given once its picture is here.
+  // Her answers are asked for once the page stands whole with her in it: beside her on a slow line they made her twice as late. One is given once its picture is here.
   const [stands, setStands] = useState(false), [here, setHere] = useState<readonly WheelsMood[]>([]);
   const asked = still ? null : (props.mood ?? null), mood = asked !== null && here.includes(asked) ? asked : null;
   const tip = useTip({ title: WHEELS.name, line: WHEELS.who }, { focusable: false });
   useEffect(() => {
-    const t = setTimeout(() => setStands(true), 400);
-    return () => clearTimeout(t);
+    let stays = true;
+    const t = setTimeout(() => void quiet().then(() => stays && setStands(true)), 400);
+    return () => {
+      stays = false;
+      clearTimeout(t);
+    };
   }, []);
   const { host, alive } = useAlive(page === "shop" && desk && levelOf(motion) === "lively" && !still && !sparing(), tall, asked);
   // Under her as she comes, and gone once she is there: two half clear ones let the page through. One picture is there the

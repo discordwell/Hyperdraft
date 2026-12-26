@@ -53,7 +53,7 @@ const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly cou
  * Beckon, Gape); an Eat and a Grow with their number, a Wait, a Tail; a Call with how many come; a status by its id;
  * anything else the hidden mark. Read off the observation's parts, never off the fight's chips.
  */
-export function heldChips(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number }[] {
+function heldChips(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number }[] {
   switch (p.part) {
     case "hit": {
       const marks = (p.flags ?? []).flatMap((f) => {
@@ -81,13 +81,6 @@ const BESIDE: ReadonlySet<string> = new Set(["air", "call", "wait", "fall", "hid
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));
-
-/**
- * The board's numbers before END TURN (board/water.tsx, shape.tsx `VALUE.strikes` and the rest; the owner, 2026-12-21): each
- * a forecast of END TURN on the figure it is about, not the state, so not in `truth` either. test/after.test.tsx holds
- * each to the turn the engine plays.
- */
-export const isAfterField = (field: string): boolean => /^(f[0-9]+:(strikes|takes|then:power|then:toughness)|ghost[0-9]+:(power|toughness)|e[0-9]+:(loses|eats|after|reaches)|h[0-9]*:reaches|hp:after|fall:after)$/.test(field);
 
 /** The hero's name as the fight's plate gives it. */
 const HERO_NAME = game.words?.hero ?? "Maren";
@@ -305,7 +298,7 @@ function kindOf(o: Observation, l: Legal<Shape>): string | null {
  * The next key that puts her fish where the fall proposes they act (`FallView.proposed`, the module's own plan), or null
  * once they are there: a fixed player's orders, for a walk of the fights. The page proposes nothing to a player.
  */
-export function proposedKey(o: PgObs): ActionKey | null {
+function proposedKey(o: PgObs): ActionKey | null {
   const text = mechOf(o)?.fall.proposed ?? null;
   const plan = text === null || o.turn === null ? null : draftOf(text);
   if (plan === null) return null;
@@ -413,7 +406,7 @@ const harderKind = (kind: string): boolean => {
 };
 
 /** Whether a board offers a harder fight among its ways on beside a plain one: the choice `screen.harder-way` reads. */
-export function offersHarder(o: Observation): boolean {
+function offersHarder(o: Observation): boolean {
   const map = o.run.map;
   if (o.screen.view !== "board" || map === undefined || map.next.length < 2) return false;
   const kinds = map.next.map((id) => map.stops.find((x) => x.id === id)?.kind ?? "");

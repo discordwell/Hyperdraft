@@ -13,8 +13,7 @@
 //
 // Words are templates: `{n}` and the other names in braces are filled from the
 // observation by `words()`, which throws on a name it was not given, so a
-// tooltip never shows a brace. Test: test/shared/symbols.test.ts reads this
-// table; e2e/symbols.spec.ts draws it as a sheet and checks no two look alike.
+// tooltip never shows a brace.
 
 import type { CardSymbol, HowDone, PartView, RewardGrant, StatusId } from "@yard/core";
 import { symbolGlyphs } from "./glyphs.ts";
@@ -45,8 +44,6 @@ const card = (s: CardSymbol): string => `<path fill-rule="evenodd" d="${symbolGl
 
 /** The plus a pour and a heal both wear: one grammar mark, "more of this", the one part two symbols of a slot may share. */
 const ADD = `<path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`;
-/** Marks of the symbols' grammar that several symbols wear on purpose (test/shared/symbols.test.ts lets them be shared). */
-export const SHARED_MARKS: readonly string[] = [ADD];
 
 const ARRIVE_DOOR = `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M13.4 3.4 17.6 5v15.4l-4.2-1.4Z"/>`;
 const HEART = "M12 21.2C5 16.3 2.4 12.7 2.4 8.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.6 2.3c0 3.8-2.6 7.4-9.6 12.3Z";
@@ -241,6 +238,15 @@ export const SYMBOLS = {
     title: "{names} come in",
     line: "At the end of the enemy turn. They act next turn.",
   },
+  rises: {
+    family: "board",
+    // Flat on his back, and up. He was there all along, so there is no door: drawn with one, the man under the towel was
+    // read as somebody else who comes in (a player, 2026-12-25).
+    svg: `<circle cx="4.4" cy="17.4" r="2.9"/><path d="M10.4 18.6H21" ${S} stroke-width="4.4"/><path d="M1.8 22.9h20.4" ${S} stroke-width="1.6"/><path d="M14 .8l6 6.6h-3.6v6.4h-4.8V7.4H8Z"/>`,
+    name: "Gets up",
+    title: "He is {names}",
+    line: "He gets up at the end of the enemy turn, too late to act in it.",
+  },
   again: {
     family: "board",
     // Ruling 6 / audit 6.6: the arrive glyph with a small loop: the door stays, and in place of the straight arrow a ring
@@ -346,6 +352,14 @@ export const SYMBOLS = {
     title: "Just in",
     line: "It came in during your turn, so it sits this turn out: it doesn't act or bleed. What it does next turn stands behind this, small.",
   },
+  goesFirst: {
+    family: "board",
+    // A man in stride toward you, his turn not waited for (core `DealRules` oneGoesFirst).
+    svg: `<circle cx="9.4" cy="3.8" r="3"/><path d="M12.6 8.6 8.8 13.6l4.6 2.6-.8 5.6" ${S} stroke-width="3"/><path d="M12.2 9 6 9.6 3.6 13.4" ${S} stroke-width="2.4"/><path d="M8.4 14.6 5 20.6" ${S} stroke-width="3"/><path d="M17.4 7.4h4.8M16.8 12.4h5.4M17.4 17.4h4.8" ${S} stroke-width="2.2"/>`,
+    name: "Moves early",
+    title: "Moves early",
+    line: "He makes his move before your cards land.",
+  },
   // --- the case
   advance: {
     family: "case",
@@ -364,6 +378,14 @@ export const SYMBOLS = {
     name: "Rewrite",
     title: "Rewrite",
     line: "{change} What you've put on it stays.",
+  },
+  emptied: {
+    family: "case",
+    // A step's full circle and the empty one it leaves: what is laid there goes, and what the step asks is the pencil's.
+    svg: `<circle cx="6.8" cy="7" r="6"/><circle cx="16.6" cy="16.8" r="5.8" ${S} stroke-width="2.6"/>`,
+    name: "Empties circles",
+    title: "Empties circles",
+    line: "What you've put on a step goes again. The step still asks for as many.",
   },
   swap: {
     family: "case",
@@ -626,7 +648,7 @@ export const SYMBOLS = {
     svg: `<rect x="1.8" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/><rect x="10.6" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/>`,
     name: "Paired",
     title: "Paired",
-    line: "It shares a symbol with the card next to it.",
+    line: "It was drawn next to a card with the same symbol, and stays Paired while it is in your hand.",
   },
   // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
   // --- the run screens (screen R4, 2026-12-05): a lead's facts, the days off, the Fence and the run bar, read by eye
@@ -757,9 +779,9 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   flame: "t:scene", water: "t:scene", earth: "t:scene",
   shield: "t:block", exposed: "t:exposed", shaken: "t:shaken", bleeding: "t:bleeding", grit: "t:grit",
   drunk: "t:drunk", miss: "t:miss", sweep: "t:miss", dead: "t:dead-symbols", refused: "t:drink", pour: "t:drunk",
-  arrive: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
-  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in",
-  advance: "t:advance", rewrite: "t:rewrite", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
+  arrive: "t:arrives", rises: "t:arrives", again: "t:wave", flee: "t:flee", junk: "t:junk", gift: "t:card-reward", pickOne: "t:card-reward", pickTwo: "t:card-reward",
+  hesitate: "t:hesitate", cuff: "t:intent", hidden: "t:intent", clock: "t:intent", justIn: "t:just-in", goesFirst: "t:spend-limit",
+  advance: "t:advance", rewrite: "t:rewrite", emptied: "t:step", swap: "t:on-fill", saw: "t:intent", hatchet: "t:intent", stove: "t:intent", mover: "t:intent", wheel: "t:optional-step", ko: "t:defeat", tick: "t:step", chevron: "t:beat", plus: "t:beat", or: "t:step",
   hat: "t:passed", folder: "t:case", rout: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:hp", loss: "t:incoming", maxHp: "t:hp", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", window: "t:window", eye: "t:scry", exhaust: "t:exhaust", spend: "t:spend", moon: "t:spend", bribe: "t:stop-move", undo: "t:undo",
@@ -769,49 +791,19 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
 };
 
-/**
- * Where symbols stand side by side and are read against each other: no two in one slot may look alike at fight size
- * (e2e/symbols.spec.ts). A symbol in no two slots together with another is told apart by where it stands and the
- * colour of what it sits on (a pip on a step tile and a shield on a plate).
- */
-export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
-  /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
-  /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
-  status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
-  /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
-  /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
-  health: ["heart", "loss", "heal", "maxHp", "shield"],
-  /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
-  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
-  /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "window", "exhaust", "spend", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
-  /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
-  words: ["eye", "discard", "exhaust"],
-  /** A step's pips. */
-  pips: ["pip", "pipOn", "pipGhost"],
-  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "pickOne", "pickTwo", "relic", "sour", "consequence", "link", "flee", "tip"],
-  /** The days off: what each gives and a closed one; the calendar's past days; and the days off left. */
-  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "tick"],
-  /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
-  run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "copy", "tick"],
-};
-
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
 export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water",
   // Acts 2 and 3: their own glyphs (notes/acts-client-asks.md item 5).
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist", settled: "shield" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck", stake: "fist", settled: "shield", turns: "fist" };
 
 /** What is taken away, a thing or a card of yours: its number is a loss. */
 const TAKEN: readonly string[] = ["carry", "habit", "boxed"];
 
 /** The number beside it where that is no gain (`+n`): none where there is nothing to count, what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "settled" ? null : ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
+export const mechNumber = (ev: string, n: number): string | null => (ev === "settled" ? null : ev === "slow" ? "1" : ev === "hatchet" || ev === "turns" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : TAKEN.includes(ev) ? (n === 0 ? "0" : `\u2212${n}`) : `+${n}`);
 
 /** What of it is against you, so its sign is red: a card of yours taken, a red that costs you more. */
 export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed" || ev === "stake";
@@ -871,6 +863,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "status":
       return STATUS_SYMBOL[p.status];
     case "arrives":
+      return p.himself === true ? "rises" : "arrive";
     case "call":
       return "arrive";
     case "flees":
@@ -908,7 +901,7 @@ export function partSymbol(p: PartView): SymbolName {
     case "drain":
       return "advance";
     case "rewrite":
-      return "rewrite";
+      return p.upTo === undefined ? "rewrite" : "emptied";
     case "swap":
       return "swap";
     case "flag":

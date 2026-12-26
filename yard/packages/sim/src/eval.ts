@@ -55,10 +55,9 @@ export type EvalWeights = {
   /**
    * Rule 28 (ruling 10, game2-rules 2026-12-04): the share of stepProgress a symbol held for a later step is worth.
    * It pays only once its beat opens, and the cards that would supply it later are still to come, so it is worth less
-   * than a symbol on the open beat. The behaviour tests bracket it: at 0 T2 has no reason to spend what only a later
-   * step takes (leaf.test.ts, the rag chute); at 0.35 and above it spends Old Grudge, Con Artist or Filing System on
-   * turn 1 of a long elite fight to hold their symbols for the ledger (new-content.test.ts, leaf.test.ts). Refit by
-   * measurement inside that bracket (game2-players, 2026-12-04; expert, dev[0..200), paired): 0.3 against 0.1, act
+   * than a symbol on the open beat. As it was set, at 0 T2 had no reason to spend what only a later step takes (the rag
+   * chute), and at 0.35 and above it spent Old Grudge, Con Artist or Filing System on turn 1 of a long elite fight to
+   * hold their symbols for the ledger. Refit by measurement inside that bracket (game2-players, 2026-12-04; expert, dev[0..200), paired): 0.3 against 0.1, act
    * damage +0.7 [-0.2, 1.7], the boss +0.9 [0.2, 1.7] HP a run; so 0.1.
    */
   readonly heldProgress: number;
@@ -136,7 +135,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1 },
   // 14 -> 40 (Her Mark 5, Act 3): at 14 a filled step was worth less than a turn of Grit gained on enemies that come
   // back (rule 182), so the expert farmed them and held the fill back: Ashworth's Mirrors passed at Grit 539 on turn 56,
-  // the house stood at the rite's last step to the 100-turn cut. At 40 both are cracked (opens-the-beat.soak.test.ts); the
+  // the house stood at the rite's last step to the 100-turn cut. At 40 both are cracked; the
   // read measured Acts 1 and 2 unmoved (62 seeds, reached Act 3 +0.0 [-11.0, +11.0]).
   stepFilled: 40,
   stepProgress: 10,
@@ -630,7 +629,7 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
       // Rules 138 and 176: the call brings the first wave still to come, so its enemies are on the track as a summon's
       // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
       // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
-      for (const slot of calledWaves(es, op.waves).flatMap((i) => caseHere(es).waves[i]!.enemies)) {
+      for (const slot of calledWaves(es, op).flatMap((i) => caseHere(es).waves[i]!.enemies)) {
         if (!slotComes(es.run, slot)) continue;
         const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
         v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
@@ -750,9 +749,9 @@ const stacks = (n: number | undefined): number => n ?? 0;
  * What the player's Bleeding will still take (rules 76 and 77: n HP as a turn starts, then a stack less): n, n - 1, ...,
  * over the turns the case has left, at least the next. Her Mark 5, Act 3: priced 1.5 a stack, 7 Bleeding (28 HP to come)
  * read as 10.5, and the expert stood four turns at the Ashworth House's last rite step with the lens in hand while the
- * glass's cuts stacked, and bled out (opens-the-beat.soak.test.ts).
+ * glass's cuts stacked, and bled out.
  */
-export function playerBleed(n: number, turnsLeft: number): number {
+function playerBleed(n: number, turnsLeft: number): number {
   const m = Math.min(n, Math.max(1, Math.ceil(turnsLeft)));
   return n <= 0 ? 0 : (m * (2 * n - m + 1)) / 2;
 }
@@ -808,7 +807,7 @@ function missGain(es: EncSim, w: EvalWeights): number {
  * the dead chance, less what Hair of the Dog gives back (a drink a turn at the deck's share of drinks), times what a
  * card with dead symbols costs. Positive; the leaf subtracts it.
  */
-export function drunkCost(es: EncSim, w: EvalWeights): number {
+function drunkCost(es: EncSim, w: EvalWeights): number {
   const enc = es.enc;
   const { content } = es.game;
   const free = drunkFree(content.tuning);
@@ -1052,10 +1051,10 @@ const hounded = (es: EncSim): boolean => {
   const joins = es.game.content.acts.find((a) => a.act === es.run.act)?.joins;
   return joins !== undefined && es.run.flags.includes(joins.flag);
 };
-/** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). */
+/** A case that could have paid, closing in the way that pays nothing (content `CaseDef.pays`: a widow made). A way whose gold is counted pays, though the count stands at nothing now. */
 function paysNothing(es: EncSim): boolean {
   if (es.enc.job !== undefined) return false;
-  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.each !== undefined;
+  const pays = (w: PayWay): boolean => w.card || w.gold !== 0 || w.counts !== undefined || w.each !== undefined;
   const way = wayPaid(es);
   return way !== null && !pays(way) && waysHere(es)!.some(pays);
 }

@@ -2,23 +2,23 @@
 // (test/helpers/proof.ts says how one is written). The numbers an answer says are read from the pack as it reads them
 // (`says`, `faceOf`), and the rest are the fight's own.
 //
-// Rooms: The Thing with a Thousand Eyes and a Hall Moth (`EYES`: nerve 29 and 8, push 11 and 4), one Hall Moth (`MOTH`),
-// three that fly in together (`MOTHS`), The Same Thing twice (`PAIR`: nerve 18, push 7), two Office Chairs (`CHAIRS`:
-// nerve 8, push 3), SCP-096 and two Night Guards (`SOBBING`: 34 and 14).
+// Rooms: The Thing with a Thousand Eyes and a D-Class (`EYES`: nerve 29 and 8, push 11 and 4), one D-Class (`MOTH`),
+// three that run in together (`MOTHS`), two SCP-3008-2 (`PAIR`, with nerve enough for anything here), SCP-650 (`WALL`:
+// nerve 36), two Researchers (`CHAIRS`: nerve 8, push 3), SCP-096 and two Site Security (`SOBBING`: 34 and 14).
 
 import { expect } from "vitest";
 import type { Action, CardUid, Check, DeckEntry, ExampleSetup, GameState, MechCheck } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, createLog, defOf, encSim, listed, observeMech, ownStatus, step } from "../../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../../content/act1/things.ts";
 import { pieceCaseId } from "../../content/fights.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { CORNERED, STARSTRUCK, fightId, trophyId } from "../../content/keys.ts";
 import { THINGS } from "../../content/things.ts";
 import { CAGE_POOL } from "../../mechanics/cage/tuning.ts";
 import type { CageView } from "../../mechanics/cage/words.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { betterBlock, cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
+import { cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
 import { EXTRA, HYPE } from "../../wiki/questions.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, WON, bars, block, board, card, choose, end, events, gold, hp, now, play, seen, thing, turn } from "../helpers/proof.ts";
@@ -33,15 +33,18 @@ const inRoom = (key: string, enemies: Readonly<Record<string, number>>) => (deck
 const EYES = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): ExampleSetup => fight(fightId("eyes"), { Eyes: 1, Moth: 2 }, deck, more);
 const MOTHS = (deck: readonly DeckEntry[], more: Partial<ExampleSetup> = {}): ExampleSetup => fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, deck, more);
 const MOTH = inRoom("tenant", { Moth: 1 });
-const PAIR = inRoom("pair", { A: 1, B: 2 });
+const WALL = inRoom("padded", { Wall: 1 });
+const PAIR = inRoom("a3_fence", { A: 1, B: 2 });
 const CHAIRS = inRoom("wheels", { A: 1, B: 2 });
 const SOBBING = inRoom("room_096", { Sob: 1, G1: 2, G2: 3 });
 const held = (...ks: TrophyKey[]): Partial<ExampleSetup> => ({ relics: ks.map(trophyId) });
 
 const hitOf = (m: { readonly hit: number; readonly times: number }): number => m.hit * m.times;
-/** The moves of The Thing with a Thousand Eyes and of the Hall Moth, as they hit. */
+/** The moves of The Thing with a Thousand Eyes and of the D-Class, as they hit. */
 const STARE = hitOf(THINGS.eyes.moves[0]!);
 const [BATTER, DIVE] = THINGS.moth.moves.map(hitOf) as [number, number];
+/** The two moves of The Thing in Gold: one hit, and two in one move. */
+const [GRIP, TOUCH] = ACT_ONE_THINGS.gold.moves.map(hitOf) as [number, number];
 
 // ---- the steps ---------------------------------------------------------------------------------------------------------
 
@@ -89,63 +92,68 @@ const HELLO = faceOf("hello", "scareLoose");
 const SURPRISE = faceOf("surprise");
 const FOUND = faceOf("found_you");
 const SCREAM = loud("lights_out");
-/** Louder!'s own Loud, which is one of those it lifts. */
+/** Louder!'s own Loud on the thing it is aimed at, which is one of those it lifts. */
 const LOUDERS_OWN = loud("louder") * (1 + LOUDER);
 
 /** The hand that puts the Hall Moth 2 past what it breaks at, with Last to Leave's bars up and its dare on two: lost as the turn ends. */
 const LOST_DARE = [card("Dare", "last_to_leave"), card("Surprise", "surprise"), card("Hello", "hello"), card("Prize", "prize")];
 
-/** A Night Guard made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
-const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Treat", "trick_or_treat"), card("Stars", "selfie"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)]);
-const MARKING = plays("Like", "Treat", "Stars>G", "Hide", "Plus>G");
+/** A Site Security given Creepy Doll's Chills, made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. Under Indoor Voice, so that it breaks no sooner. */
+const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Mask", "creepy_mask"), card("Stars", "selfie"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)], held("creepy_doll", "indoor"));
+const MARKING = plays("Like", "Mask>G", "Stars>G", "Hide", "Plus>G");
 
 export const PROOFS: Proofs = {
   // ---- the noise, and what makes it land again ------------------------------------------------------------------------
   "louder-noise": {
     says: "fact",
-    shows: "Found You! alone frightens its thing its 8 and the other one its Loud 2. After Louder! the 6 of it comes once and the Loud twice, on both.",
+    shows: "Found You! alone frightens its thing its 8 and the other one its Loud 2. After Louder! on that thing the 6 of it comes once and the Loud three times, and the other one hears nothing.",
     plays: [
       { setup: PAIR([card("Found", "found_you"), ...rest(4)]), script: [...plays("Found>A"), now(...fright(FOUND, loud("found_you")))] },
       {
         setup: PAIR([card("Louder", "louder"), card("Found", "found_you"), ...rest(3)]),
-        script: [...plays("Louder"), now(...fright(LOUDERS_OWN, LOUDERS_OWN)), ...plays("Found>A"), now(...fright(LOUDERS_OWN + FOUND + LOUDER * loud("found_you"), LOUDERS_OWN + (1 + LOUDER) * loud("found_you")))],
+        script: [...plays("Louder>A"), now(...fright(LOUDERS_OWN, 0)), ...plays("Found>A"), now(...fright(LOUDERS_OWN + FOUND + LOUDER * loud("found_you"), 0))],
       },
     ],
   },
   "noise-stack": {
     says: "fact",
-    shows: "Scream in the Dark lands its 5 three times with both out, twice with either, and three times with two Louder!s. Louder!'s own Loud 1 lands twice with Make Some Noise! out, for that lifts a Loud of 3 or more.",
+    shows: "Scream in the Dark lands its 5 four times with both out, three times with Louder! alone, twice with Make Some Noise! alone, and five times with two Louder!s. Louder!'s own Loud 1 lands three times with Make Some Noise! out, for that lifts a Loud of 3 or more.",
     plays: [
       {
-        setup: EYES([card("Noise", "make_noise"), card("Louder", "louder"), card("Scream", "lights_out"), ...rest(3)]),
-        script: [...plays("Noise"), now(...thing(0, { fright: 2 * loud("make_noise") })), ...plays("Louder"), now(...thing(0, { fright: 2 * loud("make_noise") + 2 * loud("louder") })), ...plays("Scream"), now(...thing(0, { fright: 8 + 3 * SCREAM }))],
+        setup: WALL([card("Noise", "make_noise"), card("Louder", "louder"), card("Scream", "lights_out"), ...rest(3)]),
+        script: [...plays("Noise"), now(...fright(2 * loud("make_noise"))), ...plays("Louder>Wall"), now(...fright(2 * loud("make_noise") + LOUDERS_OWN)), ...plays("Scream"), now(...fright(2 * loud("make_noise") + LOUDERS_OWN + (2 + LOUDER) * SCREAM))],
       },
-      { setup: EYES([card("Noise", "make_noise"), card("Scream", "lights_out"), ...rest(4)]), script: [...plays("Noise", "Scream"), now(...thing(0, { fright: 6 + 2 * SCREAM }))] },
-      { setup: EYES([card("Louder", "louder"), card("Scream", "lights_out"), ...rest(3)]), script: [...plays("Louder", "Scream"), now(...thing(0, { fright: 2 + 2 * SCREAM }))] },
-      { setup: EYES([card("Louder1", "louder"), card("Louder2", "louder"), card("Scream", "lights_out"), ...rest(3)]), script: [...plays("Louder1", "Louder2"), now(...thing(0, { fright: 5 })), ...plays("Scream"), now(...thing(0, { fright: 5 + 3 * SCREAM }))] },
+      { setup: WALL([card("Noise", "make_noise"), card("Scream", "lights_out"), ...rest(4)]), script: [...plays("Noise", "Scream"), now(...fright(2 * loud("make_noise") + 2 * SCREAM))] },
+      { setup: WALL([card("Louder", "louder"), card("Scream", "lights_out"), ...rest(3)]), script: [...plays("Louder>Wall", "Scream"), now(...fright(LOUDERS_OWN + (1 + LOUDER) * SCREAM))] },
+      { setup: WALL([card("Louder1", "louder"), card("Louder2", "louder"), card("Scream", "lights_out"), ...rest(3)]), script: [...plays("Louder1>Wall", "Louder2>Wall"), now(...fright(LOUDERS_OWN + 1 + 2 * LOUDER)), ...plays("Scream"), now(...fright(LOUDERS_OWN + (1 + 2 * LOUDER) * (1 + SCREAM)))] },
     ],
   },
   "echo-once": {
     says: "no",
-    shows: "This turn's Loud goes up by Scream in the Dark's 5 whether it lands once, or twice after Louder!, and Echo frightens by that count. Wall of Sound reads it so under Make Some Noise!.",
+    shows: "This turn's Loud goes up by Hype Man's 3 whether it lands once, or three times after Louder!, and Echo frightens by that count. Wall of Sound puts up 5 bars for Scream in the Dark, which lands twice under Make Some Noise!.",
     plays: [
-      { setup: EYES([card("Scream", "lights_out"), card("Echo", "air_horn"), ...rest(3)]), script: [...plays("Scream"), now(...thing(0, { fright: SCREAM }), seen("noise", SCREAM)), ...plays("Echo"), now(...thing(0, { fright: SCREAM + 3 + 3 * SCREAM }))] },
+      { setup: WALL([card("Man", "hype_man"), card("Echo", "air_horn"), ...rest(3)]), script: [...plays("Man"), now(...fright(3), seen("noise", 3)), ...plays("Echo"), now(...fright(3 + 3 + 3 * 3))] },
       {
-        setup: EYES([card("Louder", "louder"), card("Scream", "lights_out"), card("Echo", "air_horn"), ...rest(3)]),
-        script: [...plays("Louder"), now(seen("noise", 1)), ...plays("Scream"), now(...thing(0, { fright: 2 + 2 * SCREAM }), seen("noise", 1 + SCREAM)), ...plays("Echo"), now(...thing(0, { fright: 2 + 2 * SCREAM + 3 + 3 * (1 + SCREAM) }))],
+        setup: WALL([card("Louder", "louder"), card("Man", "hype_man"), card("Echo", "air_horn"), ...rest(3)]),
+        script: [...plays("Louder>Wall"), now(seen("noise", 1)), ...plays("Man"), now(...fright(LOUDERS_OWN + (1 + LOUDER) * 3), seen("noise", 1 + 3)), ...plays("Echo"), now(...fright(LOUDERS_OWN + (1 + LOUDER) * 3 + 3 + 3 * (1 + 3)))],
       },
-      {
-        setup: EYES([card("Noise", "make_noise"), card("Scream", "lights_out"), card("Wall", "wall_of_sound"), ...rest(3)]),
-        script: [...plays("Noise", "Scream", "Wall"), now(bars(says("wall_of_sound", "bars") + says("wall_of_sound", "barsByNoise") * (loud("make_noise") + SCREAM)))],
-      },
+      { setup: WALL([card("Noise", "make_noise"), card("Sound", "wall_of_sound"), card("Scream", "lights_out"), ...rest(3)]), script: [...plays("Noise", "Sound", "Scream"), now(...fright(2 * loud("make_noise") + 2 * SCREAM), bars(SCREAM))] },
+    ],
+  },
+  "wall-loose": {
+    says: "yes",
+    shows: "A D-Class in the cage and the Thousand Eyes loose: after Wall of Sound, Hype Man's Loud 3 frightens the Eyes 3, leaves the D-Class's push at 4 and puts up 3 bars. Played before Wall of Sound it makes the D-Class push 7, and puts up none.",
+    plays: [
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Sound", "wall_of_sound"), card("Man", "hype_man"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Sound"), now(bars(0), ...fright(8, 8)), ...plays("Man"), now(bars(3), ...fright(8 + 3), ...thing(1, { panic: 0, push: 4, inCage: true }))] },
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Man", "hype_man"), card("Sound", "wall_of_sound"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Man", "Sound"), now(bars(0), ...fright(8 + 3), ...thing(1, { panic: 3, push: 7, inCage: true }))] },
     ],
   },
   "speaker-twice": {
     says: "yes",
-    shows: "With Speaker Stack out, Jump Scare's Loud 3 puts up 3 bars, and 6 after Louder!. Make Some Noise!'s own 3, landing twice, puts up 6.",
+    shows: "With Speaker Stack out, Jump Scare's Loud 3 puts up 3 bars, and 9 after Louder!. Make Some Noise!'s own 3, landing twice, puts up 6.",
     plays: [
       { setup: EYES([card("Stack", "speaker_stack"), card("Jump", "jump_scare"), ...rest(3)]), script: [...plays("Stack"), now(bars(4)), ...plays("Jump>Eyes"), now(bars(4 + 3))] },
-      { setup: EYES([card("Stack", "speaker_stack"), card("Louder", "louder"), card("Jump", "jump_scare"), ...rest(3)]), script: [...plays("Stack", "Louder"), now(bars(4)), ...plays("Jump>Eyes"), now(bars(4 + 6))] },
+      { setup: EYES([card("Stack", "speaker_stack"), card("Louder", "louder"), card("Jump", "jump_scare"), ...rest(3)]), script: [...plays("Stack", "Louder>Eyes"), now(bars(4)), ...plays("Jump>Eyes"), now(bars(4 + (1 + LOUDER) * 3))] },
       { setup: EYES([card("Stack", "speaker_stack"), card("Noise", "make_noise"), ...rest(4)]), script: [...plays("Stack", "Noise"), now(bars(4 + 6))] },
     ],
   },
@@ -178,6 +186,16 @@ export const PROOFS: Proofs = {
       {
         setup: EYES([card("Up", "eleven"), card("Set", "quiet_set"), card("Bars", "put_up_bars"), card("Surprise", "surprise"), ...rest(3)]),
         script: [...plays("Up", "Set"), now(...fright(3 + UP, 3 + UP)), ...plays("Bars"), now(bars(BARS), ...fright(6, 6)), ...plays("Surprise>Eyes"), now(...thing(0, { fright: 6 + SURPRISE + UP }), ...thing(1, { fright: 6 + loud("surprise") + UP }))],
+      },
+    ],
+  },
+  "pizza-pays": {
+    says: "no",
+    shows: "One D-Class is left and the dare asks for two. Two more come for the pizza, all three run in behind one door, and the dare on two is won. The cell of three pays 1, for the one who was there before.",
+    plays: [
+      {
+        setup: MOTH([card("Dare", "last_to_leave"), card("Pizza", "leave_the_light_on"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars")]),
+        script: [...plays("Dare", "Pizza", "Hello1", "Hello2", "Bars"), end(), now(WON, dares(`won:${dare.paysPerHead * 2}/Dare`), gold(1 + dare.paysPerHead * 2))],
       },
     ],
   },
@@ -214,6 +232,24 @@ export const PROOFS: Proofs = {
         script: [...plays("Surprise1>Eyes"), now(...(silent ? fright(says("surprise", "scare") + 2, 2) : fright(SURPRISE, 1))), ...plays("Surprise2>Eyes", "Cold"), now(events(...(silent ? ["dread:creeped:2/Cold", "dread:creeped:2/Cold"] : ["dread:creeped:1/Cold", "dread:creeped:1/Cold", "plain:laugh_track:2/Cold"])))],
       };
     }),
+  },
+
+  // ---- a thing's own hit ----------------------------------------------------------------------------------------------
+  "boo-counts": {
+    says: "fact",
+    shows: "Behind 5 Block, SCP-738 is about to hit once for 5 and is frightened 5, and a turn later twice for 3 and is frightened 6. A Site Security who winds up is frightened by nothing.",
+    plays: [
+      { setup: inRoom("wish", { Hands: 1, Gold: 2 })([card("Boo1", "boo"), ...rest(4), card("Boo2", "boo"), ...rest(4, "More")]), script: [...plays("Rest1", "Boo1>Gold"), now(...fright(0, GRIP)), end(), ...plays("More1", "Boo2>Gold"), now(...fright(0, GRIP + TOUCH))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Boo", "boo"), ...rest(4)]), script: [...plays("Boo>G1"), now(...fright(0, 0))] },
+    ],
+  },
+  "box-noise": {
+    says: "yes",
+    shows: "With nothing played, the Eyes and the D-Class hit. After Cardboard Box they don't, and don't with Chills on them. After Hype Man's noise, before the box or after it, both hit.",
+    plays: ([[[], true], [["Box"], false], [["Cold", "Box"], false], [["Box", "Man"], true], [["Man", "Box"], true]] as const).map(([cards, hits]) => ({
+      setup: EYES([card("Box", "cardboard_box"), card("Man", "hype_man"), card("Cold", "cold_spot"), ...rest(3)]),
+      script: [...plays(...cards), end(), now(hp(HP - (hits ? STARE + BATTER : 0)))],
+    })),
   },
 
   // ---- the door in the middle of a turn -------------------------------------------------------------------------------
@@ -269,13 +305,23 @@ export const PROOFS: Proofs = {
       { setup: MOTHS([card("Days", "hundred_days"), card("Hello1", "hello"), card("Hello2", "hello"), ...rest(3)], held("ring_light")), script: [...plays("Hello1", "Hello2", "Days"), now(events("locked:100/Days", "ringHype:2/Days"))] },
     ],
   },
-  "force-held": {
-    says: "yes",
-    shows: "A moth pushes 4 on no bars. Force It Shut shuts it in for 4 health, and for 4 after Brace Yourself too, but for 2 after Brace Yourself+. With Shoulder Pads it costs 2 more, and all 6 come back as Block.",
+  "wasted-which-door": {
+    says: "fact",
+    shows: "No Bar Wasted's 5 bars against a push of 5 all stay up as the D-Class is shut in, and against a push of 4 none does. Played a turn before the door they stay up too, and against a push of 6, held for 2 health.",
     plays: [
-      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)]), script: [...plays("Hello1", "Hello2"), now(seen("push", 4), bars(0)), ...plays("Force"), now(board("Eyes"), hp(HP - 4 / says("final_round", "holdNow")), block(0))] },
-      ...[false, true].map((up) => ({ setup: EYES([card("Brace", "brace", up), card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(2)]), script: [...plays("Brace", "Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - (up ? 2 : 4)))] })),
-      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Force", "final_round"), ...rest(3)], held("late_checkout")), script: [...plays("Hello1", "Hello2", "Force"), now(board("Eyes"), hp(HP - 6), block(6))] },
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Soft", "turn_it_up"), card("Five", "measure"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Soft", "Five"), now(seen("push", 5), bars(5)), end(), now(board("Eyes"), seen("cells", 1), bars(5))] },
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Five", "measure"), ...rest(3)]), script: [...plays("Hello1", "Hello2", "Five"), now(seen("push", 4), bars(5)), end(), now(board("Eyes"), bars(0))] },
+      { setup: EYES([card("Five", "measure"), ...rest(4), card("Hello1", "hello"), card("Hello2", "hello"), card("Soft", "turn_it_up"), ...rest(2, "More")]), script: [...plays("Five"), end(), now(bars(5)), ...plays("Hello1", "Hello2", "Soft"), now(seen("push", 5)), end(), now(board("Eyes"), bars(5))] },
+      { setup: EYES([card("Hello1", "hello"), card("Hello2", "hello"), card("Hello3", "hello"), card("Five", "measure"), ...rest(2)]), script: [...plays("Hello1", "Hello2", "Hello3", "Five"), now(seen("push", 6), bars(5)), end("hold"), now(board("Eyes"), hp(HP - 2 - STARE), bars(5))] },
+    ],
+  },
+  "force-fits": {
+    says: "fact",
+    shows: "Three D-Class are in the cage, one of them 2 past what it breaks at. It pushes 6 and the others 4 each. On 6 bars Force It Shut shuts that one in, and the other two get out at half of what they break at and lose their move, with hits no harder than before. Pushing 8 it does not fit on 6 bars, and one of the others does. After Brace Yourself 6 bars and 6 Block shut in two, and the Block stays.",
+    plays: [
+      { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round"), ...rest(6)]), script: [...plays("Surprise>M1", "Hello1", "Bars"), now(...thing(0, { push: 6 }), ...thing(1, { push: 4 }), ...thing(2, { push: 4 }), bars(6)), ...plays("Force"), now(board("M2", "M3"), seen("cells", 1), hp(HP), ...thing(0, { fright: 4 + loud("final_round"), inCage: false }), status("M2", CORNERED, 0), status("M3", CORNERED, 0))] },
+      { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars"), card("Force", "final_round")]), script: [...plays("Surprise>M1", "Hello1", "Hello2", "Bars"), now(...thing(0, { push: 8 }), ...thing(1, { push: 4 }), bars(6)), ...plays("Force"), now(board("M1", "M3"), seen("cells", 1), hp(HP))] },
+      { setup: MOTHS([card("Surprise", "surprise"), card("Hello1", "hello"), card("Bars", "put_up_bars"), card("Brace", "brace"), card("Force", "final_round")]), script: [...plays("Surprise>M1", "Hello1", "Bars", "Brace"), now(...thing(0, { push: 6 }), ...thing(1, { push: 4 }), bars(6), block(6)), ...plays("Force"), now(board("M3"), seen("cells", 1), hp(HP), block(6))] },
     ],
   },
 
@@ -292,6 +338,17 @@ export const PROOFS: Proofs = {
       { setup: MOTH([card("Dare", "double_dare"), card("Surprise", "surprise"), card("Bars", "put_up_bars"), card("Five", "measure"), ...rest(1)]), script: [...plays("Dare", "Surprise>Moth", "Bars", "Five"), end(), now(WON, dares(`owed:${dare.forfeit}/Dare`))] },
     ],
   },
+  "nothing-up-counts": {
+    says: "yes",
+    shows: "The one D-Class is in the cage behind bars that hold. A third Surprise! has nobody left to go to, and the dare is lost with it in the hand; with a card he could play there it is won.",
+    plays: [
+      {
+        setup: MOTH([card("Dare", "nothing_up"), card("Surprise", "surprise"), card("Two", "surprise"), card("Bars", "put_up_bars"), card("Again", "surprise"), ...rest(2)]),
+        script: [...plays("Dare", "Surprise>Moth", "Two>Moth", "Bars", "Rest1", "Rest2"), now(can("Again", false, "Moth")), end(), now(WON, dares(`owed:${dare.forfeit}/Dare`))],
+      },
+      { setup: MOTH([card("Dare", "nothing_up"), card("Surprise", "surprise"), card("Two", "surprise"), card("Bars", "put_up_bars"), ...rest(3)]), script: [...plays("Dare", "Surprise>Moth", "Two>Moth", "Bars", "Rest1", "Rest2", "Rest3"), end(), now(WON, dares(`won:${dare.emptyPays}/Dare`))] },
+    ],
+  },
   "dare-one-thing": {
     says: "yes",
     shows: "The moth alone behind the door wins Last to Leave's dare on two with Plus One on it, and loses it without.",
@@ -301,7 +358,7 @@ export const PROOFS: Proofs = {
     ],
   },
   "forfeit-block": {
-    says: "fact",
+    says: "yes",
     shows: "A dare lost with nobody left to hit him. Duck's 5 Block stands as the turn ends and all 7 health goes. Take Cover's 7 is there as the next turn starts, and takes it.",
     plays: [
       { setup: EYES([...LOST_DARE, card("Duck", "duck"), ...rest(4)]), script: [...plays("Dare", "Surprise>Moth", "Hello", "Prize>Eyes", "Duck"), now(block(5)), end(), now(hp(HP - dare.forfeit), block(0))] },
@@ -367,10 +424,10 @@ export const PROOFS: Proofs = {
   },
   "conga-loud": {
     says: "no",
-    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none nothing runs in on the 5, and it takes 5 and 3.",
+    shows: "With the moth at 6, the first 5 runs it in, so the other thing takes 5 again and then the Loud 3 once: 13 more, and this turn's Loud goes up by 3. With the moth at none its 5 and then its Loud 3 run it in, and that sends the 5 round again: the other thing takes 5, 3 and 5.",
     plays: [
       { setup: EYES([card("Surprise", "surprise"), card("Conga", "conga_line"), card("Echo", "air_horn"), ...rest(3)]), script: [...plays("Surprise>Moth"), now(...fright(1, 6), seen("noise", 1)), ...plays("Conga"), now(...thing(0, { fright: 1 + 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }), seen("noise", 1 + loud("conga_line")))] },
-      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: says("conga_line", "scareRun") + loud("conga_line") }))] },
+      { setup: EYES([card("Conga", "conga_line"), ...rest(4)]), script: [...plays("Conga"), now(...thing(0, { fright: 2 * says("conga_line", "scareRun") + loud("conga_line") }), ...thing(1, { inCage: true }))] },
     ],
   },
   "deluxe-double": {
@@ -399,9 +456,9 @@ export const PROOFS: Proofs = {
   },
   "double-take-star": {
     says: "yes",
-    shows: "2 Fright and 3 Hype: under Star Power, Double Take lands the 3, doubles the 5, and its Loud 1 makes 11. Doubled first it would be 8. Nowhere to Hide's 3 is doubled the same way.",
+    shows: "2 Fright and 2 Hype: under Star Power, Double Take lands the 2, doubles the 4, and its Loud 1 makes 9. Doubled first it would be 7. Nowhere to Hide's 3 is doubled the same way.",
     plays: [
-      { setup: EYES([card("Up", "turn_it_up"), card("Star", "megaphone"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Up", "Star"), now(...thing(0, { fright: 2 }), seen("hype", 3)), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (2 + 3) + 1 }))] },
+      { setup: EYES([card("Up", "turn_it_up"), card("Star", "megaphone"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Up", "Star"), now(...thing(0, { fright: 2 }), seen("hype", 2)), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (2 + 2) + 1 }))] },
       { setup: EYES([card("Hide", "musical_chairs"), card("Hello", "hello"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Hide", "Hello"), now(...thing(0, { fright: 4 })), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (4 + 3) + 1 }))] },
     ],
   },
@@ -444,7 +501,7 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "4 Chills and Lights Flicker first: 12 Fright and its Loud 1. With a Duck first the Chills frighten 4, and then Lights Flicker the 12 and 1.",
     plays: [
-      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker", "panicked:1/Flicker", "ran:1/Flicker"))] },
+      { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("Flicker"), now(...fright(6 + (4 * says("flicker", "tickNow")) / 100 + 1, 1), events("dread:cashed:12/Flicker"))] },
       { setup: PAIR([card("Bed", "under_bed"), ...rest(4), card("Flicker", "flicker"), ...rest(4, "More")]), script: [...plays("Bed>A"), end(), ...plays("More1"), now(...fright(6 + 4, 0)), ...plays("Flicker"), now(...fright(10 + 12 + 1, 1))] },
     ],
   },
@@ -479,8 +536,8 @@ export const PROOFS: Proofs = {
       const { creeped: was, ...marks } = guard(before).family;
       const { creeped: is, ...still } = guard(after).family;
       expect([was, is]).toEqual([2, 1]);
-      expect(Object.keys(marks).sort()).toEqual(["guest", "jittery", "onCamera"]);
-      expect(still).toEqual(marks);
+      // What Nowhere to Hide gives is for whatever is loose, so it shows on him again as he is out.
+      expect([Object.keys(marks).sort(), still]).toEqual([["guest", "onCamera"], { ...marks, jittery: 3 }]);
     },
   },
 
@@ -491,8 +548,8 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: EYES([card("Hype", "hype_man"), card("Guards", "front_row"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Guards"), now(seen("hype", HYPE), block(0)), ...plays("Viral"), now(seen("hype", 2 * HYPE), block(HYPE))] },
       {
-        setup: EYES([card("Fan", "superfan"), card("Photo", "group_photo"), card("Viral", "go_viral"), ...rest(3)], held("biscuit")),
-        script: [...plays("Fan", "Photo"), now(seen("hype", HYPE), ...fright(6, 6)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...thing(0, { fright: 6 + loud("go_viral") + HYPE }))],
+        setup: WALL([card("Fan", "superfan"), card("Hype", "hype_man"), card("Viral", "go_viral"), ...rest(3)]),
+        script: [...plays("Fan", "Hype"), now(seen("hype", HYPE), ...fright(loud("superfan") + loud("hype_man") + HYPE)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...fright(loud("superfan") + loud("hype_man") + HYPE + loud("go_viral") + HYPE))],
       },
       { setup: EYES([card("Hype", "hype_man"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Viral"), now(seen("hype", 2 * HYPE), block(0), ...thing(0, { fright: 3 + loud("go_viral") }))] },
     ],
@@ -540,9 +597,8 @@ export const PROOFS: Proofs = {
   // ---- cards used up, drawn and thrown out ----------------------------------------------------------------------------
   "used-self": {
     says: "no",
-    shows: "The first Gift Card+ gives 6 Block, and the second 6 and 2 for the first. Bargain Bin with one card given up frightens its thing 4 and 4 more for that card alone, and 8 more with Everything Must Go.",
+    shows: "Bargain Bin with one card given up frightens its thing 4 and 4 more for that card alone, and 8 more with Everything Must Go.",
     plays: [
-      { setup: EYES([card("Gift1", "gift_card", true), card("Gift2", "gift_card", true), ...rest(3)]), script: [...plays("Gift1"), now(block(betterBlock("gift_card"))), ...plays("Gift2"), now(block(2 * betterBlock("gift_card") + 2))] },
       ...([[1, {}], [2, held("must_go")]] as const).map(([times, more]) => ({
         setup: EYES([card("Bin", "bargain_bin"), card("Given", "surprise"), ...rest(3)], more),
         script: [...plays("Bin>Eyes"), choose("Given"), now(...thing(0, { fright: says("bargain_bin", "scare") + times * says("bargain_bin", "scareByUsed") + loud("bargain_bin") }))],
@@ -569,14 +625,14 @@ export const PROOFS: Proofs = {
   },
   "pick-none": {
     says: "yes",
-    shows: "With 4 Hype, The Big Reveal opened and left lies in the hand again and the 4 Hype are there. Three draw piles of the same cards in other orders open as one list. Free Samples left and played again shows its three cards again, and other ones once one was taken.",
+    shows: "With 6 Hype, The Big Reveal opened and left lies in the hand again and the 6 Hype are there. Three draw piles of the same cards in other orders open as one list. Free Samples left and played again shows its three cards again, and other ones once one was taken.",
     run: () => {
-      const shot = [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...rest(3)];
+      const man = [card("Hype", "hype_man"), card("Reveal", "big_reveal"), ...rest(3)];
       const under = [card("Hello", "hello"), card("Selfie", "selfie"), card("Bars", "put_up_bars")];
-      const before = played(EYES([...shot, ...under]), plays("Hype"));
-      const back = left(played(EYES([...shot, ...under]), plays("Hype", "Reveal")));
-      expect([viewOf(back).hype, enc(back).piles.hand]).toEqual([says("reaction_shot", "hype"), enc(before).piles.hand]);
-      const lists = [under, [...under].reverse(), [...under.slice(1), under[0]!]].map((pile) => namesOf(played(EYES([...shot, ...pile]), plays("Hype", "Reveal"))));
+      const before = played(EYES([...man, ...under]), plays("Hype"));
+      const back = left(played(EYES([...man, ...under]), plays("Hype", "Reveal")));
+      expect([viewOf(back).hype, enc(back).piles.hand]).toEqual([says("hype_man", "hype") + 2 * says("hype_man", "hypeByLoose"), enc(before).piles.hand]);
+      const lists = [under, [...under].reverse(), [...under.slice(1), under[0]!]].map((pile) => namesOf(played(EYES([...man, ...pile]), plays("Hype", "Reveal"))));
       expect(lists[0]).toHaveLength(under.length);
       expect(lists).toEqual([lists[0], lists[0], lists[0]]);
       const open = played(EYES([card("One", "free_samples"), card("Two", "free_samples"), ...rest(3)]), plays("One"));
@@ -602,9 +658,39 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "peer-counts": {
+    says: "fact",
+    shows: "With nothing in the cage, Peer Pressure frightens the Eyes by the loose D-Class's push of 4. On the D-Class it is the Eyes' 11, 3 past its nerve, and in the cage it then pushes 7, which is what the next one frightens the Eyes. With the D-Class shut in a cell the Eyes are alone, and the card can't be played.",
+    plays: [
+      {
+        setup: EYES([card("Peer1", "peer_pressure"), card("Peer2", "peer_pressure"), card("Peer3", "peer_pressure"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), card("Peer4", "peer_pressure"), ...Array.from({ length: 4 }, (_, i) => card(`More${i + 1}`, "surprise"))]),
+        script: [
+          ...plays("Peer1>Eyes"), now(...fright(THINGS.moth.push, 0)),
+          ...plays("Peer2>Moth"), now(...fright(THINGS.moth.push, THINGS.eyes.push), ...thing(1, { inCage: true })),
+          ...plays("Peer3>Eyes"), now(...thing(0, { fright: THINGS.moth.push + THINGS.moth.push + THINGS.eyes.push - THINGS.moth.nerve })),
+          ...plays("Bars1", "Bars2"), end(), now(turn(2), can("Peer4", false, "Eyes"), can("More1", true, "Eyes")),
+        ],
+      },
+    ],
+  },
+  "shelves-where": {
+    says: "yes",
+    shows: "Of three Ducks, one is played, one is in the hand and a better one in the draw pile. Picking the one in the hand uses all three up, for 4 Block each. With the D-Class shut in, all three are in the deck.",
+    plays: [
+      {
+        setup: MOTH([card("Duck1", "duck"), card("Duck2", "duck"), card("Shelves", "clear_shelves"), card("Take1", "double_take"), card("Take2", "double_take"), card("Hello1", "hello"), card("Hello2", "hello"), card("Bars", "put_up_bars"), card("Duck3", "duck", true), card("Take3", "double_take")]),
+        script: [
+          ...plays("Duck1", "Shelves"), choose("Duck2"),
+          now({ check: "pile", pile: "exhausted", is: ["Duck2", "Duck1", "Duck3"] }, { check: "hand", is: ["Take1", "Take2"] }, block(5 + 3 * says("clear_shelves", "clearName"))),
+          end(), ...plays("Hello1", "Hello2", "Bars"), end(),
+          now(WON, ...["Duck1", "Duck2", "Duck3"].map((c) => ({ check: "inDeck", card: c, is: true }) as const)),
+        ],
+      },
+    ],
+  },
   "extra-card": {
     says: "fact",
-    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none, and neither does the card SCP-738 hands back.",
+    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of The Eye Pods' two on the first turn, and for one Quiet on Set! drew. The hand Wait For It kept adds none, and neither does the card SCP-738 hands back.",
     plays: ((): Play[] => {
       const by = (extra: number, first: readonly DeckEntry[], script: readonly Step[] = [], more: Partial<ExampleSetup> = {}): Play => ({
         setup: EYES([...first, card("Extra", "previously_on"), ...rest(8, "More")], more),
@@ -614,7 +700,6 @@ export const PROOFS: Proofs = {
         by(0, rest(4)),
         by(2, rest(4), [], held("clipboard")),
         by(1, [card("Set", "quiet_set"), ...rest(3)], plays("Set")),
-        by(1, [card("Box", "cardboard_box"), ...rest(4)], [...plays("Box"), choose("Rest1"), end()]),
         by(0, [card("Wait", "wait_for_it"), ...rest(4)], [...plays("Wait"), end()]),
         {
           setup: inRoom("wish", { Hands: 1, Gold: 2 })([...rest(4), card("Extra", "previously_on"), ...rest(8, "More")]),

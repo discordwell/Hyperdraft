@@ -8,20 +8,20 @@ import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 
 /** A card made better, on the desk a right-click or a hold away; a finger's hold. */
-export const RAISE_LINE_TOUCH = "Hold it to see it made better.";
+const RAISE_LINE_TOUCH = "Hold it to see it made better.";
 
 /**
  * Each mouse's saying, with a finger's, in the order they are read: the right-click's whole sentence first, then a click
- * as a word of its own anywhere (never inside another word: the Tally Counter trophy keeps its name).
+ * as a word of its own anywhere (never inside another word: the Platypus Accountant trophy keeps its name).
  */
-export const TOUCH_SAYS: readonly (readonly [mouse: RegExp, touch: string])[] = [
+const TOUCH_SAYS: readonly (readonly [mouse: RegExp, touch: string])[] = [
   [/Right-click it, or hold it, to see it made better\./g, RAISE_LINE_TOUCH],
   [/\bClick\b/g, "Tap"],
   [/\bclick\b/g, "tap"],
 ];
 
 /** `line` as the hand that plays reads it: each mouse saying a finger's, for touch; as it is otherwise. */
-export function sayFor(kind: InputKind, line: string): string {
+function sayFor(kind: InputKind, line: string): string {
   if (kind !== "touch") return line;
   let out = line;
   for (const [mouse, touch] of TOUCH_SAYS) out = out.replace(mouse, touch);

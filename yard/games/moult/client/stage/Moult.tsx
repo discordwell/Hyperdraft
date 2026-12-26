@@ -5,13 +5,13 @@
 import type { CSSProperties } from "react";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
-import { andList } from "../../../../packages/core/src/index.ts";
 import type { Legal } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { DOUBLE, RULES } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import { drawsSay, inItSays, moultSays } from "../../mechanics/waits.ts";
 import type { Range } from "../../mechanics/ends.ts";
 import { healthLost, wakesWith } from "../ends.tsx";
 import type { Shape } from "../engine.tsx";
@@ -43,20 +43,15 @@ export type Climb = { readonly then: EncounterView | null; readonly hit: { reado
  * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5."; since 2026-12-24 which part of it, for a stranger asked why).
  */
 export function climbWords(v: MoultView, { then, hit }: Climb): string {
-  if (v.moult.why !== null) return v.moult.why;
-  const cord = v.moult.cord ?? 0, taken = v.moult.taken ?? 0, foes = then?.enemies ?? [], turned = foes.filter((e) => v.moult.smells.includes(e.uid));
+  const own = moultSays(v).join(" ");
+  if (v.moult.why !== null) return own;
+  const foes = then?.enemies ?? [], turned = foes.filter((e) => v.moult.smells.includes(e.uid));
   // Who strikes her for it at once has smelt it. One she had fed comes as well, and its move with it (a player lost a limb and 7 health to it, 2026-12-23).
   const eats = turned.filter((e) => v.busy.includes(e.uid)), cast = turned.filter((e) => (e.traits ?? []).some((t) => t.id === "toCast")), comes = turned.filter((e) => !eats.includes(e) && !cast.includes(e) && e.name !== hit?.by);
   // Which of a row they are is framed over their heads.
   const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
   return [
-    // The grey button was the first to say so (player 10, 2026-12-24).
-    v.moult.once === true && "Once a turn.",
-    v.moult.health > 0 && `Costs ${v.moult.health} health.`,
-    `${v.shell} Shell off${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
-    v.idle > 0 && `${v.idle} of it gives none this turn.`,
-    cord > 0 && `${cord} of it is the Trophy Cord's.`,
-    taken > 0 && `The other ${taken} Might goes to them.`,
+    own,
     comes.length > 0 && smell,
     ...cast.map((e) => `${e.name} comes for your old shell.`),
     ...[...new Set(eats.map((e) => e.name))].map((n) => `${eats.filter((e) => e.name === n).length > 1 ? "Each " : ""}${n} smells it, stops eating and comes.`),
@@ -122,10 +117,8 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
 const LIMBS_W = 144;
 /** Over a limb that goes as the turn ends. */
 const STRUCK = `<path d="M3 21L21 3" fill="none" stroke="${INK.vellum}" stroke-width="4.8" stroke-linecap="round"/><path d="M3 21L21 3" fill="none" stroke="${INK.hornDark}" stroke-width="2.6" stroke-linecap="round"/>`;
-const limbsSay = ({ brings, fewer }: MoultView): string =>
-  brings === undefined
-    ? `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}`
-    : `You draw ${brings === 1 ? "a card" : `${brings} cards`} more each turn for each limb lost, and not one fewer. The first moult of a turn grows them all back. You never lose the last.${fewer < 0 ? ` You draw ${-fewer} more now.` : ""}`;
+const limbsSay = (v: MoultView): string =>
+  [v.brings === undefined ? said("moult.limb") : `You draw ${v.brings === 1 ? "a card" : `${v.brings} cards`} more each turn for each limb lost, and not one fewer. The first moult of a turn grows them all back. You never lose the last.`, drawsSay(v)].filter((x) => x !== null).join(" ");
 function Limbs(props: { readonly v: MoultView; /** How many of them go if the turn ends as things stand: struck through, as her Shell has what is left of it beside it. */ readonly go: number }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
   const { limbs, lost } = props.v, { go } = props, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
@@ -150,7 +143,7 @@ export function CastPlate(props: { readonly v: MoultView; readonly at: Layout["c
   return (
     <>
       {cast > 0 && there("lies") && <OneCast n={cast} glyph="cast" says={{ title: `Your old shell, ${cast} Shell in it`, line: `The shell you shed last. Cards use it${stand === null ? "" : " before the one in front of you"}.${lodges(cast)}` }} at={props.at.lies} her={props.her} under={props.under} />}
-      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" holds={props.v.inIt?.length ?? 0} says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `It takes the hits before you do.${v.inIt === undefined ? "" : ` The foe that breaks it takes ${andList(v.inIt)}.`}${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
+      {stand !== null && there("stands") && <OneCast n={Math.max(0, stand.hp - lost)} glyph="stand" holds={props.v.inIt?.length ?? 0} says={{ title: `Your old shell, standing: ${stand.hp} of ${stand.of} Shell`, line: `${["It takes the hits before you do.", inItSays(v)].filter((x) => x !== null).join(" ")}${cast > 0 ? "" : lodges(stand.hp)}` }} at={props.at.stands} her={props.her} under={props.under} />}
     </>
   );
 }

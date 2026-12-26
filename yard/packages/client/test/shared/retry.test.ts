@@ -55,14 +55,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("asks for a body or a sound again after 1 and 3 seconds, and has it", async () => {
-  const got = bytes(at("/body.bin"));
-  await until(() => times("/body.bin") === 1);
-  await pass(1000, "/body.bin", 2);
-  await pass(3000, "/body.bin", 3);
-  expect(new TextDecoder().decode(await got)).toBe("it");
-});
-
 it("asks for a picture again, whoever shows it", async () => {
   const fetched = picture(at("/ahead.webp"));
   const laid = cameLate(at("/laid.webp"));

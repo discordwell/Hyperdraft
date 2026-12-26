@@ -41,4 +41,4 @@ What the state holds besides: `here.offer` is the cards one of which can be take
 10. `start(seed, fight, 'hard' | 'regular', { deck, parts, sits, lights, of, act, at, taken, next, left, lost })`: `lights` of `of` is what is left of her hull, `act` 0 to 2 and `at` the stop, so that a fight can grow on the way; `taken` lies in the first hand. And a card `jammed`, which does nothing but lie in a hand.
 11. `see(state).lost`: the cards that are lost for good. When the fight is over they are out of her deck, and a yard can build them again.
 
-`node --test run/test.mjs run/road.test.mjs` sails the charts and a hundred runs by random keys and says what is missing or named wrongly. `node grid/shadow/count.mjs sail` counts whole runs.
+`node --test run/test.mjs run/road.test.mjs` sails every way of the charts and a few dozen runs by random keys, and says where one stands still. `node grid/shadow/count.mjs sail` counts whole runs.

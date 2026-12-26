@@ -1,13 +1,13 @@
 // The museum: what skaters used, lifted out of every street in the city and stood on plinths with a rope round it, and one
-// plinth roped before the thing for it has come. She rides three that wait in a row for a label. `plinths-far`: the same
-// hall with the lights off, and one lamp a long way down it.
+// plinth roped before the thing for it has come: what she keeps in her hand goes on it, under glass. She rides three that
+// wait in a row for a label. `plinths-far`: the same hall with the lights off, and one lamp a long way down it.
 
 import * as T from 'three';
 import { glass, vault } from '../deeps.ts';
-import { box, cord, egg, loft, plate, rod } from '../materials.ts';
+import { box, cord, loft, plate, rod } from '../materials.ts';
 import { CONE, across, card, footAt, hanger, plain, plinth, ropes, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import type { Kit, SpotSet } from '../spot.ts';
 
 /** When he is off with the bag, of its whole move: as he has had it for so long (beats.tsx `GOES_WITH_IT`, 1250 of 1600 ms), and when he is out of the picture: a little before the end, for there the fight's page goes and the bag stood still in its corner. */
 const OFF = 1250/1600, OUT = .95;
@@ -27,6 +27,38 @@ const RELICS: readonly ((g: T.Group) => void)[] = [
   // Three steps and the rail down them.
   (g) => { for (let i = 0; i<3; i++) box(g, P.stone, -36+i*34, (3-i)*9, 0, 34, (3-i)*18, 70); cord(g, P.edge, [[-66, 92, 28], [-34, 92, 28], [44, 38, 28], [58, 38, 28]], 4, false); for (const [x, y] of [[-40, 92], [40, 40]] as const) rod(g, P.nickel, [x, 0, 28], [x, y, 28], 3.4); },
 ];
+
+/** The most of her cards that stand there: a hand of them. */
+const HAND = 10;
+/** Of the case's move: when her cards stand on the plinth, and how long the glass then takes to come down. And how many seconds it takes to lift again. */
+const STANDS = .3, LANDS = .5, LIFTS = .5;
+/**
+ * What she keeps goes on show: her cards, side by side on the plinth `g` stands on, and the case down over them, brass and four
+ * panes. `to` has the case so far down, `holds` how many cards are in it, in tenths. It lifts by itself, once it is asked back up.
+ */
+function under(k: Kit, g: T.Group, clock: { value: number }) {
+  const w = 126, h = 152, d = 72, PAPER = plain(0xf1e7d3), INKS = [plain(0xe8467c), plain(0x2f8f8a), plain(0xe0a02c), plain(0x5a53b8)];
+  const cards = Array.from({ length: HAND }, (_, i) => { const c = k.part(g); box(c, PAPER, 0, 46, 0, 62, 90, 3); box(c, INKS[i%4]!, 0, 54, 2, 50, 56, 2); box(c, P.deep, 0, 13, 2, 38, 6, 2); return c; });
+  const glass = k.part(g);
+  for (const s of [-1, 1]) for (const e of [-1, 1]) box(glass, e>0 ? P.edge : P.steel, s*w, h/2, e*d, 5, h, 5);
+  for (const [b, t] of [[0, 9], [h, 12]] as const) { for (const e of [-1, 1]) box(glass, P.brass, 0, b+t/2, e*d, w*2+12, t, 8); for (const s of [-1, 1]) box(glass, P.brass, s*w, b+t/2, 0, 8, t, d*2); }
+  box(glass, P.bronze, 0, h+17, 0, w*2-20, 12, d*1.7); rod(glass, P.iron, [0, h+22, 0], [0, h+620, 0], 4);
+  shine(glass, w*2, h, [0, h/2, d+3], [.95, .9, .72], 's=.2*(.35+.65*st.y)*(1.-.5*q.x*q.x)+.2*smoothstep(.03,0.,abs(q.x*.4+st.y-.86+.1*q.x))+.11*smoothstep(.05,0.,abs(q.x*.4+st.y-.7));', clock);
+  let n = 0, down = 0, off: number | null = null;
+  const show = (t: number): void => {
+    down = t;
+    const up = Math.min(1, t/STANDS), fall = Math.min(1, Math.max(0, (t-STANDS)/LANDS)), e = fall<1 ? fall**2 : 1-.03*Math.sin(Math.min(1, (t-STANDS-LANDS)/(1-STANDS-LANDS))*Math.PI);
+    glass.visible = t>STANDS; glass.position.y = 520*(1-e);
+    const apart = Math.min(66, 180/Math.max(1, n-1));
+    cards.forEach((c, i) => { c.visible = t>0 && i<n; c.position.set((i-(n-1)/2)*apart, 34*(1-up)**2, (i-n/2)*4); c.rotation.set(-.1, 0, (i-(n-1)/2)*-.02); c.scale.setScalar(.2+.8*up); });
+  };
+  show(0);
+  return {
+    to(t: number): void { if (t === 0 && down>0 && clock.value>0) off ??= clock.value; else { off = null; show(t); } },
+    holds(tenths: number): void { if (tenths === 0) return; n = Math.round(tenths*HAND); if (off === null) show(down); },
+    idle(time: number): void { if (off === null) return; const left = 1-(time-off)/LIFTS; if (left<=0) off = null; show(Math.max(0, left)); },
+  };
+}
 
 const set: SpotSet = {
   ground: 'street',
@@ -70,8 +102,8 @@ const set: SpotSet = {
       }
     });
 
-    // ---- the plinth for what is still on its way: roped, lit, and nothing on it ----
-    let bag: T.Group | null = null, off: T.Group | null = null;
+    // ---- the plinth for what is still on its way: roped, lit, and nothing on it but what she keeps ----
+    let bag: T.Group | null = null, off: T.Group | null = null, cased: ReturnType<typeof under> | null = null;
     if (!far) {
       const z = 2.25, big = k.pin(.42, footAt(floor, z), z), h = 176;
       for (const [w, a, t] of [[372, 0, 26], [330, 26, 24]] as const) { box(big, P.aged, 0, a+t/2, 0, w, t, 210-a); box(big, P.alabaster, 0, a+t-2, 1, w+4, 5, 212-a); }
@@ -81,6 +113,7 @@ const set: SpotSet = {
       const said = new T.Group(); said.position.set(118, 50, 112); said.rotation.set(-.16, 0, -.03); big.add(said); box(said, P.brass, 0, 0, -3, 134, 52, 4); written(said, 128, 46, [0, 0, 0], card(128, 46, 'ON ITS WAY', '#a08650', '#241d12'));
       hanger(big, 0, 520, 0, 92, 200, P.shadow);
       shine(big, 440, 372, [0, h+176, 20], [1, .95, .8], CONE(.12, .72, .34), clock);
+      cased = under(k, k.part(big, 0, h, 0), clock);
     } else {
       // A long way down the hall, under the one lamp: her bag.
       const z = -7, spot = k.pin(.418, footAt(floor, z), z);
@@ -108,19 +141,6 @@ const set: SpotSet = {
       m.rotation.z = -.34;
     }
 
-    // ---- the case that comes down over her: brass, four panes, and a card with a name on it ----
-    const glass = far ? null : k.part(k.pin(hero.x, hero.y, 2.9), 0, 0, 0);
-    if (glass) {
-      const w = 136, h = 402, d = 60;
-      for (const s of [-1, 1]) for (const e of [-1, 1]) box(glass, e>0 ? P.edge : P.steel, s*w, h/2, e*d, 5, h, 5);
-      for (const [b, t] of [[0, 12], [h, 16]] as const) { for (const e of [-1, 1]) box(glass, P.brass, 0, b+t/2, e*d, w*2+14, t, 8); for (const s of [-1, 1]) box(glass, P.brass, s*w, b+t/2, 0, 8, t, d*2); }
-      box(glass, P.bronze, 0, h+22, 0, w*2-20, 16, d*1.7); rod(glass, P.iron, [0, h+26, 0], [0, h+620, 0], 4);
-      for (const s of [-1, 1]) egg(glass, P.wick, s*70, h-3, 0, 15, 6, 12);
-      shine(glass, w*2, h, [0, h/2, -20], [.95, .9, .72], 's=.3*(.35+.65*st.y)*(1.-.5*q.x*q.x)+.16*smoothstep(.03,0.,abs(q.x*.4+st.y-.86+.1*q.x))+.09*smoothstep(.05,0.,abs(q.x*.4+st.y-.7));', clock);
-      written(glass, 120, 44, [-48, -52, 190], card(120, 44, 'SKUFF'));
-    }
-    const drop = (t: number) => { if (glass) { const e = t<=.8 ? (t/.8)**2 : 1-.03*Math.sin((t-.8)/.2*Math.PI); glass.visible = t>0; glass.position.y = 640*(1-e); } };
-    drop(0);
     return {
       play: far ? {
         // The last of them (`where`) has it down off its plinth and into his hand, stands there with it, and is off with it, back the way he came.
@@ -130,8 +150,8 @@ const set: SpotSet = {
           k.move(off!, { x: from.x+(to.x-.065-from.x)*e+(1.1-to.x)*goes**3, y: from.y+(to.y-.06-from.y)*e-.06*Math.sin(Math.PI*got) });
           g.scale.setScalar(1.75-.85*e); g.position.y = 58*(1-e); g.rotation.z = .22*Math.sin(t*30)*(goes>0 ? 1 : 1-got); g.visible = goes<1;
         },
-      } : { case: drop },
-      idle(time) { clock.value = time; },
+      } : { case: cased!.to, kept: cased!.holds },
+      idle(time) { clock.value = time; cased?.idle(time); },
     };
   },
 };

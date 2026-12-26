@@ -50,8 +50,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject" | "self">; readonly every?: number }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
-  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out. */
-  | { readonly count: "beaten"; readonly only?: "down" }
+  /** Everybody beaten for good, or gone, in this fight; `only` those put down, and not who walked out: those down now, or (`everDown`) also who has got up since. */
+  | { readonly count: "beaten"; readonly only?: "down" | "everDown" }
   /** The case's windows still lit (content CaseDef.windows). */
   | { readonly count: "litWindows" }
   /** What the next card you would draw costs, where it lies face up (content CaseDef.faceUp); 0 with none there. */
@@ -217,8 +217,10 @@ export type RewardGrant =
    * `rare`: three rares. `power`: the first card one of the game's power cards (Economy.powers), whatever its rarity,
    * the others rares (the maintainer's ruling, 2026-12-07, teeth-check: extra loose's take always offers a power).
    */
-  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power" }
-  | { readonly grant: "relic"; readonly tier: "normal" | "boss" }
+  /** `beside`: the optional step paid it, marked as it is paid (ops/reward.ts), so the page that offers the cards can say what for. */
+  | { readonly grant: "card"; readonly tier: "normal" | "elite" | "rare" | "power"; readonly beside?: true }
+  /** `normal`: one of any ordinary rarity. `common`: one of the commons, as the way a case ends pays (`PayWay.relic`). */
+  | { readonly grant: "relic"; readonly tier: "normal" | "common" | "boss" }
   // What a person can give you beside those (docs/yard/four-dollars/fights.md, part 16).
   | { readonly grant: "namedRelic"; readonly relic: RelicId }
   /**
@@ -267,7 +269,7 @@ export type DrawOp = { readonly op: "draw"; readonly n: Amount; readonly free?: 
 export type ScryOp = { readonly op: "scry"; readonly n: Amount };
 export type GainEnergyOp = { readonly op: "gainEnergy"; readonly n: Amount };
 /** Rule 80. Lint 3 (no Drink above 2) is the type. */
-export type DrinkOp = { readonly op: "drink"; readonly n: 1 | 2 };
+export type DrinkOp = { readonly op: "drink"; readonly n: 1 | 2 | 5 };
 export type ApplyStatusOp = {
   readonly op: "applyStatus";
   readonly status: StatusId;
@@ -357,6 +359,8 @@ export type AttackOp = {
   readonly counting?: true;
   /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
   readonly landed?: true;
+  /** The engine's own too (`SizedAttack.more`): what the player's own turn may still add to it. */
+  readonly more?: string;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
@@ -442,9 +446,10 @@ export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
- * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come.
+ * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come;
+ * with `again` the last to have come comes once more then, once a case.
  */
-export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
+export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number; readonly again?: true };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
@@ -738,11 +743,11 @@ export type StaticMod =
 
 /**
  * V32: the run numbers a relic may change, and the defining module's run beside them (mechanic.ts `Mechanic.economy`).
- * `fenceRelics`, `fenceLess` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
- * many hundredths off everything there, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
+ * `fenceRelics`, `fenceLess`, `fenceFirst` and `restAndStudy` are above 0 only by one of the two: more relics on the Fence's shelf, so
+ * many hundredths off everything there, so many off the first thing bought on each visit, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "anyOffered" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

@@ -1,4 +1,4 @@
-// A run on the page of a reward for a hunt it has just won, for said.test.tsx, said.browser.ts and stops.test.tsx.
+// A run on the page of a reward for a hunt it has just won.
 
 import type { GameState, RewardChoice } from "../../../../packages/core/src/index.ts";
 import { cloneState, relicPool } from "../../../../packages/core/src/index.ts";
@@ -7,10 +7,10 @@ import { fightId } from "../../content/fights.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
 import { fresh, id } from "../../test/helpers/run.ts";
 
-export type Won = { readonly before?: readonly string[] };
+type Won = { readonly before?: readonly string[] };
 
 /** The pages a fight of this tier pays: a keepsake first where it is hard or a boss's, then a card of three. */
-export function paysOf(key: string): readonly RewardChoice[] {
+function paysOf(key: string): readonly RewardChoice[] {
   const f = FIGHTS.find((x) => x.key === key)!;
   const card: RewardChoice = { choice: "card", options: ["rockfish", "wreckfish", "nip"].map((k) => ({ card: id(k), tier: 0 })) };
   if (f.tier === "normal") return [card];

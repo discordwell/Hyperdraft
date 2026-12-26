@@ -97,9 +97,11 @@ const pendingOf = (s: GameState): ChoiceKind | null => (s.screen.screen === "enc
 /** A fight where playing `card` from the hand leaves the engine waiting on `choice`, or null. */
 function raisedByCard(game: Game, card: string, choice: ChoiceKind): GameState | null {
   for (const place of placesOf(game)) {
-    for (const upgraded of [false, true]) {
+    for (const [upgraded, thrown] of [[false, false], [true, false], [false, true]] as const) {
       const s = fightOf(game, place, card, upgraded);
       if (s === null) continue;
+      // A card that takes one out of the discard pile asks only once something lies there.
+      if (thrown && s.screen.screen === "encounter") s.screen.enc.piles.discard.push(...s.screen.enc.piles.unseen.splice(0, 1));
       const plays = legalActions(game, s).filter((l) => l.action.t === "play");
       for (const l of plays.slice(0, 4)) {
         const r = step(game, s, l.action);
@@ -268,15 +270,12 @@ export function answersOn<G extends GameShape>(client: GameClient<G>, game: Game
 
 /**
  * Every choice the pack's cards and relics can make the engine wait on, raised and read on the page, the text game and
- * the sim. `every`: each choice core has, too, set on a fight where nothing of the pack raises it yet, so a client that
- * would lock on the first card to raise it is read before that card is made.
+ * the sim.
  */
-export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: Game, opts: { readonly every?: boolean } = {}): ChoicesOut {
+export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: Game): ChoicesOut {
   const unreached: { choice: ChoiceKind; why: string }[] = [];
   const findings: ChoiceFinding[] = [];
-  const raisers = new Map(choicesOf(game));
-  if (opts.every === true) for (const choice of Object.values(PAUSES)) if (!raisers.has(choice)) raisers.set(choice, { cards: [], relics: [] });
-  for (const [choice, by] of raisers) {
+  for (const [choice, by] of choicesOf(game)) {
     let raised: { s: GameState; from: string } | null = null;
     for (const card of by.cards) {
       const s = raisedByCard(game, card, choice);
@@ -285,9 +284,9 @@ export function choiceScreens<G extends GameShape>(client: GameClient<G>, game: 
         break;
       }
     }
-    if (raised === null && choice !== "fromList" && (by.relics.length > 0 || by.cards.length === 0)) {
+    if (raised === null && choice !== "fromList" && by.relics.length > 0) {
       const s = raisedOnFight(game, choice);
-      if (s !== null) raised = { s, from: by.relics.length > 0 ? `relic ${by.relics[0]}` : "none" };
+      if (s !== null) raised = { s, from: `relic ${by.relics[0]}` };
     }
     if (raised === null) {
       unreached.push({ choice, why: `no fight the pack deals reached it (cards ${by.cards.join(", ") || "none"}; relics ${by.relics.join(", ") || "none"})` });

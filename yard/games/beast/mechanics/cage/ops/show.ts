@@ -10,6 +10,12 @@
 //   once, and each hit of a card that hits more than once is a card aimed at it (`again`). Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
 // - `stream n` (Live Stream, a power): at each turn's start, n Hype for each loose thing. `hypeTurn n`, its better face's, a
 //   power: at each turn's start, n Hype. 2026-12-24: it read On Camera, so its words named a mark.
+// - `trend n` (Trending, 2026-12-24): n Hype, or twice what the last one of this fight gave where that is more, so a better
+//   one and a plain one carry one another on.
+// - `hypeByHits n` (Reaction Shot, 2026-12-24): until his next turn, each hit that reaches him gives n Hype once it has landed,
+//   whatever his Block stops of it. One the bars take whole does not reach him. Copies add.
+// - `hypeHolds n` (Crowd Barrier, 2026-12-24): this turn, 1 Hype holds n bars of a door that is short, before his health holds
+//   any (rules.ts `hypeHeld`). Copies do not add: the best one counts.
 // - `hypeByNoise n` (Going Live): Hype equal to n percent of this turn's Loud, rounded down.
 // - `hypeByLoose n` (Hype Man, and Like and Subscribe's better face): n Hype for each loose thing (2026-12-22).
 // - `hypeBlock n` (Bodyguards, a power; B10): each time he gains Hype, whatever gives it, he gains as much Block, and n
@@ -37,9 +43,10 @@ import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
+import { CAGE_TUNING } from "../tuning.ts";
 import { wouldSpend } from "../now.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, Points, Quantity, WordAct, WordNow } from "./family.ts";
+import type { Family, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
 import { famOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.show`). */
@@ -65,6 +72,11 @@ export type ShowState = {
   turn?: number;
   frontMore?: number;
   more?: number;
+  /** What the last Trending gave (2026-12-24). */
+  trend?: number;
+  /** Until his next turn: the Hype each hit on him gives, every Reaction Shot's n added, and the bars a Hype holds at a short door. */
+  shots?: number;
+  holds?: number;
 };
 
 const fresh = (): ShowState => ({ cam: {}, paid: [], before: 0, liftFan: 0, stream: 0, front: 0, fan: 0 });
@@ -80,7 +92,7 @@ export const GIVES_HYPE = "Gives Hype";
 export const onCameraNow = (n: number): string => `Each card that frightens it gives ${n} Hype, until a door shuts on it.`;
 
 /** A thing's On Camera, for the page's chip (0: none). */
-export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
+const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
 
 /** n percent of x, rounded down; a third is exactly a third. */
 const share = (x: number, n: number): number => (n === 33 || n === 34 ? Math.floor(x / 3) : Math.floor((x * n) / 100));
@@ -130,10 +142,19 @@ function nextCard(st: ShowState, s: CageState): void {
   delete st.gave;
 }
 
+/** A hit has reached him: what Reaction Shot gives for it, told as `FILMED` with whose hit it was. */
+export function filmed({ s, kit }: PointCtx, by: number): void {
+  kit.addHype(peek(s)?.shots ?? 0, FILMED, by);
+}
+export const FILMED = "show:filmed";
+
+/** What a Trending gives now: twice what the last one gave, and its own number at least. */
+const trending = (s: CageState, n: number): number => Math.max(n, 2 * (peek(s)?.trend ?? 0));
+
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** Adds a better face's n to what its copies before it have down. */
-function add(st: ShowState, k: "turn" | "frontMore" | "more", n: number): void {
+/** Adds n to what the copies before it have down. */
+function add(st: ShowState, k: "turn" | "frontMore" | "more" | "shots", n: number): void {
   if (n > 0) st[k] = (st[k] ?? 0) + n;
 }
 
@@ -184,6 +205,22 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       add(stateOf(w.s), "more", w.n);
       w.port.emit("power", w.n);
       return;
+    case "trend": {
+      const n = trending(w.s, w.n);
+      stateOf(w.s).trend = n;
+      w.kit.addHype(n);
+      return;
+    }
+    case "hypeByHits":
+      add(stateOf(w.s), "shots", w.n);
+      w.port.emit("show:shooting", w.n);
+      return;
+    case "hypeHolds": {
+      const st = stateOf(w.s);
+      st.holds = Math.max(st.holds ?? 0, w.n);
+      w.port.emit("show:holds", w.n);
+      return;
+    }
     case "premiere": {
       if (w.aim === undefined) return;
       const spent = w.kit.spendHype();
@@ -219,6 +256,12 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `this fight, each Hype a card gives makes it ${num} louder`;
     case "hypeMore":
       return `this fight, cards that give Hype give ${num} more`;
+    case "trend":
+      return `gain ${num} Hype. This fight, each Trending gives twice as much as the last`;
+    case "hypeByHits":
+      return `until your next turn, each hit on you gives ${num} Hype, blocked or not`;
+    case "hypeHolds":
+      return k === 1 ? "this turn, each bar your door is short costs 1 Hype, not health" : `this turn, every ${num} bars your door is short cost 1 Hype, not health`;
     case "premiere":
       return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each`;
     default:
@@ -233,6 +276,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `${it} gives you ${n} Hype each time a card frightens it.`;
     case "show:camera":
       return `${it} gives you ${n} Hype.`;
+    case FILMED:
+      return `${SHOW_KINDS.reaction_shot.name}: the hit gives you ${n} Hype.`;
+    case "show:shooting":
+      return `Until your next turn, each hit on you gives ${n} Hype.`;
+    case "show:holds":
+      return `This turn, ${n === 1 ? "each bar" : `every ${n} bars`} your door is short ${n === 1 ? "costs" : "cost"} 1 Hype, not health.`;
     case "show:stream":
       return `${SHOW_KINDS.live_stream.name}: you gain ${n} Hype.`;
     case "show:front":
@@ -254,6 +303,8 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return share(fight.s.noise, n);
     case "hypeByLoose":
       return n * fight.kit.loose().length;
+    case "trend":
+      return trending(fight.s, n);
     case "premiere":
       return n * wouldSpend(fight);
     default:
@@ -268,9 +319,10 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
  * Hype at the best reader's Fright (Worth the Hype's 3) in the half of hands that draw it and the half of decks that hold
  * one; the cards of a hand after this one that carry a Loud (the starter's six of ten, four cards after it); the loose
  * things a card meets and the things in the cage; a fight's turns and those left after a power goes down; the hits a turn
- * brings; a card drawn (the starter's Surprise!); the Hype a Show card gives, and the cards a turn that give it.
+ * brings; a card drawn (the starter's Surprise!); the Hype a Show card gives, and the cards a turn that give it; how many hits
+ * reach him in a turn; the bars a door is short, and the share of turns he holds one.
  */
-const F = { perHype: 3, drawn: 0.5, reader: 0.5, reach: 2.4, loose: 1.5, caged: 0.5, turns: 3, turnsAfter: 2, hits: 7.5, card: 5, given: 3, givers: 1.5 } as const;
+const F = { perHype: 3, drawn: 0.5, reader: 0.5, reach: 2.4, loose: 1.5, caged: 0.5, turns: 3, turnsAfter: 2, hits: 7.5, card: 5, given: 3, givers: 1.5, hitsOn: 2, short: 3, holds: 0.5 } as const;
 
 /** n Hype, in health. */
 const hype = (n: number): number => n * F.perHype * FOE_HP * F.drawn * F.reader;
@@ -297,6 +349,14 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BLOCK * Math.min(F.givers * (F.given + n), F.hits) * F.turnsAfter;
     case "hypeMore":
       return hype(n * F.givers * F.turnsAfter);
+    // One copy, played twice in a fight: its number, and twice that.
+    case "trend":
+      return hype(n * 1.5);
+    case "hypeByHits":
+      return hype(n * F.hitsOn);
+    // What a short door asks (value.ts's fight holds one 3 short), as far as his Hype reaches, in the health it saves.
+    case "hypeHolds":
+      return Math.min(k.hype * n, F.short) * CAGE_TUNING.doorPrice * F.holds;
     // The Hype cards' Loud on what is loose, less the panic it puts on the cage.
     case "hypeLoud":
       return n * F.given * F.givers * F.turnsAfter * (FOE_HP * F.loose - BAR * k.caged);
@@ -318,6 +378,8 @@ function value(es: EncSim, s: CageState, _ctx: RuleCtx): number {
   return (
     // Every On Camera on a loose thing pays the next hand's cards that reach it, and Live Stream every loose thing at the next turn's start.
     hype(cam * F.reach + st.stream * loose + (st.turn ?? 0)) +
+    // What the next Trending gives over its own number.
+    hype((st.trend ?? 0) * F.drawn) +
     // Bodyguards' Block on the next turn's Hype.
     BLOCK * Math.min(st.front * (F.givers * F.given + (st.turn ?? 0) + st.stream * loose) + (st.frontMore ?? 0) * F.givers, F.hits) +
     // Superfan's Loud on the next turn's Hype cards, and the Hype it adds to them.
@@ -335,6 +397,8 @@ const at: Points = {
   turnStart: ({ s, port, kit }) => {
     const st = peek(s);
     if (st === undefined) return;
+    delete st.shots;
+    delete st.holds;
     kit.addHype((st.turn ?? 0) + st.stream * kit.loose().length, "show:stream");
     nextCard(st, s);
   },
@@ -441,7 +505,9 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeByLoose: "loose things",
   hypeBlock: "Hype you gain",
   hypeLoud: "Hype a card gives",
+  trend: "each Trending before it",
   premiere: "your Hype",
+  hypeHolds: "your Hype",
 };
 
 export const show: Family = {
@@ -465,7 +531,7 @@ export const show: Family = {
     const down = (ev: PoolCardEv, n = 0): string[] => (n > 0 ? [say(ev, n)] : []);
     // Each Bodyguards down is its own line: as much Block, and the more of its better faces.
     const front = Array.from({ length: st.front }, (_, i) => say("hypeBlock", i === 0 ? (st.frontMore ?? 0) : 0));
-    return { fight: [...down("hypeTurn", st.turn), ...down("stream", st.stream), ...front, ...down("hypeMore", st.more), ...down("hypeLoud", st.fan)], turn: [] };
+    return { fight: [...down("hypeTurn", st.turn), ...down("stream", st.stream), ...front, ...down("hypeMore", st.more), ...down("hypeLoud", st.fan)], turn: [...down("hypeByHits", st.shots), ...down("hypeHolds", st.holds)] };
   },
   // What a point of Hype is worth to a word that reads it (value.ts `hypeRate`): Premiere Night's Fright on one thing.
   hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : 0),

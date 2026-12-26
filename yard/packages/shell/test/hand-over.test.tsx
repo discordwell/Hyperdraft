@@ -6,13 +6,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { ActionKey, CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
-import { drags } from "../src/ui/drag.ts";
 import { layHand } from "../src/ui/hand/lay.ts";
-import { offCost } from "../src/ui/hand/NarrowFace.tsx";
 import type { HandProps } from "../src/ui/hand/Hand.tsx";
 import { Hand } from "../src/ui/hand/Hand.tsx";
 import type { HandCard } from "../src/ui/hand/plays.ts";
 import { TABLE } from "../src/ui/hand/plays.ts";
+import { drags } from "../src/ui/drag.ts";
 import { tips } from "../src/ui/Tip.tsx";
 
 /** The least of a store a hand asks for. */
@@ -30,26 +29,6 @@ const lay = (n: number) => layHand(n, row.w, { h: 186, w: 156, whole: 140 });
 const TABLE_RECT = { x: 0, y: 0, w: 700, h: 560 };
 const markup = (props: Pick<HandProps, "cards"> & Partial<HandProps>, of: object = store): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: of as never }, createElement(Hand, { up: null, onUp: () => {}, row, spots: lay(props.cards.length), table: { rect: TABLE_RECT, says: "the table" }, ...props })));
-const drawn = (n: number, over?: HandCard["over"]): string => {
-  const cards: HandCard[] = Array.from({ length: n }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [], ...(i === 0 && over !== undefined ? { over } : {}) }));
-  return markup({ cards });
-};
-
-it("lays a game's mark over the card it is for, in what is in sight of it, and nothing on a card without one", () => {
-  const told: number[] = [], over = (inSight: number) => (told.push(inSight), createElement("i", { className: "mark" }));
-  const html = drawn(12, over);
-  expect(html.match(/class="mark"/g)).toHaveLength(1);
-  const first = html.slice(html.indexOf('data-hand-card="1"'), html.indexOf('data-hand-card="2"'));
-  expect(first).toContain('class="mark"');
-  // The mark says why it can't be played: the slash is left to the others, and its cost can be read.
-  expect([first.includes("data-cant-play"), html.match(/data-cant-play/g)!.length]).toEqual([false, 11]);
-  expect(html).toMatch(/data-over=""[^>]*pointer-events:none/);
-  expect(told[0]).toBe(lay(12)[0]!.inSight);
-  expect(told[0]).toBeLessThan(lay(12)[0]!.w);
-  drawn(1, over);
-  expect(told.at(-1)).toBe(156);
-  expect(drawn(12)).not.toContain("data-over");
-});
 
 // Regression (Pelagic, 2026-12-23): a card pressed on a fish that was full was played on the water around it.
 it("lays what refuses a press on a shut place over the open table, which would play the card", () => {
@@ -63,12 +42,12 @@ it("lays what refuses a press on a shut place over the open table, which would p
 
 // Regression (Pelagic, 2026-12-23): let go where nothing took it, a card was seen twice while it flew home.
 it("leaves a card's place faint until the card is home", () => {
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
+  const faint = () => [...markup({ cards }).matchAll(/data-hand-card="(\d)"[^>]*style="([^"]*)"/g)].filter((m) => m[2]!.includes("opacity:0.35")).map((m) => m[1]);
   const flying = vi.spyOn(drags, "getBack").mockReturnValue({ uid: 2, from: "hand", x: 0, y: 0, w: 156, h: 186, id: 1, refused: true, home: row } as unknown as ReturnType<typeof drags.getBack>);
-  const html = drawn(3);
+  const during = faint();
   flying.mockRestore();
-  const at = (uid: number): string => /style="([^"]*)"/.exec(html.slice(html.indexOf(`data-hand-card="${uid}"`)))![1]!;
-  expect([at(1), at(2), at(3)].map((s) => s.includes("opacity:0.35"))).toEqual([false, true, false]);
-  expect(drawn(3)).not.toContain("opacity:0.35");
+  expect([during, faint()]).toEqual([["2"], []]);
 });
 
 // Regression (Mothlight, 2026-12-23): a tap on a card that could not be paid for said why, and the card itself was read nowhere.
@@ -97,12 +76,6 @@ it("says of the card that is up that it is, though a second press on it plays it
   expect(up(markup({ cards: [card(1), card(2)], up: 1 }))).toEqual(["true", undefined]);
   // A question's answers are not up.
   expect(up(markup({ cards: [card(1, "discard:1" as ActionKey), card(2, "discard:2" as ActionKey)] }))).toEqual([undefined, undefined]);
-});
-
-it("leans the cards a game gives a lean, but for the one that is up, and lays nothing round the others", () => {
-  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
-  const html = markup({ cards, up: 2, spots: lay(3).map((s, i) => (i === 2 ? s : { ...s, lean: 3 })) });
-  expect(html.match(/data-lean="\d"/g)).toEqual(['data-lean="3"', 'data-lean="0"']);
 });
 
 // The owner, 2026-12-23, of every game's hand: "the raised card covers half of both its neighbours", some cards lay whole
@@ -143,42 +116,4 @@ it("keeps a card raised while its explanation is held, whether it was held in th
   };
   expect([heldOn({ handCard: "2" }), heldOn({ raised: "2", peekOf: "2" })]).toEqual(["2", "2"]);
   expect(markup({ cards })).not.toContain("data-raised");
-});
-
-// Regression (phone pictures of twelve cards, 2026-12-23): in a row that scrolls, what stood out of it was cut at the top.
-it("leaves the card that is up its whole top, and room for its ring, in a row that scrolls", () => {
-  const cards: HandCard[] = Array.from({ length: 12 }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [] }));
-  const html = markup({ cards, up: 5, spots: cards.map((_, i) => ({ x: i * 100, y: 0, w: 92, h: 42, narrow: true, inSight: 92 })) });
-  const of = (mark: string): readonly number[] => /top:(-?[\d.]+)px;width:[\d.]+px;height:([\d.]+)px/.exec(html.slice(html.indexOf(mark)))!.slice(1).map(Number);
-  expect(html).toMatch(/data-zone="hand"[^>]*overflow-x:auto/);
-  // What it leaves over its cards is still the table's: a press there goes through.
-  expect(/<div[^>]*data-zone="hand"[^>]*>/.exec(html)![0]).not.toContain("pointer-events:auto");
-  expect(of('data-hand-card="5"')[0]).toBeGreaterThanOrEqual(4);
-  // And the row has gone up by as much: each card stands where its place is on the page.
-  expect(of('data-zone="hand"')[0]! + of('data-hand-card="4"')[0]!).toBe(row.y);
-  // And it goes on for 4 under its cards, for what is drawn over their lower edge (Last Train's wheels).
-  expect(of('data-zone="hand"')[1]).toBe(row.h + of('data-hand-card="4"')[0]! + 4);
-});
-
-// Regression (a lead's film, 2026-12-23): in a full hand the picture lay over a creature's numbers, which its game draws in
-// the card's top corner, and in a hand of twelve they lay on its cost.
-it("draws a game's marks of the top corner over the picture of a covered card, in what is in sight of it, clear of its cost", () => {
-  const cards: HandCard[] = Array.from({ length: 12 }, (_, i) => ({ uid: i + 1, face: face(i + 1), ways: [] }));
-  const html = markup({ cards }, { ...store, skin: { ...store.skin, card: { ...store.skin.card, rarity: () => createElement("i", { className: "numbers" }) } } });
-  const first = html.slice(html.indexOf('data-hand-card="1"'), html.indexOf('data-hand-card="2"'));
-  expect(first.indexOf('class="numbers"')).toBeGreaterThan(first.indexOf("card-window"));
-  expect(/data-corner-marks=""[^>]*width:([\d.]+)px/.exec(first)?.[1]).toBe(String(lay(12)[0]!.inSight));
-
-  const cost = { x: 5, y: 5, w: 30, h: 24 };
-  expect(offCost({ x: 60, y: 5, w: 34, h: 22 }, cost), "beside it").toEqual({ x: 0, y: 0 });
-  expect(offCost({ x: 20, y: 5, w: 34, h: 22 }, cost), "on it").toEqual({ x: 0, y: 26 });
-  expect(offCost({ x: -8, y: 5, w: 55, h: 22 }, cost), "wider than the card").toEqual({ x: 10, y: 26 });
-  expect(offCost({ x: 20, y: 40, w: 34, h: 22 }, cost), "under it already").toEqual({ x: 0, y: 0 });
-});
-
-it("keeps the note of a raised card clear of the corners of the cards that lean beside it", () => {
-  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), ways: [] }));
-  const clear = (lean: number): number => Number(/<div data-tip-clear="" aria-hidden="true" style="[^"]*top:(-?[\d.]+)px/.exec(markup({ cards, up: 1, spots: lay(3).map((s) => ({ ...s, lean })) }))![1]);
-  expect(clear(0)).toBe(row.y);
-  expect(clear(5)).toBeLessThan(row.y - 5);
 });

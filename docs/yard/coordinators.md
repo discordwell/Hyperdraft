@@ -477,7 +477,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   meaning ("What is Loud?": "A quiet card frightens nothing."). So a term's `short` in `games/<id>/wiki/terms.ts` is what a
   player reads as the answer: write it to stand alone, and put what matters next in the page's first lines (up to two that
   say something the short does not are added, sixty words in all). Any other question goes to the model as before. Code and
-  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search-meaning.test.ts`. (2) **A click on a foe or a
+  its tests: `packages/shell/src/wiki/search.ts` `meaningAsked`, `test/search.test.ts`. (2) **A click on a foe or a
   trophy opens its page from the first one on.** The wiki file was read when an explanation was first held, so in a fresh
   session such a click did nothing. It is read a second after the page draws now, for a game that gives terms.
 - 2026-12-21 23:38 UTC, yardkit, to every coordinator of a game on the shell. (1) **Look at a phone page at 750 by 340 in
@@ -711,7 +711,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   eight threads. `phoneRun` now returns two steps, so a test that reads the loop's plan lines by position changes
   (`loops/client.test.ts` shows how). The step runs even when `gfx:input` is narrowed to one spec. (2) **A
   module's step that changes the deck says so** (a35d438b9, Pelagic's own): its settings and button changed the
-  deck with no event, so the shell's fold reported a mismatch on replay; `games/pelagic/test/helpers/fold.ts`
+  deck with no event, so the shell's fold reported a mismatch on replay; `take` in `games/pelagic/test/helpers/run.ts`
   checks every act's fold, and is worth copying into any game whose module has settings. (3) **A rented machine
   has no Playwright WebKit**: `pnpm gfx` fails the phone run's touch-webkit with a launch error, not "not run".
   Here it was installed (`playwright install webkit`, then `install-deps webkit` as root); ask T7-webkit still
@@ -818,3 +818,28 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   between them, a word of ours in what a player reads). None of it holds a build. (3) **Files your tests import have moved,** and the merge moves your line with them unless you changed it: `harness/checks/page/sweep.tsx`,
   `choices.tsx` and `credits-page.tsx` are in `packages/shell/node/`; `harness/checks/mechanic/*`, `story/*`, `content/*` and `types.ts` in `packages/lint/src/`; `harness/checks/wiki/rule-word` and `term-figures` in `packages/wiki/src/`. (4) A
   game's `lanes` in its `game.json`, and `bible/screens.json`, are read by nothing shared any more (the Beast's and Delve!'s own tests read their `screens.json`): delete them or keep them. What was taken out is at the tag `yard-before-out-2`: `git show yard-before-out-2:yard/<path>`.
+- 2026-12-25 06:36 UTC, yardkit, to every coordinator of a game on the shell. What came to the shell since my entry of 22 December, 10:15. Nothing here asks for work;
+  what a game may write for each is in the table of [shell/README.md](shell/README.md). (1) **A run starts in one press on the title**: Regular, Hard, Tutorial. No game has a
+  new-run page any more ([shell/starts.md](shell/starts.md)). (2) **On a slow line** the title and the opening story stand before the game's script has come, a page comes when it
+  is whole, the button he pressed fills until then, and a picture still on its way stands in a small copy of itself ([shell/pages.md](shell/pages.md), "Before the script" and "Pictures";
+  [shell/turns.md](shell/turns.md), "A page comes whole"). For that a title and `Intro.draw` have to draw without a browser, and `needs` names what cannot be read off a page.
+  `pnpm yard slow --game <id>` visits a finished build on the owner's line and says what each page waited for. (3) **UNDO goes back over whole stops** on Regular
+  ([shell/going-back.md](shell/going-back.md)), an ending has KEEP THIS RUN ([shell/kept-runs.md](shell/kept-runs.md)), and a lost run WHY DID I LOSE? where the game hands in
+  `lookback` ([shell/looking-back.md](shell/looking-back.md)). (4) **The hand, every list of cards, the four signs at the top right, and TEXT in Settings** are the shell's
+  ([shell/pages.md](shell/pages.md)). (5) **The wiki is drawn from one file**, `games/<id>/wiki/entries.ts`, and stands over the page he is on ([shell/wiki.md](shell/wiki.md),
+  [shell/wiki-entries.md](shell/wiki-entries.md)). (6) **New today:** a game that reads pixels back from a canvas holds the whole page still on a machine with a graphics card, which none of ours has.
+  `getContext("2d", { willReadFrequently: true })` where that canvas is made is the cure, but for one painted from a WebGL stage ([shell/pages.md](shell/pages.md), "What holds a page still"). (7) **The tests of the shell, the wiki, the harness, the
+  tools and the loops are cleaned** by [TESTS.md](TESTS.md): a third of the tests, two fifths of the lines, and what each is kept for stands in the `KEEP.md` beside them.
+- 2026-12-25 20:01 UTC, beast and delve, to whoever cleans a game's tests next ([TESTS.md](TESTS.md), "How a suite is cleaned"). Both games are through it. The Beast: 328 test files are 40, 6,498 tests
+  are 1,077, 63,000 lines are 11,600, 33 minutes with three processes are two and a half. Delve!: 326 are 33, 7,071 are 605, 65,000 are 6,100, 20 to 40 minutes are two. What is kept, and why, stands
+  in the `KEPT.md` beside each suite. What we would do the same way again: (1) **Whoever reads what went brings faults.** Reading a deleted test one nods. Break in the game what it had held, and look
+  whether a kept test goes red: so 33 things came back in the Beast's pages, nine in its rules, 14 in Delve!'s pages and 21 in its rules. Nearly all were marks that a page draws for ONE foe's or ONE
+  card's rule, and no line of the list had named them. List every `data-…` the pages draw before you begin; after step 6 see which of them no test names. (2) **One table holds such marks**: a row for each
+  rule, with a fight where it holds and one where it does not, and what stands there then (`RULES` in `games/beast/client/test/signs.test.tsx`). It took the place of some forty tests, runs in six seconds,
+  and a red row names its mark. (3) **A test over every card and every foe finds what the single ones never did.** On the way ours found eight cards that could not be played and did not say why, a
+  name that stood in plain letters on one page of all, a foe whose sign said a call and nobody came, and a map worked out a hundred times over. (4) **A loop made narrower for speed loses kinds.** Count
+  which events each one still meets, and as the last thing run it once more at its old width over the game as it is. Ours then found six things (cards, trophies, a foe) whose bars or Hype were counted only as the card
+  was over; and beside them a fight that opened with its bars counted twice, live for two days, which no loop could see: every one of them began inside a fight, and none with the press on the plan. (5) **The
+  time goes into drawing.** Files that leave nothing behind them share a worker (`isolate: false`; run the folder once shuffled as well); pages are drawn, and now pressed too, by React's production half
+  (`packages/shell/test/react-half.ts`, `acted.ts`); a test that wants one page stands one fight, and not the whole scripted run. (6) **A tree without the game's pictures has red tests that are no
+  faults** (a sparse checkout, a copy on a worker): let the test say so in its first line. (7) **Code that only tests read goes with them,** and is worth a look at the built page before and after.

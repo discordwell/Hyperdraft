@@ -5,7 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
-import { Card } from "./pictured.tsx";
+import { Card, Together } from "./pictured.tsx";
 import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
@@ -47,13 +47,13 @@ export function stacked(places: readonly StudyPlace[]): readonly Stack[] {
 }
 
 /** The card as he has it now, for the page that would change it: null where the deck holds no such card. */
-export function nowOf(o: Observation | null, uid: number): BeastFace | null {
+function nowOf(o: Observation | null, uid: number): BeastFace | null {
   const now = o?.run.deck.find((c) => c.uid === uid);
   return now === undefined ? null : faceOf(now, uid, o);
 }
 
 /** A card on Ruth's page as it is, and as it is once she has worked on it, what is new on it marked: `now` is null where she makes it no other card. */
-export function facesOf(s: Stack, o: Observation): { readonly now: BeastFace | null; readonly then: BeastFace; readonly why: string | null } {
+function facesOf(s: Stack, o: Observation): { readonly now: BeastFace | null; readonly then: BeastFace; readonly why: string | null } {
   const work = workOf(o), now = work === "upgrade" && !s.made ? nowOf(o, s.uid) : null, plain = faceOf(s.card, s.uid, o);
   return { now, then: now === null ? plain : readAgainst(plain, now), why: work === "remove" && !s.made ? keptWhy(s.card, s.k, true) : null };
 }
@@ -85,17 +85,17 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
 }
 
 /** The card pointed at or taken up, large: as it is and, beside it, as she makes it. `up`: it is taken up, and what she does with it is a button under it. `away`: she has it in her hands. */
-export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly up?: boolean; readonly away?: boolean }) {
+function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly up?: boolean; readonly away?: boolean }) {
   const { s, o, lay, pair } = props;
   const { w, h } = lay.large;
-  const { now, then, why } = facesOf(s, o);
+  const { now, then, why } = facesOf(s, o), both = pair && now !== null ? [now, then] : [then];
   return (
     <div data-study-large={s.uid} {...WITH_TAKEN} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} w={w} h={h} zone="now" tips read />}</span>}
+        {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} among={both} w={w} h={h} zone="now" tips read />}</span>}
         {pair && now !== null && <Glyph name="raised" size={LIST.between - 12} style={{ transform: "rotate(90deg)" }} />}
         <span data-her-table="" style={{ position: "relative", width: w, height: h, ...(props.away === true ? { visibility: "hidden" } : {}) }}>
-          <Card face={then} w={w} h={h} zone="then" tips read />
+          <Card face={then} among={both} w={w} h={h} zone="then" tips read />
           {s.made && <MadeMark />}
         </span>
       </div>
@@ -126,21 +126,23 @@ export function StudyCards(props: { readonly places: readonly StudyPlace[]; read
   const large = cards.find((s) => s.uid === props.at) ?? cards.find((s) => s.key === (taken.up ?? pointed)) ?? cards[0];
   return (
     <div style={{ display: "flex", justifyContent: "center", gap: LIST.aside, flex: "0 1 auto", minHeight: 0, maxHeight: room.h }}>
-      <CardList
-        items={cards}
-        keyOf={(s) => s.key}
-        draw={(s) => <Listed s={s} o={o} at={lay.card} shown={s === large} />}
-        lay={lay}
-        sizes={LIST}
-        tall={room.h}
-        name="study"
-        point={(s) => s !== null && point(s.key)}
-        taken={taken}
-        takes={(s) => s.k !== null}
-        attrs={{ "data-study-list": "" }}
-        rows={{ "data-zone": "study", "data-glide": "" }}
-        place={(s) => ({ ...studyPlace(s.uid), ...(s.n > 1 && !s.made ? { "data-study-more": "" } : {}) })}
-      />
+      <Together cards={cards.map((s) => facesOf(s, o)).map(({ now, then }) => now ?? then)}>
+        <CardList
+          items={cards}
+          keyOf={(s) => s.key}
+          draw={(s) => <Listed s={s} o={o} at={lay.card} shown={s === large} />}
+          lay={lay}
+          sizes={LIST}
+          tall={room.h}
+          name="study"
+          point={(s) => s !== null && point(s.key)}
+          taken={taken}
+          takes={(s) => s.k !== null}
+          attrs={{ "data-study-list": "" }}
+          rows={{ "data-zone": "study", "data-glide": "" }}
+          place={(s) => ({ ...studyPlace(s.uid), ...(s.n > 1 && !s.made ? { "data-study-more": "" } : {}) })}
+        />
+      </Together>
       {large !== undefined && <LargeCard s={large} o={o} lay={lay} pair={pair} up={taken.up === large.key} away={props.at !== null} />}
     </div>
   );
@@ -218,7 +220,7 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
         {better !== null && (
           <>
             <span data-hers="sheet" data-file="" style={whole}>
-              <Card face={better} w={w} h={h} zone="held" />
+              <Card face={better} among={[now, better]} w={w} h={h} zone="held" />
               <Bright w={w} h={h} />
             </span>
             <BlackBars w={w} h={h} />
@@ -230,7 +232,7 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
         {on.on === "tears" &&
           (["was", "half"] as const).map((half, i) => (
             <span key={half} data-hers={half} style={{ ...whole, clipPath: HALVES[i]! }}>
-              <Card face={now} w={w} h={h} zone={i === 0 ? "held" : "half"} />
+              <Card face={now} among={[now]} w={w} h={h} zone={i === 0 ? "held" : "half"} />
             </span>
           ))}
       </div>

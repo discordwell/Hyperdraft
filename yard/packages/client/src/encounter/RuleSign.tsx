@@ -6,6 +6,8 @@
 import type { Sym as CardSym } from "@yard/core";
 import type { CaseView, RuleSign as Sign } from "@yard/mechanics";
 import { wholeRule } from "@yard/mechanics";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import { Art } from "../shared/ui/Art.tsx";
 import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Strike, Sym } from "../shared/ui/Sym.tsx";
@@ -18,8 +20,8 @@ import { SLIP } from "../shared/layout/encounter.ts";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 
 /** A hand of cards against a dealer's number (a room rule's `pot`): what each card left in your hand is worth to it. */
-type Pot = { readonly number: number; readonly wins: number; readonly costs: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
-/** What of a rule's view the sign draws beside its picture: the symbols that count for nothing this turn, and the dealer's pot. */
+type Pot = { readonly number: number; readonly cards: readonly (readonly [uid: number, worth: number])[] };
+/** What of a rule's view the sign draws beside its picture: the symbols that count for nothing this turn, and the dealer's number. */
 type Now = { readonly dead?: readonly CardSym[]; readonly pot?: Pot };
 
 const viewOf = (m: EncounterModel): CaseView | undefined => m.enc.mech?.["case"] as CaseView | undefined;
@@ -35,12 +37,18 @@ export function signWords(m: EncounterModel): TipWords | null {
   return { page, title, line: wholeRule(says) };
 }
 
-/** What you hold against the dealer's number if the turn ends with this pitch, and what comes of it. */
-function potNow(m: EncounterModel): { readonly number: number; readonly yours: number; readonly comes: number } | null {
+/** What the large slip leaves out (`Says.more`), for whoever points at it; null where it says all there is. */
+export function moreWords(m: EncounterModel): TipWords | null {
+  const more = viewOf(m)?.says?.more, words = signWords(m);
+  return more === undefined || words === null ? null : { ...words, line: more };
+}
+
+/** What you hold against the dealer's number if the turn ends with this pitch. */
+function potNow(m: EncounterModel): { readonly number: number; readonly yours: number } | null {
   const pot = (viewOf(m)?.now as Now | null | undefined)?.pot;
   if (pot === undefined) return null;
   const yours = pot.cards.reduce((n, [uid, worth]) => n + (m.hand.some((h) => h.uid === uid && !h.staged) ? worth : 0), 0);
-  return { number: pot.number, yours, comes: yours >= pot.number ? pot.wins : -pot.costs };
+  return { number: pot.number, yours };
 }
 
 /** Whose head it is over, small. */
@@ -57,6 +65,18 @@ const countOf = (m: EncounterModel): number | string | undefined => {
   return pot === null ? viewOf(m)!.says!.sign.n : `${pot.yours}/${pot.number}`;
 };
 
+/** How much larger than a drawing a relic's own picture is there: it has to be known again on the shelf. */
+const RELIC = 1.5;
+
+/** The relic that lies there, as it is drawn everywhere. The sign's own words say what it does. */
+function RelicPicture(props: { readonly relic: string; readonly act: number; readonly size: number }) {
+  return (
+    <span data-relic-id={props.relic} data-drawing={props.relic} style={{ display: "block", width: props.size, height: props.size }}>
+      <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
 /** The sign's picture and what counts of it now, without the paper under them. */
 function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const { m, size } = props;
@@ -64,10 +84,13 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
   const dead = (viewOf(m)?.now as Now | null | undefined)?.dead ?? [];
   const pot = potNow(m);
   const n = countOf(m);
+  // What the count comes to if the turn ends as it stands, where the rule tells it: at The Pot he sees which blow to stop before he lays a card.
+  const store = useStore(), { staging, busy } = useSnap();
+  const then = busy ? undefined : store.currentSession()?.plan(staging.spend, false, staging.sent)?.comesTo;
   return (
     <>
       <span className="enc-sign-pic">
-        <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} />
+        {sign.relic === undefined ? <Drawing svg={ruleDrawing(sign.pic)} size={size} name={sign.pic} /> : <RelicPicture relic={sign.relic} act={m.act} size={size * RELIC} />}
         {sign.off === true && <Strike />}
       </span>
       {sign.off !== true && (
@@ -77,12 +100,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
               {n}
             </span>
           )}
-          {pot !== null && (
-            <span className="enc-sign-n" data-pot={pot.yours} data-won={pot.comes > 0 ? "true" : "false"}>
-              <Sym name="coin" size={size * 0.8} />
-              {pot.comes > 0 ? `+${pot.comes}` : `\u2212${-pot.comes}`}
-            </span>
-          )}
+          {then !== undefined && then !== n && <span className="enc-sign-n" data-preview="true" data-sign-then={then}>→ {then}</span>}
           {sign.who !== undefined && <Who m={m} who={sign.who} size={size * 1.1} />}
           {sign.then !== undefined && (
             <>
@@ -91,7 +109,7 @@ function Things(props: { readonly m: EncounterModel; readonly size: number }) {
             </>
           )}
           {sign.word !== undefined && <span className="enc-sign-word">{sign.word}</span>}
-          {sign.done === true && <Sym name="tick" size={size * 0.8} />}
+          {(sign.done === true || (pot !== null && pot.yours >= pot.number)) && <Sym name="tick" size={size * 0.8} />}
           {dead.map((x) => (
             <StruckSymbol key={x} name={x} size={size * 0.9} />
           ))}
@@ -136,9 +154,10 @@ function headLetters(view: CaseView | undefined): number {
   const sign = view?.says?.sign;
   if (sign === undefined) return 0;
   const pot = (view!.now as Now | null | undefined)?.pot;
-  const written = pot !== undefined ? 9 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
+  const written = pot !== undefined ? 5 : sign.off === true ? 0 : String(sign.n ?? "").length + (sign.word?.length ?? 0) + (sign.who === undefined ? 0 : 3) + (sign.then === undefined ? 0 : 3) + (sign.done === true ? 2 : 0);
   const dead = (view!.now as Now | null | undefined)?.dead?.length ?? 0;
-  return Math.ceil(((1.3 + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
+  const picture = sign.relic === undefined ? 1.3 : 1.3 * RELIC;
+  return Math.ceil(((picture + 0.42 * written + 1.1 * dead) * HEAD + 1.3) / SLIP.wide);
 }
 
 /** The rule's line as its slip is reckoned with it (shared/layout/encounter.ts `slipTall`): the sign at its head is one long word. */

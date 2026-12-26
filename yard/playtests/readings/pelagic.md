@@ -1,10 +1,9 @@
-# Pelagic: Hard played again by all three (e25ac95a0, the same fights as live), read by 23:58 UTC on 24 December 2026
+# Pelagic on Hard and on Regular (live d233d74d6 since 23:13; it plays as 5d4b98324 did), read by 18:30 UTC on 25 December 2026
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player won 10 of 20, and the one that chooses as people do 3 of 20. On an earlier build of today it was 9 and 7.
-- **On Hard a first run mostly ends in Act 1.** A beginner won one of 40 and 35 ended there. In most of our games it is about one in three.
-- **It Eats Anything is the ordinary fight that ends the most first runs.** A beginner loses 31 health to the Tiger Shark and ended 10 of 25 times with it. Somebody good is through before it has eaten much, for 2 health.
-- **Mind the Tail, Carmine's Biggest and Blue Shark are the hard fights a new player should walk round.** Each takes more than 30 health, and each ended about one run in two or three.
-- **For somebody good the last fights are the game.** The Fire Body, Auntie Glim and Carmine take 31 to 38 health; an ordinary fight of Act 2 or 3 takes about 10.
-- **On Regular somebody new wins now and then.** A beginner won 2 of 20 on 76e2e7520 and 1 of 20 on this build.
-- **What to change first:** It Eats Anything on Hard, kinder for somebody new. Then something to answer in the ordinary fights that a good player hardly pays for: Something in the Mud, Frozen Squid, Teeth That Don't Fit, Don't Wake It and Shell and Legs.
-- How: whole runs on Hard, twenty by each of the two strong players and forty by the beginner, and twenty on Regular by the beginner, all on this build and on the same starts as before. The players see only what a player sees.
+- **On Hard a very strong player wins about half of the runs, a first run about one in six.** Our strongest test player now plays each good line one turn further before it chooses, and won 19 of 40. On the same starts it won 12 without that. The aim is 20 to 30 of 100. The one that chooses as people do won 5 of 40, and one who knows such games and has never seen this one 7 of 40.
+- **A first run on Hard ends in Act 2 (13 of 40) or in Act 3 (20).** Nobody who knows such games fell in Act 1; a plain beginner lost 6 of 40 there.
+- **The fighting counts as well as the deck.** A first run pays 12 health a fight. So did the strongest player until it looked one turn further, and now it pays 10.
+- **Carmine is the wall for everybody.** He ended 8 of 15 meetings with a first run and 9 of 23 with the strongest. In Act 2 no last fight ends more than three.
+- **Regular is kinder than it should be:** 11 of 20 first runs won, where about 30 of 100 is the aim. That is after the plain hunts of Act 2 were made dearer there; before, 13 of 20 won.
+- **What to change first:** nothing until the owner has said what Hard and Regular shall be.
+- How: whole runs, on Hard forty by each player, on Regular twenty. First runs on dde6eab09, the strongest player's newest forty on 96d8616de, the others on b946005ba, which differs in one foe. Carmine's meetings with the strongest are from its older forty. Forty runs can be fifteen in a hundred off, twenty some twenty. The players see only what a player sees.

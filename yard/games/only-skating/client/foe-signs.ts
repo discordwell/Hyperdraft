@@ -15,9 +15,8 @@ export const hitGlyphOf = (flags: readonly string[]): GlyphName => (flags.includ
 
 /**
  * A foe's word to the line or the debt (an intent's `mech` part) as its glyph: every word the modules let a foe say
- * (types.ts `LINE_FOE_EVS`, `DEBT_FOE_EVS`) has one. T7 r5 p1 (looker-rules 2): the Huntsman's Cast the Net, the pack's
- * `net`, drew the unknown glyph with no number, since `net` was keyed `mark`; the Bought's `mark` is the mark on her next
- * landing, the glyph her own chip wears.
+ * (types.ts `LINE_FOE_EVS`, `DEBT_FOE_EVS`) has one. The Bought's `mark` is the mark on her next landing, the
+ * glyph her own chip wears.
  */
 export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   polish: "seized",
@@ -25,7 +24,6 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   rope: "roped",
   grab: "grabbed",
   whistle: "whistle",
-  net: "net",
   mark: "marked",
   fee: "fee",
   sand: "sand",
@@ -46,5 +44,5 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
 export const HITS: ReadonlySet<string> = new Set<GlyphName>(["hit", "hit_coin", "cue"]);
 /** A trick taken only if she rides: the sign of a ride stands behind it, over his head (does.tsx) and in the wiki. */
 export const IF_SHE_RIDES: ReadonlySet<string> = new Set<GlyphName>(["seized"]);
-/** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
-export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "squeeze", "aim"]);
+/** The words whose number a player reads on the chip: how much, how many tricks. The rest are a glyph alone. */
+export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "fee", "sand", "penance", "squeeze", "aim"]);

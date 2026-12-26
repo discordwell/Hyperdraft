@@ -109,7 +109,7 @@ function stampTexture(glyph: StatusId): Texture {
 let puff: Texture | null = null;
 
 /** A puff of smoke in the colour of paper: a few soft rounds, denser on one side, rasterized once. */
-function puffTexture(): Texture {
+export function puffTexture(): Texture {
   if (puff !== null) return puff;
   const c = document.createElement("canvas");
   c.width = c.height = 96;
@@ -400,6 +400,7 @@ export class FxLayer {
         case "iris":
         case "veil":
         case "glare":
+        case "room":
           break;
       }
     }
@@ -425,11 +426,13 @@ export class FxLayer {
 
   private falls(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } {
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip === null) return { x: victim.front, y: victim.feetY - victim.height * f.high };
-    const near = victim.side === 1 ? Math.max : Math.min, far = victim.side === 1 ? Math.min : Math.max;
+    // Where he is struck: his front, or his back from behind.
+    const struck = victim.x - f.toward * Math.abs(victim.front - victim.x);
+    if (tip === null) return { x: struck, y: victim.feetY - ((victim.feetY - victim.headY) / 0.9) * f.high };
+    const near = f.toward === -1 ? Math.max : Math.min, far = f.toward === -1 ? Math.min : Math.max;
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;
-    return { x: f.aimed === true ? tip.x : near(victim.x, far(victim.front, tip.x)), y: Math.min(low, Math.max(top, tip.y)) };
+    return { x: f.aimed === true ? tip.x : near(victim.x, far(struck, tip.x)), y: Math.min(low, Math.max(top, tip.y)) };
   }
 
   /** Where the blow that fell on `who` no earlier than `since` is marked, or null when none is drawn yet: what it took, or the shield that stopped it, stands there too (encounter/fx/fx.ts). */

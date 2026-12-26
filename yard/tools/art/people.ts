@@ -40,7 +40,7 @@ export const BUST_FRAME =
   "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.";
 
 /** A figure's reference is a person's portrait bust, passed by path as a pose's model sheet is: the bust fixes the face and the colours. */
-export const BUST_REFERENCE =
+const BUST_REFERENCE =
   "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
 
 /** A figure painted from a person's portrait for the face alone: the face and hair carry over, the clothes are the figure's own. */
@@ -56,7 +56,7 @@ export const REPAINT_BUST_REFERENCE =
   "The reference image is an earlier head-and-shoulders portrait of this same person. Paint the same person again, matching the face, hair, hat, build and the turn of the head exactly, dressed as described below, not as in the reference. This is a new image, not an edit of the reference.";
 
 /** A pose painted from the figure's own idle, so the poses are one person. */
-export const IDLE_REFERENCE =
+const IDLE_REFERENCE =
   "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.";
 
 /** A bust painted from a figure that came first: the figure fixes the face and colours. */

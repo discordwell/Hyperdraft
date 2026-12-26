@@ -1,7 +1,7 @@
 // What is read of a thing in the water when it is pointed at (the owner's measure, 2026-12-23: a thing explains itself in
 // one or two plain sentences, never to be read twice). Of whoever has something to do this turn it is what will happen,
 // in its order and by name, read off the engine's own run of the turn: what it does and what comes of that, then what comes
-// after. What its card says is for one that waits: with an order it is one press away. test/boxes.test.tsx reads them all.
+// after. What its card says is for one that waits: with an order it is one press away.
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
@@ -36,9 +36,10 @@ const strikeOf = (b: Board, ref: StrikeRef): { readonly lane: Lane; readonly lan
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
+function cardSaid(f: Pick<FollowerView, "text" | "young" | "counts" | "holds" | "eats">): string {
   if (f.young !== null) return `It is young: it has its full body and words once it has eaten ${f.young} more food.`;
-  if (f.text === "") return "";
+  // A ghost: a careful reader learned it when the order to eat was refused (2026-12-25).
+  if (f.text === "") return f.eats ? "" : "It guards like any other, but it never eats.";
   const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
 }

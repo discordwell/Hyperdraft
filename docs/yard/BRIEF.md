@@ -5981,3 +5981,417 @@ And of the pictures (caramel fur, horns, turquoise hoodie):
 - No keys, no padlock: each locker has an electronic lock one sees change as it opens and shuts.
 - Wherever several trophies stand side by side to choose from: once he has chosen (or left them all),
   bars come up for about half a second and cage every SCP he did not take. Then on.
+
+### 5.165 The Beast: no keys (2026-12-25)
+
+> Okay there are way too many keys; I know it's a game about locking SCPs up but I didn't particularly want keys. O5 has no reason to carry a brass key around!
+
+- Keys go from bodies, belts, hands, props, rooms, pictures, signs and words of the game. O5's pendant,
+  the Doorman's ring, the keys in the hands of his second form, the ring in the lockers.
+- What the Doorman's ring told, how many cards are at work, his coat tells: that many doors of the
+  corridor in it stand open and lit.
+- His line "I am the key and guardian of the gate" is the owner's own (5.69) and stays.
+
+### 5.166 The Beast: O5's name is a black box, everywhere (2026-12-25)
+
+> O5 should have her name redacted--no, seriously, everywhere it shows up as a black box followed by "O5" Like even in the wiki it shows up as a black box!
+
+- Wherever she is named (over her, in explanations, in what people say, on the plan, in the log, the
+  run's page, the wiki and its search): a black box, then O5. No name stands behind it in the code.
+
+### 5.167 The Beast: the story and its cutscenes get a thorough polish (2026-12-25)
+
+> The story needs a lot of polish--many of the cutscenes do. I'd like the initial meeting with Ruth to go something like this:
+> "Oh! A subscriber! Can you help me find a camera?"
+> "Wait you can see me? How did you know... you know what, never mind. We don't exactly do security cameras but there's one outside <lore-accurate SCP>
+> later in act 1 she introduces herself. Ruth, Antimemetics. It's my first day."
+> Beast is like "No it isn't. Why do you all say that, anyways?"
+> "Sorry. Inside joke/occupational hazard, I guess."
+
+- Ruth is of the Antimemetics Division: nobody sees her or keeps her in mind, and he does at once.
+- These lines are the measure for all the others: two people who talk past each other and like each
+  other, short, quick, funny because they mean it. "Something like this": they may be trimmed to be
+  spoken, not explained.
+
+### 5.168 The Beast: SCP-3125 is two fights, and Beast Mode (2026-12-25)
+
+> Then with the fight with 3125, there are two separate fights so your deck & properties are reset after each one.
+> After you beat the first one there's a cutscene; you can fully perceive 3125 now; for the rest of the fight the world will occasionally flicker to show 3125's horrible native dimension. I loved the grey man screen-darkening effect; this is going to be kinda like that!
+> The final fight changes slightly; phase 2 the spider raises their antimemetic effect to discard 2 every time you play; it should be like an in-game custscene (so not slides) where it zooms in and the little number by the icond changes from 1 to 2). Then it pans to over your head where get a buff icon. When you hover over it, it says Beast Mode: Draw a replacement for every forced discard. Enemies that burst are stunned instead of enraging.
+> Suffice it to say this is a bit of a power boost because you can now sift through your deck, even if you haven't build a draw engine so the fight will need to be balanced around this.
+> It also isn't necessarily spiders; in the lore the whole of 3125 is kinda like a giant spider you're perceiving its limbs. So you're fighting parts of a giant spider the whole time.
+> Ruth comes in after the first end-turn of phase 2 (since it's effectively a new fight, you get a chance to prepare) and is like "What do I do?" and Beast is like "What do you normally do?" "Honestly? I ask Claude." "Well, do that!" and then she gets on the terminal. The computer should be there the whole time; it's showing the bouncing windows icon screensaver during the first part of the fight.
+
+- The Doorman, SCP-3125's first part and its second are three fights of their own: each begins with the
+  whole deck, a new hand, full health (5.157) and what a fight's start gives.
+- Between the first and the second a cutscene: now one sees all of it. From then on the world flickers
+  into its own place now and then, as the Grey Man darkens the screen. Never so that a number cannot
+  be read, never more than three flashes in a second, and not at all where motion is switched off.
+- The second begins in the game itself, without pictures to click through: the camera goes to its
+  field, the number beside the sign goes from 1 to 2; then to him, and a sign appears over his head.
+  Its words, exactly: "Beast Mode: Draw a replacement for every forced discard. Enemies that burst are
+  stunned instead of enraging."
+- Its first turn is his to prepare. As it ends Ruth comes in; the four lines above, then the terminal
+  and the script of 5.69 to 5.72 as it stands. The computer stands there from the first fight's
+  beginning, with a little window bouncing from edge to edge of its screen (a window of nobody's brand).
+- The five that come are limbs of one giant thing, in the first fight too. No word says spider.
+- Balanced anew around Beast Mode: of decks that have just beaten the Doorman on Hard, the strongest
+  player takes about four in ten through.
+
+### 5.169 The Beast: what comes after the Doorman (2026-12-25)
+
+> Also once you beat the Doorman, there's a cutscene where Beast and Ruth close the facility front door.
+> Ruth: "We did it!"
+> Beast: "Wait. Something isn't right here. This one isn't contained."
+> Screen shows the cell for 3125. You can see that the inner hatch is shut but the outer hatch has been torn open and the antimemetics dispensors in the corridor are broken.
+> From the side "It's a double door design. The airlock is broken but the inner door is still sealed."
+> Ruth: "Wait... this log says that a senior antimemetics researcher needs to enter every four weeks; they're three months overdue. Guess I'm up, then."
+> then you get the option to enter with Ruth or Take the W (exit)
+
+- The Doorman's fight ends as a won fight. This cutscene takes the place of the door that stood open in
+  the fight and of the choice at END TURN; it ends on two buttons, "Enter with Ruth" and "Take the W".
+- The voice from the side is Ruth's, who comes into the picture with the log.
+- His words are exact and marked as such in the code.
+- She goes in with him and first stands in the room as the first turn of the second fight ends (5.168):
+  the airlock lets one person through at a time, and he goes first.
+
+### 5.170 The Beast: what the story is about, simpler (2026-12-25)
+
+> IDK I had some idea that Ruth would, like, be slightly antimemetic herself (hidden story) & Beast can get around that because he knows his videos. Honestly I think it's too confusing; I don't think that 3125 takes memories more like if you see it then it can see you.
+>
+> let's just drop the whole thing. Ruth says she's in Antimemetics when she introduces herself but drop the whole "I can see you" "where's a camera" that thing.
+>
+> you can already fight 096; he's one of the best known SCPs. pick another one. Honestly it doesn't matter IDK if the camera thing is necessary! Let's drop that whole narrative. More like Beast is locked up and Ruth is researching him (as far as he is concerned he is doing a challenge video and Ruth is just someone he knows).
+
+- It takes back the first exchange of 5.167 and what was made of it: nobody overlooks Ruth, nobody looks
+  for a camera, nobody forgets anything.
+- The premise: he is locked up, she is the researcher who studies him. He takes it for a challenge
+  video, and her for somebody he knows.
+- Her introduction stays ("Ruth, Antimemetics. It's my first day." "No it isn't. Why do you all say
+  that, anyways?" "Sorry. Inside joke. Occupational hazard, I guess.").
+- SCP-3125: if you see it, it can see you. It takes cards, never memories.
+- 5.168 and 5.169 stand.
+
+### 5.171 A test player who knows the genre and not the game (2026-12-25)
+
+> we might need to re-tune the difficulty here! It would be interesting to "seed" a beginner with general roguelike deckbuilder game knowledge (e.g. look for combos / think about your final build before it's final /
+
+Said of HOLD FAST, where a careful beginner on Hard lost Act 1 in 36 of 100 runs and whoever knows the
+ship in none.
+
+- A first run on Hard is judged by a player who has never seen this game and has played others of its
+  kind: takes cards that work together, has a deck in mind before it is whole, keeps it thin, spends at
+  the shop for what the plan lacks, looks at the way ahead, turns to defence when a blow is coming.
+- He stands between the careful beginner and the one who knows. Act 1 on Hard, and the whole of Hard, is
+  tuned with him in the count. HOLD FAST first.
+
+### 5.172 Test players that think: guidance, a look ahead, trying a card (2026-12-25)
+
+> so this is where you read a bunch of MTG and deckbuilder articles and compress it into guidance and, more importantly, code tools it can use to, like, simulate how taking a card would affect the deck
+>
+> also it can play each turn tactically efficiently; you can give it a tool that'll let it look a few steps ahead in the combat math. It doesn't know precisely what cards it'll get but it knows the range & range of possible enemy actions. So it can math out something like "if I take 5 bleed to grab this enemy instead of tossing, how does my next turn look. This is a problem that is well-represented in literature there are algorithmic search trees.
+>
+> If we can make it fast we can even run it when the agent is considering which option to take.
+>
+> maybe, like, our gold standard agent has access to some figured-out combos and knowledge of "how does this perform across the expected future run," the educated beginner has general roguelike & deckbuilder guidance
+
+- Two players that think, each as a program that plays hundreds of runs and as a language model that plays
+  a few: the **beginner who knows the genre** (general guidance, both tools, knows only what the page has
+  shown) and the **gold standard** (the same tools, the combinations found so far, and how a card does
+  across whole runs).
+- Two tools for both: **looking ahead in a fight** over the range of hands and of what the foes may do,
+  and **trying a card**: the deck with and without it against what is to come, with the same luck for all
+  options. Quick enough to be asked at every choice.
+- The guidance is docs/yard/players/GENRE.md, the design of the tools docs/yard/players/SEARCH.md.
+
+### 5.173 A Christmas game: Santa Claude (2026-12-25)
+
+> I want a christmas themed game: you are Santa Claude and you must deliver account resets to all the good developers! Use the full harness tech and go ahead and make me a playable version, straight through
+
+- Its own game, id `santa`, made straight through: where HOW.md lets the owner pick, the lead picks and
+  goes on, and the page stays open for him.
+- An account reset makes a used-up usage limit whole at once. It is the present.
+- Playable first; the first hosting is asked for.
+
+### 5.174 Balance is tested at an interface, not by mouse (2026-12-25)
+
+> So we should be sparing with mouse play usage; the balance testing should be going to agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass
+
+- It repeats 5.6 (5 December): the game played without a browser, and the browser once at the very end.
+- Numbers come from programs. Judgment (hard, dull, misleading) comes from language models at the
+  interface, which gives all that the page gives and nothing hidden, with `try`, `look` and `weigh`.
+- One run by mouse, once, on the build that is meant to stay. What stands where, and whether it can be
+  pressed, is seen by programs and stills.
+- Every game has such an interface, a new one before its page is finished: docs/yard/players/README.md.
+
+### 5.175 Santa Claude: a town map that shines, village to suburbs to city (2026-12-25)
+
+> santa claude is great! The town map is one area that can really shine! It looks like the enemies have a kinda old-style old-world look in the early acts and it progresses to modern times; I would like the map to move from the village to the suburbs to the big city. Each area can have different styles of house and we can get some house variety as well; the elite ones can be 2-story "hacker houses" and the normal fights one story houses (instead of, like, the spider in front.
+>
+> I kinda like skylights. Rest stops can be offices; you can take some time back (heal) or catch up on your backlog (upgrade)
+>
+> because it's a santa game there's no real seasons; santa does everything on christmas!
+
+(He also named two well-known people of the trade whom Santa Claude and Krampus should call to mind. Their names stand in
+the private copy of his words and in no file of this repository.)
+
+- Act 1 a village, act 2 the suburbs, act 3 the big city. One night, Christmas, snow everywhere: a place
+  changes, never the season.
+- Many different houses in each. One floor is an ordinary fight, two floors a hard one: a hacker house.
+  Nothing stands before a house to say so.
+- Rest stops are offices, with two doors: "Take some time back" heals, "Catch up on your backlog" makes a
+  card better. Skylights stay.
+- The rooms one fights in follow the houses.
+- The two likenesses are those of a cartoon: hair, glasses, clothes, manner. No name, no firm, nothing private.
+
+### 5.176 Santa Claude: curb the cards that move cards, do not harden the houses (2026-12-25)
+
+> I think that it's less about making them harder and more about curbing the power
+
+> your deck manipulation tech is just too strong and I mean the fact that the agents are not picking. That is a failure of the agent harness. keep: the context is good
+
+> Although I do like that it did not just work straight up with "rewrite it from scratch."
+
+> Poison is not very good unless you have a poison build and I did not see a lot of fault build. [...] Would be nice to have the vendors offer artifacts as well.
+
+> You can mark it if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value. I do like Krampus stealing your cards. It feels like the right kind of frustrating for a final boss
+
+> You also might want to check to make sure that all of the artifacts work correctly.
+
+> he's just this huge sack of HP. Compared to other enemies.
+
+- Acts 2 and 3 stay as hard as they are. Memoize, Cherry-Pick and Merge Everything ("the snowball one", as we
+  read it) get weaker. Keep the Context stays, and so does Memoize refusing Rewrite It from Scratch.
+- Krampus keeps taking cards and loses health.
+- Faults become a way of building, with cards and artifacts of their own.
+- The vending machines sell artifacts.
+- Every artifact and every change of a cost is held against its own sentence by running the rules.
+- The strongest test player learns two things, for every game: what a card is worth that makes other cards
+  better, and what a thin deck is worth. A card it never takes although it is often offered gets a run of
+  decks that are made to take it.
+
+### 5.177 Santa Claude: plain light, his words for the first page, words a human understands, keywords (2026-12-25)
+
+> Okay I like the new redesign. I do think that agents do too much with light. And he's kind of glowing, the present is glowing, he has a headlamp.
+
+(Santa Claude shall simply look like the one it calls to mind, dressed as Santa Claus; Krampus is liked, "except he has one black foot one light foot".)
+
+> the balance fix is probably in making card manipulation slightly weaker. also [...] the present card that resets your present for 2 is absolutely broken because you can use a present anytime to completely refill your account limit and then you spend 2. Essentially every time you get that card, it's just up to a free 8 energy.
+
+> Santa, the description: this is a bit of agent slop. "Santa Claude" "You are santa claude and you are delivering resets to all the good developers" you don't need to say Santa Claude twice. The title can be Santa Claude, then the description "It's new model day, and you need to deliver account resets to all the good developers!" Naughty list should be "Stochastic parrots," "Slop Text," and "Krampus!"
+
+> It'll write cards and I will just have no idea what they do when they're complex. Some of the more difficult abilities also tend to slop a bit because it does this thing where it's trying to describe everything but also be concise. I'm not sure how to do that but it's worth looking over the wiki. Basically it should make sense to a human. This is where keywords are useful because they let you compress complexity. I'm not saying now you do want to limit your number of keywords and you do want keywords around key mechanics.
+>
+> Each keyword should be explained carefully in the wiki. You should be able to explain a keyword without referencing other keywords.
+
+> if Kramupus is tough then we need more damage scaling options!
+
+- **All games, pictures:** ordinary light. Nothing glows, shines or throws a beam because it matters. A lamp is in a
+  picture only where the scene has one.
+- **All games, words:** a card says what happens, in the order it happens. If that takes three sentences, the card
+  is too complicated and gets simpler. A few keywords, only for the key mechanics of the game. The wiki explains
+  each one carefully, and without any other keyword.
+- **A long last fight** needs several ways to grow damage in the card pool.
+- **Santa Claude:** the first page word for word as above; no headlamp; card manipulation one notch weaker, not
+  more; Get a Refund makes no limit out of nothing.
+
+### 5.178 Santa Claude: streets one can read, a snowman before every hard house, the Basket, the last present (2026-12-25)
+
+> okay maps are better but marking a house clicks it, 2 story hards need to have a distinguishing feature (IMO a snowman in front of every Elite would make for a good visual signal; you don't have to say it but players can see quickly.)
+>
+> the roads are confusing and a bit too small; I really have to mouse over to see where I can reach (this is a good feature and should be in the overall harness which I think it is). So that mitigates it but we need to make it visually much more clear which houses go to which ones while not losing the "this actually looks like a town and not a random assortment of fights"
+>
+> also when I click on a house to mark it it puts a white box around it.
+
+> when you take the present from the act boss, does it count as the current act's present or the next act? it should count as the current act
+
+> If Krampus' basket isn't supposed to be damaged then it should be hittable but only show the HP that it needs to knock something out!
+
+- **All games, maps:** which stop leads to which is seen without pointing at anything. Pointing at a stop shows the
+  way there and all that can still be reached from it: a part of the shared map, not of one game. Marking a stop
+  never goes in, and a mark is a thing of the game's world, never a box.
+- **Santa Claude:** the streets are the ways, and there are no others. A snowman stands before every hard house; no
+  word explains him. The present left at an act's last house comes out of that act's sack.
+- **The Basket** has 6 health and no more: when they are gone the top thing falls out and it has 6 again.
+
+### 5.179 Santa Claude: skipped turns, big hits, what lies in plain sight (2026-12-25)
+
+> an artifact that skips a foe's turn is already really powerful! anything that skips enemy turns is really good by default!
+
+> weaker resets become brutal unless you have Sonnet reindeer
+
+> and I don't understand Squash--deal 8 damage and "your later attacks join it"
+
+> are there synergies here? something that wants big combo damage?
+
+- **All games:** whatever takes a foe's turn away is rare or used up, once a fight, and it costs.
+- **A card in the middle of a combo** (Squash gathers all hits into one) needs its two ends: something that makes the
+  one hit larger, and something that wants a large one.
+- **What decides a fight is found by somebody who points at nothing.** In Santa Claude's last fight the presents
+  given away come back, but as small houses in the landscape; they go into the sack, where a present is all night.
+- More than one answer to resets that shrink.
+
+### 5.180 Santa Claude: Fan Out sends subagents (2026-12-25)
+
+> Fan Out really should be treated as subagents for subagent dekcs :)
+
+- Whoever Fan Out sends is a subagent in everything a card or an artifact says of subagents, also where it makes
+  them stronger.
+- **All games:** a word means the same on every card. What one card says of a kind of thing holds for all that are
+  that thing, however they came about.
+
+### 5.181 Santa Claude: presents stay given, no "light of", more names (2026-12-25)
+
+> anyhow, there is one minor thing I'd like you to correct. If you get your presents back at the end it becomes *way* too powerful! I don't really like the "light of X developer" framing! And can we have a few more american and european names in addition to the world ones! Some asian ones as well! Though I do like that Santa is global :)
+
+- A present given away does not come back in the last fight. Everybody who got one sends one token, once, as it
+  opens. Krampus is measured anew with it.
+- No text speaks of a developer's light or window. A developer has got a present or has not.
+- About ten more developers, American, European and Asian, beside the twenty-four there are. None goes.
+
+### 5.182 Santa Claude: Opus whole, the hand in one's own order, a place for the card one keeps (2026-12-25)
+
+> opus at half strength? IDK; you already don't get double powers from Opus. He's powerful in the right situation. Fable is solid in theory; I tend not to use him because I don't want to manage card hoarding. It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the fable card to.
+
+> It's a gameplay trailer so we should see a few big moments :)
+
+> Yes! Put it up with the other Hyperdraft games and give me a direct link.
+
+- Opus' second time is whole again.
+- **All games:** the cards of a hand can be put in another order by dragging one along the hand. The order stays.
+- **All games:** what lets one keep a card has a place beside the hand, and the card is dragged there, at any moment of
+  the turn. END TURN then asks nothing.
+- Santa Claude is on the public site.
+- A trailer of a game shows a few big moments from the hand to the blow, not only quick cuts.
+
+### 5.183 Santa Claude: the map shows what each present gives (2026-12-25)
+
+> also on the map there should be a toggle to show which presents do what, help me plan out my route
+
+- A button on the map lays beside every house what a present there gives, all at once. It stays on until it is
+  switched off.
+- **All games:** where a choice on the way depends on what a stop gives, the map can show it at every stop at once.
+
+### 5.184 Santa Claude: enemies attack more and block less (2026-12-25)
+
+> IMO enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?
+
+- In Act 1 only half of what the ordinary enemies do with their turns is an attack, in Act 2 and 3 nearly all of it.
+  Block turns there become attacks; the act may get a little tougher by it.
+- **All games:** Block on an enemy makes a fight longer and nothing else, unless it is a thing one plays around.
+
+### 5.185 Santa Claude: the Watchdog (2026-12-25)
+
+> wolf is a bit too weak unless he's paired with someone else. Maybe he hits like a truck but every time you use it it takes another card--that would be more balanced than once every reset!
+
+- The Watchdog bites hard on every turn it is not fed. Each feeding costs one card more than the last, not each reset.
+- **All games:** a way out of a blow that gets dearer with each use is better than one that gets dearer by the clock.
+
+### 5.186 Santa Claude: Get a Refund (2026-12-25)
+
+> get a refund: it shouldn't send you to 0 tokens it should simply say "your tokens don't refill at the next reset"
+
+- The tokens one has left stay; the next reset adds none.
+
+### 5.187 Santa Claude: Set an Alarm by its Claude name (2026-12-25)
+
+> what's the Claude way of triggering something at a particular time? we cna rename set an alarm
+
+- In Claude Code it is `/schedule`. The card is called Schedule a Task; Reschedule, which would sound like it, Put It Off.
+
+### 5.188 Santa Claude: cards for /goal (2026-12-25)
+
+> Very nice! Yes that's correct. There's some cards that would do well with a /goal reference as well!
+
+- Delegate is called Set a Goal. A new card, Until It's Done, does what `/goal` does: a subagent goes back to one foe
+  every turn until it is dead.
+- Where a card's name comes from Claude Code, its page in the wiki says which command it is.
+
+### 5.189 Santa Claude: what follows an act's boss (2026-12-25)
+
+> also with the present issue--you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)! A minor thing
+
+- After a boss: the card, the present, then the new act, and in it, first of all, the reindeer.
+- **All games:** an act is finished before anything of the next is seen or chosen.
+
+### 5.190 Santa Claude: the Rubber Stamp (2026-12-25)
+
+> and I've avoided "take all three or none at all" it should be for next 4 fights and you can choose any number of cards!
+
+> so you can choose 0, 1, 2, 3, or 4 if you have that relic
+
+- For the next 4 fights one takes any number of the cards that are offered.
+- **All games:** "all of them or none" on cards is a gift nobody takes. What gives more cards lets one choose which.
+
+### 5.191 Santa Claude: the Finished Jigsaw (2026-12-25)
+
+> "in your next fight at a hacker house every foe starts with 1 health but you gain no artifact" kinda sucks :-/ maybe it should be a third health and you still get the artifact.
+
+- Every foe there starts with a third of its health, and the artifact is won as always.
+- **All games:** a gift that takes away what the fight pays is no gift.
+
+### 5.192 No event for what one already has (2026-12-25)
+
+> you shouldn't get the rubber duck event if you already have hte rubber duck.
+
+- **All games:** an event that hands out a certain relic does not come once one has that relic, and what one has is
+  offered nowhere again.
+
+### 5.193 Santa Claude: the fourth card (2026-12-25)
+
+> oh and the "pick from four cards" straight up doesn't work; the fourth card is invisible to the right of the screen
+
+- **All games:** what a relic, a level or a gift can make more of is looked at once at its most, on a desk and on a
+  phone: cards offered, relics held, statuses, a shop's shelves.
+
+### 5.194 Santa Claude: how hard a Christmas game is (2026-12-26)
+
+> well he had two phases and they were both super tanky! Honestly it's Christmas Day people aren't going to have a lot of time to master Christmas games; I'm okay with it being a little broken just not a cakewalk.
+
+> in the build I played, which maybe should have been refreshed, it feels like the Act 3 bosses and some enemies are super underwhelming (some, like the office with the copier, are fine). Krampus, especially dual-phase Krampus, is a huge difficulty spike vs. the rest of the lategame and I don't think that's fun--he shouldn't give you so many many presents or scale quite so hard. Like if you don't have some means of ramping your block and damage IDK how you're supposed to win.
+
+- Krampus has one phase. The third act and its bosses come up to him, evenly. A little broken is fine, a walk is not.
+- **All games:** the last boss is a step above the act before him and never a wall behind a walk. How hard a game is
+  goes by the time people have for it: one that comes out for a holiday is won in a few tries.
+
+### 5.195 Santa Claude: how subagents climb (2026-12-26)
+
+> Like I see what you did with subagent scaling; maybe we can tone down that specific combo to triangular # of subagents landing in one turn (e.g. the first one scales you once, then after two more you scale again, then after 3 more you scale again)
+
+- What grows with each subagent that comes back in one turn grows at the 1st, 3rd, 6th and 10th.
+- **All games:** a combination that runs away gets its brake where the two meet, not on the cards around it.
+
+### 5.196 Three lines on the list, and no word on undo (2026-12-26)
+
+> Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
+
+- The naughty list is his three lines. (What a win on Hard adds to them: 5.198.)
+- **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
+
+### 5.197 How far UNDO goes on Regular (2026-12-26)
+
+> honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be "when you started the fight." My main frustration was buying something and running out of money because I wasn't being thoughtful but the shop undos have largely been resolved.
+
+- **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
+  further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
+
+### 5.198 What each win on Hard adds is said openly (2026-12-26)
+
+> Okay, that's actually fine if each hard win is adding an additional rule, but it needs to be revealed to the player that they're doing ascension runs!
+
+- **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
+  adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
+
+> Well it can show on the naughty list I actually think that's a clever way of doing it!
+
+- In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
+  Hard +2 (or how many it is), and each line says itself what it does.
+
+### 5.199 Harder means a little of everything (2026-12-26)
+
+> the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better
+
+- The last line on the list is "8. KRAMPUS!!!": he hits a little harder, has a little more health and grows a little
+  faster.
+- **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
+  health alone.

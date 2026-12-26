@@ -75,7 +75,7 @@ export function carries(within: Element): readonly Animation[] {
   const it = figure.cloneNode(true) as HTMLElement, times = { duration: flight.ends - flight.starts, delay: flight.starts - now } as const;
   // What stands before him in a painting is that painting's, and so is the water that gives him back.
   for (const x of it.querySelectorAll("canvas, .fig-mirror, .fig-shade")) x.remove();
-  if (figure.closest('[data-lamp="out"]') !== null) it.dataset["lamp"] = "out";
+  if (figure.closest('[data-lamp="out"]') !== null) it.dataset["unlit"] = "";
   it.setAttribute("aria-hidden", "true");
   Object.assign(it.style, { left: `${(r.left - a.left) / k}px`, top: `${(r.top - a.top) / k}px`, width: `${r.width / k}px`, height: `${r.height / k}px`, zIndex: "4", pointerEvents: "none", transformOrigin: `${fx} ${fy}` });
   home.append(it);

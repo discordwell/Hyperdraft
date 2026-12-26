@@ -1,18 +1,12 @@
 // A mouse's press on a control is that control's, though what it shows is drawn anew between the button's going down and
 // its coming up (src/ui/kept-click.ts). In both browsers, on a small page of the spec's own.
 
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { build } from "vite";
+import { bundled } from "./part.ts";
 
 let code = "";
-test.beforeAll(async () => {
-  const entry = join(import.meta.dirname, "../../src/ui/kept-click.ts");
-  const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry, formats: ["iife"], name: "kept", fileName: () => "kept.js" } } });
-  const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
-  code = out.output.find((o) => o.type === "chunk")!.code!;
-});
+test.beforeAll(async () => void (code = await bundled("../../src/ui/kept-click.ts", "kept")));
 
 /** Two controls side by side, and a hand whose card stands in a control in its place; each shows a face. */
 const HTML = `<!doctype html><meta name="viewport" content="width=device-width"><style>
@@ -28,7 +22,7 @@ type Win = { kept: typeof import("../../src/ui/kept-click.ts"); seen: string[] }
 
 async function open(page: Page): Promise<() => Promise<string[]>> {
   await page.setContent(HTML);
-  await page.addScriptTag({ content: `${code}window.kept = kept;` });
+  await page.addScriptTag({ content: code });
   await page.evaluate(() => {
     const w = window as unknown as Win;
     w.seen = [];
@@ -60,12 +54,6 @@ test("a press whose face is drawn anew under it is one click of its control", as
   expect(await seen(), "a face only put in its place again").toEqual(["one by 1"]);
   await press(page, CARD, () => void (document.getElementById("card")!.innerHTML = '<button style="left: 0; top: 0"><span>Whole</span></button>'));
   expect(await seen(), "a card of the hand whose control is another by then").toEqual(["card by 1"]);
-});
-
-test("a press nothing was drawn under is the browser's own one click", async ({ page }) => {
-  const seen = await open(page);
-  await press(page, ONE, () => undefined);
-  expect(await seen()).toEqual(["one by 1"]);
 });
 
 test("a press whose control has gone, one let go on another, and one on a control that is off click nothing", async ({ page }) => {

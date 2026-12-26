@@ -15,7 +15,7 @@ const GAP = 8;
 
 export function WayBack(props: { readonly frame: Frame }) {
   const store = useStore();
-  const { screen, obs } = useSnap();
+  const snap = useSnap();
   const list = useRef<HTMLDivElement>(null);
   const way = store.way();
   const here = way?.lines.find((l) => l.where === "here")?.at;
@@ -25,7 +25,7 @@ export function WayBack(props: { readonly frame: Frame }) {
     line?.scrollIntoView?.({ block: "nearest" });
   }, [here]);
   if (way === null) return null;
-  const at = undoAt(props.frame, screen);
+  const at = undoAt(props.frame, snap);
   const wide = WIDE[props.frame.form === "phone" ? "phone" : "desk"];
   const onKeyDown = (e: KeyboardEvent): void => {
     const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
@@ -54,7 +54,7 @@ export function WayBack(props: { readonly frame: Frame }) {
                 <span key={i} className="way-took">
                   {x.art !== null && (
                     <i>
-                      <Art assetKey={x.art} act={obs?.run.act ?? 1} fit={x.art.startsWith("relic/") ? "contain" : "cover"} />
+                      <Art assetKey={x.art} act={snap.obs?.run.act ?? 1} fit={x.art.startsWith("relic/") ? "contain" : "cover"} />
                     </i>
                   )}
                   {x.name}

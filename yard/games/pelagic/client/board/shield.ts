@@ -12,7 +12,7 @@ import type { Moving, Scene } from "./scene.ts";
 import { follow } from "./scene.ts";
 import { TAKES, dots, ready, shieldOf } from "./skin-paint.ts";
 import type { LaneWay } from "./stand.ts";
-import { guardSpot, placeIn, postOf } from "./stand.ts";
+import { guardSpot, openSpot, placeIn, postOf } from "./stand.ts";
 
 type G = CanvasRenderingContext2D;
 
@@ -63,8 +63,8 @@ export function strikeUnder(s: Scene, h: ShieldHeld, p: Pt): StrikeRef | null {
   const { m } = s;
   const near = [...s.lanes].flatMap(([ref, { way: l }]) => {
     if (p.x < m.maren.x + 96 || p.x > l.way.pts[0]!.x + 90 || !(l.lane.comes || l.lane.hidden)) return [];
-    const q = guardSpot(l, 0, 1, m);
-    const off = Math.hypot(q.x - p.x, q.y - p.y) < 20 ? 0 : nearWay(l.way, p);
+    const q = openSpot(s.board.fish, l, m, h.id), from = Math.hypot(q.x - p.x, q.y - p.y);
+    const off = from < 20 ? from / 100 : nearWay(l.way, p);
     return off > Math.max(64, l.wide * 0.5) ? [] : [{ ref, off: off - (h.order.guards === ref ? 6 : 0) }];
   }).sort((a, z) => a.off - z.off)[0]?.ref;
   return near !== undefined && (h.told.guards === near || s.may(h.id, { ...actOf(h.told), guards: near })) ? near : null;

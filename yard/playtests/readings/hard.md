@@ -1,40 +1,88 @@
 # How hard is Hard
 
-Whole runs on Hard, 25 December 2026, 01:54 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 25 December 2026, 23:48 UTC. Renewed whenever a game is counted again.
 
-**The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
+**The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and a first run by somebody who knows such games about 4 (2 to 8). Act 1 is not made harder for it: it changes only where more than 40 of 100 first runs end there, and then it becomes kinder. On Regular about 30 of 100 first runs are won (25 to 45 is near enough). No single foe ends more than a quarter of all runs.
 
-**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 96 and 57, Last Train 80 and 50, Only Skating 70 and 55, Harrow 45 and 60, Moult 58 and 12, Delve! 45 and 32, PONDEROUS 52 and 22, Pelagic 50 and 15, Mothlight 38 and 22. There already: Everybody Back In 25 and 20, Put It Down 27 and 19.
+**Where each game stands,** strongest and by habit of 100, the farthest first: Everybody Back In 65 and 10, Harrow 42 and 40, Pelagic 48 and 12, Hold Fast 46 and 16, Last Train 32 and 30, Delve! 25 and 32, PONDEROUS 40 and 22, Mothlight 38 and 22, Moult 35 and 8. There already: Only Skating 20 and 18, Put It Down 27 and 19, Santa Claude 28 and 5.
 
-**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 19 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 15 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
+**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 7 of 40, Pelagic 6 of 40, Mothlight 110 of 200, Only Skating 9 of 40, Everybody Back In 16 of 40, Delve! 13 of 40, Hold Fast 56 of 96, PONDEROUS 16 of 40, Moult 69 of 72. A beginner wins 0 to 28 of 100 runs.
 
-| Game | Strongest | By habit | Beginner | Build and day |
-|---|---|---|---|---|
-| Last Train | 16 of 20 (0 / 1 / 3) | 10 of 20 (3 / 5 / 2) | 8 of 40 (13 / 14 / 5) | `a9323cf6c` (strongest), 25 Dec; `4902ce810` (by habit, beginner), 24 Dec |
-| Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
-| Pelagic | 10 of 20 (0 / 3 / 7) | 3 of 20 (3 / 8 / 6) | 0 of 40 (19 / 21 / 0) \* | `e25ac95a0` (strongest, by habit), 24 Dec; `fefe2c028` (beginner), 25 Dec |
-| Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
-| Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (1 / 1 / 4 / 3) | 11 of 40 (9 / 16 / 4) | `4dd27c423` (strongest), 24 Dec; `e381be605` (by habit, beginner), 24 Dec |
-| Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `78a214e1c` (beginner), 24 Dec |
-| Delve! | 18 of 40 (0 / 12 / 10) | 13 of 40 (0 / 11 / 16) | 0 of 40 (11 / 27 / 2) | `3a9182a9d` (strongest, by habit), 25 Dec; `3a9182a9d` (beginner), 24 Dec |
-| Hold Fast | 92 of 96 (3 / 0 / 1) \* | 55 of 96 (3 / 12 / 26) | 1 of 96 (57 / 37 / 1) \* | `36ec94f6c` (strongest, by habit), 24 Dec; `de7cb4935` (beginner), 24 Dec |
-| PONDEROUS | 21 of 40 (4 / 9 / 6) | 9 of 40 (5 / 9 / 17) | 2 of 40 (15 / 15 / 8) | `3007d1e23` (strongest, beginner), 24 Dec; `d1f34ca14` (by habit), 24 Dec |
-| Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549`, 25 Dec |
-| Moult | 23 of 40 (0 / 1 / 16) | 5 of 40 (0 / 7 / 28) | 0 of 72 (69 / 3 / 0) | `0574a5107a`, 25 Dec |
+| Game | Strongest | By habit | First run | Beginner | Build and day |
+|---|---|---|---|---|---|
+| Last Train | 13 of 40 (its lead counted) | 3 of 10 (0 / 2 / 5) | 3 of 54 (its lead counted) | 8 of 40 (13 / 14 / 5) | `0d4214528` (strongest, first run), 25 Dec; `ddde15632` (by habit), 25 Dec; `4902ce810` (beginner), 24 Dec |
+| Harrow | 17 of 40 (0 / 15 / 8) | 16 of 40 (0 / 13 / 11) | 5 of 40 (5 / 20 / 10) | 2 of 40 (7 / 26 / 5) | `7ccb60314` (strongest, by habit, first run), 25 Dec; `f7918c032` (beginner), 25 Dec |
+| Pelagic | 19 of 40 (0 / 9 / 12) \* | 5 of 40 (2 / 17 / 16) | 7 of 40 (0 / 13 / 20) | 1 of 40 (6 / 31 / 2) | `96d8616de` (strongest), 25 Dec; `b946005ba` (by habit, beginner), 25 Dec; `dde6eab09` (first run), 25 Dec |
+| Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 7 of 40 (0 / 19 / 14) | 0 of 200 (110 / 88 / 2) | `d034fc48b` (strongest, by habit, beginner), 24 Dec; `6d988b6c3` (first run), 25 Dec |
+| Only Skating | 8 of 40 (0 / 9 / 7 / 16) | 7 of 40 (2 / 8 / 15 / 8) | 5 of 40 (1 / 17 / 11 / 6) | 11 of 40 (9 / 16 / 4) | `b34f8f3f6` (strongest, by habit, first run), 25 Dec; `e381be605` (beginner), 24 Dec |
+| Everybody Back In | 26 of 40 (0 / 4 / 10) \* | 4 of 40 (5 / 23 / 8) | 4 of 40 (2 / 24 / 10) | 0 of 40 (16 / 23 / 1) | `93da6247f` (strongest, by habit, first run), 25 Dec; `78a214e1c` (beginner), 24 Dec |
+| Delve! | 5 of 20 (0 / 5 / 10) \* | 13 of 40 (0 / 15 / 12) | 0 of 40 (4 / 31 / 5) \* | 1 of 40 (13 / 25 / 1) | `7a3a0af7d` (strongest), 25 Dec; `9aa85a4b8` (by habit, beginner), 25 Dec; `906d2c3db` (first run), 25 Dec |
+| Hold Fast | 44 of 96 (0 / 3 / 49) | 15 of 96 (2 / 14 / 65) | 7 of 200 (24 / 95 / 74) | 0 of 96 (56 / 40 / 0) | `0ddc3ca41` (strongest, by habit, first run), 25 Dec; `a99a79c2b` (beginner), 25 Dec |
+| PONDEROUS | 16 of 40 (5 / 6 / 13) | 9 of 40 (5 / 9 / 17) | 1 of 40 (12 / 18 / 9) | 3 of 40 (16 / 16 / 5) | `a959c927b` (strongest, first run), 25 Dec; `d1f34ca14` (by habit), 24 Dec; `d750b09e9` (beginner), 25 Dec |
+| Put It Down | 26 of 96 (floors 9 to 11: 30, floor 13: 40) | 18 of 96 (floors 9 to 11: 29, floor 13: 49) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 52, floor 13: 4) | `18d396549` (strongest, by habit, beginner), 25 Dec; `0c2510e2e` (first run), 25 Dec |
+| Moult | 14 of 40 (0 / 1 / 25) \* | 3 of 37 (0 / 5 / 29) \* | 0 of 98 (25 / 40 / 33) \* | 0 of 72 (69 / 3 / 0) | `2492a99ef4` (strongest, by habit), 25 Dec; `e03479985` (first run), 25 Dec; `0574a5107a` (beginner), 25 Dec |
+| Santa Claude | 11 of 40 (0 / 4 / 4 / 21) | 2 of 40 (10 / 18 / 10) | 1 of 40 (6 / 16 / 13 / 4) | not yet | `987e19d06` (strongest, first run), 25 Dec; `4089847a0` (by habit), 25 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3. Twenty runs can be some twenty in a hundred off either way, forty some fifteen, ninety-six some ten.
 
 \*
-- **Pelagic, beginner:** he leaves a mana source in his hand in four of ten early turns, so a newcomer loses fewer runs in Act 1
+- **Pelagic, strongest:** since 25 December it looks one turn further; without that it won 12 on the same starts
 - **Mothlight, strongest:** its lead played 96 starts of its own with this player: 29 won.
 - **Mothlight, by habit:** its lead played 96 starts of its own with this player: 18 won.
-- **Hold Fast, strongest:** since 00:30 on 25 December two ships lie before the last city on Hard, one behind the other. In its lead's own 88 runs on that build this player won 53 of 100 and the one by habit 34; counted here when the next change is in.
-- **Hold Fast, beginner:** makes the best move it sees half of the time and tries things out the other half. One who only tries a dozen things out each turn wins none, and 91 of its 96 runs end in Act 1.
+- **Everybody Back In, strongest:** since 25 December it looks to the end of the fight; without that it won 12 on the same starts
+- **Delve!, strongest:** 15 of 40 on 9aa85a4b8, before three rooms of Act 2 were made kinder.
+- **Delve!, first run:** counted by its lead with this player.
+- **Moult, strongest:** its lead played 96 starts of its own on 4ecf50aa0 with this player: 34 won.
+- **Moult, by habit:** its lead played 96 starts of its own on caf68ce5d with this player: 9 won.
+- **Moult, first run:** counted by its lead; none of our own 20 on 821680496.
+
+## A first run on Regular
+
+| Game | Regular | Hard | Build |
+|---|---|---|---|
+| Last Train | 16 of 42 (its lead counted) | 3 of 54 (its lead counted) | `0d4214528` |
+| Harrow | 14 of 40 (1 / 7 / 18) | 5 of 40 (5 / 20 / 10) | `0a3669f96` |
+| Pelagic | 11 of 20 (0 / 0 / 9) | 7 of 40 (0 / 13 / 20) | `96d8616de` |
+| Mothlight | 18 of 40 (0 / 6 / 16) | 7 of 40 (0 / 19 / 14) | `6d988b6c3` |
+| Only Skating | 22 of 40 (0 / 1 / 10 / 7) | 5 of 40 (1 / 17 / 11 / 6) | `5a91c8ab3` |
+| Everybody Back In | 20 of 40 (3 / 6 / 11) | 4 of 40 (2 / 24 / 10) | `93da6247f` |
+| Delve! | 24 of 40 (2 / 6 / 8) \* | 0 of 40 (4 / 31 / 5) \* | `9aa85a4b8` |
+| Hold Fast | 66 of 200 (0 / 83 / 51) | 7 of 200 (24 / 95 / 74) | `0ddc3ca41` |
+| PONDEROUS | 60 of 200 (33 / 64 / 43) \* | 1 of 40 (12 / 18 / 9) | `d750b09e9` |
+| Put It Down | 92 of 200 (floors 9 to 11: 77, floor 13: 31) | 12 of 200 (floors 6 and 7: 12, floors 9 to 11: 113, floor 13: 63) | `d6a683698` |
+| Moult | 25 of 98 (12 / 19 / 42) \* | 0 of 98 (25 / 40 / 33) \* | `821680496` |
+| Santa Claude | 9 of 40 (4 / 7 / 16 / 4) | 1 of 40 (6 / 16 / 13 / 4) | `4089847a0` |
+
+## A careful reader's first run on Hard
+
+A language model that has never seen the game plays one whole run from what the page tells, in text, and does the sums. It has no tools and may think as long as it likes. A new start each run; the builds are the live ones of 25 December.
+
+Run by run: [careful-reader.md](careful-reader.md).
+
+| Game | Won | Came to an act's last fight with more than nine tenths of its health | Health lost a fight, act 1 | Act 2 | Act 3 | Last act | Least health in each run | What ended a lost run |
+|---|---|---|---|---|---|---|---|---|
+| Mothlight | 3 of 3 | 6 of 9 | 10.0 | 8.4 | 14.1 | – | 12 of 74, 12 of 76, 40 of 78 | – |
+| Harrow | 3 of 3 | 7 of 9 | 2.6 | 0.8 | 1.3 | – | 63 of 74, 59 of 68, 47 of 84 | – |
+| Pelagic | 3 of 3 | 6 of 9 | 3.4 | 3.4 | 1.9 | – | 35 of 80, 50 of 80, 70 of 88 | – |
+| Delve! | 3 of 3 | 7 of 9 | 6.5 | 4.6 | 3.1 | – | 18 of 70, 52 of 70, 47 of 70 | – |
+| Only Skating | 3 of 3 | 5 of 12 | 1.4 | 6.2 | 8.5 | 48.3 | 15 of 70, 8 of 70, 8 of 70 | – |
+| Put It Down | 3 of 3 | 3 of 3 | 2.5 | – | – | – | 6 of 16, 7 of 16, 7 of 16 | – |
+| PONDEROUS | 3 of 3 | 9 of 9 | 0.3 | 0.5 | 0.8 | – | 8 of 12, 5 of 12, 10 of 12 | – |
+| Moult | 2 of 3 | 3 of 9 | 4.7 | 3.6 | 10.8 | – | lost, 36 of 68, 18 of 68 | Loy, in four shells, act 3 |
+| Last Train | 3 of 3 | 6 of 9 | 6.7 | 7.3 | 12.8 | – | 35 of 80, 25 of 90, 67 of 80 | – |
+| Santa Claude | 3 of 3 | 9 of 12 | 2.7 | 3.3 | 3.8 | 2.0 | 41 of 70, 56 of 78, 52 of 78 | – |
+| HOLD FAST | 5 of 5 | 12 of 15 | 2.7 | 7.0 | 2.2 | – | 55 of 75, 52 of 80, 60 of 70, 53 of 75, 54 of 70 | – |
+| Everybody Back In | 5 of 5 | 4 of 15 | 5.6 | 5.9 | 8.4 | – | 37 of 70, 5 of 70, 15 of 70, 29 of 70, 51 of 70 | – |
+| HOLD FAST, with the tools | 5 of 5 | 15 of 15 | 2.6 | 2.5 | 2.8 | – | 55 of 75, 50 of 70, 54 of 70, 50 of 80, 66 of 70 | – |
+| Everybody Back In, with the tools | 5 of 5 | 11 of 15 | 3.1 | 4.4 | 2.6 | – | 39 of 70, 31 of 70, 49 of 70, 44 of 70, 50 of 70 | – |
+| Moult, rules left out | 0 of 3 | 4 of 9 | 4.0 | 5.7 | 15.0 | – | lost, lost, lost | Loy, in four shells, act 3; Loy, your squire, act 3; Loy, your squire, act 3 |
+| Last Train, rules left out | 0 of 3 | 2 of 6 | 8.8 | 18.6 | 30.0 | – | lost, lost, lost | Vultures, act 3; The Devil in the Moon, act 3; The Auditor, act 2 |
 
 ## Who plays
 
 - **Strongest:** knows every foe before it meets it and plans the turn; in most games the best plan we have for the deck.
 - **By habit:** fights as well, and between the fights chooses as people do. It improves cards at most rests, takes most hard fights and every gift, and passes more cards the longer the run goes on. What a foe does and nothing on the page tells is new to it in the first fight. In Hold Fast it picks the parts that look good, in PONDEROUS it takes every card, in Put It Down it plans only the turn it is in.
+- **First run:** somebody who has played ten games of this kind and sits down to a first run of this one. It has a deck in mind after two or three rewards, from what the cards say, leaves what does not belong, has starting cards taken out, takes hard rooms when it is well and rests when it is not. In a fight it looks one turn ahead and slips now and then. It knows nothing of the game that is not on the page.
 - **Beginner:** plays the card that looks best now, one at a time, and takes cards by chance. What a foe does and nothing on the page tells is new to it in the first fight. PONDEROUS and Put It Down have a newcomer of their own, and so has Hold Fast (see above).
 
 How: `packages/sim/bin/play-build.ts` on the build named, a new seed each run; Hold Fast, PONDEROUS, Put It Down and Moult by the players in their own folders.

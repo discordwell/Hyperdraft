@@ -18,7 +18,7 @@ export const MAIN_FACE: CSSProperties = { background: "var(--paper)", color: "va
 const SHELLS = ["intro-continue", "scene-continue", "start", "take-out"].map((c) => `button[data-control="${c}"]`);
 
 /** The shell's drawers, its rules, which open as one, and the page's cards that stand small beside the open plan (its ui/Offered.tsx). */
-const DRAWER = ':is(.ink[data-region^="drawer-"], .ink[data-region="offered"], [data-region="wiki"] > .ink)';
+const DRAWER = ':is(.ink[data-region^="drawer-"]:not([data-spread]), .ink[data-region="offered"], [data-region="wiki"] > .ink)';
 
 /**
  * A drawer is his camera's menu over the picture that stands still, as the settings are (camera-menu.tsx): its glass, its
@@ -41,7 +41,8 @@ export const WAY_BACK_CSS = `
 export const KEY_CSS = `
 button { background: ${GLASS}; border-width: var(--stroke); border-radius: 0; }
 button:disabled { background: ${GLASS}; }
-button[data-selected="true"] { background: ${GLASS}; color: var(--on-btn); border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0; }
+button[data-selected="true"]:where(:not([data-stop])) { background: ${GLASS}; color: var(--on-btn); border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0; }
 button[data-danger="true"] { background: var(--hot); }
+button:where([data-asking]) { background: var(--hot); }
 :is(${[...SHELLS, "button[data-main-key]"].join(", ")}):not(:disabled) { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 `;

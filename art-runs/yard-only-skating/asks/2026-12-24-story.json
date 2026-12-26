@@ -153,7 +153,7 @@
    "where": "The whole page over its kerb, as every picture of the story since 24 December, but with no small signs at the upper right. On the desk 1728 by 816 px, on a phone held flat 844 by 336 px: all of the width; of the height 84% on the desk and 71% on a phone, from which part is set for each picture. The words lie on slips of paper over the lower left, a dark button and two small ones over the lower right. So what it tells stands between 8% and 60% down. The slab from 10% to 60% across, its top at 30% down, its roots to 48%; the hole from 12% to 62% across and from 56% to 78% down, so that a phone still shows its far edge and the desk nearly all of it, with air and light between the two. She from 24% to 42% across and from 6% to 40% down. He from 60% to 97% across and from 5% to 96% down, his face at 74% across and 20% down; the little hand at 45% across and 24% down.",
    "cut_out": false,
    "state_of": null,
-   "hand": "felled.town_clock",
+   "hand": "felled.town_clock.print",
    "also_send": [
     "card.red_mist",
     "char.player.title",
@@ -257,7 +257,7 @@
     "cast.velvet",
     "person.wheels.home",
     "char.player.title",
-    "felled.town_clock"
+    "felled.town_clock.print"
    ],
    "same_person_as": "cast.velvet",
    "todays_goes_along": false,
@@ -351,7 +351,7 @@
    "hand": "card.say_yes",
    "also_send": [
     "person.wheels.won",
-    "felled.town_clock",
+    "felled.town_clock.print",
     "bg.square",
     "char.player.title"
    ],
@@ -688,7 +688,7 @@
     "person.wheels.won",
     "scene.a2-open",
     "char.player.title",
-    "felled.town_clock"
+    "felled.town_clock.print"
    ],
    "same_person_as": "person.wheels.won",
    "todays_goes_along": false,
@@ -769,7 +769,7 @@
    "state_of": null,
    "hand": "card.hangtime",
    "also_send": [
-    "felled.town_clock",
+    "felled.town_clock.print",
     "char.player.title"
    ],
    "same_person_as": "char.player.title",

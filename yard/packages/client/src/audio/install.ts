@@ -3,19 +3,21 @@
 // presented page for its beds and the presented Drunk for the music's pitch, obeys the settings, hears a skip, and starts
 // on the first press. Under ?hooks=1 it installs `window.__yardAudio` for the e2e run.
 
-import type { CardId, Content, EnemyId, HowDone } from "@yard/core";
+import type { CardId, Content, EnemyId } from "@yard/core";
 import { noirCity } from "@yard/content-noir";
 import { pairsMatter } from "../encounter/pairs.ts";
 import { faceOf } from "../shared/app/face.ts";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
+import { plateKeyOf, plateOf, rainsOn } from "../shared/assets/resolve.ts";
 import { STAGGER_AT } from "../shared/theme/weight.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import { onFoot } from "../run/on-foot.ts";
-import { stageStands, wayIn } from "../stage/reach.ts";
+import { roomHeard } from "../stage/room-blow.ts";
+import { stageReach, stageStands, wayIn } from "../stage/reach.ts";
+import type { Doer } from "./sounds/blows.ts";
 import type { Where } from "./beds.ts";
 import { airOf, bedsFor } from "./beds.ts";
 import type { Heard, SoundCtx } from "./cues.ts";
@@ -72,9 +74,13 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
   const { content } = store.game;
   let playing: CardId | null = null;
   const kind = (uid: number): string | null => store.getSnapshot().knownEnemies.get(uid)?.enemy ?? null;
-  const how = (uid: number): HowDone | null => {
-    const now = store.getSnapshot().intents.get(`e${uid}`)?.parts.find((p) => p.part === "hit")?.how;
+  const how = (uid: number | "scene"): Doer | null => {
+    const now = store.getSnapshot().intents.get(uid === "scene" ? uid : `e${uid}`)?.parts.find((p) => p.part === "hit")?.how;
     if (now !== undefined) return now;
+    if (uid === "scene") {
+      const s = store.getSnapshot(), id = s.encounter?.case.id, there = id === undefined ? undefined : content.cases[id];
+      return there === undefined ? null : roomHeard(plateOf(there.place.plate, there.id, s.obs?.run.act ?? 1));
+    }
     // One who hits though his bubble said nothing of it hits as his kind does.
     const def = content.enemies[(kind(uid) ?? "") as EnemyId];
     return (def?.pattern.actions ?? []).find((a) => a.how !== undefined)?.how ?? null;
@@ -97,6 +103,7 @@ function reads(store: Store): (d: Delivered) => Omit<SoundCtx, "nth" | "within" 
       kind,
       ...(cue.t === "event" && cue.event.e === "stepFilled" ? { lamps: lampsAt(d) } : {}),
       knelt,
+      gone: (stageReach(store).get()?.foot("augie") ?? null) !== null,
       standing: (d.view.encounter?.enemies.length ?? 0) + (s.stage?.waiting.length ?? 0),
       pairs: s.obs !== null && pairsMatter(content, s.obs.run),
       floor: floorOf(s.encounter?.case.id),
@@ -141,8 +148,11 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   let settings = store.getSnapshot().settings;
   let rate = 1;
   let page = pageOf(store.getSnapshot());
+  // What is heard is the page on the glass, and while that one waits for the next (shared/app/hold.ts) the next one's music has not begun:
+  // its 190 KB lay before the pictures it was to be heard under.
+  let drawn = store.drawn;
   const follow = () => {
-    const s = store.getSnapshot();
+    const s = drawn.getSnapshot();
     if (s.settings !== settings) {
       settings = s.settings;
       engine.setSettings(settings);
@@ -157,7 +167,14 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
     if (r > rate) engine.skip();
     rate = r;
   };
-  store.subscribe(follow);
+  let leaves = drawn.subscribe(follow);
+  store.subscribe(() => {
+    if (store.drawn === drawn) return;
+    leaves();
+    drawn = store.drawn;
+    leaves = drawn.subscribe(follow);
+    follow();
+  });
   follow();
   // A page may open on a fight (a door its address names, a run begun on a newer build), and its first press lift a card: its
   // sounds are drawn while the hand is dealt, once nothing the page shows is still on its way.

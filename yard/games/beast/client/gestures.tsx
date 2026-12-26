@@ -2,8 +2,8 @@
 // 2026-12-15), read by the frames runner (every legal action has its control on the page), the input loop's play spec
 // and the whole-game test. The gesture table:
 //
-//   play            a drag of the hand card onto its loose thing (`data-drop="e<uid>"`), or onto the stage for a card
-//                   with no target; a thing in the cage is no target (2.4)
+//   play            a drag of the hand card onto its thing (`data-drop="e<uid>"`), or onto the stage for a card with no
+//                   target; one card can go to a thing in the cage too (Trick or Treat)
 //   endTurn:press   a click on the next-video disc (`data-control="end-turn"`); E too (fight.tsx `fightKeys`)
 //   endTurn:hold    a click on the held door (`data-control="hold-door"`), drawn only while the pack offers it; H too
 //   removeCard      a click on the Shop's take-out offer, which opens his deck over it (A5, LN539), on the card to
@@ -26,7 +26,7 @@ import { CONTROL, DROP, ZONE } from "./shape.tsx";
 import { likeOf } from "./table.tsx";
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer, the peek or the drag's ghost. */
-export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
 /** Equal cards stand once in a list (list.tsx), and a press on it takes the first of them: that one's place, for any of them. */
 export function firstLike(o: Pick<BeastObs, "run">, uid: number): number {
@@ -40,7 +40,7 @@ const takenUp = (key: string): ReturnType<Gestures<Shape>> => ({ kind: "click", 
 export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   if (a.t === "play") return { kind: "drag", from: handCard(a.card as unknown as number), to: sel.drop(a.target === null ? DROP.stage : DROP.thing(a.target as unknown as number)) };
-  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : a.payload === "enter" ? CONTROL.goIn : CONTROL.endTurn) };
+  if (a.t === "endTurn") return { kind: "click", at: sel.control(a.payload === "hold" ? CONTROL.holdDoor : CONTROL.endTurn) };
   if (a.t === "removeCard" || a.t === "upgrade" || a.t === "copyCard") {
     const uid = firstLike(o, a.card as unknown as number), key = `${a.t}:${uid}` as ActionKey;
     return o.screen.view === "fence" ? { kind: "click", at: sel.action(key), via: [sel.control(TAKE_OUT.open), sel.control(TAKE_OUT.pick(uid))] } : takenUp(key);

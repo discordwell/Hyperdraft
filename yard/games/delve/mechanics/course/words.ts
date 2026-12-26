@@ -157,12 +157,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "muffle":
       return op.at === "next" ? "a dig in the next block is silent" : "digs to its right are silent";
     case "topple": {
-      // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold: the keyword "throw down"
-      // names it, and the row shows it standing.
+      // A3 r1 (synthesis 7; the true-text judge's T4): the walls the Fold counts, so not the Fold. A reader, 2026-12-25: with
+      // that left to a keyword, one laid it for a Ring Wall that then stood. What their total is of, the keyword says.
       // Whom they hit is the hit's to say before it (Topple's own).
       if (t.toppleWalls === 1) return "throw down the wall on its left: it hits for its health";
       const last = toppleHits(op, t, 1, say.own);
-      return `throw down walls to its left: each hits for their total health${last === 1 ? "" : `, the last ${timesWord(last)}`}`;
+      return `throw walls to its left, each for their total${last === 1 ? "" : `, the last ${timesWord(last)}`}. Ring Wall stays`;
     }
     case "stone": {
       // False Dawn (synthesis section 3; T3 round 3): it stops a night thing as dawn would; the op keeps its key. A3 r1
@@ -178,8 +178,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     }
     case "edgeTier": {
       // Temper (round 5; LN92 (4)). A3 r1 (bold B1; the true-text judge's T2 and T3; LN159, the card's words were 78 at
-      // tier 1 over the 40 a card holds): it names edges, a keyword whose tooltip says which cards they are
-      // (client/index.tsx), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
+      // tier 1 over the 40 a card holds): it names edges, a term whose pop-up says which cards they are
+      // (wiki/terms.ts), and says its tiers for the edges to its right (standing.ts `temperTiers`). looker-rules R4:
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       // 2026-12-23 (`temperGrows`): its step in the Work it is laid, and what each Work after adds.
@@ -212,7 +212,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "loose":
       return `shake ${n(op.n)} ore loose`;
     case "oreHits":
-      return `each ore dug hits for ${op.per}`;
+      // One hit for all the ore of a dig, so what is added to a hit is added once (a reader, 2026-12-25).
+      return `digs hit for ${op.per} per ore`;
   }
 }
 
@@ -244,8 +245,8 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
-  // 2026-12-22: Gatepost's walls gain health, and meet every hit.
-  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit from the front. What is left of one that breaks a wall goes on.
+  if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return op.at === "next" ? ". It takes reaching hits" : ". They take reaching hits";
   if (before.op === "guard") {
     if (op.op === "reachToWalls") return " behind your walls. Spare Guard hits back";
     if (op.op === "guardPer") return `, +${say.n(op.size)} per ${countWords(op.count)}`;
@@ -348,7 +349,7 @@ const statusName = (st: StatusWord): string => cap(st);
  * A wall's numbers and its own rules (2.5; A3 r1 S16), short, since the wall's kind rule (it takes hits before your
  * health, and breaks at none) is the keyword "wall"'s (LN159): its health, with what `healthPer` gives it after the Work;
  * its gain; whom it bites; where it sends him; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
- * by its keyword alone (wiki/terms.ts `fold`): its card is full.
+ * by the word "Wall" alone (wiki/terms.ts `wall`): its card is full.
  */
 function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean): string[] {
   const n = (s: Size) => sizeAt(t, s, tier);
@@ -359,7 +360,8 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   const out = [per === undefined ? `Wall ${base}${gains}` : `Wall ${base > 0 ? `${base}, +` : ""}${n(per.per)} per ${countWords(per.count)}${gains}`];
   if (wall.bites !== undefined) out.push(wall.bites.status === "blinded" ? `Blinds attackers${n(wall.bites.stacks) === 1 ? "" : ` ${timesWord(n(wall.bites.stacks))}`}` : `A foe that hits it gains ${n(wall.bites.stacks)} ${statusName(wall.bites.status)}`);
   if (wall.turns === true) out.push("A foe that hits it goes to the end of the line");
-  if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, you" : "You"} gain that Guard too`);
+  // Its gains and not its health (a reader, 2026-12-25): it gains nothing in the Work it is laid.
+  if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, what" : "What"} it gains is your Guard too`);
   if (spike) return out;
   // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
   if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
@@ -495,7 +497,7 @@ export function digFace(name: string, { digs: _, onFace = [], ...data }: CourseC
 }
 
 /** What a card's counts come to in the turn as it stands (client/table.tsx `LaidCounts`): each count it reads, the hits of a card whose hits climb (`times`), and what Wren's Rise adds to a hit that is one count's worth. */
-export type CountsNow = Counted & { readonly times?: number; readonly rise?: number };
+type CountsNow = Counted & { readonly times?: number; readonly rise?: number };
 
 /**
  * A card's face at a tier (client/card.tsx): the first thing it does, and the rest. With `now`, `first` of a card that opens on a
@@ -624,7 +626,7 @@ export function edgeNames(game: Game): string {
   return said;
 }
 
-/** What a card the King lent says of itself (deals.ts `isLent`); the client's keyword says what it means. */
+/** What a card the King lent says of itself (deals.ts `isLent`); its term says what it means (wiki/terms.ts `loan`). */
 export const ON_LOAN = "On loan.";
 
 /** What a wide card's words end on where no picture shows its width. A card's face says none: it is as wide as its blocks. */

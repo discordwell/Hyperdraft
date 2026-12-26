@@ -3,7 +3,7 @@
 // let through. The browser's order is gfx/input/replay-tap.touch.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { mouseGoesOn, pressInStill, pressedTwice, Presses } from "../src/app/App.tsx";
+import { mouseGoesOn, pressInStill, Presses } from "../src/app/App.tsx";
 import { testStore } from "./helpers.ts";
 
 describe("a tap that ends a replay the player did not start", () => {
@@ -32,24 +32,18 @@ describe("a mouse's press during a replay the player did not start", () => {
   });
 });
 
-describe("two quick presses of what ends the turn", () => {
-  const took = { x: 1500, y: 870, at: 1000 };
-
-  it("hurry nothing on by the second", () => {
-    for (const ms of [70, 250, 450]) expect(pressedTwice(took, { x: 1503, y: 868, at: 1000 + ms }), `${ms} ms`).toBe(true);
-  });
-
-  it("hurry it on once the turn is seen to play, and by a press anywhere else at once", () => {
-    expect(pressedTwice(took, { ...took, at: 1600 })).toBe(false);
-    expect(pressedTwice(took, { x: 900, y: 400, at: 1100 })).toBe(false);
-    expect(pressedTwice(null, took)).toBe(false);
-  });
-});
-
 // Regression (the shell's own check of a card game, 2026-12-23): END TURN took no press for 0.4 s after the foes' turn, so
 // that one more click to hurry it would not end the next, and a first press as the turn came back was lost.
-describe("a press once a replay the player did not start is over", () => {
+describe("END TURN pressed twice", () => {
   const end = { x: 1500, y: 870 };
+
+  // Regression (a game's lead, 2026-12-23): pressed twice in a quarter of a second it ran the whole of the foes' turn past him, unseen.
+  it("hurries nothing by the second press while the turn has only begun, and does once he has seen it play or presses elsewhere", () => {
+    const presses = new Presses();
+    presses.again({ ...end, at: 1000 }, false);
+    expect(presses.again({ x: 1503, y: 868, at: 1250 }, true)).toBe(true);
+    expect([presses.again({ ...end, at: 1600 }, true), presses.again({ x: 900, y: 400, at: 1100 }, true)]).toEqual([false, false]);
+  });
 
   it("does nothing in the place of one that hurried it, within half a second of that", () => {
     const presses = new Presses();
@@ -58,17 +52,6 @@ describe("a press once a replay the player did not start is over", () => {
     presses.hurries({ ...end, at: 1200 });
     expect(presses.again({ x: 1503, y: 868, at: 1500 }, false)).toBe(true);
     expect(presses.again({ ...end, at: 1750 }, false), "half a second on it is meant").toBe(false);
-  });
-
-  it("acts at once when it is the first, or made elsewhere", () => {
-    const first = new Presses();
-    first.again({ ...end, at: 0 }, false);
-    expect(first.first({ ...end, at: 1300 })).toBe(true);
-    expect(first.again({ ...end, at: 1300 }, false)).toBe(false);
-    const elsewhere = new Presses();
-    elsewhere.again({ ...end, at: 0 }, false);
-    elsewhere.hurries({ x: 900, y: 400, at: 1200 });
-    expect(elsewhere.again({ ...end, at: 1300 }, false)).toBe(false);
   });
 });
 

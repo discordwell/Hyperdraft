@@ -22,6 +22,8 @@ export type FoePose = {
   readonly hit?: number;
   /** How far it is in flight into the cage, 0 to 1, for what it lets go of or holds on to (kit.ts `Mood`); below 0 for one of the men on his way out of one that burst. */
   readonly flees?: number;
+  /** How many steps of its own it has gone, for legs that walk: whole as they stand together (kit.ts `Mood`). */
+  readonly steps?: number;
   /** Which way it looks for somebody it cannot find, -1 to 1, from one side of the room to the other, for its head (kit.ts `Mood`). */
   readonly seeks?: number;
   /** How long it has been on its way in, in ms at Normal, for one that comes to its own place in the picture (Ruth to her desk; kit.ts `Mood`). */
@@ -31,7 +33,13 @@ export type FoePose = {
   /** How far it is through throwing a lock, 0 to 1, for an arm of its own that does it (the Doorman; lock-throw.ts, kit.ts `Mood`). */
   readonly throws?: number;
   readonly hatches?: number;
+  /** How far it is into something only its own body can do, 0 to 1, for an act that means it: a pin that goes over, a bundle of bars in its arms (kit.ts `Mood`). */
+  readonly own?: number;
+  /** Which of its arms are out for whom, for a body of many that strikes from where it is (SCP-3125, O5's cameras; kit.ts `Mood`). */
+  readonly grasps?: Grasps;
 };
+/** How far each of its arms is on its way to him, 1 on him, below 0 drawn back for it, and where he stands from its own place, in its heights. */
+export type Grasps = { readonly arms: readonly number[]; readonly to: { readonly across: number; readonly up: number; readonly tall: number } };
 
 const { min, max } = Math;
 /** Standing one way and another at once, the second thrown `toward` the right (1) or the left (-1). */

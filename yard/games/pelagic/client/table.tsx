@@ -217,7 +217,7 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
  * its marks (Through, Beckon, Gape), an Eat, a Grow, a Wait, a Call. A dark foe's strike while the
  * floor does not glow is the unread stamp (the module's `intentHidden`, promise 24). The facts read the same function.
  */
-export function foeIntent(e: EnemyView): Intent | null {
+function foeIntent(e: EnemyView): Intent | null {
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
   if (i === null || i.hesitate) return null;

@@ -43,10 +43,10 @@ export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number;
 /**
  * A card kind (synthesis 4; A3 r1 synthesis 5). `aimed`: the card is aimed at a thing (its first operation is `aimed`).
  * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
- * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Wall of Sound).
+ * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Echo, Going Live).
  * `kept`: the Shop never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `fenceOnly`: only the Shop's own
  * shelf sells it, and no fight, story or first choice offers it (core `fenceOnly`; LN538, 2026-12-19). `group` is its
- * archetype tag and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
+ * archetype tag and `route` and `role` its route's.
  */
 export type Kind = {
   readonly name: string;
@@ -76,6 +76,8 @@ export const bet = (n: number): KindOp => ({ bet: n, as: "bet" });
 export const betTight = (n: number): KindOp => ({ bet: n, as: "betTight" });
 /** The dare on a door with no panic in the cage. */
 export const betClean = (): KindOp => ({ bet: 0, as: "betClean" });
+/** The dare on a door that shuts with his hand empty. */
+export const betEmpty = (): KindOp => ({ bet: 0, as: "betEmpty" });
 /** A card that hits more than once (2026-12-22): its act `times` times, each hit after the first one more card aimed at its thing (ops/aims.ts `aimAgain`). */
 export const hits = (times: number, ...ops: KindOp[]): readonly KindOp[] => Array.from({ length: times }, (_, i) => (i === 0 ? ops : [c("aimAgain"), ...ops])).flat();
 /** A face: its Loud number, then its operations. */

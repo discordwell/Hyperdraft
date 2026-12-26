@@ -1,134 +1,73 @@
-// A game's 3D as a part of the script that comes behind the title (cinema/later.tsx): what stands in its place until then,
-// and what does when it will not come (2026-12-22).
+// A game's stage in 3D, which comes behind the title (cinema/later.tsx): what draws the fight where it does not come, or
+// where the browser draws no 3D.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { begun } from "../src/app/App.tsx";
 import { holdUntil, later } from "../src/app/later.ts";
 import { askFor } from "../src/art/coming.ts";
-import { laterPicture, laterStills, laterTheatre } from "../src/cinema/later.tsx";
+import { laterStills, laterTheatre } from "../src/cinema/later.tsx";
 import type { StageProps, StageTable } from "../src/game.ts";
-import { Stage, stagePart } from "../src/stage/Stage.tsx";
+import { Stage } from "../src/stage/Stage.tsx";
+import { tinySkin } from "./fixture/game.tsx";
 import { fixtureTable, scene } from "./stage/fixture.ts";
 
-const TOKENS = { keyline: null, flash: "#f0f0e0", pool: "#f0f0e0", dark: "#202028", rim: "#e0e8f0", shade: "#101014" };
-const replay = { progress: () => null, setReach: () => {}, setGoing: () => {}, setPlaced: () => {}, subscribe: () => () => {} };
+const Theatre = () => createElement("canvas", { "data-3d": "" });
+/** Whether a fight is drawn by the game's own stage; the shell's 2D stage draws it where not. */
+function in3d(table: StageTable): boolean {
+  const art = { picture: () => null, figure: () => null, standIn: () => () => "<svg/>" }, replay = { progress: () => null, setReach() {}, setGoing() {}, setPlaced() {}, subscribe: () => () => {} };
+  const html = renderToStaticMarkup(createElement(Stage, { scene: scene([{ id: "foe" }]), table, art, tokens: tinySkin.tokens.stage, replay, motion: () => "full", onApi() {}, onPresent() {} } as unknown as StageProps));
+  expect(html.includes("data-3d") || html.includes('data-region="stage"')).toBe(true);
+  return html.includes("data-3d");
+}
+const browser = (search: string, webgl2: boolean): void => (vi.stubGlobal("location", { search }), void vi.stubGlobal("WebGL2RenderingContext", webgl2 ? class {} : undefined));
 
-/** The stage's markup in a browser that can draw 3D. */
-const drawn = (table: StageTable): string =>
-  renderToStaticMarkup(
-    createElement(Stage, {
-      scene: scene([{ id: "foe" }]),
-      table,
-      art: { picture: () => null, figure: () => null, standIn: (key: string) => () => `<svg xmlns="http://www.w3.org/2000/svg"><title>${key}</title></svg>` },
-      tokens: TOKENS,
-      replay,
-      motion: () => "full",
-      onApi: () => {},
-      onPresent: () => {},
-    } as unknown as StageProps),
-  );
+beforeEach(() => browser("", true));
+afterEach(() => void (vi.restoreAllMocks(), vi.useRealTimers()));
 
-beforeEach(() => {
-  vi.stubGlobal("location", { search: "" });
-  vi.stubGlobal("WebGL2RenderingContext", class {});
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const module = { Theatre: () => createElement("canvas", { "data-3d": "" }), Cover: (p: { readonly still: boolean }) => createElement("canvas", { "data-still": String(p.still) }) };
-
-describe("a game's stage in 3D", () => {
-  it("is what its fights wait for, and draws them once it is here", async () => {
-    const part = later(() => Promise.resolve(module));
-    const table: StageTable = { ...fixtureTable(), renderer: laterTheatre(part, (m) => m.Theatre) };
-    expect(stagePart(table)).toBe(part);
-    const before = drawn(table);
-    expect(before).toContain('data-region="stage"');
-    expect(before).toContain('data-stage="under"');
-    expect(before).not.toContain("data-3d");
-    await part.want();
-    expect(drawn(table)).toContain("data-3d");
-  });
-
-  it("gives way to the 2D stage where it will not come", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const part = later(() => Promise.reject(new Error("the line dropped")), []);
-    const table: StageTable = { ...fixtureTable(), renderer: laterTheatre(part, () => () => createElement("canvas", { "data-3d": "" })) };
-    expect(await part.want()).toBe(false);
-    const html = drawn(table);
-    expect(html).toContain('data-region="stage"');
-    expect(html).not.toContain("data-3d");
-    vi.restoreAllMocks();
-  });
+it("a fight is drawn in 3D once that is here, and in 2D where it does not come", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const comes = later(async () => ({ Theatre })), lost = later<{ readonly Theatre: typeof Theatre }>(() => Promise.reject(new Error("the line dropped")), []);
+  const [good, bad] = [comes, lost].map((part) => ({ ...fixtureTable(), renderer: laterTheatre(part, (m) => m.Theatre) })) as [StageTable, StageTable];
+  expect(in3d(good)).toBe(false);
+  await Promise.all([comes.want(), lost.want()]);
+  expect([in3d(good), in3d(bad)]).toEqual([true, false]);
 });
 
-describe("a picture in 3D over a page's own", () => {
-  it("is nothing until it is here", async () => {
-    const part = later(() => Promise.resolve(module));
-    const Cover = laterPicture(part, (m) => m.Cover);
-    expect(renderToStaticMarkup(createElement(Cover, { still: true }))).toBe("");
-    await part.want();
-    expect(renderToStaticMarkup(createElement(Cover, { still: true }))).toContain('data-still="true"');
-  });
+// Bug (2026-12-22): a stage that draws flat where there is no 3D was put aside for the shell's all the same: small figures,
+// and none of its places to drag one to.
+it("in a browser without 3D the shell's stage draws the fight, or the game's own where that draws flat too", () => {
+  const own: StageTable = { ...fixtureTable(), renderer: Theatre };
+  for (const [search, webgl2] of [["?nowebgl", true], ["", false]] as const) {
+    browser(search, webgl2);
+    expect([in3d(own), in3d({ ...own, drawsFlat: true })]).toEqual([false, true]);
+  }
 });
 
-describe("the cast's small pictures", () => {
-  const cast = () => {
-    const drawnOnes = new Set<string>();
-    const asks: { readonly key: string; readonly told: () => void }[] = [];
-    return {
-      asks,
-      draw: (key: string) => {
-        drawnOnes.add(key);
-        for (const a of asks) if (a.key === key) a.told();
-      },
-      stills: { of: (key: string) => (drawnOnes.has(key) ? { url: key } : ("waiting" as const)), ask: (key: string, told: () => void) => (asks.push({ key, told }), () => {}) },
-    };
-  };
+// Bug (the owner's line, 2026-12-24): the cards of a first fight, drawn under its story, called for the whole of the fight's
+// stage as the story opened, and the story's first picture came 2.3 s later than it could.
+it("the small pictures of a first fight wait for the story before it, and for the page's own", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("Image", class {});
+  let storyIsHere = () => {};
+  holdUntil(new Promise<void>((on) => (storyIsHere = on)));
+  const fetched = vi.fn(async () => ({ of: () => "waiting" as const, ask: () => () => {} })), picture = askFor("a-door.webp");
+  laterStills(later(fetched), (m) => m).ask("moth", () => {});
+  const calls: number[] = [];
+  for (const then of [() => {}, storyIsHere, picture]) {
+    then();
+    await vi.advanceTimersByTimeAsync(2000);
+    calls.push(fetched.mock.calls.length);
+  }
+  expect(calls).toEqual([0, 0, 1]);
+  holdUntil(Promise.resolve());
+});
 
-  it("keep their places until the cast is here, then come one by one to whoever asked", async () => {
-    const c = cast();
-    const part = later(() => Promise.resolve(c));
-    const stills = laterStills(part, (m) => m.stills);
-    const told = vi.fn();
-    stills.ask("moth", told);
-    expect(stills.of("moth")).toBe("waiting");
-    await part.want();
-    expect(c.asks.map((a) => a.key)).toEqual(["moth"]);
-    told.mockClear();
-    c.draw("moth");
-    expect(told).toHaveBeenCalledOnce();
-    expect(stills.of("moth")).toEqual({ url: "moth" });
-  });
-
-  // Regression (the owner's line, 2026-12-24): the cards of a first fight, drawn under its story, called for the whole of the
-  // fight's stage as the story opened, and the story's first picture came 2.3 s later than it could.
-  it("call for the cast in its turn: after the story he is about to see, and after what the page itself is drawn with", async () => {
-    vi.useFakeTimers();
-    vi.stubGlobal("Image", class {});
-    let storyIsHere = () => {};
-    holdUntil(new Promise<void>((on) => (storyIsHere = on)));
-    const fetched = vi.fn(() => Promise.resolve(cast()));
-    const picture = askFor("a-door.webp");
-    laterStills(later(fetched), (m) => m.stills).ask("moth", () => {});
-    const calls: number[] = [];
-    for (const then of [() => {}, storyIsHere, picture]) {
-      then();
-      await vi.advanceTimersByTimeAsync(2000);
-      calls.push(fetched.mock.calls.length);
-    }
-    expect(calls).toEqual([0, 0, 1]);
-    holdUntil(Promise.resolve());
-    vi.useRealTimers();
-  });
-
-  it("are none where no 3D draws, or the cast will not come", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const lost = later(() => Promise.reject(new Error("the line dropped")), []);
-    await lost.want();
-    expect(laterStills(lost, () => cast().stills).of("moth")).toBe("none");
-    vi.stubGlobal("location", { search: "?nowebgl" });
-    expect(laterStills(later(() => Promise.resolve(cast())), (m) => m.stills).of("moth")).toBe("none");
-    vi.restoreAllMocks();
-  });
+// Bug (played, 2026-12-23): a lesson's first words stood where the plates came in half a second later, and moved.
+it("a fight has begun once everybody in it stands there, and has until he leaves its page", () => {
+  const two = scene([{ id: "a" }, { id: "b" }]);
+  expect([["hero", "a"], ["hero", "a", "b"]].map((there) => begun(false, "fight", two, new Set(there)))).toEqual([false, true]);
+  expect(begun(true, "fight", two, new Set(["hero"])), "one more comes in").toBe(true);
+  expect(begun(true, "run", null, null)).toBe(false);
 });

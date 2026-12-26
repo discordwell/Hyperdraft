@@ -1,13 +1,13 @@
 // The dark gods' offer between fights (LN262, LN317, LN321, LN324; mechanic synthesis 2.7; made more sinister by T7 r5's
-// unit pages, 2026-12-20, LN577 and packet-vigil.md section 7): wherever the observation lists it (shape.tsx `offerOf`: an
+// unit pages, 2026-12-20, after the owner's "It needs to be a bit more sinister", 2026-12-19, LN577 and packet-vigil.md section 7): wherever the observation lists it (shape.tsx `offerOf`: an
 // act's stash on the map, each Rest, the pump room). Each blessing shown is a slip of ink with a rim in the gods' violet
 // (the owner's sheet, 2026-12-24, section 10), read from left to right as a bargain: what she gets, held in long hands out
 // of the dark, with its god's name; and what he wants for it, his Bailiff, the word "land" and the kinds' symbols. How hard
 // the Bailiff is and how many of those tricks her deck holds are on the large page (closer.tsx): a stranger (2026-12-24)
 // read the slip as a price, "20, 3, four signs, a small box and 3".
 // At the pump room it is the health he wants there and then (price.ts `healthFor`), drawn as health is on the page.
-// Only what is asked now and what he does now: a later act's price is that act's to say (the lead, 2026-12-23: whoever has
-// never seen the page reads all of it in fifteen seconds). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
+// The slip shows only what is asked now and what he does now (the lead, 2026-12-23: whoever has never seen the page reads
+// all of it in fifteen seconds); up close it says too what the debt comes to if she still owes it in the next act (the lead, 2026-12-25). A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
 // large (closer.tsx), its price in words; the button there takes it. Walk on is the page's tail, apart from them, plainly
 // a way past (LN597). She may take either blessing, both or neither (LN317), two an act and eight a run (LN612).
 //
@@ -30,13 +30,13 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice, GiftPrice } from "../mechanics/debt/price.ts";
-import { PAID_NOW, giftPrice, giftWords, healthFor, hisWords } from "../mechanics/debt/price.ts";
+import { PAID_NOW, giftPrice, giftWords, healthFor, hisWords, laterWords } from "../mechanics/debt/price.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
-import { wayWords } from "../mechanics/feats.ts";
+import { nearestTo, paysOnce, wayWords } from "../mechanics/feats.ts";
 import { KIND_WORD } from "../mechanics/line/say.ts";
 import { BAILIFF_OF } from "../content/gods.ts";
-import type { BlessingId } from "../mechanics/types.ts";
+import type { BarRead, BlessingId } from "../mechanics/types.ts";
 import { BLESSINGS, KINDS, emptyBar } from "../mechanics/types.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -48,7 +48,7 @@ import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { Price, Splash, shade } from "./cost.tsx";
 import { letters, u, unit } from "./unit.ts";
-import { OnTail } from "./way-on.tsx";
+import { OnPaper, OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
 import type { Gods, Kind, OfferProps } from "./shape.tsx";
 import { FIG, TERM, VALUE, giftArt, godGlyph, kindGlyph, readHub } from "./shape.tsx";
@@ -56,16 +56,16 @@ import { dont } from "./standins.tsx";
 import { foePage } from "./table.tsx";
 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
-export const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
+const DEAL_RULE = ["What you take works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he's gone, and you keep the gift."] as const;
 
 /** In the deal's place once she holds a gift: why the next one's Bailiff hits harder than the first one's did. */
-export const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
+const HELD_RULE = "The next Bailiff hits harder for each blessing you hold.";
 /** The deal where they want health there and then. */
-export const HEALTH_RULE = [DEAL_RULE[0], "Its god takes your health for it, now, and no Bailiff comes."] as const;
+const HEALTH_RULE = [DEAL_RULE[0], "Its god takes your health for it, now, and no Bailiff comes."] as const;
 /** The blessings she holds, by the act each was taken in. */
 const heldOf = (g: Pick<Gods, "places">) => g.places.filter((x) => x.blessing !== null);
 /** The lines on the gods' name in `act`: the deal until she has taken her first gift, then what the ones she holds change; or the deal in health. */
-export const dealLines = (g: Pick<Gods, "places">, act: number): readonly string[] => (healthFor(debtTuning(game), act, heldOf(g)) !== null ? HEALTH_RULE : heldOf(g).length === 0 ? DEAL_RULE : [HELD_RULE]);
+const dealLines = (g: Pick<Gods, "places">, act: number): readonly string[] => (healthFor(debtTuning(game), act, heldOf(g)) !== null ? HEALTH_RULE : heldOf(g).length === 0 ? DEAL_RULE : [HELD_RULE]);
 
 /** Said on the gods' name while more blessings are shown than she has places for: the one she leaves goes as she takes the other. */
 export const ONE_OF_THEM = "Take one. That's all for this act.";
@@ -83,24 +83,24 @@ export function deckTricks(o: Observation): Readonly<Record<Kind, number>> {
   return out;
 }
 
-/** The offer's blessings, each by its take key, in their own order; and Walk on's key where it is listed. */
-export function offerParts(offer: readonly HubView[]): { readonly blessings: readonly { readonly id: BlessingId; readonly view: HubView }[]; readonly walk: ActionKey | null } {
+/** The offer's blessings, each by its take key, in their own order; Walk on's key where it is listed, and whether she has taken one of them already (`took`; mechanics/debt/hub.ts). */
+export function offerParts(offer: readonly HubView[]): { readonly blessings: readonly { readonly id: BlessingId; readonly view: HubView }[]; readonly walk: ActionKey | null; readonly took: boolean } {
   const blessings = offer.flatMap((h) => {
     const r = readHub(h.key as string);
     return r?.t === "take" ? [{ id: r.id, view: h }] : [];
   });
-  const walk = offer.find((h) => readHub(h.key as string)?.t === "walk")?.key ?? null;
-  return { blessings: [...blessings].sort((a, b) => BLESSINGS.indexOf(a.id) - BLESSINGS.indexOf(b.id)), walk: walk as ActionKey | null };
+  const way = offer.find((h) => readHub(h.key as string)?.t === "walk"), walk = way?.key ?? null;
+  return { blessings: [...blessings].sort((a, b) => BLESSINGS.indexOf(a.id) - BLESSINGS.indexOf(b.id)), walk: walk as ActionKey | null, took: way?.price === "take no more" };
 }
 
 /**
  * A slip in px of the page as drawn (unit.ts): its size and the room between two, the gift's picture, how much of it is
  * what is wanted for it and how much of that the Bailiff has, and how tall he is; its name, its god's and what it gives; a
- * symbol of what is wanted, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
+ * symbol of what is wanted, one of her best so far under it, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
  */
 export const GODS_SLIP = {
-  desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, land: 30, or: 20, hp: 62 },
-  phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, him: 46, tall: 52, name: 20, god: 13, says: 12.5, px: 17, land: 15, or: 13, hp: 28 },
+  desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, best: 16, land: 30, or: 20, hp: 62 },
+  phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, him: 46, tall: 52, name: 20, god: 13, says: 12.5, px: 17, best: 12, land: 15, or: 13, hp: 28 },
 } as const;
 /** How high two of them stand on a desk with who offers them, in the same px, with TEXT at so many times the normal: what a page keeps free for them. */
 export const offerHigh = (text: number): number => GODS_SLIP.desk.tab + 2 * (slipHigh(text) + GODS_SLIP.desk.apart);
@@ -150,15 +150,19 @@ function Named(props: { readonly title: string; readonly line: string; readonly 
 const ROAD: Readonly<Record<RoadAs, { readonly col: number; readonly h: number; readonly px: number }>> = { close: { col: 124, h: 124, px: 22 }, hand: { col: 104, h: 62, px: 16 } };
 
 /** A price as a road: him after her in every fight, what she lands, and him gone. */
-function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly as: RoadAs }) {
+function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly best: BarRead | null; readonly as: RoadAs }) {
   const { price: p, as } = props;
   const { col, h, px } = ROAD[as];
   return (
     <span data-price-act={p.act} style={{ display: "grid", gridTemplateColumns: `${col}px minmax(0, 1fr) ${col}px`, gridTemplateRows: "1fr auto", columnGap: 6, rowGap: 5, alignItems: "end", whiteSpace: "nowrap", fontSize: "var(--fs-md)", lineHeight: 1.1 }}>
       <Named title={`${godName(p.god)}'s Bailiff`} line="He is in every fight until you pay." page={foePage(BAILIFF_OF[p.god])} style={{ justifyContent: "center" }}><Him says={IN_EVERY} gone={false} h={h} /></Named>
       <span style={{ gridColumn: 2, gridRow: "1 / 3", alignSelf: "end", marginBottom: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-        <LandLabel />
+        <span style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <LandLabel />
+          {paysOnce(p.god, p.act) && p.ways.length > 1 && <Named title="Each pays once" line={ONCE_SAYS}>{EACH_ONCE}</Named>}
+        </span>
         <Ways ways={p.ways} god={p.god} deck={props.deck} px={px} says />
+        {props.best !== null && <Named title="Your best so far" line={BEST_SAYS}><BestSoFar way={p.ways[0]!} god={p.god} bar={props.best} px={px * 0.8} /></Named>}
         <RoadOn />
       </span>
       <Him says={THEN_GONE} gone h={h} />
@@ -173,6 +177,9 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
 /** Under him, when he comes; and under him, paid. */
 const IN_EVERY = "every fight";
 const THEN_GONE = "gone for good";
+/** Beside LAND, where each of the ways pays one debt of the act and no other: a row of its own pushes his words off a phone's page. */
+const EACH_ONCE = "each pays once";
+const ONCE_SAYS = "What has paid one debt in this act pays no other.";
 
 /** From him to him: an arrow the length of its room. */
 function RoadOn() {
@@ -186,15 +193,14 @@ function RoadOn() {
 /** Who says the offer: the story's name for the dark gods, with its capital. */
 const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
 
-/** What a blessing of the offer is and costs: its words, its god, and its price; `close`, what of it no number up close shows. */
+/** What a blessing of the offer is and costs: its words, its god, and its price in words; `close`, what of that no number up close shows. */
 function readBlessing(view: HubView, id: BlessingId, p: Pick<OfferProps, "gods" | "act">) {
   const def = blessingDef(id, debtTuning(game));
   const held = heldOf(p.gods);
   const price = giftPrice(game, def.god, p.act, held, p.gods.seen);
   const asWords = giftWords(price), gives = view.gives ?? def.says;
-  if ("hp" in price) return { def, gives, price, asWords, words: asWords, close: PAID_NOW };
-  const more = held.length === 0 ? "" : ` ${HELD_RULE}`;
-  return { def, gives, price, asWords, words: `${asWords}${more}`, close: `${hisWords(price)}${more}` };
+  if ("hp" in price) return { def, gives, price, asWords, close: PAID_NOW, best: null };
+  return { def, gives, price, asWords, close: `${hisWords(price)} ${laterWords(price)}`.trim(), best: nearestTo(p.gods.near, def.god, p.act) };
 }
 
 /** A gift's god: a debt's sign where to take it is to owe him (`owes`), his mark and his name, in the gods' ink. */
@@ -223,7 +229,7 @@ const GODS_LOOK: CSSProperties = { background: COSTS.ink, color: COSTS.bone, bor
 export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
   const at = offerParts(p.offer).blessings.find((b) => b.view.key === key);
   if (at === undefined) return null;
-  const { def, gives, price, close } = readBlessing(at.view, at.id, p);
+  const { def, gives, price, close, best } = readBlessing(at.view, at.id, p);
   return {
     key: at.view.key as string,
     show: {
@@ -233,7 +239,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
       text: gives,
       under: (
         <>
-          <PriceClose price={price} deck={p.deck} />
+          <PriceClose price={price} deck={p.deck} best={best} />
           <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
             <RulesText text={close} size={14} tips />
           </p>
@@ -254,7 +260,7 @@ const CUT = "polygon(0 3%,.7% 0,99.6% 1.5%,99.4% 27%,100% 58%,99.5% 82%,99.7% 98
  */
 function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly w: number; readonly k: number; readonly onLook: (key: string) => void }) {
   const h = props.view, form = useForm(), text = useTextFactor(), z = GODS_SLIP[form], phone = form === "phone";
-  const { def, gives, price, words, asWords } = readBlessing(h, props.id, props);
+  const { def, gives, price, asWords, best } = readBlessing(h, props.id, props);
   const attrs = { "data-blessing": props.id, "data-god": def.god, "data-ink-slip": "" };
   const row: CSSProperties = { display: "flex", alignItems: "center", minWidth: 0 };
   return (
@@ -262,7 +268,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
       at={h.key as string}
       label={`${h.name}. ${gives}`}
       // Its god's page on a held explanation's way to the wiki (LN496; T7 r5 p1, looker-screen 6: a held gift had none).
-      tip={{ title: h.name, line: words }}
+      tip={{ title: h.name, line: asWords }}
       page={`t:${TERM.god[def.god]}`}
       onLook={props.onLook}
       attrs={attrs}
@@ -294,9 +300,14 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
                 <span style={{ position: "relative", flex: "none", alignSelf: "stretch", width: u(z.him), overflow: "hidden", ...(phone ? { height: u(26) } : {}) }}>
                   <span style={{ position: "absolute", left: 0, top: u(phone ? 0 : 2) }}><Him gone={false} h={z.tall * props.k} /></span>
                 </span>
-                <span style={{ flex: "none", padding: `0 ${u(phone ? 7 : 14)}`, fontSize: letters(z.land), textTransform: "uppercase" }}><LandLabel /></span>
-                <span style={{ ...row, alignSelf: "stretch", fontSize: letters(z.or) }}>
-                  <Ways ways={price.ways} god={price.god} px={z.px * props.k} slip />
+                <span style={{ ...row, alignSelf: "stretch", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: u(phone ? 2 : 6) }}>
+                  <span style={{ ...row, flex: best === null ? 1 : "none" }}>
+                    <span style={{ flex: "none", padding: `0 ${u(phone ? 7 : 14)}`, fontSize: letters(z.land), textTransform: "uppercase" }}><LandLabel /></span>
+                    <span style={{ ...row, alignSelf: "stretch", minWidth: 0, fontSize: letters(z.or) }}>
+                      <Ways ways={price.ways} god={price.god} px={z.px * props.k} slip />
+                    </span>
+                  </span>
+                  {best !== null && <span style={{ paddingLeft: u(phone ? 7 : 14) }}><BestSoFar way={price.ways[0]!} god={price.god} bar={best} px={z.best * props.k} /></span>}
                 </span>
               </>
             )}
@@ -308,7 +319,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
 }
 
 /** The price as a closer look holds it. */
-function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"] }) {
+function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"]; readonly best: BarRead | null }) {
   const phone = useForm() === "phone", { price, deck } = props;
   return "hp" in price ? (
     <span aria-hidden="true" style={{ display: "flex", justifyContent: "center" }}>
@@ -316,7 +327,7 @@ function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProp
     </span>
   ) : (
     <span aria-hidden="true">
-      <PriceRoad price={price} deck={deck} as={phone ? "hand" : "close"} />
+      <PriceRoad price={price} deck={deck} best={props.best} as={phone ? "hand" : "close"} />
     </span>
   );
 }
@@ -355,11 +366,11 @@ function LandLabel() {
 function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readonly deck?: OfferProps["deck"]; readonly px: number; readonly slip?: boolean; /** Each says under the pointer what is to be landed, and how many of it her deck has. */ readonly says?: boolean }) {
   const form = useForm(), line = props.slip === true && form === "phone";
   return (
-    <span className="row" style={{ flexDirection: line ? "row" : "column", columnGap: 6, rowGap: props.slip === true ? u(6) : 4, alignItems: line || props.slip !== true ? "center" : "flex-start", flexWrap: "nowrap", flexShrink: 0, whiteSpace: "nowrap" }}>
+    <span className="row" style={{ flexDirection: line ? "row" : "column", columnGap: 6, rowGap: props.slip === true ? u(6) : 4, alignItems: line || props.slip !== true ? "center" : "flex-start", flexWrap: "nowrap", ...(props.slip === true && !line ? { minWidth: 0 } : { flexShrink: 0 }), whiteSpace: "nowrap" }}>
       {props.ways.map((w, i) => (
         <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", minWidth: 0 }}>
           {i > 0 && <span style={props.slip === true ? { opacity: 0.7, textTransform: "uppercase" } : {}}>or</span>}
-          {props.says === true ? <Named title="Land" line={`Land ${wayWords(w, props.god)} in one line, and he is gone for good.`}><WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} /></Named> : <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} />}
+          {props.says === true ? <Named title="Land" line={`Land ${wayWords(w, props.god)} in one line, and he is gone for good.`}><WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} /></Named> : <WayDrawn way={w} god={props.god} deck={props.deck} px={props.px} strip={props.slip === true && !line} />}
         </span>
       ))}
     </span>
@@ -377,21 +388,28 @@ function HisNumbers(props: { readonly bailiff: DebtPrice["bailiff"]; readonly go
   );
 }
 
+/** So many signs stand in one row on a desk's strip. */
+const STRIP_MOST = 5;
+
 /**
  * A feat in the kinds' own symbols, every one of them drawn whole; and under them, with `deck`, how many of the kind that
  * holds, where it asks for one kind alone. A feat of several kinds is long enough by itself.
  * Regression (2026-12-23, a fresh player's first offer): the tricks her deck lacked were drawn faint, and four grinds of
  * which she held two read as "land 2 grinds"; and at the last offer "3/4" read as three wanted of the four she had.
  */
-function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"] | undefined; readonly px: number }) {
+function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck: OfferProps["deck"] | undefined; readonly px: number; /** On a desk's strip, beside the Bailiff. */ readonly strip?: boolean }) {
   const { way, god, deck, px } = props;
   const order = [god, ...KINDS.filter((k) => k !== god)].filter((k) => way.needs[k] > 0);
-  const counted = order.reduce((n, k) => n + way.needs[k], way.others) > DRAWN_MOST;
+  const asked = order.reduce((n, k) => n + way.needs[k], way.others), counted = asked > DRAWN_MOST;
   const have = deck !== undefined && way.others === 0 && order.length === 1 ? deck[order[0]!] : null;
   // All four kinds counted are the longest a feat gets: a little closer, so that its last sign stands on the slip too.
   const long = counted && order.length === KINDS.length, size = long ? Math.round(px * 0.8) : px;
+  // More than a desk's strip has room for in a row stand in two, the god's own over the others. Regression (looked at 1728 by
+  // 934, 2026-12-24): every offer of Act 2 asked for four of one kind and one of each other, and the strip's edge cut the
+  // third kind in two and left the last off. The rows stand close: her best so far has to find room under them.
+  const folds = props.strip === true && !counted && asked > STRIP_MOST;
   return (
-    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
+    <span data-way={way.feat} style={{ position: "relative", display: "inline-flex", flexWrap: "wrap", minWidth: 0, alignItems: "center", justifyContent: folds ? "flex-start" : "center", columnGap: long ? 4 : counted ? 7 : 2, rowGap: 2 }}>
       {counted
         ? order.map((k) => (
             <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
@@ -399,7 +417,7 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
               <Glyph name={kindGlyph(k)} size={size} />
             </span>
           ))
-        : order.flatMap((k) => Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />))}
+        : order.flatMap((k, at) => [...(folds && at === 1 ? [<span key="row" data-row="" style={{ flex: "1 0 100%" }} />] : []), ...Array.from({ length: way.needs[k] }, (_, i) => <Glyph key={`${k}${i}`} name={kindGlyph(k)} size={px} />)])}
       {Array.from({ length: way.others }, (_, i) => (
         <Glyph key={`other${i}`} name="otherkind" size={px} />
       ))}
@@ -409,6 +427,29 @@ function WayDrawn(props: { readonly way: Way; readonly god: Kind; readonly deck:
           {have}
         </Named>
       )}
+    </span>
+  );
+}
+
+/** What the line under a feat is, for whoever points at it. */
+const BEST_SAYS = "The landing of this run that came nearest to it.";
+/** Under a feat too long for most landings, the one of this run that came nearest to it, in the same signs: whatever it was short of is in the colour of a loss. */
+function BestSoFar(props: { readonly way: Way; readonly god: Kind; readonly bar: BarRead; readonly px: number }) {
+  const { way, god, bar } = props, order = [god, ...KINDS.filter((k) => k !== god)];
+  // It has the room of four figures; each more takes a little off all of them.
+  const px = props.px * Math.min(1, 1.12 - 0.03 * order.reduce((n, k) => n + String(bar[k]).length, 0));
+  return (
+    <span data-best={order.map((k) => bar[k]).join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: "0.36em", whiteSpace: "nowrap", fontSize: px * 0.92, lineHeight: 1.1 }}>
+      <span style={{ opacity: 0.85 }}>Your best so far:</span>
+      {order.map((k) => {
+        const short = bar[k] < way.needs[k];
+        return (
+          <span key={k} {...(short ? { "data-short": k } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...(short ? { color: COSTS.rim } : {}) }}>
+            <span>{bar[k]}</span>
+            <Glyph name={kindGlyph(k)} size={px} />
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -428,13 +469,24 @@ function HeldClose(props: { readonly id: BlessingId }) {
   return <Held id={props.id} px={useForm() === "phone" ? 100 : 170} />;
 }
 
-/** Walk on: the way past the offer, on the page's tail, apart from the gifts. */
-export function WalkOn(props: { readonly k: ActionKey }) {
+/**
+ * Walk on: the way past the offer, on the page's tail, apart from the gifts, or on a strip over it (`strip`), with what it
+ * does under it. Regression (somebody new to it, 2026-12-24): at the last Rest it stood beside DROP IN, and which of the two
+ * went on was told by neither. Where the page stays when she has pressed it (`stays`, a Rest; beside DROP IN) it is no way
+ * on, and says what it does alone. Regression (somebody new to it, 2026-12-25): at the Rest after Lord Alabaster it said WALK ON, she feared to lose the
+ * Rest by it, and it went nowhere; and with one gift taken it still said to take none.
+ */
+export function WalkOn(props: { readonly k: ActionKey; readonly strip?: true; readonly took?: boolean; readonly stays?: boolean }) {
+  const phone = useForm() === "phone", does = props.took === true ? "Take no more" : "Take none", stays = props.stays === true || props.strip === true;
   // T7 r5 p1 (first-timer 9): it said nothing of what else stood on the page, and the stash's Leave stood beside it.
-  const tip = useTip({ title: "Walk on", line: "Turn their blessings down. You owe nothing for it, and the rest of this page stays." });
+  const tip = useTip({ title: stays ? does : "Walk on", line: `Turn ${props.took === true ? "the rest of their blessings" : "their blessings"} down. You owe nothing for it, and the rest of this page stays.` });
   return (
     <ActionButton actionKey={props.k} tip={tip} control="walk-on" moveOn="walk">
-      <OnTail word="Walk on" />
+      {props.strip === true ? (
+        <OnPaper><span style={{ fontSize: "0.66em" }}>{does}</span></OnPaper>
+      ) : (
+        <OnTail word={stays ? does : "Walk on"} under={stays ? undefined : <span data-does="" className="display" style={{ fontSize: u(phone ? 16 : 30), textTransform: "uppercase" }}>{does}</span>} />
+      )}
     </ActionButton>
   );
 }

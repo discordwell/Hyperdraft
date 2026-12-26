@@ -268,7 +268,7 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 ### 2.10 Act 4: the pump room and the Last Park (LN613, LN614, LN620 to LN622)
 
 - **The pump room:** one Rest (rest or fix) and the gods' last offer of two. She comes down with half of
-  what she is missing given back (two fifths on Hard), so rest or fix is a choice, and the offer stands beside it (LN634).
+  what she is missing given back (a quarter on Hard), so rest or fix is a choice, and the offer stands beside it (LN634).
   Each of the two takes 10 health there and then and is no debt; never Regrowth, health for health. Whoever can still hold
   all eight owes for these as for any other, since that is the secret ending's road (LN614). (2026-12-24: a debt here was a
   Bailiff of 600 in the last fight, with no fight after it to be rid of him in, and nobody took one.)
@@ -301,7 +301,7 @@ symbols are drawn from the pack, so a ramp is never drawn under spin's arrow.
 | A fight's cards | three and a skip: common 60, uncommon 37, rare 3 in a hundred. A hard fight 50, 40, 10 and one part of two. A boss three rares and one part of three | LN541, LN325 |
 | The shop | seven cards (five at a hard fight's odds, two sold only there), three parts, three cans; one removal at 75, 25 more each time, shown when clicked and with a way back out; cards 50, 75, 150; parts 150, 250, 300 | LN538, LN539, LN541 |
 | A Rest | heal 30% of her most health, or fix one card | B5.14-office |
-| Between acts | the story's seams: all she is missing on Regular, nine tenths on Hard | |
+| Between acts | the story's seams: all she is missing on Regular; on Hard nine tenths going into Act 2, half into Act 3 ([why](../hard-round-2.md#2-what-an-acts-end-gives-back)) | |
 | Cans | as round 2 left them, waiting on ask `T3-cans` | |
 
 - **Why the reference's shop and coin** (L80, LN541). A shop is worth a fight's road because it sells more cards than

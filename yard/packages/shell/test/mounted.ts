@@ -3,9 +3,9 @@
 // with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
 
 import type { ReactNode } from "react";
-import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, vi } from "vitest";
+import { act } from "./acted.ts";
 
 /** What the page's elements ask of it: what was given the focus last. */
 type Page = { readonly body: Knot; readonly held: { by: Knot | null } };
@@ -47,6 +47,7 @@ class Knot {
   hasAttribute(name: string) { return this.attrs.has(name); }
   toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
+  append(...all: Knot[]) { for (const k of all) this.appendChild(k); }
   prepend(k: Knot) { this.insertBefore(k, this.firstChild); }
   remove() { this.parentNode?.removeChild(this); }
   insertBefore(k: Knot, before: Knot | null) {
@@ -61,6 +62,8 @@ class Knot {
     return k;
   }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
+  /** Whether it stands on the page: no words open for one that a page took away. */
+  get isConnected(): boolean { return (this.ownerDocument as Page).body.contains(this); }
   get children(): Knot[] { return this.childNodes.filter((k) => k.nodeType === 1); }
   get textContent(): string { return this.nodeType === 3 ? this.nodeValue : this.childNodes.map((k) => k.textContent).join(""); }
   /** Every element under it, itself among them. */
@@ -74,6 +77,14 @@ class Knot {
     if (held.by === this || !body.contains(this) || this.closest("[inert]") !== null) return;
     held.by = this;
     for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
+  }
+  /** What react-dom, loaded before there was a page, asks of a field that gets the focus. */
+  attachEvent() {}
+  detachEvent() {}
+  /** It lets go of the focus, where it has it. */
+  blur() {
+    const { held } = this.ownerDocument as Page;
+    if (held.by === this) held.by = null;
   }
   /** As Chrome's answer (161), a promise each: an effect that hands it to React as its clean-up stops the page as what it stood on goes (2026-12-24). */
   scrollIntoView() { return Promise.resolve(); }
@@ -165,6 +176,8 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     /** It clicks where it is, `how`: what else the browser says of it. */
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
+    /** The mouse's right button is pressed on the first element with this attribute. */
+    rightClick: (attr: string, value: string) => fire("contextmenu", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, { button: 2, detail: 0, pointerType: "mouse" } as object),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** A key takes the focus to the first element with this attribute. */
@@ -208,6 +221,8 @@ export async function mounted(node: ReactNode, has: object = {}) {
       const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
       return act(async () => props.onClick(e));
     },
+    /** A form sent, by Enter in one of its fields or by its button. */
+    sent: (form: Knot) => act(async () => (propsOf(form)["onSubmit"] as (e: unknown) => void)({ preventDefault() {} })),
     /** The style of the first element with this attribute, as it stands now. */
     styleOf: (attr: string, value = ""): Readonly<Record<string, unknown>> => ({ ...body.all().find((k) => k.attrs.get(attr) === value)?.style }),
     /** Takes it down before the test is over, for a test that stands many: one left standing draws itself again with each tooltip of the next. */

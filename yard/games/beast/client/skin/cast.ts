@@ -3,17 +3,9 @@ import type { Build, Goes, Kit, Mood, Motion, Point } from './kit.ts';
 import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { WRONG_COPY } from './wrong_copy.ts';
 import { GREY_MAN_FIGURES } from './grey_man.ts';
-import { O5_FIGURES } from './o5.ts';
-import { DOORMAN_FIGURES } from './doorman.ts';
 import { SCP_3125_FIGURES } from './scp_3125.ts';
-import { ACT_ONE_ELITES } from './elites1.ts';
-import { ACT_TWO_ELITES } from './elites2.ts';
-import { ACT_THREE_ELITES } from './elites3.ts';
-import { SCP_939_FIGURE } from './scp_939.ts';
-import { SCP_2006_FIGURE } from './scp_2006.ts';
-import { SCP_1471_FIGURE } from './scp_1471.ts';
-import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
+import { PIZZA_BOX_FIGURE } from './pizza_box.ts';
 import { doctor } from './doctor.ts';
 import { STAFF_FIGURES } from './staff.ts';
 import { UNITS_ONE } from './units1.ts';
@@ -22,6 +14,9 @@ import { UNITS_THREE } from './units3.ts';
 import { NUMBERS_ONE } from './numbers1.ts';
 import { NUMBERS_TWO } from './numbers2.ts';
 import { NUMBERS_THREE } from './numbers3.ts';
+import { FODDER } from './fodder/index.ts';
+import { BIG } from './big/index.ts';
+import { SCPS } from './scps/index.ts';
 import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { SITS, SITS_THERE, WON, type Won } from './acts.ts';
@@ -54,16 +49,13 @@ const FIRST: ReadonlySet<string> = new Set(['hero', 'hall_moth', 'hall_monitor',
 /** Every figure of the acts, by kind: the key behind `enemy/` and `beast_` (`a2_clerk`, `third_chair`). */
 const FIGURES: Readonly<Record<string, Build>> = {
   ...WRONG_COPY,
-  // The figure pass (2026-12-21; BRIEF 5.69): the bosses, SCP-3125's things and the famous SCPs.
-  ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
-  ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
-  ...SCP_939_FIGURE,
-  ...SCP_2006_FIGURE,
-  ...SCP_1471_FIGURE,
-  ...SCP_3199_FIGURE,
+  // The figure pass (2026-12-21; BRIEF 5.69): the Grey Man and SCP-3125's things.
+  ...GREY_MAN_FIGURES, ...SCP_3125_FIGURES,
   ...SIDE_DOOR_FIGURE,
+  ...PIZZA_BOX_FIGURE,
   // The Mobile Task Forces (2026-12-24).
   ...STAFF_FIGURES, a2_scp_049: doctor, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO, ...NUMBERS_THREE,
+  ...FODDER, ...SCPS, ...BIG,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -117,6 +109,9 @@ export type Figure = {
   readonly face?: THREE.Object3D;
   readonly shades?: Man['shades'];
   readonly makes?: Man['makes'];
+  /** The light of the room at his edge, and where his soles are (body/man.ts): asked and told by the fight's stage alone. */
+  readonly lit?: Man['lit'];
+  readonly shoes?: Man['shoes'];
 };
 
 /** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
@@ -184,10 +179,12 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   let gaze = 0, gazes = false, left: number | null = null;
   /** How far he has turned his head away from it, 0 to 1: at once, and back after a moment. */
   const away = (): number => { const t = left === null ? LOOKS_AWAY : last - left; return Math.max(0, min(1, t / .16, (LOOKS_AWAY - t) / .5)); };
-  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, goes: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null };
+  const its = bodyKind(kind), mood: { -readonly [K in keyof Mood]: Mood[K] } = { eyes: 1, down: 0, flees: 0, across: 0, steps: 0, goes: 0, ran: 0, seeks: 0, pale: 0, comes: null, lays: null, hatches: null, throws: null, grasps: null, own: 0, aim: null };
   let last = 0;
   // Where the stage had it last, in its own heights: it is moved before it is animated (cinema/scene.tsx `place`).
   let place: number | null = null;
+  // Where on the stage it set out from in fright.
+  let ranFrom: number | null = null;
   // Its own idle's clock: a thing behind a door goes quite still (foe-bodies.ts `waits`), so it stops there, and goes on from there.
   let idle = 0;
   let measured = false;
@@ -440,13 +437,15 @@ export function makeCast(key: string, close = false, once = false, prints = fals
       way.since ??= time;
       if (!way.on && into(way, time) === 0) ways.delete(so);
     }
-    const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to, act.blows) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
+    const stood = own !== null && act !== null ? own.at(act.at * own.ms, act.to, act.blows) : !measured || ape !== null ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack, its);
     // What a blow does to its body, over how it stood; in an act of its own only its limbs are thrown.
     const flinch = hero !== null || struck === null ? null : flinchOf(its, struck.ms, struck.hard);
     const thrown = flinch === null || struck === null || own !== null ? stood : both(stood ?? { attack }, flinch, struck.toward);
     const way = walked === null || walked.ms >= walked.of + SETTLES ? null : act?.name === FLEES ? BODIES[its].runs : act?.name === BURSTS ? BODIES[its].bursts : null;
     const moved = way === null || walked === null ? thrown : both(thrown ?? { attack }, way(walked.ms, walked.of), 1);
-    const pose = ape?.does(act) === true ? { across: moved?.across ?? 0 } : moved;
+    // Nothing takes O5 or the Doorman off the floor, and nothing tips her (big/o5.ts, doorman.ts).
+    const stiff = moved !== null && (its === 'upright' || its === 'polite') ? { ...moved, up: min(0, moved.up ?? 0), ...(its === 'upright' ? { tip: 0 } : {}) } : moved;
+    const pose = ape?.does(act) === true ? { across: moved?.across ?? 0 } : stiff;
     const hit = struck === null || hero !== null ? power : flinch?.hit ?? 0;
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
@@ -454,18 +453,24 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     const on = root.parent?.parent ?? null, here = on === null ? 0 : on.position.x / (on.scale.x || 1), took = time - last;
     mood.goes = act !== null || walked !== null || (struck !== null && struck.ms < FLINCH) || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
     place = here;
-    idle += (time - last) * (its === 'person' || its === 'trained' ? 1 : 1 - (pose?.down ?? 0));
+    ranFrom = way === null || on === null || act?.name !== FLEES ? null : ranFrom ?? on.position.x;
+    mood.ran = ranFrom === null ? 0 : (on!.position.x - ranFrom) / (on!.scale.x || 1);
+    idle += (time - last) * (its === 'trained' || its === 'upright' || its === 'polite' || its === 'tar' || its === 'limbed' || its === 'iron' || its === 'small' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
     last = time;
     mood.eyes = pose?.eyes ?? 1;
     mood.down = pose?.down ?? 0;
     mood.flees = pose?.flees ?? 0;
     mood.across = own === null ? 0 : pose?.across ?? 0;
+    mood.steps = own === null ? 0 : pose?.steps ?? 0;
     mood.seeks = pose?.seeks ?? 0;
     mood.comes = pose?.comes ?? null;
     mood.lays = pose?.lays ?? null;
     mood.hatches = pose?.hatches ?? null;
     mood.throws = pose?.throws ?? null;
+    mood.own = pose?.own ?? 0;
+    mood.aim = own === null ? null : act?.to ?? null;
+    mood.grasps = pose?.grasps ?? null;
     mood.pale = struck === null || struck.flash ? paled(power, hero !== null) : 0;
     charge.value = Math.max(0, leant);
     pallor.value = mood.pale;
@@ -522,6 +527,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
+  // And one more to the small fry, whose bones are all over them, so that whoever measures one as it was built finds them where they are (2026-12-24).
+  if (its === 'small' || its === 'iron' || its === 'limbed' || its === 'ears' || its === 'hulk' || its === 'plucked') root.updateMatrixWorld(true);
   measured = true;
   // Out of a file (body/one.ts): he goes where the drawn one's joints go, and that one is unseen. Until his body is here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
   let waits: Pick<Figure, 'stale' | 'comes'> = {};
@@ -549,8 +556,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
     unseen(him.stage);
+    him.rests?.();
     if (now !== null) wearing = now.wears(him, now.figure, fits, who);
-    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men)) : null;
+    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men, kind), fits.shown === undefined) : null;
     wearing ??= still;
     waits = !small ? waitsForFoe(foe) : still === null ? {} : { comes: still.came };
   }
@@ -565,7 +573,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }) }), ...waits };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, heeds: (what) => { heeds = what; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { planted: true as const, face: man.face, shades: man.shades, ...(man.makes === undefined ? {} : { makes: man.makes }), ...(man.lit === undefined ? {} : { lit: man.lit }), ...(man.shoes === undefined ? {} : { shoes: man.shoes }) }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...(strikes === null ? {} : { reach: () => Math.abs(strikes! * rig.scale.x + middle.x) }), ...(ape === null && wearing === null ? {} : { planted: true as const }), ...(wearing === null ? {} : { trails: false as const }), ...waits };
 }

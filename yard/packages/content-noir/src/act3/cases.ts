@@ -9,7 +9,7 @@ import { FIRE_UNANSWERED, JOE_NAMED } from "../act1/flags.ts";
 import { TUESDAY } from "../act1/people.ts";
 import { eliteTake } from "../act1/cases.ts";
 import { BLACK_CANDLE, FOREMAN } from "../act2/people.ts";
-import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { A_SYMBOL_IN_ACT_3, LAST_WAVE_TURN, action, apply, call, cycle, defeat, defeatOrLay, fleeAll, inOrder, later, player, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { JOE_PUT_DOWN, JOE_WALKED, LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
 import { CHORISTER, FINDS_YOUR_PAGE, GRAVES, GUEST_FROM_BELOW, HOLDS_THE_LAMP, HOLD_THE_NOTE, HOLLOW_MAN, HYMNAL, LAMPLIGHTER, MASKED_GUEST, PENHALLOW, USHER, VAIL } from "./enemies.ts";
 
@@ -198,6 +198,7 @@ export const athenaeumChoir: CaseDef = {
 /** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
+  mech: says(`Once every other step is full, any symbol goes on the Recorder too: ${A_SYMBOL_IN_ACT_3} health each.`, "At last any symbol goes on him", { pic: "wild", n: `−${A_SYMBOL_IN_ACT_3}` }),
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },
   // BUILD-WORDS W2 (2026-12-09): the County Recorder says it over his ledgers, never Augie. As the fight opens, not as
   // its second beat does (the Her Mark 4c look, finding 2): he stands from turn 1, so the expert put him down before
@@ -217,7 +218,7 @@ export const everyDeath: CaseDef = {
     {
       steps: [
         step("the_signature", "Compare the signatures", [symbols(5, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the counter", at: 0.45 } }),
-        step("defeat_the_recorder", "Defeat the Recorder", [defeat(PENHALLOW)], { at: 0.38, pose: "boot" }),
+        step("defeat_the_recorder", "Defeat the Recorder", [defeatOrLay(PENHALLOW, A_SYMBOL_IN_ACT_3)], { at: 0.38, pose: "boot" }),
       ],
     },
   ],

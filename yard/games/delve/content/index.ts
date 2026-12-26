@@ -7,7 +7,7 @@
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
 export { forecastWork } from "../mechanics/course/forecast.ts";
@@ -93,8 +93,8 @@ const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds and
-  // test/pool/rules.test.ts holds these to; draft numbers). Her own two keepsakes are among hers (core fence.ts draws
+  // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds;
+  // draft numbers). Her own two keepsakes are among hers (core fence.ts draws
   // common to rare and "fence").
   // LN538, LN541 (the owner, 2026-12-19: "Shops should offer more cards ... the card selection is just the same 3 cards
   // you'd get after a fight"; "doing everything spirelike when it comes to eco is fine"): Spire's shop
@@ -249,7 +249,7 @@ const content: Content = {
  */
 export const game: Game = {
   content,
-  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  rules: { ...chassis, mechanics: { defining: course, risk: noise } },
   // A run lost in Act 3 on Hard lays a wager out too, one more each time (the coordinator, 2026-12-23).
   tunings: withDeals(delveTunings(content), DEALS, { lostIn: 3 }),
   statuses: STATUSES,

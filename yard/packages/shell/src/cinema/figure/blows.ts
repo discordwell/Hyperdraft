@@ -346,9 +346,9 @@ export const BLOWS = {
     ends: "borne", hooks: 0.2, at: 0.9, face: "roar",
     waits: { pose: { hips: { ahead: -0.02, down: 0.02, faces: 58 }, trunk: { bent: -4, turned: 4 }, head: { faces: 34, down: 4 }, front: foot(0.14), back: foot(-0.14), hand: hand(-74, 0.94, 0.03), holds: -78, other: hand(20, 0.9), bears: { ahead: 0.02, up: 0.3, tips: -30, out: 0.16, leans: -24 } }, open: 0 },
   },
-  /** The same lid off a pot on the boil: he has it over that at arm's length till then, his face away from what will come out; and has it off, and leans away from it himself. */
+  /** The same lid off a pot on the boil: he has it over that at arm's length till then, his face away from what will come out; lifts it, for all to see, halfway up; and has it off, and leans away from it himself. */
   dips: {
-    drawn: { hips: { ahead: -0.02, down: 0.03, faces: 50 }, trunk: { bent: 10, turned: -14 }, head: { faces: 92, down: 6 }, front: foot(0.16), back: foot(-0.15), hand: hand(-104, 0.9, 0.05), holds: -96, other: hand(0, 1), bears: { ahead: 0.6, up: 0.12, tips: -92, out: 0.28, leans: -80 } },
+    drawn: { hips: { ahead: -0.03, down: 0.03, faces: 55 }, trunk: { bent: 1, turned: -4 }, head: { faces: 104, down: 0 }, front: foot(0.165), back: foot(-0.155), hand: hand(-108, 0.9, 0.05), holds: -98, other: hand(18, 1), bears: { ahead: 0.56, up: 0.32, tips: -66, out: 0.25, leans: -54 } },
     lands: { hips: { ahead: -0.04, down: 0.02, faces: 60 }, trunk: { bent: -10, turned: 8 }, head: { faces: 118, down: -6 }, front: foot(0.17), back: foot(-0.16), hand: hand(-112, 0.9, 0.05), holds: -100, other: hand(40, 1), bears: { ahead: 0.42, up: 0.5, tips: -40, out: 0.2, leans: -30 } },
     hangs: { trunk: { bent: -5 }, bears: { up: 0.04 } },
     ends: "nothing", face: "worry",
@@ -369,11 +369,11 @@ export const BLOWS = {
     face: "cold",
     waits: { pose: { hips: { ahead: 0.02, down: 0.02, faces: 54 }, trunk: { bent: 7, turned: 6 }, head: { faces: 38, down: -4 }, front: foot(0.14), back: foot(-0.03), hand: hand(-20, 0.96), holds: 3, other: hand(176, 0.95), grips: { hand: 0, other: 0.1 }, carved: -0.55 }, open: 0 },
   },
-  /** He calls one of his men and strikes nobody: straightened up, the rod over his head, and the carved fingers snap. Till then he has it upright beside him, finger on thumb. */
+  /** He calls for what is to come, and it comes down on her: the rod high over his head, finger on thumb; it snaps as he brings the rod down and holds it out at her. Till then he has it upright beside him. */
   snaps: {
-    drawn: { hips: { ahead: 0.01, down: 0, faces: 60 }, trunk: { bent: -26, turned: -6 }, head: { faces: 60, down: 10 }, front: foot(0.095), back: foot(-0.02), hand: hand(-6, 0.7), holds: 46, other: hand(180, 0.94), grips: { hand: 0, other: 0.2 }, carved: 1.15 },
-    lands: { hips: { ahead: -0.01, down: 0, faces: 62 }, trunk: { bent: -34, turned: -8 }, head: { faces: 64, down: 14 }, front: foot(0.095), back: foot(-0.02), hand: hand(10, 0.86), holds: 40, other: hand(172, 0.95), grips: { hand: 0, other: 0.5 }, carved: 0.1 },
-    hangs: { trunk: { bent: 4 }, holds: -6 },
+    drawn: { hips: { ahead: -0.03, down: 0, faces: 60 }, trunk: { bent: -26, turned: -12 }, head: { faces: 50, down: -8 }, front: foot(0.1), back: foot(-0.03), hand: hand(56, 0.96), holds: 98, other: hand(182, 0.94), grips: { hand: 0, other: 0.2 }, carved: 1.15 },
+    lands: { hips: { ahead: 0.06, down: 0.07, faces: 52 }, trunk: { bent: 12, turned: 10 }, head: { faces: 36, down: 2 }, front: foot(0.22), back: foot(-0.03, 18), hand: hand(-4, 1), holds: 1, other: hand(170, 0.96), grips: { hand: 0, other: 0.4 }, carved: 0.1 },
+    hangs: { trunk: { bent: 4 }, holds: -4 },
     ends: "nothing", face: "cold",
     waits: { pose: { hips: { ahead: 0, down: 0, faces: 60 }, trunk: { bent: -18, turned: -6 }, head: { faces: 58, down: 8 }, front: foot(0.095), back: foot(-0.02), hand: hand(-20, 0.72), holds: 52, other: hand(181, 0.94), carved: 1.15 }, open: 0, easy: true },
   },

@@ -11,7 +11,7 @@ import { comesForward, darkRise, drawnIn, workNoise, staysBehind, turnedTimes } 
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
-import { oreWonBy } from "../ops/dig.ts";
+import { isDig } from "../ops/dig.ts";
 import { rollHits, rollOf, rollOn } from "../ops/roll.ts";
 import { atPoint } from "../keepsakes.ts";
 import { takeLight } from "../ops/lights.ts";
@@ -32,6 +32,7 @@ import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx, Struck } from "./foe.ts";
 import { struckInWork } from "./foe.ts";
+import { filler } from "./filler.ts";
 import { flood } from "./flood.ts";
 import { foreman } from "./foreman.ts";
 import { geode } from "./geode.ts";
@@ -104,6 +105,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   watch,
   // What a kind asks in one fight in place of its own (types.ts `CourseCaseData.asks`).
   coiled,
+  filler,
   flood,
   grazer,
   rider,
@@ -619,7 +621,7 @@ function crackHarm(es: EncSim, c: CourseState, laid: readonly LaidCard[], cracke
 /** The Work has ended: every foe with a move to make reads the row, the noise and the tally, the harm of its Cracks in it. */
 export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], hits: readonly Tallied[], cracked: readonly Cracked[]): void {
   const t = noiseTuning(es.game);
-  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
+  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && isDig(ev.ev) ? [ev.about?.card as number | undefined] : [])));
   const tally = [...hits, ...crackHarm(es, c, laid, cracked)];
   const loud = heard.flatMap((ev) => (ev.by === COURSE && ev.n > 0 && (ev.ev === "dug" || ev.ev === "rang") && ev.about?.card !== undefined ? [ev.about.card as number] : [])).at(-1);
   const at = loud === undefined ? undefined : (laid.find((l) => l.uid === loud) ?? c.built.find((b) => b.uid === loud))?.at;

@@ -11,8 +11,8 @@ export const twiceWords = (of: CountsTwice): string => (of === "all" ? "everythi
 /** Whether the first card spent now costs you the night: you mean to sleep on it, and none is in a slot. */
 export const wakesHim = (enc: Pick<EncounterView, "sleepsOn">, staged: readonly unknown[]): boolean => enc.sleepsOn !== undefined && staged.length === 0;
 
-/** The sign's words by the slots: what waits for tomorrow, that it is lost with the card in the slot, or what counts twice today. */
-export function sleptWords(enc: Pick<EncounterView, "sleepsOn" | "twice">, spends: boolean): TipWords | null {
-  if (enc.sleepsOn !== undefined) return { page: "c:sleep_on_it", ...(spends ? { title: "Nothing counts twice tomorrow", line: "You are spending a card this turn." } : { title: "Sleep on it", line: `Spend no card this turn, and next turn ${twiceWords(enc.sleepsOn)}.` }) };
-  return enc.twice === undefined ? null : { page: "c:sleep_on_it", title: "You slept on it", line: `This turn ${twiceWords(enc.twice)}.` };
-}
+/** The sign of tomorrow by the slots: what will count twice, or that it is lost with the card in the slot. */
+export const tomorrowWords = (of: CountsTwice, spends: boolean): TipWords => ({ page: "c:sleep_on_it", ...(spends ? { title: "Nothing counts twice tomorrow", line: "You are spending a card this turn." } : { title: "Sleep on it", line: `Spend no card this turn, and next turn ${twiceWords(of)}.` }) });
+
+/** The sign of a turn after a night you slept on it. */
+export const todayWords = (of: CountsTwice): TipWords => ({ page: "c:sleep_on_it", title: "You slept on it", line: `This turn ${twiceWords(of)}.` });

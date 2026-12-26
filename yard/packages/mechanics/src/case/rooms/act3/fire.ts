@@ -1,15 +1,16 @@
 // The Reading Room (fights.md 6): they have come to burn the books. While one of them is on his feet the fire is fed as
-// each of your turns ends: with the cheapest card you kept, which is gone for good, or, when you kept none, with one of
-// the books on the table, and those pay as the case closes. With all of them down it is out.
+// each of your turns ends: with the cheapest card you kept, which is back when the case is closed, or, when you kept
+// none, with one of the books on the table, and those pay as the case closes. With all of them down it is out.
 //
 // On Hard it is hot as well: one card you keep is what it burns, and for every other it hits you as your turn ends, and
 // Block takes that. So turn 1 asks something before anybody swings: which one is for the fire, and what becomes of the
 // rest; and drawing more has a price.
 
 import type { CardUid, EncSim, EnemyId, EnemyState, Json } from "@yard/core";
-import { cardSaid, dealHit, defOf, emitMech, faceOf, loseForRun } from "@yard/core";
+import { cardSaid, dealHit, defOf, emitMech, faceOf, toExhausted } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { Left, RoomRule } from "../rule.ts";
+import { roomBlow } from "../strikes.ts";
 
 /** Who feeds it, how many books there are, and what it hits you for with each other card you keep, where it does. */
 type Data = { readonly who: EnemyId; readonly books: number; readonly heat?: number };
@@ -47,7 +48,7 @@ export const fireRule: RoomRule = {
       const card = kindling(es)[0];
       if (card !== undefined) {
         emitMech(es, "case", "burns", 1, () => `${cardSaid(es.game, es.run, card)} goes on the fire.`, { card });
-        loseForRun(es, card);
+        toExhausted(es, card);
       } else if (booksOf(es, s) > 0) {
         keep(es, { books: booksOf(es, s) - 1 });
         emitMech(es, "case", "book", 1, () => "One of the books goes on the fire.");
@@ -62,6 +63,6 @@ export const fireRule: RoomRule = {
     const by = feeder(es);
     const n = booksOf(es, s);
     const left: Left = { n, of: dataOf(es).books, says: `${n} ${n === 1 ? "book" : "books"} left` };
-    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", hits: dataOf(es).heat ?? 0 } };
+    return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire", hits: roomBlow(es, dataOf(es).heat ?? 0) } };
   },
 };

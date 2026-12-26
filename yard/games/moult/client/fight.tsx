@@ -118,7 +118,7 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 
 /** A glyph and its number; a number not known yet (null: the fight's first turn has not begun) is left blank, never 0. */
 function Counter(props: { /** What it would be after a moult, while the moult is pointed at. */ readonly then?: number | undefined; readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly big?: boolean }) {
-  // A pile opens at a tap, and is explained to a finger that is held on it (2026-12-23: a tap on a phone only explained it, test/lists.browser.ts).
+  // A pile opens at a tap, and is explained to a finger that is held on it (2026-12-23: a tap on a phone only explained it).
   const tip = useTip({ title: props.title, line: props.line }, { acts: props.onOpen !== undefined });
   return (
     <span {...tip} data-zone={props.zone} role={props.onOpen === undefined ? "img" : "group"} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : METRICS.fontSize.xl, lineHeight: 1 }}>
@@ -434,8 +434,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
-  // As her turn begins what she wears hardens, and the moult pays what it pays from then on.
-  const shell = viewOf((hardens ? encounterOf(m.obs) : null) ?? enc);
+  // As her turn begins what she wears hardens, and the moult pays what it pays from then on. With motion off nothing is on its way: a fight opened
+  // with 0 on her for one picture, and then the 15 she walks in with (2026-12-25).
+  const shell = viewOf((hardens || pace === 0 ? encounterOf(m.obs) : null) ?? enc);
   const climb = o === m.obs ? ((o as Tried).climb ?? null) : null;
   const then = peeking === "moult" ? climb : null;
   const v = m.view?.encounter ?? null;
@@ -581,7 +582,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     // With a card over it, or one that needs no aim held, it shows what it would then come with; one that answers her cards, with the card she points at.
     const play = about ?? asks[0], after = left ?? (told || then !== null || play === undefined || !(e.traits ?? []).some((t) => BY_CARDS.has(t.id)) ? null : (o as Tried).after?.(play as ActionKey) ?? null);
     const foe = after?.enemies.find((x) => x.uid === e.uid && x.enemy === e.enemy), would = after === null || foe === undefined ? null : enemyPlate(foe, null, after.intentsHidden, [], after, phone).intent;
-    return { gains: left === null || foe === undefined ? [] : more(statusChips(e.statuses), statusChips(foe.statuses)), turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(beastsIn(then ?? now.enc)?.loy.next) };
+    return { gains: left === null || foe === undefined ? [] : more(statusChips(e.statuses), statusChips(foe.statuses)), turned: turned || flips, goes, across, bare, plate, sign: would ?? sign, name: now.e.name, ahead: aheadOf(then ?? now.enc) };
   };
   /** The shell he runs for where it stands behind him, as far as the picture goes. */
   const shellAway = (shell: string, f: Placed): Rect => {
@@ -643,7 +644,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const atOnce = about === undefined ? undefined : asked.answers?.[about]?.[e.uid];
         return (
           <div key={e.uid}>
-            {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(runs.shell)!} rect={shellAway(runs.shell, f)} />}
+            {runs !== null && (e.enemy as string) === OPEN && <ShellAway ahead={aheadOf(enc)!} rect={shellAway(runs.shell, f)} />}
             <FigureTip foe page={`e:${e.enemy}`} name={e.name} line={plate.tip ?? ""} own={toldOf(plate)} rect={bodyRect(f)} />
             <Slip f={f} rows={l.written!.get(f.id)!.rows ?? 0} phone={phone} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} data-over={stands === undefined ? undefined : ""} style={{ position: "absolute", left: stands?.x ?? f.intent.x, top: stands?.foot ?? f.intent.y, transform: `scale(${stands?.scale ?? 1}) translate(-50%, -100%)`, transformOrigin: "0 0", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", ...(goes === null ? SIGN.stands : goes === "lit" ? { ...SIGN.lit, scale: String(most) } : SIGN.gone) }}>
@@ -666,7 +667,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}
-      <Worn relics={worn === undefined || won ? [] : o.run.relics.map((r, place) => ({ ...r, place })).filter((r) => beasts!.carried!.relics.includes(r.relic))} f={worn} loy={enc.enemies.some((e) => (e.enemy as string) === "loy_porter")} owes={beasts?.carried?.owes ?? 0} keys={backs} phone={phone} held={heldUid !== null} take={(key) => send({ kind: "act", key })} />
+      <Worn relics={worn === undefined || won ? [] : o.run.relics.map((r, place) => ({ ...r, place })).filter((r) => beasts!.carried!.relics.includes(r.relic))} f={worn} loy={enc.enemies.some((e) => (e.enemy as string) === "loy_porter")} owes={beasts?.carried?.owes ?? 0} keys={backs} phone={phone} under={((x) => (x === undefined ? 0 : ((b) => b.y + b.h)(boxOf(x, heads.get(x.id)!, phone))))(overs.find((x) => x.id === worn?.id))} held={heldUid !== null} take={(key) => send({ kind: "act", key })} />
       <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div
@@ -721,6 +722,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         tight={written.tight}
         until={l.hand.w}
         spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
+        // The Belt Hook keeps the leftmost of several, and her jars stand past the row's end: it lies as the rules have it.
+        ordered={false}
         draw={(card, spot, state) => jarred.has(card.uid) ? choice === null && <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
         look={large}
         // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).

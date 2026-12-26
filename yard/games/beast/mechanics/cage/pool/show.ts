@@ -1,6 +1,5 @@
 // The Show: Hype, cashed by one aimed scare (synthesis 5.4): P-show's cards (A3 r1, 2026-12-17; the run's
-// results/A3/r1/p1/author-4-p-show.md). Every card content/pool/skeleton.ts gives this file, at the shape it names
-// (group, route, role, rarity, kind, each face's operations in order), with the synthesis's draft numbers
+// results/A3/r1/p1/author-4-p-show.md). Every card is written with the synthesis's draft numbers
 // (results/A3/r1/p0/synthesis.md, as its fixer amended them: F1 On Camera's number and Premiere Night not used up, F2 the
 // readers' floors). The pool's words these cards carry (On Camera, Live Stream, Going Live, Bodyguards, Superfan,
 // Premiere Night) are built in ops/show.ts; the probe's (Hype, its readers, Go Viral, Star Power, The Crowd Goes Wild) are
@@ -12,11 +11,8 @@ import type { Kind } from "../kind.ts";
 import { block, c, face } from "../kind.ts";
 
 export const SHOW_KINDS = {
-  // T5 r8 (LN250, looker-rules finding 5): its draw reads Hype, so the Show's lead is its own count's. Drawing one card
-  // whatever the Hype, it carried the route: the Show cleared 13 acts of 40 at fork gate's closed arm with it, 4 with a
-  // Found You! in its place and 2 with no draw; drawing for every 4 Hype, 12. A3 r1: a reader (its draw reads Hype; its
-  // floor is the Hype it makes).
-  turn_it_up: { name: "Trending", group: "show", route: "show", role: "reader", aimed: false, rarity: "common", base: face(1, c("hype", 3), c("drawByHype", 4)), upgraded: face(1, c("hype", 3), c("drawByHype", 3)) },
+  // 2026-12-24: it gave 3 Hype and drew a card for every 4. The card that wants more of itself: 2, 4, 8, and so on for the fight.
+  turn_it_up: { name: "Trending", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(1, c("trend", 2)), upgraded: face(1, c("trend", 3)) },
   // 2026-12-22 (the cards round): the card a full room opens on. At Hype 5 flat it was Go Viral's and Shout-Out's fuel and
   // no more; for each loose thing, it is played before the room runs in.
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 2), c("hypeByLoose", 2)), upgraded: face(3, c("hype", 2), c("hypeByLoose", 3)) },
@@ -31,20 +27,17 @@ export const SHOW_KINDS = {
   // 2026-12-24: its Block for each Hype went, a third thing on a common card.
   thumbnail: { name: "Thumbnail Face", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 6), c("onCamera", 1)), upgraded: face(1, c("scare", 6), c("onCamera", 2)) },
   unboxing: { name: "Worth the Hype", group: "show", route: "show", role: "reader", aimed: true, rarity: "uncommon", base: face(1, c("scare", 6), c("scareByHype", 3)), upgraded: face(1, c("scare", 6), c("scareByHype", 4)) },
-  crowd_barrier: { name: "Crowd Barrier", group: "show", route: "show", role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("bars", 6), c("barsByHype", 2)), upgraded: face(1, c("bars", 6), c("barsByHype", 3)) },
+  // 2026-12-24: it put up 6 bars and 2 [3] more for each Hype. It spends only what is missing at the door.
+  crowd_barrier: { name: "Crowd Barrier", group: "show", route: "show", role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("hypeHolds", 1)), upgraded: face(0, c("hypeHolds", 2)) },
   // A3 r1 (synthesis 5.4, d2 193; the fixer's F2): a converter with a floor of Block, so drawn with no Hype it still guards.
   cool_down: { name: "Cool Down", group: "show", route: "show", role: "converter", aimed: false, rarity: "uncommon", base: face(0, block(5), c("cooldown", 3)), upgraded: face(0, block(5), c("cooldown", 4)) },
-  // A3 r1 (synthesis 5.4, d1 121): a floor of Hype, then the cage's panic as Hype.
-  // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its floor doubled, so the calm
-  // it spends a card on pays in Hype with the cage near empty too.
-  // 2026-12-24: it guarded with 5 Block too, a third thing; its Hype is 2 more for it.
-  // 2026-12-22 (the cards round): its better face reads the panic half again; in bars it paid as Shake It Off and Hold Still do.
-  reaction_shot: { name: "Reaction Shot", group: "show", route: "show", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("hype", 4), c("hypeByPanic", 100)), upgraded: face(0, c("hype", 4), c("hypeByPanic", 150)) },
+  // 2026-12-24: it calmed the cage and gave Hype for that. It pays for being hit, so a room of many small hits is worth leaving loose.
+  reaction_shot: { name: "Reaction Shot", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(0, c("hypeByHits", 3)), upgraded: face(0, c("hypeByHits", 5)) },
   // A3 r1 (synthesis 5.4, re-made per judge-bold 5; the fixer's F1): On Camera on every loose thing; its own Loud reaches them.
   like_sub: { name: "Like and Subscribe", group: "show", route: "show", role: "maker", aimed: false, rarity: "uncommon", base: face(2, c("onCameraLoose", 1)), upgraded: face(2, c("onCameraLoose", 1), c("hypeByLoose", 1)) },
   // A3 r1 (synthesis 5.4, d2 197): the bridge from the Volume, this turn's Loud as Hype. A3 r2 (judge-bold B18;
   // content.dud-census: +0.00, played on a quiet turn for 1 Hype and half a noise of 0): it stays in the hand until the
-  // loud turn, as Echo and Wall of Sound do, and reads all the noise. Beside Superfan the Show makes its own loud
+  // loud turn, as Echo does, and reads all the noise. Beside Superfan the Show makes its own loud
   // turns, and Going Live feeds Go Viral and Premiere Night from it (LN238: no card names that).
   // Its better face draws the card it holds the place of (LN88).
   // The cards round, 2026-12-22: its better face read one and a half times the noise, and two of them under the better

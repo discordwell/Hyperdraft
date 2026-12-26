@@ -48,7 +48,7 @@ type ByItself = {
   readonly idles?: IdlesBy;
   /** The part that comes to pieces as he lands, by its name in the file. */
   readonly breaks?: string;
-  /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file, and asked of every one here (test/bodies.test.tsx). */
+  /** How high all of him stands under what hangs over his head, his badge and what he owes, as he breathes: a share of his own height, from sole to crown. Measured off his file. */
   readonly top: number;
   /** He holds something up before his head as he stands, or puts his hand out: where there is no room over that, what he will do stands behind his head. */
   readonly raises?: true;
@@ -75,17 +75,18 @@ export const STRIKES = {
 } as const satisfies Readonly<Record<HowDone | Exclude<Swing, "raise">, BlowBy>> & Strikes;
 
 /**
- * What each of those does to her where it is the last blow of her run (skin/tricks.ts `Downed`): a point, teeth, a boot and
- * whatever has hold of her are in her body; an end swung level, a palm, a shot, a jet and what flies over to her have her
- * over backwards; what comes over the top beats her down; and a crate with all of him behind it has her off her feet.
+ * What each of those does to her where it is the last blow of her run (skin/tricks.ts `Downed`): whatever is put into her,
+ * swung level at her or flies over to her has her over backwards; what comes over the top beats her down; and a crate with
+ * all of him behind it has her off her feet. Regression (filmed, 2026-12-25): a point, teeth or a boot had her folded up on her
+ * hands and knees first, and she sat up from there to go over on her back: two falls.
  */
 const DOWNS = {
-  lunge: "folds", stars: "folds", bite: "folds", rope: "folds", wipe: "folds", cue: "folds", grab: "folds", hitch: "folds", strap: "folds", hauled: "folds",
-  kick: "folds", hoof: "folds", boot: "folds", shoos: "folds", stomp: "folds", tread: "folds", tramps: "folds", shove: "folds",
+  lunge: "back", stars: "back", bite: "back", rope: "back", wipe: "back", cue: "back", grab: "back", hitch: "back", strap: "back", hauled: "back",
+  kick: "back", hoof: "back", boot: "back", shoos: "back", stomp: "back", tread: "back", tramps: "back", shove: "back",
   butt: "back", punch: "back", walls: "back", gates: "back", back: "back", scrape: "back", sweep: "back", straighten: "back", frames: "back", pushes: "back", proffers: "back", prods: "back",
-  snaps: "back", cut: "back", offer: "back", dips: "back", throw: "back", shot: "back", fires: "back", blares: "back", whistle: "back", order: "back", rally: "back", sends: "back", gongs: "back",
-  chop: "under", great: "under", fells: "under", haul: "under", crook: "under", cues: "under", slap: "under", nail: "under", cleave: "under", clap: "under", tips: "under", drops: "under",
-  guard: "folds", hunch: "folds", bow: "folds", sharpen: "folds", seated: "folds",
+  cut: "back", offer: "back", dips: "back", throw: "back", shot: "back", fires: "back", blares: "back", whistle: "back", order: "back", rally: "back", sends: "back", gongs: "back",
+  guard: "back", hunch: "back", bow: "back", sharpen: "back", seated: "back",
+  chop: "under", great: "under", fells: "under", haul: "under", crook: "under", cues: "under", slap: "under", nail: "under", cleave: "under", clap: "under", tips: "under", drops: "under", snaps: "under",
   heave: "thrown",
 } as const satisfies Readonly<Record<BlowBy, Downed>>;
 /** The same by who strikes, where it is not what his blow's name says: both his fists at once and all of him behind them; and a sign on its pole, which comes down on her. */
@@ -127,8 +128,8 @@ export const BODIES = {
   captain: DOOR,
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
-  // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
-  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
+  // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands: what he has for her hangs over her, and comes down as the rod does. Each of his moves is told by how he has it.
+  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "tips", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
   // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and whoever rides by with nobody before him is blown at with it.

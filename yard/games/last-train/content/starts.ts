@@ -13,7 +13,7 @@
 // A start is made in two steps, so a page can show the second as it happens: the run waiting at the fight (`startRun`),
 // then the fight opened, with the log of its first pass (`openFight`).
 
-import type { CardUid, Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EncSim, EventBlock, Game, GameState, Json, Mechanic } from "../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, deckCards, initialRun, makeMap, seed, startDay, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { ctxOf } from "../mechanics/train/port.ts";
 import { climb } from "../mechanics/train/run.ts";
@@ -23,11 +23,14 @@ import { TRAIN, at } from "../mechanics/types.ts";
 import type { CardKey, FightKey } from "./keys.ts";
 import { FIGHTS, card, fight } from "./keys.ts";
 
-/** A fight opened by itself. `coupled` stands on the train from the front, with `cows` aboard by carriage, `hand` is the first hand, `rest` the draw pile, shuffled. */
+/**
+ * A fight opened by itself. `coupled` stands on the train from the front, with `cows` aboard by carriage; null leaves a
+ * carriage empty for what couples by itself. `hand` is the first hand, after what Carry On brings, and `rest` the draw pile, shuffled.
+ */
 export type Start = {
   readonly fight: FightKey;
   readonly flatcars: number;
-  readonly coupled: readonly CardKey[];
+  readonly coupled: readonly (CardKey | null)[];
   readonly cows?: Readonly<Record<number, number>>;
   readonly hand: readonly CardKey[];
   readonly rest: readonly CardKey[];
@@ -53,10 +56,9 @@ export type StartId = "slag" | "milk" | "cook" | "hired" | "ringers" | "tutorial
  * line twice and its own blast. Milk It has Buckshot to go before, two empty carriages, and Moove Over changes who is hit.
  * Twice Cooked's has a carriage of each of its cards' uses: the Ladles set the front carriage alight and the one that hit
  * hardest, and Twice Cooked stands behind them, so both are back a turn later, upgraded and for nothing. A Headbutt stands
- * last, for the Twice Cooked in the hand, and one in front, which hits as Carry On played sends it. Dead Man's Switch goes
- * right after that one when All Change! takes the train off, and sends the rest once more. Carry On, coupled, keeps what
- * stands ahead of it: won with something kept, the run goes on up the line to its next fight, which starts with it
- * (client/trial.tsx `goesUp`).
+ * last, and goes with the carriage ahead of it for the Twice Cooked in the hand. Dead Man's Switch, in front, goes first
+ * when All Change! takes the train off, and sends the rest once more. Carry On is in the draw pile, and Cowhand on top of
+ * it, so the fight starts with the two coupled by Carry On's own rule, on the carriages left for them.
  * You're Hired's stands its foe ready: the train leaves the Bailiff 12 health on Regular, about to hit for 11, so the card
  * fells him and he rides along. The Déjà Moo coupled does it again as the next turn starts, or whatever was played last, and
  * the other in the hand holds the Repossessor to a move. Three empty carriages: one for the man hired, one for each card more.
@@ -88,9 +90,9 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
   cook: {
     fight: "a2_slag",
     flatcars: 7,
-    coupled: ["headbutt", "dead_mans_switch", "buckshot", "twice_cooked", "headbutt"],
-    hand: ["all_change", "carry_on", "twice_cooked", "trip_hammer", "headbutt"],
-    rest: ["all_change", "carry_on", "cowhand", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
+    coupled: ["dead_mans_switch", "buckshot", "twice_cooked", null, null, "headbutt"],
+    hand: ["cowhand", "all_change", "twice_cooked", "trip_hammer", "headbutt", "brace"],
+    rest: ["carry_on", "all_change", "cowcatcher", "kerosene", "mail_car", "coal_shovel", "headbutt", "brace", "brace", "brace"],
   },
   hired: {
     fight: "a2_repo",
@@ -118,7 +120,7 @@ export const STARTS: Readonly<Record<StartId, Start>> = {
 };
 
 /** The start's deck, the coupled cards first, then the first hand: `initialRun` numbers its cards in this order. */
-export const deckOf = (s: Start): readonly CardKey[] => [...s.coupled, ...s.hand, ...s.rest];
+export const deckOf = (s: Start): readonly CardKey[] => [...s.coupled.flatMap((k) => k ?? []), ...s.hand, ...s.rest];
 
 /** The game with the start's carriages coupled and its first hand on top of the draw pile as turn 1 begins, before the train's own rules read the turn. */
 function standing(game: Game, start: Start): Game {
@@ -126,10 +128,11 @@ function standing(game: Game, start: Start): Game {
   let stood = false;
   const stand = (es: EncSim, s: TrainState): void => {
     const uids = deckCards(es.run).map((c) => c.uid);
-    const coupled = uids.slice(0, start.coupled.length);
-    const hand = uids.slice(start.coupled.length, start.coupled.length + start.hand.length);
+    const on = start.coupled.flatMap((k, i) => (k === null ? [] : [i]));
+    const hand = uids.slice(on.length, on.length + start.hand.length);
     const ctx = ctxOf(es, s), { port } = ctx;
-    coupled.forEach((uid: CardUid, i) => {
+    on.forEach((i, n) => {
+      const uid = uids[n]!;
       toExhausted(es, uid);
       s.cars[at(i + 1)] = uid;
       port.emit("couple", 0, { card: uid, flatcar: i + 1 });

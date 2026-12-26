@@ -16,8 +16,8 @@ export type Stand = { readonly hp: number; readonly placed: number; readonly toG
 /** `then`: the same with what is in the clip and in the hand let go; null while that changes nothing. `open`: he takes symbols already, and not only with that. */
 export type Laid = Stand & { readonly uid: number; readonly step: StepKey; readonly worth: number; readonly open: boolean; readonly then: Stand | null };
 
-/** What the page would make of the turn: the spend's landing, each man's health after the card in hand, and what a card played puts on a step. */
-export type LaidThen = { readonly landing: SpendLanding | null; readonly cuts: ReadonlyMap<number, number>; readonly put: ReadonlyMap<StepKey, number> };
+/** What the page would make of the turn: the spend's landing, each man's health after the card in hand, what a card played puts on a step, and what whoever you have pinned it on will put there. */
+export type LaidThen = { readonly landing: SpendLanding | null; readonly cuts: ReadonlyMap<number, number>; readonly put: ReadonlyMap<StepKey, number>; readonly owes: ReadonlyMap<StepKey, number> };
 
 type Shown = {
   readonly beats: readonly { readonly steps: readonly { readonly key: StepKey; readonly placed: number; readonly filled: boolean }[] }[];

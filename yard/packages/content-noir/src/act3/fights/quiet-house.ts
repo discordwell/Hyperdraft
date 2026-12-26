@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, asksMore, attack, cycle, defeat, fleeAll, onHard, onceFilled, onTheCase, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
+import { A_SYMBOL_IN_ACT_3, action, also, asksMore, attack, cycle, defeatOrLay, fleeAll, onHard, onceFilled, onTheCase, says, step, stoppedBy, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_quiet_house");
 const PRUCE = enemyId("matron_pruce");
@@ -55,7 +55,7 @@ export const quietHouse: Fight = {
       together(
         step(LINEN, "The linen room", [symbols(4, "boot", "key")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the linen cupboard", at: 0.05 }, onFill: [fleeAll(SLEEPER)] }),
         step("the_charts", "The charts", [symbols(4, "lens", "book")], { at: 0.28, pose: "book" }),
-        step("defeat_pruce", "Defeat Matron Pruce", [defeat(PRUCE)], { at: 0.36, pose: "boot", names: PRUCE }),
+        step("defeat_pruce", "Defeat Matron Pruce", [defeatOrLay(PRUCE, A_SYMBOL_IN_ACT_3)], { at: 0.36, pose: "boot", names: PRUCE }),
       ),
     ],
     optional: null, rival: null, onClose: [eliteTake], followUps: [],

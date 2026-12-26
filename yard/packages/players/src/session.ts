@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand, settingDone } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand, refusedWhy, settingDone } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -15,6 +15,8 @@ export type SessionMeta = {
   /** The game's name, for the driver that loads it. */
   readonly game: string;
   readonly seed: number;
+  /** What the tools `look` and `weigh` go by: "page", only what the pages of this run have shown; absent, all that the wiki tells. "none": the run is played without them. */
+  readonly knows?: "page" | "none";
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
   readonly tuning?: TuningName;
@@ -64,7 +66,7 @@ export type Rejection = { readonly afterLine: number; readonly command: string; 
 export type BatchStop =
   | { readonly stop: "rejected"; readonly index: number; readonly command: string; readonly reason: string }
   /** `index` is the last command applied. */
-  | { readonly stop: "interrupted"; readonly index: number; readonly reason: string };
+  | { readonly stop: "interrupted"; readonly index: number; readonly command: string; readonly reason: string };
 
 export type BatchResult = {
   readonly state: GameState;
@@ -95,7 +97,10 @@ export function splitCommands(input: string): string[] {
   const out: string[] = [];
   for (const c of input.split(/[;\n]/).map((x) => x.trim())) {
     const last = out.at(-1);
-    if (last !== undefined && /^give up /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    if (last !== undefined && /^(give up|halve) /i.test(c) && /^end turn:/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
+    // An answer to a look at the deck is listed whole, with what goes: "scry: keep Jab #3; discard Shot #7". Regression (a
+    // test player of Harrow, 2026-12-25): typed as it was listed, it was cut in two, and the second half was refused.
+    else if (last !== undefined && /^discard /i.test(c) && /^scry:? *keep\b[^;]*$/i.test(last)) out[out.length - 1] = `${last}; ${c}`;
     else if (c !== "") out.push(c);
   }
   return out;
@@ -133,19 +138,17 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
-  for (let i = 0; i < commands.length; i++) {
-    const command = commands[i]!;
+  for (const [i, command] of commands.entries()) {
+    const before = observe(game, current), named = actionNames(before);
     const reject = (reason: string) => done({ stop: "rejected", index: i, command, reason }, i + 1);
     if (current.screen.screen === "over") return reject("the run is over");
     // A number names a line of the screen the player last saw, which an earlier command in this batch has changed.
     if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
-    const before = observe(game, current);
-    const named = actionNames(before);
     const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
     // The module's words for a row it refuses, where it gives them (T5 r1 finding F6: "illegal" alone).
-    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
+    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? refusedWhy(parsed.legal.action, before) ?? "illegal") : result.rejected.reason}`);
     // A payload the player typed that is none of the listed actions (two lays and a highball) is named by the module's
     // own name for it, never its key (ask last-train T5-typed-whistle-name: "endTurn:12@1,13@2" in the log).
     const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? nameActions(game, current, [parsed.legal])[0]?.name ?? parsed.legal.key;
@@ -157,7 +160,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       before: stateHash(current),
       after: stateHash(result.state),
       at: where(current),
-      happened: ((after) => [...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after, { content: game.content })])(observe(game, result.state)),
+      happened: ((after) => [...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after, { content: game.content, asListed: true })])(observe(game, result.state)),
       ...((): { story?: readonly string[] } => {
         const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
         return story.length === 0 ? {} : { story };
@@ -171,7 +174,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     current = result.state;
     if (i < commands.length - 1) {
       const why = interruption(prev, current);
-      if (why !== null) return done({ stop: "interrupted", index: i, reason: why }, i + 1);
+      if (why !== null) return done({ stop: "interrupted", index: i, command, reason: why }, i + 1);
     }
   }
   return done(null, commands.length);

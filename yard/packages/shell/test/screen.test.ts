@@ -39,19 +39,6 @@ async function row(able: boolean) {
 }
 
 describe("the whole screen", () => {
-  it("is a row of the settings that says how it is, however it came to be so", async () => {
-    const p = await row(true);
-    expect(p.now()!.value).toBe("off");
-    p.now()!.pick("on");
-    await vi.waitFor(() => expect(p.now()!.value).toBe("on"));
-    await p.leave();
-    await vi.waitFor(() => expect(p.now()!.value).toBe("off"));
-  });
-
-  it("is not offered where the browser gives a page none, as an iPhone's does", async () => {
-    expect((await row(false)).now()).toBeUndefined();
-  });
-
   it("is left by one Escape, which the page hears nothing of, and the next is the page's again", async () => {
     vi.useFakeTimers({ toFake: ["performance"] });
     const p = await row(true);

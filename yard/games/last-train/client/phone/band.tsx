@@ -20,13 +20,14 @@ import type { HandCard as Held } from "../../../../packages/shell/src/ui/hand/pl
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { NotchFace } from "../lever.tsx";
 import { CONTROL, VALUE, ZONE, faceOf } from "../shape.tsx";
 import type { Does } from "../../mechanics/train/plays-now.ts";
-import { givesOf, only } from "../gives.ts";
+import { deckGives, givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { Plus } from "../plus.tsx";
@@ -34,7 +35,7 @@ import { cardSides } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
-import { Bolt, CanCouple, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, slipPath, standsIn, Wheels } from "../ticket.tsx";
+import { Bolt, CanCouple, DeckSign, FOLD, Folded, HandRests, LayPrice, PlaysNow, RIM, Signs, holesPath, priceOf, ringOf, deckWide, signsWide, slipPath, standsIn, Wheels } from "../ticket.tsx";
 import { fitPx } from "../text.ts";
 import { putsAway } from "../touch.ts";
 import type { PhoneTrainLayout } from "./fight.tsx";
@@ -44,16 +45,23 @@ import { BAR_H, TAP, TEXT_LEAST } from "./rect.tsx";
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
 
-/** The card a slid tab carries, small, and how far over the finger's point its foot stands. */
-const GHOST = { w: 88, h: 128, over: 18 } as const;
+/**
+ * The card a slid tab carries, small, and how far over the finger's point its foot stands. Its middle says where it is
+ * (drag.ts), so it hangs no higher than it must: the field under the train is lower than a card is high.
+ * Regression (a player's look by finger, 2026-12-25): its middle was 82 px over the finger, and a Brace flicked up onto the
+ * field, or held on the foe, was coupled on the empty carriage over it.
+ */
+const GHOST = { w: 60, h: 88, over: 8 } as const;
 /**
  * Where that card stands as it is lifted: straight over the finger, wherever along the name that pressed, so that the finger
  * hides none of it. Regression (a player's look by finger, 2026-12-24): it stood over the name's middle, beside the finger.
  */
 export const tabGhost = (press: Point): Rect => ({ x: press.x - GHOST.w / 2, y: press.y - GHOST.over - GHOST.h, w: GHOST.w, h: GHOST.h });
-/** The tabs' places as the hand's row takes them. */
-export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
+/** The tabs' places as the hand's row takes them: each as wide as its card's name, also where the player lays it elsewhere. */
+export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w, fits: true }));
 
+/** How large the sign of what a card does by being in the deck stands on its tab. */
+const DECK_PX = 11;
 /** How a tab's ticket is cut. */
 const SLIP = { corner: 5, notch: 4, bolt: 4 } as const;
 
@@ -69,7 +77,7 @@ export const HandTab = (props: TabProps) => <Tab {...props} flying={useFlying(pr
  * (a player's run on a phone, 2026-12-23) the hand was names and costs, and what a card did took a press on each; (filmed,
  * 2026-12-23) a card dealt lay in its place already as its copy flew there from the pile.
  */
-export function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean; readonly does?: readonly Does[] | undefined }) {
+function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boolean; readonly couples?: boolean; readonly does?: readonly Does[] | undefined }) {
   const { card, up } = props;
   const { face } = card;
   const { px, lines, over } = props.written;
@@ -85,7 +93,11 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
   // The signs stand a little smaller where not one of them would stand at their size.
   const room = own ? 0 : signRoom(w, over);
   const signPx = [TAB_SIGN.px, TAB_SIGN.least + 1, TAB_SIGN.least].find((at) => standsIn(plays, room, at).signs.length > 0) ?? TAB_SIGN.px;
-  const played = standsIn(plays, room, signPx);
+  const fits = standsIn(plays, room, signPx);
+  // What it does by being in the deck stands after what it gives played, where there is room for both; else the fold tells that there is more.
+  const deck = deckGives(face.text);
+  const besides = deck.length > 0 && signsWide(fits.signs, signPx) + 5 + deckWide(deck, DECK_PX) <= room;
+  const played = deck.length > 0 && !besides ? { ...fits, more: true } : fits;
   // The stub has the room for one sign, its number under it, and over it what coupling costs: a little smaller then in dashes, or on a low tab.
   const coupled = only(couples, 1);
   const stubPx = coupled.price !== undefined && (h < TAB_LOW || coupled.signs[0]?.waits === true) ? TAB_SIGN.least : TAB_SIGN.px;
@@ -122,6 +134,7 @@ export function Tab(props: TabProps & { readonly flying?: boolean; readonly rest
               </span>
             )}
             {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
+            {besides && <DeckSign signs={deck} px={DECK_PX} />}
           </span>
         </span>
         {tear !== null && (
@@ -229,7 +242,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
           <RulesText text={card.text} size={px} tips />
         </div>
       </div>
-      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={() => (reads && putsAway(), props.close())} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={closes(() => (reads && putsAway(), props.close()))} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
         ×
       </button>
       <CardPage face={faceOf(card)} style={{ ...rel(s.page), fontSize: asText(14) }} />

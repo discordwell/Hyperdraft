@@ -17,14 +17,14 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
 import { SPARE, widthOf } from "./letters.ts";
-import { onFootRail } from "./pay.tsx";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { SLIP, Strip } from "./taped.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
@@ -163,6 +163,20 @@ function Pays(props: { readonly r: Rung; readonly size: number }) {
 
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
+/**
+ * A prize he takes home as the turn ends, by its sign on the cage's tag, under the button that ends it (as asked, 2026-12-24).
+ * `inControl`: in a phone's button, whose own hold says it.
+ */
+export function HomeSign(props: { readonly r: Rung; readonly size: number; readonly inControl?: true }) {
+  const { r, size } = props;
+  const tip = useTip({ title: "You take home", line: rungTip(r, null).line }, { focusable: false });
+  return (
+    <span {...(props.inControl === true ? {} : { ...tip, role: "img", "aria-label": `You take home ${takesHome(r)}` })} data-home={r.pays} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: PALETTE.pink, color: PALETTE.ink, fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>
+      <Pays r={r} size={size} />
+    </span>
+  );
+}
+
 /** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
 const Head = (props: { readonly h: number }) => (
   <svg data-head="" aria-hidden="true" width={props.h * 0.8} height={props.h} viewBox="0 0 8 10" style={{ display: "block", flex: "none" }}>
@@ -186,15 +200,19 @@ function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"
   );
 }
 
-/** The open cage's tag in a room that asks how many, or how much push, where a fight's slips hang (pay.tsx `onFootRail`). */
+/** How far over the cage's frame its tag hangs in a room one hand long, px: the signs of the caged stand between. */
+const OVER_FRAME = { desk: 56, phone: 26 } as const;
+
+/** The open cage's tag in a room that asks how many, or how much push. */
 export function RungTag(props: { readonly room: Room; readonly plays: Plays; readonly rect: Rect; readonly plate: Rect }) {
   const phone = useForm() === "phone";
   const rungs = props.room.rungs.filter((r) => r.on === undefined);
   if (rungs.length === 0) return null;
-  const { at, line } = onFootRail(props.rect, props.plate, props.rect.w, phone);
+  // Outside, over the frame and over the signs of whoever is in there: at its foot it lay over the faces of a full cage (asked for so, 2026-12-25).
+  const at: CSSProperties = { position: "absolute", zIndex: 2, left: props.rect.x - props.plate.x + (props.rect.w * CAGE_BODY) / 2, top: props.rect.y - props.plate.y - OVER_FRAME[phone ? "phone" : "desk"] };
   return (
     <div style={at}>
-      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...line, ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
+      <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ position: "absolute", left: 0, bottom: 0, transform: "translateX(-50%)", display: "flex", alignItems: "flex-end", ...SLIP, padding: phone ? "1px 3px" : "4px 6px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20 }}>
         {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
       </div>
     </div>

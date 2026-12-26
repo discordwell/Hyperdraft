@@ -205,7 +205,7 @@ export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly 
 const SEAM_HEALS: ReadonlyMap<number, { readonly regular: number; readonly hard: number }> = new Map(
   story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [[seam.to, { regular: Math.round(step.regular * 10000), hard: Math.round(step.hard * 10000) }] as const] : []))),
 );
-/** What most seams ask, the first's (`Economy.bossHealMissing`): full on Regular, near-full on Hard. */
+/** The first seam's (`Economy.bossHealMissing`), which holds for every act that asks no share of its own (`healsInto`). */
 export const SEAM_HEAL = [...SEAM_HEALS.values()][0]!;
 /** An act's own, where its seam asks another share (`ActDef.healsIn`). */
 export function healsInto(act: number): { readonly healsIn?: typeof SEAM_HEAL } {

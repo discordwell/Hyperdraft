@@ -34,10 +34,10 @@ const PHONE_FOOT = 60;
 /** How high her piles are over that, in a hunt. */
 const PILES = 48;
 /** Where the lead hangs on a page `h` high: over her piles in a hunt, and at the same place on every other. */
-export const leadAt = (h: number): number => h - PHONE_FOOT - PILES - EACH;
+const leadAt = (h: number): number => h - PHONE_FOOT - PILES - EACH;
 
 /** What a line has room for between her catch and the lead, `foot` px down: how many keepsakes hang there as themselves, whether the rest hang there as a bunch, and how many of the `others` (the kit). */
-export function closeHung(foot: number, on: { readonly keepsakes: number; readonly others: number }): { readonly keepsakes: number; readonly bunch: boolean; readonly others: number } {
+function closeHung(foot: number, on: { readonly keepsakes: number; readonly others: number }): { readonly keepsakes: number; readonly bunch: boolean; readonly others: number } {
   const fit = Math.max(1, Math.floor((foot - FIRST) / EACH));
   const others = Math.min(on.others, on.keepsakes > 0 ? fit - 1 : fit);
   const bunch = on.keepsakes > fit - others;

@@ -99,7 +99,8 @@ function tried(state: GameState, key: string): Outcome | null {
       else if (e.cause === "damage" && struck === e.unit.uid) struck = null;
       else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
-    if (e.e === "hp" && e.delta > 0 && e.unit.unit === "player") add(mine, "health", e.delta);
+    // The Lamprey mends by a card that costs nothing.
+    if (e.e === "hp" && e.delta > 0) add(e.unit.unit === "player" ? mine : on(e.unit.uid).gets, "health", e.delta);
     if (e.e === "block" && e.unit.unit === "enemy") {
       // Block that changes sides is told on both, as what it takes and gives.
       if (e.to !== undefined) add(on(e.unit.uid).gets, "guard", e.delta);
@@ -117,7 +118,7 @@ function tried(state: GameState, key: string): Outcome | null {
   const again = righted(r.state).find((id) => !righted(state).includes(id)), risen = page.view === "encounter" ? page.enemies.find((e) => e.enemy === again) : undefined;
   const fell = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.enemy === again)?.uid : undefined;
   if (risen !== undefined && fell !== undefined && foes[fell]?.falls === true) Object.assign(foes[fell], { falls: false, up: risen.hp });
-  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(lanternOf(r.state.run)) : null };
+  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(lanternOf(r.state.run), events) : null };
 }
 
 /** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */
@@ -167,7 +168,7 @@ export function Loss({ at, over = 0, arrow = null, carried = false, lost, falls 
       {words !== "" && <span>{words}</span>}
       {up !== undefined && <span data-gets-up="" role="img" aria-label={`gets up again with ${up} health`} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="foe-rights" size={24} />{up}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
-      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{n < 0 ? `−${-n}` : at.id === HERO ? `+${n}` : n}</span>)}
+      {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{n < 0 ? `−${-n}` : at.id === HERO || glyph === "health" ? `+${n}` : n}</span>)}
     </span>
   );
 }

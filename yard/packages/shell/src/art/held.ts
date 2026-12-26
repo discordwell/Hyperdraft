@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { again } from "./again.ts";
 import { askFor } from "./coming.ts";
+import { heldIn } from "./held-file.ts";
 
 /** An image of a drawing that names a file rather than holding it. */
 const NAMED = /(<image\b[^>]*?\shref=")(?!data:)([^"]+)("[^>]*>)/g;
@@ -17,6 +18,17 @@ export const namedIn = (svg: string): readonly string[] => [...svg.matchAll(NAME
 
 /** The files read so far, each as an address that holds it whole. */
 const read = new Map<string, string>();
+/** What stands for each file in a drawing made for the page before the script (`heldAs`). */
+let named: ((url: string) => string) | null = null;
+/** Draws with every file that a drawing names held in it by this name: the page before the script puts the file there itself (app/early-story.ts). */
+export function heldAs<T>(name: (url: string) => string, draw: () => T): T {
+  named = name;
+  try {
+    return draw();
+  } finally {
+    named = null;
+  }
+}
 /** Those on their way. */
 const reading = new Map<string, Promise<void>>();
 
@@ -24,7 +36,7 @@ const reading = new Map<string, Promise<void>>();
 export function holding(svg: string): { readonly svg: string; readonly waits: readonly string[] } {
   const waits: string[] = [];
   const whole = svg.replace(NAMED, (_all, open: string, url: string, close: string) => {
-    const held = read.get(url);
+    const held = named?.(url) ?? read.get(url);
     if (held === undefined) waits.push(url);
     return held === undefined ? "" : `${open}${held}${close}`;
   });
@@ -34,13 +46,7 @@ export function holding(svg: string): { readonly svg: string; readonly waits: re
 async function wholeOf(url: string): Promise<string> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${r.status}`);
-  const file = await r.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error ?? new Error("not read"));
-    reader.readAsDataURL(file);
-  });
+  return heldIn(await r.blob());
 }
 
 /** Reads each file once, as a picture the page waits for; one that does not come is left out of its drawing, and read anew by the next to ask. */

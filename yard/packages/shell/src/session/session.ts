@@ -306,6 +306,14 @@ export class Session<G extends GameShape> {
     });
   }
 
+  /** What each legal action leads to, one after another, as each is asked for: the state is untouched. */
+  *leads(): Generator<{ readonly obs: ObsOf<G>; readonly view: ViewOf<G> } | null> {
+    for (const { key } of this.legal()) {
+      const r = this.engine.step(this.now.state, key);
+      yield r.ok ? { obs: seenIn(this.engine, r.state), view: this.engine.present(r.state) } : null;
+    }
+  }
+
   /** How many keys lead to a moment held, from the way's oldest. */
   private keysTo(at: number): number {
     return (this.behind?.keys.length ?? 0) + keysOf(this.way.steps.slice(0, at)).length;
@@ -313,10 +321,10 @@ export class Session<G extends GameShape> {
 
   /** The way goes on by a step; one that settles what was before it leaves nothing behind. */
   private steppedOn(taken: Taken, to: Moment<G>, over: boolean): void {
-    const ahead = this.way.at < this.way.steps.length;
-    if (ahead && !isAgain(this.way, taken.key)) this.beyond = [];
+    const ahead = this.way.at < this.way.steps.length, again = isAgain(this.way, taken.key);
+    if (ahead && !again) this.beyond = [];
     else if (!ahead) this.beyond = this.beyond.slice(1);
-    const on = stepped(this.way, taken, to, this.difficulty);
+    const on = stepped(this.way, taken, (again ? this.endOf(to, this.way.moments[this.way.at + 1]!.state) : null) ?? to, this.difficulty);
     if (settles(taken, this.difficulty)) this.behind = null;
     this.wayOn(over ? holding(on, null, this.difficulty) : on);
   }
@@ -510,6 +518,18 @@ export class Session<G extends GameShape> {
   }
 
   /**
+   * The moment that steps taken again lead to, in the state they led to when they were played; null where this build plays them
+   * otherwise. What the page shows is what counts, and what no page shows (other luck, a field kept no longer) goes no further
+   * than this. Regression (2026-12-25): the whole state had to be the same, and 33 of 37 runs of a game, saved in a fight with
+   * one field more than the next build had, lost some of UNDO or all of it.
+   */
+  private endOf(to: Moment<G>, state: StateOf<G>): Moment<G> | null {
+    if (stateHash(to.state) === stateHash(state)) return to;
+    const obs = seenIn(this.engine, state);
+    return stateHash(to.obs) === stateHash(obs) ? { ...to, state, obs } : null;
+  }
+
+  /**
    * Steps the older part of the way again, and what lies ahead past what is held, for as long as `on` lets it; true once all
    * of it is here. A stretch between two posts that does not lead where it did (a build that plays it otherwise) is gone over
    * whole from then on; with no posts kept, and past what is held, it is dropped.
@@ -526,7 +546,9 @@ export class Session<G extends GameShape> {
         behind.at++;
         if (behind.at < to.at) continue;
       }
-      if (r === null || stateHash(r.to.state) !== stateHash(to.state)) {
+      const end = r === null ? null : this.endOf(r.to, to.state);
+      if (end !== null) moments[moments.length - 1] = end;
+      else {
         if (behind.posts === null) {
           this.behind = null;
           this.way = { ...way, begins: "changed" };
@@ -651,7 +673,7 @@ export class Session<G extends GameShape> {
         moments.push(r.to);
         steps.push(r.taken);
       }
-      return { n: at, moments, steps, whole: at === keys.length || (steps.length === keys.length - at && stateHash(moments.at(-1)!.state) === stateHash(now.state)) };
+      return { n: at, moments, steps, whole: at === keys.length || (steps.length === keys.length - at && this.endOf(moments.at(-1)!, now.state) !== null) };
     };
     const near = undo.near ?? { at: 0, state: undo.base };
     let held = heldFrom(near);

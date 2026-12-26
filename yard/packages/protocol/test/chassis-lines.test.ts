@@ -48,9 +48,11 @@ describe("a status that ends (ask delve T5-status-zero)", () => {
 describe("a hit told by what reached health (asks delve T5-take-partial, beast T5-hit-forms)", () => {
   const hit = (amount: number, absorbed: number, taken?: number) => ({ e: "hit", source: { src: "enemy", enemy: euid(1) }, target: player, amount, absorbed, attack: true, ...(taken === undefined ? {} : { taken }) });
   const act = (events: readonly unknown[]) => ({ block: "enemyAct", label: "Sewer Rat", children: events });
+  // A module says what a hit struck, by its place, beside the hit it took from.
+  const struck = (h: ReturnType<typeof hit>) => ("taken" in h ? [{ e: "mech", by: "walls", ev: "struck", n: 0, told: "", about: { block: 0 } }] : []);
   const lines = (words: Partial<Words>, ...hits: ReturnType<typeof hit>[]) => {
     const o = fight({ actorLead: "name", ...words });
-    return narrate([{ block: "enemyTurn", label: "", children: hits.map((h) => act([h])) } as never], o, copy(o));
+    return narrate([{ block: "enemyTurn", label: "", children: hits.map((h) => act([...struck(h), h])) } as never], o, copy(o));
   };
 
   it("says one form every time: what Block and a module took, and what you take off your health", () => {
@@ -134,7 +136,7 @@ describe("a move the coming blow stops (ask beast T4-cage-words)", () => {
       return renderObservation(o).split("\n").find((l) => l.startsWith("  Sewer Rat 1"))!;
     };
     expect(falling({ outFirst: "it is shut in first" })).toContain("“Bite 2” does nothing now: it is shut in first");
-    expect(falling({})).toContain("“Bite 2” does nothing now: it will not live to act");
+    expect(falling({})).toContain("“Bite 2” does nothing now: it is gone before it can act");
   });
 });
 
@@ -323,6 +325,7 @@ describe("the text game's map and board in the game's words (asks beast T7-unkno
   it("says what a stop hidden on purpose may hold, where the game says it", () => {
     expect(mapLines(MAP, { unknownHolds: "a fight, a find or a person" }).at(-1)).toBe("  1 stop is unknown until reached: it may be a fight, a find or a person.");
     expect(mapLines(MAP).at(-1)).toBe("  1 stop is unknown until reached.");
+    expect(mapLines(MAP, { unknownHolds: "a fight", unknownUntil: "until you come to the stop before" }).at(-1)).toBe("  1 stop is unknown until you come to the stop before: it may be a fight.");
   });
 
   // Regression (ask beast T4-zero-pay, 2026-12-13): the core words a fight's money in the game's own word, and the line
@@ -363,7 +366,7 @@ describe("the lead board's days ahead and its harder lead, in the game's words (
     expect(said).toContain("  Ahead: day 5, The Docks; day 9, The Ragman (the act's boss).");
     expect(said).toContain("  The act ends with The Ragman's Den, with The Ragman. On day 5: The Docks.");
     expect(said).toContain("  The Quiet Yard (harder)");
-    expect(said).toContain("  Big Sal (elite)");
+    expect(said).toContain("  Big Sal (hard case)");
     const plain = renderObservation(board({ ahead: undefined, harderMark: undefined } as unknown as Partial<Words>));
     expect(plain).not.toContain("Ahead:");
     expect(plain).not.toContain("(harder)");
@@ -406,13 +409,13 @@ describe("what the step's own events name", () => {
 });
 
 describe("what your next turn finds gone (Mothlight's lead, 2026-12-23: 32 said, 34 lost)", () => {
-  it("is said after Incoming where it is not the hits past Block alone, at least so much where something is hidden", () => {
-    const said = (lost: number, unknown: readonly unknown[] = []) => {
+  it("is said after Incoming where it is not the hits past Block alone, at least so much where what is hidden only adds to it", () => {
+    const said = (lost: number, unknown: readonly unknown[] = [], least?: true) => {
       const o = fight({ heroHealth: "health" }) as Observation & { screen: EncounterView };
-      Object.assign(o.screen.incoming, { lost, unknown });
+      Object.assign(o.screen.incoming, { lost, unknown, least });
       return renderObservation(o).split("\n").find((l) => l.startsWith("Incoming:"));
     };
-    expect([said(3), said(5), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn"]);
+    expect([said(3), said(5), said(5, [{}], true), said(5, [{}])]).toEqual(["Incoming: 3, 3 after Block", "Incoming: 3, 3 after Block; 5 health lost by your next turn", "Incoming: 3, 3 after Block; at least 5 health lost by your next turn", "Incoming: 3, 3 after Block; 5 health lost by your next turn, as far as you can see"]);
   });
 });
 

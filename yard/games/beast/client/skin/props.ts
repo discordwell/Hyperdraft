@@ -61,6 +61,7 @@ const BUILDS = {
   crossed_bars: (p) => { for (const side of sides) { p.box(steel, 0, 0, side * 2, 7, 74, 7, side * .72); p.box(navy, 0, 0, side * 2, 8.4, 9, 8.4, side * .72); } p.ball(gold, 0, 0, 7, 5); },
   bar_panel: (p) => railed(p, steel, navy, 6, 62, 74),
   barrier: (p) => { railed(p, steel, steel, 8, 66, 34, 1.7); for (const side of sides) p.box(steel, side * 26, -22, 0, 5, 12, 20); p.box(lemon, 0, 0, 3, 46, 11, 2); },
+  pizza: (p) => { p.box(card, 0, 0, 0, 46, 5, 42); p.box(red, 0, 2.8, 0, 27, .8, 10); },
   carton: (p) => { p.box(card, 0, 0, 0, 42, 34, 32); p.box(cream, 0, 0, 0, 8, 35, 33); for (const side of sides) p.box(card, side * 25, 19, 0, 17, 2, 30, side * -.5); },
   plank: (p) => { p.box(wood, 0, 0, 0, 15, 80, 7, .5); p.box(card, 0, 0, 3, 3, 70, 3, .5); for (const side of sides) p.ball(steel, -side * 17, side * 31, 5, 2.2); },
   domino: (p) => { p.box(black, 0, 4, 0, 32, 64, 12); p.box(white, 0, 4, 6.4, 27, 2, 1); for (const [x, y] of [[-7, 26], [7, 26], [-7, 14], [7, 14], [0, -12]] as const) disc(p, white, x, y, 6.6, 3.6, 1.4); },
@@ -73,14 +74,14 @@ const BUILDS = {
   speaker: (p) => speaker(p, 0, 42),
   speaker_stack: (p) => { speaker(p, -26, 40); speaker(p, 18, 32); speaker(p, 50, 23); },
   door: (p) => { railed(p, steel, navy, 5, 42, 76); p.box(navy, 22, 0, 0, 7, 78, 8); p.box(gold, 17, 0, 5, 9, 13, 5); p.ball(ink, 17, 0, 8, 2, 3.4, 1); },
-  padlock: (p) => { p.box(gold, 0, -8, 0, 38, 32, 14); p.ring(steel, 0, 10, 0, 13, 3.6); p.ball(ink, 0, -5, 8, 4.4); p.box(ink, 0, -12, 8, 3.6, 10, 2); },
+  /** A lock of the Site's: a steel box on a bolt, a bar of light on it and buttons under that. */
+  lock: (p) => { p.box(steel, 0, -2, 0, 44, 40, 15); p.box(black, 0, -2, 7, 34, 29, 3); p.box(lit, 0, 7.5, 9, 26, 4, 1.6); for (const across of [-9, 0, 9]) for (const up of [-1.5, -10]) p.box(pale, across, up, 9, 6, 5.4, 2); for (const side of sides) p.box(steel, side * 27, -2, 0, 14, 11, 8); },
   crate_seat: (p) => { p.box(wood, 0, 0, 0, 34, 42, 30); for (const up of [-14, 0, 14]) p.box(card, 0, up, 1, 36, 7, 31); for (const side of sides) p.box(card, side * 15, 0, 2, 5, 43, 31); },
   plunger: (p) => { tube(p, wood, -34, 0, 0, 2, 2, 40); tube(p, red, 6, 0, 0, 5, 14, 14); p.ring(red, 0, 0, 0, 1, .5); },
   full_sign: (p) => { p.box(black, 0, 4, 0, 60, 30, 5); p.box(lit, 0, 4, 2, 55, 25, 3); for (const [x, w, bars] of [[-19, 9, [1, .05]], [-6, 9, [-1]], [6, 8, [-1]], [18, 8, [-1]]] as const) { p.box(white, x - w / 2 + 1, 4, 4.4, 2.6, 16, 2); for (const up of bars) p.box(white, x, 4 + up * 7, 4.4, w, 2.6, 2); } p.box(white, -2.8, 4, 4.4, 2.6, 16, 2); },
   toolbox: (p) => { p.box(red, 0, -4, 0, 42, 20, 20); p.box(steel, 0, 7, 0, 43, 4, 21); p.ring(black, 0, 10, 0, 9, 2); p.box(gold, 0, 5, 11, 7, 7, 2); post(p, steel, 14, 8, 0, 1.8, 1.8, 14, -.3); p.box(steel, 18, 22, 0, 9, 6, 4, -.3); },
   torch: (p) => { tube(p, steel, -8, 0, 0, 3.4, 3, 26); tube(p, gold, 17, 0, 0, 3.4, 1.8, 7); tube(p, flame, 24, 0, 0, 3.4, .4, 15); p.cord(black, 1.8, [-8, 0, 0], [-20, -8, 2], [-18, -30, 2]); p.box(red, -2, -7, 0, 4, 10, 4, .2); },
   chalk: (p) => { tube(p, white, -4, 0, 0, 3.8, 3.4, 24); tube(p, chalk, -5, 0, 0, 4, 4, 5); },
-  keys: (p) => { p.ring(steel, 0, 2, 0, 11, 1.6); for (const a of [-.7, 0, .7]) { const x = sin(a) * 12, y = -cos(a) * 12 + 2; p.ring(gold, x, y - 3, 0, 4, 1.7); p.box(gold, x + sin(a) * 12, y - 14, 0, 3, 18, 3, a); p.box(gold, x + sin(a) * 15 + 3, y - 20, 0, 6, 3, 3, a); } },
   ruler: (p) => { tube(p, lemon, -30, 0, 0, .1, .1, .1); p.box(lemon, 10, 0, 0, 74, 11, 2.4); for (let k = 0; k < 12; k++) p.box(ink, -24 + k * 6, k % 3 === 0 ? 2 : 3.4, 1.6, 1.1, k % 3 === 0 ? 7 : 4, 1); },
   pipe: (p) => { tube(p, steel, -14, 0, 0, 3.2, 3.2, 58); tube(p, red, -16, 0, 0, 4, 4, 14); tube(p, navy, 40, 0, 0, 4.6, 4.6, 6); },
 
@@ -98,7 +99,7 @@ const BUILDS = {
   shovel: (p) => { tube(p, wood, -30, 0, 0, 2.2, 2.2, 56); p.ring(black, -34, 0, 0, 6, 1.8); p.ball(steel, 37, 0, 0, 15, 11, 3); p.box(steel, 27, 0, 0, 10, 20, 3); },
 
   // ---- the party
-  popper: (p) => { tube(p, chalk, -13, 0, 0, 1.6, 11, 27); tube(p, gold, 12, 0, 0, 11, 12, 3); for (const x of [-5, 3]) p.ring(gold, x, 0, 0, 1, .4); tube(p, pool, -4, 0, 0, 5.6, 7.4, 4); p.cord(white, .9, [-13, 0, 0], [-20, -4, 0], [-22, -14, 0]); p.ring(white, -22, -17, 0, 3.4, 1); },
+  popper: (p) => { tube(p, chalk, -13, 0, 0, 1.6, 11, 27); tube(p, gold, 12, 0, 0, 11, 12, 3); for (const x of [-5, 3]) p.ring(gold, x, 0, 0, 1, .4); tube(p, pool, -4, 0, 0, 5.6, 7.4, 4); p.cord(white, .9, [-13, 0, 0], [-15.5, -1.5, 0], [-16, -7, 0]); p.ring(white, -16, -9.6, 0, 2.6, .9); },
   cannon: (p) => { tube(p, chalk, -24, 0, 0, 13, 15, 56); tube(p, gold, 30, 0, 0, 16.5, 18, 6); tube(p, gold, -26, 0, 0, 15, 14, 6); tube(p, pool, -6, 0, 0, 14.6, 15.2, 10); tube(p, ink, 35, 0, 0, 14, 14, 1.6); },
   open_box: (p) => { p.box(card, 0, -8, 0, 40, 28, 32); p.box(glow, 0, 6, 0, 34, 3, 26); for (const side of sides) p.box(card, side * 25, 13, 0, 18, 2, 31, side * .7); p.box(chalk, 0, -8, 1, 8, 29, 32); },
   jerrycan: (p) => { p.box(leaf, 0, -4, 0, 28, 34, 15); for (const side of sides) p.box(emerald, 0, -4, 6, 4, 34, 6, side * .62); p.cord(black, 2.2, [-9, 13, 0], [-4, 20, 0], [4, 20, 0], [7, 13, 0]); tube(p, black, 11, 14, 0, 3.6, 2.6, 15, .5); },
@@ -213,7 +214,6 @@ const BUILDS = {
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type PropName = keyof typeof BUILDS;
-export const PROP_NAMES = Object.keys(BUILDS) as readonly PropName[];
 
 /** What has letters on it, which read the right way round whichever way he faces. */
 export const LETTERED: ReadonlySet<PropName> = new Set<PropName>(['full_sign', 'live_lamp', 'front_page']);

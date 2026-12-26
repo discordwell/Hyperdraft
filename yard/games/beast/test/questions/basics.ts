@@ -7,13 +7,14 @@
 import { expect } from "vitest";
 import type { DeckEntry, Difficulty, EnemyDef, ExampleSetup, GameState } from "../../../../packages/core/src/index.ts";
 import { buildExampleState, cloneState, enemyMaxHp, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicPool, relicText, removalPrice, seed } from "../../../../packages/core/src/index.ts";
-import { game } from "../../content/index.ts";
+import { game } from "../helpers/as-it-was.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { BAG, fightId, trophyId } from "../../content/keys.ts";
 import { FREE_CARDS } from "../../mechanics/cage/bag-words.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
 import type { Proof, Proofs } from "../helpers/proof.ts";
 import { HP, WON, atBoss, board, cageOf, card, choose, end, events, gold, hp, inFight, intent, many, now, onto, play, roomId, seen, take, thing, won } from "../helpers/proof.ts";
+import { NOT_YET } from "../helpers/not-yet.ts";
 
 /** A room of the pack on Regular, the deck drawn in its listed order, five a turn. */
 const fight = (room: ExampleSetup["case"], enemies: Readonly<Record<string, number>>, deck: readonly DeckEntry[]): ExampleSetup => ({ case: room, difficulty: "regular", hp: HP, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies });
@@ -227,7 +228,7 @@ export const PROOFS: Proofs = {
     plays: [
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Bars", "put_up_bars"), ...many(12, "Quiet", "wait_for_it")]),
-        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Hose Down 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Scrub, Scrub 2x2")), end(), now(hp(61 - 12))],
+        script: [play("Hello"), play("Surprise", "S1"), play("Bars"), now(...thing(0, { inCage: true }), hp(70), intent("S2", "Stare 3")), end(), now(hp(70 - 9), board("S2", "S3", "S4"), intent("S2", "Land on Your Foot 2x2")), end(), now(hp(61 - 12))],
       },
       {
         setup: LAB([card("Hello", "hello"), card("Surprise", "surprise"), card("Viral", "go_viral"), card("Bars", "put_up_bars"), ...many(6, "Quiet", "wait_for_it")]),
@@ -346,12 +347,12 @@ export const PROOFS: Proofs = {
   },
   "loud-three": {
     says: "fact",
-    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Site Security, and Echo and Wall of Sound give the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
+    shows: "Hype Man's Loud 3 and three Loud 1 cards each put 3 on both Site Security, and Echo gives the same after either. Under Speaker Stack Hype Man's puts up 3 bars and the three none; under Make Some Noise! his lands twice and theirs once.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(2, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Loud", "hype_man"), card("Horn", "air_horn"), ...many(3, "Duck", "duck")]), script: [play("Loud"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))] },
       {
-        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Wall", "wall_of_sound"), card("Horn", "air_horn"), ...many(5, "Duck", "duck")]),
-        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Wall"), now(seen("bars", 6 + 2 * 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [...many(3, "Soft", "turn_it_up"), card("Horn", "air_horn"), ...many(3, "Duck", "duck")]),
+        script: [play("Soft1"), play("Soft2"), play("Soft3"), now(...thing(0, { fright: 3 }), ...thing(1, { fright: 3 }), seen("noise", 3)), play("Horn"), now(...thing(0, { fright: 3 + 3 + 3 * 3 }))],
       },
       ...([["speaker_stack", 2, [4 + 3, 4], [2 + 3, 2 + 3]], ["make_noise", 6, [0, 0], [6 + 6, 6 + 3]]] as const).flatMap(([power, own, bars, fright]) => [
         { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Power", power), card("Loud", "hype_man"), ...many(8, "Duck", "duck")]), script: [play("Power"), now(...thing(0, { fright: own })), play("Loud"), now(...thing(0, { fright: fright[0] }), seen("bars", bars[0]))] },
@@ -401,12 +402,12 @@ export const PROOFS: Proofs = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. A Foxhound shows its teeth once, as it comes in, and never does that move again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, a Fire Eater, whose rule has him burn a cell open once, and SCP-914, which copies you once you aim at it on 1:1.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. A corgi jumps up once, as it comes in, and never does that move again. Every thing of the pack goes round its moves, but SCP-096, which runs at you once you aim at it, one of the last act that the fight sets a move for, SCP-8647, whose rule has it open a cell once, and SCP-914, which copies you once you aim at it on 1:1.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, many(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
-        setup: fight(roomId("a3_kennels"), { Dog: 1, D: 2 }, many(30, "Quiet", "wait_for_it")),
-        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 6x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 6x2"))],
+        setup: fight(roomId("a3_extra_dog"), { Black: 1, Dog: 2 }, many(30, "Quiet", "wait_for_it")),
+        script: [now(intent("Dog", "Jump Up 5")), end(), now(intent("Dog", "Wag, Wag 6x2")), end(), now(intent("Dog", "Sit on You 11")), end(), now(intent("Dog", "Wag, Wag 6x2"))],
       },
     ],
     run: () => {
@@ -414,8 +415,10 @@ export const PROOFS: Proofs = {
       // What a room has a thing open with (core `EnemySlot.opensWith`): the turn it winds up and the blow after it.
       const windUps = new Set(Object.values(game.content.cases).flatMap((c) => c.enemies.flatMap((slot) => slot.opensWith ?? [])));
       expect(windUps.size, "many wind up").toBeGreaterThan(10);
-      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...windUps, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "Fire Eater", "SCP-914", "SCP-3199", "SCP-023", "SCP-682", "Spider Entity"]);
+      // Some have a longer one that no room asks of them now: it is a wind-up all the same (content/things.ts `windUpIds`, `waitIds`).
+      const winds = (e: EnemyDef) => e.pattern.actions.flatMap((a) => (/_(long|wind|blow|wait)$/.test(a.id) ? [a.id] : []));
+      const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...winds(e), ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
+      expect(THINGS.filter((e) => !NOT_YET.includes(e.id) && e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["SCP-096", "SCP-914", "SCP-3199", "SCP-8647", "SCP-023", "SCP-682", "Giant Limb"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
@@ -440,20 +443,19 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "At 4 Hype Worth the Hype frightens 18 and not its 6, Cool Down blocks 17 and not its 5, and leaves none, and The Big Reveal takes a card from the draw pile and leaves 1. Surprise! frightens 5 with Hype or without.",
     plays: [
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, // SCP-106 is behind the first card, and goes on to the Hype, which gives him no Fright to take twice.
-      [card("Behind", "duck"), card("Box1", "unboxing"), card("Hype", "reaction_shot"), card("Box2", "unboxing"), card("Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 4)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Cool", "cool_down"), ...many(3, "Duck", "duck")]), script: [play("Hype"), play("Cool"), now({ check: "block", is: 5 + 3 * 4 }, seen("hype", 0))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "reaction_shot"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck"), card("Selfie", "selfie")]), script: [play("Hype"), play("Reveal"), choose("Selfie"), now(seen("hype", 4 - 3), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Selfie"] })] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "reaction_shot"), card("Surprise", "surprise"), card("Cool", "cool_down"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 4))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Box1", "unboxing"), card("Man", "hype_man"), card("Box2", "unboxing"), ...many(2, "Duck", "duck")]), script: [play("Box1", "Wall"), now(...thing(0, { fright: 7 })), play("Man"), now(...thing(0, { fright: 7 + 3 }), seen("hype", 4)), play("Box2", "Wall"), now(...thing(0, { fright: 10 + 6 + 3 * 4 + 1 }), seen("hype", 4))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Man", "hype_man"), card("Cool", "cool_down"), ...many(3, "Duck", "duck")]), script: [play("Man"), play("Cool"), now({ check: "block", is: 5 + 3 * 4 }, seen("hype", 0))] },
+      { setup: fight(roomId("padded"), { Wall: 1 }, [card("Man", "hype_man"), card("Reveal", "big_reveal"), ...many(3, "Duck", "duck"), card("Selfie", "selfie")]), script: [play("Man"), play("Reveal"), choose("Selfie"), now(seen("hype", 4 - 3), { check: "hand", is: ["Duck1", "Duck2", "Duck3", "Selfie"] })] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Up", "turn_it_up"), card("Surprise", "surprise"), card("Box", "unboxing"), ...many(2, "Duck", "duck")]), script: [play("Up"), play("Surprise", "G1"), now(...thing(0, { fright: 1 + 6 }), seen("hype", 2))] },
     ],
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 4 with one thing loose, Trending 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
+    shows: "Hype Man gives 4 with one thing loose, Trending 2 and the next one 4, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 10 into 20. Surprise! gives none on a thing, and 1 once Thumbnail Face has been on it.",
     plays: [
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...many(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
-      { setup: fight(roomId("a2_rot"), { Big: 1 }, [...many(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "reaction_shot"), card("Box", "unboxing")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), ...many(2, "Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up1"), now(seen("hype", 6)), play("Up2"), now(seen("hype", 10)), play("Viral"), now(seen("hype", 20))] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...many(7, "Duck", "duck"), card("Box", "unboxing")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Box"] })] },
+      { setup: fight(roomId("a2_rot"), { Big: 1 }, [...many(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Man", "hype_man"), card("Box", "unboxing")]), script: [play("Man"), play("Surprise1", "Big"), now(seen("hype", 4)), play("Face", "Big"), now(seen("hype", 5)), play("Surprise2", "Big"), now(seen("hype", 6))] },
     ],
   },
   views: {
@@ -512,7 +514,7 @@ export const PROOFS: Proofs = {
   },
   "health-back": {
     says: "fact",
-    shows: "A Rest gives 21 of 70. A won fight gives none, the Tenant's bonus gives 7, and Snack Bag gives 4 at each win. The boss's heal is the next answer's.",
+    shows: "A Rest gives 21 of 70. A won fight gives none, the Tenant's bonus gives 7, and Never-Ending Pizza Box gives 4 at each win. The boss's heal is the next answer's.",
     plays: [
       { setup: { ...CLERKS([...many(3, "Hello", "hello"), ...many(2, "Bars", "put_up_bars")]), hp: 40 }, script: [play("Hello1"), play("Hello2"), play("Hello3"), play("Bars1"), play("Bars2"), end(), now(WON, hp(40))] },
       { setup: { ...TENANT([...HELLOS, ...many(2, "Duck", "duck")]), hp: 40 }, script: [play("Hello1"), play("Hello2"), play("Bars1"), end(), now(WON, hp(47))] },

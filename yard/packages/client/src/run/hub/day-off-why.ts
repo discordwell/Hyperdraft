@@ -1,6 +1,7 @@
 // Why a day off is shut today, in words. By itself, so that a check in a browser's test can read it without the page and its pictures.
 
 import type { BoardView } from "@yard/core";
+import { mustToday } from "./way-on.ts";
 
 /**
  * The padlock's reasons (BUILD-WORDS W4; the words table's `new:office:padlock-no-lead` and `new:office:padlock-yesterday`),
@@ -21,7 +22,8 @@ export const PADLOCK_WHY: Readonly<Record<string, string>> = {
  */
 export function offDutyWhyNot(board: BoardView): string {
   if (board.offDutyNot !== null) return PADLOCK_WHY[board.offDutyNot] ?? `${board.offDutyNot}.`;
-  if (board.mustFollow !== null) return "A lead must be followed today.";
+  const must = mustToday(board);
+  if (must !== null) return must;
   if (board.offDutyUsable === 0) return "No days off are left in this act.";
   return "Not today.";
 }

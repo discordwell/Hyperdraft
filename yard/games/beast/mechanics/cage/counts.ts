@@ -33,11 +33,11 @@ import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
 /** The cage's core mechanics, by the names its counts and its families' give them (A3 r1 synthesis 11: used up is the Giveaway's). */
-export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
+const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Jumpy (A3 r1, B7: it stacks, so its number is a count). */
-export const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
+const CAGE_COUNT_IDS = ["fright", "panic", "push", "bars", "hype", "cornered", "noise", "spooked"] as const;
 export type CageCountId = (typeof CAGE_COUNT_IDS)[number];
 
 const stateOf = (s: Json): CageState => s as unknown as CageState;
@@ -154,7 +154,7 @@ export function cageCounts(): readonly CountDef[] {
       // TT-0.2 (A3 r1, a built defect): it named noise alone, while a scare bigger than the nerve left panics too (Jump
       // Scare 12 on a D-Class of nerve 8).
       says: "Fright past what it breaks at: a scare bigger than it needed, or noise once it has broken. It pushes harder for it, so the door costs me health or the cage bursts. Duck takes half of it off, and other cards that calm the cage take it all.",
-      // Raised by a card's noise or scare; lowered by Duck, Hold Still and Reaction Shot (cards) and by the turn's end,
+      // Raised by a card's noise or scare; lowered by Duck and Hold Still (cards) and by the turn's end,
       // which empties the cage. Taken away, a short cage holds: the door costs nothing and nothing bursts out.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
@@ -201,10 +201,10 @@ export function cageCounts(): readonly CountDef[] {
       // As the plate shows it (words.ts `cageView`): 0 while it is not drawn.
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
-      // A3 r2 (TT-9): Trending draws with it, and Teleprompter, a trophy, reads it.
-      says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
-      // Spent only by The Big Reveal, Cool Down and Premiere Night. Taken away, Worth the Hype and Star Power frighten less.
-      claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
+      // A3 r2 (TT-9): Teleprompter, a trophy, draws with it. 2026-12-24: Crowd Barrier holds the door with it.
+      says: "It stays from turn to turn. The cards and trophies that name it turn it into Fright, Block or cards, or hold the door with it.",
+      // Spent only by Cool Down and Premiere Night, and at a held door under Crowd Barrier. Taken away, Worth the Hype and Star Power frighten less.
+      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
     {
@@ -255,7 +255,7 @@ export function cageCounts(): readonly CountDef[] {
         for (const e of named(es, foe)) c.spooked = [...c.spooked.filter((u) => u !== e.uid), ...Array.from({ length: whole(n) }, () => e.uid)];
       },
       // A3 r2 (TT-7): its makers named from the pack.
-      says: `${makersOf(["spook", "spookLoose"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
+      says: `${makersOf(["spook"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
       // Raised by a card that spooks; it goes only with the thing, into a cell. Taken away, the Loud lands on it once.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

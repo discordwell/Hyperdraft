@@ -1,5 +1,5 @@
 // Writes client/reaches.ts: how far each foe whose body is out of a file reaches, off his file (reach.ts). Run again after a
-// file is new, or a body stands otherwise; client/test/bodies.test.tsx fails one that no longer reaches as it says. From yard/:
+// file is new, or a body stands otherwise: his room in a fight is what it says. From yard/:
 //
 //   node_modules/.bin/vitest run --config games/only-skating/art/spans/vitest.config.ts bodies
 

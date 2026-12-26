@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, ON_HIM, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { cardName, CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HALF_STOPPED, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, NO_HEAL_FROM, ON_HIM, ON_HIM_IN_ACT_3, REST, REST_HP, SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -84,7 +84,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   hideIntents: { reads: ["intent"] },
   drinkScries: { makes: ["scry"], reads: ["drink"] },
 };
-const FIELD_TERMS: Readonly<Record<string, string>> = { studyUpgrades: "study", leadLifespan: "lead", offDutyPerAct: "off-duty", healAfterCase: "hp" };
+const FIELD_TERMS: Readonly<Record<string, string>> = { studyUpgrades: "study", leadLifespan: "lead", offDutyPerAct: "off-duty", healAfterCase: "hp", restHeal: "rest" };
 
 /** Every term a value says anywhere inside it: an effect, a trigger, a list of lasting changes. */
 function rolesIn(value: unknown): RoleOf[] {
@@ -205,8 +205,8 @@ export const terms: GameTerms = {
     row({
       id: "wild",
       // A card that counts different symbols opens it too: whether a wild is one of them was not said on The Whole Story.
-      forms: ["wilds?", "different symbols"],
-      short: "Counts as any one symbol on a step, or for a pair. It is never one of the different symbols that a Hunch or a card counts.",
+      forms: ["wilds?", "different symbols?"],
+      short: "Counts as any one symbol on a step, or for a pair. Where different symbols are counted, it is not one.",
       page: [
         "A wild goes onto whichever open step it does the most good.",
         `Spend cards showing ${tune.hunch.threshold} different symbols for ${wilds(tune.hunch.wilds)}, or all five for ${tune.hunch.allFive}. That is a Hunch.`,
@@ -317,6 +317,7 @@ export const terms: GameTerms = {
       page: [
         "Every kind of damage meets Block first: attacks, fire and water from the Scene, and damage from cards and relics.",
         "Only Bleeding goes past it.",
+        `On Hard it counts half against ${HALF_STOPPED}: 10 Block stops 5.`,
         "Your Block lasts through the enemy turn and is gone as your next turn starts, used or not.",
         "An enemy's Block lasts through your turn and is gone when that enemy next acts.",
       ],
@@ -459,7 +460,7 @@ export const terms: GameTerms = {
         "Each hit starts from the number on the card, adds the attacker's Grit, then counts Exposed on the target and Shaken on the attacker, and is rounded down.",
         "Block takes what it can from what is left.",
         "If the enemy you aimed at falls partway through, the hits still to come go to the leftmost enemy.",
-        "Damage from a Skill, a Habit, a relic or the Scene is not an attack.",
+        "Damage from a Skill, a Habit, a relic or the Scene is not an attack, so nobody takes it for a hit.",
         "Only Attack cards can miss when you are Drunk.",
       ],
     }),
@@ -532,7 +533,7 @@ export const terms: GameTerms = {
       short: `Your health. At 0 the run is over. You start with ${eco.maxHp}.`,
       page: [
         "The HP you lose stays lost from one case to the next.",
-        `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard.`,
+        `Closing a case heals ${eco.healAfterCase.regular} in Act 1, or ${eco.healAfterCase.hard} on Hard, and nothing from Act ${NO_HEAL_FROM} on.`,
         `Rest, on a day off, heals ${REST} of your full HP.`,
         `Between two acts you get back all you have lost, or ${HARD_BETWEEN} of it on Hard.`,
         "Some rewards raise your full HP until the run is over.",
@@ -590,7 +591,7 @@ export const terms: GameTerms = {
       page: [
         "Each circle on a step is one symbol. An empty one still needs its symbol.",
         "A slash between two symbols means the step takes either one.",
-        "What you have put on a step stays there until the case ends.",
+        "What you have put on a step stays there until the case ends, unless something empties it.",
         "Only the steps that are open now take symbols. The ones after them open when those are done.",
         "Some steps can be filled either of two ways: with symbols, or by beating somebody.",
         "When a step fills, whatever it says it does happens at once.",
@@ -607,14 +608,14 @@ export const terms: GameTerms = {
       id: "defeat",
       name: "Defeat",
       short: "A step that fills when you beat the enemy it names.",
-      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do.", `With Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, any symbol goes there too once every other step is full. Each is worth ${ON_HIM} of his health, and adds to what you hit.`],
+      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do.", `With Captain Royce, the Ragman, the Professor, Victor, Soldier Dace, the County Recorder and Matron Pruce, any symbol goes there too once every other step is full. Each is worth ${ON_HIM} health, or ${ON_HIM_IN_ACT_3} in Act 3, and adds to what you hit.`],
     }),
     row({
       id: "held",
       name: "Saved symbols",
       forms: ["held symbols", "saved symbols", "(?<=(?:are|is|be) )held", "saved for the next steps"],
       short: "When all that is left in the open steps is somebody to beat, the symbols you spend wait for the next steps.",
-      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not.", "With five men, once every other step is full, any symbol goes on the man himself."],
+      page: ["They go on as soon as the next steps open.", "No more are saved than the steps still to come can use.", "At any other time, symbols that fit no open step go to the optional step if it takes them, and are lost if not.", "With seven people, once every other step is full, any symbol goes on them."],
     }),
     row({
       id: "optional-step",
@@ -660,7 +661,7 @@ export const terms: GameTerms = {
       short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
       page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
-    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, from Act 2 on, closing an ordinary case doesn't stop a swing that's coming: it lands first. Closing a hard case or a boss's stops them all, and so do a few ordinary ones. The last step says which when you point at it.", `You heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard, take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
+    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, from Act 2 on, closing an ordinary case doesn't stop a swing that's coming: it lands first. Closing a hard case or a boss's stops them all, and so do a few ordinary ones. The last step says which when you point at it.", `In Act 1 you heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard. You take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
     // ---- the enemies and the room -----------------------------------------------------------------------------------------
     row({
@@ -857,7 +858,8 @@ export const terms: GameTerms = {
         `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
         `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
-        `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
+        `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}.`,
+        `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
         "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",
         "It pays the same.",

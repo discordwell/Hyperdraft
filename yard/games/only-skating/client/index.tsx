@@ -6,18 +6,11 @@
 // (wiki/terms.ts, T7 r5), handed to the shell whole, so every rule word opens its popout and its wiki page (LN496), and
 // it lays its pages out on the desk and on a phone (`forms`).
 
-import type { Game } from "../../../packages/core/src/index.ts";
-import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
-import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
-import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
-import { blessingsOf } from "../mechanics/debt/blessings.ts";
-import { debtTuning } from "../mechanics/debt/tuning.ts";
-import { terms, termsFor } from "../wiki/terms.ts";
+import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
@@ -34,12 +27,13 @@ import { mapGlyphs } from "./grid.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
+import { look } from "./kept.ts";
 import { viewsOf } from "./laid.tsx";
 import { lesson } from "./lesson.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
-import { FORMS_LAID } from "./shape.tsx";
+import { FORMS_LAID, partyGlyph } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, meantBy } from "./table.tsx";
@@ -51,60 +45,6 @@ import { foePicture } from "./wiki.ts";
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads this game's id for the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "only-skating";
-
-/**
- * Every rules text a player reads on a card or a thing offered: each card at each tier a run reaches, each board part,
- * each blessing's words. A text the line cannot word yet is left out.
- */
-export function rulesTexts(g: Game): readonly string[] {
-  const tc = { game: g, combat: null };
-  const tiers = Array.from({ length: Math.max(1, topTier(g)) + 1 }, (_, t) => t);
-  const safe = (f: () => string | null): string[] => {
-    try {
-      const t = f();
-      return t === null ? [] : [t];
-    } catch {
-      return [];
-    }
-  };
-  const blessings = (): string[] => {
-    try {
-      return blessingsOf(debtTuning(g)).map((b) => b.says);
-    } catch {
-      return [];
-    }
-  };
-  return [...Object.values(g.content.cards).flatMap((c) => tiers.flatMap((t) => safe(() => cardTextAt(tc, c, t)))), ...Object.values(g.content.relics).flatMap((r) => safe(() => relicText(tc, r))), ...blessings()];
-}
-
-/**
- * The game's whole registry as the shell is handed it (T7 r5, unit words; LN496, LN606): its terms (wiki/terms.ts) over
- * its status table's rows (packages/wiki/src/game-terms.ts), so a status chip anchors its term as a kind on the bar or a
- * god's mark does. Every sentence the shell draws marks these terms (ui/Words.tsx): a hover opens the popout, a click
- * the term's page in the game's wiki panel. The wiki builds the same registry from the same file. The page itself takes
- * the file's `terms`, which are these at the pack's own tuning, and which a build gives it without the pages and the
- * questions (the shell's node/terms.ts): asked for through this function they all came before the title, 12 KB packed.
- */
-export const registryOf = (g: Game): GameTerms => withStatusRows(g, termsFor(g));
-
-/**
- * Every term the client can explain, by each word it is written as (its name and its forms), with its popout: what a
- * part of the client or a test reads one meaning by ("ride", "Grip", "debt").
- */
-export function termsOf(g: Game): Readonly<Record<string, string>> {
-  return Object.fromEntries(registryOf(g).terms.flatMap((t) => [t.name, ...(t.forms ?? [])].map((f) => [f, t.short] as const)));
-}
-
-/**
- * The terms the pack's rules text says, by the word as it says it, each with its popout: the shell's keywords, which mark
- * a card's words only for a game that gives no terms (ui/card/Card.tsx). This game gives its terms, so they mark its cards
- * as written (registry.ts: a capitalised form only as written), and the page has no keywords (`words` below); these stay
- * for the tests that hold a card's words to what explains them. A card says what it does in the rule's words and does not explain the mechanic (LN495): the popout and the wiki do.
- */
-export function keywordsOf(g: Game): Readonly<Record<string, string>> {
-  const c = compileTerms(registryOf(g));
-  return Object.fromEntries(rulesTexts(g).flatMap((text) => findTerms(c, text).map((h) => [text.slice(h.start, h.end), h.term.short] as const)));
-}
 
 /** What a trick is, on its face's kind tag (table.tsx `faceOf`: a card that prints a symbol). */
 const TRICK = "A trick: it puts its symbols on the bar and its points in your line. Nothing hits until the line lands.";
@@ -157,7 +97,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   art,
   glyphs,
   // UNDO: where each page of a run stood, and the strips its list is of (way-back.tsx).
-  stopGlyphs: () => mapGlyphs(),
+  // On our own map whoever waits in the undercity stands there; a page that draws signs alone has the undercity's own, as the plan page has (wiki/plan.ts).
+  stopGlyphs: () => ({ ...mapGlyphs(), door: partyGlyph("undercity"), under: partyGlyph("undercity") }),
   stood,
   wayBack: { Line: WayStrip, ...WAY },
   slice,
@@ -196,6 +137,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   nextPictures,
   // Where a run stands and what beat her, for the runs the shell remembers (end.tsx).
   runSaid,
+  // What the page of a run she kept is told by, the gods' gifts with it (kept.ts).
+  kept: { look },
   sent,
   hooks: null,
   // `frame`: the wiki every game has, in this game's dress, which comes with it.

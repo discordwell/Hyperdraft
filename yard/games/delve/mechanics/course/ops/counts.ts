@@ -16,8 +16,7 @@
 //
 // This file value-imports nothing that reads the pack (data.ts, words.ts, scales.ts, value.ts, ops/index.ts): work.ts
 // and standing.ts import it first, and a cycle through the registry would read this family before it is defined. The
-// leaf's price of a point of health and the measure's words are written out here, and test/pool/counts.test.ts holds
-// each equal to its source.
+// leaf's price of a point of health and the measure's words are written out here: change each with its source.
 
 import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, InHand, OpOf, Tier } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
@@ -382,7 +381,7 @@ const countedWords = (k: number, nouns: readonly [string, string]): string => `$
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
 const FOE_HP = 0.6;
 
-/** The measure's word for each count (scales.ts `SCALES`), written out; test/pool/counts.test.ts holds each to its source. */
+/** The measure's word for each count (scales.ts `SCALES`), written out: change each with its source. */
 export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   cairn: "course:Cairns standing on the course",
   wall: "course:drystone walls standing on the course",

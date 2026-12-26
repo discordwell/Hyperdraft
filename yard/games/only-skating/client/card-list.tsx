@@ -9,20 +9,20 @@ import { useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { Card, roomier } from "./card.tsx";
 import { CardBarred } from "./barred.tsx";
 import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { BARE, Cards, largeIn } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { HandStamp, type Stamp } from "./line.tsx";
-import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
+import { askew, lineFor, oneLine, roomier, tallIn } from "./stickers.ts";
 
 /** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. `room`: the size the room for the words is reckoned by (`lineFor`), so that the longest rule there is stands in it at `words`. */
 export const LISTED = { desk: { w: 156, h: 244, words: 15, room: 16, gap: 12 }, phone: { w: 131, h: 224, words: 15, room: 15, gap: 6 }, low: { w: 131, h: 190, words: 15, room: 15, gap: 6 } } as const;

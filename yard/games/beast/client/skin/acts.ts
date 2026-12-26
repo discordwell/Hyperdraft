@@ -6,7 +6,7 @@
 //
 // Where he goes says who runs from whom. The cage stands between him and the room and the things run left into it, so for
 // a scare he goes round behind the thing and it runs from him; a `front` act is a kindness (a hug, a gift, a picture).
-// test/hero-acts.test.ts holds every card of the pack to a row of its own, and no two rows alike.
+// Every card of the pack has a row of its own, and no two rows are alike.
 
 import type { FlyName } from "./flies.ts";
 import { LANDS, MOTIONS, type Lets, type MotionName } from "./motions.ts";
@@ -36,8 +36,8 @@ export type CardAct = {
 /** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
 export const ACT_MS = 640;
 export const ACT_LEAD = 320;
-/** How long he chases what ran in, home behind it: its own run (at most 900, the shell's `walkMs`), and he is home with it. */
-export const CHASE_MS = 900;
+/** How long he goes after what ran in, as far as the cage's door, sees it in there and walks home (as asked, 2026-12-25). It holds up nothing: his next card has him from where he is. */
+export const CHASE_MS = 2000;
 
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
@@ -77,13 +77,14 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   stampede: { motion: "duck", stand: "door", fly: "dust" },
   just_a_rehearsal: { motion: "wave", hand: "megaphone", stand: "cage", fly: "none" },
   pay_you_to_get_in: { motion: "gift", hand: "cheque", stand: "front", fly: "money" },
+  leave_the_light_on: { motion: "gift", hand: "pizza", stand: "home", fly: "none" },
 
   // ---- the cage and the marks
   last_one: { motion: "point", hand: "wands", stand: "cage", fly: "none" },
   prize: { motion: "gift", hand: "prize" },
   house: { motion: "gift", hand: "house", size: 1.3, stand: "end" },
   slam: { motion: "slam", hand: "door", stand: "door", fly: "bang" },
-  hundred_days: { motion: "slam", hand: "padlock", stand: "door", fly: "sparks" },
+  hundred_days: { motion: "slam", hand: "lock", stand: "door", fly: "sparks" },
   peekaboo: { motion: "pounce", hand: "pop_eyes" },
   musical_chairs: { motion: "lights", hand: "spotlight", stand: "end", fly: "beam" },
   short_circuit: { motion: "wave", stand: "front", fly: "stars" },
@@ -123,7 +124,8 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // 2026-12-24: all of it out at once, in the shout that was there until its own comes with his new body.
   hold_it_in: { motion: "shout", stand: "cage", fly: "rings" },
   wall_of_sound: { motion: "bars", hand: "speaker", fly: "rings" },
-  louder: { motion: "shout", hand: "gramophone", size: 1.2, stand: "home" },
+  // 2026-12-24: aimed, so he brings the horn to the one that hears him from now on.
+  louder: { motion: "shout", hand: "gramophone", size: 1.2 },
   encore: { motion: "dance", hand: "guitar", stand: "end", fly: "notes" },
   mosh_pit: { motion: "stomp", hand: "headband", stand: "end", fly: "dust" },
   stage_dive: { motion: "stomp", stand: "over", fly: "bang" },
@@ -168,7 +170,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   double_up: { motion: "bars", hand: "crossed_bars", size: 1.1 },
   rattle: { motion: "bang", hand: "pipe", fly: "sparks" },
   behind: { motion: "duck", hand: "bar_panel" },
-  check_locks: { motion: "weld", hand: "keys", fly: "none" },
+  check_locks: { motion: "weld", hand: "lock", fly: "none" },
   scaffolding: { motion: "bars", hand: "scaffold", size: 1.15 },
   measure: { motion: "weld", hand: "ruler", fly: "none" },
   brace: { motion: "bars", hand: "plank" },
@@ -190,6 +192,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   // ---- the dares
   last_to_leave: { motion: "dare", hand: "camp_chair", stand: "cage", fly: "none" },
   dont_flinch: { motion: "dare", hand: "pegs", stand: "home", fly: "none" },
+  nothing_up: { motion: "empty" },
   bet_i_can: { motion: "dare", hand: "barbell", stand: "end", fly: "dust" },
   double_dare: { motion: "gift", hand: "dice", stand: "home", fly: "none" },
   bet_cant: { motion: "point", hand: "big_glove", stand: "behind", fly: "none" },
@@ -222,12 +225,13 @@ const FAMILY: Readonly<Record<string, CardAct>> = {
   variety: { motion: "wave", stand: "home" },
 };
 
-/** Acts that are no card's: he chases what ran in, home behind it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
+/** Acts that are no card's: he goes after what ran in as far as the cage's door and walks home round it, he throws the cage's door shut, the run's last blow lays him out, and a fight won has his thumb up. */
 const OWN: Readonly<Record<string, CardAct>> = {
   "act:chase": { motion: "chase", stand: "home", fly: "none" },
   "act:door": { motion: "slam", hand: "door", stand: "door", fly: "bang" },
   "act:falls": { motion: "falls" },
   "act:sits": { motion: "sits" },
+  "act:dozes": { motion: "dozes" },
   "act:door-wins": { motion: "slam", hand: "door", stand: "door", fly: "boom" },
   "act:thumb": { motion: "thumb", hand: "thumb_up", size: 1.25 },
   // An ordinary fight won (2026-12-23, as asked: the thumb is for a boss alone).
@@ -239,16 +243,16 @@ const OWN: Readonly<Record<string, CardAct>> = {
   "act:counts-4": { motion: "counts", hand: "up_4", size: 1.25 },
   "act:counts-5": { motion: "counts", hand: "up_5", size: 1.25 },
   "act:rears": { motion: "rears", hand: "air_horn", size: 1.25 },
-  "act:walks-off": { motion: "walksOff" },
+  "act:from-inside": { motion: "shout", stand: "home" },
 };
+/** A card that would take him somewhere, played while the cage stands over him (Switcheroo, 2026-12-24): he cries out from in there. */
+export const FROM_INSIDE = "act:from-inside";
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
 export const FALLS = "act:falls";
 /** The door that wins the fight, and his thumb up to his camera after it (../last-door.ts; 2026-12-23, as asked). */
 export const DOOR_WINS = "act:door-wins";
 export const THUMB = "act:thumb";
-/** He leaves the open door of SCP-3125's room and walks out of the picture (../room-door.ts `WALKS_OFF`), and is not back before the page has turned. */
-export const LEAVES = "act:walks-off";
 /**
  * What he does into the lens as a fight is won, by the word its picture stands so in (foe-acts.ts `STANCES`; ../last-door.ts
  * `wonAct` says which). The thumb is a boss's (2026-12-23, as asked).
@@ -260,6 +264,10 @@ export const WON = {
 export type Won = keyof typeof WON;
 /** Back in his cell after a lost run he sits on its floor, till the next run has him up (body/mends.ts `sits`); by what the page calls it, and the act. For the body out of the file alone. */
 export const SITS = "sits", SITS_THERE = "act:sits";
+/** Where he sits then: the bar of his cell he has a paw round, and how high, from his feet in the heights the page draws him in (../rewind.tsx `LockedUp`); its lock hangs under his paw, and he looks at it. */
+export const HIS_BAR = { across: 0.18, paw: 0.475, lock: 0.32 } as const;
+/** SCP-914's Wrong Copy asleep: down on the floor as he sits. */
+export const DOZES = "act:dozes";
 /** On the title, pressed himself (2026-12-23, as asked): up on his toes with his horn over his head, and how long, in ms. */
 export const REARS = "act:rears", REARS_MS = 900;
 /** How long the last blow's fall runs, in ms at Normal: he is down in the first fifth (motions.ts `LANDS`) and lies through the rest, past the page's turn. */
@@ -274,6 +282,9 @@ export const stays = (name: string): boolean => name.endsWith(STAYS);
 
 /** A card's key in the pool: its id without the pack's prefix. */
 export const keyOf = (card: string): string => card.replace(/^beast_/, "").replace(STAYS, "");
+
+/** Whether he does it where he stands. */
+export const atHome = (row: CardAct): boolean => (row.stand ?? MOTIONS[row.motion].stand) === "home";
 
 /** Whether he goes to a thing for it: the one the card aims at, or the last of the room's. */
 export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MOTIONS[row.motion].stand; return stand !== "home" && stand !== "cage" && stand !== "door"; };

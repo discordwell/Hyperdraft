@@ -24,11 +24,13 @@ import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageEvent, SignKind, GateWay } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import type { ScriptHeard } from "../client/shape.tsx";
+import type { AfterHeard, ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
+import { FRY_SOUNDS } from "./fry.ts";
+import { SCPS_SOUNDS } from "./scps.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -39,14 +41,18 @@ export const SOUNDS = [
   "rot.comes", "rot.takes", "rot.gives",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
-  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places
-  "nose.honk", "rope.creaks", "swap.pop",
+  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places, a flash lamp, a front door's bell and its keys
+  "nose.honk", "rope.creaks", "swap.pop", "photo.flash", "house.won",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.paws", "comes.heap", "comes.stone", "comes.person",
   // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
   "comes.rug", "comes.legs",
   // It walks into the room, and its blow lands on him, by the same (kinds.ts)
   ...KIND_ENTERS, ...KIND_LANDS,
+  // The small fry, each with a voice of its own (fry.ts)
+  ...FRY_SOUNDS,
+  // Fourteen more numbers, the same (scps.ts)
+  ...SCPS_SOUNDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -54,6 +60,10 @@ export const SOUNDS = [
   "chain.falls",
   // The Doorman shut in for good: the seven locks of his chains, and his furnace
   "fall.locks", "fall.fire",
+  // The fire in that furnace: a card catches, and what he throws goes over to him and breaks open on him
+  "fire.opens", "fire.stoked", "fire.catches", "fire.throws", "prize.opens", "sheet.off",
+  // A boss gathers itself for the blow to come, each with what it strikes with (`WINDS_SOUND`)
+  "gate.winds", "switch.winds",
   // An act's boss shut in: what he is made of, as it goes down with him
   "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "fall.shell",
   // SCP-1471 shut in: his camera goes off, and on again
@@ -63,10 +73,13 @@ export const SOUNDS = [
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
   "hunts.listens", "hunts.leaps", "hunts.lands",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "room.left", "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "door.latch", "gate.knocks", "gate.unlocks", "gate.changes", "line.door", "room.takes",
+  // After the Doorman (client/after.tsx): the front door's two leaves go to and meet, the one lamp goes red, a torn cable sparks
+  "front.goes", "front.meets", "lamp.red", "cable.sparks",
+  "price.counts", "cell.sits", "cell.head", "lens.lands", "lens.knock",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
-  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "coat.palms", "coat.opens", "coat.reached", "lock.clinks",
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.snaps", "dare.forfeit", "dare.mat",
   // His body
@@ -75,11 +88,11 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.opens", "locker.shuts", "locker.bars", "plan.walks", "plan.lands",
   // A fight won, into the lens (client/last-door.ts `WON_SOUND`), and what stands over his video's last picture: he goes past it
   "won.rail", "won.jabs", "won.wipes", "won.lands", "tape.skips",
-  // SCP-3125's room: the star, what comes out of it, and what lets go at the end
-  "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
+  // SCP-3125's room: a limb of it comes down, strikes him and lets go at the end; the room gives way; the second fight opens (client/last-opens.ts); and Ruth comes in
+  "limb.comes", "limb.strikes", "limb.gone", "place.gives", "field.shivers", "field.turns", "beast.mode", "ruth.comes", "ruth.sits", "screen.corner", "screen.wakes",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "lamps.out", "lamps.contact", "tape.long", "tape.short", "tape.winds", "tape.halts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -191,7 +204,7 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  * The cage's own events (mechanics/types.ts `CageEvent`). A null is heard through another event: a thing that comes in
  * mid-fight is the engine's `arrived` as well.
  */
-export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
+const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
   // A thing's own rule at work, each kind by what it does (`SIGN_SOUND`); this one for a sign that says no kind.
   sign: "status.other",
@@ -242,17 +255,25 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   popper: "show.popper",
   earplugs: "show.muffled",
   megaphoneHit: "megaphone.blast",
-  spareKey: "keys.jingle",
+  spareKey: "coat.palms",
   // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
   // prize money, a card to pick).
   step: "crowd.wild",
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys are heard in his cell as it stands, and its
-  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and the spiders
+  // door as he comes out (client/beats.tsx, `soundOf`); going into SCP-3125's room, the script's lines and its limbs
   // fading are heard as their own beats (the arrival, the captions).
   unlocked: "gate.changes",
-  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
-  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
-  watched: "thing.prized", fell: "thing.prized",
+  // SCP-3125's second fight (2026-12-25; mechanics/cage/gate.ts, beast-mode.ts). The cards drawn in place of those taken are
+  // heard as they are dealt, and Ruth as she runs in; one stunned as a prize's thing is.
+  fieldUp: "thing.arrive.boss",
+  fieldGone: null,
+  beastMode: "show.power",
+  replaced: null,
+  stunned: "thing.prized",
+  ruthComes: null,
+  terminalWakes: null,
+  // SCP-035 loses its move as it falls off somebody, as a prize's thing does; SCP-096 looked at comes at him.
+  fell: "thing.prized",
   faced: "thing.lunge",
   entered: null,
   // Each line of the script is heard as it is drawn (client/script-stage.tsx), and those the replay waits for on their beats (`lineSound`).
@@ -262,45 +283,56 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // Fright landing.
   swung: "door.held",
   allOne: null,
-  // 2026-12-22: a key hung on his ring is one small clink, and one turned is the whole ring.
-  keyHung: "keys.clink",
-  keyTurned: "keys.jingle",
+  // 2026-12-22: a door that opens in his coat is a small latch far in, and one he reaches through the corridor behind it.
+  keyHung: "coat.opens",
+  keyTurned: "coat.reached",
 };
 
 /** What is heard of the last room's lines (client/script-stage.tsx). */
 export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter", sends: "term.sends" };
 
+/** What is heard in the scene after the Doorman as it is seen (client/after.tsx). */
+export const AFTER_SOUND: Readonly<Record<AfterHeard, BeastSound>> = { doorsGo: "front.goes", doorsMeet: "front.meets", redLamp: "lamp.red", sparks: "cable.sparks" };
+
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
  * a thing that only wound up for its next turn too (2026-12-23).
  */
-export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
+const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   // On its feet: out of the cage, into it, or in front of another.
-  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  slips: "thing.runs", letOut: "thing.runs", stepsOver: "thing.runs", pulled: "scps.claw", stepsOut: "thing.runs", walksOut: "thing.runs", wearsDoor: "scps.hinges",
   follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
   // It gathers itself: for a blow to come, or for good.
   winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
   // It goes for him.
-  rams: "thing.lunge", strikes: "follows.strikes", cuts: "thing.lunge", barks: "thing.lunge",
+  rams: "thing.lunge", strikes: "follows.strikes", snaps: "comes.stone", cuts: "scps.fine", barks: "thing.lunge",
   // More Fright than it can hold, or gone from it.
-  overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
+  overflows: "fright.panic", caught: "fright.panic", forgets: "scps.bows",
   // The cards it takes, hands back and changes.
-  takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
-  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "thing.lunge", halves: "bars.cut",
+  takes: "card.discard", drops: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "fire.catches", halves: "bars.cut",
   // The bars and the cells.
-  noBars: "bars.down", burns: "bars.broken", leans: "bars.broken",
+  noBars: "scps.smash", burns: "scps.lock", leans: "bars.broken",
   // SCP-2317: a chain off it, and what the bars could not hold (2026-12-24).
-  chainOff: "chain.falls", breaksIn: "thing.lunge", throws: "keys.clink",
+  chainOff: "chain.falls", breaksIn: "thing.lunge", throws: "lock.clinks",
   // The noise, eaten.
   eatsInside: "show.hush", eatsOutside: "show.hush",
   // SCP-106: behind another card of the hand, and down into the wall with one.
   comesUp: "rot.comes", sinks: "rot.takes",
-  tomorrow: "status.counted",
+  tomorrow: "scps.puddle",
   // A small mark, made.
-  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other",
+  sits: "status.other", types: "scps.thunder", rolls: "status.other", caps: "status.other",
   // SCP-3199's egg, set down and opened: `EGG` below has the whole of each.
   lays: "lens.lands", hatches: "dare.snaps",
   learns: "status.other", ticks: "status.other", blots: "status.other", fills: "status.other",
+  // The small fry's rules, each in its own voice (fry.ts; 2026-12-24).
+  pops: "fry.scream", eatsBar: "fry.shutters", sorry: "fry.plush", topples: "fry.pins", eatsMoney: "fry.jar", coughsUp: "fry.jar",
+  politely: "fry.coo", explodes: "fry.whoomp", shoots: "fry.wasps", brings: "fry.gulls", overIt: "fry.cat", strips: "fry.driver",
+  // Blank paper held up to SCP-2303 (scps.ts).
+  blanks: "scps.paper",
+  // SCP-3097 is off after what he threw, and back (2026-12-24).
+  fetches: "scps.fetches",
+  butts: "scps.smash",
 };
 
 /**
@@ -333,8 +365,33 @@ export const HIS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = 
 /** What goes with him, by the way he fought (2026-12-24, as asked), under that slam: his guests run once it is over (client/beats.tsx), his seven locks spring open, or his furnace falls shut and goes out. */
 export const HIS_FALLS: Readonly<Record<GateWay, readonly (SoundAsk & { readonly sound: BeastSound })[]>> = { queue: [], chains: [{ sound: "fall.locks", after: SPRINGS.after }], fire: [{ sound: "fall.fire" }] };
 
+/**
+ * What a boss winds up a blow with, by its enemy id, in place of the notches of `thing.winds` (2026-12-24, as asked): the
+ * Doorman draws his door open, or rakes his fire with the furnace behind him; O5 has the shutters'
+ * switch in her hand.
+ */
+export const WINDS_SOUND: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
+  [`${PREFIX}a2_director`]: { sound: "switch.winds" },
+  [`${PREFIX}a3_gate_two`]: { sound: "gate.winds" }, [`${PREFIX}a3_gate_chains`]: { sound: "gate.winds" }, [`${PREFIX}a3_gate_fire`]: { sound: "fire.stoked" },
+};
+
 /** The Doorman's furnace (client/furnace.tsx; 2026-12-24, as asked): the roar as its door swings open, and one short rush as a card burns. */
-export const FURNACE = { opens: { sound: "thing.lunge", rate: 0.45, gain: 4 }, burns: { sound: "thing.lunge", rate: 1.4 } } as const satisfies Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>>;
+export const FURNACE = { opens: { sound: "fire.opens" }, burns: { sound: "fire.catches" } } as const satisfies Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>>;
+
+/** How soon after the attack begins its blow lands: `FIRE_LEAD` ms, and with a card to burn first, that much more. */
+export const FIRE_LEAD = 220;
+const FIRE_FEEDS = 390;
+/** When in its patch the fire breaks open on him, ms. */
+export const FIRE_LANDS = 270;
+/**
+ * The Doorman's blow with the furnace behind him (2026-12-24, as asked: "one hears fire"): the latch of his door, for it is he who
+ * strikes, and then the fire going over, heard to land on the blow itself. `big`: how big a fire (client/skin/fire-now.ts
+ * `bigFire`), the lower and louder; `feeds`: a card burns first.
+ */
+export function fireThrown(big: number, feeds: boolean): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const goes = setsOut("fire.throws", big), lands = FIRE_LEAD + (feeds ? FIRE_FEEDS : 0);
+  return [{ sound: "door.latch", rate: goes.rate!, gain: goes.gain! - 2 }, { ...goes, after: Math.max(0, Math.round(lands - FIRE_LANDS / goes.rate!)) }];
+}
 
 /**
  * A step of SCP-1471, heard from where it stands with `steps` still to go (2026-12-24, as asked: "nearer and drier each
@@ -349,8 +406,8 @@ export function follows(steps: number): readonly (SoundAsk & { readonly sound: B
 
 /**
  * What a boss who walks in is heard by before the floor gives under him, by its enemy id (2026-12-24, as asked: each its own,
- * under half a second): SCP-939's claws, the sheet of SCP-2006, O-5's soles, one message on somebody's phone for SCP-1471,
- * SCP-3199's long dry legs and the Doorman's keys. Five of them came in with one and the same sound, SCP-3199 with none.
+ * under half a second): SCP-939's claws, the sheet of SCP-2006, O5's soles, one message on somebody's phone for SCP-1471,
+ * SCP-3199's long dry legs and the Doorman's knock. Five of them came in with one and the same sound, SCP-3199 with none.
  */
 export const BOSS_FIRST: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
   [`${PREFIX}scp_939`]: { sound: "comes.paws", gain: 1 },
@@ -358,7 +415,7 @@ export const BOSS_FIRST: Readonly<Record<string, SoundAsk & { readonly sound: Be
   [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 0.9, gain: -1 },
   [`${PREFIX}a2_scp_1471`]: { sound: "follows.message", gain: 2 },
   [`${PREFIX}a2_scp_3199`]: { sound: "comes.legs" },
-  [`${PREFIX}a3_gate_one`]: { sound: "keys.jingle", gain: -5 },
+  [`${PREFIX}a3_gate_one`]: { sound: "gate.knocks", gain: -3 },
 };
 /** The common arrival, so many ms after that. SCP-1471's is the quietest of all: it is only an app on somebody's phone (2026-12-24, as asked). */
 export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound } => ({ sound: "thing.arrive.boss", after: 330, ...(id === `${PREFIX}a2_scp_1471` ? { gain: -6 } : {}) });
@@ -366,14 +423,14 @@ export const bossStands = (id: string): SoundAsk & { readonly sound: BeastSound 
 /**
  * What a boss sets out for a blow with, by its enemy id, over the lunge every one of them had alone (2026-12-24, as asked:
  * "each body's own sound before the common one"): a lamp's contact for the Grey Man, the flap of SCP-2006's sheet as it
- * leaps, O-5's soles, SCP-3199's beak and the Doorman's keys. SCP-939 and SCP-1471 have whole blows of their own.
+ * leaps, O5's soles, SCP-3199's beak and the latch of the Doorman's door. SCP-939 and SCP-1471 have whole blows of their own.
  */
 export const BOSS_LUNGES: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound; readonly rate: number; readonly gain: number }>> = {
   [thingId("grey")]: { sound: "lamps.contact", rate: 1, gain: 0 },
   [`${PREFIX}scp_2006`]: { sound: "comes.rug", rate: 1.45, gain: -1.5 },
   [`${PREFIX}a2_director`]: { sound: "comes.person", rate: 1.8, gain: -3 },
   [`${PREFIX}a2_scp_3199`]: { sound: "lens.knock", rate: 2, gain: 4 },
-  ...Object.fromEntries(["one", "two", "chains", "fire"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "keys.clink", rate: 1, gain: 0 }] as const)),
+  ...Object.fromEntries(["one", "two", "chains"].map((form) => [`${PREFIX}a3_gate_${form}`, { sound: "door.latch", rate: 1, gain: -1.5 }] as const)),
 };
 /** The setting out for a blow, whoever's: the heavier the blow to come (`force`, client/beats.tsx `blowForce`), the lower and louder. */
 export const setsOut = (sound: BeastSound, force: number): SoundAsk & { readonly sound: BeastSound } => ({ sound, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
@@ -392,7 +449,7 @@ export const EGG: Readonly<Record<"lays" | "hatches", readonly (SoundAsk & { rea
   hatches: [{ sound: "lens.knock", rate: 1.7, gain: 3 }, { sound: "lens.knock", after: 140, rate: 1.9, gain: 5 }, { sound: "dare.snaps", after: 300, rate: 1.7, gain: -1.5 }],
 };
 /** The Doorman throws a lock of its chains, ms from the start of his act (client/skin/lock-throw.ts `THROW`): it is off the rail, it is thrown, and once it has hit him it falls on the floor. */
-export const LOCK_THROWN: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "keys.clink", after: 290, rate: 0.6, gain: 5 }, { sound: "thing.lunge", after: 540, rate: 1.3, gain: -4 }, { sound: "bars.up", after: 1180, rate: 0.75, gain: 1 }];
+export const LOCK_THROWN: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "lock.clinks", after: 290, rate: 0.6, gain: 5 }, { sound: "thing.lunge", after: 540, rate: 1.3, gain: -4 }, { sound: "bars.up", after: 1180, rate: 0.75, gain: 1 }];
 /** SCP-2317 goes at the cage it hung in: a lunge lower than anybody's, and then the bars (2026-12-24). */
 export const BREAKS_IN = { sound: "thing.lunge", rate: 0.6, gain: 2 } as const satisfies SoundAsk & { readonly sound: BeastSound };
 
@@ -415,11 +472,13 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
 /**
  * What a card is heard as as it lands, where it is no plain scare (2026-12-24, as asked: "each card is heard for what it is
  * and could be named with closed eyes"). Tug of War's rope is hauled taut, creaks and gives a little; Switcheroo's two
- * change places with one pop.
+ * change places with one pop; Group Photo's old camera goes off; and You Won a House! rings at its door and hands over the keys.
  */
 export const CARD_SOUND: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
   [kindId("tug_of_war")]: { sound: "rope.creaks" },
   [kindId("switcheroo")]: { sound: "swap.pop" },
+  [kindId("group_photo")]: { sound: "photo.flash" },
+  [kindId("house")]: { sound: "house.won" },
 };
 /** And the horn of his scare, where the card has another: Got Your Nose! squeezes the thing's own, and only then does it take Fright (ms). */
 export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { readonly sound: BeastSound }; readonly then: number }>> = {
@@ -432,11 +491,11 @@ export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { re
  * stands on two feet growls (`thing.lunge`).
  */
 export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
-  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", person: "comes.person", trained: "comes.person",
+  paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", trained: "comes.person",
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
-export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
+const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
   // The bars a won dare keeps for the next fight.
@@ -456,7 +515,7 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
  * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
  * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_spider: "limb.comes", beast_a3_terminal: "ruth.comes", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

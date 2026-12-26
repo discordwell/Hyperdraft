@@ -28,7 +28,15 @@ export type Ahead = {
   readonly samples: number;
   /** Engine steps each search of a turn played on may make. */
   readonly steps: number;
-  /** Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not given. */
+  /**
+   * Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not
+   * given. Eight reach the end of nearly every fight, and the lines are told apart by the health it ends with, which the
+   * leaf hardly tells (Pelagic: a point of leaf between a turn's best lines was 0.2 of health). Whole runs on Hard from
+   * the same starts (2026-12-25): the Beast won 26 of 40 with `4,4,300,8` for 12 without a look, and 23 in about the
+   * same time where the turn's own search was cut to 5,000 steps; one turn on (`4,4,600`) gave him nothing. Pelagic won 9 of
+   * 20 with `4,4,600,8` for 3, in seven times the time, and 10 one turn on, in three times: look to the end only where
+   * it was measured to win more than one turn on.
+   */
   readonly turns?: number;
 };
 
@@ -139,11 +147,16 @@ export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number,
   play(es, plan, counter);
   // A line that stops at a draw, or that this sample stops, has its turn played to the end by the small search, and so has each turn before the last.
   for (let t = turn; t < turn + turns; t++) for (let i = 0; i < GOES_ON && es.enc.outcome === null && es.enc.turn === t; i++) if (!play(es, search(), counter)) break;
-  return es.enc.outcome === null ? search().value : evaluate(es, small.weights);
+  if (es.enc.outcome === null) return search().value;
+  // A fight lost sooner is worth less, a whole death for each turn it is looked at: with a death later priced by how far it
+  // falls short and one now at a death's bare price, the player that saw no way through the next turn ended this one with a
+  // hand that lived (2026-12-25, the Beast's last fight).
+  const sooner = es.enc.outcome === "loss" ? (turn + turns - es.enc.turn) / turns : 0;
+  return evaluate(es, small.weights) + small.weights.loss * sooner;
 }
 
 /** The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first. */
-export function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
+function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
   const [first, ...others] = result.plans as [Plan, ...Plan[]];
   const { sizes, top } = otherEnds(game, sample, first, params, most * LOOKED, counter);
   return linesThatDiffer(game, sample, [first, ...sizes, ...(top.length === 0 ? others : [...others, ...top].sort((a, b) => b.value - a.value))], most, counter);
@@ -168,19 +181,24 @@ export function smallSearch(params: T2Params, steps: number): T2Params {
   return { ...params, beam: wide(params.beam, 4), maxNodes: wide(params.maxNodes, 24), chanceSamples: 0, habitSamples: 0, maxSteps: steps };
 }
 
-/** Whether the turn a plan ends wins the fight, on `sample`. */
-function winsNow(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): boolean {
+/** The health the hero is left with where a play of the plan ends the fight on `sample`, or the turn's end wins it; null of any other plan. */
+function endsAt(game: Game, sample: GameState, plan: Plan, counter: SearchCounter): number | null {
+  if (plan.chance) return null;
   const es = simIn(game, cloneState(sample, game));
   play(es, plan, counter);
-  return es.enc.outcome === "victory";
+  return plan.end === null || es.enc.outcome === "victory" ? es.run.hp : null;
 }
 
 /** The plan to play of those `result` found on `model.sample(0)`: the one whose next turn ends best, over `ahead.samples`. */
 export function lookOn(game: Game, model: PublicModel, result: SearchResult, params: T2Params, ahead: Ahead, counter: SearchCounter): Plan {
   const first = result.plans[0]!;
   const sample = model.sample(0);
-  // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does.
-  if (!first.chance && (first.end === null || winsNow(game, sample, first, counter))) return first;
+  // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does: beside a win
+  // a turn that leaves the fight open looks poor. Lines played on for several turns mostly come to a win too, and then the
+  // health left tells them apart: a win now that costs health is looked at like any other line (2026-12-25, the Beast: the
+  // front desk won in one turn left 38 health of 60, won in two 49).
+  const left = endsAt(game, sample, first, counter);
+  if (left !== null && ((ahead.turns ?? 1) === 1 || left >= simIn(game, sample).run.hp)) return first;
   const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter);
   if (lines.length < 2) return first;
   const { turn } = simIn(game, sample).enc;

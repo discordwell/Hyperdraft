@@ -29,8 +29,8 @@ export const sheetAsText = (css: string, still?: RegExp): string =>
   css.replace(/([^{}]*)\{([^{}]*)\}/g, (rule, on: string, says: string) => (still?.test(on) ? rule : `${on}{${says.replace(/(font-size: ?|font: ?(?:[^;()]|var\([\w-]+\))*?)(\d+(?:\.\d+)?)px/g, (_, said: string, px: string) => said + asText(Number(px)))}}`));
 
 /** What the page says of it, for a part that knows none of the shell's stores. With no page, the normal size. */
-export function textShown(root: Pick<HTMLElement, "getAttribute"> | undefined = globalThis.document?.documentElement): TextSize {
-  const said = root?.getAttribute(TEXT_ATTR);
+export function textShown(): TextSize {
+  const said = globalThis.document?.documentElement?.getAttribute(TEXT_ATTR);
   return said === "large" || said === "largest" ? said : "normal";
 }
 

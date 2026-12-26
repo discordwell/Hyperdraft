@@ -58,7 +58,7 @@ import { REST, wren, type Body, type Hands } from "./wren.ts";
 const BOSSES: Readonly<Record<BossKey, () => Boss>> = { tor: () => new Tor(), adder: () => new Adder(), badger: () => new Badger(), maren: () => new Mason(), toad: () => new Toad(), geode: () => new Geode(), stowe: () => new King(), kinghouse: () => new KingHouse(), kinggold: () => new KingGold() };
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
-export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
+type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
 
 /** Where Wren's own place lies in her idle picture (cast.ts), which is stood by its middle and its foot. */
 const anchors = cached(6, key => {
@@ -181,6 +181,8 @@ export class FightStage {
   private coming: { readonly who: string; readonly t: number; readonly ms: number } | null = null;
   /** Whom the page draws at another size since `t0`, as one more stands there or one less, and how large it was. */
   private readonly sized = new Map<string, { readonly from: number; readonly t0: number }>();
+  /** Who is on his way out of his outline: how tall that was (px), where it stood, and how much of the way from there is still before him. */
+  private readonly nearing = new Map<string, { readonly tall: number; readonly from: number; readonly left: number }>();
   /** Who has climbed down onto her course, and since when. */
   private readonly below = new Map<string, number>();
   /** Who sits on another's back, and as what he is drawn there, until his feet are on the ground (`perches`). */
@@ -353,6 +355,7 @@ export class FightStage {
       const i = f.kind !== "fighter" || rigs.has(f.id) ? -1 : outlines.findIndex(r => plain(r.art) === plain(f.art));
       if (i < 0) return f;
       const r = outlines.splice(i, 1)[0]!;
+      this.nearing.set(f.id, { tall: r.height*this.sizeOf(r, now), from: r.slot.at(now), left: 1 });
       if (this.walks.isComing(f.id, now)) {
         this.walks.setsOutFrom(f.id, r.slot.at(now));
         rigs.delete(r.who);
@@ -446,6 +449,7 @@ export class FightStage {
     this.actor.clear();
     this.foes.clear();
     this.walks.clear();
+    this.nearing.clear();
     this.boards.clear();
     this.held?.clear();
     this.rising.clear();
@@ -944,6 +948,20 @@ export class FightStage {
     }
     return 1+(s.from/rig.height-1)*(1-Math.ceil(Math.max(0, u)*GIVES_WAY.steps)/GIVES_WAY.steps);
   }
+  /**
+   * How much of his full size one at `x` is drawn at. As asked (2026-12-24): he sets out as large as his outline stands there
+   * and is full size when he is at his place, "growing with the way he goes, so that he comes nearer and does not jump".
+   * An outline is small for the room it has: it stands whole between the last foe's place and the window's edge.
+   */
+  private nearBy(rig: Rig, x: number): number {
+    const n = this.nearing.get(rig.who), home = rig.slot.final();
+    if (n === undefined) return 1;
+    // One whose place is moved on while he walks does not go back in size.
+    const left = n.from === home ? 0 : Math.min(n.left, clamp((x-home)/(n.from-home)));
+    if (left === 0) this.nearing.delete(rig.who);
+    else this.nearing.set(rig.who, { ...n, left });
+    return 1-(1-n.tall/rig.height)*left;
+  }
   /** Whether one is on another's back, or on his way down from it. */
   private perches(who: string, now: number): boolean {
     const rig = this.driver.director.rigs.get(who);
@@ -1075,7 +1093,7 @@ export class FightStage {
       // One of a boss's comes in by a way of its own (a Miner out of its door in the wall), not in from the side.
       const way = reduced ? null : this.boss.way(rig.who, rig.slot.final(), rig.feetY, view, rig.slot.still(now), rig.height);
       const down = reduced ? null : this.climbing(rig, now), walk = reduced ? null : this.onLegs(rig, now), high = up+(down?.up ?? 0);
-      const there = way === null ? { x: (ring?.x ?? walk?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: (walk?.y ?? s.y)+off.y-high, ground: s.ground+off.y-high, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: down?.body ?? walk?.body ?? null, size: reduced ? 1 : this.sizeOf(rig, now) }
+      const there = way === null ? { x: (ring?.x ?? walk?.x ?? s.x)+off.x+(this.boss.is(rig.who) ? this.boss.off(now) : 0), y: (walk?.y ?? s.y)+off.y-high, ground: s.ground+off.y-high, alpha: s.alpha, behind: ring?.behind ?? 0, far: 0, legs: down?.body ?? walk?.body ?? null, size: reduced ? 1 : this.sizeOf(rig, now)*this.nearBy(rig, walk?.x ?? rig.slot.at(now)) }
         : { x: way.x, y: way.y, ground: way.y, alpha: way.alpha ?? 1, behind: way.far, far: way.far, legs: way.body, size: way.size ?? 1 };
       // The Great Blow goes under everybody on its way.
       const tossed = reduced || this.boss.is(rig.who) ? 0 : this.boss.tossed(there.x, rig.height, now);

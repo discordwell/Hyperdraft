@@ -44,7 +44,7 @@ export class Told {
    * page is at rest only then. Regression (ask T7-rest-bare, the second game's slice, 2026-12-11): in 2 of 14 Works on
    * Hard at 1024 the page reported rest with the walked foes' plates, health and intents at opacity 0, and they came up
    * 0.2 s later: the stage tells the page who stands only as it draws a frame, and the page's fade runs on the page's
-   * own clock from then. Again on the 3D stage, which had no such rule of its own (gfx/input/rest.spec.ts, 2026-12-22).
+   * own clock from then. Again on the 3D stage, which had no such rule of its own (2026-12-22).
    */
   shown(ids: readonly FigureId[]): boolean {
     return !this.tell(ids) && this.clock.now() - this.at >= ARRIVE_FADE_MS + TELL_FRAMES_MS;

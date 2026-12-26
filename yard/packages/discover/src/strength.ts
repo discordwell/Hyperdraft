@@ -382,7 +382,7 @@ export function draftsOf(starter: Build, pool: readonly string[], shape: Pick<St
 }
 
 /** Draft `d`'s gauntlet: every `n`-th case from the `d`-th, on the starter context's shuffles and its own seeds. */
-export function draftGauntlet(g: Gauntlet, d: number, n: number): Gauntlet {
+function draftGauntlet(g: Gauntlet, d: number, n: number): Gauntlet {
   const fights = g.fights.filter((_, i) => i % n === d % n);
   return { ...g, fights: fights.length > 0 ? fights : [g.fights[d % g.fights.length]!], seedBase: g.seedBase + 50_000 * (d + 1) };
 }

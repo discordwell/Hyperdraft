@@ -1,5 +1,5 @@
 // Pelagic's words for the shell (packages/shell/src/game.ts `GameWords`; the T7 words unit, round 1, 2026-12-20). What the
-// pages say is with them (all-words.ts). Every string here is the game's own words to the player, held to docs/yard/harness/WORDS.md and the voice page
+// pages say is with them. Every string here is the game's own words to the player, held to docs/yard/harness/WORDS.md and the voice page
 // (docs/yard/pelagic/words/VOICE.md): plain, with no word of the voice page's list and nothing from the workshop.
 //
 // The keywords are the game's terms (yard/games/pelagic/wiki/terms.ts, the gameplay lane's, read and never changed here:
@@ -24,7 +24,7 @@ import { TERM } from "../content/term-ids.ts";
 // ---- the keywords -----------------------------------------------------------------------------------------------------
 
 /** Every rules text a player reads on a face or a thing offered: each card's at every tier a run reaches, each keepsake's. */
-export function rulesTexts(g: Game): readonly string[] {
+function rulesTexts(g: Game): readonly string[] {
   const cards = (Object.values(g.content.cards) as CardDef[]).flatMap((def) => Array.from({ length: topTier(g) + 1 }, (_, tier) => mechCardText(g, def, tier) ?? ""));
   const keepsakes = (Object.values(g.content.relics) as RelicDef[]).map((def) => relicText({ game: g, combat: null }, def));
   return [...cards, ...keepsakes].filter((t) => t !== "");
@@ -43,7 +43,7 @@ export type Keywords = { readonly keywords: Readonly<Record<string, string>>; re
  *   most: a follower's eats and the hunt's Eats are one keyword.
  * A keyword is written as the texts write it most, since the shell titles its tip with it.
  */
-export function keywordsOf(texts: readonly string[], t: GameTerms, title: string): Keywords {
+function keywordsOf(texts: readonly string[], t: GameTerms, title: string): Keywords {
   const compiled = compileTerms(t, title);
   const found = texts.map((text) => findTerms(compiled, text));
   const tally = new Map<string, { readonly spelt: Map<string, number>; readonly terms: Map<CompiledTerm, number> }>();

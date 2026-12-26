@@ -1,12 +1,12 @@
 // Mothlight's terms (packages/wiki/src/registry.ts): the one list the marked words and their popouts, the wiki in the
 // game and the ask box read. Each is a word the cards, the relics, the foes or the pages say with one meaning. The
-// questions a player asks about them, each answered in a line a test plays, are questions.ts.
+// questions a player asks about them, each answered in a line, are questions.ts.
 //
 // - `short` is the popout, one or two plain sentences. `page` says exactly how it works, one rule a sentence.
 // - Every number is read from the game's data (content/economy.ts, content/road.ts, mechanics/wick.ts), never typed.
 // - `makes` and `reads` are read from the cards, the relics and the foes (packages/wiki/src/roles.ts).
 // - No page here tells a surprise of the game's lead: what a boss becomes when it falls, what an answer in the dark
-//   water gives, or any foe of Act 2 or after. test/terms.test.ts holds the file to that.
+//   water gives, or any foe of Act 2 or after. test/wiki.test.ts holds the file to that.
 // - The client reads this file, and so does Node: it imports no .tsx.
 
 import type { CardDef, StaticMod, Statuses, Trigger } from "../../../packages/core/src/index.ts";
@@ -634,7 +634,7 @@ export const terms: GameTerms = {
       page: [
         "You never find one: other cards and relics put it in your hand.",
         "It is gone when your turn ends, whatever else stays in your hand. That isn't burning.",
-        "Played, it counts as a card you played this turn, and as a card burned this fight.",
+        "Played, it counts as a card you played this turn, and then lies in your burned pile.",
         "Flame adds to its damage.",
         `With ${eco.handCap} cards in your hand no more are made.`,
         `${card("round")} makes every Firefly do more for the rest of the fight, and most when it leaves you 1 energy.`,
@@ -664,13 +664,13 @@ export const terms: GameTerms = {
       id: T.burn,
       name: "Burn",
       kind: "keyword",
-      forms: ["Burns(?=\\.)", "[Bb]urn(?= (?:a|up|any|your|the) )", "burned(?: this fight)?", "(?<=[Tt]his |card |it |play )burns"],
+      forms: ["Burns(?=\\.)", "[Bb]urn(?= (?:a|up|any|your|the) )", "burned(?: pile)?", "(?<=[Tt]his |card |it |play )burns"],
       short: "A card that burns is out of this fight.",
       page: [
         "Your own cards are back in your deck for the next fight.",
         "“Burns” on a card: it burns once it has done all it says, so it doesn't count itself.",
         "“Burn a card”: choose one from your hand, of any kind. You must, if you hold one. “Up to” lets you stop sooner, or choose none.",
-        "“Burned this fight” counts every card that is out of this fight, whatever burned it.",
+        "Your burned pile holds every card that is out of this fight, whatever burned it. One that comes back to your hand leaves it.",
         `“When this burns” happens however the card burns: chosen from your hand, taken from the draw pile, or played and burned.`,
         "Burning from the draw pile takes the cards on top, as many as there are. The discard pile isn't shuffled in for it.",
         "A Power you play never burns.",

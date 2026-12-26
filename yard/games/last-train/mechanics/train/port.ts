@@ -17,7 +17,7 @@
 //
 // `ctxOf` is the train's context on a fight: every member the engine calls, the counts and the value build theirs here.
 
-import type { ActionId, CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
+import type { ActionId, CardDef, CardUid, EffectSource, EncSim, EnemyState, EnemyUid, FallenFoe, MechAbout, RelicId, StatusStacks } from "../../../../packages/core/src/index.ts";
 import {
   actionDef,
   addBlock,
@@ -58,7 +58,7 @@ import {
   wordsOf,
   wouldFell,
 } from "../../../../packages/core/src/index.ts";
-import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
+import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, Rule, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER, HIRED, card } from "../../content/keys.ts";
 import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
@@ -179,16 +179,25 @@ function asItFinds(es: EncSim, ctx: TrainCtx, foe: number): TrainCtx {
 /** The words a list of acts says that something is asked by its name for: what it hears, and what it holds. One that `saves` for the `rest` of the turn leaves a `noHits`. */
 const wordsIn = (acts: readonly Act[]): Word[] => flatActs(acts).flatMap((a): readonly Word[] => (a.do === "on" ? hearsOf(a) : a.do === "hire" ? [a.do] : a.do !== "while" ? [] : a.what === "saves" && a.rest === true ? [a.what, "noHits"] : [a.what]));
 
-/** The words each card says, on either side at either tier. */
+/** The words each card says, on either side and by being in the deck, at either tier. */
 const cardsWords = new WeakMap<CardDef, readonly Word[]>();
 function wordsOfCard(def: CardDef): readonly Word[] {
   let words = cardsWords.get(def);
   if (words === undefined) {
     const d = cardData(def);
-    words = d === null ? [] : [...new Set([...d.played, ...d.coupled].flatMap(wordsIn))];
+    words = d === null ? [] : [...new Set([...d.played, ...d.coupled, ...(d.inDeck ?? [])].flatMap(wordsIn))];
     cardsWords.set(def, words);
   }
   return words;
+}
+
+const alike = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** The words a deck says with what is bolted on. The last answer stands for as long as both are the same: one fight asks at every step, and few steps change either. */
+let lastSaid: { readonly cards: readonly CardDef[]; readonly rules: readonly (readonly Rule[])[]; readonly words: ReadonlySet<Word> } | null = null;
+function wordsSaid(cards: readonly CardDef[], rules: readonly (readonly Rule[])[]): ReadonlySet<Word> {
+  if (lastSaid === null || !alike(lastSaid.cards, cards) || !alike(lastSaid.rules, rules)) lastSaid = { cards, rules, words: new Set([...cards.flatMap(wordsOfCard), ...rules.flatMap(wordsIn)]) };
+  return lastSaid.words;
 }
 
 /** What did a thing, as core credits it: a card, or a fitting by its key. */
@@ -286,14 +295,14 @@ export function portOf(es: EncSim): TrainPort {
       return { key: kind.key, tier: c.tier, cinder: kind.cinder };
     },
     cost: (uid) => faceOf(es.game, es.run, uid as CardUid)?.cost ?? 0,
-    topCard: () => es.enc.piles.window[0] ?? es.enc.piles.unseen[0] ?? null,
+    drawPile: () => [...es.enc.piles.window, ...es.enc.piles.unseen],
     discarded: () => es.enc.piles.discard,
     inDrawPile: (uid) => es.enc.piles.window.includes(uid as CardUid) || es.enc.piles.unseen.includes(uid as CardUid),
     bolted,
     uses: (word) => {
       // A new card can bring a word nothing said before; one that is gone leaves its words, which costs only a look.
       const cards = es.run.nextCardUid;
-      if (said?.cards !== cards) said = { cards, words: new Set([...Object.values(es.run.deck).flatMap((c) => wordsOfCard(defOf(es.game, es.run, c.uid))), ...bolted().flatMap((b) => wordsIn(b.rules))]) };
+      if (said?.cards !== cards) said = { cards, words: wordsSaid(Object.values(es.run.deck).map((c) => defOf(es.game, es.run, c.uid)), bolted().map((b) => b.rules)) };
       return said.words.has(word);
     },
     over: () => es.enc.outcome !== null,
@@ -345,7 +354,7 @@ export function portOf(es: EncSim): TrainPort {
       if (healed > 0) es.log.emit({ e: "hp", unit: player, delta: healed, after: es.run.hp, cause: "heal" });
     },
     loseHp: (n, by) => {
-      if (n > 0) loseHp(es, player, n, by === null ? undefined : sourceOf(by, false));
+      if (n > 0) loseHp(es, player, n, by === null ? undefined : typeof by === "object" ? { src: "enemy", enemy: by.foe as EnemyUid } : sourceOf(by, false));
     },
     gainMoney: (n) => {
       const delta = Math.max(-es.run.gold, n);
@@ -365,6 +374,11 @@ export function portOf(es: EncSim): TrainPort {
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),
+    strengthOf: (foe) => {
+      const status = statusThat(es, "hitBonus");
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null || status === null ? 0 : ((e.statuses as StatusStacks)[status] ?? 0);
+    },
     guard: (foe, n) => addBlock(es, enemy(foe), n),
     pay: (foe, n) => loseHp(es, enemy(foe), n, { src: "enemy", enemy: foe as EnemyUid }),
     blow: (foe) => {
@@ -390,7 +404,10 @@ export function portOf(es: EncSim): TrainPort {
       const id = enemyId(key);
       return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp });
     },
-    mend: (foe) => healEnemy(es, foe as EnemyUid, enemyByUid(es, foe as EnemyUid)?.maxHp ?? 0),
+    mend: (foe, to) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e === null ? 0 : healEnemy(es, e.uid, (to ?? e.maxHp) - e.hp);
+    },
     goesOnFrom: (foe, place) => {
       const e = enemyByUid(es, foe as EnemyUid);
       if (e !== null) e.cursor.taken = enemyDef(es.game.content, e.enemy).pattern.opener.length + place;
@@ -410,4 +427,18 @@ export function portOf(es: EncSim): TrainPort {
     },
     foeHit: (foe, n, flags) => dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, enemy(foe), player, n, true, flags),
   };
+}
+
+/**
+ * Another of the kind of a foe that has just been felled comes in where that one stood, whole. In her turn it has the move
+ * that one showed, and makes it as the foes' turn comes; in the foes' own turn it goes on with that one's order at the next.
+ */
+export function inItsPlace(es: EncSim, { was, behind }: FallenFoe): void {
+  const before = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
+  const shown = es.enc.phase === "player" ? was.intent : null;
+  const uid = addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast: null, ownStep: null, from: null, at: before === -1 ? es.enc.enemies.length : before, ...(shown === null ? {} : { opensOn: shown.action }) });
+  const next = enemyByUid(es, uid);
+  if (next === null) return;
+  if (shown === null) next.cursor = { ...was.cursor };
+  else next.justIn = was.justIn;
 }

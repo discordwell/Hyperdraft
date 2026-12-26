@@ -68,7 +68,7 @@ export const heardGoing = (w: number, ms: number): SoundAsk => ({ sound: "strike
 export const heardUnder = (felt: number): readonly SoundAsk[] =>
   felt < PUSHES ? [] : [{ sound: "blow.deep" satisfies One, rate: Math.round((1.12 - 0.22 * (felt - PUSHES)) * 1000) / 1000, gain: Math.round((-3 + 3 * (felt - PUSHES)) * 10) / 10, dip: Math.round(30 + 20 * (felt - PUSHES)) / 10 }];
 /** How loud each of hers is as it lands, as it was drawn (audio/patches.ts): LUFS over 125 ms, before the page's limiter. */
-export const LANDS_AT = { light: -13.5, mid: -11.5, heavy: -7 } as const;
+const LANDS_AT = { light: -13.5, mid: -11.5, heavy: -7 } as const;
 /** What is heard of each of a row of hers as it lands on the hunter: a tone up each time, no more than an octave in all, and the last the loudest, with the weight of all of them under it. */
 export function heardLanding(row: readonly Heft[]): readonly (readonly SoundAsk[])[] {
   const tone = Math.min(2, 12 / Math.max(1, row.length - 1));

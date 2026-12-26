@@ -19,6 +19,7 @@
 // line": it is "damage", as much as it says (a stranger, 2026-12-23: 13 points at ×2 came to 20, for the card of 6 said "to the
 // line" as well). What a plain card counts does go into the line, and says so. The parts and the rules keep the same words.
 
+import { PARK_LEVEL } from "../../content/park-level.ts";
 import type { ActionCardDef, Amount, CardDef, CardFace, CardNow, CardOpTextAt, Game, MechRule, Op, RelicDef } from "../../../../packages/core/src/index.ts";
 import { andList, capitalize, effectText, wordsOf } from "../../../../packages/core/src/index.ts";
 import { lineOf, notchesOf } from "../state.ts";
@@ -32,8 +33,9 @@ import { cardFxOf, cardLineOf, isPlain, lineHeld } from "./data.ts";
 import { ACTS, COUNTS, MOMENTS, clauseWords, countSaid, perSaid, plainCounts, shareOf } from "./effects.ts";
 import { GREETING } from "./hand.ts";
 import { partKey, partWords } from "./parts.ts";
-import { GOD_TRICK_NAME, KIND_WORD, figure, numberWord, symbolWords } from "./say.ts";
-import { shareNext, stepsSaid, wornFx, wornOps } from "./stale.ts";
+import { GOD_TRICK_NAME, KIND_WORD, figure, medalSaid, numberWord, symbolWords, tollsSaid } from "./say.ts";
+import type { Often } from "./stale.ts";
+import { oftenOps, shareNext, stepsSaid, wornFx } from "./stale.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 
 export { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord, symbolWords } from "./say.ts";
@@ -89,10 +91,10 @@ function plusOf(fx: readonly Clause[], points: number): { readonly plus: Do | nu
   return { plus: d, fx: left.length === 0 ? rest : [{ ...c, do: left }, ...rest] };
 }
 
-/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"; `trick`: whether it is one, where no symbol of it is left in `d`). */
-export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false, trick = !isPlain(d, tier)): string {
+/** A card's words at a tier from its line data `d` and its face at that tier (`held`: the run's relics, for core's words; `snaps`: one of them makes it Snap; `more`: the points one of them adds to it; `share`: how much of itself it counts for now, `d` at that share already; `lined`: her line multiplies her plain cards' damage too, so it goes "to the line"; `trick`: whether it is one, where no symbol of it is left in `d`; `often`: how often it goes off as she plays it now, and what that comes to). */
+export function dataWords(game: Game, card: ActionCardDef, d: Pick<CardLine, "kind" | "symbols" | "reader" | "fx">, tier: number, held?: readonly string[], snaps = false, more = 0, share = 1, lined = false, trick = !isPlain(d, tier), often?: Often): string {
   const whole = tier > 0 ? card.upgraded : card.base;
-  const face = share === 1 ? whole : { ...whole, effect: wornOps(whole.effect, share) };
+  const face = share === 1 && often?.now === undefined ? whole : { ...whole, effect: oftenOps(whole.effect, share, often) };
   const tc = { game, combat: null, ...(held === undefined ? {} : { relics: held }) };
   const out: string[] = [];
   const plain = !trick && !lined;
@@ -152,16 +154,17 @@ export function lineCardText(game: Game, card: CardDef, tier: number, held?: rea
   const s = now?.fight == null || now.inHand === undefined || now.card === undefined ? null : lineOf(now.fight);
   const share = s === null ? 1 : shareNext(now!.fight!, s, now!.card!);
   // The ground she skates it on, and what the fight makes of it, are known only in a fight.
-  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(s === null ? {} : { brings: { [now!.card!]: bringsNow(now!.fight!, s, now!.card!) } }) }, now?.card);
-  const d = her !== null ? her.d : own === null ? (share === 1 ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 ? {} : { fx: wornFx(own.fx, share) }) };
-  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick), held);
+  const brings = s === null ? undefined : bringsNow(now!.fight!, s, now!.card!);
+  const her = line === null ? null : lineHeld(game, line, tier, { relics: held ?? [], spot: now?.fight == null ? null : (lineOf(now.fight)?.spot.kinds[0] ?? null), notches: now === undefined ? {} : notchesOf(now.run, now.fight), ...(share === 1 ? {} : { worn: { [now!.card!]: share } }), ...(brings === undefined ? {} : { brings: { [now!.card!]: brings } }) }, now?.card);
+  const d = her !== null ? her.d : own === null ? (share === 1 && brings?.now === undefined ? null : { kind: null, symbols: [{}, {}] as const }) : { ...own, symbols: [{}, {}] as const, ...(share === 1 && brings?.now === undefined ? {} : { fx: wornFx(own.fx, share, brings) }) };
+  return d === null ? null : withMedal(dataWords(game, card, d, tier, held, snaps, her?.more, share, s !== null && plainCounts(now!.fight!, s), her?.trick, brings), held);
 }
 
 /**
  * The Best Trick Medal changes what the words mean, so it changes the words, on every card that does a trick again.
  * Regression (2026-12-24, somebody's whole evening): Stunt Double, a Style, went on saying "the last trick in your line".
  */
-const withMedal = (words: string, held?: readonly string[]): string => (held?.includes("best_trick_medal") === true ? words.replaceAll("the trick before it", "the biggest trick in the line").replaceAll("the last trick in your line", "the biggest trick in your line") : words);
+const withMedal = (words: string, held?: readonly string[]): string => (held?.includes("best_trick_medal") === true ? medalSaid(words) : words);
 
 /** Where what a Style puts up on her Block gives Block itself (Organ Trucks, Brass Kicktail, a grind spot), its circle ends after one more round (effects.ts `answering`), and it says so. */
 function endsAt(fx: readonly Clause[], held?: readonly string[], now?: CardNow): readonly string[] {
@@ -237,7 +240,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     },
     { id: "line.spin", text: `Spin multiplies a landing: ${spinWords(t, false)}` },
     { id: "line.mix", text: mixWords(t) },
-    { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.golden_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}.` },
+    { id: "line.hand", text: `Land more tricks in one line than ever before in the run, ${numberWord(t.hand.tricks)} at the least, and a golden hand comes down with a ${GREETING.golden_five} and ${t.hand.coin} coin. For more than ${numberWord(t.hand.tricks)}, it is a ${GREETING.fist_bump}. A trick that stayed from a landing doesn't count.` },
     {
       id: "line.stale",
       text: `The same card played again in one line, or in one turn, is stale: it counts ${stepsSaid(t)}. That goes for all it does: its points, its symbols, its Block, the cards it draws and the energy it gives. Halves round up. Another card of the same name is another card. Land the line and end the turn, and everything is fresh. A trick that happens again counts as it did the first time, and is no staler for it.`,
@@ -267,7 +270,7 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
     { id: "line.hidden", text: "Every foe's next move shows before you end your turn. Some, later on, hide theirs while your line rides. Land to see them." },
     { id: "line.crowd", text: `At the Last Park a crowd asks what you came to do, before your first card. From then on each trick of the kind you call adds to the line's multiplier: +${figure(crowdAdds(t, 1))} for the first, +${figure(crowdAdds(t, 2) - crowdAdds(t, 1))} for the second, +${figure(crowdAdds(t, 3) - crowdAdds(t, 2))} for the third, and on up with no limit. Your turn doesn't end before you answer. There, an arm can reach for a line that rides and take a trick off it, one of the other kinds while you have one.` },
     { id: "line.velvet", text: `The last boss's health stops at ${t.velvetFloor}. A landing that takes her down carries nothing past her. Then an arm reaches out of her, harder every turn, until you land on her again and what it belongs to comes out at full health.` },
-    { id: "line.receiver", text: "What comes out of the last boss stands up again each time you put it down, and no landing reaches it before your next turn. As it stands up or comes out it hits you with every card you have out, those you landed and those in your hand, which no Block stops. The ones you landed it keeps for a turn. After its own hits it takes and wears whatever Block you have left, and the Block you keep as it comes out. It hits harder every turn, and harder by half the Block it wears. What one turn of it can take has a top, which it says: low until its first turn out, then higher every turn." },
+    { id: "line.receiver", text: `What comes out of the last boss stands up again each time you put it down, and no landing reaches it before your next turn. As it stands up or comes out it hits you with every card you have out, those you landed and those in your hand, which no Block stops. On Hard it takes one of four things instead as your next turn starts, and each of them only once: ${tollsSaid(PARK_LEVEL.hard.tolls!)}. The ones you landed it keeps for a turn. After its own hits it takes and wears whatever Block you have left, and the Block you keep as it comes out. It hits harder every turn, and harder by half the Block it wears. What one turn of it can take has a top, which it says: low until its first turn out, then higher every turn.` },
     { id: "line.first-turn", text: "In Act 1 one line that is big enough wins nearly every fight on its first turn. Later more of them walk in once the first are down, so one landing is rarely enough. Some bosses can't be beaten on turn 1 at all." },
     { id: "line.no-countdown", text: `Nothing counts down: no mark lasts a set number of turns. From turn ${t.closing.enough} they close in even when you land. A few spots go by the turn's number too, and their signs say so. The Town Clock strikes from turn 2. A bell or a tram comes every second turn.` },
     { id: "line.end-of-fight", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

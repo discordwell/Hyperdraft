@@ -5,6 +5,7 @@
 // on, so its page could be reached only by typing its name in the wiki's box.
 
 import type { ReactNode } from "react";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
@@ -36,7 +37,7 @@ function HeldRows(props: { readonly held: readonly Trophy[] }): ReactNode {
         const page = trophyPage(t.relic);
         return (
           <li key={t.relic} data-held-more-of={t.relic} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: asText(13), lineHeight: 1.3 }}>
               <b className="display">{t.name}</b> <Words text={t.text} />
             </span>
             {page !== null && (

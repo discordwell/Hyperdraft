@@ -3,15 +3,20 @@
 // ground with its sign large on it until it comes, and then the picture fades in over them, the words laid out round it
 // from the first; a card wears its sign alone only where the page draws no 3D.
 
-import type { ComponentProps, CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, Card as Plain, windowHeight } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
+import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { pictureGround } from "./art.tsx";
 import { glyphs } from "./glyphs.tsx";
+import type { Sizes } from "./reads.ts";
+import { readTogether } from "./reads.ts";
 import type { GlyphName } from "./shape.tsx";
+import { saidBy } from "./skin.tsx";
 import { keyOf } from "./skin/acts.ts";
 import { PALETTE } from "./skin/palette.ts";
 import { drawnPicture, pictureComes, pictureOf } from "./skin/pictures.ts";
@@ -27,7 +32,7 @@ export const cardPicture = (card: string): string | null => (drawnPicture(pictur
  * Regression (the hand at 1280 by 720, 2026-12-22): sixteen cards with many words, Cage Match and Double Dare among them,
  * showed 13 px of his chin. The shell keeps the window's height, since the words are fitted against it.
  */
-export function bareFrom(w: number, h: number): string {
+function bareFrom(w: number, h: number): string {
   const pad = w < NARROW_UNDER ? 5 : 7;
   return BARE + ART_STEPS.findIndex((_, k) => windowHeight(w - 2 * pad, h, pad, k) < GLYPH_WINDOW);
 }
@@ -101,8 +106,24 @@ export function SignUntil(props: { readonly card: string | null; readonly glyph:
   );
 }
 
-export function Card(props: ComponentProps<typeof Plain>) {
-  const { face, w, h } = props, card = props.faceDown === true ? null : (face.id ?? null);
-  const art = useCardPicture(card), late = useLate(card, face.glyph);
-  return <Plain {...props} face={{ ...face, art }} style={{ ...props.style, ...late, [bareFrom(w, h)]: 1 } as CSSProperties} />;
+const Row = createContext<readonly CardFace[]>([]);
+/**
+ * Cards that stand in one row or list. For a player who has the text larger than normal all of them are read at one size, as
+ * large as the wordiest one there has room for (reads.ts `readTogether`). A hand is read so through a turn (fight.tsx).
+ */
+export const Together = (props: { readonly cards: readonly (CardFace | null)[]; readonly children: ReactNode }) => <Row.Provider value={props.cards.filter((f) => f !== null)}>{props.children}</Row.Provider>;
+
+/** What `cards` are read at on faces `w` by `h` where the player has the text larger than normal; null at the normal size, and for no cards. */
+function useTogether(cards: readonly CardFace[], w: number, h: number): Sizes | null {
+  const larger = useTextFactor();
+  return larger <= 1 || cards.length === 0 ? null : readTogether(cards.map(saidBy), w, h, larger);
+}
+/** The same for something that stands in the row and is no card (trays.tsx `TrophyFace`). */
+export const useRowSizes = (w: number, h: number): Sizes | null => useTogether(useContext(Row), w, h);
+
+/** `among`: the cards it is read with at one size, where they are others than its row's (`Together`): itself alone for one held up to be read. */
+export function Card({ among, ...props }: ComponentProps<typeof Plain> & { readonly among?: readonly CardFace[] }) {
+  const { face, w, h } = props, card = props.faceDown === true ? null : (face.id ?? null), row = useContext(Row);
+  const art = useCardPicture(card), late = useLate(card, face.glyph), sizes = useTogether(among ?? row, w, h);
+  return <Plain {...props} {...(sizes === null ? {} : { reads: { ...props.reads, ...sizes } })} face={{ ...face, art }} style={{ ...props.style, ...late, [bareFrom(w, h)]: 1 } as CSSProperties} />;
 }

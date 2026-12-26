@@ -11,6 +11,7 @@ import { game as pack } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { signIn, signsAhead } from "../../mechanics/cage/foes/forecast.ts";
 import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
@@ -48,11 +49,21 @@ export type FoeFightOpts = {
   readonly before?: (es: EncSim, c: CageState) => void;
 };
 
-/** The kind a key names, whichever act's it is. */
+/** The kind a key names, whichever act's it is: the first where two acts have one of it, and by its whole id for the second. */
 export function thingId(key: string, game: Game = pack): EnemyId {
-  const id = (Object.keys(game.content.enemies) as EnemyId[]).find((x) => keyOf(x) === key);
+  const ids = Object.keys(game.content.enemies) as EnemyId[], id = ids.find((x) => x === key) ?? ids.find((x) => keyOf(x) === key);
   if (id === undefined) throw new Error(`no thing has the key ${key}`);
   return id;
+}
+
+/**
+ * The key of a thing by the Fright it breaks at and the push it has, the first of the pack's that fits and is none of
+ * `not`: for a test that needs one to stand there, whoever it is (2026-12-24). `plain` takes its own rule from it.
+ */
+export function keyBy(fits: (nerve: number, push: number) => boolean, ...not: readonly string[]): string {
+  const found = Object.values(pack.content.enemies).find((e) => e.role !== "boss" && !not.includes(keyOf(e.id)) && e.pattern.actions[0]?.effect.some((op) => op.op === "attack") === true && fits(e.hp, thingDataOf(pack, e.id)?.push ?? 0));
+  if (found === undefined) throw new Error("no thing of the pack fits");
+  return keyOf(found.id);
 }
 
 /** A fight whose things ask nothing of their own and none winds up on turn one, for a test of the cage's plain numbers on the pack's rooms (2026-12-22). Those that come in later still ask. */
@@ -73,9 +84,12 @@ export function ownMoves(e: EnemyState): void {
   e.intent = { action: [...opener, ...then.order][0]!, hesitate: false };
 }
 
-/** A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). */
+/**
+ * A room of the Yard where the D-Class slips a door, and the one SCP-1048 is in once it got out, where it does (content/act1 `out`). No room has had a D-Class at
+ * its door since 2026-12-24: a run saved with one there has it on the man himself, so `foeFight` puts it there.
+ */
 export const MOTH_SLIPS = "a3_pole";
-export const BEARS_LET_OUT = "a3_extra_dog";
+export const BEARS_LET_OUT = "out_1048";
 
 /**
  * A room's fight on his first turn as it really opens, his deck ten Ducks: for a thing that is another by then
@@ -135,6 +149,7 @@ export function foeFight(row: readonly ThingPut[], hand: readonly Entry[] = [], 
       const point = pointOf(es, c);
       // The things take up their rules as the fight opens, and then his hand is dealt.
       foesEnter(point);
+      if (opts.room === MOTH_SLIPS) for (const uid of Object.keys(c.foes ?? {})) if (c.foes![uid as never]!.ask === "moth") c.foes![uid as never]!.slips = true;
       p.hand = cards.slice(0, hand.length).map((uid) => ({ uid, paired: false }));
       points.afterDraw({ ...point, turn: 1 });
     },
@@ -189,9 +204,9 @@ export function shown(f: FoeFight, payload: "press" | "hold" = "press"): End {
   return { signs, does: payload === "hold" ? "shut" : door.press, heads, lost };
 }
 
-/** The step's events up to his next turn, whose deal is no part of this turn's end. */
+/** The step's events up to his next turn or the fight's end: what he is dealt then, or paid, is no part of this turn's end. */
 const thisTurn = (events: readonly EventBlock[]): EventBlock[] =>
-  events.flatMap((b) => (b.block === "turnStart" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
+  events.flatMap((b) => (b.block === "turnStart" || b.block === "encounterEnd" ? [] : [{ ...b, children: b.children.flatMap((x): EventBlock["children"] => ("block" in x ? thisTurn([x]) : [x])) }]));
 
 /** The turn's end as the step plays it, and the fight after. */
 export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & Told & { readonly after: FoeFight } {
@@ -201,7 +216,7 @@ export function press(f: FoeFight, payload: "press" | "hold" = "press"): End & T
   // What stays in the cage is held by its bars with no door shut on it.
   const stays = read(f.s, f.game).enc.enemies.some((e) => staysIn(e.enemy) && cageIn(f.s, f.game).inCage.includes(e.uid));
   const does = open !== undefined ? "open" : burst !== undefined ? "burst" : shut !== undefined || evs.some((e) => e.ev === "taken") ? "shut" : stays ? "holds" : "none";
-  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: f.s.run.hp - state.run.hp, after: { ...f, s: state } };
+  return { ...toldIn(thisTurn(events)), does, heads: (open ?? shut ?? burst)?.n ?? 0, lost: flat(thisTurn(events)).reduce((n, e) => (e.e === "hp" && e.unit.unit === "player" ? n - e.delta : n), 0), after: { ...f, s: state } };
 }
 
 /** Ends the turn and holds it to what was shown before it; gives the turn. */

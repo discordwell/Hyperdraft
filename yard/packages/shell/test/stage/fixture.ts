@@ -6,7 +6,7 @@
 
 import type { ArtTable, Beat, Cue, CueTable, DefeatLook, Engine, FigureId, GameShape, HitLook, Log, StageFigure, StageScene, StageTable, Swing, Weight } from "../../src/game.ts";
 
-export const DUELIST_POSES = ["idle", "attack", "attack2", "contact", "hit", "recover", "guard", "stagger", "defeat"] as const;
+const DUELIST_POSES = ["idle", "attack", "attack2", "contact", "hit", "recover", "guard", "stagger", "defeat"] as const;
 
 /**
  * The fixture's stage table: `duelist` with a picture of every pose, `blob` an idle stand-in; a test may give an art
@@ -30,7 +30,7 @@ export function blocks(size: { readonly w: number; readonly h: number }): string
 }
 
 /** The fixture's art table: a picture for every duelist pose, none for the blob (its stand-in draws). */
-export const fixtureArt: ArtTable = {
+const fixtureArt: ArtTable = {
   picture: (key) => (key === "bg/picture" ? "data:image/png;base64,iVBORw0KGgo=" : null),
   figure: (art, pose) => (art === "duelist" ? `data:image/svg+xml,duelist-${pose}` : null),
   standIn: () => (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"><ellipse cx="${size.w / 2}" cy="${size.h / 2}" rx="${size.w / 2}" ry="${size.h / 2}" fill="#808080"/></svg>`,
@@ -42,7 +42,7 @@ export function tableEnv(table: StageTable = fixtureTable(), art: ArtTable = fix
 }
 
 /** One figure of the fixture's cast. */
-export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly turned?: boolean; readonly ready?: string; readonly staysReady?: true; readonly rides?: FigureId; readonly lifts?: Readonly<Record<string, number>>; readonly lies?: StageFigure["lies"] };
+export type Cast = { readonly id: FigureId; readonly art?: "duelist" | "blob"; readonly weight?: Weight; readonly x?: number; readonly y?: number; readonly height?: number; readonly faces?: "left" | "right"; readonly kind?: StageFigure["kind"]; readonly dark?: boolean; readonly ready?: string; readonly rides?: FigureId; readonly lies?: StageFigure["lies"] };
 
 /** The hero of the fixture: a duelist at 400, facing right. */
 export const HERO: Cast = { id: "hero", art: "duelist", weight: "medium", x: 400, faces: "right" };
@@ -64,11 +64,8 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
         weight: c.weight ?? "medium",
         kind: c.kind ?? "fighter",
         dark: c.dark ?? false,
-        ...(c.turned === undefined ? {} : { turned: c.turned }),
         ...(c.ready === undefined ? {} : { ready: c.ready }),
-        ...(c.staysReady === undefined ? {} : { staysReady: c.staysReady }),
         ...(c.rides === undefined ? {} : { rides: c.rides }),
-        ...(c.lifts === undefined ? {} : { lifts: c.lifts }),
         ...(c.lies === undefined ? {} : { lies: c.lies }),
       }),
     ),
@@ -89,8 +86,6 @@ export type FxEvent =
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
   /** A killing blow: the hit and the fall on one cue, so the fall lands on the blow's frame. */
   | { readonly e: "kill"; readonly who: FigureId; readonly amount: number }
-  /** A figure goes over and lies where it stood, still on the board: an `enter` from the floor gets it up. */
-  | { readonly e: "down"; readonly who: FigureId }
   /** The blow that fells a figure, on whose cue it goes over; its `fall` comes later in the log. `force`: a blow built up to. */
   | { readonly e: "fell"; readonly who: FigureId; readonly amount: number; readonly force?: number; readonly pause?: number; readonly next?: number }
   /** The fight is won: the picture changes. */
@@ -102,10 +97,6 @@ export type FxEvent =
   | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly stays?: true }
   /** A count that a press ends. */
   | { readonly e: "count"; readonly ms: number; readonly over?: true }
-  /** What follows goes by at `rate`; `ends`: a press ends the stretch. */
-  | { readonly e: "pace"; readonly rate: number; readonly ends?: true }
-  /** Several moves in one cue, each begun `after` its start (the pose beat's own). */
-  | { readonly e: "line"; readonly who: FigureId; readonly moves: readonly { readonly pose: string; readonly ms: number; readonly after: number }[] }
   | { readonly e: "move"; readonly gap?: number; readonly behind?: true; readonly turns?: true; readonly uid: number; readonly from: string; readonly to: string }
   /** The engine's own word on a card, which no beat of the fixture's shows. */
   | { readonly e: "cardMoved"; readonly card: number; readonly from: string; readonly to: string };
@@ -153,8 +144,6 @@ export const fixtureCues: CueTable<FxShape> = {
         return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null, ...(e.home === undefined ? {} : { home: e.home }) }, ...(e.holds === undefined ? [] : [{ beat: "hold", ms: e.holds } as const])];
       case "count":
         return [{ beat: "hold", ms: e.ms, press: e.over === true ? "over" : "ends" }];
-      case "pace":
-        return [{ beat: "pace", rate: e.rate, ...(e.ends === true ? { press: "ends" } : {}) } as const];
       case "hp":
         return [];
       case "fall":
@@ -164,8 +153,6 @@ export const fixtureCues: CueTable<FxShape> = {
           { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null },
           { beat: "defeat", who: e.who, how: "fall", weight: w(e.who) },
         ];
-      case "down":
-        return [{ beat: "defeat", who: e.who, how: "down", weight: w(e.who) }];
       case "fell":
         return [
           { beat: "hit", who: e.who, amount: e.amount, blocked: false, by: null, ...(e.force === undefined ? {} : { force: e.force }), ...(e.pause === undefined ? {} : { pause: e.pause }), ...(e.next === undefined ? {} : { next: e.next }) },
@@ -184,8 +171,6 @@ export const fixtureCues: CueTable<FxShape> = {
           { beat: "pose", who: e.who, pose: e.pose, ...(e.ms === undefined ? {} : { ms: e.ms }), ...(e.after === undefined ? {} : { after: e.after }), ...(e.at === undefined ? {} : { at: e.at }), ...(e.stays === undefined ? {} : { stays: e.stays }) },
           ...(e.hold === undefined ? [] : [{ beat: "hold", ms: e.hold } as const]),
         ];
-      case "line":
-        return e.moves.map((m) => ({ beat: "pose", who: e.who, ...m }) as const);
       case "move":
         return [{ beat: "card", uid: e.uid, from: e.from, to: e.to, ...(e.gap === undefined ? {} : { gap: e.gap }), ...(e.behind === undefined ? {} : { behind: e.behind }), ...(e.turns === undefined ? {} : { turns: e.turns }) }];
       case "cardMoved":

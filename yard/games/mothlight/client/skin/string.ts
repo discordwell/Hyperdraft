@@ -1,6 +1,7 @@
 // The slack line of lights over every page of a run (../string.tsx) and Pip's boat in the corner under it (../boat.tsx):
 // the rope, the quay's timber, the hull, and how all of it is lit. Drawn once and moved, never drawn anew.
 
+import { grows } from "./grows.ts";
 import { backUrl } from "./turn-board.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { drawn } from "../relic-art/kit.ts";
@@ -164,6 +165,6 @@ export function installStringCss(doc: Document | undefined = globalThis.document
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-string";
-  el.textContent = CSS;
+  el.textContent = grows(CSS);
   doc.head.appendChild(el);
 }

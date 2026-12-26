@@ -10,8 +10,7 @@
 //   the one pointed at stands large in a fixed place beside the list, over nobody           covered, wanders, flat
 //   at an upgrade today's card and tomorrow's stand there, what changes marked              unmarked
 //
-// `cardManners` takes a page with its hooks (page.ts `ShellHooks`), its clock running, and gives what it found as lines;
-// it holds no build back. `pnpm yard hand --game X` says them of three windows, with one sheet of pictures.
+// `mannersOf` takes a page with its hooks (page.ts `ShellHooks`), its clock running; it holds no build back. `pnpm yard hand --game X` says them of three windows, with one sheet of pictures.
 
 import type { Page } from "@playwright/test";
 import type { ShellHooks } from "../src/page.ts";
@@ -850,9 +849,3 @@ export function allWell({ hands, lists, found }: Omit<MannersRead, "unread">): s
   return `nothing is covered, cut${hands.length === 0 ? " or too small" : ", too small or jumps"}${hands.length === 0 ? " in its lists" : lists.length === 0 ? " in its hand" : ""}`;
 }
 export const unreadLines = (unread: readonly string[]): readonly string[] => unread.map((what) => `not looked at: ${what}`);
-
-/** The findings of an open page as lines, for whoever has one open, and what could not be looked at: none where the manners are kept. */
-export async function cardManners(page: Page, o: MannersOpts = {}): Promise<readonly string[]> {
-  const { found, unread } = await mannersOf(page, o);
-  return [...mannerLines(found), ...unreadLines(unread)];
-}

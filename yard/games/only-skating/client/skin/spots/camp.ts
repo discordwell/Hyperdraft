@@ -6,7 +6,7 @@ import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
 import { eased } from '../../plank.ts';
-import { TIPPED, TIPS, tipsFor } from '../../tips.ts';
+import { DIPS, TIPPED, TIPS, tipsFor } from '../../tips.ts';
 import { plankOver } from '../brothers.ts';
 import { DRAWN_SHARE } from '../../shape.tsx';
 import type { Where } from '../../spot-play.ts';
@@ -72,7 +72,32 @@ function dinner(k: Kit, clock: Clock): Made {
     const s = pot.scale.x; pot.rotation.z = angle;
     pot.position.set(across+(EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle))*s, (G-EDGE*Math.sin(angle)-G*Math.cos(angle))*s, -back);
   };
+  // Whoever rides on under it has it tipped to her side: what is in it comes over the rim in one gush, over her head and shoulders, and runs off them.
+  const DIP = .2, rim = EDGE+(W*1.05-EDGE)*Math.cos(DIP)+398*Math.sin(DIP), high = G+398*Math.cos(DIP)-(W*1.05-EDGE)*Math.sin(DIP)-1000*(.73-k.hero.y);
+  const bath = sheet(k.pin(k.hero.x, k.hero.y, 3.7), 950, 640, [145, 120, 0], clock, false, `
+    vec2 p=st*vec2(950.,640.)-vec2(330.,200.), on=vec2(-14.,176.), slope=vec2(0.); float f=0., bit=0.;
+    for(int i=0;i<90;i++){
+      vec4 h=fract(sin(float(i)*vec4(12.99,78.23,37.72,93.99)+4.1)*43758.5);
+      float u=(push-.38*float(i)/90.-.05*h.w)/(.2+.07*h.z); if(u<=0.) continue;
+      float R, w=(u-1.)*.56, thin=.42; vec2 at, v;
+      if(u<1.){ vec2 a0=vec2(rim+30.-70.*h.x,${(high-24).toFixed(1)}+50.*h.y), a1=on+vec2(120.*(h.x-.5),30.*(h.y-.5)); float up=60.+.2*rim+230.*h.y; at=mix(a0,a1,u)+vec2(0.,up*u*(1.-u)); v=a1-a0+vec2(0.,up*(1.-2.*u)); R=(9.+15.*h.w*h.w)*(.8+.4*u); }
+      else if(h.z<.5){ at=on+vec2((h.x-.5)*(120.+60.*min(1.,w*4.)),-90.*w-360.*w*w*(.5+h.y)); v=vec2(0.,-1.); R=(12.+13.*h.w)*(1.-.5*smoothstep(.1,.9,w)); }
+      else { v=vec2((h.x-.5)*900.,90.+520.*h.y); at=on+v*w-vec2(0.,1000.*w*w); v.y-=2000.*w; R=(6.+13.*h.w*h.w)*(1.-.3*w); thin=.6; }
+      v=normalize(v); vec2 d=p-at; d=vec2(dot(d,v)*thin,dot(d,vec2(-v.y,v.x)))/R; float g=1.7*exp(-1.6*dot(d,d)); f+=g; slope+=g*(mat2(v.x,v.y,-v.y,v.x)*d)/R;
+      if(h.y>.86) bit=max(bit,smoothstep(.34,.22,dot(d,d)));
+    }
+    f+=.6*puff(p*.0035+vec2(0.,push*2.6))*min(1.,f); a=smoothstep(.5,.6,f)*.94;
+    vec3 n=normalize(vec3(slope*20./max(f,.6),1.)); float lit=clamp(dot(n,normalize(vec3(-.4,.75,.5)))+.4*puff(p*.004+vec2(.4,push*2.6)),0.,1.);
+    c=mix(mix(vec3(.3,.11,.02),vec3(.85,.47,.13),lit*lit),mix(vec3(.4,.27,.14),vec3(.86,.74,.5),lit),bit)+vec3(.6,.5,.32)*pow(max(0.,dot(n,normalize(vec3(-.3,.62,.72)))),24.);`, { rim: 126 }); bath.visible = false;
   let gone = false, brought = Number.NaN, hot = 0;
+  /** He dips her in the one that hangs: how far along that is. */
+  const dip = (t: number): void => {
+    const ms = t*DIPS.ms, over = DIPS.lid+DIPS.over, back = (ms-over-160)/(DIPS.ms-over-160);
+    const angle = ms <= DIPS.lid*.7 ? 0 : ms < over ? DIP*((ms-DIPS.lid*.7)/(over-DIPS.lid*.7))**1.6 : back <= 0 ? DIP : DIP*Math.max(0, 1-back*1.7)**2-.022*Math.sin(Math.max(0, back-.59)/.41*Math.PI);
+    // About the edge on her side.
+    pot.rotation.z = angle; pot.position.set(-EDGE+EDGE*Math.cos(angle)+G*Math.sin(angle), G+EDGE*Math.sin(angle)-G*Math.cos(angle), 0);
+    const u = (ms-DIPS.lid)/(DIPS.ms-DIPS.lid); bath.visible = u > 0 && u < 1; push(bath, Math.max(0, u));
+  };
   /** So many of them go over, one after another: how far along that is. */
   const tip = (pots: number, t: number): void => {
     gone = t >= 1; brought = Number.NaN;
@@ -91,7 +116,11 @@ function dinner(k: Kit, clock: Clock): Made {
   return { play: {
     ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, (t: number): void => tip(pots, t)])),
     pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(1, t); },
+    dips: dip,
     heat: (t) => { hot = t; },
+  }, fit(wide) {
+    // How far its rim is from her: the wider the stage, the farther it has to come. On a narrow one it is over her.
+    bath.material.uniforms['rim']!.value = Math.max(90, 1000*(.398-k.hero.x)*wide-rim);
   }, idle(time) {
     wheel.rotation.z = -time*.5;
     if (!Number.isNaN(brought)) {
@@ -139,8 +168,15 @@ const set: SpotSet = {
 
     // ---- the road behind, four lanes and nothing on them but dinner ----
     const road = k.back(-.4); box(road, P.dusk, 0, -262, -1300, 5200, 14, 3300); for (const c of [-700, -350, 350, 700, 1050]) for (let i = 0; i<9; i++) box(road, P.ash, c, -254, 200-i*330, 13, 2, 150); for (const c of [-1080, 0, 1420]) box(road, P.ash, c, -254, -1300, 9, 2, 3300);
-    // Everybody else's fires, and what they have hung over them.
-    for (const [c, z, s] of [[430, -6.4, 1], [700, -8.2, .8], [900, -5.2, 1.15], [1180, -7.2, .9], [-760, -6.6, 1], [-1060, -5.4, 1.1], [-520, -8.4, .7]] as const) { const g = k.back(z), h = -92-(8.6+z)*11; for (const t of [-1, 1]) rod(g, P.deep, [c+t*34*s, h-8, 0], [c+t*4, h+72*s, 0], 3); loft(g, P.deep, [[h+14*s, 10*s, 10*s], [h+24*s, 20*s, 20*s], [h+40*s, 17*s, 17*s]], 1, 0, 0, 10).position.x = c; push(flames(g, 46*s, 44*s, [c, h+10*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36); }
+    // Everybody else's fires, and what turns over them on a spit: a joint, or somebody's board.
+    for (const [i, [c, z, s]] of ([[430, -6.4, 1], [700, -8.2, .8], [900, -5.2, 1.15], [1180, -7.2, .9], [-760, -6.6, 1], [-1060, -5.4, 1.1], [-520, -8.4, .7]] as const).entries()) {
+      const g = k.back(z), h = -92-(8.6+z)*11, up = h+52*s;
+      for (const t of [-1, 1]) { const fork = c+t*38*s; rod(g, P.deep, [fork+t*5*s, h-8, 0], [fork, up-4*s, 0], 3); for (const q of [-1, 1]) rod(g, P.deep, [fork, up-4*s, 0], [fork+q*6*s, up+9*s, 0], 2.4); }
+      rod(g, P.deep, [c-52*s, up, 0], [c+54*s, up, 0], 2.4); rod(g, P.deep, [c+54*s, up, 0], [c+54*s, up-14*s, 0], 2.4);
+      if (i%3 === 2) { box(g, P.deep, c, up+2*s, 0, 54*s, 5*s, 16*s, 2); for (const q of [-1, 1]) egg(g, P.deep, c+q*17*s, up-6*s, 6, 5.5*s); }
+      else { egg(g, P.deep, c-5*s, up, 0, 20*s, 13*s, 12*s); egg(g, P.deep, c+17*s, up, 0, 9*s, 5*s, 5*s); }
+      push(flames(g, 46*s, 38*s, [c, h+8*s, 10], clock, .6, c), .75); halo(g, 90*s, [c, h, 14], '1.,.38,.08', clock, .36);
+    }
 
     const stands = k.id === 'camp-plank' ? seesaw(k) : dinner(k, clock);
 

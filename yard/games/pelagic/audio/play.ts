@@ -20,7 +20,7 @@ import { hand, overTurned, turned } from "./touch.ts";
 export { MIX };
 
 /** Every sound, seeded as the shared renderer seeds its takes (packages/client/tools/audio/render-sfx.ts `renderPatch`). */
-export const SOUND_TABLE: Readonly<Record<string, AudioSound>> = Object.fromEntries(
+const SOUND_TABLE: Readonly<Record<string, AudioSound>> = Object.fromEntries(
   SOUNDS.map((id): [PelagicSound, AudioSound] => {
     const p = PATCHES[id];
     return [id, { bus: busOf(id), variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, hashString(id) + variant * 7919)) }];

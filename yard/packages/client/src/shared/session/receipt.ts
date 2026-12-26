@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { CardUid, CardView, EncounterWay, EventBlock, FavorId, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId, Screen } from "@yard/core";
+import type { EncounterWay, EventBlock, FavorId, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId, Screen } from "@yard/core";
 import type { Finding } from "./found.ts";
 
 export type CaseReceipt = {
@@ -37,8 +37,6 @@ export type CaseReceipt = {
   readonly favors?: readonly FavorId[];
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
-  /** The card it was closed with, made better for good (a kind of lead's: core run/off-duty.ts), as it was and as it is. Absent for none. */
-  readonly bettered?: { readonly was: CardView; readonly now: CardView };
   /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
   readonly findings?: readonly Finding[];
 };
@@ -89,7 +87,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   let heal = 0;
   let gold = 0;
   const relics: RelicId[] = [];
-  let better: CardUid | null = null;
   let found: CaseReceipt["find"];
   // A refused find's gold follows it as its own gold event (rule 190): it is the find's, not the case's.
   let refusedGold = false;
@@ -105,7 +102,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
         refusedGold = false;
       } else gold += x.delta;
     } else if (x.e === "relic") relics.push(x.relic);
-    else if (x.e === "cardUpgraded") better ??= x.card;
     else if (x.e === "piece") found = { took: x.piece, replaced: x.replaced };
     else if (x.e === "pieceRefused") {
       found = { refused: x.find, gold: 0 };
@@ -121,6 +117,10 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
     if (x.e === "stepFilled") ofOptional = x.optional;
     else if (x.e === "gold" && x.delta > 0 && !ofOptional) gold += x.delta;
   }
+  // And what its steps paid as they filled on the turns before. Regression (six fights on Hard, 2026-12-25): the Night
+  // Exchange's slip said +12, and the calls he had taken had paid 44 more.
+  const steps = before.screen.view === "encounter" ? before.screen.beats.flatMap((b) => b.steps) : [];
+  for (const s of steps) if (s.filled && s.over !== true) for (const p of s.onFillParts) if (p.part === "reward" && p.grant.grant === "gold") gold += p.grant.amount;
   const caseName = before.screen.view === "encounter" ? before.screen.case.name : end.label;
   // Filled on an earlier turn, or by this step (its pay as the band showed it before the fill).
   const opt = before.screen.view === "encounter" ? before.screen.optional : null;
@@ -131,6 +131,5 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  const [was, now] = better === null ? [] : [before, after].map((o) => o.run.deck.find((c) => c.uid === better));
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }), ...(was === undefined || now === undefined ? {} : { bettered: { was, now } }) };
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
 }

@@ -20,7 +20,7 @@
 // earlier feats. The settlement is the most places it fills with nothing missing; the counter's shortage is the fewest
 // missing for one place more. No count is kept: the shortage is worked out from the bar each time.
 
-import type { Bar, BarRead, Kind, Seen } from "./types.ts";
+import type { Bar, BarRead, Kind, Near, Seen } from "./types.ts";
 import { KINDS, barSize, emptyBar, kindsOn } from "./types.ts";
 
 export type Feat = "ultimate" | "hatTrick" | "fourByFour" | "groove";
@@ -263,6 +263,21 @@ export function settle(i: SettleIn): Settlement {
   return { letGo, seen, missing, short, kind };
 }
 
+// ---- how near she has come ---------------------------------------------------------------------------------------------
+
+/** The lines the gods ask for from Act 2 on, by the name the run remembers the nearest landing to each under. */
+const FAR: readonly (readonly [name: keyof Near, needs: BarRead])[] = [...FORMS.fourByFour.map((f) => [f.kind!, f.uses] as const), ["groove", FORMS.groove[0]!.uses]];
+
+/** What the run remembers once a landing of `bar` is made: for each of those lines the bar with the fewest symbols missing, and the later of two. */
+export const nearer = (was: Near | undefined, bar: BarRead): Near =>
+  Object.fromEntries(FAR.map(([name, needs]) => {
+    const had = was?.[name];
+    return [name, had !== undefined && shortOf(had, needs, 0) < shortOf(bar, needs, 0) ? had : { ...bar }];
+  }));
+
+/** The landing that came nearest to what a debt to this god asks in an act, or null: before her first one, and in Act 1, whose feats are a landing's own. */
+export const nearestTo = (near: Near | undefined, god: Kind, act: number): BarRead | null => (act < 2 ? null : near?.[act === 2 ? god : "groove"] ?? null);
+
 // ---- the counter's words -------------------------------------------------------------------------------------------
 
 /** A trick of each kind, one and more, as a person says it. */
@@ -296,12 +311,18 @@ export const wayWords = (w: Way, god: Kind): string => {
   return w.feat === "fourByFour" ? `${w.needs[god]} ${more} and one of each other kind` : `${w.needs[god]} of every kind`;
 };
 
-/** What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds." The ways that still pay, and no word of one that has paid. */
+/** Whether a feat that has paid one debt in this act pays no other: Act 1's (2.6). */
+export const paysOnce = (god: Kind, act: number): boolean => featsOf(act).some((feat) => FORMS[feat].some((f) => takes(f, god) && seenOf(f) !== null));
+
+/**
+ * What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds. Each way pays only once in this
+ * act." The ways that still pay, and no word of one that has paid. Regression (somebody new, 2026-12-25): that each pays once was said only of one that had.
+ */
 export function askWords(god: Kind, act: number, seen: readonly Seen[] = []): string {
   const [first, ...rest] = waysToPay(god, act, seen).map((w) => wayWords(w, god));
   // No run comes to it: an act's two debts have two ways each, and share one.
   if (first === undefined) return `Nothing you land in Act ${act} pays it.`;
-  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.`;
+  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.${paysOnce(god, act) ? " Each way pays only once in this act." : ""}`;
 }
 
 // ---- what each debt asks, as pictures ---------------------------------------------------------------------------------
@@ -320,10 +341,10 @@ function tricksOf(way: Way, god: Kind, bar: BarRead): readonly AskTrick[] {
   return [...named, ...Array.from({ length: way.others }, (_, i): AskTrick => ({ kind: other[i] ?? null, has: other[i] !== undefined }))];
 }
 
-/** Why a way is shut, in one sentence: it has paid a debt. */
-function shutWords(w: Way, god: Kind, act: number): string {
+/** Why a way is shut, in one sentence: it has paid a debt. That it pays no other is said with what he asks (`askWords`). */
+function shutWords(w: Way, god: Kind): string {
   const it = w.feat === "hatTrick" ? "three kinds" : wayWords(w, god);
-  return `${it.charAt(0).toUpperCase()}${it.slice(1)} in one line already paid a debt, and in Act ${act} each way pays only once.`;
+  return `${it.charAt(0).toUpperCase()}${it.slice(1)} in one line already paid a debt.`;
 }
 
 /**
@@ -348,7 +369,7 @@ export function asked(i: SettleIn): readonly Asked[] {
         const pays = by?.feat === w.feat, isSpent = !pays && gone(w);
         return { feat: w.feat, tricks: tricksOf(w, god, pays ? by.uses : isSpent ? emptyBar() : left), pays, spent: isSpent };
       }),
-      shut: shut === undefined ? null : shutWords(shut, god, i.act),
+      shut: shut === undefined ? null : shutWords(shut, god),
     };
   });
 }

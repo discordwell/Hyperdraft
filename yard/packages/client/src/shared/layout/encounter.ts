@@ -78,6 +78,8 @@ export type EncounterCounts = {
   readonly kit?: boolean;
   /** A step is bought with money here: on a phone the purse stands in the top strip too, beside what he keeps (encounter-phone.ts). */
   readonly purse?: boolean;
+  /** On a phone the photograph of whoever tells the run stands there too, beside the sign of his relics (His.tsx `photoOnPhone`). */
+  readonly photo?: boolean;
   /** Which cards of the hand stand up, in its order: they serve the open step. */
   readonly stands?: readonly boolean[];
   /** How many things he keeps, at the top right beside the tabs. */
@@ -128,6 +130,13 @@ export const rowsOf = (words: string, letters: number): number =>
     }
     return rows;
   }, 0);
+
+/** The fewest letters a row has to hold for the words to stand in so many rows, none of them cut. */
+export function lettersIn(words: string, rows: number): number {
+  let letters = Math.max(...words.split(/\s/).map((w) => w.length));
+  while (letters < words.length && rowsOf(words, letters) > rows) letters++;
+  return letters;
+}
 
 /**
  * About how tall the slip is with its words at a width, `top` of it blank under the band's own tabs. Regression (2026-12-24, the pictures of
@@ -246,7 +255,7 @@ export const CROWD = { from: 0.48, to: 0.92 } as const;
 export type RowFigure = { readonly x: number; readonly left: number; readonly right: number };
 
 /** Neighbours may overlap by this share of the narrower figure. */
-export const ROW_OVERLAP = 0.2;
+const ROW_OVERLAP = 0.2;
 
 /**
  * The one scale for the enemies' row, 1 when they fit: the largest at which no two neighbours overlap by more than
@@ -341,7 +350,7 @@ export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 export const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above a screen up to 1440 wide (the maintainer's ruling, 2026-12-03). */
-export const MAX_TOP_CUT = 0.2;
+const MAX_TOP_CUT = 0.2;
 
 /** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
 export const SCENE_MIN = 120;
@@ -794,7 +803,9 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
-  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
+  // The slip goes back at his first press, and one that is out keeps off the Habits in play (Says.tsx): they leave it no room. Regression (a
+  // newcomer on Hard, 2026-12-25): in the Vault they found none over Dot's head for it, and Connections lay on the Ragman who waits there.
+  const slip = c.says === undefined || (c.inPlay ?? 0) > 0 ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const standBy = (c.by ?? []).map((mark) => {
@@ -808,7 +819,10 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const beforeHim = ahead.from + CLEAR_OF_HANDS * u;
   const before = over < RAIL.row && ahead.to >= beforeHim + ip.w && inColumn(beforeHim).length === 0;
   const y0 = before || gap === behind ? Math.max(railTop, laneFoot + 8) : railTop;
-  const rail = rect(before ? beforeHim : ip.x, y0, ip.w, under.length > 0 && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
+  // With no room over somebody's head there either, it ends before his face, if that leaves it as wide as on a small desk.
+  const short = Math.min(...inColumn(ip.x).map((r) => r.x + r.w / 2 - HEAD.ahead * r.h - 8 - ip.x));
+  const railW = over < RAIL.row && !before && short < ip.w && short >= (ip.w * N.inPlay.w) / W.inPlay.w ? short : ip.w;
+  const rail = rect(before ? beforeHim : ip.x, y0, railW, under.length > 0 && !before ? Math.max(over, RAIL.row) : playerPlate.y - 8 - y0);
   // Who owes you one stands at the foot of the left margin; where the detective does, before him.
   const owed = c.owed ?? 0;
   const ow = Math.min(ip.w, OWED.w * u);

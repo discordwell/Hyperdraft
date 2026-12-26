@@ -3,17 +3,21 @@
 // fades in over both; the sign stands on the card's own face only where nothing can draw a still.
 
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
+import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { glyphs } from "./glyphs.tsx";
+import type { OnFace } from "./reckon.ts";
+import { largerOn } from "./reckon.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, tone } from "./skin.tsx";
 import { BEHIND, UNDER, jobOf, type Job } from "./skin/still.ts";
 import { cached } from "./skin/voxels.ts";
+import type { When } from "./skin/asked.ts";
 import { askStill, onStill, stillComes, stillKey, stillOf, stillSize } from "./skin/stills.ts";
 
 /**
@@ -62,7 +66,7 @@ export const frameCell = (px: number, phone: boolean): number => Math.max(1, Mat
 export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */
-function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, ahead?: string): Pictured {
+function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, when: When = "now", ahead?: string): Pictured {
   const px = usePixels(), low = at !== null && at.h < LEAST;
   const size = at === null || low ? null : stillSize(at.w * px, at.h * px);
   const key = size === null || card === undefined ? null : stillKey(card, size);
@@ -71,8 +75,8 @@ function useStill(card: string | undefined, at: { readonly w: number; readonly h
   const came = useRef<{ readonly card: string | undefined; readonly late: boolean } | null>(null);
   if (came.current?.card !== card) came.current = { card, late: now === "coming" };
   useEffect(() => {
-    if (key !== null) askStill(key);
-  }, [key]);
+    if (key !== null) askStill(key, when);
+  }, [key, when]);
   useEffect(() => {
     if (size !== null && ahead !== undefined) for (const id of ahead.split(" ")) askStill(stillKey(id, size), "later");
   }, [size, ahead]);
@@ -93,9 +97,28 @@ export function useStillsAhead(cards: readonly string[], w: number, h: number): 
   }, [all, w, h, px]);
 }
 
-/** `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. */
-export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string }) {
-  const { ahead, ...card } = props, at = useRef<HTMLSpanElement>(null);
+/** A card's face set before its page comes (the shell's FacesAhead.tsx), where nobody sees it: its picture waits behind the page's own. */
+export const CardAhead = (props: ComponentProps<typeof ShellCard>): ReactNode => <Card {...props} when="next" />;
+
+/** No cards: one that is read by itself. */
+export const ALONE: readonly OnFace[] = [];
+const Row = createContext(ALONE);
+/**
+ * Cards that stand in one row or list, each as it is drawn there. For a player who has the text larger than normal they are
+ * all read at one size, as large as the wordiest of them has room for (reckon.ts `grown`).
+ */
+export const Together = (props: { readonly faces: readonly OnFace[]; readonly children: ReactNode }) => <Row.Provider value={props.faces}>{props.children}</Row.Provider>;
+/** Where a card is held up to be read, so by itself, over the row it is of. */
+const HELD_UP: ReadonlySet<string | undefined> = new Set(["peek", "sheet"]);
+
+/**
+ * `ahead`: the ids of the cards that may come to this one's place, a space between them, pictured once the page's own are. `when`: how soon its own picture is wanted.
+ * `among`: the cards it is read with, where they are others than its row's. One with `reads` of its own has them as large already as the player has the text.
+ */
+export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?: string; readonly when?: When; readonly among?: readonly OnFace[] | undefined }) {
+  const { ahead, when, among, ...card } = props, at = useRef<HTMLSpanElement>(null), row = useContext(Row), larger = useTextFactor(), phone = useForm() === "phone";
+  const by = among ?? (HELD_UP.has(card.zone) ? ALONE : row);
+  const reads = useMemo(() => card.reads ?? (larger <= 1 ? undefined : largerOn(card, by, larger, phone)), [card.reads, card.face, card.w, card.h, card.short, card.wordsClear, by, larger, phone]);
   const [size, setSize] = useState<{ readonly w: number; readonly h: number } | null>(null);
   // The window is as tall as the card's words leave it (the shell's `fitText`), so its picture is made for what it is.
   useLayoutEffect(() => {
@@ -107,10 +130,10 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
     seen.observe(pic);
     return () => seen.disconnect();
   }, []);
-  const { art, attrs } = useStill(card.face.id, size, ahead);
+  const { art, attrs } = useStill(card.face.id, size, when, ahead);
   return (
     <span ref={at} {...attrs} style={{ display: "contents", ...("data-still" in attrs && card.face.glyph !== null ? { "--still-sign": signOf(card.face.glyph) } : {}) } as CSSProperties}>
-      <ShellCard {...card} face={{ ...card.face, art }} />
+      <ShellCard {...card} reads={reads} face={{ ...card.face, art }} />
     </span>
   );
 }

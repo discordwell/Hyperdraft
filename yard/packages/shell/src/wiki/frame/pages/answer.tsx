@@ -7,7 +7,7 @@ import { find } from "../../../../../wiki/src/find.ts";
 import type { ModelAnswer, WhyBody } from "../../ask-site.ts";
 import { askModel, cutQuestion, hostedPage } from "../../ask-site.ts";
 import { Head, Plain, Row, To } from "../bits.tsx";
-import { shutBy, untold } from "../made.ts";
+import { answersNow, untold } from "../made.ts";
 import { Answered, askedAt } from "../Found.tsx";
 import type { LitPage } from "../state.ts";
 import { useFrame, useReading } from "../state.ts";
@@ -64,8 +64,7 @@ export function QuestionPage(props: { readonly q: string; readonly lit: LitPage 
   const { said, waits } = useModel(q, reached.act, null);
   const own = useMemo(() => {
     const found = find(w.index(), q);
-    const open = (to: string): boolean => shutBy(w.at.get(to)?.it, reached, opened, to) === null;
-    return { asks: (found?.asks ?? []).filter((a) => open(a.ask.on)), hits: (found?.hits ?? []).filter((h) => !untold(w.at.get(h.doc.to), reached)).slice(0, 6) };
+    return { asks: (found?.asks ?? []).filter((a) => answersNow(w, a, reached, opened)), hits: (found?.hits ?? []).filter((h) => !untold(w.at.get(h.doc.to), reached)).slice(0, 6) };
   }, [w, q, reached, opened]);
   const best = own.asks[0];
   let answer: ReactNode;

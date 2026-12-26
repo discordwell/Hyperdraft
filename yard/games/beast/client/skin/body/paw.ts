@@ -80,7 +80,9 @@ function pawOf(file: Figure, at: PawAt): THREE.Group {
 /** What is cut out of him for one of them, for as often as it is held. */
 type Cut = { readonly parts: readonly { readonly name: string; readonly shape: THREE.BufferGeometry; readonly of: THREE.Material; readonly says: object }[]; readonly size: number };
 const known = new WeakMap<Figure, Map<PawAt, Cut>>();
-function cutFrom({ body, place, pose }: Stand, file: Figure, at: PawAt): Cut {
+function cutFrom(stand: Stand, file: Figure, at: PawAt): Cut {
+  if (at.head === true) return headFrom(stand, file, at.long);
+  const { body, place, pose } = stand;
   const { measure } = body, i: Side = at.side, hand = pose.hands[i];
   // Held out to his side with its palm to us; how his arm comes to it is asked for as it will be seen, so that is turned back into here.
   const along = new V(sideOf(i), 0, 0), palm = new V(0, 0, 1), wants = handed(new V(...at.along).normalize(), new V(...at.palm).normalize()), turn = wants.clone().multiply(handed(along, palm).invert());
@@ -93,15 +95,24 @@ function cutFrom({ body, place, pose }: Stand, file: Figure, at: PawAt): Cut {
   for (let k = 0; k < 5; k++) hand.shut[k] = typeof at.shut === "number" ? at.shut : at.shut[k]!;
   body.wears(pose, faceAs("grin"), 0, new V());
   place.updateMatrixWorld(true);
-  const from = body.palm(i, new V()), size = measure.tall / file.tall, parts: Cut["parts"][number][] = [];
+  const from = body.palm(i, new V()), size = measure.tall / file.tall;
   // From where he stands into the picture: its palm where it is asked for, as large as it is asked for.
   const into = new THREE.Matrix4().makeRotationFromQuaternion(turn).multiply(new THREE.Matrix4().makeScale(1 / size, 1 / size, 1 / size)).multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z)), keeps = new RegExp(`^(fist|curl\\d[ab]|thumbb?|fore${at.sleeve === false ? "" : "|sleeve"})${sideOf(i)}$`);
-  for (const mesh of meshesOf(body.model)) {
-    if (!(mesh instanceof THREE.SkinnedMesh) || mesh.name === "fur") continue;
-    const cut = cutOut(mesh, into, (bone) => keeps.test(bone));
-    if (cut !== null) parts.push({ name: mesh.name, shape: cut, of: [mesh.material].flat()[0]!, says: mesh.userData });
-  }
-  return { parts, size: (at.long * size) / (long * REACH) };
+  return { parts: partsOf(body, into, keeps), size: (at.long * size) / (long * REACH) };
+}
+/** What of him hangs on the bones `keeps` names, laid by `into`. */
+const partsOf = (body: Body, into: THREE.Matrix4, keeps: RegExp): Cut["parts"] => meshesOf(body.model).flatMap((mesh) => {
+  if (!(mesh instanceof THREE.SkinnedMesh) || mesh.name === "fur") return [];
+  const cut = cutOut(mesh, into, (bone) => keeps.test(bone));
+  return cut === null ? [] : [{ name: mesh.name, shape: cut, of: [mesh.material].flat()[0]!, says: mesh.userData }];
+});
+/** His head as he grins at us, the middle of his face in the middle, `wide` across. */
+function headFrom({ body, place, pose }: Stand, file: Figure, wide: number): Cut {
+  body.wears(pose, faceAs("grin"), 0, new V());
+  place.updateMatrixWorld(true);
+  const middle = body.eyes(new V()).lerp(body.mouth(new V()), 0.5), size = body.measure.tall / file.tall;
+  const into = new THREE.Matrix4().makeScale(1 / size, 1 / size, 1 / size).multiply(new THREE.Matrix4().makeTranslation(-middle.x, -middle.y, -middle.z));
+  return { parts: partsOf(body, into, /^(crown|face-.*|hang-quiff)$/), size: (wide * size) / (2 * body.measure.head.wide) };
 }
 /** From his wrist to the tips of his fingers, of the way to the middle of his palm. */
 const REACH = 1.75;

@@ -8,7 +8,7 @@
 // The first game's wiki is not built here: its rules are its bible's, its lines its own (game.ts, noir/).
 
 import type { CanonicalId, CardId, EnemyId, Game, RelicId, StatusDef, WikiData, WikiDiffer, WikiPerson, WikiTerm } from "@yard/core";
-import { andList, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
+import { andList, caseSlots, modulesOf, rulesOf, statusTableOf, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import type { GameArt } from "./art.ts";
 import { foldsFrom } from "./ask.ts";
@@ -25,6 +25,7 @@ import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
 import type { WikiLook } from "./site/look.ts";
+import type { BasedOn } from "./site/pages.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -69,6 +70,11 @@ export type PackWikiData = {
    */
   readonly foldsFrom?: number;
   /**
+   * The foes no run meets any more, by their ids, which the pack keeps for the games saved with one of them in a fight: the
+   * wiki is built on the game without them (the Beast, 2026-12-24), and without the fights that hold one.
+   */
+  readonly undealt?: readonly string[];
+  /**
    * The foes that come back as others when they fall, where those are a surprise: by such a foe's id, the foes it comes
    * back as. Its own page in the game says that it does, in its trait's words, as its plate does from the start (the lead
    * of Mothlight, 2026-12-22); one that stands in no fight of its own has its page, its health and its moves, only once it
@@ -90,8 +96,8 @@ export type PackWikiData = {
    * under (B5.26-licence; ask S1-notice-write). Shown only with `credits`.
    */
   readonly licence?: string;
-  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page (ask T2-credit-wiki). */
-  readonly basedOn?: Readonly<Record<string, string>>;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page (ask T2-credit-wiki) and, where it names one, the work's own page. */
+  readonly basedOn?: Readonly<Record<string, BasedOn>>;
   /**
    * The picture table: a thing's art key as the wiki names it (`card/<id>`, `relic/<id>`, `char/<id>/idle`, a fight's
    * place), mapped to the art run's final that draws it where that final's name is another. A key it lacks is its own.
@@ -116,6 +122,14 @@ export type PackWikiData = {
   readonly cardPictures?: string;
   /** Pictures the game keeps in files of its own, by the key a page names: each a path from the repo's root. They stand before what `drawn` draws. */
   readonly files?: Readonly<Record<string, string>>;
+  /**
+   * How many pixels across a picture is at most on a page that lists all of a kind (`cards/index.html`), by its frame's
+   * class (`cf-art`, `pic-figure`, `pic-relic`, `pic-tile`): forty paintings are not fetched whole for frames an inch wide
+   * (2026-12-25). Absent, or for a frame it does not name, the picture goes as it is.
+   */
+  readonly listed?: Readonly<Record<string, number>>;
+  /** Rules of the game's own after the site's stylesheet, for a game that has no `look`: what stands behind its pictures. */
+  readonly sheet?: string;
   /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
   readonly look?: WikiLook;
 };
@@ -264,33 +278,43 @@ const questionsByPage = (terms: GameTerms): Record<string, readonly Question[]> 
 /** What the glossary's entries say past their popouts: the terms' pages and the questions they answer, by term, and every other page's questions (own.ts). */
 export const entriesOf = (terms: GameTerms): Pick<WikiOwn, "termPages" | "termQuestions" | "pageQuestions"> => ({ termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms), pageQuestions: questionsByPage(terms) });
 
+/** The game with only those foes a player can meet (`PackWikiData.undealt`), and the fights that hold no other. */
+function metIn(game: Game, undealt: readonly string[] = []): Game {
+  if (undealt.length === 0) return game;
+  const { content } = game;
+  const enemies = Object.fromEntries(Object.entries(content.enemies).filter(([id]) => !undealt.includes(id)));
+  const cases = Object.fromEntries(Object.entries(content.cases).filter(([, c]) => !caseSlots(c).some((s) => undealt.includes(s.enemy))));
+  return { ...game, content: { ...content, enemies, cases } as Game["content"] };
+}
+
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the
  * status rows, then the wiki module's terms, then the registry's; a later term of an id replaces an earlier one.
  */
 export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTerms): Source {
-  const book = packBook(g.game, data.sectionTitles);
-  const own = ownOf(g.game, data.lastAct, data.foldsFrom);
+  const game = metIn(g.game, data.undealt);
+  const book = packBook(game, data.sectionTitles);
+  const own = ownOf(game, data.lastAct, data.foldsFrom);
   const registry = terms === undefined ? [] : glossaryOf(terms, book);
   const fromRegistry = new Set(registry.map((t) => t.id));
   const fromData = (data.terms ?? []).filter((t) => !fromRegistry.has(t.id));
   const given = new Set([...fromData, ...registry].map((t) => t.id));
   // A status row of the table a player of the game never meets is no entry of its glossary, as its in-game ask file
   // leaves it out (said.ts `unmetRows`, ask.ts `shellAskFile`): a classic status a table carries for readers outside core.
-  const unmet = new Set(terms === undefined ? [] : unmetRows(g.game, terms, g.title));
+  const unmet = new Set(terms === undefined ? [] : unmetRows(game, terms, g.title));
   const wiki: WikiData = {
     title: g.title,
     tagline: data.tagline ?? g.hook ?? "",
-    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id) && !unmet.has(t.id)), ...fromData, ...registry],
+    terms: [...statusGlossary(game, data.glyphs).filter((t) => !given.has(t.id) && !unmet.has(t.id)), ...fromData, ...registry],
     rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
     sectionTitles: {},
     people: data.people ?? [],
     differ: data.differ === undefined ? { lede: "", standard: [], different: [] } : { ...data.differ, different: data.differ.different.map((d) => ({ ...d, rules: numbersIn(book)(d.rules) })) },
   };
   return {
-    game: g.game,
+    game,
     wiki,
-    art: packArt(g.game, data),
+    art: packArt(game, data),
     own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : entriesOf(terms)) },
     examples: data.examples ?? [],
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
@@ -313,5 +337,7 @@ export function packWiki(g: PackGame, data: PackWikiData = {}, terms?: GameTerms
     ...(data.credits === undefined ? {} : { credits: data.credits }),
     ...(data.licence === undefined ? {} : { licence: data.licence }),
     ...(data.basedOn === undefined ? {} : { basedOn: data.basedOn }),
+    ...(data.listed === undefined ? {} : { listed: data.listed }),
+    ...(data.sheet === undefined ? {} : { sheet: data.sheet }),
   };
 }

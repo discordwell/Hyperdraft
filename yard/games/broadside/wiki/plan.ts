@@ -2,7 +2,7 @@
 // chance of having met a thing by any point of a way. Read from the run's one table (play/run/table.mjs), from what the
 // fights bring to a run (play/grid/shadow/rules.mjs `ROAD`) and from the maps the run really deals; no number is typed here.
 // `deal` deals a run along a way by the run's own rules (play/run/road.mjs), with fights that are won as they begin.
-// test/plan.test.ts holds the two together. Every number is Regular's, as the page wants it, and `hard` says what is other.
+// Every number is Regular's, as the page wants it, and `hard` says what is other.
 
 import type { Deal, Dealt } from "../../../packages/wiki/src/plan/held.ts";
 import type { Act, Count, Draw, Foes, Offer, Pool, RunPlan, Stop, StopId, Thing, Who } from "../../../packages/wiki/src/plan/plan.ts";
@@ -107,7 +107,7 @@ function fightsOf(act: number): readonly Who[] {
       const [now, then] = [all.filter(([turn]) => turn === 0), all.filter(([turn]) => turn > 0)].map((l) => foesIn(l.map(([, k]) => k))) as [Foes["foes"], Foes["foes"]];
       return [{ ...(when === undefined ? {} : { when }), foes: now }, ...(then.length === 0 ? [] : [{ when: "Then", foes: then }])];
     };
-    const rest = F.kinds[trade]!.flatMap((id, i) => said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"));
+    const rest = F.kinds[trade]!.flatMap((id, i) => [...said(id, i > 0 ? "Or" : opens === undefined ? undefined : "Further on"), ...(ROAD.harder[id] === undefined ? [] : said(ROAD.harder[id], "On Hard"))]);
     return { name: ROAD.trades[trade]!, chance, foes: [...(opens === undefined ? [] : said(opens, "At the first stop")), ...rest], offers: [cardOffer(trade, act)] };
   });
 }
@@ -261,7 +261,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : [])],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`, ...(END.mends < REGULAR.mends ? ["The end of an act mends half of the hull you lack, not all of it."] : []), ...ACTS.flatMap((a) => (a.mends === undefined ? [] : [`At the last stop of ${a.name}, a Foundry or Cover, no more than ${ofIt(a.mends)} you lack in hull can be mended.`]))],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 
@@ -292,7 +292,7 @@ function along(s: Run, way: readonly StopId[], pick: (below: number) => number):
   return { ...s, chart: { ...s.chart, rows: rows.map((row, r) => [lane[r]!, ...row]), cross: s.chart.cross.map((c) => [0, ...c.map(() => 0)]) } };
 }
 
-export const deal: Deal = (n, route, pick) => {
+const deal: Deal = (n, route, pick) => {
   const out: Dealt[] = [];
   let s = R.start(n + 1, "regular");
   const cards = (ids: readonly (string | null | undefined)[]): string[] => ids.flatMap((id) => (id == null ? [] : [cardId(id)]));

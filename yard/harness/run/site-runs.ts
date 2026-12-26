@@ -154,7 +154,7 @@ export function siteDigest(run: ReadRun, reference: Bot | null): SiteDigest {
  * one still open at the end was left. Each card played is named in `names`. `opening` is the fight the run began in
  * (no step opens that one), or absent when it began elsewhere.
  */
-export function fightsFromMarks(
+function fightsFromMarks(
   steps: readonly { readonly act: number | null; readonly marks: readonly RunMark[] | null }[],
   names: Record<string, string>,
   opening?: { readonly act: number | null; readonly mark: Extract<RunMark, { readonly t: "fight" }> | null },
@@ -496,7 +496,7 @@ export type RunsRead = {
   readonly least: number;
 };
 
-export function rateText(r: Rate, least: number): string {
+function rateText(r: Rate, least: number): string {
   if (r.runs === 0) return "–";
   if (r.runs < least) return `fewer than ${least} runs`;
   return `${r.of === 0 ? "–" : `${Math.round((100 * r.n) / r.of)}%`} (${r.n} of ${r.of})`;

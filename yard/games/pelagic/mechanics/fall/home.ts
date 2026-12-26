@@ -20,7 +20,7 @@ import { TOGETHER, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** How many cards beside its sources a deck holds at least in this act. */
-export const leastIn = (game: Game, act: number): number => fallTuning(game).least[Math.min(Math.max(act, 1), 3) - 1]!;
+const leastIn = (game: Game, act: number): number => fallTuning(game).least[Math.min(Math.max(act, 1), 3) - 1]!;
 
 /** A follower or a trick: what the least counts, and what a new card may send home. */
 const counts = (game: Game, c: CardInstance): boolean => {

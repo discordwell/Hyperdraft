@@ -206,7 +206,7 @@ describe("the text screen", () => {
       screen: { view: "reward", choice: { choice: "bossRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }] } },
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }],
     });
-    expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
+    expect(reward.split("\n").slice(1)).toEqual(["Take it, or leave it:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
     // Ruling 23 (2026-12-04): an elite's relic is chosen of two, on the same screen.
     const elite = renderObservation({
       ...NOIR_VOCABULARY,

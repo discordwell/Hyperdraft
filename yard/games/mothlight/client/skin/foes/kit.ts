@@ -502,7 +502,7 @@ const REST: Tells = {};
  * burned all the way out and home, and hid every face that struck behind a white glare (filmed 2026-12-23).
  */
 export const flareAt = (ms: number): number => (ms < 0 || ms >= FLARE_MS ? 0 : min(1, 0.4 + ms / 34) * (1 - ramp(ms, 40, FLARE_MS)));
-export const FLARE_MS = 120;
+const FLARE_MS = 120;
 
 /** How far into its move a foe is: back, then the blow, held up a little between two of them, then home. */
 function phase(act: Act | null | undefined): Pick<Now, "wind" | "strike" | "blow"> {

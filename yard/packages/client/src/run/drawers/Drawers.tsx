@@ -25,6 +25,8 @@ import { SYMBOL_ORDER } from "../parts.tsx";
 import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
 import { MapOver } from "../hub/MapOver.tsx";
 import { Casebook } from "./Casebook.tsx";
+import { KeptPage } from "../kept/KeptPage.tsx";
+import { keptIn } from "../../shared/session/kept.ts";
 import { Words } from "../../shared/ui/Words.tsx";
 import { byName } from "../../shared/ui/card/words.ts";
 
@@ -114,6 +116,8 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
   if (props.kind === "settings") return <Settings />;
   if (props.kind === "credits") return <Credits />;
   if (props.kind === "help") return <Help />;
+  const kept = keptIn(props.kind);
+  if (kept !== null) return <KeptPage runId={kept} />;
   if (obs === null) return null;
   const act = obs.run.act;
   const teller = witnessOf(obs.run.tuning?.name);
@@ -198,6 +202,8 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
       return enc === null ? null : (
         <CardDrawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" act={act} parts={[{ cards: listed(enc.exhausted) }]} />
       );
+    default:
+      return null;
   }
 }
 

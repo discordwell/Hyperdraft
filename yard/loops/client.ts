@@ -253,14 +253,14 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
       first: [...recordFirst(g, exists), ...(only ? [] : [{ label: "client typecheck", cmd: bin("tsc"), args: ["-p", dir] }])],
       lanes: [
         // The client's unit tests read the recorded frames (its test/shared/frames.ts).
-        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--exclude", "**/*.soak.test.ts"], quiet: true, needsFrames: true }]]),
+        ...(only ? [] : [[{ label: "client unit tests", cmd: bin("vitest"), args: ["run", "--project", "client", "--project", "client-isolated"], quiet: true, needsFrames: true }]]),
         [
           { label: "client build", cmd: "pnpm", args: ["client:build"], quiet: true, gate: true },
           node("frames", `${dir}/gfx/run.ts`, argv, { needsFrames: true }),
           // Frame facts: one JSON file a frame at each size of the grid, held to the live checks. After the frames pass,
           // not beside it: both serve on YARD_GFX_PORT, and the frames pass refreshes the client frames facts reads.
           { ...facts, needsFrames: true },
-          // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the screens.
+          // The states a hook draws with no save behind them: the leads', the cases' and the relics' words at each size.
           ...(only ? [] : [{ label: "drawn", cmd: "pnpm", args: ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"] }]),
         ],
       ],
@@ -297,8 +297,7 @@ export function tsProjects(dir: string): string[] {
 
 /**
  * `pnpm gfx:input` on a game: the build, the resize sweep (which writes the game's record), then the
- * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright; a shell game's after the play plan its
- * play spec plays.
+ * input specs, with `argv` (a spec's name, `-g "a title"`) passed to Playwright.
  */
 export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean): LoopPlan {
   const sweep = node("resize sweep", "loops/resize.ts", ["--game", g.id]);
@@ -319,7 +318,7 @@ export function gfxInputPlan(g: Graphics, argv: readonly string[], exists: (path
     first: [
       node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }),
       { ...sweep, gate: true },
-      ...withPlan(g, { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true }),
+      { label: "input", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...argv], env: { YARD_GAME: g.id }, gate: true },
     ],
     lanes: [],
   };

@@ -2827,7 +2827,7 @@
   "family": null,
   "cost": 1,
   "text": "Snap. +6 to the line. Gain 8 coin for each kind on the bar.",
-  "upgrade": "Snap. +6 to the line. Gain 7 coin for each symbol on the bar.",
+  "upgrade": "Snap. +6 to the line. Gain 14 coin for each kind on the bar.",
   "upgrade_cost": 1,
   "job": "A sponsor pays for a mixed line.",
   "enables": [
@@ -3631,8 +3631,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "+5 to the line. A spin. When you land a 720, gain 30 coin.",
-  "upgrade": "+5 to the line. A spin. When you land a 720, gain 10 coin for each spin on the bar.",
+  "text": "+5 to the line. A spin. Once a fight, when you land a 720, gain 30 coin.",
+  "upgrade": "+5 to the line. A spin. Once a fight, when you land a 720, gain 60 coin.",
   "upgrade_cost": 1,
   "job": "A small quest that pays.",
   "enables": [
@@ -3994,8 +3994,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "Style. When you lose health, gain three times that much coin.",
-  "upgrade": "Style. When you lose health, gain five times that much coin.",
+  "text": "Style. Once a fight, when you lose health, gain 20 coin.",
+  "upgrade": "Style. Once a fight, when you lose health, gain 30 coin.",
   "upgrade_cost": 1,
   "job": "Somebody is paying for this.",
   "enables": [
@@ -4661,8 +4661,8 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "Win after turn 1: your bar starts the next fight.",
-  "job": "The last landing of a fight pays the next, unless the first turn won it.",
+  "text": "Win after turn 1: the bar of your first line that could win starts the next fight.",
+  "job": "The first line that can win a fight pays the next, unless the first turn won it.",
   "enables": [
    "kept trick"
   ],

@@ -20,10 +20,10 @@ import { FACES, faceAs, type Face, type Mouth } from "./faces.ts";
 import { wantBody } from "./files.ts";
 import { hasBody, type Heeds } from "./man.ts";
 
-const OWN: Partial<Record<MotionName, string>> = { chase: "act:chase", falls: "act:falls", thumb: "act:thumb", rears: "act:rears", walksOff: "act:walks-off", sits: "act:sits", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
+const OWN: Partial<Record<MotionName, string>> = { chase: "act:chase", falls: "act:falls", thumb: "act:thumb", rears: "act:rears", sits: "act:sits", leans: WON.won_leans, over_there: WON.won_there, wipes: WON.won_wipes, so_tall: WON.won_tall, counts: WON.won_3 };
 /** How long each runs, in ms at Normal. */
-const LASTS: Partial<Record<MotionName, number>> = { chase: 900, falls: 2400, thumb: 1800, rears: 900, walksOff: 3000, leans: 1600, over_there: 1600, wipes: 1600, so_tall: 1600, counts: 1600 };
-const TALKS: ReadonlySet<MotionName> = new Set(["bars", "duck", "gift", "weld", "hug", "read", "dance", "hush", "dare", "selfie", "wave"]);
+const LASTS: Partial<Record<MotionName, number>> = { chase: 900, falls: 2400, thumb: 1800, rears: 900, leans: 1600, over_there: 1600, wipes: 1600, so_tall: 1600, counts: 1600 };
+const TALKS: ReadonlySet<MotionName> = new Set(["bars", "duck", "gift", "weld", "hug", "read", "dance", "hush", "dare", "selfie", "wave", "empty"]);
 const NAMES = Object.keys(MOTIONS) as MotionName[];
 const actOf = (motion: MotionName): string => OWN[motion] ?? `beast_${Object.entries(ACTS).find(([, row]) => row.motion === motion)![0]}`;
 const ROOM: Room = { cage: [0.55, 1.3], end: 3, wide: 5, others: [{ from: 1.3, to: 1.9, tall: 0.7, who: "e1" }] };

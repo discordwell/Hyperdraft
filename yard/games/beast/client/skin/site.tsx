@@ -3,7 +3,9 @@
 // says it is loading, a figure's small picture keeps its place, and a card wears its sign.
 
 import { later } from "../../../../packages/shell/src/app/later.ts";
+import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { laterPicture, laterStills, laterTheatre } from "../../../../packages/shell/src/cinema/later.tsx";
+import type { Living } from "./trophies.ts";
 
 const SITE = later(() => import("./theatre.tsx"));
 
@@ -18,6 +20,14 @@ export const stills = laterStills(SITE, (m) => m.stills);
 export const shots = laterStills(SITE, (m) => m.shots);
 /** The trophies' pictures (trophies.ts), by a trophy's id. */
 export const trophies = laterStills(SITE, (m) => m.trophies);
+/** One of them on a canvas of the page, to move there, once the part is here. */
+export const livesOn = (relic: string, canvas: HTMLCanvasElement, around: number): Living | null => SITE.now().it?.livesOn(relic, canvas, around) ?? null;
+
+/** What a fight is drawn with, for its page to come with (index.tsx `needs`); null once it is here, and where it will not come. */
+export function siteComes(): Promise<unknown> | null {
+  const { it, lost } = SITE.now();
+  return it !== null || lost || unavailable() ? null : SITE.want();
+}
 
 /** The pictures to draw before their cards are shown, and the trophies' after them (queue.ts `soon`): kept until the part is here, which this does not fetch. */
 let soon: readonly [next: readonly string[], rest: readonly string[]] | null = null;

@@ -65,7 +65,7 @@ const idOf = (art: string): string => art.replace(/^enemy\//, "");
 /** Whether it comes up out of the water: inside the Whale there is none. */
 export const fromTheSea = (art: string): boolean => idOf(art) in WAYS;
 /** Where it is `ms` after it began to come up; null once it stands as it always will. */
-export function risen(art: string, ms: number): Risen | null {
+function risen(art: string, ms: number): Risen | null {
   const way = WAYS[idOf(art)], u = ms / COMES.up;
   return way === undefined || u >= SETTLED ? null : { ...UP, ...way(max(0, u)) };
 }

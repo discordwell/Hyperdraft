@@ -6,7 +6,7 @@
 // A foe's move is what its intent does, in its order, as core operations and the modules' words (mechanics/types.ts):
 // a hit is core's `attack`, with the hit words (`loot`, `cue`, `oath`) as its flags; a word to the line is
 // `{ op: "mech", id: "line", ev, n }` (`LineFoeEv`), and to the debt `{ op: "mech", id: "debt", ev, n }` (`DebtFoeEv`).
-// `n` is the number types.ts words for the event (tricks lost, coin, the net's points) and 1 where it words none.
+// `n` is the number types.ts words for the event (tricks lost, coin) and 1 where it words none.
 //
 // Where the pack is not the simulation, and why:
 // - The Levy hit 1 harder for each other trooper standing: core's amount `base + 1 per <trooper> on the board`, which
@@ -14,9 +14,10 @@
 // - The Bought mark her next landing a fifth smaller (2.12, `mark`). Round 1 pushed a debt on her, which the rules no
 //   longer hold: no foe opens a debt but the Oathless's Sign Here.
 // - The Huntsman asks one thing: be ready when he strikes. His knife is the largest hit of the act and comes every third
-//   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. His nets
-//   between hit little and take 1 Grip off a riding line of 25 points or more (`net`), so a line held over for the knife's
-//   turn costs a Grip. Before, he took a third of her health from every deck alike (2026-12-22).
+//   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. The two
+//   blows between, with his net, are hits and nothing more. What his net goes over as each of her turns ends is the
+//   place's (line/spots-hard.ts `a2-hunt`), whatever move he has. Before, he took a third of her health from every deck
+//   alike (2026-12-22).
 // - The Cook's pot is 11. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
 //   holds. Grabbed, she lands on him alone; to ride on she tears loose, for Grip or a wipe-out (line/ride.ts `tearLoose`),
 //   so a deck that lives by riding has an answer to him that costs it something.
@@ -32,7 +33,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
-import { CLEAVER, DIP, POT } from "../mechanics/line/spots-bosses.ts";
+import { CLEAVER, DIP, dipSays } from "../mechanics/line/spots-bosses.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
@@ -148,8 +149,8 @@ export function foeDefOf(f: Foe): EnemyDef {
 
 // ---- Act 2's foes ----------------------------------------------------------------------------------------------------
 
-/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. A landing breaks his aim, and nothing breaks the net's: it is what a turn costs whoever fells him in three. */
-const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(9)]);
+/** The Huntsman's blow with his net, twice in his cycle. */
+const NET = move("Cast the Net", "reach", [hit(9)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [
@@ -201,13 +202,12 @@ export const FOES2: readonly Foe[] = [
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
     cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, { inAll: CRAWLERS }), onLine("eat")])],
   },
-  // The Cook: the cleaver and more each swing; he takes hold of her; and he dips her in the pot, for as much as it is
-  // hot (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
+  // The Cook: the cleaver and more each swing, and he takes hold of her; whoever rides on under his pot he dips in it, which
+  // is the place's doing and no move of his order (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
     key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: `He dips you in the pot that hangs there, for ${POT.dip[0]} for each 100 of its heat.` }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
-    // What the last is worth is the pot's (`POT.dip`): written here is the first pot's, for whoever reads of him before a fight.
-    cycle: [move(CLEAVER, "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(3)])],
+    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: dipSays(false), hardSays: dipSays(true) }, { id: "own_hands", name: "Nothing Left to Cook", says: "After the last pot he swings his cleaver twice every turn, harder each time." }],
+    cycle: [move(CLEAVER, "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")])],
   },
   // The Prizefighter: one blow a turn, and what she has taken off him is in it (mechanics/line/spots-bosses.ts `PUNCH`). He
   // never mends, or a landing would be taken back out of it.
@@ -247,7 +247,8 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-hunt": ["huntsman"],
   "a2-pots": ["brute", "crawler", "crawler"],
   "a2-gap": ["front_trooper", "front_trooper", "front_trooper"],
-  "a2-road": ["crawler", "crawler", "crawler"],
+  // Two at the left end of the beam and one at the right (mechanics/line/spots-hard.ts).
+  "a2-road": ["crawler", "crawler", "swarm_mother"],
   // The two who brought Nibs in, and himself behind the pot.
   "a2-boss": ["brute", "brute", "cook"],
   "a2-ring": ["prizefighter"],
@@ -278,7 +279,7 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
 };
 
 /**
- * Who swings as he steps in: his first hit at the act's level, and on Hard `STEPS_IN` of it. A turn that clears a room is otherwise a turn nobody
+ * Who swings as he steps in: `STEPS_IN` of his first hit at the act's level. A turn that clears a room is otherwise a turn nobody
  * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
  * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
  * Not where the place says otherwise: a Privateer in More Licences reads his licence out first. Nor in The Field Kitchen
@@ -290,47 +291,48 @@ const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
     const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
-/** What those on the road bite for as they come up, over the act's own: they are the grown ones. */
-const GROWN = LEVEL[2].plain.hit * 1.5;
-/**
- * Who comes later on the road, a hard fight: more of them come up for the first, and then what they all came out of. Each
- * lot bites as it comes, so the road asks for Block on the turns that clear it, which for a deck that has got this far is
- * every turn.
- */
+/** Who comes later where more than one lot does. On the road, a hard fight, each climbs up at the end she has emptied. */
 const LATER2: Readonly<Record<string, readonly Later[]>> = {
   // As many as there are open holes, and twice: whoever runs past them all meets them again (mechanics/line/spots2.ts).
   "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
-  "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
+  "a2-road": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["swarm_mother"] }],
 };
+/**
+ * On Hard, the rooms of Act 2's rule (the row's `beside`, mechanics/line/spots2.ts): as soon as only one of them is left the
+ * next steps in beside him, and one more comes than on Regular. Each is of a kind that stands there from the start.
+ */
+const THIRD2: Readonly<Record<string, FoeKey>> = { "a2-fees": "privateer", "a2-gravy": "bought", "a2-larder": "brute", "a2-seal": "front_trooper", "a2-debt": "bought", "a2-air": "bought", "a2-trench": "brute" };
+/** What a lot hits her for there as it steps in, once for all who come together. */
+export const BESIDE2 = 15;
 const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit * STEPS_IN[2].regular), hard: swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2].hard) } } : {}) }]]));
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => {
+    const third = THIRD2[k], once: readonly Op[] = [{ op: "attack", amount: BESIDE2, times: 1 }];
+    const onIn = { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit[2] * STEPS_IN[2]), hard: third === undefined ? swingsIn(foes, LEVEL[2].plain.hit * STEPS_IN[2]) : once };
+    return [k, [{ foes, ...(SWINGS_IN.has(k) ? { onIn } : {}) }, ...(third === undefined ? [] : [{ foes: [third] as const, onHard: true as const, onIn: { regular: [], hard: once } }])]];
+  }));
 
 /** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
-const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
+const BIBBED = ["Grab", "Bib Up", "Take a Bite"] as const;
 
-/** What each of a room does first, where it isn't his own order from its start. */
+/**
+ * What each of a room does first, where it isn't his own order from its start. In the plain fights every move after a man's
+ * first is a hard one (level.ts `later`). Of whole runs' fights 16 in 37 were over in two or three turns (2026-12-24), so the
+ * hardest move of a room is made on her second turn, by as many of them as come to 50 together with nobody felled: more than
+ * that a middling deck of this act can't answer, though it sees it come.
+ */
 const ORDERS2: Orders = {
   // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
   "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
-  // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
-  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
   "a2-pots": [does("brute", "Bib Up")],
-  // His bite isn't the turn the other one hits hardest on.
-  "a2-gravy": [BIB_FIRST],
-  "a2-trench": [BIB_FIRST],
   // Turn and turn about, from the second turn: one lashes out while the other passes it on.
   "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
-};
-/**
- * The same on Hard, where every move after a man's first is a hard one (level.ts `later`). Of whole runs' fights 16 in 37 were
- * over in two or three turns (2026-12-24), so the hardest move of a room is made on her second turn, by as many of them as
- * come to 50 together with nobody felled: more than that a middling deck of this act can't answer, though it sees it come.
- */
-const HARD_ORDERS2: Orders = {
   // He bites while the other still has his light one to make (40 and 9, 40 and 8).
   "a2-gravy": [[], does("bought", "Pass It On", "Pass It On", "Lash Out", "Pass It On")],
   "a2-trench": [[], does("front_trooper", "Snatch the Bag", "Snatch the Bag", "Bayonet", "Snatch the Bag")],
+  // Each bite comes the turn after his bib, and the first has his on as she comes in. With both of them grabbing on her first
+  // turn the second had hold of her and the first bit for 40, whom she couldn't reach, and nothing had said so (played by hand, 2026-12-25).
+  "a2-larder": [["Bib Up", "Take a Bite"], []].map((opens) => does("brute", ...opens, ...BIBBED, ...BIBBED, ...BIBBED)),
   // Two would be 56, three 69.
   "a2-debt": [[], does("bought", "Pass It On")],
   "a2-gap": [[], does("front_trooper", "Snatch the Bag"), does("front_trooper", "Snatch the Bag", "Snatch the Bag")],
@@ -340,5 +342,5 @@ const HARD_ORDERS2: Orders = {
 
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, HARD_ORDERS2, NAMES2);
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2, NAMES2);
 }

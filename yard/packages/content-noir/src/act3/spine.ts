@@ -110,7 +110,7 @@ const HEAT = 8;
 
 /** The fire and its line (mechanics rooms/act3/fire.ts). */
 const fire = (line: string, short: string, heat?: number): CaseRules =>
-  ({ says: { line, short, sign: { pic: "stove" } }, rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS, ...(heat === undefined ? {} : { heat }) } });
+  ({ says: { line, more: "The more books are left, the more the case pays. A burned card is back when the case is closed.", short, sign: { pic: "stove" } }, rule: { id: "fire", who: LAMPLIGHTER, books: BOOKS, ...(heat === undefined ? {} : { heat }) } });
 
 /**
  * They burn a card you kept, or a book: a hand with something worthless left in it feeds the fire, and a hand pitched
@@ -125,8 +125,8 @@ const fire = (line: string, short: string, heat?: number): CaseRules =>
 export const theReadingRoom: CaseDef = {
   id: THE_READING_ROOM, name: "The Reading Room", act: 3, tier: "normal", street: false,
   mech: saysOnHard(
-    fire("While a Lamplighter is up, the cheapest card you keep burns every turn, for good. Keep none, and he burns a book.", "The cheapest you keep burns"),
-    fire(`While a Lamplighter is up, the cheapest card you keep burns for good, and each of the others hits you for ${HEAT}. Keep none, and he burns a book.`, `${HEAT} for each other card you keep`, HEAT),
+    fire("While a Lamplighter is up, the cheapest card you keep burns every turn. Keep none, and he burns a book.", "The cheapest you keep burns"),
+    fire(`While a Lamplighter is up, the cheapest card you keep burns, and each of the others hits you for ${HEAT}. Keep none, and he burns a book.`, `${HEAT} for each other card you keep`, HEAT),
   ),
   place: readingRoom,
   opening: null,
@@ -154,7 +154,7 @@ export const theReadingRoom: CaseDef = {
   optional: { key: stepKey("page_nine"), name: "Read one more page", goal: symbols(1, "lens"), reward: [setFlag(JOE_NAMED), { op: "reward", grant: { grant: "card", tier: "normal" } }] },
   rival: { name: "The reading lamps", meter: 4, advancedBy: [LAMPLIGHTER], result: [summon(GUEST_FROM_BELOW, 1, 1)] },
   onClose: [], followUps: [],
-  pays: [{ when: [], says: `${A_BOOK} for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true }],
+  pays: [{ when: [], says: `$${PAY}, and $${A_BOOK} more for every book left`, gold: { min: PAY, max: PAY + BOOKS * A_BOOK }, counts: { base: PAY, per: A_BOOK, of: { count: "mech", id: "case", of: "books left" } }, card: true, gives: [{ grant: "deck", does: "remove", n: 1 }] }],
   // Story v2 C8 and BUILD-WORDS C8: the book, its find shown as page one's picture, with no words (the split's ruling 17).
   find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
 };

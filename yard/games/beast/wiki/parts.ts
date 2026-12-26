@@ -9,19 +9,27 @@ import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
-import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { BEAST_MODE_SAYS } from "../mechanics/cage/beast-mode.ts";
+import { caseDataOf, hidersIn, risenIn, sizeIn, thingDataOf } from "../mechanics/cage/data.ts";
+import { FIELD_NAME, roomsFieldSays } from "../mechanics/cage/field-words.ts";
+import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
-import type { OneHand, Rung } from "../mechanics/types.ts";
+import type { OneHand, Rung, WholeGate } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
-import { unitOf } from "../content/units.ts";
+import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { canonOf } from "../content/canon.ts";
+import { sizesBy } from "../content/sizes.ts";
+import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
+/** From when on what Hard adds to a hit is in it (mechanics/cage/port.ts `hardBlowIn`). */
+const SINCE = { boss: "from turn two on", room: "from turn three on, and half as much on turn two" } as const;
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** Names that stand by themselves: a number, a person, and a unit or a team called by its own. The rest are kinds of people or things. */
-const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |O-5|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
+/** Names that stand by themselves: a number, a person, a name that is struck out, and a unit or a team called by its own. The rest are kinds of people or things. */
+const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |█|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
 /** A name after "a", by its sound: "an Angle Grinder", "a Red Right Hand" (W1 r2, looker-rules F13), but "SCP-610". */
 const aName = (name: string): string => (BY_ITSELF.test(name) ? name : `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`);
 /** A name as a sentence says it: "the Researcher", "SCP-650", "The Grey Man", "Law's Left Hand". */
@@ -49,20 +57,21 @@ export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): st
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
 
-/** The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says `again`. */
+/**
+ * The calls of a room: each move of its things that calls one in, and whom it brings, once a fight each unless the case says
+ * `again`. One met later in a room that holds nobody for it (SCP-035) calls nobody there.
+ */
 function callsIn(game: Game, c: CaseDef): string[] {
-  const calls = caseDataOf(game, c.id).calls ?? [];
-  if (calls.length === 0) return [];
-  const out: string[] = [];
-  for (const id of [...new Set(c.enemies.map((s) => s.enemy as string))]) {
-    const e = enemyOf(game, id);
-    if (e === undefined) continue;
-    for (const a of e.pattern.actions) {
-      const brings = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [calls[op.n]] : [])).filter((x): x is string => x !== undefined);
-      if (brings.length > 0) out.push(`${cap(thingSaid(game, id))}'s “${a.name}” calls in ${and(brings.map((b) => aName(enemyOf(game, b)?.name ?? b)))}.`);
-    }
-  }
-  return out.length === 0 || caseDataOf(game, c.id).again === true ? out : [...out, "Each call brings its thing in once a fight."];
+  const { calls, again, queue } = caseDataOf(game, c.id);
+  const theirs = [...new Set(c.enemies.map((s) => s.enemy as string))].flatMap((id) =>
+    (enemyOf(game, id)?.pattern.actions ?? []).flatMap((a) => a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE && op.ev === "call" && typeof op.n === "number" ? [{ id, move: a.name, nth: op.n }] : []))),
+  );
+  if (calls === undefined) return queue === true ? [] : [...new Set(theirs.map((x) => `${cap(thingSaid(game, x.id))} calls nobody in here.`))];
+  const out = theirs.flatMap(({ id, move, nth }) => {
+    const brings = calls[nth];
+    return brings === undefined ? [] : [`${cap(thingSaid(game, id))}'s “${move}” calls in ${aName(enemyOf(game, brings)?.name ?? brings)}.`];
+  });
+  return out.length === 0 || again === true ? out : [...out, "Each call brings its thing in once a fight."];
 }
 
 /** What a rung of a room one hand long pays, before anybody has walked in: the trophies are drawn there. */
@@ -132,7 +141,7 @@ export const letIn = (game: Game): string =>
 /** What the last boss comes back with once he is shut in, on the page of each way he fights (content/act3/ways.ts). */
 function comesBack(game: Game, caseId: string): string[] {
   const gate = caseDataOf(game, caseId).gate;
-  if (gate?.comes === undefined) return [];
+  if (gate?.fight !== "doorman") return [];
   const name = (id: string): string => enemyOf(game, id)?.name ?? id;
   return [`${WAYS[gate.comes].says} He comes back as ${name(gate.risen)}${gate.with === undefined ? "" : `, and ${name(gate.with)} sits in your cage`}.`];
 }
@@ -161,11 +170,13 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   if (data.queue === true) {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
-      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. They wait there in line, and are ${inLine(game)}.`,
+      `Every Hard fight you went past this run, in any act, sends its first thing here, unless you have met it since. It comes at its own act's size. They wait there in line, and are ${inLine(game)}.`,
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
-  if (data.blow !== undefined) room.push(`On Hard, each move of ${data.gate === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder from turn two on, shared out over its hits${data.gate?.blow === undefined ? "" : `, and ${data.gate.blow} harder once he has come back`}.`);
+  const his = data.gate?.fight === "doorman" ? data.gate : undefined;
+  if (data.blow !== undefined) room.push(`On Hard, each move of ${his === undefined ? "a thing's" : "the Doorman's"} that hits you here hits ${data.blow} harder ${SINCE[c.tier === "boss" ? "boss" : "room"]}, shared out over its hits${his?.blow === undefined ? "" : `, and ${his.blow} harder once he has come back`}.`);
+  if (data.gate?.fight === "whole") room.push(...lastRoom(data.gate));
   if (room.length > 0) out.push({ title: "In the room", lines: room });
   return out;
 }
@@ -179,7 +190,7 @@ function hidesIn(game: Game, id: string): string[] {
 
 /** What it pushes with on Hard, where that is more, and in which acts where it is met in others too. */
 function hardPushSaid(game: Game, id: string, push: number): string {
-  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id));
+  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id) && sizeIn(game, c.id, id) === null);
   const harder = met.filter((c) => hardPushIn(game, c, push) > 0);
   const by = new Map(harder.map((c) => [c.act, push + hardPushIn(game, c, push)]));
   if (by.size === 0) return "";
@@ -194,25 +205,44 @@ function hardPushSaid(game: Game, id: string, push: number): string {
  * Fright to break changes", and each of his moves hits 3 harder there.
  */
 function hardBlowSaid(game: Game, id: string): string | null {
-  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined).map((c) => ({ act: c.act, n: hardBlowIn(game, c, id, 1, 2) }));
+  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined && sizeIn(game, c.id, id)?.asIs !== true).map((c) => ({ act: c.act, boss: c.tier === "boss", n: hardBlowIn(game, c, id, 1, 3) }));
   const most = Math.max(0, ...blows.map((b) => b.n));
   if (most === 0) return null;
   const acts = [...new Set(blows.filter((b) => b.n > 0).map((b) => b.act))];
   const there = blows.filter((b) => acts.includes(b.act));
   const where = there.length === blows.length ? "" : ` in ${acts.length === 1 ? "Act" : "Acts"} ${and(acts.map(String))}`;
-  return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
+  return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} ${SINCE[there.every((b) => b.boss) ? "boss" : "room"]}, shared out over its hits.`;
 }
 
-/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `GateData.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
+/** SCP-3125's second fight, on its page: what is the room's and on nobody who stands there, and what he has for it. */
+const lastRoom = (g: WholeGate): string[] => [
+  "It begins at once as SCP-3125 is shut in the first time, with your whole deck, full health and nothing left of the fight before.",
+  `${FIELD_NAME}: ${roomsFieldSays(g.takes, g.block)} It fills the room, and nothing ends it before the last turn.`,
+  BEAST_MODE_SAYS,
+  "The first turn nobody is there but the portal. Then five turns: one of its limbs comes through as each begins, and every one that is loose hits you as each ends. Come through those, and the last turn is yours.",
+];
+
+/** The Fright each of those that come through SCP-3125's portal takes to break, first to last (mechanics/types.ts `WholeGate.nerves`), on the page of the thing they are, which gives the first one's alone. Null for any other thing. */
 function nervesSaid(game: Game, id: string): string | null {
-  const nerves = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id).gate).find((g) => g?.spider === id)?.nerves;
+  const nerves = Object.values(game.content.cases).flatMap((c) => caseDataOf(game, c.id).gate ?? []).flatMap((g) => (g.fight === "whole" && g.limb === id ? [g.nerves] : []))[0];
   if (nerves === undefined) return null;
   const [regular, hard] = [nerves.regular, nerves.hard].map((all) => and(all.map(String)));
   return `Each one that comes through takes more Fright to break than the one before it: ${regular}${hard === regular ? "" : `, and on Hard ${hard}`}.`;
 }
 
+/** How big it is in the ordinary fights of an act where that is not what its page says else (content/sizes.ts), a sentence for each act. */
+function sizesSaid(game: Game, id: string): readonly string[] {
+  const its = enemyOf(game, id)!.hp, pushes = thingDataOf(game, id)!.push;
+  return sizesBy(id).flatMap(([act, { nerve = its, hard = nerve, push = pushes, blow = 0, asIs }]) => {
+    if (asIs === true) return [];
+    const more = push === 0 ? 0 : (cageTuning(game).hardPush[act - 1] ?? 0);
+    const onHard = hard === nerve && more === 0 ? "" : ` (${hard} and ${push + more} on Hard)`;
+    return [`In a Fight of Act ${act} it breaks at ${nerve} and pushes with ${push}${onHard}${blow === 0 ? "" : `, and each of its moves hits ${Math.abs(blow)} ${blow > 0 ? "harder" : "softer"}`}.`];
+  });
+}
+
 /** The fights a thing is met in, the one it rises in when another falls among them. */
-const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
+const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => risenIn(game, c.id) === id || roomOf(game, c).includes(id));
 
 /** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
 function neverMet(game: Game, id: string): boolean {
@@ -226,6 +256,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
   const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `${staysIn(enemyId) ? "" : `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} `}Its class is ${cap(t.cls)}.`];
+  lines.push(...sizesSaid(game, enemyId));
+  // 2026-12-25, the owner: this is all that says so ("without shoving it in the player's face").
+  const canon = canonOf(enemyId);
+  if (canon !== null) lines.push(canon.several ? "There are several of it." : "There is only one of it.");
   const unit = unitOf(enemyId);
   if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
@@ -239,7 +273,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (later !== null) lines.push(later);
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
-  return [{ title: "In the cage", lines }];
+  const about = aboutOf(enemyId), nick = nickOf(enemyId);
+  // What it is stands first: nobody knows it by its number.
+  const first: OwnPart[] = about === null ? [] : [{ title: nick ?? "What it is", lines: [about], place: "first" }];
+  return [...first, { title: "In the cage", lines }];
 }
 
 /**
@@ -265,9 +302,9 @@ export function mapStops(game: Game): OwnStop[] {
     const line =
       d.does === "fight"
         ? k.hidden === true
-          ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
+          ? `It shows as ${k.word} until you are in the room before it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
-            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
+            ? "It holds a Hard fight. If you take any other stop on its row, its thing gets out. You may meet it in a Fight further on, and if you don't, it waits at the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
@@ -343,7 +380,8 @@ export function runParts(game: Game): OwnPart[] {
       title: "The map",
       lines: [
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
-        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
+        ...(game.content.map?.meetsOnce === undefined ? [] : ["You meet each SCP once in a run, as a thing or as a trophy, unless there are several of it."]),
+        `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row. From the room before one you see which it is" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),

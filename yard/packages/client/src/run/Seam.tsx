@@ -5,11 +5,13 @@
 // cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
 import type { Content, EndingPanel } from "@yard/core";
+import { healsFromHere, wordsOf } from "@yard/core";
+import { useEffect } from "react";
 import { actCardKeys, filesOf } from "../shared/assets/next.ts";
 import { useStanding } from "../shared/assets/ready.ts";
 import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Beat, Cutscene } from "../shared/app/seam.ts";
-import { useStore } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { usePace } from "../shared/app/pace.ts";
 import { ACT_CARD_MS } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -100,8 +102,8 @@ function Sheet(props: { readonly scene: Cutscene }) {
 }
 
 /** The page a beat stands on: two may stand on one, for the heal fills over the picture the act closed on. */
-function pageOf(b: Beat): Page | null {
-  if (b.at === "act") return { key: `act.${b.act}`, shows: <ActCard card={{ act: b.act }} /> };
+function pageOf(b: Beat, says: readonly string[]): Page | null {
+  if (b.at === "act") return { key: `act.${b.act}`, shows: <ActCard card={{ act: b.act }} says={says} /> };
   const scene = b.at === "cutscene" ? b.scene : b.over === null ? null : { ...b.over, at: b.over.panels.length - 1 };
   if (scene === null) return { key: "dark", shows: <div className="panel-sheet dark" /> };
   return scene.panels[scene.at] === undefined ? null : { key: `${scene.id}.${scene.at}`, shows: <Sheet scene={scene} /> };
@@ -111,6 +113,16 @@ function pageOf(b: Beat): Page | null {
 const picturesOf = (b: Beat | null): string[] =>
   b === null || b.at === "heal" ? [] : b.at === "act" ? filesOf(actCardKeys(b.act), b.act) : filesOf([b.scene.panels[b.scene.at]?.panel.replace(".", "/") ?? ""], b.scene.act);
 
+/** The mark a profile keeps once it has read on an act's card that a case heals less from here on. */
+const HEALS_FROM_HERE = "heals-from-here";
+
+/** What is otherwise from this act on, off the board that lies under its card (core `BoardView.heals`); nothing on any other. */
+function useActSays(b: Beat | null): readonly string[] {
+  const store = useStore();
+  const board = useSnap().obs?.screen;
+  return b?.at === "act" && board?.view === "board" && board.heals !== undefined ? healsFromHere(board.heals, wordsOf(store.game)) : [];
+}
+
 /** How long the heal between acts holds: the bar fills in HEAL_FILL_MS, then stands a moment; in ms at Normal. */
 export const HEAL_FILL_MS = 1200;
 export const HEAL_MS = 1800;
@@ -119,7 +131,8 @@ export const HEAL_MS = 1800;
  * Plays what stands over the page he is on: a cutscene's pictures, and rule 186's beats between two acts, the heal (his HP
  * bar filling from what the boss left to what the heal gives, with no words) and the next act's card. Each page slides over
  * the one before it, as the opening's do, and the last leaves the way they came (`beat` null). A press goes
- * on (`next`), Esc ends a cutscene (the App's keys); the heal and the act's card go on by themselves.
+ * on (`next`), Esc ends a cutscene (the App's keys); the heal and the act's card go on by themselves, but for a card that
+ * says something this profile has not read yet: it waits for him as a picture does.
  */
 export function Beats(props: { readonly beat: Beat | null; readonly next: () => void }) {
   const store = useStore();
@@ -127,8 +140,12 @@ export function Beats(props: { readonly beat: Beat | null; readonly next: () => 
   // Each comes sharp: the one before it stands until its pictures are here. The first comes at once, for the page under it
   // is the next act's already.
   const b = useStanding(props.beat, picturesOf(props.beat));
-  const page = b === null ? null : pageOf(b);
-  useHold(b === null || b !== props.beat || b.at === "cutscene" ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
+  const says = useActSays(b);
+  const { taught } = useSnap().profile;
+  const page = b === null ? null : pageOf(b, says);
+  const waits = says.length > 0 && !taught.includes(HEALS_FROM_HERE);
+  useEffect(() => (waits ? () => store.markTaught(HEALS_FROM_HERE) : undefined), [waits, store]);
+  useHold(b === null || b !== props.beat || b.at === "cutscene" || waits ? null : (b.at === "heal" ? HEAL_MS : ACT_CARD_MS) * (pace === 0 ? 1 : pace), props.next, b?.at);
   const pages = (
     <div className="laid-pages">
       <Laid page={page} />
@@ -153,7 +170,7 @@ export function Beats(props: { readonly beat: Beat | null; readonly next: () => 
           <HealBar large heal={{ from: b.from, to: b.to, max: b.max, ms: store.clock.frozen() ? 0 : HEAL_FILL_MS * pace }} />
         </div>
       )}
-      {b.at === "cutscene" && <GoOn />}
+      {(b.at === "cutscene" || waits) && <GoOn />}
     </div>
   );
 }

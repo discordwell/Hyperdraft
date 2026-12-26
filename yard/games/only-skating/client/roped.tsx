@@ -20,7 +20,7 @@ import { StopFigure } from "./stop-figure.tsx";
 export const ROPED = "thing/hang_roped";
 /** Who sweeps up after her, by the act: that act's own Attendant (content/act1.ts `sweeper`). */
 const SWEEPER: Readonly<Record<number, string>> = { 1: "attendant", 2: "crater_attendant" };
-export const sweeperOf = (act: number): string => SWEEPER[act] ?? "deep_attendant";
+const sweeperOf = (act: number): string => SWEEPER[act] ?? "deep_attendant";
 
 const below = (s: MapStopFacts): boolean => (s as { readonly detour?: unknown }).detour === true;
 

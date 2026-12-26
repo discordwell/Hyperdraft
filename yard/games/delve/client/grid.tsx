@@ -19,7 +19,8 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { MapDrawn, StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { RunMap, StopHead, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap, StopHead, stopLine, stopSays, useCourse, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { stopPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../content/index.ts";
@@ -27,11 +28,11 @@ import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import type { AtBoss, AtNext, DelveObs, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
 import { mapWho, whoSaid } from "./heads.tsx";
-import type { HillPlaces } from "./hillmap.tsx";
+import type { Rock } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { frameCell, usePixels } from "./card.tsx";
-import { HereSpot, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
+import { FLAG_SAYS, HereSpot, HillFlags, HillWays, outOf, reachOf, roomStates, signLook, useHillCell } from "./hillmap.tsx";
 import { WaitMark, WaitMarks } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
 import { enamel } from "./enamel.ts";
@@ -42,7 +43,7 @@ export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length,
 // ---- the run layer's state ---------------------------------------------------------------------------------------
 
 /** The run's map as the presented page's observation holds it, or null off a run on a map. */
-export const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
+const mapOf = (o: Observation | null): NonNullable<Observation["run"]["map"]> | null => o?.run.map ?? null;
 
 /**
  * The run layer's state (game.ts `Views.layer`): the act's map as the engine shows it (core `MapView`, a superset of the
@@ -181,7 +182,7 @@ function PayTags(props: { readonly stop: MapFacts["stops"][number]; readonly big
  * its ring). Regression (G2 r1 p1, looker-screen 1): "Harder" stood over its "+3" in a column, two lines, and at 1024 by
  * 768 and 1280 by 720 the "+3" ran 3.6 to 3.8 px into the stop of the row below, so on the run page the rest under a
  * harder fight read as the stop that paid the ore. Side by side, the mark is one line, which the gap between two rows
- * holds at every size of the grid (test/run-page.test.tsx). On a map whose signs are large it is a step larger, to be read
+ * holds at every size of the grid. On a map whose signs are large it is a step larger, to be read
  * at 1728 by 934 (2026-12-23, as asked).
  */
 export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
@@ -220,7 +221,7 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
         tip={tip}
         control={`way-${s.id}`}
         attrs={{ "data-way": s.id, "data-way-kind": s.kind, ...(marked ? { "data-pays-of": s.id } : {}) }}
-        style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, display: "grid", placeItems: "center", color: "var(--paper)", ...signLook("next", false, WAY, cell) }}
+        style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, display: "grid", placeItems: "center", color: "var(--paper)", ...signLook("next", WAY, cell) }}
       >
         {props.who === undefined ? <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} /> : <StopHead who={props.who} glyph={props.glyph} label={`${props.who.name}, ${props.word}`} size={WAY - 4} />}
       </ActionButton>
@@ -256,26 +257,31 @@ export function WaysOn(props: { readonly map: MapFacts; readonly place: Place; r
 /**
  * The act's map over the rock its picture has cut open (hillmap.tsx): the shell's `RunMap` with the stops' signs where
  * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake or a
- * plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
+ * plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds, and the rock shows the
+ * ways by it then (`HillWays`), as it does the way she plans.
  */
-export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
-  const { map, places, w, h } = props, { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
+export function ActMap(props: { readonly rock: Rock<ActionKey>; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly walk?: WalkEvent | null }) {
+  const { map, open, places, heads, act, room: { w, h } } = props.rock, { signs, rooms, size, beside } = places, cell = useHillCell(h, "desk");
+  const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over), [course] = useCourse(map);
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
-  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open), who = mapWho(props.heads);
+  const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, open), who = mapWho(heads);
   const drawn: MapDrawn = {
     page: ({ id, kind }) => who[id]?.page ?? stopPage(map.stops.find((s) => s.id === id)!, map.kinds[kind] ?? kind),
     at: (id) => signs.get(id) ?? { x: 0, y: 0 },
     size,
     glyph: 0.68,
-    reach: reachOf(map, props.open, props.heads, places),
-    look: (s, { planned }) => {
+    reach: reachOf(map, open, heads, places),
+    says: FLAG_SAYS,
+    look: (s) => {
       const state = states.get(s.id)!, room = rooms.get(s.id)!;
-      return { ...signLook(state, planned, size, cell), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
+      return { ...signLook(state, size, cell, outOf(map, by, s.id)), ...(state === "dug" ? { left: room.x, top: room.y, width: room.w, height: room.h } : {}) };
     },
   };
   return (
-    <div data-region="act-map" style={{ ...edgeOf(props.place), position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
-      <RunMap map={mapSaid(map, props.heads)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} />
+    <div data-region="act-map" {...points} style={{ ...edgeOf(placeOfAct(act)), position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
+      <HillWays rock={props.rock} cell={cell} by={by} course={course} />
+      <RunMap map={mapSaid(map, heads)} open={open} w={w} h={h} glyphs={mapGlyphs()} here="" legend={false} direction="down" drawn={drawn} inks={{ course: "transparent" }} />
+      <HillFlags rock={props.rock} cell={cell} course={course} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
       {here !== undefined && <StandsIn at={here} />}
       {goes !== undefined && <Arrives at={goes} size={size * 1.12} />}
@@ -290,7 +296,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly place: Place; r
       {paysAhead(map).map((s) => {
         const c = signs.get(s.id);
         if (c === undefined) return null;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} waits={who[s.id]} x={c.x} y={c.y} size={props.open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(heads?.[s.id])} waits={who[s.id]} x={c.x} y={c.y} size={open[s.id] === undefined ? size : size * 1.12} high={markH(size)} faint={states.get(s.id) === "passed" || outOf(map, by, s.id)} />;
       })}
     </div>
   );

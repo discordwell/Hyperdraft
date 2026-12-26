@@ -18,7 +18,7 @@ const DRAWN = 130;
 const FILLS = 0.92, FOOT = 0.055;
 
 /** How far it is up, and its fire, `ms` after the page came, for the one at `n`. */
-export function comesUp(n: number, ms: number): { readonly under: number; readonly lit: number } {
+function comesUp(n: number, ms: number): { readonly under: number; readonly lit: number } {
   const age = ms - COMES.first - n * COMES.next, fire = (age - COMES.up * CATCHES_AT) / COMES.catches;
   return { under: 1 - out(age / COMES.up), lit: fire <= 0 ? 0 : fire >= 1 ? 1 + 0.35 * Math.exp((1 - fire) * 1.6) : 1.35 * out(fire) };
 }

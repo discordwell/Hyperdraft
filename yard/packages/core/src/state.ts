@@ -114,7 +114,7 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 export type FoundPiece = KitPiece & { readonly from: CaseId | "caller" };
 
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
-export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
+export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[]; /** The rooms the act deals early, in the order they come (content `MapRules.early`). */ readonly early?: readonly CaseId[] };
 
 /** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, the relics its first choice held (content `offersRelics`), and the fights it opened with, which stand on none of this one's first rows (content `MapRules.unlikeLast`). */
 export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[]; readonly opened?: readonly CaseId[] };
@@ -175,6 +175,8 @@ export type RunState = {
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
   shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
+  /** The relics offered to this run that are offered once (content `RelicDef.is`), taken or not; absent until one has been. */
+  seen?: readonly RelicId[];
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
@@ -194,6 +196,14 @@ export type RunState = {
   fenceVisits: number;
   /** The last encounter's outcome, kept after its screen is gone. */
   lastEncounter: EncounterResult | null;
+  /**
+   * The run's last fight is won and leads on to this one, and he has not said yet whether he goes: the board lists the ways
+   * its module gives him and nothing else (`HubOffer.forced`). The fight begins with the one, and the run is won with any
+   * other. Absent at every other time.
+   */
+  onward?: CaseId;
+  /** The choice the next act opens with (content `MapRules.finishes`), from the boss's fall till that act begins. */
+  opens?: RewardRoll;
   /** Each module's state in the run (mechanic.ts), by module id; absent when no module keeps any. */
   mech?: Record<MechanicId, Json>;
   /**
@@ -247,7 +257,7 @@ export type MapState = {
   /** The stops walked past: each row left behind, its stops but the one taken, in order. */
   passed: StopId[];
   /**
-   * The cases of the stops dealt as they were entered (content `StopKindDef.dealt`), by stop; absent until one is. A
+   * The cases of the stops dealt as they were entered, or from the stop before (content `StopKindDef.dealt`), by stop; absent until one is. A
    * module may deal one onto a stop still ahead (beast's tip, A4 r1): the plan names it, and entering it keeps it.
    */
   dealt?: Readonly<Record<StopId, CaseId>>;
@@ -357,7 +367,7 @@ export type EnemyState = {
    * enemy and new enemies come in, they should not attack right away.").
    */
   justIn: boolean;
-  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
+  /** It has made its move in your turn (engine/enemy-turn.ts `movesNow`, `oneGoesFirst`), so it takes no part in the enemy turn that follows; gone as rule 53 shows its next. */
   moved?: true;
   /**
    * Rule 76 (2026-12-06, BRIEF 5.8, the owner: "the giving one, Expose, that ends after the turn ends, is fairly weak"):
@@ -505,6 +515,8 @@ export type TurnState = {
   spendDelta: number;
   /** Cards pitched at an enemy this turn as an answer (engine/answer.ts): each uses one of the turn's spends. Absent while none. */
   answered?: number;
+  /** The card somebody has his eye on this turn, and no other will do for him in place of his price (engine/answer.ts); null where the hand held none. Absent where he takes the dearest. */
+  eyed?: CardUid | null;
   /** A symbol was bought this turn (mechanics case/buy.ts). Absent while none was. */
   bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
@@ -619,6 +631,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** It cost nothing as it was played, whatever made it so: a room may ask something for that. Absent of one that cost energy, and of a favor. */
+  readonly free?: true;
   /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
   readonly sweeps?: 1 | 2;
   /**
@@ -705,6 +719,7 @@ export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSo
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
 
+/** A fight. A field that goes from here is named in tunings.ts `asKeptNow`, or the runs saved with it lose their UNDO. */
 export type EncounterState = {
   readonly key: EncounterKey;
   /**
@@ -718,8 +733,6 @@ export type EncounterState = {
   readonly soured: boolean;
   /** The kind of lead that brought you here; it says what the case pays. */
   readonly job?: DealtJob;
-  /** The last card you played or pitched: the one that closed the case, once it has. */
-  closer?: CardUid;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";
@@ -739,12 +752,16 @@ export type EncounterState = {
   roomLeft?: number;
   /** You ended the last turn as the `sleepOn` operation asks, and this is what counts twice in the next, as the turn goes over. Absent where you did not. */
   sleptOn?: CountsTwice;
+  /** A card has called the last wave in once more, with nobody left to come (ops.ts `CallOp.again`). Absent until one has. */
+  calledAgain?: true;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */
   rack?: { readonly favor: FavorId; readonly card: CardUid }[];
+  /** Won, it leads on to the fight its case names (content CaseDef `leadsOn`): at once, or he is asked first (`RunState.onward`). Absent: it closes and pays. */
+  onward?: "now" | "asked";
   /** The case closes and pays nothing (`getOut`, or a rival who got there first); absent otherwise. */
   unpaid?: true;
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
@@ -768,7 +785,7 @@ export type EncounterState = {
   /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
   pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
-  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true; /** And had been put down before that, and got up. */ readonly fell?: true }[];
   scene: SceneState;
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];
@@ -825,8 +842,8 @@ export const cardsTaken = <T extends object>(offer: T & { readonly partner?: T }
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   /** `take`: an elite's take (rule 100's second card choice, its grant's from the case's close), named on screen. */
-  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
-  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly own?: readonly CardUid[]; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
+  /** `picks`: how many of the cards may still be taken, where it is more than one. `all`: one take takes them all (`Economy` "wholeOffer"). `any`: as many as he likes may be taken, one after another, till he goes on, and so many are (`Economy` "anyOffered"). `own`: the cards shown are the run's own, by uid; the one taken stays and the rest go (`Content.carves`). */
+  | { readonly choice: "card"; readonly options: readonly RewardOffer[]; readonly take?: true; readonly opening?: true; readonly picks?: number; readonly all?: true; readonly any?: number; readonly own?: readonly CardUid[]; /** The optional step paid them. */ readonly beside?: true; /** A page of a draft: none of it may be passed (content `DealRules` opens). */ readonly draft?: true }
   /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
   /** `picks`: how many of them may still be taken, on a page of a draft (content `DealRules` opens). */
   | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[]; readonly picks?: number; readonly draft?: true }
@@ -849,7 +866,7 @@ export type RewardRoll =
    * `joins`: the case's own card reward, joined to this take as one choice (rule 100; run/economy.ts offerSlots).
    * `cards`: how many the defining module gave the fight's own card reward (mechanic.ts `Mechanic.offer`), before relics.
    */
-  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" | "power"; readonly beside?: true; readonly take?: true; readonly joins?: CaseTier; readonly picks?: number; readonly cards?: number; /** So many of them come made better, whatever their own roll said. */ readonly upgraded?: number }
   /** `of`: the fight that pays it, whose own relic is always among them (content `RelicPlace`). */
   | { readonly choice: "eliteRelic"; readonly key: RngKey; readonly more?: number; readonly of?: CaseId }
   | { readonly choice: "bossRelic"; readonly key: RngKey; readonly of?: CaseId }

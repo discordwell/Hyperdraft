@@ -5,7 +5,8 @@
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
-import { endingLine, heldText, twiceSaid } from "./text.ts";
+import { endingLine } from "./page-between.ts";
+import { heldText, moveSaid, twiceSaid } from "./page-fight.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -14,6 +15,8 @@ const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 type Names = {
   card(uid: CardUid): string;
+  /** A card whose doing takes health: one played long ago may lie unseen in the draw pile again, and is known by what it does. */
+  source(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
   /** The verb after a name: "Rattails" is several and "hit" (content `EnemyDef.several`), every other name "hits". */
@@ -68,6 +71,26 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
   const out = new Map<number, { readonly uid: number; readonly name: string; readonly cast: string | null }>();
   for (const obs of [before, after]) if (obs.screen.view === "encounter") for (const e of [...obs.screen.enemies, ...(obs.screen.caged ?? []), ...(obs.screen.down ?? [])]) if (!out.has(e.uid)) out.set(e.uid, e);
   return [...out.values()];
+}
+
+/** A module's sentence with each foe that it numbers among its twins (the names of its own view) by the name the lists give it. */
+function listedAs(before: Observation, after: Observation, foe: (uid: number) => string): (told: string) => string {
+  const names = new Map<string, string>(), twice = new Set<string>();
+  for (const obs of [before, after]) {
+    if (obs.screen.view !== "encounter") continue;
+    for (const view of Object.values(obs.screen.mech ?? {})) for (const list of Object.values((view ?? {}) as object)) {
+      if (!Array.isArray(list)) continue;
+      for (const x of list as readonly { readonly uid?: unknown; readonly name?: unknown }[]) {
+        if (typeof x?.uid !== "number" || typeof x.name !== "string" || !/ \d+$/.test(x.name)) continue;
+        if ((names.get(x.name) ?? foe(x.uid)) !== foe(x.uid)) twice.add(x.name);
+        names.set(x.name, foe(x.uid));
+      }
+    }
+  }
+  const others = [...names].filter(([own, listed]) => own !== listed && !twice.has(own)).map(([own]) => own.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (others.length === 0) return (told) => told;
+  const any = new RegExp(`(?:${others.join("|")})(?!\\d)`, "g");
+  return (told) => told.replace(any, (own) => names.get(own)!);
 }
 
 /** The words the step is told in: the later screen's, else the earlier's. */
@@ -131,7 +154,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
         enemies.set(e.uid, called?.(e.uid) ?? foeName(e, both, w));
         if (e.several === true) for (const said of [enemies.get(e.uid)!, e.cast ?? e.name]) several.add(said);
         // The later screen's intent wins: it is the one a card just changed.
-        intents.set(e.uid, e.intent === null ? null : e.intent.text);
+        intents.set(e.uid, e.intent === null ? null : moveSaid(e.intent.text));
       }
       for (const s of obs.screen.beats.flatMap((b) => b.steps)) {
         steps.set(s.key, s.name);
@@ -148,6 +171,7 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
   const enemy = (uid: number) => enemies.get(uid) ?? called?.(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
+    source: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
     does: (who, one, many) => (several.has(who) ? many : one),
     arrival: (uid, def, own) => {
@@ -276,13 +300,13 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
 }
 
 /**
- * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row
- * still on the board, left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then
- * whoever came in before the enemy turn at its right end (rule 54). A foe defeated before its block opens has no block,
- * so each block takes the next foe of the row with its type that the log has not felled by then. Regression (ask
- * T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in the Work stayed in the row, and the next of
- * its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel 1: you take nothing of 12", where Salt-Eel
- * 2 bit).
+ * The enemy each `enemyAct` block belongs to, as the screen names it: the block says whose it is. One that does not (a
+ * log written by hand) is read by its place: one block per enemy of the row still on the board, left to right, labelled
+ * with its type; the row is the earlier screen's, then whoever came in before the enemy turn at its right end (rule 54).
+ * A foe defeated before its block opens has no block, so each block takes the next foe of the row with its type that the
+ * log has not felled by then. Regression (ask T7-narrate-felled, the second game's slice, 2026-12-09): a foe felled in
+ * the Work stayed in the row, and the next of its kind's act was told as its own ("Salt-Eel 1 is defeated. ... Salt-Eel
+ * 1: you take nothing of 12", where Salt-Eel 2 bit).
  */
 function actingNames(entries: readonly LogEntry[], before: Observation, after: Observation, numbered: boolean, called?: NarrateOpts["foeName"]): Map<EventBlock, string> {
   const both = standingOf(before, after);
@@ -307,7 +331,8 @@ function actingNames(entries: readonly LogEntry[], before: Observation, after: O
         if (x.e === "defeated") fallen.add(x.enemy);
         continue;
       }
-      if (x.block === "enemyAct") {
+      if (x.block === "enemyAct" && x.actor !== undefined) named.set(x, row.find((r) => r.uid === x.actor)?.shown ?? x.label);
+      else if (x.block === "enemyAct") {
         while (at < row.length) {
           const next = row[at++]!;
           if (next.type !== x.label || fallen.has(next.uid)) continue;
@@ -348,28 +373,55 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
   return out;
 }
 
+/** What the events beside a hit say of it: the health it took, whether that was the last there was and less than reached it, and whether something that stands in a place of its own, a carriage or a wall, was struck by it. */
+type HitOutcome = { readonly lost: number; readonly last: boolean; readonly struck: boolean };
+
+/**
+ * Regressions (three test players of Last Train, 2026-12-25): "Notice Man is hit for 5 and it takes 5" with 1 health left,
+ * beside a carriage that said it dealt 1; and "1 taken by your carriage" of a hit a fitting had softened, on a train whose
+ * carriages all stood. A module tells the thing struck by its place (core `MechAbout.block`), before the hit or after it.
+ */
+function hitOutcome(flat: readonly Flat[], at: number, reached: number): HitOutcome {
+  const { e: hit, actor } = flat[at]!;
+  if (hit.e !== "hit") return { lost: 0, last: false, struck: false };
+  const same = (a: UnitRef, b: UnitRef): boolean => a.unit === b.unit && (a.unit !== "enemy" || b.unit !== "enemy" || a.uid === b.uid);
+  const beside = (step: 1 | -1): GameEvent[] => {
+    const out: GameEvent[] = [];
+    for (let i = at + step; flat[i] !== undefined && flat[i]!.actor === actor; i += step) {
+      const { e } = flat[i]!;
+      if (e.e === "hit" && same(e.target, hit.target)) break;
+      out.push(e);
+    }
+    return out;
+  };
+  const after = beside(1);
+  const loss = after.find((e) => e.e === "hp" && e.cause === "damage" && same(e.unit, hit.target));
+  const lost = loss?.e === "hp" ? -loss.delta : reached;
+  return { lost, last: loss?.e === "hp" && loss.after === 0 && lost < reached, struck: [...beside(-1), ...after].some((e) => e.e === "mech" && e.about?.block !== undefined) };
+}
+
 /**
  * A hit told by what reached health (Words.hits "reached"; asks delve T5-take-partial, beast T5-hit-forms): "you take N"
  * always means N off health, one form whatever stopped part of it. "The Great Tor 1 hits for 16: 13 taken by your walls,
  * and you take 3.", "Night Guard 2 hits for 6 and you take 6.", "Sewer Rat 1 is hit for 6: 5 into Block, and it takes 1."
  */
-function reachedLine(e: Extract<GameEvent, { e: "hit" }>, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
+function reachedLine(e: Extract<GameEvent, { e: "hit" }>, of: HitOutcome, by: string, actor: string, target: string, bw: string, w: Words, does: Names["does"]): string {
   const you = target === "you";
   const kind = e.attack ? "" : " (not an attack)";
   const hp = e.amount - (e.taken ?? 0) - e.absorbed;
   const block = e.absorbed > 0 ? [`${e.absorbed} into ${bw}`] : [];
-  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock ?? w.takenBeforeBlock ?? `taken before ${bw}`}`] : [];
+  const module = (e.taken ?? 0) > 0 ? [`${e.taken} ${w.takenAfterBlock === undefined ? (w.takenBeforeBlock ?? `taken before ${bw}`) : of.struck ? w.takenAfterBlock : "taken off"}`] : [];
   const shares = w.takenAfterBlock === undefined ? [...module, ...block] : [...block, ...module];
   // A hit nothing stopped is said once, as the "taken" form says it, where the game says so (Words.hitOnce; ask delve
   // A1-foe-hit-words: "Starving Wolf 1 is hit for 5 and it takes 5."); a hit something stopped in part leads with the
   // whole hit and says what reached health.
-  if (w.hitOnce === true && shares.length === 0 && hp === e.amount) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
+  if (w.hitOnce === true && shares.length === 0 && hp === e.amount && !of.last) return you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} you for ${e.amount}${kind}.` : `You take ${e.amount}${kind}.`) : `${by}${target} ${does(target, "takes", "take")} ${e.amount}${kind}.`;
   // The hitter leads where the line is its act ("The Great Tor 1 hits for 16"); a hit on a foe names the foe.
   const head = you ? (actor !== "" ? `${actor} ${does(actor, "hits", "hit")} for ${e.amount}` : `You are hit for ${e.amount}`) : `${by}${target} ${does(target, "is", "are")} hit for ${e.amount}`;
   // A blow with nothing in it ("Suet the Cook hits for nothing.").
   if (e.amount === 0) return `${head.replace(/0$/, "nothing")}${kind}.`;
   const takes = you ? "you take" : does(target, "it takes", "they take");
-  const reached = `${takes} ${hp === 0 ? "nothing" : hp}`;
+  const reached = `${takes} ${hp === 0 ? "nothing" : of.last ? `the ${of.lost} ${you ? "you" : does(target, "it", "they")} had left` : hp}`;
   return `${head}${kind}${shares.length === 0 ? "" : `: ${shares.join(", ")},`} and ${reached}.`;
 }
 
@@ -413,7 +465,7 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
   if (e.most !== undefined) return `${n.unit(e.unit)} ${lose} ${e.most} max ${health}.`;
   // One that takes its own (a Risen Stone splits) loses it to nobody.
   if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
-  const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
+  const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.source(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;
   if (by !== null) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health} to ${by}.`;
   return overTime === "" ? `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.` : `${n.unit(e.unit)} ${lose} ${-e.delta} to ${overTime}.`;
 }
@@ -422,7 +474,10 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
  * A picture of a cutscene as the log says it, one line a picture: its key, then its lines; under the game's
  * `pictureKeys: "unsaid"` its lines alone, and nothing for a picture with none (Words.pictureKeys).
  */
-function pictureLine(lines: string[], p: EndingPanel, w: Words): void {
+/** The mark of a rule that comes to something the player finds out only by doing it (core engine/public-sample.ts), for the forecast and for `try` (ahead.ts), and no line of a log. */
+export const foundOutLater = (e: GameEvent): boolean => e.e === "mech" && e.ev === "foundOut" && e.told === undefined;
+
+function pictureLine(lines: string[], p: EndingPanel, w: Pick<Words, "pictureKeys">): void {
   const said = p.lines.map(endingLine).join("");
   if (w.pictureKeys !== "unsaid") lines.push(`[${p.panel}]${said}`);
   else if (said !== "") lines.push(said.trimStart());
@@ -451,6 +506,12 @@ export type NarrateOpts = {
    */
   readonly unseen?: ReadonlySet<number>;
   /**
+   * A foe in a module's own sentence has the number that the text game's list and its commands give it. Regression (a test
+   * player of Everybody Back In, 2026-12-25): a card aimed at Site Security 3 was told as one on Site Security 2, since the
+   * cage counts those of a name from 1. A page numbers its figures as the module does.
+   */
+  readonly asListed?: boolean;
+  /**
    * The game's content, for the name of whoever a step's events carry by id alone and neither of its screens shows: a
    * sleeper woken and gone in one step, a foe who says something as his room opens. Regression (a player's log,
    * 2026-12-23): "Ashworth_at_the_top: Keep your voice down..." and "Out of the picture: nell."
@@ -462,7 +523,7 @@ export type NarrateOpts = {
 function opensHim(before: Observation, after: Observation): string | null {
   const his = (o: Observation) => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.lays !== undefined) : undefined);
   const him = his(after);
-  return him?.lays === undefined || his(before) !== undefined ? null : `Every other step is full: any symbol goes on ${midSentence(him.name)} now, each worth ${him.lays.worth} of his health.`;
+  return him?.lays === undefined || his(before) !== undefined ? null : `Every other step is full: any symbol goes on ${midSentence(him.name)} now, each worth ${him.lays.worth} health.`;
 }
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
@@ -471,8 +532,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const log = playerEvents(events, before, after);
   const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name", opts.foeName));
   const named = namesOf(before, after, flat.map((x) => x.e), opts);
+  const paysGold = [before, after].some((o) => o.screen.view === "encounter" && o.screen.paysGold === true);
   const nameless = new Set(opts.unseen ?? []);
-  const n: Names = opts.unseen === undefined ? named : { ...named, card: (uid) => (nameless.has(uid) ? "an unseen card" : named.card(uid)) };
+  // Regression (a test player of Delve!, 2026-12-25): his own Rock Drill, at work since the turn before and shuffled back,
+  // took health as "an unseen card". Only one drawn in this step is unseen as the doer of anything.
+  const cameUp = new Set(opts.unseen === undefined ? [] : flat.flatMap((x) => (x.e.e === "cardMoved" && (x.e.from === "unseen" || x.e.from === "window") ? [x.e.card as number] : [])));
+  const unseen = (uid: CardUid): string => (nameless.has(uid) ? "an unseen card" : named.card(uid));
+  const n: Names = opts.unseen === undefined ? named : { ...named, card: unseen, source: (uid) => (cameUp.has(uid) ? unseen(uid) : named.card(uid)) };
   /** Cards by name, and how many of them nobody has seen. */
   const cardsSaid = (uids: readonly number[], by: string): string => {
     const k = uids.filter((u) => nameless.has(u)).length;
@@ -543,6 +609,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     lines[grouped.at] = `${head} ${cardsSaid(grouped.cards, ", ")}.`;
   };
   const told = toldByModule(flat.map((x) => x.e));
+  const listed = opts.asListed === true ? listedAs(before, after, n.enemy) : (x: string): string => x;
   for (const [at, { e, actor, within }] of flat.entries()) {
     if (told.has(at)) {
       if (e.e === "arrived") arrivedNow.add(e.enemy);
@@ -604,7 +671,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // A module's step before Block (core mechanic.ts, ask T3-contract 1) took part of it first.
         // The game says where that share falls (Words.takenAfterBlock): before Block unless it names it after.
         if (w.hits === "reached") {
-          lines.push(reachedLine(e, by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
+          lines.push(reachedLine(e, hitOutcome(flat, at, hp), by, actor, you ? "you" : n.unit(e.target), bw, w, n.does));
           break;
         }
         if (e.taken !== undefined) {
@@ -774,6 +841,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const meaning = n.flagMeaning(e.flag);
         // A flag the game names is said by its name, never its id (T5 r3, LN32 (3): "Flag set: *delve_warmth*").
         const name = n.flagName(e.flag);
+        if (name === null && meaning !== null && opts.asListed === true) {
+          lines.push(`Noted: ${meaning.replace(/\.$/, "")}.`);
+          break;
+        }
         lines.push(name !== null ? `${name}${meaning === null ? "." : `: ${meaning}`}` : `Flag set: *${e.flag}*${meaning === null ? "." : `: ${meaning}`}`);
         break;
       }
@@ -811,22 +882,23 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actEnded":
         // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
         lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "ending":
-        for (const p of e.panels) pictureLine(lines, p, w);
+        for (const p of e.panels) pictureLine(lines, p, opts.asListed === true ? { pictureKeys: "unsaid" } : w);
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
         if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} ${blockWord(w)}${total(e.after)}.` : `${n.unit(e.unit)} gains ${e.delta} ${blockWord(w)}${total(e.after)}.`);
         break;
       case "energy":
-        if (e.delta > 0 && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
+        // Where cards are paid for in money the two are one, and it has just been told (engine/energy.ts `paysGold`).
+        if (e.delta > 0 && !paysGold && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
         break;
       case "triggered":
         triggeredThisTurnStart = true;
@@ -839,7 +911,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
           // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more.
           const hesitates = w.hesitates ?? "will Hesitate";
-          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : `intends ${now}`}.`);
+          // Regression (a test player of Mothlight's, 2026-12-25): "Droplet 3 arrives. Droplet 3 intends Drip 10." read as a
+          // blow of this turn, and one that has just come in makes none.
+          const justIn = after.screen.view === "encounter" && after.screen.enemies.some((x) => x.uid === e.actor && x.justIn);
+          if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and for the next intends ${now}` : `intends ${now}`}.`);
           else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
           else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
         }
@@ -871,7 +946,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
+        if (e.told !== "" && !foundOutLater(e)) lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(listed(e.told), e.about!.card!) : (e.told === undefined ? undefined : listed(e.told)) ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

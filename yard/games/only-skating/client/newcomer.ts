@@ -7,7 +7,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 type Told = { readonly story: boolean; inTutorial(): unknown; getSnapshot(): { readonly shell: Pick<ShellState, "intro" | "introAt" | "screen">; readonly model?: unknown } };
 let store: Told | null = null, isNew = false;
 export const told = (): Told | null => store;
-/** The title gives its store (cover.tsx), and so does the story, for a run begun on the page before the script has seen no title: a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with neither. */
+/** The title gives its store (cover.tsx), and so do the story and the corner of a run's pages, for a run begun on the page before the script has seen no title: a run opens with the story only for somebody who has not had it, and TUTORIAL is lit for one who has `never` played. Null: a page with neither. */
 export const storyFrom = (from: Told | null, never = isNew): void => void ([store, isNew] = [from, never]);
 /** Whether the tutorial is what comes first (first.ts): nobody has played here, and no run has begun since. */
 export const lessonFirst = (): boolean => isNew && (store?.getSnapshot().shell.screen !== "game" || store.inTutorial() !== null);

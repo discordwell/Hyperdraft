@@ -7,12 +7,17 @@ import type { EnemyUid } from "../ids.ts";
 import { evalAmount, runEffect } from "./interpreter.ts";
 import { namesChosen } from "./encounter.ts";
 import { mechLineSet, mechLineTimes } from "../mechanic.ts";
+import { swept } from "../ops/damage.ts";
+
+/** What is set for later by a card that misses where a miss hits the whole room (`drunkSweep`): its blows land on everybody. */
+export const sweptLater = (effect: Effect, ctx: EffectCtx): Effect => (ctx.sweeps === undefined ? effect : effect.map((op) => (op.op === "damage" ? swept(op, ctx.sweeps!) : op)));
 
 export function setForLater(es: EncSim, op: DelayOp, ctx: EffectCtx): void {
   if (op.effect.length === 0) return;
-  const aimed = ctx.target !== null && namesChosen(op.effect);
+  const does = sweptLater(op.effect, ctx);
+  const aimed = ctx.target !== null && namesChosen(does);
   es.enc.delayed.push(mechLineSet(es, {
-    effect: op.fixed === "now" ? withNumbers(es, op.effect, ctx) : op.effect,
+    effect: op.fixed === "now" ? withNumbers(es, does, ctx) : does,
     source: ctx.source,
     turn: es.enc.turn + 1,
     ...(op.turns === undefined || op.turns <= 1 ? {} : { turns: op.turns }),

@@ -4,14 +4,15 @@
 
 import type { CaseFacts } from "../../../packages/wiki/src/cases.ts";
 import { caseFacts } from "../../../packages/wiki/src/cases.ts";
+import { hardMove, moveText } from "../../../packages/wiki/src/behaviour.ts";
 import { bridgeCards, bruiserCards, fixerCards, grifterCards, legworkCards, neutralCards, noir, scholarCards } from "../../../packages/content-noir/src/index.ts";
-import type { CaseDef } from "../../../packages/core/src/index.ts";
+import type { CaseDef, PatternDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt, enemiesOfCase, faceSymbols } from "../../../packages/core/src/index.ts";
 import type { EventEntry, SignEntry, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
 import { noirOwn } from "../../../packages/wiki/src/noir/own.ts";
 import { LOOKS, SIGN_LOOKS } from "./looks.ts";
-import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, REST, eco, pays, tune } from "./numbers.ts";
+import { DEAD_FROM, HARD_BETWEEN, MISS_FROM, NO_HEAL_FROM, REST, eco, pays, tune } from "./numbers.ts";
 
 const { content } = noir;
 const { hunch } = tune, floor = tune.floor!;
@@ -38,7 +39,7 @@ const HOW: OwnEntries["how"] = {
   run: [
     { head: "One lead a day", text: `Each act has ${eco.daysPerAct} days. You pick a lead on the map, and it takes you to a case. Its card says what the case asks for and what it pays.`, shows: ["map/harrow"] },
     { head: "Or take the day off", text: `${eco.offDutyPerAct} times in an act you can rest and get back ${REST} of your health, study and upgrade ${eco.studyUpgrades} cards, or go to the shop.`, shows: ["glyph:dayOff", "glyph:upgrade", "glyph:coin"] },
-    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. You get back only ${eco.healAfterCase.regular} health for it, or ${eco.healAfterCase.hard} on Hard.`, shows: ["glyph:coin", "glyph:deck"] },
+    { head: "Win, and take a card", text: `A closed case pays money and one of ${eco.offerSize} cards, or none. In Act 1 you get back ${eco.healAfterCase.regular} health for it (${eco.healAfterCase.hard} on Hard), and from Act ${NO_HEAL_FROM} on none.`, shows: ["glyph:coin", "glyph:deck"] },
     { head: "Three bosses", text: `One waits on day ${eco.daysPerAct} of every act. After the first two you get all your health back, or ${HARD_BETWEEN} of what you lost on Hard. Close the third one's case, and you have won.`, shows: ["e:ragman"] },
   ],
 };
@@ -225,7 +226,7 @@ const RULES: Readonly<Record<string, string>> = {
   roy_dolan: "One of two brothers. If you hit only one of them in a turn, the other gains Grit.",
   fingers_farrow: "He takes the card that costs most out of your hand as your turn ends.",
   kid_donnelly: "He has been paid to lose, and not before the third round.",
-  great_magnus: "Only your biggest single hit counts.",
+  great_magnus: "One hit of 18 on him rings the bell.",
   pick_hanratty: "He helps the favorite along, one length a turn.",
   sawyer: "He saws at the pole you are sitting on. It shakes a little more each time.",
   stitch: "He is in the car with you. Grab the wheel, and it hits everybody inside.",
@@ -233,7 +234,7 @@ const RULES: Readonly<Record<string, string>> = {
   cable_street_tough: "They stand in a line. What is left over of a hit goes on into the man behind.",
   cable_street_heavy: "They stand in a line. The first man hits harder for each man behind him.",
   pops_wetzel: "He never hits you. Every turn he burns the top card of your draw pile.",
-  captain_royce: "He wants your name on a paper. Sign it, and the blow doesn't come, but the paper stays in your deck.",
+  captain_royce: "He wants your name on a paper. Sign it, and the blow doesn't come, but the paper stays in your deck. Sign on turn 1 and what lies on his drawer is yours.",
   gravedigger: "He only digs, until you hit him.",
   torpedo: "He sprays the room with three shots, and then he has to reload.",
   picket_captain: "He calls a Miner over, and later he gives everybody Grit.",
@@ -248,7 +249,7 @@ const RULES: Readonly<Record<string, string>> = {
   mayor_hale: "He lets the water in. It hits you harder every turn until the gate is closed.",
   the_numbers_man: "He pays you for hitting him, and leaves after a few turns.",
   man_with_a_bag: "One of these bags has the money in it, and you don't know which.",
-  mayor_hale_special: "He makes speeches. Everybody who stands there and claps makes them worse, and heals him.",
+  mayor_hale_special: "He makes speeches. Everybody who stands there and claps makes them worse, and heals him, until somebody reads them the book.",
   bandsman: "He claps for Mayor Hale, and every clap heals him.",
   committee_lady: "She claps for Mayor Hale, and every clap heals him.",
   well_wisher: "Another one who claps for Mayor Hale. New ones get on at every stop.",
@@ -266,7 +267,7 @@ const RULES: Readonly<Record<string, string>> = {
   captain_nye: "He turns the lamp. You can hit only the man it shines on, and that man can't swing.",
   cyril_voss: "He rings for more men, and he pulls plugs: symbols you used last turn don't count.",
   the_owls_doorman: "You have to knock, and only one knock is right. Every wrong one makes him hit harder.",
-  alden_rooke: "He asks questions and hits harder for each different symbol you answer with.",
+  alden_rooke: "He asks questions and hits for each different symbol you answer with.",
   roxy_dick: "It is dark in here. He sees you only once your draw pile is down to the number over his head.",
   roxy_torpedo: "It is dark in here. He sees you only once your draw pile is down to the number over his head.",
   family_doctor: "They all sit quietly until you hit one of them, or until turn 5.",
@@ -312,9 +313,9 @@ const RULES: Readonly<Record<string, string>> = {
   wagon_cop: "He can be bought. Pay him, and he doesn't swing this turn.",
   skeets_marsh: "You need him to talk. He does that only when he is nearly beaten and none of his friends can hear it.",
   visitor: "He stands still when you play more cards in a turn than there are visitors.",
-  silk_dunphy: "He never hits you. He plays cards with you for money, with what is left in your hand.",
-  nickels: "He is rolling dice for the pot, and hits you harder the bigger it gets.",
-  the_butcher: "He is rolling dice for the pot, and hits you harder the bigger it gets.",
+  silk_dunphy: "He never hits you. He plays cards with you, with what is left in your hand.",
+  nickels: "He wants the pot back: every blow of his that hurts you knocks $10 out of it.",
+  the_butcher: "He wants the pot back: every blow of his that hurts you knocks $10 out of it.",
   deaf_lou: "He is in the car with you. Grab the wheel, and it hits everybody inside.",
   stumpy_regan: "He goes on swinging, even with the glass in his hand.",
   tiny_roarke: "They stand in a line, and he is the biggest of them. Only the one in front hits you.",
@@ -333,7 +334,7 @@ const RULES: Readonly<Record<string, string>> = {
   big_sal_masked: "You have met him before, without the mask. He gets up again after you have beaten him.",
   man_at_the_fire: "He looks like somebody you know. He answers for Old Tuesday, and the step asks for more.",
   the_wrong_one: "He looks like Janos Sabo, and what lands on one of them lands on both.",
-  ezra_lott: "Every turn he ties a tag on one of your relics, and it does nothing for the rest of the fight.",
+  ezra_lott: "As each turn ends he ties a tag on your newest relic, and it does nothing for the rest of the fight.",
   the_bailiffs_mover: "He came along to carry you out.",
   dedrick_loom: "He hits harder for each of your Exhausted cards that comes back to your hand.",
   night_sorter: "He gets up again when you have beaten him.",
@@ -341,13 +342,13 @@ const RULES: Readonly<Record<string, string>> = {
   man_in_gray: "Every third turn he has all his health back, and so have you.",
   window_dummy: "It moves only when you don't look. It steps nearer every turn, and then it has you.",
   dummy_in_the_door: "It stands in the way, and the step in front of you asks for more.",
-  man_in_the_glass: "Every third turn you change places with him: his health is yours, and yours is his.",
+  man_in_the_glass: "As your first turn ends you change places with him: his health is yours, and yours is his.",
   man_on_the_lid: "He never hits you. He sits on the lid, and takes a card from you every turn.",
   hired_mourner: "He is paid to cry. Give him the symbol over his head, and he hands you your card back.",
   guy_merrill: "He never hits you. He reads your best card out on the air, and you can't play it this turn.",
   tall_man_in_gray_gloves: "He wants your client and not you, until you hit him.",
   lamplighter_after_tuesday: "He swings at the old man beside you and not at you, until you hit him.",
-  the_club_barber: "He has the razor, and it cuts deeper every turn.",
+  the_club_barber: "He has the razor, and it cuts deeper for every friend of his who is up.",
   the_man_at_the_gate: "He takes a toll at every gate: a blow, money, or your best card.",
   somebodys_brother: "He is here because of the cases you closed with your fists. Beat him, and his kid brother walks in.",
   somebodys_cousin: "He is here because of the cases you closed with your fists.",
@@ -367,8 +368,8 @@ const RULES: Readonly<Record<string, string>> = {
   striker: "He is on your side. If he falls, you are paid less.",
   mrs_van_alst: "She bids against you, and the lot asks for more. When the bidding is over she comes for you.",
   mr_thorne: "He bids against you, and the lot asks for more. When the bidding is over he comes for you.",
-  bishop_carrow: "He was only having a shave. You can't hit him. He forgives you every turn, and you get a little health back.",
-  mr_lindauer: "He was only having a shave. Now he hits you, and leaves you Exposed.",
+  bishop_carrow: "He was only having a shave. You can't hit him, and with him up you come to less harm.",
+  mr_lindauer: "He was only having a shave. Now he hits you, and leaves you Shaken.",
   commissioner_haig: "He was only having a shave. Now he blows his whistle for the police.",
   the_other_sloane: "He looks like you. He plays the next cards of your own draw pile at you.",
 };
@@ -448,13 +449,23 @@ function stepLines({ def, steps }: CaseFacts): readonly string[] {
   return [...lines, ...(more.length === 0 ? [] : [`On Hard there is more to do after that: ${listed(more)}.`]), ...(waits ? ["On Hard a step opens only the turn after the one before it is full."] : []), ...(steps.some((s) => DEALT.test(s.text)) ? ["Which symbol each of them asks for is dealt as the fight begins."] : [])];
 }
 
-/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. */
-function sceneLines({ scene }: CaseFacts): readonly string[] {
-  if (scene.behaviour === null) return [];
-  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : p.intent.replace(`${p.name}: `, ""))).join("")).filter((s) => !/^On other turns|it does nothing\.$/.test(s));
+/** What a move of the room does, and Hard's own number after it where it has one: "9 damage to you, 18 on Hard". */
+function roomDoes(moves: PatternDef["actions"], { intent, name }: { readonly intent: string; readonly name: string }): string {
+  const bare = (x: string): string => x.replace(`${name}: `, "");
+  const move = moves.find((a) => moveText(noir, [a], "scene") === intent), hard = move === undefined ? null : hardMove(noir, move, "scene");
+  if (hard === null) return bare(intent);
+  const was = bare(intent).split(" "), other = bare(hard.intent).split(" ").filter((w, i) => w !== was[i]);
+  return `${bare(intent)}, ${other.length === 1 ? other[0]! : bare(hard.intent)} on Hard`;
+}
+
+/** What the room itself does: each sentence with what it does, and no word of the turns it does nothing. The sentence of Hard's numbers is left out: `roomDoes` has said them. */
+function sceneLines({ scene, def }: CaseFacts): readonly string[] {
+  if (scene.behaviour === null || def.scene.pattern === null) return [];
+  const { actions } = def.scene.pattern;
+  const all = scene.behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p.replace(/: $/, ", ") : roomDoes(actions, p))).join("")).filter((s) => !/^On other turns|^On Hard, |it does nothing\.$/.test(s));
   return all.map((s) => {
     const swap = /^Once the step (“[^”]+”) has filled, (.*) in place of /.exec(s);
-    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you$/, `the ${scene.name.replace(/^The /, "")} hits you for $1`)} instead.`;
+    if (swap !== null) return swap[2] === "it does nothing" ? `When ${swap[1]!} is full, that stops.` : `When ${swap[1]!} is full, ${swap[2]!.replace(/^(\d+) damage to you/, `the ${scene.name.replace(/^The /, "")} hits you for $1`).replace(/(, \d+ on Hard)?$/, " instead$1")}.`;
     return `${scene.name}: ${s.replace(/^Turn /, "on turn ").replace(/^[A-Z]/, (c) => c.toLowerCase())}`;
   });
 }
@@ -525,7 +536,7 @@ function caseEntry(f: CaseFacts): EventEntry {
   const { rule } = (def.mech?.["case"] ?? {}) as Lines, turnly = rule?.id === "lines", empty = nobody(f);
   const odd = oddRule(def.id), more = def.hardBeats ?? [];
   const text = [
-    ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you\./, "$1 hits you for $2 every turn.")),
+    ...(empty && odd.length > 0 ? odd : [...odd, ...roomLines(f)]).map((x) => comes(x).replace(/^(The [^:]+): every turn, (\d+) damage to you(, \d+ on Hard)?\./, "$1 hits you for $2 every turn$3.")),
     ...whoStands(f), ...(empty ? [] : redTrack(f)),
   ].join(" ");
   const wayOf = (b: CaseDef["beats"][number], key: string, when: string | null, then: string): Way => {
@@ -578,11 +589,14 @@ const signs: readonly SignEntry[] = [
   { sign: "hesitate", name: "Hesitates", line: "Nothing happens this turn.", to: "t:hesitate" },
   { sign: "clock", name: "Coming", line: "It does nothing this turn. Its move comes later." },
   { sign: "justIn", name: "Just in", line: "Somebody who has only just come in does nothing yet.", to: "t:just-in" },
+  { sign: "goesFirst", name: "Moves early", line: "He makes his move before your cards land.", to: "t:spend-limit" },
   { sign: "arrive", name: "Comes in", line: "Somebody else walks in.", to: "t:arrives" },
+  { sign: "rises", name: "Gets up", line: "He gets up from under his towel, and is the man whose face it shows.", to: "t:arrives" },
   { sign: "flee", name: "Leaves", line: "Somebody walks out. That counts as beaten.", to: "t:flee" },
   { sign: "heal", name: "Heal", line: "It gets back that much health, or gives it to another." },
   { sign: "advance", name: "Advance", line: "It fills more of the red track beside the case.", to: "t:rival" },
-  { sign: "rewrite", name: "Rewrite", line: "It changes what a step asks for, or takes symbols off it.", to: "t:rewrite" },
+  { sign: "rewrite", name: "Rewrite", line: "It changes what a step asks for.", to: "t:rewrite" },
+  { sign: "emptied", name: "Empties circles", line: "It empties that many circles you have filled on a step. The step still asks for as many.", to: "t:step" },
   { sign: "gift", name: "A card", line: "It puts a card into your hand." },
   { sign: "again", name: "They come back", line: "Each time you clear the room, they come in again.", to: "t:wave" },
   { sign: "gets_up", name: "Gets up", line: "Beat him, and he gets up again. It says how often, and with how much health." },

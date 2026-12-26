@@ -23,4 +23,4 @@ export function rateOf(files: readonly Came[]): number | null {
 }
 
 /** Whether the line is slow, as far as this page knows; a page that had next to nothing to fetch does not. */
-export const slowLine = (files: readonly Came[] = performance.getEntriesByType("resource") as PerformanceResourceTiming[]): boolean => (rateOf(files) ?? SLOW) < SLOW;
+export const slowLine = (): boolean => (rateOf(performance.getEntriesByType("resource") as PerformanceResourceTiming[]) ?? SLOW) < SLOW;

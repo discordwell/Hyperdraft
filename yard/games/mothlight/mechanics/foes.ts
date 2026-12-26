@@ -175,7 +175,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   wing: { title: "Takes wing", says: (t) => `Once it has lost ${t.n} health in your turn, nothing more hurts it until your next.` },
   pulls: { title: "Spring tide", says: (t) => `While it stands, each turn you draw ${t.draw} more cards and have ${t.energy} energy less.` },
   withdraws: { title: "Draws in", says: () => "Takes half from an attack played right after an attack." },
-  returns: { title: "Comes back", says: (t) => `${t.says} If it falls on your turn, what comes strikes at once, and only Bleeding hurts it until your next hand.` },
+  returns: { title: "Comes back", says: (t) => `${t.says} If it falls on your turn, what comes strikes as that turn ends, and only Bleeding hurts it until your next hand.` },
 };
 
 /** A trait in words, for the foe's page and the text game. */
@@ -269,6 +269,11 @@ const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (he
 function swallow(es: EncSim, e: EnemyState): void {
   const { window, unseen } = es.enc.piles;
   for (const uid of [...window, ...unseen].slice(0, traitOf(es, e, "swallows")?.n ?? 0)) takeCard(es, uid, e.uid);
+}
+/** Who does so as your next turn starts, and how many it takes. */
+export function takesTop(es: EncSim): { readonly uid: EnemyUid; readonly n: number } | null {
+  const by = es.enc.enemies.find((e) => traitOf(es, e, "swallows") !== undefined);
+  return by === undefined ? null : { uid: by.uid, n: traitOf(es, by, "swallows")!.n };
 }
 /** What it swallowed comes up, once it has lost enough; of what it loses in its own turn, as yours starts, so that its blow is the one its plate showed. As it falls, core gives back what it holds. */
 function comeUp(es: EncSim, s: Fight, e: EnemyState): void {
@@ -422,6 +427,10 @@ function heldBack(es: EncSim, s: Fight): boolean {
 }
 
 const roomOf = (es: EncSim): Room | undefined => roomOn(es.game.content.cases[es.enc.caseId], es.run.difficulty);
+/** The names a card's hits have taught are known from here on, to the card itself too: its burning comes after its play. */
+export function playOver(es: EncSim): void {
+  for (const { knows: has = {} } of Object.values((mechState(es, foes) as unknown as Fight).foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
+}
 /** Whether nothing hurts it for the rest of this turn. */
 export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es, foes) as unknown as Fight).rising.includes(uid);
 /**
@@ -454,7 +463,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
     const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
     return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if ${bareWords(roomOf(es)?.bare)}. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
   }
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} at once, and only Bleeding hurts ${many ? "them" : "it"} until your next hand.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}. If that is on your turn, ${many ? "they strike" : "it strikes"} as that turn ends, and only Bleeding hurts ${many ? "them" : "it"} until your next hand.${opening(es, s, next!)}`;
 }
 
 /** How many foes are still to come: the number by the sign that says some do. */
@@ -491,7 +500,7 @@ function opening(es: EncSim, s: Fight, next: Rise, apart = false): string {
     const turns = traitOf(at, e, "dial");
     if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
+      return `If your next card fells this, ${named} opens with ${move}. If it falls as your turn ends: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;
@@ -508,6 +517,21 @@ const asItActs = (es: EncSim, e: EnemyState): EncSim => forecastTurn(es).enemies
 const moveText = (es: EncSim, e: EnemyState, id: ActionId): string => moveAt(asItActs(es, e), e, id);
 const moveAt = (es: EncSim, e: EnemyState, id: ActionId): string =>
   actionText({ game: es.game, combat: { es, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false } } }, actionDef(enemyDef(es.game.content, e.enemy).pattern, id, es.run.difficulty), "enemy");
+
+/**
+ * What the second hit of its move does once the first has fed it: the plate said 28 twice for the Noon Eater's Breach, and 58
+ * landed (2026-12-25).
+ */
+function onceFed(es: EncSim, e: EnemyState, most: number): string {
+  if (e.intent === null || e.intent.hesitate) return "";
+  const at = encSim({ game: es.game, state: cloneState(asItActs(es, e).state), log: createLog(false) }), flame = Math.min(most, at.enc.player.statuses.grit);
+  if (flame === 0) return "";
+  changeStacks(at, { unit: "player" }, "grit", -flame);
+  changeStacks(at, { unit: "enemy", uid: e.uid }, "grit", flame);
+  const fed = intentView(at, { actor: { actor: "enemy", uid: e.uid }, intent: e.intent, at, shown: true, nothing: null });
+  const second = fed?.parts.find((p) => p.part === "hit" && p.hits > 1);
+  return second?.part === "hit" ? ` If the first hit hurts you, the second does ${second.perHit}.` : "";
+}
 
 /**
  * Its next move by the energy your turn would end with. Three of three guests took a blow twice the one they read, because
@@ -569,7 +593,9 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         const names = known(es, mine);
         return mark(t, Object.keys(mine.knows ?? {}).length, names === null ? says(t) : `${says(t)} So far: ${names}.`);
       }
-      case "spines": case "twin": case "eats": case "mourns": case "mends": case "rings": case "baits":
+      case "eats":
+        return mark(t, t.n, says(t) + onceFed(es, e, t.n));
+      case "spines": case "twin": case "mourns": case "mends": case "rings": case "baits":
         return mark(t, t.n);
       case "dims":
         return mark(t, Math.floor(es.enc.player.statuses.grit / 2));
@@ -1007,7 +1033,7 @@ const mechanic: Mechanic<Fight & Json> = {
         const t = traitOf(es, e, "baits");
         if (t !== undefined && !s.rising.includes(e.uid)) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", t.n, { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false });
       }
-      for (const { knows: has = {} } of Object.values(s.foes)) for (const name of Object.keys(has)) has[name as CardId] = null;
+      playOver(es);
       for (const e of [...es.enc.enemies]) {
         const t = traitOf(es, e, "counts");
         if (t === undefined || s.rising.includes(e.uid)) continue;

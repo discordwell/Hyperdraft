@@ -5,8 +5,11 @@
 
 import type { UnitRef } from "@yard/core";
 import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
+import type { Blow } from "../shared/timeline/blows.ts";
+import { weighs } from "../shared/timeline/blows.ts";
 import { SHIELD_FLIGHT, STAMP, homecomings } from "../shared/timeline/durations.ts";
 import type { Director, Who } from "./director.ts";
+import { STOPS } from "./stops.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
 
@@ -14,13 +17,15 @@ function unit(u: UnitRef): Who {
   return u.unit === "player" ? "augie" : u.uid;
 }
 
-/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger). */
-function attackerOf(d: Delivered): Who | null {
+/** Who throws a hit: the acting enemy in its act (§8.3); Augie whatever is his, a Habit's and a keepsake's too, where he can be there for it. */
+function attackerOf(dir: Director, attack: boolean, on: Who, d: Delivered): Who | null {
   if (d.cue.t !== "event") return null;
-  if (d.cue.within.includes("enemyAct")) return typeof d.cue.actor === "number" ? d.cue.actor : null;
-  if (d.cue.within.includes("play")) return "augie";
-  return null;
+  if (d.cue.blow?.by === "you") return attack || dir.strikes(on) ? "augie" : null;
+  return d.cue.blow?.by === "actor" && typeof d.cue.actor === "number" ? d.cue.actor : null;
 }
+
+/** What a hit, or what a boss sinks to, comes to. */
+const blowOf = (d: Delivered): Blow | undefined => (d.cue.t === "event" ? d.cue.blow : undefined);
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
   // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
@@ -38,8 +43,13 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur, d.cue.t === "event" ? (d.cue.blow?.fells ?? null) : null),
-  hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step"),
+  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), weighs(e, blowOf(d)), e.absorbed, attackerOf(dir, e.attack, unit(e.target), d), t, dur, blowOf(d)?.fells ?? null),
+  hp: (e, d) => (dir, t, dur) => {
+    // What a boss sinks to is Augie's last blow on him.
+    const blow = blowOf(d);
+    if (blow !== undefined) dir.hit(unit(e.unit), weighs(e), 0, attackerOf(dir, false, unit(e.unit), d), t, dur, blow.fells);
+    dir.hp(unit(e.unit), e.cause, e.after, t, e.by?.src === "step");
+  },
   block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.from === undefined ? t : t + SHIELD_FLIGHT),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
@@ -75,7 +85,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   unplaced: null,
   symbolsLost: null,
   held: null,
-  stepFilled: (e) => (e.optional || e.lost === true ? null : (dir, t) => dir.stamped(t + STAMP)),
+  stepFilled: (e) => (e.optional || e.lost === true ? null : (dir, t) => dir.stamped(t + STAMP, STOPS[e.step] === "aboard")),
   rewritten: null,
   meter: null,
   meterFull: null,

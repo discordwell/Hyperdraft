@@ -27,7 +27,7 @@ import type { StepCard, StopLayout } from "./stops.tsx";
 import { StopPage, stopLayout } from "./stops.tsx";
 
 /** One of hers who can be chosen: what it is, what it becomes where it is practised, and the key that makes it so, null where it cannot be pressed now. */
-export type Learner = { readonly was: CardView; readonly up: PgFace | null; readonly k: ActionKey | null };
+type Learner = { readonly was: CardView; readonly up: PgFace | null; readonly k: ActionKey | null };
 /** The cards a hub's practice names, each with what it becomes; none for one that becomes nothing. */
 export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
   cards.flatMap((c): Learner[] => {
@@ -75,7 +75,7 @@ export type YardLay = { readonly across: number; readonly every: number; readonl
  * seen in. More than two only where each has its full width: narrower, they were read in six short lines each, and no more
  * of them were seen.
  */
-export function yardLay(n: number, w: number, h: number, { phone = false, cards = 2 }: { readonly phone?: boolean; readonly cards?: 1 | 2 } = {}): YardLay {
+function yardLay(n: number, w: number, h: number, { phone = false, cards = 2 }: { readonly phone?: boolean; readonly cards?: 1 | 2 } = {}): YardLay {
   const of = phone ? PHONE_PAIR : PAIR;
   const shape = cards === 1 ? CARD_SHAPE : 2 * CARD_SHAPE + of.hoop;
   const left = w - of.beside - BAR;

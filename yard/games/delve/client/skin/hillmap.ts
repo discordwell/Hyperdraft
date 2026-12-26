@@ -60,7 +60,7 @@ function about(middle: number, long: number): { readonly from: number; readonly 
 }
 
 /** Where a room lies in the rock: its box, in whole blocks. */
-export function roomSeat(o: About): Seat {
+function roomSeat(o: About): Seat {
   const across = about(o.x, o.w), up = about(o.y, o.h);
   return { x: across.from, y: up.from, w: across.long, h: up.long };
 }
@@ -349,4 +349,33 @@ export function wayInto(hill: Hill, to: number): readonly Spot[] {
   const a = roomSeat(hill.rooms[at]!), l = lineOf(a, b), dx = l.x1 - l.x0, dy = l.y1 - l.y0, lamp = lampIn(hill.rooms[at]!);
   const on = (t: number, down: number): Spot => ({ x: l.x0 + dx * t, y: l.y0 + dy * t - down });
   return [{ x: lamp.x + lamp.pic.w / 2, y: lamp.y }, on(edgeAt(a, l.x0, l.y0, dx, dy), l.steep ? 0 : B), on(1 - edgeAt(b, l.x1, l.y1, -dx, -dy), B)];
+}
+
+// ---- the ways she points out and plans -------------------------------------------------------------------------------
+
+/** Ways drawn over the rock's: which of the hill's, by their places in it, in what ink and with what edge; `thin` as a crack is. */
+export type Vein = { readonly ways: ReadonlySet<number>; readonly ink: string; readonly edge: string; readonly thin: boolean };
+/** Veins over the rock's picture, in its cells, a later one over those before: along the seams that are there, and down the tunnels. */
+export function litWays(hill: Pick<Hill, "w" | "h" | "rooms" | "ways">, veins: readonly Vein[]): Raster {
+  const r = new Raster(hill.w, hill.h), seats = hill.rooms.map(roomSeat);
+  for (const { ways, ink, edge, thin } of veins) for (const i of ways) {
+    const { from, to } = hill.ways[i]!, a = seats[from]!, b = seats[to]!;
+    seam(r, lineOf(a, b), a, b, () => [ink, edge], thin, () => true);
+  }
+  return r;
+}
+
+/** Her flag, stuck in the floor of a room she plans to dig: a stick between two stones and a red cloth. */
+export function flagIn(): Raster {
+  const r = new Raster(15, 21);
+  r.fill(1, 1, 2, 20, I.ash);
+  r.fill(2, 1, 1, 19, I.oak);
+  for (const [i, long] of [2, 5, 8, 11, 12, 11, 9, 6, 3].entries()) {
+    r.fill(3, 11 + i, long, 1, i < 2 ? I.shell : I.rose);
+    if (i > 2) r.fill(3, 11 + i, 1, 1, I.shell);
+  }
+  r.fill(0, 0, 5, 1, I.granite);
+  r.fill(0, 1, 1, 1, I.stone);
+  r.fill(3, 1, 2, 1, I.stone);
+  return r;
 }

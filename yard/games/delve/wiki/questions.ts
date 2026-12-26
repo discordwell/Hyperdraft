@@ -21,7 +21,7 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { KING, MINERS_PICK } from "../content/act3/foes.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { ENEMIES, foeId } from "../content/foes.ts";
-import { ELITE_BOSS_HP } from "../content/hard.ts";
+import { ELITE_BOSS_HP, onHardToo } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { shareWords } from "../content/statuses.ts";
 import { SHOCK } from "../mechanics/course/foes/eel.ts";
@@ -933,14 +933,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What does Light the Room lift after it leaves its blocks?", "Which card gets the level from Light the Room on later turns?", "Where do I put the card I want Light the Room to raise?"],
     },
   ],
-  "c:delve_eyes": [
-    {
-      id: "eyes-no-light",
-      q: "Does Night Eyes count as a light?",
-      a: `No. It shows you every foe's next move and lights nobody. ${card("dazzle")} still misses a foe in the dark, and ${card("ineyes")} has no light to count.`,
-      also: ["Does Night Eyes light the foes?", "Can Dazzle hit a foe in the dark after Night Eyes?", "Does Night Eyes work for Lamp in the Eyes?", "Is Night Eyes the same as a Lampstone?"],
-    },
-  ],
   "c:delve_echo": [
     {
       id: "echo-same-turn",
@@ -1130,7 +1122,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "topple-three-walls",
       q: "How much does Topple hit for with three walls?",
       a: `It hits for ${at(opOf("topple", "hit").size)}, then once for each wall it throws, each time for the health of all of them together. Three walls of ${WALL.health} make 3 hits of ${3 * WALL.health}.`,
-      also: ["Does Topple hit once or once for each wall?", "What does their total health mean on Topple?", "How is Topple's damage worked out?"],
+      also: ["Does Topple hit once or once for each wall?", "What does their total mean on Topple?", "How is Topple's damage worked out?"],
     },
   ],
   "c:delve_crust": [
@@ -1303,7 +1295,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "eel-walls",
       q: "Do my walls make the Lake Eel's Shock worse?",
-      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch, more on Hard, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
+      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch${onHardToo(SHOCK, ", more on Hard")}, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
       also: ["Why does the shock hurt more when I have walls?", "Does a Cairn that stands there count for the shock?", "What counts for the eel's shock?"],
     },
   ],
@@ -1351,7 +1343,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "toad-left-alone",
       q: "What if I never set off the toad's gas?",
-      a: `Its breath hits you harder for every block the gas lies over, though your walls stop it. With no block left to spread to, all the gas goes off by itself on the next turn. That hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
+      a: `Its breath hits you harder for every block the gas lies over. Your walls stop it, but not on Hard. With no block left to spread to, all the gas goes off by itself. That is on turn five, or on turn three on Hard, where it spreads over two blocks a turn. It hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
       also: ["What happens when the gas is on every block?", "Does the gas go away by itself?", "How long can I leave the gas alone?"],
     },
   ],
@@ -1359,7 +1351,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${onHardToo(MINERS_PICK.tier, `${MINERS_PICK.tier[1]} on Hard, `)}but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],
@@ -1407,7 +1399,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "on-hard",
       q: "What is different on Hard?",
-      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      a: `From Act 2 on every fight's foes have far more health, and some hit harder. In most of those fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
       also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
     },
     {

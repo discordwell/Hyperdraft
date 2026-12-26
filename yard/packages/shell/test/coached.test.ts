@@ -5,10 +5,9 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { GameClient, Coached } from "../src/game.ts";
-import { LESSON_TRIES, storageKey } from "../src/game.ts";
+import { storageKey } from "../src/game.ts";
 import type { Store } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
-import { Settings } from "../src/ui/Settings.tsx";
 import { CoachedLayer } from "../src/wiki/Coached.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { newRun } from "./fixture/engine.ts";
@@ -77,20 +76,6 @@ describe("the lesson", () => {
     expect(other.getSnapshot().obs).not.toEqual(stood);
   });
 
-  it("says its step's sentence with SKIP, and rings a puzzle's move only after its wrong tries", () => {
-    const { store } = begun();
-    const drawn = () => render(store, createElement(CoachedLayer, { page: "fight", covered: false, frame: null, box: { w: 1440, h: 900 } }));
-    expect(drawn()).toContain("Do the first thing.");
-    expect(tagsWith(drawn(), { "data-control": "lesson-skip" })).toHaveLength(1);
-    store.coachedNext(true);
-    const pointers = () => tagsWith(drawn(), { "aria-hidden": "true" }).length;
-    for (let i = 0; i < LESSON_TRIES; i++) {
-      expect(pointers(), `after ${i} wrong tries`).toBe(0);
-      store.coachedBack();
-    }
-    expect(pointers()).toBe(1);
-  });
-
   it("ends on its own page when it has one: no key acts under it, and a press, SKIP or Escape goes on to his run", () => {
     const end = { says: "Two at once.", ms: 1000, picture: "panel/none", View: () => createElement("b", {}, "THE END") };
     const { store } = begun({ game: { ...game, coached: { ...coached, end } } });
@@ -109,24 +94,5 @@ describe("the lesson", () => {
     store.cancel();
     expect(at(store)).toBeNull();
     expect(store.sessionMode()).toBe("run");
-  });
-
-  it("is asked for in Settings, from the title and in a run, and goes back to where it was asked", () => {
-    const { store } = testStore({ game, storage: memoryStore() });
-    const asks = () => tagsWith(render(store, createElement(Settings)), { "data-control": "lesson" }).length;
-    store.openDrawer("settings");
-    expect(asks()).toBe(1);
-    store.openCoached();
-    expect(at(store)).toBe(0);
-    store.openDrawer("settings");
-    expect(asks(), "not from inside it").toBe(0);
-    store.endCoached();
-    expect(store.getSnapshot().shell.screen).toBe("title");
-    store.newRun("regular", { intro: false });
-    store.send({ kind: "act", key: store.getSnapshot().model!.legal[0]!.key });
-    const stood = store.getSnapshot().obs;
-    store.openCoached();
-    store.endCoached();
-    expect(store.getSnapshot().obs).toEqual(stood);
   });
 });

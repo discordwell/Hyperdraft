@@ -2,7 +2,7 @@
 // (rows.ts), a side's sentences are face.ts's, and a sentence of a card's own is own.ts's.
 //
 // - `cardWords` (the module's `cardText`): both sides, said from the card's acts at its tier: "Play: Gain 5 Heat.
-//   Couple: Generate 3 Heat." A card whose two sides do the same says it once: "Play or couple: ...". The owner's eight's
+//   Couple: Generate 3 Heat." What a card does by being in the deck stands above them, and is no side: nobody plays it. A card whose two sides do the same says it once: "Play or couple: ...". The owner's eight's
 //   Couple sides at tier 0 are `cards.ts` `OWNER_WORDS`, exactly. A card says each count it grows with in the plan's words
 //   (`plan.scalesSaid`). The Cinder's face and Hard's Ear Tag's are here too.
 // - `carWords`: a coupled card's words where it stands (`Place`): the carriages its acts reach by number, its numbers with
@@ -50,7 +50,13 @@ export function aflame(ends: number | undefined, activates: number, goesOut = fa
   if (ends === undefined) return "";
   const when = ends <= 1 ? "as this turn ends" : ends === 2 ? "as your next turn ends" : `${numberWord(ends - 1)} turns from now`;
   const then = goesOut ? `its fire goes out ${when}` : `${activates > 0 ? "" : "it "}burns up ${when}`;
-  return ` Alight: ${activates > 0 ? `it activates ${times(activates)}, and ` : ""}${then}.`;
+  return ` Alight: ${activates > 0 ? `it activates ${times(activates)} in each pass, and ` : ""}${then}.`;
+}
+
+/** What a card does by being in the deck, in a sentence, or nothing. */
+export function inDeckWords(d: CardData, tier: 0 | 1, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
+  const own = d.own?.inDeck;
+  return d.inDeck === undefined ? "" : fittingWords(d.inDeck[tier], own === undefined ? undefined : ownAt(own, tier), t, a);
 }
 
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
@@ -63,7 +69,7 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
 }
 
 /**
- * A train card's words at a tier, from its data: both sides, or once when they do the same. `cost`: what playing it
+ * A train card's words at a tier, from its data: what it does by being in the deck, then both sides, or once when they do the same. `cost`: what playing it
  * costs, where it is known, and `lays`: what laying it does, as printed or, in the hand, now; where the two differ, or
  * the card has a price of its own for it, it says what laying it costs. Regressions: (two players' looks, 2026-12-21) a card
  * marked 0 took 1 energy to lay, and nothing on it said so; (a stranger's fight, 2026-12-24) one that came back to the hand
@@ -71,12 +77,14 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
  * does played happens now, so it says that number. `lines`: how often it would do its Play line as it couples, laid now.
  * Regression (a stranger's look, 2026-12-24): Milk It played, nothing on the page said that anything waited for a card.
  */
-export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0): string {
+function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : layPriceOf(d, tierOf(tier), cost, t), lines = 0): string {
   const k = tierOf(tier);
   const lay = lays === null || (lays === cost && d.lays?.[k] == null) ? "" : ` for ${lays}`;
   const coupled = `${lines === 0 ? "" : `Does its Play line${lines === 1 ? "" : ` ${times(lines)}`}. `}${sideWords(d, "coupled", k, t, a)}`;
-  if (lines === 0 && JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
-  return `Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
+  const first = inDeckWords(d, k, t, a);
+  const above = first === "" ? "" : `${first} `;
+  if (lines === 0 && JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${above}${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
+  return `${above}Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
 }
 
 /** What a Cinder held as the turn ends burns her for with these relics bolted on. */
@@ -102,7 +110,7 @@ export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TU
  * (`words.hardJunk`), then its lay at the train's lay floor. Regression (ask
  * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy. `lays`: what that costs now, in the hand.
  */
-export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
+function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
   return `${stays} Can't be played. Coupled for ${lays}, ${deadDoes(dead)}.`;
 }
@@ -163,7 +171,7 @@ export function stillWords(game: Game, key: string, tier: number, place: Place, 
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */
-export function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
+function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
   return says === undefined ? faceWords(rules, "coupled", t, undefined, a) : ownWords(says, rules, { face: "coupled", t, ash: a, place: null, cows: 0 });
 }
 

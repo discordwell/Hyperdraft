@@ -70,7 +70,7 @@ const SLACK = 3;
 const IN_HAND_MOVED = /^(control=(aim|hand-card)|card-uid=\d+|action-key=(play|chooseCard):\d+)( \(\d+\))? stands at/;
 
 /** What stands otherwise than it did, in words, the plainest first: gone, come, moved, saying or being something else. */
-export function standsOtherwise(was: readonly Thing[], now: readonly Thing[], slack = SLACK): string[] {
+function standsOtherwise(was: readonly Thing[], now: readonly Thing[], slack = SLACK): string[] {
   const at = new Map(now.map((t) => [t.id, t])), had = new Set(was.map((t) => t.id));
   const box = (t: Thing): string => `${t.x},${t.y} ${t.w}x${t.h}`;
   const moved = (a: Thing, b: Thing): boolean => [a.x - b.x, a.y - b.y, a.x + a.w - b.x - b.w, a.y + a.h - b.y - b.h].some((d) => Math.abs(d) > slack);
@@ -823,7 +823,7 @@ function wordsRead(): string[] {
 }
 
 /** What stands in `a` more often than in `b`. */
-export function moreIn(a: readonly string[], b: readonly string[]): string[] {
+function moreIn(a: readonly string[], b: readonly string[]): string[] {
   const left = new Map<string, number>();
   for (const x of b) left.set(x, (left.get(x) ?? 0) + 1);
   return a.filter((x) => {

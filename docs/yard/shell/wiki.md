@@ -68,7 +68,7 @@ A game writes them in one file, `yard/games/<id>/wiki/hints.ts`, in one form (`H
 | `asks` | What a player would type for a thing. In `terms.ts`, where it has always been; here only for a game without that file |
 
 Ids are the content's. A thing named in a line is linked by itself; `[Name]` links one that would not be found. Speak to the
-player ("you"), in plain sentences. Each line is true of the rules as they are now: `games/mothlight/test/hints.test.ts` holds
+player ("you"), in plain sentences. Each line is true of the rules as they are now: `games/mothlight/test/wiki.test.ts` holds
 every number in a line to the foe's own. A foe held back until its act holds its line back with it, so `play`, `ways` and
 `mistakes` name nobody met only later. `pnpm wiki:check --game <id>` says which foe has no line and which id is nobody's.
 
@@ -300,7 +300,7 @@ What a game adds, each only where its data cannot say it:
     pnpm wiki:check --game <id>        what a page lacks, which words are cut, which claim has no proof
     pnpm wiki:build --game <id>        the pages as files
 
-    vitest run --project 'game*' packages/wiki/test/run-examples.test.ts    each worked example of Harrow, 1931, in two seconds
+    vitest run --project 'game*' packages/wiki/test/build.test.ts    Harrow, 1931's wiki with every check, each worked example among them
 
 Its findings are advice. The rules a page keeps to: it says what a thing does in the words of the card, each fact once, nothing
 of a surprise in the open. Advice is welcome and stands in `hints.ts`, never between the exact words.

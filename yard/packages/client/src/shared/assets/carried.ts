@@ -28,8 +28,14 @@ export const hashed = (path: string, hash: string): string => `assets/${path.rep
 /** A file's name without its folder, its hash and its ending: "card.jab". */
 export const nameOf = (url: string): string => NAMED.exec(url.slice(url.lastIndexOf("/") + 1))?.[1] ?? "";
 
-/** The small copies (small-copy.ts): the largest window each kind's fills, in the screen's own pixels, and what its name adds to its painting's. */
-export const SMALL = { card: { w: 320, h: 160 }, bust: { w: 160, h: 160 } } as const;
+/**
+ * The small copies (small-copy.ts): the largest window each kind's fills, in the screen's own pixels, and what its name adds to its
+ * painting's. A place he comes to between two fights, and a thing on his desk, stand in theirs until the painting is here.
+ */
+export const SMALL = { card: { w: 320, h: 160 }, bust: { w: 160, h: 160 }, place: { w: 1024, h: 576 }, prop: { w: 240, h: 240 } } as const;
+/** Whose window a painting's small copy fills, by its file's name; null for one that has none. */
+export const smallOf = (stem: string): { readonly w: number; readonly h: number } | null =>
+  stem.startsWith("card.") ? SMALL.card : stem.startsWith("bust.") ? SMALL.bust : /^office\.prop\./.test(stem) ? SMALL.prop : /^(?:map|shop|duty|dayoff)\.|^office\.(?:base$|window\.)/.test(stem) ? SMALL.place : null;
 export const SMALL_NAME = "small";
 /** The face alone of a figure that has no bust (small-copy.ts): this many pixels a side, twice the face's disc across, and what its name adds. */
 export const FACE_SIDE = 192;

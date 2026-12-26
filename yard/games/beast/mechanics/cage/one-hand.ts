@@ -23,12 +23,12 @@
 // door shuts, by what he keeps for last, and the page shows it whole.
 
 import type { CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, tierMark } from "../../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, enemyDef, relicPool, relicText, rngKeys, rollOffered, showRelics, tierMark } from "../../../../packages/core/src/index.ts";
 import type { CageState, Cell, OneHand, Rung } from "../types.ts";
 import { caseDataOf, ruleCtx } from "./data.ts";
 import { withPlays } from "./ops/turn.ts";
-import { cagePort, nerveGone } from "./port.ts";
-import { cagePush, canHold, headsOf, holdPrice, pushOf, short } from "./rules.ts";
+import { cagePort, dryPort, nerveGone, harderOn } from "./port.ts";
+import { cagePush, canHold, headsOf, holdPrice, onceIn, pushOf, short } from "./rules.ts";
 import { cageRelicWorth, moneyWorth } from "./value.ts";
 
 /** The room's rungs, or null in a room that is a fight. */
@@ -55,6 +55,7 @@ export function openOneHand(es: EncSim, s: CageState): void {
     return of;
   });
   s.oneHand = { woken: [], trophies };
+  showRelics(es.game, es.run, trophies.flat());
   for (const e of es.enc.enemies.slice(0, room.inside ?? 0)) {
     nerveGone(es, e.uid, e.hp);
     s.inCage.push(e.uid);
@@ -68,10 +69,20 @@ export function openOneHand(es: EncSim, s: CageState): void {
 const leftOut = (s: CageState, uid: number): boolean => s.oneHand !== undefined && !s.inCage.includes(uid) && !(s.breaking ?? []).includes(uid);
 const asleep = (s: CageState, uid: number): boolean => leftOut(s, uid) && !s.oneHand!.woken.includes(uid);
 
-/** What the move a thing shows hits for, as it is written: nothing for one it has lost. */
+/**
+ * Whether ending the turn only walks on out of a one-hand room: nobody is awake, and nothing is in the cage as the door will
+ * judge it (`inside`). As asked, 2026-12-24: the button that ends the turn says that, or that it shuts the door. Null in a fight.
+ */
+export const walksOn = (es: EncSim, s: CageState, inside: readonly number[]): boolean | null => (s.oneHand === undefined ? null : inside.length === 0 && cagePort(es, null).things().every((th) => asleep(s, th.uid)));
+
+/** What the move a thing shows hits for, at its size in this room: nothing for one it has lost. Regression (2026-12-25): by its kind's own size, the one that hit him was not the hardest of those left out. */
 function blowOf(es: EncSim, e: EnemyState): number {
   const move = e.intent === null || e.intent.hesitate ? undefined : enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action);
-  return (move?.effect ?? []).reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) * Number(op.times) : 0), 0);
+  return (move?.effect ?? []).reduce((n, op) => {
+    if (op.op !== "attack") return n;
+    const as = { amount: Number(op.amount), times: Number(op.times), flags: op.flags ?? [] };
+    return n + (as.amount + harderOn(es, e.enemy, as)) * as.times;
+  }, 0);
 }
 
 /** The one that hits him as the door shuts: of those awake and left out the hardest, the last in the row among equals. */
@@ -163,7 +174,7 @@ export type AtDoor = { readonly push: number; readonly costs: number | null };
  */
 export type OneMore = { readonly uid: number; readonly wins: readonly number[]; readonly doors: readonly AtDoor[] };
 /** A one-hand room in the cage's view: its rungs, who is asleep, who is awake and left out with a harder one to hit him in its place (`behind`), by uid, and what each thing left out would come to. */
-export type OneHandView = { readonly rungs: readonly RungView[]; readonly asleep: readonly number[]; readonly behind: readonly number[]; readonly more: readonly OneMore[] };
+export type OneHandView = { readonly rungs: readonly RungView[]; readonly asleep: readonly number[]; readonly behind: readonly number[]; readonly more: readonly OneMore[]; /** Ending the turn only walks on (`walksOn`). */ readonly walks: boolean };
 
 /** The card a copy would be of, by the name and the words on its face. */
 function copied(es: EncSim, s: CageState): NonNullable<RungView["card"]> | null {
@@ -182,16 +193,17 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
   const things = port.things();
   const pushed = s.oneHand?.pushed ?? 0;
   const got = gotOf(room, s.cells, pushed);
-  const reached = (uids: readonly number[]): readonly boolean[] => {
-    const caged = things.filter((th) => uids.includes(th.uid));
-    return gotOf(room, [...s.cells, { heads: caged.reduce((n, th) => n + headsOf(s, th, ctx), 0), kinds: caged.map((th) => th.enemy) }], Math.max(pushed, cagePush({ ...s, inCage: [...uids] }, port, ctx)));
+  const reached = (cage: CageState): readonly boolean[] => {
+    const caged = things.filter((th) => cage.inCage.includes(th.uid));
+    return gotOf(room, [...s.cells, { heads: caged.reduce((n, th) => n + headsOf(cage, th, ctx), 0), kinds: caged.map((th) => th.enemy) }], Math.max(pushed, cagePush(cage, port, ctx)));
   };
-  const then = reached(inside);
+  const now: CageState = { ...s, inCage: [...inside] };
+  const then = reached(now);
   const more = things.filter((th) => !inside.includes(th.uid)).map(({ uid }): OneMore => {
-    const inCage = [...inside, uid];
-    const wins = reached(inCage).flatMap((is, i) => (is && !then[i] ? [i] : []));
+    const one = onceIn(now, dryPort(es).port, ctx, uid);
+    const wins = reached(one).flatMap((is, i) => (is && !then[i] ? [i] : []));
     const doors = Array.from({ length: es.enc.piles.hand.length + 1 }, (_, n): AtDoor => {
-      const cage = withPlays({ ...s, inCage }, n);
+      const cage = withPlays(one, n);
       return { push: pushOf(cage, port, ctx, things.find((th) => th.uid === uid)!), costs: short(cage, port, ctx) === 0 ? 0 : canHold(cage, port, ctx) ? holdPrice(cage, port, ctx) : null };
     });
     return { uid, wins, doors: doors.every((d) => d.push === doors[0]!.push && d.costs === doors[0]!.costs) ? doors.slice(0, 1) : doors };
@@ -207,7 +219,7 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
     };
   });
   const still = things.map((th) => th.uid).filter((uid) => staysPut(es, s, uid));
-  return { oneHand: { rungs, asleep: still.filter((uid) => asleep(s, uid)), behind: still.filter((uid) => !asleep(s, uid)), more } };
+  return { oneHand: { rungs, asleep: still.filter((uid) => asleep(s, uid)), behind: still.filter((uid) => !asleep(s, uid)), more, walks: walksOn(es, s, inside) === true } };
 }
 
 // ---- the players ---------------------------------------------------------------------------------------------------------

@@ -8,7 +8,7 @@
 
 import type { CardDef, Condition, Count, Effect, HabitFace, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
-import { allEnemies, apply, block, chosen, damage, draw, face, fill, gainEnergy, ifAttacking, ifPaired, ifQuiet, player, scry } from "../dsl.ts";
+import { allEnemies, apply, block, chosen, damage, draw, drink, face, fill, gainEnergy, ifAttacking, ifPaired, ifQuiet, player, scry } from "../dsl.ts";
 
 // 2026-12-06, BRIEF 5.10 (narrow conditions): 3, which Snoop's own Scry 3 opens, not 4; the window's size is 2 on extra
 // loose (the file's head).
@@ -97,16 +97,16 @@ export const bridgeCards: readonly CardDef[] = [
     upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
-    // You hold the door open yourself, and hit whoever walks in.
+    // You hold the door open yourself, and hit whoever walks in. With nobody left to come the last ones come once more, once a case, so it is no dead card late in one.
     id: cardId("come_on_in"), name: "Come On In", rarity: "common", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
-    base: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } })]),
-    upgraded: face(1, [{ op: "call", waves: 1 }, damage(12, { target: { sel: "cameIn" } }), fill({ base: 0, per: 1, of: { count: "cameIn" } })]),
+    base: face(1, [{ op: "call", waves: 1, again: true }, damage(12, { target: { sel: "cameIn" } })]),
+    upgraded: face(1, [{ op: "call", waves: 1, again: true }, damage(12, { target: { sel: "cameIn" } }), fill({ base: 0, per: 1, of: { count: "cameIn" } })]),
   },
   {
-    // The worse you aim, the more of the room you hit: what a drunk hand marks Miss swings at everybody.
+    // The worse you aim, the more of the room you hit: what a drunk hand marks Miss swings at everybody. It pours for itself, five at once: two Attacks in five the turn after, then one in five.
     id: cardId("drunk_and_disorderly"), name: "Drunk and Disorderly", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
-    base: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 1 }] }),
-    upgraded: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 2 }] }),
+    base: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 1 }] }, [drink(5)]),
+    upgraded: habit(1, { triggers: [], statics: [{ mod: "drunkSweep", times: 2 }] }, [drink(5)]),
   },
   {
     // Somebody did it, and you say who. What he is worth is read as you pin it on him, so before you hit him.

@@ -70,7 +70,7 @@ export function limitsFrom(env: NodeJS.ProcessEnv): Limits {
 /** A build the site serves, as the shelf's list names it. */
 export type ServedBuild = { readonly id: string; readonly game?: string; readonly commit?: string; readonly date?: string; readonly contentHash?: string };
 
-export type Deps = {
+type Deps = {
   readonly now: () => number;
   /** Free bytes on the volume holding `dir`. */
   readonly free: (dir: string) => Promise<number>;

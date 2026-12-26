@@ -1,0 +1,17 @@
+{
+  "id": "santa",
+  "title": "Santa Claude",
+  "icon": {
+    "picture": "yard/games/santa/client/painted/santa.rest.webp",
+    "crop": [90, 0, 218],
+    "ground": "#10286a"
+  },
+  "cover": "yard/games/santa/cover.webp",
+  "hook": "It's new model day, and you need to deliver account resets to all the good developers!",
+  "pack": {
+    "module": "yard/games/santa/content/index.ts",
+    "export": "game"
+  },
+  "client": "yard/games/santa/client/index.tsx",
+  "wiki": "yard/games/santa/wiki/index.ts"
+}

@@ -1,8 +1,9 @@
 // Writes the game's skin as CSS custom properties at start-up (SPEC §9), plus the base rules every page shares. The
 // colours are the skin's (game.ts `ShellTokens`, and the game's own as `--game-<name>`); the sizes, strokes, layers and
-// times are the shell's. A component reads colours through var(--...) only (test/theme.test.ts).
+// times are the shell's. A component reads colours through var(--...) only.
 
 import type { Rarity, Skin } from "../game.ts";
+import { HIS_PRESS_CSS } from "../app/his-press.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
@@ -184,6 +185,7 @@ button[data-outline="round"] { border-radius: 50%; }
 /* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
 :where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
 :where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
+${HIS_PRESS_CSS}
 @keyframes yard-refused { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 [data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
@@ -199,7 +201,12 @@ button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 :where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
-button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+/* Not a stop of a map that is marked: the map has a mark of its own (BRIEF 5.178). */
+button[data-selected="true"]:where(:not([data-stop])) { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+/* On the page of a kept run every button is quiet, in the page's own ink; under any rule of the game's, so a game's own buttons are its own there too. */
+:where([data-region="drawer-kept"]) button:where(:not([data-selected="true"], [data-asking])) { background: transparent; color: inherit; border-color: currentColor; }
+/* The large one round a small one (ui/Glyph.tsx \`MostGlyph\`), whatever the game's glyph is drawn with. */
+[data-most] > :first-child * { fill: none !important; stroke: currentColor !important; stroke-width: 2 !important; }
 button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
 /* Laid out here and not in its own style, which would outdo the \`display: none\` under it. */
@@ -228,7 +235,7 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :root[data-waits]::view-transition { pointer-events: auto; cursor: progress; }
 :root[data-waits] { cursor: progress; }
 /* Once the control he pressed fills (ui/press-fill.ts) it says how far the next page is, and no line at the page's foot does, a game's own by \`html[data-waits] body::after\`: as before the script (node/early.ts). */
-body:has([data-press-fills])::after { content: none !important; }
+:root:is([data-press-fills], :has([data-press-fills])) body::after { content: none !important; }
 ::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }

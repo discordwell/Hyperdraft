@@ -70,10 +70,14 @@ const COUNTS = 300;
  * How far from the picture's right edge that row ends: under the four signs, left of what a card held would leave him
  * (`corners` `after`), which stood on the trophies (seen 2026-12-24). At the edge only where the words at the left, which reach `to`, leave no room for it there.
  */
-export function countsEnd(size: Size, to: number): number {
+export function countsEnd(size: Size, to: number, textPx: TextPx = AS_IT_IS): number {
   const { right } = signsRow(size);
-  return size.w - right - to - ROW.gap >= COUNTS ? right : ROW.edge;
+  return size.w - right - to - ROW.gap >= COUNTS * textPx(1) ? right : ROW.edge;
 }
+
+/** A size in design px as the player has the words. */
+type TextPx = (px: number) => number;
+const AS_IT_IS: TextPx = (px) => px;
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 
@@ -84,7 +88,7 @@ export const wordsWide = (s: string, px: number = LOUD_FS.md): number => widthOf
 export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, chapter: LOUD_FS.lg, words: LOUD_FS.md } as const;
 
 /** What the words at the top left say now. */
-export type HeadNeeds = {
+type HeadNeeds = {
   /** The act and its place as they stand at this width, or "" for none. */
   readonly chapter: string;
   readonly items: readonly Pick<DressItem, "n">[];
@@ -100,11 +104,12 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.", UNSAVED_P
  * How the words at the top left give way in a picture `w` wide: a deal's name folds into its mark where it would reach
  * the `n` keys (between fights UNDO's place is a fifth, run-corner.tsx); and where the row under it ends at its left (`to`), for the counts and the trophies at its right (`countsEnd`), which fold by themselves (fight.tsx `Held`).
  */
-export function headOf(w: number, need: HeadNeeds, n = 4): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
+export function headOf(w: number, need: HeadNeeds, n = 4, textPx: TextPx = AS_IT_IS): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
   const keys = corners({ w, h: 768 }).battery.x - 10 - n * (ROW.key + ROW.keyGap) - ROW.keyGap;
-  const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, ROW.chapter);
-  const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", ROW.chapter) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, ROW.chapter) : 0));
-  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + widthOf(NOT_SAVING, UNSAVED_PX) * SPARE : 0);
+  const large = textPx(ROW.chapter), small = textPx(ROW.words);
+  const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, large);
+  const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", large) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, large) : 0));
+  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n), small), 0) + (need.unsaved ? ROW.gap + widthOf(NOT_SAVING, UNSAVED_PX) * SPARE : 0);
   const dealNamed = first(true) <= keys;
   return { dealNamed, first: first(dealNamed), to };
 }

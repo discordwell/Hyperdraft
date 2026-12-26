@@ -20,7 +20,7 @@ import { TERMS, cardTerms, termPage, termsIn, useTerms, wordRead } from "../wiki
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
 import { cardName, ruleOf, upgradeOf } from "./card/words.ts";
-import type { Open } from "./Tip.tsx";
+import type { Open, TipWords } from "./Tip.tsx";
 import { TIP_ID, pageOf, tips } from "./Tip.tsx";
 import { TipTerm, Words } from "./Words.tsx";
 
@@ -79,7 +79,7 @@ const FULL_ROW = 6;
 const ROW_COLUMN = 190;
 
 /** The hand as the page draws it: every card's box, the panels at its two ends, and what of each foe is on the page: his figure, his plate, his moves. */
-export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
+type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
 /**
  * Where the card of the hand that stands up will stand, though it is still on its way there (HandCard.tsx `data-stands`).
  * Regression (a picture of ten cards, 2026-12-23): its words were placed as it began to rise, and lay on its name and cost.
@@ -218,7 +218,7 @@ const READ_MS = 1000;
  * The owner, 2026-12-06, BRIEF 5.9: "when I right-click on a card, I should be able to see the upgraded version or what it
  * would look like upgraded"; 2026-12-19: "right clicking on a card selection should show upgrades".
  */
-function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
+function CardPart(props: { readonly face: CardFaceView; readonly mark: TipWords["mark"]; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
   const store = useContext(StoreContext);
   const { now, up: better } = upgradeOf(props.face);
   // A card whose better self says and gives the same is shown once.
@@ -230,7 +230,8 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const k = props.phone ? Math.min(PHONE_FACE, props.room / h) : Math.max(DESK_FACE, drawn === null ? 0 : Number.parseFloat(getComputedStyle(drawn).getPropertyValue("--face-k")) || 0);
   const shown = up ?? now;
   const marked = props.marks.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
-  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}\n${ruleOf(props.face)}` })])];
+  // The upgraded card is drawn only when held, and its words are explained only beside it.
+  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${props.held ? shown.text : ""}\n${ruleOf(props.face)}` })])];
   const brief = props.only !== undefined && !props.held;
   const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
   // What has stood here long enough to be read is known from then on (wiki/terms.ts `newTerms`): marked as it goes, for a
@@ -243,8 +244,13 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
       for (const id of said.split(" ")) store.markTaught(wordRead(id));
     };
   }, [said, store]);
-  const means = words.length > 0 && (
+  const means = (words.length > 0 || props.mark !== undefined) && (
     <div className="col" data-definitions="true" style={{ gap: 4, marginTop: brief ? 0 : 6 }}>
+      {props.mark !== undefined && (
+        <div data-room-mark="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          <span className="display kw-name">{props.mark.title}</span> <Words text={props.mark.line} />
+        </div>
+      )}
       {words.map((t) => (
         <div key={t.id} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <TipTerm text={t.name} term={t} className="display kw-name" /> <Words text={t.short} not={t.id} />
@@ -436,7 +442,7 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
         ) : (
           !brief && title
         )}
-        {card !== undefined ? <CardPart face={card} marks={words.marks ?? []} only={words.only} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
+        {card !== undefined ? <CardPart face={card} mark={words.mark} marks={words.marks ?? []} only={words.only} held={held} anchor={anchor} phone={phone} room={props.height - 2 * GAP - PHONE.tap - 26} line={line} wiki={wiki} /> : line}
         {words.math != null && (
           <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>
             <Words text={words.math} />

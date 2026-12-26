@@ -90,6 +90,7 @@ const act2: Found = {
   the_old_mans_last_box: { the_box: "The president's letters, half from the Hill." },
   the_roxy: { which_row: "The clerk hid under a lady's coat.", whats_under_his_coat: "Number Nine's books. Forty men, no names." },
   air: { what_the_divers_came_for: "A slab of black glass." },
+  air_to_the_strongroom: { what_the_divers_came_for: "A slab of black glass." },
   everybody_sit_down: { the_glass: "Bitter almonds, under the brandy.", the_alibi: "Julian's shoes are wet. He went out." },
   the_night_exchange: { crown_hill_the_first_time: "\"Has Friday's silver gone up?\"", crown_hill_again: "\"The Hill remembers its witnesses.\"" },
   dutch_albrechts_funeral: { look_in_the_coffin: "Three numbers on a card, with Dutch." },

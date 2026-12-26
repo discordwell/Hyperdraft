@@ -1,10 +1,9 @@
 // The registry of the pool's families (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): every
 // family in the order the cage calls them, which family builds each pool word, each family's fight state, and each point
 // of the cage's rules folded through every family. The contract's file: no part writes it (ops/family.ts says how a
-// family reaches each reader). test/pool/contract.test.ts holds the registry whole: every pool word has one family, and
-// it is the family `POOL_WORDS` names.
+// family reaches each reader).
 
-import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, Game, RunState } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, FamStates, PoolCardEv, RuleCtx, ScalesCount, ThingView, Trophies, TrophyKey } from "../../types.ts";
 import { POOL_CARD_EVS } from "../../types.ts";
 import { dares } from "../../dare/cage-side.ts";
@@ -26,7 +25,7 @@ import { volume } from "./volume.ts";
 
 // The registry is read when it is first used, never as it loads: a family imports it (famOf, at, acts), so where a reader
 // imports a family first, this file loads while that family is still loading, and a list made here then would hold
-// nothing in that family's place (test/pool/contract.test.ts, "the registry's load order").
+// nothing in that family's place.
 let all: readonly Family[] | undefined;
 let byWord: ReadonlyMap<string, Family> | undefined;
 
@@ -90,6 +89,7 @@ const hush = fold("hush", "n");
 /** The cage's points, as rules.ts and index.ts call them: each family's in `families()`' order. */
 export const at = {
   init: run("init"),
+  newTurn: run("newTurn"),
   turnStart: run("turnStart"),
   afterDraw: run("afterDraw"),
   echoed: run("echoed"),
@@ -98,6 +98,7 @@ export const at = {
   afterNoise: run("afterNoise"),
   ranIn: run("ranIn"),
   played: run("played"),
+  acted: run("acted"),
   aim: run("aim"),
   again: run("again"),
   frightened: run("frightened"),
@@ -168,10 +169,10 @@ export function trophyRule(k: TrophyKey): (TrophyRule & { readonly by: Family })
 }
 
 /** A trophy's words from a family's data, or null where no family words it. */
-export const poolRelicText = (game: Game, k: TrophyKey): string | null => trophyRule(k)?.text(game) ?? null;
+export const poolRelicText = (game: Game, k: TrophyKey, run?: RunState): string | null => trophyRule(k)?.text(game, run) ?? null;
 
 /** Why a card carrying pool word `ev` cannot be played now (its family's `refuse`), or null where it can. */
-export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }): string | null {
+export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number; readonly more: boolean }): string | null {
   const f = familyOf(ev);
   return f?.refuse === undefined ? null : f.refuse(ev as PoolCardEv, p);
 }

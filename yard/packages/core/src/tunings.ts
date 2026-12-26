@@ -206,10 +206,11 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 /**
  * A state saved by an earlier build of the game, moved onto the game as it is: the state's own numbers stay (an enemy in
  * a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to come is read from the content
- * as it is; a foe about to make a move that is gone makes the one its pattern has there now, and what a
- * module did not keep yet it starts anew. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
+ * as it is; a foe about to make a move that is gone makes the one its pattern has there now, what a module did not keep
+ * yet it starts anew, and what a fight no longer keeps goes. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
  * with `anyBuild` takes a state of any other build too, under the tuning or the deal its run was started with, where the
- * game still has it. Null when the state is this build's, or a build's the game does not take, when it names a tuning,
+ * game still has it, and one of the same content: a build may keep more of a run than the last one did, or less, and leave
+ * the content alone. Null when the state is a build's the game does not take, when it names a tuning,
  * a card, a relic or a fight ahead that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
  * 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that held it was continued and then
  * threw "unknown relic four_dollars" as it was shown; the Beast's lead, 2026-12-22: a run with a deal was refused, and a
@@ -223,26 +224,33 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   // A run that names none stays on the game it is asked under: a caller may have put that under the run's deal itself.
   const under = listed === undefined && named !== null ? withNamedTuning(game, named) : game;
   const hash = contentHash(under.content);
-  if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved = (): GameState => noneComesAlong(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
+  const moved = (): GameState => asKeptNow(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
   if (!stillHere(under.content, state.run)) return null;
+  const whole = moved(), lacked = fillsIn(under, whole);
+  // One of the same content that lacks nothing needs no trial: that takes a tenth of a second a state, and the title waits for four.
+  if (!lacked && state.contentHash === hash) return whole;
   // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
-  return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
+  return playedOn(under, moved()) ?? (lacked ? playedOn(under, whole) : null);
 }
 
 /**
+ * What a run or a fight kept once and keeps no more goes. This build's steps leave such a field as it was, so the steps
+ * played again would not end in a state saved with it, and UNDO, which goes back by them, would be gone (2026-12-25:
+ * `closer`, the card a fight was closed with, kept since the 22nd; most runs saved in a fight lost some of UNDO or all of it).
+ *
  * For part of 2026-12-24 the last card played before a case closed came along to the next case in Harrow, for nothing until
  * it was used. In a run saved then it is a card like any other: in the deck, or in the hand for what it costs.
  */
-function noneComesAlong(state: GameState): GameState {
-  type Along = { along?: CardUid; lastPlayed?: CardUid };
-  delete (state.run as Along).along;
+function asKeptNow(state: GameState): GameState {
+  type Gone = { along?: CardUid; lastPlayed?: CardUid; closer?: CardUid };
+  delete (state.run as Gone).along;
   if (state.screen.screen !== "encounter") return state;
-  const enc = state.screen.enc as typeof state.screen.enc & Along;
+  const enc = state.screen.enc as typeof state.screen.enc & Gone;
   for (const h of enc.piles.hand) if (h.uid === enc.along) delete h.free;
   delete enc.along;
   delete enc.lastPlayed;
+  delete enc.closer;
   return state;
 }
 
@@ -282,29 +290,41 @@ function counts(x: unknown): boolean {
   return typeof x !== "object" || x === null || Object.values(x).every(counts);
 }
 
-/** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */
-function filledIn(game: Game, state: GameState): GameState {
+/**
+ * Puts into the state what a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it
+ * keeps it at a run's and a fight's start. False where nothing was lacking, and the state is as it was.
+ */
+function fillsIn(game: Game, state: GameState): boolean {
   const { run, screen } = state;
+  let lacked = false;
+  const fill = (of: { mech?: Record<string, Json> }, start: Record<string, Json> | undefined): void => {
+    for (const [id, fresh] of Object.entries(start ?? {})) {
+      const own = of.mech?.[id];
+      const whole = own == null ? fresh : filled(own, fresh);
+      if (whole === own) continue;
+      of.mech = { ...of.mech, [id]: whole };
+      lacked = true;
+    }
+  };
   try {
-    run.mech = lacking(run.mech, initRunMech(game, cloneState(state).run));
+    fill(run, initRunMech(game, cloneState(state).run));
     if (screen.screen === "encounter") {
       const es = encSim({ game, state: cloneState(state), log: createLog(false) });
       delete es.enc.mech;
-      screen.enc.mech = lacking(screen.enc.mech, initEncMech(es));
+      fill(screen.enc, initEncMech(es));
     }
   } catch {
     // A module that cannot start from this run: it is another build's, and `playedOn` says so.
+    return true;
   }
-  return state;
+  return lacked;
+}
+
+/** `own` with what it lacks of `fresh`, at any depth, and `own` itself where it lacks nothing: a module may keep its fields in groups. */
+function filled(own: Json, fresh: Json): Json {
+  if (!isRecord(own) || !isRecord(fresh)) return own;
+  const all = Object.fromEntries(Object.entries(fresh).map(([k, start]) => [k, Object.hasOwn(own, k) ? filled(own[k]!, start) : start]));
+  return Object.entries(all).every(([k, v]) => Object.hasOwn(own, k) && own[k] === v) ? own : { ...own, ...all };
 }
 
 const isRecord = (x: Json | undefined): x is Readonly<Record<string, Json>> => typeof x === "object" && x !== null && !Array.isArray(x);
-
-function lacking(was: Record<string, Json> | undefined, start: Record<string, Json> | undefined): Record<string, Json> {
-  const out: Record<string, Json> = { ...was };
-  for (const [id, fresh] of Object.entries(start ?? {})) {
-    const own = out[id];
-    out[id] = isRecord(own) && isRecord(fresh) ? { ...fresh, ...own } : (own ?? fresh);
-  }
-  return out;
-}

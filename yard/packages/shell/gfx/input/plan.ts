@@ -1,6 +1,5 @@
 // The play plan of the game served (loops/play-plan.ts), as the loop derived it or derived here in Node, and printed:
-// which seeds the run specs play and the actions the engine alone took on each (input/play.spec.ts on the desk,
-// input/phone-play.touch.spec.ts on a phone).
+// which seeds the run specs play and the actions the engine alone took on each (input/phone-play.touch.spec.ts).
 
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";

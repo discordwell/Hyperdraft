@@ -73,8 +73,11 @@ export function burnOre(x: FireCtx): void {
   x.port.emit("burnt", n, x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, block: x.b });
 }
 
+/** Whether an event of the course is a card's dig (`take`). Ore shaken loose is no dig, nor is what an Ore Cart brings. */
+export const isDig = (ev: string): boolean => ev === "dug" || ev === "quiet";
+
 /** What an event of the course adds to it as the Work plays (`take`, `shakeLoose`, `packOre`). */
-export const oreWonBy = (ev: string, n: number): number => (ev === "dug" || ev === "quiet" || ev === "loosed" || ev === "packed" ? n : ev === "burnt" || ev === "putBack" ? -n : 0);
+export const oreWonBy = (ev: string, n: number): number => (isDig(ev) || ev === "loosed" || ev === "packed" ? n : ev === "burnt" || ev === "putBack" ? -n : 0);
 
 // ---- who digs, and where -------------------------------------------------------------------------------------------
 
@@ -208,7 +211,7 @@ export function dig(x: FireCtx): void {
  */
 const DIG_SHARE = 0.5;
 
-/** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, which test/pool/lode.test.ts holds this to). */
+/** The leaf's price of one point of a foe's health (value.ts `FOE_HP`: change the two together). */
 export const FOE_HP_AT_LEAF = 0.6;
 
 /** The seam ore a Work digs at the leaf: D at the place's own tier, up to the ore left, at `DIG_SHARE`. */
@@ -315,7 +318,8 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     fields: { d: is.count },
     fire: () => undefined,
     holds: true,
-    words: (op, s) => `every dig finds ${op.d * digAt(s.t, s.tier)} more`,
+    // "Every dig finds 10 more" was read as ore out of nothing, and bought for 90 gold beside a seam of less (a reader, 2026-12-25).
+    words: (op, s) => `digs can take ${op.d * digAt(s.t, s.tier)} more`,
     worth: (op, _n, thing, r) => DIG_SHARE * Math.min(r.c.seam.ore, op.d * digAt(r.t, standingTier(thing))) * r.b.ore,
     scales: () => [],
   },

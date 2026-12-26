@@ -61,7 +61,7 @@ function highOf({ face, note }: One, laid: Pick<Laid, "colW" | "e" | "mini">): n
   return Math.max(NAME * e + Math.max(lines * LINE * e, mini / 1.5 + 3), (INITIAL + 1.6) * e);
 }
 /** All of them on the leaf, as large as they go; or as small as is still well read, and what is too much runs on. Two columns have room for half of what larger words take, on a desk too. */
-export function layWhole(cards: readonly One[], room: Room, k: number, phone: boolean, foot: number, small: number, grows: Grows = asItIs): Laid {
+function layWhole(cards: readonly One[], room: Room, k: number, phone: boolean, foot: number, small: number, grows: Grows = asItIs): Laid {
   const gap = phone ? 20 : 48 * k, apart = phone ? 10 : 20 * k, [most, least] = (phone ? [18, small] : [28 * k, 23.5 * k]).map((px) => grows(px, true)) as [number, number];
   const long = Math.max(1, ...cards.map(({ face, n }) => nameOf(face).length + (n > 1 ? MANY : 0)));
   const at = (cols: number, e: number, mini: number, runs = false): Laid => { const colW = (room.w - (cols - 1) * gap) / cols; return { cols, colW, gap, apart, e, mini: mini * e, runs, title: Math.min(TITLE, (colW - (INITIAL + BESIDE) * e) / (long * NAMED * e)) }; };

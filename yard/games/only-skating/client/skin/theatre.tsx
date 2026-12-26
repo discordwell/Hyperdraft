@@ -3,6 +3,7 @@ import type { Cast, Cinema } from '../../../../packages/shell/src/cinema/scene.t
 import { makeStage } from '../../../../packages/shell/src/cinema/stage.tsx';
 import { DRAWN_SHARE, FEET_DROP, heroGodsOf } from '../shape.tsx';
 import { isParty } from './parties.ts';
+import { posed } from './burns.ts';
 import { makeCast } from './cast.ts';
 import { byItself, goes, onLegs, wayOf } from './goes.ts';
 import { goldenHand } from './golden.ts';
@@ -17,6 +18,7 @@ import { heardNow } from '../touches.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
 import { DECK } from './spot.ts';
+import { readies } from './crosses.ts';
 import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
@@ -199,6 +201,7 @@ function skating(rig: ReturnType<typeof makeCast>, scale: number, golden: (five:
       if (!act) met = null;
       golden(met?.five ?? null, met?.at ?? 0, time);
       rig.pose('roll', time, attack, hit, stance ?? (rides === ROLL ? null : rides));
+      posed(rig.root);
       const tap = !stance && rides === ROLL && !act && attack === 0 && hit === 0 && time > 0 ? smallAt() : null;
       const tilt = tap?.what === 'tail' ? TAP.tilt*tapped(tap.at) : 0;
       // Over her back truck: the nose comes up as far as the tail goes down.
@@ -226,6 +229,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
         if (isParty(key.split('/').pop()!)) ranks.set(key, rank + 1);
         return fightCast(key, mode, rank);
       });
+      if (key.split('/').pop()!.startsWith('lord')) readies(key.endsWith('deep') ? 'spill' : 'load');
       const waits = comes(key);
       if (waits !== null) return outlineOf(key, waits, heroGodsOf(key) ? drawn() : null);
       const stands = bodied(key, drawn);
@@ -250,5 +254,4 @@ function cinema(mode: Step): Cinema & { step: Step } {
   };
 }
 export const vigil = cinema(step);
-export const vigilBeyond = cinema('beyond');
 export const Theatre = makeStage(vigil);

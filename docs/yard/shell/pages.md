@@ -10,6 +10,23 @@ Paths are from `yard/packages/shell/`.
 a small one), so look at those two first, in WebKit. A desk window of 1728 by 934 is the owner's: `fillsWindow: true` lets
 pages reach its sides.
 
+## The map
+
+A stop pointed at, by the mouse, the keys or a finger, shows the ways that lead there from where one stands, the strongest, and
+all that can still be reached from it; the rest steps back (the owner, 2026-12-25). `<RunMap>` does it. A map the game draws
+itself, over `<RunMap drawn>` or alone, asks `src/ui/map-ways.ts` and draws the answer in its own hand:
+
+```tsx
+const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over);
+<div {...points}>…</div> // every stop in it carries data-stop
+by?.road(a, b); // "there": it leads to the stop; "on": it goes on from it; null: neither. No `by`: all as at rest
+```
+
+A press on a stop ahead marks it (`useCourse`). A press on one that is open goes there, so a **right click** marks that one, and a
+finger or the keys do it by the control in the words they hold: `marking(marked, mark)` in `src/ui/RunMap.tsx` has the words and
+the handler, and a game whose mark has a name of its own ("flag it") says so there and in `drawn.says`. The mark is a thing of the game's world (a flag, a pin, a ring in pencil); the edge of a chosen button never stands
+round a `data-stop`.
+
 ## The corner of every page
 
 Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,
@@ -245,6 +262,8 @@ the smallest (`least` and `wordsFirst` on the shared hand).
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or
   phone, and how wide the card is.
+- Where what it draws reaches over a card's words, `clear(face, w, h, at, reads)` in the skin's `card` keeps them off it: `[left,
+  right, foot]`, in px beside the card's own margin, and undefined where nothing does. `<Card wordsClear>` says the same for one card.
 - On a card that others cover a part of (`src/ui/hand/NarrowFace.tsx`) `rarity` is drawn over the picture, at the right end of
   what is in sight. Each part of it that would lie on the cost there stands under the cost.
 - A face that draws a part of its words apart (a trick's points, over its picture) hands its whole words over in `said`: its
@@ -276,6 +295,25 @@ where the row, the open table and the places stand, and keeps which card is up i
   read it there and not off the spots.
 - On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
+- **The hand lies in the player's own order** (the owner, 2026-12-25), in every game with this hand and with nothing to switch on
+  (`src/ui/hand/order.ts`). A card dragged along the row goes where it is let go, and the others make room for it on the way; it
+  is over the row by its middle, as it is over any place, and out of it it is played or aimed as before. A card that can't be
+  played goes along the row too, and says why as it leaves it. An aimed card goes with the pointer while that is in the row. In a row
+  that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
+  the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
+  end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do.
+  What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
+  its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
+  So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds
+  the card by `[data-hand-card]`; a `look` of its own is told where the card lies (`lies`, its last argument).
+- **A place beside the row for the card that stays** (the owner, 2026-12-25): `side` (`src/ui/hand/side.ts`), for a game whose rules
+  let one keep a single card. The game says where it stands, at the right of the row and of a card's size, how `n` cards then lie in
+  the row (`lay`), which card lies there (`holds`), what `put` and `back` do, how it looks `empty` and what is said over the card in it
+  (`sign`). The hand does the rest: any card of the row goes there by a drag, two clicks, two taps, the arrows or Shift and an arrow
+  past the row's end, also one that can't be played; it changes places with the one that lies there, is read and played from there,
+  and is dragged back into the row. It has the number key after the row's last. For the rules it is a card of the hand all the while.
+  In use: `games/santa/client/keeps.tsx`.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - While the row closes up or opens, a press on the place a card is on its way to is that card's: there is no gap between two.
@@ -434,6 +472,26 @@ lit, and made once the script stands. The title's letters and the script are ask
 starts once the title is on the screen. Its words wait for their own face, three seconds at most, unless the `FontFace` says
 another `display`. A game does nothing for all this. It loses it where its title cannot be drawn in Node, and the build says so.
 
+Somebody new reads the opening story before the script too (`node/early-story.ts`, `src/app/early-story.ts`). The build draws its
+pages as it draws the title, and writes them into a file of their own, 16 to 65 KB, which the title asks for with the first page's
+pictures. On a slow line both come before the script, and the script's files behind them a few at a time, so that a page he goes
+on to has the line first. A press on REGULAR or HARD goes to the first page once its pictures can be painted, or after five seconds
+with their small copies. SKIP and the last CONTINUE lead into the run and wait for the script, their button filling. The script takes
+the story over on the page he is on, and nothing on it moves.
+
+- A game does nothing for it. Its story waits for the script as before where a page of it cannot be drawn in Node, is another in
+  another run, shows other pictures at another size, or is laid out by what its lines measure: the build says which in one line.
+  So `Intro.draw` counts from `box`, never from the window, the run or a measured word.
+- It is drawn at the sizes most windows give and read between them. What a page lays out in steps (a whole number of px, a size
+  tried until its words fit) may then lie some px elsewhere than on the script's page. There the page before the script stays on
+  the glass until he goes on, so he sees nothing jump. It stays too where a game's own page does something as it comes up (its
+  figures act): what he has read once does not begin again.
+- No hook runs in Node. What one puts on the page's root, as a game's own times, is not there before the script: a story's page
+  carries what it counts by itself. A picture that acts is drawn there whole, as it ends (`typeof document === "undefined"`).
+- It is told to nobody who has begun a run, has a save, or has chosen another speed or livelier moves.
+- `YARD_GAME=<id> node_modules/.bin/playwright test -c gfx/playwright.config.ts input/story` (in `packages/shell`, on a finished
+  build) compares each page before and after the script comes, to the pixel, by mouse and by finger in both engines.
+
 ## Pictures
 
 - No picture is sent larger than it is drawn: twice its widest at 1728 by 934. `sent` names a game's own rows, by how its
@@ -460,6 +518,26 @@ another `display`. A game does nothing for all this. It loses it where its title
   off it a game names in `needs(page, obs)`: [turns.md](turns.md), "A page comes whole".
 - `comesIn: true` has a run's first fight come in as any later one does, its foes and then its cards, from how the engine
   says the run came to it (`Engine.begins`): behind the introduction or the Tutorial. Absent: they stand there.
+
+## What holds a page still
+
+A graphics card can hold a page for seconds, and no machine here has one. On the owner's Mac no picture came for 2.3 seconds
+after the press on HARD (2026-12-25). The shell does its part by itself; a game that paints on its own has to mind the first.
+
+- Pixels read back from a canvas: `getImageData`, or a canvas drawn into another that is read. The page waits until the card has
+  done all it was given. A canvas made with `getContext("2d", { willReadFrequently: true })` is painted in the page's own memory
+  and waits for nothing (`keepPainted(canvas, paint, true)`). One that is painted from a WebGL stage gains nothing by it: those
+  pixels come from the card either way (measured by Moult's lead, 2026-12-25). It is read once and kept, best while a page turns.
+- A page painted for the first time. The browser makes a small program for each way a thing is painted, some forty for a fight's
+  page, and paints nothing else meanwhile. Under a story that covers it the page comes strip by strip from its foot up
+  (`src/app/Under.tsx`). That suits a page of wide rows: in Last Train 16 to 40 programs fall on one picture, and 42 to 56 with upright
+  strips. Upright strips suit cards that stand side by side, and a game asks for them with `paintedFrom: "left"` in its `intro`: 12 to 14
+  on one picture in Moult where it is 17 to 22 from the foot, 7 to 9 in Only Skating where it is 12 to 14.
+- The first audio context. Chrome asks the machine for its sound then. The shell has it asked before the first press (`src/audio/awake.ts`).
+
+To see it here, start Chromium with `--enable-gpu-rasterization --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`, so
+that it paints as with a card, and write down the time between two animation frames after a press. A trace with `gpu` and
+`devtools.timeline` in it names the call that waits.
 
 ## Looking at a page
 

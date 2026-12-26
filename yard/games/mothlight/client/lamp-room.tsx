@@ -38,7 +38,7 @@ const LOW: Form = { ...PHONE, lamp: 25, low: 6, high: 56 }, LOW_PHONE = 336;
 /** What that first line leaves the way out beside it. */
 const CLOSE = 50;
 /** How low each of a phone's two lines hangs, on a page `h` high. */
-export function phoneLines(h: number): { readonly form: Form; readonly first: number; readonly second: number } {
+function phoneLines(h: number): { readonly form: Form; readonly first: number; readonly second: number } {
   if (h < LOW_PHONE) return { form: LOW, first: 24, second: 24 + LOW.high + LOW.low - LOW.head + 1 };
   const second = Math.min(188, h - 182);
   return { form: PHONE, first: second - 114 + Math.round((188 - second) * 0.8), second };
@@ -54,14 +54,14 @@ export function groupsOn(counts: readonly number[], wide: number, form: Form): {
 }
 
 /** After how many choices the first of two lines ends: neither of the two holds more lanterns than it must. */
-export function firstLine(counts: readonly number[]): number {
+function firstLine(counts: readonly number[]): number {
   const most = (n: number): number => Math.max(...[counts.slice(0, n), counts.slice(n)].map((c) => c.reduce((a, b) => a + b, 0)));
   return counts.reduce((best, _, i) => (most(i + 1) < most(best) ? i + 1 : best), 1);
 }
 
 /** The note under a group of lanterns, a little wider than the group to both sides, and moved in from the page's edge where that is nearer. */
 const NOTE = { past: 70, edge: 30 };
-export const noteUnder = (start: number, width: number, wide: number): { readonly left: number; readonly right: number } => {
+const noteUnder = (start: number, width: number, wide: number): { readonly left: number; readonly right: number } => {
   const over = Math.max(0, start + width + NOTE.past + NOTE.edge - wide);
   return { left: -NOTE.past - over, right: -NOTE.past + over };
 };
@@ -130,7 +130,7 @@ function Plate(props: { readonly way: SettingWay }) {
 
 type Sounds = Pick<Settings, "sound" | "music" | "effects">;
 /** How far up the two lamps stand: with all sound off, both are out. */
-export const heardIn = ({ sound, music, effects }: Sounds): { readonly music: number; readonly effects: number } => (sound ? { music, effects } : { music: 0, effects: 0 });
+const heardIn = ({ sound, music, effects }: Sounds): { readonly music: number; readonly effects: number } => (sound ? { music, effects } : { music: 0, effects: 0 });
 /** What a lamp turned to `v` sets: one turned up while both were out burns alone, and with both out all sound is off. */
 export function turned(settings: Sounds, name: "music" | "effects", v: number): Sounds {
   const next = { ...heardIn(settings), [name]: v };

@@ -10,13 +10,18 @@ import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
+import { trophyId } from "../content/keys.ts";
+import { UNDEALT } from "../content/undealt.ts";
+import { firstOf } from "../content/units.ts";
+import { PODS_SAY } from "../mechanics/cage/foes/scp_173.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { HOW } from "./hints.ts";
+import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
-import { T } from "./terms.ts";
+import { GONE, T } from "./terms.ts";
 
 const { cards, relics, starterDeck, hardJunk } = game.content;
 
@@ -144,20 +149,20 @@ function does(card: string): readonly string[] {
   const evs = EVS.get(`c:${card}`) ?? [];
   const has = (what: RegExp): boolean => evs.some((e) => what.test(e));
   return Object.entries({
-    "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|aimByNoise|prize)$/),
+    "frighten one": has(/^(scare(By[A-Z]\w*)?|doubleFright|premiere|prize)$/),
     "frighten all": has(/^(scareLoose\w*|reveal|mosh|rattle|tickNow|scareRun|giveaway|scareClass|passOn|echo|saves|stampede)$/),
     bars: has(/^(bars(?!Up)\w*|double|stack|blockToBars|barsUp|tug)$/),
-    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock)$/),
+    block: has(/^(block(?!ToBars)\w*|cooldown|hypeBlock|swap|swapNear)$/),
     draw: has(/^(draw\w*|scry)$/),
     hype: has(/^(hype(?!Block|Loud)\w*|doubleHype|stream|wild|onCamera\w*)$/),
     chills: has(/creep|haunt|contagion|doubleTick/i),
-    calm: has(/^(calm\w*|soothe|mosh|hypeByPanic)$/),
-    "stops a move": has(/^(prize|prizeAll|edge)$/),
-    "shuts the door": has(/^(shutNow|holdNow|lockOne)$/),
-    "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
+    calm: has(/^(calm\w*|soothe|mosh)$/),
+    "stops a move": has(/^(prize|edge|moveOut|moveIn)$/),
+    "shuts the door": has(/^(shutNow|shutFit|lockOne)$/),
+    "brings them in": has(/^(runNow|swap|swapNear|payIn|runAgain|letIn|letInByHeads|stepBack|stepBackHalf)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
-    marks: has(/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
+    marks: has(/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
 }
 
@@ -168,9 +173,9 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(hype(?!Block|Loud)\w*|stream|wild|onCamera\w*)$/, "These use Hype"], uses: [/ByHype$|^(reveal|cooldown|megaphone|hypeBlock|hypeLoud|premiere|doubleHype)$/, "These give Hype"] },
   { makes: [/^(louder|loudUp|amp|takeBack|takeBetter)$/, "These count noise"], uses: [/ByNoise$|^stack$/, "These are loud"], loud: 3 },
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
-  { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
+  { makes: [/^(guest|runNow|scareRun|passOn|letIn|letInByHeads)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
-  { makes: [/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
+  { makes: [/^(star|spook|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];
 
 /** The kind of deck a trophy is for, as the pool's plan has it; a bet's for the dares, and none for one any deck wants. */
@@ -178,7 +183,7 @@ const LEANS: Readonly<Record<string, string>> = { Show: "show", Volume: "volume"
 const LEAN_OF: ReadonlyMap<Address, string> = new Map(Object.entries(TROPHIES).flatMap(([key, t]) => (LEANS[t.lean] === undefined ? [] : [[`r:beast_${key}` as Address, LEANS[t.lean]!] as const])));
 const kindAt = (to: Address): string | undefined => (to.startsWith("c:") ? groupOf(to.slice(2)) : LEAN_OF.get(to));
 
-const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)];
+const EVERY: readonly Address[] = [...Object.keys(cards).map((id): Address => `c:${id}`), ...Object.keys(relics).map((id): Address => `r:${id}`)].filter((to) => !GONE.has(to));
 /** The first five that fit, each thing's own list beginning after itself, so that not every page names the same five. */
 function five(to: Address, fits: (x: Address) => boolean): readonly Address[] {
   const at = EVERY.indexOf(to) + 1, near = (x: Address): number => (kindAt(x) === kindAt(to) ? 0 : 1);
@@ -213,15 +218,18 @@ const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.fil
 /** What hits by the cards that are played, so that no turn of it is known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone). */
 const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
 
+/** Every kind that somebody meets (content/undealt.ts). */
+const MET = Object.values(game.content.enemies).filter((e) => !UNDEALT.includes(e.id));
+
 /** What shows best what each word means, for its page's picture. */
 const SHOWS: Readonly<Record<string, Address>> = {
-  starstruck: "c:beast_selfie", fright: "c:beast_surprise", panic: "e:beast_moth", push: "e:beast_chair", bars: "c:beast_put_up_bars",
-  cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_check_locks", calm: "c:beast_there_there", loud: "c:beast_lights_out",
-  quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_chair", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
+  starstruck: "c:beast_selfie", fright: "c:beast_surprise", panic: "e:beast_moth", push: "e:beast_gorilla", bars: "c:beast_put_up_bars",
+  cage: "c:beast_squeeze_in", door: "c:beast_scaffolding", cell: "c:beast_hundred_days", calm: "c:beast_there_there", loud: "c:beast_lights_out",
+  quiet: "c:beast_take_cover", loose: "c:beast_hello", hiding: "e:beast_shoes", intent: "e:beast_moth", hype: "c:beast_turn_it_up",
   spooked: "c:beast_creepy_mask", chills: "c:beast_under_bed", mark: "c:beast_never_seen", dare: "c:beast_double_dare", prize: "c:beast_prize",
   block: "c:beast_take_cover", rest: "s:rest", shop: "s:shop", read: "r:beast_reading_glasses", trophy: "s:lockers",
   class: "c:beast_mixed_company", "hold-the-door": "c:beast_brace", burst: "c:beast_lose_count", "more-fright": "c:beast_peekaboo", "counts-as-2": "c:beast_plus_one",
-  "used-up": "c:beast_prize", "prize-money": "c:beast_bet_i_can", "antimemetic-field": "e:beast_grey",
+  "used-up": "c:beast_prize", "prize-money": "c:beast_last_to_leave", "antimemetic-field": "e:beast_grey",
 };
 
 /** The ground of each act's fights. */
@@ -253,6 +261,10 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
+  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
+  beside: Object.fromEntries(
+    MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`]),
+  ),
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
@@ -263,9 +275,17 @@ export const entries: OwnEntries = {
   goes,
   unhidden,
   foes: Object.fromEntries(
-    Object.keys(game.content.enemies).flatMap((id) => {
+    MET.flatMap(({ id }) => {
       const rule = firstRule(game, id);
-      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}) }]];
+      const from = FROM_THE_WIKI[id];
+      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
+    }),
+  ),
+  // The trophies that are SCPs (2026-12-25): the one line said of each, what The Eye Pods are to SCP-173, and its page there.
+  relics: Object.fromEntries(
+    Object.values(relics).flatMap((r) => {
+      const from = FROM_THE_WIKI[r.id];
+      return r.line === undefined ? [] : [[r.id, { told: [r.line, ...(r.id === trophyId("clipboard") ? [PODS_SAY] : [])], ...(from === undefined ? {} : { source: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
@@ -277,4 +297,6 @@ export const entries: OwnEntries = {
   },
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
+  // A card that left the pool is kept for the runs that hold one, and a foe no room deals (content/undealt.ts) for the fights saved with him; nobody finds them any more (as asked, 2026-12-25).
+  without: Object.fromEntries([...UNDEALT.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
 };

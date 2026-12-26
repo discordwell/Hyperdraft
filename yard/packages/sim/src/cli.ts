@@ -31,6 +31,7 @@
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
+//   --finish X                X=0.6: look once more for a turn that wins where the best line leaves the foes that share of their health or less (off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
 //   --ahead L,S,N[,T]           each turn's best L lines that leave different things standing are played T turns on (one), on the same S
@@ -168,7 +169,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let habits: HabitsName | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number; ahead?: Ahead } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; finish?: number; maxSteps?: number; ahead?: Ahead } = {};
   let rollouts: number | undefined;
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
@@ -292,6 +293,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--probes":
         t2.probes = int(flag, next()) !== 0;
+        break;
+      case "--finish":
+        t2.finish = Number(next());
         break;
       case "--distinct":
         t2.distinct = int(flag, next()) !== 0;
@@ -444,7 +448,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
  * `--draft`: who takes a card at a reward (drafter.ts). "none", "first", "random" (one in two) or "random:P" (P from 0
  * to 1), and "lift:PATH" (a lift table on disk; "lift-any:PATH" reads one made on other content).
  */
-export function parseDraft(v: string): DraftSpec {
+function parseDraft(v: string): DraftSpec {
   if (v === "none" || v === "first") return { kind: v };
   if (v === "random" || v.startsWith("random:")) {
     const take = v === "random" ? 0.5 : Number(v.slice("random:".length));

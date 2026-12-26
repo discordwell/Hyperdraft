@@ -2,8 +2,9 @@
 // goes wrong at first, what helps against each hunter (./helps.ts), and what goes well with a card or a keepsake (./cards.ts,
 // ./keepsakes.ts). The owner, 2026-12-24: "If it provides gameplay hints I think that's actually good."
 //
-// A hint that is not true is worse than none: test/wiki-hints.test.ts plays each one by its name here. Change a line and
-// its proof together. A number stands here only where it is the same on Regular and on Hard.
+// A hint that is not true is worse than none, and nothing plays them: who changes a rule or a hunter reads its lines here
+// again. test/wiki.test.ts holds that each names what the game has. A number stands here only where it is the same on
+// Regular and on Hard.
 
 import type { Hints, Pair, Way } from "../../../packages/wiki/src/hints.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
@@ -45,7 +46,7 @@ export const WAYS = {
 } as const;
 
 /** What beginners get wrong: the first sentence says what they do, the rest what to do instead. */
-export const MISTAKES = {
+const MISTAKES = {
   price: "You ink every turn, and then the ink asks for more cards than you want to give. The first ink of a fight takes one card, the second two, the third three. That is its price. But every card you give does its own work, so two cards do two things, and they can be of two colours.",
   dead: "You keep cards that you can't pay for, and sources you can't lay. Ink them. Any card is ink, a source too, and it costs no mana. A card without a colour does what any colour does, as you choose, so even Silt is worth a ghost or a burn.",
   through: "You put a guard before a strike, and some of it reaches you all the same. The arrow beside a strike means Through. Such a strike loses the guard's toughness and 1 more, and the rest goes on. A strike without the arrow stops at any guard, so give it your smallest.",

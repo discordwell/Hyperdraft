@@ -3,9 +3,10 @@
 // step you fill swings it one further, and if whoever it is over goes down it is over the nearest of the rest.
 
 import type { EncSim, EnemyUid, Json, TraitView } from "@yard/core";
-import { computeHit, dealHit, emitMech, enemyDef, hitFactors, statusTableOf } from "@yard/core";
+import { dealHit, emitMech, enemyDef } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
+import { roomBlow } from "../strikes.ts";
 
 /** What a crate does to whoever it lands on. */
 const hits = (es: EncSim): number => (roomOf(es).rule as unknown as { readonly hits: number }).hits;
@@ -17,7 +18,7 @@ const under = (es: EncSim, s: Json): Under => row(es).find((x) => x === s) ?? ro
 /** What it comes to on whoever it is over: more on one who is Exposed, and less what a man's own Block takes. On you your Block is still to come, as with every blow. */
 function lands(es: EncSim, on: Under): number {
   const he = es.enc.enemies.find((e) => e.uid === on);
-  const hit = computeHit(hits(es), null, (he ?? es.enc.player).statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  const hit = roomBlow(es, hits(es), he);
   return he === undefined ? hit : Math.max(0, hit - he.block);
 }
 /** What the screens show of whoever it is over: the rule's sign, and the mark he carries. The crate that comes down says it of him it falls on, for a step you fill with this pitch swings it on first. */

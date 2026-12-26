@@ -56,10 +56,17 @@ export type Place = {
    * ground a game keeps free beside it stays free. Absent: a near miss, half the card (drag.ts `reachOf`), where the open table is no place for the card.
    */
   readonly near?: number;
+  /** The same past its lower edge, where that is another: what lies under it is the open table, which a card goes over on its way there. */
+  readonly under?: number;
   /** Where what the play does there is said, while an aimed card is up and the place chosen with no drag (`HandCard.aims`): its arrow's point stands under it. Absent: in the middle of the place. */
   readonly told?: Rect;
   /** Its word while it takes no card ("FULL"): said while a card it can't take is held over it, and let go there the card goes back. */
   readonly shut?: string;
+  /**
+   * It is shut to the pointer alone: a card that hangs over the finger with its middle here, and the finger beside it, is over
+   * the open table as if this were not there, for a row of full places the card has to pass in front of.
+   */
+  readonly shutUnder?: "pointer";
 };
 
 /**
@@ -90,6 +97,8 @@ export type HandCard = {
   readonly aims?: boolean;
   /** Places the game holds it at itself, no action sent yet: the first of two cards an ink takes (`HandProps.onGive`). */
   readonly gives?: readonly string[];
+  /** The place beside the row that takes it, where the hand has one (side.ts): the hand says so itself. */
+  readonly side?: string;
   /** While a question is asked of the hand ("discard one"): the key that answers with this card, null for one it cannot take. */
   readonly answer?: ActionKey | null;
   /** Where the question takes several cards: whether this one is among the picked. */
@@ -114,7 +123,7 @@ export type HandCard = {
   readonly over?: (inSight: number) => ReactNode;
 };
 
-type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why" | "answer">;
+type Playable = Pick<HandCard, "ways" | "any" | "gives" | "why" | "answer" | "side">;
 
 /** Every way a card can go now: while a question is asked of the hand it goes one way, let go on the open table, and that answers. */
 const waysOf = (card: Playable): readonly Way[] => (card.answer === undefined ? card.ways : card.answer === null ? [] : [{ key: card.answer, at: TABLE }]);
@@ -123,7 +132,7 @@ const waysOf = (card: Playable): readonly Way[] => (card.answer === undefined ? 
 type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null } | { readonly t: "give" } | { readonly t: "shut"; readonly word: string };
 
 /** A place of one held card, or a part of a place that takes it in two ways. */
-export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line" | "near" | "told"> & { readonly id: string; readonly does: Does };
+export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line" | "near" | "under" | "told" | "shutUnder"> & { readonly id: string; readonly does: Does };
 
 /** What a press or a drop comes to: the card is played, is held by the game at a place, is up with what it has marked, or is back in the hand, with why where it was refused. */
 export type Then = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "give"; readonly at: string } | { readonly t: "up"; readonly marked: readonly string[] } | { readonly t: "back"; readonly why?: string };
@@ -131,11 +140,14 @@ export type Then = { readonly t: "play"; readonly key: ActionKey } | { readonly 
 const BACK: Then = { t: "back" };
 const up = (marked: readonly string[] = []): Then => ({ t: "up", marked });
 
-/** Whether a card can be picked up at all: it can go somewhere. */
-export const lifts = (card: Playable): boolean => waysOf(card).length > 0 || (card.answer === undefined && (card.any !== undefined || (card.gives ?? []).length > 0));
+/** Whether a card can go somewhere on the table. */
+export const hasPlace = (card: Playable): boolean => waysOf(card).length > 0 || (card.answer === undefined && (card.any !== undefined || (card.gives ?? []).length > 0));
+
+/** Whether a card can be picked up at all: it can go somewhere, if only to the place beside the row. */
+export const lifts = (card: Playable): boolean => hasPlace(card) || (card.answer === undefined && card.side !== undefined);
 
 /** Whether it can be played: a card with a `why` may have somewhere to go and still not be played. */
-export const plays = (card: Playable): boolean => lifts(card) && card.why === undefined;
+export const plays = (card: Playable): boolean => hasPlace(card) && card.why === undefined;
 
 /** The one key a card at rest can be played by, which Enter sends; null for a card with a choice still to make, or one that can go somewhere and not be played. */
 export const oneKey = (card: Playable): ActionKey | null => (plays(card) && card.any === undefined && card.ways.length === 1 && (card.gives ?? []).length === 0 ? card.ways[0]!.key : null);
@@ -156,7 +168,7 @@ export function spotsOf(card: Playable, places: readonly Place[], marked: readon
     const ways = waysOf(card).filter((w) => w.at === p.name);
     if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key, ...(w.claims === undefined ? {} : { claims: w.claims }) } }));
     if (card.answer !== undefined) return [];
-    if (card.gives?.includes(p.name) === true) return [{ ...base, id: p.name, does: { t: "give" } }];
+    if (card.gives?.includes(p.name) === true || card.side === p.name) return [{ ...base, id: p.name, does: { t: "give" } }];
     if (card.any?.of.includes(p.name) === true) return [{ ...base, id: p.name, does: { t: "mark", marked: marked.includes(p.name) } }];
     if (card.any !== undefined && p.name === TABLE) return [{ ...base, id: p.name, does: { t: "go", key: card.any.go(marked) } }];
     return p.shut === undefined ? [] : [{ ...base, id: p.name, does: { t: "shut", word: p.shut } }];
@@ -214,7 +226,7 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
   if (over === null) return BACK;
   const spot = spots.find((s) => s.id === over) ?? onlyPlace(card, spots);
   if (spot === null && card.why !== undefined) return { t: "back", why: card.why };
-  if (spot === null) return spots.length === 0 ? BACK : up(held.marked);
+  if (spot === null) return spots.every((s) => s.name === card.side) ? BACK : up(held.marked);
   if (spot.does.t === "shut") return { t: "back", why: spot.does.word };
   // A card that may be let go with nothing marked is not spent by its first drop: it stays up and shows what it can take.
   if (spot.does.t === "go" && !held.up && held.marked.length === 0) return up();
@@ -244,7 +256,7 @@ export function enterCard(card: Playable, spots: readonly Spot[], marked: readon
   return open.length === 1 ? pressSpot(card, open[0]!, marked) : null;
 }
 
-const holds = (r: Rect, x: number, y: number, by = 0): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + by;
+const holds = (r: Rect, x: number, y: number, by = 0, under = by): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + under;
 
 /** How far a point is past a box's edge. */
 const past = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
@@ -253,7 +265,7 @@ const past = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x 
 const SEAM = 4;
 
 /** The place at a point, the last given first; one that a point is on before one it is just past. */
-const placeAt = (places: readonly Spot[], x: number, y: number): Spot | undefined => places.findLast((s) => holds(s.rect, x, y)) ?? places.findLast((s) => holds(s.rect, x, y, SEAM));
+const placeAt = (places: readonly Spot[], x: number, y: number): Spot | undefined => places.findLast((s) => holds(s.rect, x, y)) ?? places.findLast((s) => holds(s.rect, x, y, SEAM, Math.min(SEAM, s.under ?? SEAM)));
 
 /**
  * Where a dragged card is, by the point of the page its middle is at (drag.ts `DragState`; an arrow's, by its own point): over
@@ -263,20 +275,21 @@ const placeAt = (places: readonly Spot[], x: number, y: number): Spot | undefine
  * 2026-12-24, drag.ts); just past a place (`reach`), the nearest, and one that is shut last of two as near; over the shut one
  * the pointer is on, which sends it home; over the open table (`TABLE`); or over nothing (null). A place that says itself how
  * far it reaches past its edge (`Place.near`) keeps to that; of the others only one that takes the card does, and only where
- * the open table is none for it itself.
+ * the open table is none for it itself. One that is shut to the pointer alone (`Place.shutUnder`) is nothing to its middle.
  */
 export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number, low: number | null = null, reach = SEAM, pointer: { readonly x: number; readonly y: number } | null = null): string | null {
   const own = spots.filter((s) => s.name !== TABLE);
-  const under = placeAt(own, x, y) ?? (low === null ? undefined : placeAt(own, x, low));
+  const hung = own.filter((s) => s.shutUnder === undefined);
+  const under = placeAt(hung, x, y) ?? (low === null ? undefined : placeAt(hung, x, low));
   const shut = (s: Spot): boolean => s.does.t === "shut";
   if (under !== undefined && !shut(under)) return under.id;
   if (under === undefined && holds(hand, x, y)) return null;
   const further = (s: Spot): number => s.near ?? (own.length < spots.length || shut(s) ? 0 : reach);
-  const close = (x: number, y: number): Spot | undefined => own.filter((s) => holds(s.rect, x, y, further(s))).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || Number(shut(a)) - Number(shut(b)))[0];
+  const close = (x: number, y: number, of = own): Spot | undefined => of.filter((s) => holds(s.rect, x, y, further(s), s.under)).sort((a, b) => past(a.rect, x, y) - past(b.rect, x, y) || Number(shut(a)) - Number(shut(b)))[0];
   const pointed = pointer === null || holds(hand, pointer.x, pointer.y) ? undefined : (placeAt(own.filter((s) => !shut(s)), pointer.x, pointer.y) ?? placeAt(own, pointer.x, pointer.y) ?? close(pointer.x, pointer.y));
   if (pointed !== undefined && !shut(pointed)) return pointed.id;
   // With its middle or the pointer on a full one the card is not spent on the ground beside it: it goes home, and that one says why.
-  const by = under ?? close(x, y) ?? pointed;
+  const by = under ?? close(x, y, hung) ?? pointed;
   if (by !== undefined) return by.id;
   const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
   return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;

@@ -192,7 +192,7 @@ const POURED =
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a swimmer for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
- * Harrow's: a hand struck out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
+ * Harrow's: a hand struck out for one not yours to hit, an open hand before a fist for one who takes something off every blow at you, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
  * a heart in a ring for one to keep alive.
  */
 export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
@@ -209,6 +209,8 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // Hands off: an open hand struck out.
   not_yours_to_hit:
     '<path d="M7.2 12V6.2M10.8 11V3M14.4 11V3.4M18 12V6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/><path d="M5.9 11h13.4v5c0 4-2.6 6.8-6.6 6.8-3.2 0-5-1.2-6.6-3.8L2 13.6c-1-1.7 1.2-3 2.4-1.6l1.5 1.8Z"/><path d="M2.6 21.4 21.4 2.6" stroke="var(--cut)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 21.6 21.6 2.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>',
+  // An open hand before a fist.
+  stands_between: `<g opacity="0.6" transform="translate(8.4 3.8) scale(.68)">${SYMBOLS.fist.svg}</g><g transform="translate(-1.6 1.2) scale(.76 .9)"><path d="M7.2 12V6.2M10.8 11V3M14.4 11V3.4M18 12V6" stroke="var(--cut)" fill="none" stroke-linecap="round" stroke-width="5.4"/><path d="M5.9 11h13.4v5c0 4-2.6 6.8-6.6 6.8-3.2 0-5-1.2-6.6-3.8L2 13.6c-1-1.7 1.2-3 2.4-1.6l1.5 1.8Z" stroke="var(--cut)" stroke-width="2.8"/><path d="M7.2 12V6.2M10.8 11V3M14.4 11V3.4M18 12V6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/><path d="M5.9 11h13.4v5c0 4-2.6 6.8-6.6 6.8-3.2 0-5-1.2-6.6-3.8L2 13.6c-1-1.7 1.2-3 2.4-1.6l1.5 1.8Z"/></g>`,
   // An eye under a policeman's cap.
   under_his_eye:
     '<path d="M5 4C6.9 2 9.3.8 12 .8S17.1 2 19 4c.5.5.4 1.1-.2 1.5L17.2 6.9H6.8L5.2 5.5C4.6 5.1 4.5 4.5 5 4Z"/><path d="M6.4 8.1h11.2l2.8 3.5c-2.5-1.1-5.3-1.6-8.4-1.6s-5.9.5-8.4 1.6Z"/><path fill-rule="evenodd" d="M12 11.8c5 0 8.7 2.2 10.8 5.5-2.1 3.3-5.8 5.5-10.8 5.5S3.3 20.6 1.2 17.3C3.3 14 7 11.8 12 11.8Zm0 1.7a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><circle cx="12" cy="17.3" r="1.9"/>',
@@ -222,6 +224,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A ribbon looped and crossed, as worn for a cause (a bow is the waiter's, and in her fight somebody pours).
   the_temperance_league:
     '<path d="M17.4 21.2 8.4 9.6C6.6 7 8.2 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M6.6 21.2 15.6 9.6" stroke="var(--cut)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 21.2 15.6 9.6C17.4 7 15.8 3 12 3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>',
+  // Two hands, clapping.
+  loves_a_crowd:
+    '<g opacity="0.55"><g transform="translate(15.6 14.2) rotate(-24) scale(-1 1)" ><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g></g><g transform="translate(8.8 14.2) rotate(24) scale(1 1)" stroke="var(--cut)" stroke-width="1.4"><path d="M-3-6.2C-3-9 3-9 3-6.2V4.6C3 8.2 1.4 9.4-.4 9.4S-4 8.2-4.6 6.4L-7 .6C-7.8-1.4-5.2-2.6-4.2-.8L-3 1.2Z"/></g><path d="M12 .9v3M6.6 1.9 7.9 4.6M17.4 1.9 16.1 4.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/>',
   // One man, and those in line behind him.
   at_the_front:
     '<g transform="translate(.4 0)"><g opacity="0.55"><g><circle cx="18.8" cy="3.8" r="2.5"/><path d="M14.05 12.3v-2c0-2.38 1.5-3.25 4.75-3.25s4.75 0.88 4.75 3.25v2Z"/></g><g stroke="var(--cut)" stroke-width="1.4"><circle cx="13.2" cy="7" r="3.1"/><path d="M7.31 17.54v-2.48c0-2.94 1.86-4.03 5.89-4.03s5.89 1.08 5.89 4.03v2.48Z"/></g></g><g stroke="var(--cut)" stroke-width="1.5"><circle cx="7.4" cy="10.6" r="4"/><path d="M-0.2 24.2v-3.2c0-3.8 2.4-5.2 7.6-5.2s7.6 1.4 7.6 5.2v3.2Z"/></g></g>',
@@ -259,6 +264,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A shield with only half of it left solid.
   takes_half:
     '<path fill-rule="evenodd" d="M12 1.6 L20.6 4.6 V11.6 C20.6 16.8 17.2 20.6 12 22.4 C6.8 20.6 3.4 16.8 3.4 11.6 V4.6 Z M12 4.2 L5.8 6.4 V11.6 C5.8 15.4 8.2 18.4 12 19.9 Z"/>',
+  // A fist through a shield, which cracks: your Block only half stops him. (The half-filled shield is the man's own.)
+  half_block:
+    '<path d="M12 .4 22.6 4v7.6c0 5.8-4.3 10.2-10.6 12.2C5.7 21.8 1.4 17.4 1.4 11.6V4Z"/><path d="M12 11 7.4 0M12 11 18.6 0M12 11 14.4 24" stroke="var(--cut)" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(2.60 1.34) scale(0.74)"><g stroke="var(--cut)" stroke-width="4.4" stroke-linejoin="round"><path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/></g><path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M8.2 9.9v3.2M12.8 8.7v4.2M17.4 9.6v3.6" stroke="var(--cut)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>',
   // An ear against a safe's dial.
   listens:
     '<path d="M2 9.8C2 5 4.8 2 8.8 2c3.4 0 5.8 2 6 5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/><path d="M2 9.8c0 3 2 4.4 2.6 7 .6 2.8 1.8 5 4.2 5 1.6 0 2.6-.8 3-2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8"/><path d="M6.2 9.2c.2-1.8 1.2-2.9 2.8-2.9" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="16.8" cy="14" r="5.4"/><path d="M16.8 14l2.2-2.8" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16.8" cy="14" r="1.2" fill="var(--cut)"/>',
@@ -365,21 +373,22 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
 
 /**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
- * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
- * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
+ * shield. When part of it cannot be known the number is the known part: a "+" follows it where what is not known only adds
+ * to it (`least`), and then each cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says
+ * what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then. */ readonly then?: number | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then (`swap`) or the case gives some as it closes (`heart`). */ readonly then?: { readonly n: number; readonly by: "swap" | "heart" } | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly least?: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
   const blocked = props.loss === 0 && gold === 0 && !floor;
   const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
-      {(gold === 0 || props.loss > 0 || floor) && (
+    <span data-heart-tag={props.loss} data-heart-least={props.least === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
+      {(props.loss > 0 || floor || (gold === 0 && props.then == null)) && (
         <>
           <Sym name={blocked ? "shield" : "loss"} size={17 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${props.least === true ? "+" : ""}`}</span>
         </>
       )}
       {gold > 0 && (
@@ -394,9 +403,9 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
         </span>
       )}
       {props.then != null && (
-        <span data-heart-then={props.then} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
-          <Sym name="swap" size={19 * u} style={{ color: "var(--glyph)" }} />
-          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then}</span>
+        <span data-heart-then={props.then.n} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name={props.then.by} size={19 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then.n}</span>
         </span>
       )}
       {pad.node}
@@ -410,16 +419,17 @@ export function HeartTag(props: { readonly loss: number; /** The health you have
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
-export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; /** Promised, and not there yet: dashed red rings with nothing in them. */ readonly owed?: number; /** So many of the last of them, ghosts too, are empty again once this turn is over: red rings their discs fade out of. */ readonly goes?: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
   // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
   const px = Math.max(12, 14 * u);
+  const stay = props.placed + props.ghost - (props.goes ?? 0);
   return (
-    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} data-owed={props.owed || undefined} role="img" aria-label={(props.goes ?? 0) > 0 ? `${props.label}, ${props.goes} empty again once this turn is over` : props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
-        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : "empty";
+        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : i < props.placed + props.ghost + (props.owed ?? 0) ? "owed" : "empty";
         return (
-          <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+          <svg key={i} data-ring-index={i} data-pip={kind} data-goes={i >= stay && i < props.placed + props.ghost ? "true" : undefined} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
             {kind === "ghost" && (
               // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the staged disc coming into it; a dashed ring
@@ -429,6 +439,7 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
                 <circle cx="12" cy="12" r="4.8" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.6 }} />
               </>
             )}
+            {kind === "owed" && <circle cx="12" cy="12" r="8.8" strokeDasharray="5.6 3.6" style={{ fill: "none", stroke: "var(--mark)", strokeWidth: 4 }} />}
             {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}
           </svg>
         );

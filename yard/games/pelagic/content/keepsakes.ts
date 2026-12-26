@@ -3,7 +3,7 @@
 // `mech` is its rule.
 //
 // Each is worth having in most decks with no other card in hand, and one certain card makes it better: the one that rewards
-// a Vent makes one, the one that rewards Gulp gives it to somebody (test/keepsakes.test.ts, "with none of its cards").
+// a Vent makes one, the one that rewards Gulp gives it to somebody (test/cards.test.ts, "the cards she starts with").
 //
 // One that waits for a part of the game not there yet says for what, and is in no offer until it comes.
 

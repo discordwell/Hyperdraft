@@ -41,7 +41,7 @@ Thirty-two ordinary fights out of whole runs, eight from each of four moments (t
 | **Razor Tail** | Your plain cards cost 0 and Snap. | Your plain cards cost 0 and Snap. On the first turn of a fight your other cards cost 1 less. | 53%, now 100% | 3.6, now 9.3 |
 | **Locals Only** | Your plain cards are tricks of this spot's kind. | Your plain cards are tricks of this spot's kind, and every trick of that kind has 5 more points. | 53%, now 91% | 5.9, now 8.5 |
 | **Training Wheels** | You can't wipe out. Your multiplier stops at 4, plus 5 for each ride on this line. | You can't wipe out, and each ride on this line adds 1 to your multiplier. It stops at 6, plus 5 for each ride. | 59%, now 41% | -9.4, now -3.9 |
-| **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | It holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited. | 97%, now 97% | 10.6, now 10.6 |
+| **Finders Keepers** | Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited. | Each fight, it holds the dearest card you leave, till you play it. Then you have it every turn of that fight, and it goes off once more for each turn it waited, five at most. Coin, health and a Fix come once. | 97%, now 97% | 10.6, now 10.6 |
 | **Cargo Shorts** | The cards left in your hand stay there. Draw 1 fewer each turn. | The cards left in your hand stay there. Draw 3 more on the first turn of a fight, and 1 fewer on every other. | 100%, now 100% | -5.4, now 12.1 |
 
 **The Provost's Whistle** was blown for a while by every fight's first turn, for nothing. Played again in 54 fights with each, it was worth 15.0 then and is worth 16.1 now (the change is good to about ±1.6), so it is still the best of the commons counted beside it: Shrine Nose 9.2, Toe Caps 9.6, Kicker 5.4 in some thirty to fifty of the same fights. What changed is who gets it. The test player here goes looking for the ride. In 56 fights of Acts 2 and 3 by the players whose runs they came from, who don't, foes had made 0.2 moves a fight with the old one in her bag and make 1.2 with this; in the 28 of Act 2, where it was also taken out, they make 0.9 without it.
@@ -130,9 +130,11 @@ Long Ride Home, counted over fights one after another with the same run (2026-12
 | without the part | 4 | not before turn 5 | |
 | the bar of every win is kept (as it was) | 21 | on turn 1 in one of six | turn 2 or 3 for 4 to 19 health, and 9 to 20 paid on the way |
 | only what this fight put up is kept | 19 | not before turn 5 | turn 4 for 30 to 45 |
-| the bar of a win after turn 1 (as it is) | 12 | not before turn 5 | turn 2 or 3 for 9 to 19, and 40 to 55 health paid on the way; not in five turns for the one who spent the bar on the fight before |
+| the bar of a win after turn 1 (as it was until 25 December) | 12 | not before turn 5 | turn 2 or 3 for 9 to 19, and 40 to 55 health paid on the way; not in five turns for the one who spent the bar on the fight before |
 
 A player who does not know her draws and does not play for the bar lost to that boss in two of four chains without the part and in one of four with it. In Act 2 it is as strong as it was, since hardly a fight there is won on turn 1: the same player came to that act's boss in three chains of three, and without the part fell in the fourth fight in all three.
+
+Since 25 December it is the bar of her first line that could have won, after turn 1. Who wins as soon as she can keeps what the last row counted, to the symbol. Who rides on with a line that wins takes no more along than she had when it first could, so the last column is gone: playing for the bar brings 2.2 symbols fewer than winning at once (staying.md).
 
 ## The strongest two
 

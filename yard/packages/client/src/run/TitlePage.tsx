@@ -9,7 +9,6 @@
 // owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useEffect, useState } from "react";
 import type { Difficulty } from "@yard/core";
 // By its file, for the package brings the whole game's protocol with it.
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
@@ -18,7 +17,6 @@ import { FrameContext, useFrameNow } from "../shared/layout/phone.ts";
 import { NO_INSETS, wholeOf } from "../shared/layout/screens.ts";
 import { COVER_WIDE, titlePicture, titleWords } from "../shared/layout/title-picture.ts";
 import { skin } from "../shared/theme/skin.ts";
-import { inputKind } from "../shared/app/input.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useLaid } from "../shared/ui/Laid.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -27,11 +25,12 @@ import type { Past } from "../shared/session/past.ts";
 import { DIFFICULTY_NAME, streakWords } from "../shared/session/past.ts";
 import { shade } from "./front.ts";
 import type { Teller } from "../shared/session/called.ts";
-import type { Asking } from "../../../shell/src/app/starts.ts";
 import { TUTORIAL_TIP, difficultyLine, pressOn } from "../../../shell/src/app/starts.ts";
 import type { TitleRun } from "./starts.ts";
 import { litOf } from "./starts.ts";
 import { InARow } from "./Streak.tsx";
+import type { Asked } from "./ToldFirst.tsx";
+import { ToldFirst, byFinger, useAsking } from "./ToldFirst.tsx";
 import { TITLE_TINY } from "./title-still.gen.ts";
 import TITLE_STILL from "./title-still.webp";
 import "./title-style.ts";
@@ -50,7 +49,7 @@ export function TitleStill(props: { readonly at?: string; readonly sharp?: strin
 }
 
 /** The title's words over what is `behind` them. `size`: the name's on a phone, or none there. The picture reaches every edge of the window, whatever its shape. */
-export function TitleBackdrop(props: { readonly still: boolean; readonly behind: ReactNode; readonly size?: number | undefined; readonly children: ReactNode }) {
+export function TitleBackdrop(props: { readonly still: boolean; readonly behind: ReactNode; readonly size?: number | undefined; /** What lies over the picture beside them. */ readonly over?: ReactNode; readonly children: ReactNode }) {
   const box = useFrameNow();
   const past = box?.past ?? NO_INSETS;
   const frame = box === null ? null : wholeOf(box);
@@ -77,8 +76,10 @@ export function TitleBackdrop(props: { readonly still: boolean; readonly behind:
             </h1>
           </div>
           <div className="front-room">{props.children}</div>
+          {props.over}
         </div>
       )}
+      {frame?.form === "phone" && props.over}
     </div>
   );
   return <FrameContext.Provider value={frame}>{page}</FrameContext.Provider>;
@@ -134,11 +135,18 @@ const CHOICES = "[data-region=title] nav button";
 /** A row of the page's choices at a desk: `first`, the yellow bar; any other, a dark one the yellow slides over under the pointer; `small`, bare letters. */
 export const frontChoice = (first: boolean, small = false) => ({ className: "front-choice", "data-first": first ? "" : undefined, "data-small": small ? "" : undefined });
 
+/** The question before a run is given up, in its two rows. */
+const Asks = ({ of }: { readonly of: string }) => (
+  <span className="front-asks" role="status">
+    {of.slice(0, of.indexOf(". ") + 2)}
+    <span>{of.slice(of.indexOf(". ") + 2)}</span>
+  </span>
+);
+
 function MenuButton(props: { readonly control: Press; readonly pressed: boolean; readonly onClick: (e: MouseEvent) => void; readonly primary?: boolean; /** One of several in one row. */ readonly among?: boolean; readonly label?: string; readonly tip?: TipWords | undefined; /** The question it has turned into. */ readonly asks?: string | null; readonly children: ReactNode; readonly after?: ReactNode }) {
   const { asks = null, tip: words } = props;
   // The question says all there is to say.
-  const tells = props.among === true && words !== undefined;
-  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) }, { tells });
+  const tip = useTip({ ...(words ?? { title: "", line: "" }), ...(asks === null ? {} : { only: null }) });
   // On a phone each row is a tap tall (TITLE_PHONE.row), its words on one line.
   const phone = useFrameNow()?.form === "phone";
   const first = props.primary === true;
@@ -155,16 +163,13 @@ function MenuButton(props: { readonly control: Press; readonly pressed: boolean;
       // Held down, a key is one press and not many.
       onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}
       {...(phone && props.among === true
-        ? { className: asks !== null ? "front-asked" : undefined }
+        ? { className: asks !== null ? "front-asked" : first ? "spot-fill" : undefined }
         : phone
         ? { className: asks !== null ? "front-asked" : first ? "spot-fill" : undefined, style: { display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "0 16px", fontSize: "var(--fs-xl)", borderColor: first && asks === null ? "var(--spot)" : undefined, flex: "none", minHeight: TITLE_PHONE.row } }
         : frontChoice(first))}
     >
       {asks !== null ? (
-        <span className="front-asks" role="status">
-          {asks.slice(0, asks.indexOf(". ") + 2)}
-          <span>{asks.slice(asks.indexOf(". ") + 2)}</span>
-        </span>
+        <Asks of={asks} />
       ) : (
         <>
           {props.children}
@@ -180,6 +185,8 @@ type Told = `deal-${string}`;
 const toldOf = (t: Teller): Told => t.tuning as Told;
 /** What begins a run. */
 type Begins = Difficulty | Told;
+/** The way to begin that has turned into the question; `told`, by finger on somebody: who it is stands beside the menu (ToldFirst.tsx). */
+type Question = Asked<Begins>;
 
 /** What the title's buttons do, by their names. */
 export type Press = "continue" | Begins | "tutorial" | "wiki" | "settings" | "credits";
@@ -206,6 +213,8 @@ export type TitleFacts = {
   readonly pressed?: string | null;
   /** What a save that cannot be continued says, and how many rows of the menu it takes. */
   readonly note?: { readonly node: ReactNode; readonly rows: number } | null;
+  /** His last runs, once the game has come. */
+  readonly runs?: ReactNode;
 };
 
 /** Whether a run waits to be gone on with. */
@@ -223,68 +232,67 @@ export function usePhoneTitleSize(facts: Pick<TitleFacts, "run" | "note" | "reco
 
 export function TitlePage(props: TitleFacts & { readonly still: boolean; readonly behind: ReactNode }) {
   const size = usePhoneTitleSize(props);
+  const { givesUp } = props;
+  const { asked, ask } = useAsking<Begins>((on) => `[data-control=${on}]`, kept);
+  const press = (what: Press) => {
+    ask(null);
+    props.press(what);
+  };
+  const begin = (on: Begins) => (e: MouseEvent) => {
+    // Regression (2026-12-24): a finger points at nobody, and a tap on a bare face began his run before anything had said who he
+    // is. A finger's first press on somebody says it, with what is different their way and the run that is given up.
+    const teller = props.tellers.find((t) => t.tuning === on), stands = asked?.on === on && asked.told === true;
+    const finger = teller !== undefined && (stands || byFinger());
+    const now = pressOn(asked, on, e.timeStamp, givesUp !== null || finger);
+    if (now !== "begin") ask(now === null ? null : { ...now, told: finger });
+    // Pressed again before its words have come, it goes on standing there.
+    else if (!stands || teller?.line !== undefined) press(on);
+  };
+  const told = asked?.told === true ? props.tellers.find((t) => t.tuning === asked.on) : undefined;
+  // At a desk they lie in the strip under the menu, unless what is said of recording stands there; on a phone, whose menu has
+  // no room, over the picture beside it, where somebody's words take their place.
+  const frame = useFrameNow(), phone = frame?.form === "phone", past = frame?.past ?? NO_INSETS;
+  const beside = (
+    <>
+      {props.behind}
+      <div className="front-beside" style={{ inset: `0 ${past.right}px ${past.bottom}px 0` }}>
+        {told === undefined && props.runs}
+      </div>
+    </>
+  );
   return (
-    <TitleBackdrop still={props.still} behind={props.behind} size={size}>
-      <TitleMenu {...props} />
+    <TitleBackdrop
+      still={props.still}
+      behind={phone ? beside : props.behind}
+      size={size}
+      over={told !== undefined && <ToldFirst name={told.name} face={told.face} line={told.line} has={told.has} asks={givesUp === null ? undefined : <Asks of={givesUp} />} at={{ "data-control": told.tuning }} onClick={begin(toldOf(told))} />}
+    >
+      <TitleMenu {...props} press={press} asked={asked} begin={begin} />
+      {!phone && !props.records && props.runs}
     </TitleBackdrop>
   );
 }
 
-/** The question that stands, kept beside the page: the game's title takes the place of the first script's under it. */
-let kept: Asking<Begins> | null = null;
-
-/** Which of the ways to begin has turned into the question, and how it turns back: by a press anywhere else, and by Escape. */
-function useQuestion() {
-  const [asked, set] = useState(kept);
-  const ask = (a: Asking<Begins> | null) => set((kept = a));
-  const what = asked?.on ?? null;
-  useEffect(() => {
-    if (what === null) return;
-    const elsewhere = (e: Event) => {
-      if (!(e.target instanceof Element) || e.target.closest(`[data-control=${what}]`) === null) ask(null);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopImmediatePropagation();
-      ask(null);
-    };
-    window.addEventListener("pointerdown", elsewhere, true);
-    window.addEventListener("keydown", key, true);
-    return () => {
-      window.removeEventListener("pointerdown", elsewhere, true);
-      window.removeEventListener("keydown", key, true);
-    };
-  }, [what]);
-  return { asked, ask };
-}
+/** The question that stands, or whose words do, kept beside the page: the game's title takes the place of the first script's under it. */
+const kept: { now: Question | null } = { now: null };
 
 /** How many of them have their names beside their faces: more stand by their faces alone. */
 const NAMED = 3;
 
 /** What the title offers. */
-export function TitleMenu(props: TitleFacts) {
-  const { run, past, givesUp } = props;
-  const { asked, ask } = useQuestion();
+function TitleMenu(props: TitleFacts & { readonly asked: Question | null; readonly begin: (on: Begins) => (e: MouseEvent) => void }) {
+  const { run, past, givesUp, asked, press, begin } = props;
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = run?.over ?? null;
   const phone = useFrameNow()?.form === "phone";
   // While a button asks, it alone is lit, and so is the one he has pressed until what it leads to comes.
   const lit = props.pressed ?? asked?.on ?? litOf(props);
-  const press = (what: Press) => {
-    ask(null);
-    props.press(what);
-  };
   const button = (control: Press) => ({ control, pressed: props.pressed === control, primary: lit === control, onClick: () => press(control) });
-  // Regression (2026-12-24): a finger points at nobody, and with four of them on the title a tap on a bare face began his run
-  // before anything had said who he is. `tells`: a finger's first tap opens his words, and the next begins it.
-  const begins = (on: Begins, tells = false) => ({
+  const begins = (on: Begins) => ({
     ...button(on),
-    asks: asked?.on === on ? givesUp : null,
-    onClick: (e: MouseEvent) => {
-      const now = pressOn(asked, on, e.timeStamp, givesUp !== null || (tells && inputKind() === "touch"));
-      if (now === "begin") press(on);
-      else ask(now);
-    },
+    // Said on a paper of its own, the question stands there.
+    asks: asked?.on === on && asked.told !== true ? givesUp : null,
+    onClick: begin(on),
   });
   const start = (d: Difficulty) => ({ ...begins(d), after: <InARow n={past.streaks[d].now} /> });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
@@ -340,7 +348,7 @@ export function TitleMenu(props: TitleFacts) {
       {props.tellers.length > 0 && (
         <div className="front-called" data-region="called" data-faces={props.tellers.length > NAMED ? "" : undefined}>
           {props.tellers.map((t) => (
-            <MenuButton key={t.id} among {...begins(toldOf(t), t.line !== undefined)} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: CHOICES }}>
+            <MenuButton key={t.id} among {...begins(toldOf(t))} label={`Hard, as ${t.name} tells it`} tip={t.line === undefined ? undefined : { page: "u:deals", title: `${t.name}, on Hard`, line: t.line, math: t.has ?? null, large: true, width: 400, side: CHOICES }}>
               <span className="front-face" data-signed={t.signed || undefined}>
                 {t.face}
               </span>

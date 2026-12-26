@@ -2,10 +2,11 @@
 // sand down the far wall. She rides the coping, at the end where it is still as deep as it ever was.
 
 import * as T from 'three';
-import { box, cord, egg, loft, mesh, plate, rod, soot, type Pt, type XY } from '../materials.ts';
+import { box, cord, egg, loft, mesh, plate, rod, type Pt, type XY } from '../materials.ts';
 import { across, flat, footAt, letters, plain, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
 import type { Kit, SpotSet } from '../spot.ts';
+import { SAND, cart, falling } from '../carts.ts';
 
 /** How far over the bare floor her marks lie, in its own measure: over the wet on it, and over the sand that has come down. */
 const OVER = .0072;
@@ -34,39 +35,20 @@ const STROKES: readonly (readonly [keyof typeof TRACK, number, number, number, n
 ];
 /** Half a wheel's track, half the way between the two, and how many pieces one is laid in. */
 const WHEEL = 7.5, AXLE = 13, PIECES = 14;
-export const SAND = 0xc2a467, WET = 0x8c7447, PLASTER = 0xb9c2c0, BAND = 0x3f7a8c;
+const WET = 0x8c7447, PLASTER = 0xb9c2c0, BAND = 0x3f7a8c;
 
-/** A tip cart on its four wheels, its body's hinge at the group's zero: `over` is how far it has gone. */
-export function cart(p: ReturnType<Kit['pin']>, over: number, full: boolean): T.Group {
-  const body = new T.Group();
-  for (const s of [-1, 1]) for (const d of [-1, 1]) { rod(p, P.iron, [s*46, -46, d*36-5], [s*46, -46, d*36+5], 21, 21); rod(p, P.scrap, [s*46, -46, d*36+5], [s*46, -46, d*36+9], 8); }
-  box(p, P.scrap, 0, -28, 0, 150, 13, 60); for (const s of [-1, 1]) plate(p, P.iron, [[s*10-20, -24], [s*10+20, -24], [s*10+6, 6], [s*10-6, 6]], s*30-3, 6, 0);
-  p.add(body); body.rotation.z = over;
-  for (const d of [-1, 1]) plate(body, P.scar, [[-24, -2], [24, -2], [88, 74], [-88, 74]], d*44-3, 6, 1); plate(body, P.scrap, [[-24, -2], [24, -2], [88, 74], [-88, 74]], -40, 80, 0);
-  box(body, P.iron, 0, 76, 0, 188, 9, 100); for (const s of [-1, 1]) { box(body, P.iron, s*52, 38, 48, 7, 84, 4, 0, -s*.68); for (let i = 0; i<3; i++) egg(body, P.nickel, s*(34+i*20), 18+i*22, 50, 3.6); }
-  if (full) loft(body, SAND, [[70, 82, 42], [88, 60, 34], [104, 30, 20], [110, 6, 6]], .9, .05, 0, 9);
-  return body;
-}
-
+/** How far across the stage its wall begins to go down, and where it is down. */
+export const BROW = .27, TOE = .442;
 /** The near end of a pool: the deck of it, the coping she rides, and the wall going over from straight down to flat. */
 export function brink(k: Kit): void {
   const { x, y, deck, r } = k, top = y(k.hero.y), walk = y(k.floor);
-  const brow = .27, toe = .442, wide = x(toe)-x(brow), curve: XY[] = Array.from({ length: 10 }, (_, i): XY => { const a = i/9*Math.PI/2; return [x(toe)-wide*Math.cos(a), top-30-(top-30-walk-2)*Math.sin(a)]; }).map(([a, b], i): XY => [i === 0 ? x(brow) : a, b]);
-  plate(deck, PLASTER, [[x(-.06), walk], [x(-.06), top-26], [x(brow), top-26], ...curve.slice(1).map(([a, b]): XY => [a, b]), [x(toe), walk]], -26, 18, 0);
+  const wide = x(TOE)-x(BROW), curve: XY[] = Array.from({ length: 10 }, (_, i): XY => { const a = i/9*Math.PI/2; return [x(TOE)-wide*Math.cos(a), top-30-(top-30-walk-2)*Math.sin(a)]; }).map(([a, b], i): XY => [i === 0 ? x(BROW) : a, b]);
+  plate(deck, PLASTER, [[x(-.06), walk], [x(-.06), top-26], [x(BROW), top-26], ...curve.slice(1).map(([a, b]): XY => [a, b]), [x(TOE), walk]], -26, 18, 0);
   for (let i = 0; i<9; i++) { const [a, b] = [curve[i]!, curve[i+1]!]; box(deck, plain(i<2 ? 0x3b6b7b : [0x5f6b6c, 0x727f7f, 0x869392, 0x98a4a1, 0xa8b2ad, 0xb4bcb5, 0xbcc2b9][i-2]!), (a[0]+b[0])/2, (a[1]+b[1])/2-4, -34, Math.hypot(b[0]-a[0], b[1]-a[1])+1.5, 8, 70, 0, Math.atan2(b[1]-a[1], b[0]-a[0])); }
-  const m = (x(-.06)+x(brow))/2, w = x(brow)-x(-.06);
-  box(deck, plain(0xc3c6bb), m, top-6, -26, w, 12, 58); rod(deck, P.edge, [x(-.06), top-9, 6], [x(brow)+3, top-9, 6], 9, 9); box(deck, BAND, m, top-37, -6, w, 30, 6);
+  const m = (x(-.06)+x(BROW))/2, w = x(BROW)-x(-.06);
+  box(deck, plain(0xc3c6bb), m, top-6, -26, w, 12, 58); rod(deck, P.edge, [x(-.06), top-9, 6], [x(BROW)+3, top-9, 6], 9, 9); box(deck, BAND, m, top-37, -6, w, 30, 6);
   for (let i = 0; i<21; i++) { const c = x(-.055)+i*32; box(deck, i%4 === 1 ? P.dusk : i%5 === 2 ? PLASTER : BAND, c, top-37, -2, 28, 26, 4); box(deck, P.shadow, c+16, top-8, 14, 1.6, 15, 2); }
-  egg(deck, P.edge, x(brow)+4, top-10, 4, 12, 11, 12); for (let i = 0; i<16; i++) box(deck, P.shadow, x(-.04)+r()*w*.95, top-60-r()*70, -7, 12+r()*46, 1.8+r()*2, 2, 0, (r()-.5)*.5);
-}
-
-/** Sand on its way down, falling straight and spreading as it goes: `from` and `to` are how far down its tail and its head are, 0 to 1. */
-export function falling(w: number, h: number, clock: T.IUniform<number>, lean = -34): T.Mesh<T.PlaneGeometry, T.ShaderMaterial> {
-  return new T.Mesh(new T.PlaneGeometry(w, h, 1, 8), new T.ShaderMaterial({
-    transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { time: clock, smog: { value: soot() }, from: { value: -1 }, to: { value: 2 } },
-    vertexShader: `varying vec2 st; void main(){ st=uv; vec3 p=position; p.x=p.x*(.5+.62*(1.-uv.y))+(${lean.toFixed(1)})*uv.y*uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-    fragmentShader: 'uniform sampler2D smog; uniform float time,from,to; varying vec2 st; void main(){ float a=texture2D(smog,vec2(st.x*.9,st.y*.16+time*.62)).r, b=texture2D(smog,vec2(st.x*2.3+.3,st.y*.3+time*.9)).g; float edge=smoothstep(0.,.26,st.x)*smoothstep(1.,.74,st.x), down=1.-st.y+(b-.5)*.12; vec3 c=mix(vec3(.42,.33,.19),vec3(.86,.72,.45),smoothstep(.3,.74,a*.6+b*.4)); gl_FragColor=vec4(c,edge*smoothstep(.22,.5,a*.5+b*.35+edge*.22)*smoothstep(0.,.1,st.y)*smoothstep(from,from+.08,down)*(1.-smoothstep(to-.05,to,down))*.94); }',
-  }));
+  egg(deck, P.edge, x(BROW)+4, top-10, 4, 12, 11, 12); for (let i = 0; i<16; i++) box(deck, P.shadow, x(-.04)+r()*w*.95, top-60-r()*70, -7, 12+r()*46, 1.8+r()*2, 2, 0, (r()-.5)*.5);
 }
 
 const set: SpotSet = {

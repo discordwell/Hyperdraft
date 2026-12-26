@@ -4,7 +4,7 @@
 import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
-import { bars, BOATS, boatOf, body, CELL, chips, clamp, lerp, parted, rnd, SIZE, smooth, sunAt } from './hulls.js'
+import { bars, BOATS, boatOf, body, chips, clamp, grown, lerp, parted, PIXEL, rnd, scaleOf, SIZE, smooth, sunAt } from './hulls.js'
 import { sparks } from '../her/seam.js'
 import { there } from '../her/ship.js'
 import { calm } from '../her/weight.js'
@@ -30,10 +30,9 @@ export const DRAWS = 0.2
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
 const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots = [], left = [], halves = [], pricks = [], greats = [], look = V()
 
-/** On a phone a cell is less than half as wide, so there they are drawn larger still, as far as a cell goes */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
-/** how large a unit of its hull is on the board */
-export const scaleOf = (it) => (it.big ? 1 : it.burns ? 56 / 27 : Math.min(size, CELL / Math.max(it.long, it.wide)))
+export { scaleOf }
+/** size: how large what they shoot and what is left of them is drawn, on a phone larger too */
+export function begin(s, { phone = false } = {}) { space = s; grown(phone); size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 40, bits: 1 }); light.marks.renderOrder = -9.5 /* under the pale bodies (pale.js), or whoever lies pale beside it is red too */; bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own === 'hauler' ? 'haulerHull' : own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
@@ -326,7 +325,8 @@ function grips(p, dt) {
 /** Whether it strikes her, in its own body (hulls.js, HEAT): p.heat 2 with this End turn, 1 not before the turn after, 0 neither (../board/scene.js). It comes and goes in a tenth of a second. */
 function heats(p, dt) {
   const k = calm ? 1 : 1 - Math.exp(-dt * 20), to = (now, is) => (Math.abs(is - now) < 0.01 ? is : now + (is - now) * k); p.now = to(p.now ?? 0, +(p.heat === 2)); p.soon = to(p.soon ?? 0, +(p.heat === 1))
-  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) for (const m of g?.halos ?? []) m.visible = p.now > 0 || p.soon > 0
+  for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) for (const m of g?.halos ?? []) m.visible = p.now > 0 || p.soon > 0 || p.side !== 'you' /* a dark line round each of his, so that it is seen before his own hull, which has the same paint */
+  if (p.now > 0.02 && p.visible) light.disc(p.position, Math.max(p.it.long, p.it.wide) * p.k * 0.5 + Math.min(60 * PIXEL.value, 46), INK.harm, 0.8 * p.now) // and a red light on the ground round whoever strikes her now
 }
 /** Everything twice this turn (Wait for It): its engines burn where it stands, and it has not gone yet */
 const EAGER = 0.32

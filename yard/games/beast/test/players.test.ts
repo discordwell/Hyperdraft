@@ -1,0 +1,43 @@
+// The test players play what a person plays (KEPT.md, bug 54): every figure of the game is measured with them, and one that plays badly
+// has the game turned for nobody. gate.test.ts and last-fights.test.ts have the last boss of it.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, it } from "vitest";
+import type { GameState, MapView } from "../../../packages/core/src/index.ts";
+import { newRun, observe, seed } from "../../../packages/core/src/index.ts";
+import { boardInput, dot, loadTable, makeBot, parseFlags, publicModel, routeFeatures } from "../../../packages/sim/src/index.ts";
+import { fittedPolicy } from "../../../harness/jobs/common.ts";
+import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { game } from "../content/index.ts";
+import { act } from "./helpers/cage-fixture.ts";
+
+const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
+
+// 2026-12-17: at 8 health it ran the rats in first, the draw's noise panicked them, and the held door cost 2 more. Any card that draws is that draw.
+it("a loud card that draws is played before the last thing is run in", () => {
+  const { state } = JSON.parse(readFileSync(here("./fixtures/a2-draw-first.json"), "utf8")) as { readonly state: GameState };
+  const policy = fittedPolicy(readManifest("beast")), flags = ("flag" in policy ? policy.flag : ["--policy", "prior"]).map((f) => (f.includes("/") ? here(`../../../${f}`) : f));
+  const bot = makeBot(game, parseFlags(["--game", "beast", "--bot", "t2", ...flags]).spec), played: string[] = [];
+  bot.reset();
+  for (let s = state, key = ""; s.screen.screen === "encounter" && !key.startsWith("endTurn"); s = act(s, key, game).state) {
+    key = bot.decide(observe(game, s), publicModel(game, s)).key;
+    const uid = /^play:(\d+)/.exec(key)?.[1];
+    if (uid !== undefined) played.push(s.run.deck[Number(uid) as keyof typeof s.run.deck]!.card.slice("beast_".length));
+  }
+  const draw = played.findIndex((k) => k === "jump_scare" || k === "house"), last = played.indexOf("last_one");
+  expect([draw >= 0, last < 0 || draw < last]).toEqual([true, true]);
+});
+
+// 2026-12-22: a Hard room was charged its health twice, and a healthy player walked round nearly every one, his trophies with it.
+it("goes into a Hard room when healthy, and round it when nearly dead", () => {
+  const table = loadTable(here("../players/run-policy.json")), stop = (id: string, kind: string, row: number, col = 0) => ({ id, kind, row, col, says: "" });
+  const map = {
+    stops: [stop("1a", "fight", 0), stop("2a", "hard", 1), stop("2b", "fight", 1, 1), stop("3a", "rest", 2), stop("4a", "last", 3)],
+    paths: [["1a", "2a"], ["1a", "2b"], ["2a", "3a"], ["2b", "3a"], ["3a", "4a"]],
+    kinds: { fight: "Fight", hard: "Hard fight", rest: "Rest", last: "Boss" }, at: "1a", next: ["2a", "2b"], rows: 3, hidden: 0,
+  } as MapView;
+  const board = { ...boardInput(observe(game, newRun(game, { seed: seed(3), difficulty: "hard" }))), map, act: 1 as const };
+  const ahead = (hp: number): number => ((at) => at("2a") - at("2b"))((to: string) => dot(table.weights, routeFeatures(game, { ...board, hp }, map, to, table)));
+  expect([ahead(70) > 0, ahead(12) < 0]).toEqual([true, true]);
+});

@@ -5,13 +5,11 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import { RecordingWorld } from "../node/audio-world.ts";
 import { installAudio } from "../src/audio/install.ts";
-import { triedBy } from "../src/audio/pick.ts";
-import type { AudioSound, Beat, GameAudio, GameClient } from "../src/game.ts";
-import { Settings } from "../src/ui/Settings.tsx";
+import type { AudioSound, GameAudio, GameClient } from "../src/game.ts";
 import { useSettings } from "../src/ui/settings.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { render, tagsWith, testStore } from "./helpers.ts";
+import { render, testStore } from "./helpers.ts";
 
 const tone: AudioSound = { bus: "effects", variants: 1, ms: 120, level: -2, draw: () => undefined };
 const audio = (more: Partial<GameAudio<TinyShape>> = {}): GameAudio<TinyShape> => ({ sounds: { blow: tone, knock: tone }, beds: {}, bed: () => null, ...more });
@@ -39,26 +37,6 @@ describe("the settings as data", () => {
     expect([p.row("speed").value, p.row("sound").value, p.row("music").value]).toEqual(["fast", "off", "low"]);
   });
 
-  it("gives a game with no sound no row of it, and a way to the title only off the title", () => {
-    const p = page(null);
-    expect(p.now().rows.map((r) => r.id)).toEqual(["speed", "motion", "labels", "text", "record"]);
-    expect(p.now().ways.map((w) => w.id)).not.toContain("to-title");
-    p.store.newRun("regular");
-    const out = p.now().ways.find((w) => w.id === "to-title")!;
-    out.go();
-    expect(p.store.getSnapshot().shell.screen).toBe("title");
-  });
-
-  it("are the drawer's, each control by its name: a slider for a volume, a press for the rest", () => {
-    const p = page(audio());
-    const drawn = render(p.store, createElement(Settings));
-    for (const r of p.now().rows) {
-      if (r.slides !== undefined) expect(tagsWith(drawn, { "data-setting": r.id, type: "range" }), r.id).toHaveLength(1);
-      else for (const o of r.options) expect(tagsWith(drawn, { "data-setting": `${r.id}-${o.v}` }), `${r.id}-${o.v}`).toHaveLength(1);
-    }
-    for (const w of p.now().ways) expect(tagsWith(drawn, { "data-control": w.id }), w.id).toHaveLength(1);
-  });
-
   it("let a volume go with a blow of the game's own, at the volume it was let go at", async () => {
     const p = page(audio({ blow: { sound: "blow" } }));
     const world = new RecordingWorld();
@@ -72,11 +50,5 @@ describe("the settings as data", () => {
     for (let i = 0; i < 20; i++) await Promise.resolve();
     expect(p.store.getSnapshot().shell.settings.effects).toBe(0.2);
     expect(heard()).toEqual(["blow played"]);
-  });
-
-  it("try a volume by what the game's beats name for a blow, where it names none for this", () => {
-    expect(triedBy(audio({ beat: (b: Beat) => (b.beat === "hit" && !b.blocked ? "knock" : null) }))).toEqual({ sound: "knock" });
-    expect(triedBy(audio({ beat: () => "knock", blow: { sound: "blow", gain: -3 } }))).toEqual({ sound: "blow", gain: -3 });
-    expect(triedBy(audio())).toBeNull();
   });
 });

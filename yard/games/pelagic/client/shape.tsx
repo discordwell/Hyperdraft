@@ -545,14 +545,6 @@ export const FIG = {
   foe: (uid: number): FigureId => `e${uid}`,
 } as const;
 
-/** A figure id read back. */
-export function readFig(id: string): { readonly t: "hero" } | { readonly t: "follower"; readonly id: number } | { readonly t: "foe"; readonly uid: number } | null {
-  if (id === FIG.hero) return { t: "hero" };
-  const m = /^([fe])([0-9]+)$/.exec(id);
-  if (m === null) return null;
-  return m[1] === "f" ? { t: "follower", id: Number(m[2]) } : { t: "foe", uid: Number(m[2]) };
-}
-
 /**
  * The art keys the client asks the art table and the stage table for. Nothing is a picture file (LN2033, LN2038): each
  * key is answered by a drawing made in code (art.tsx). A figure's key is its model's (skin/figures.ts `animals`), so the

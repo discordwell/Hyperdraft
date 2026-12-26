@@ -11,6 +11,7 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { MoreKept, useLastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { HEADS } from "./heads.ts";
 import { FoeSign, HER } from "./stop-figure.tsx";
 import { whole } from "./sum.tsx";
 
@@ -61,8 +62,12 @@ function Run(props: { readonly run: PastRun; readonly kept: KeptRun | null }) {
   );
 }
 
-/** Her own head, as a foe's is drawn. */
+/** Her own head, as a foe's is drawn: cut from her picture, which is 480 px wide, by its place in it (heads.ts). */
 function Her(props: { readonly size: number }) {
-  const url = useStore().game.art.picture(HER), { size } = props;
-  return url === null ? null : <img src={url} alt="" draggable={false} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "radial-gradient(circle at 50% 40%, #b9a77d, #5d5340)" }} />;
+  const url = useStore().game.art.picture(HER), { size } = props, { x, y, side } = HEADS.player, k = size / side;
+  return url === null ? null : (
+    <span style={{ position: "relative", flex: "none", width: size, height: size, overflow: "hidden", borderRadius: Math.round(size / 6), background: "radial-gradient(circle at 50% 40%, #b9a77d, #5d5340)" }}>
+      <img src={url} alt="" draggable={false} style={{ position: "absolute", left: -x * k, top: -y * k, width: 480 * k, maxWidth: "none" }} />
+    </span>
+  );
 }

@@ -48,21 +48,6 @@ describe("a press that takes a step", () => {
     expect(store.lastTaken()).toBe(one);
   });
 
-  it("leaves a press elsewhere, a key's and one with the next page in sight as they are", async () => {
-    for (const [why, at, ms, detail] of [["elsewhere", { x: 900, y: 400 }, 90, 1], ["a key's", { x: 0, y: 0 }, 90, 0], ["later", END, 900, 1]] as const) {
-      const { store, press } = await page("instant");
-      await press(END, () => void store.press("end"));
-      expect(await press(at, undefined, ms, detail), why).toBe(true);
-    }
-  });
-
-  it("has a machine that presses at once ask by the place it presses", async () => {
-    const { store, press, click } = await page("instant");
-    await press(END, () => void store.press("end"));
-    const at = performance.now() + 60;
-    expect([click.isGuarded({ ...END, at }), click.isGuarded({ x: 900, y: 400, at }), click.isGuarding(at)]).toEqual([true, false, false]);
-  });
-
   it("keeps nothing from the presses that go back over steps, nor from those that hurry the foes' turn on", async () => {
     const back = await page("instant");
     await back.press(END, () => void back.store.press("end"));

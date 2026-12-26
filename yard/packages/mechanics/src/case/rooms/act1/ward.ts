@@ -1,9 +1,10 @@
-// Visiting Hours (fights.md 17): the ward stirs on a turn you play more cards than there are of them. They stand still
-// that turn (their own move asks the same, as the condition `busy`), and enough such turns wake it.
+// Visiting Hours (fights.md 17): every card you play is a noise, 1 on the step that wakes the ward. More of them in a turn
+// than there are visitors, and they stand still that turn (their own move asks the same, as the condition `busy`).
 
 import type { EncSim, EnemyUid } from "@yard/core";
-import { enemyDef, hesitate, resume } from "@yard/core";
-import { didDeed } from "../../deeds.ts";
+import { enemyDef, hesitate, progressSteps, resume } from "@yard/core";
+import { putOn } from "../../spend.ts";
+import { settle } from "../../steps.ts";
 import { keep } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
@@ -29,11 +30,15 @@ function hush(es: EncSim, was: Hushed | null): void {
 export const ward: RoomRule<Hushed | null> = {
   id: "ward",
   hooks: {
-    cardDone: hush,
-    turnEnd: (es, s) => {
+    cardDone: (es, s) => {
       hush(es, s);
-      if (noisy(es)) didDeed(es, es.enc.turnState.played);
+      // The ward hears it, wherever he has marked that his symbols go first, and he stays where he is.
+      const step = progressSteps(es.enc.progress).find((x) => !x.filled);
+      if (step === undefined) return;
+      putOn(es, step, 1);
+      settle(es);
     },
+    turnEnd: hush,
   },
   foes: { gone: (es, s) => hush(es, s) },
   observe: (es) => {

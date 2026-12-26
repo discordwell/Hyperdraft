@@ -17,6 +17,7 @@ import { PageRules, RulesControl } from "../ui/RunBar.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
 import { PHONE } from "../theme/css.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { useStore } from "./context.tsx";
 
 /** A screen's picture's shape where its screen gives none: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
@@ -77,7 +78,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   const go = useRef<HTMLButtonElement>(null);
   const lines = useRef<HTMLDivElement>(null);
   // The introduction covers the run bar: its Rules control stands among its own (RunBar.tsx `RulesControl`).
-  const terms = useStore().game.words.terms !== undefined;
+  const store = useStore(), terms = store.game.words.terms !== undefined;
   // The lines are laid out first and measured; the picture takes the height they leave (a screen of four lines keeps
   // its controls in the window at 1024 by 768).
   const [measured, setMeasured] = useState<{ readonly at: number; readonly h: number } | null>(null);
@@ -141,7 +142,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
   if (props.intro.draw !== undefined)
     return (
       <div data-region="intro" data-intro-screen={at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0 }}>
-        {props.intro.draw({ screen, box: props.box, level: props.level, skip, dots, go: goOn })}
+        {props.intro.draw({ screen, box: props.box, level: props.level, skip, dots, go: goOn, stood: store.introHad === at })}
       </div>
     );
   const controls = (
@@ -243,7 +244,7 @@ function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readon
           <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
         </div>
         {/* The lines' column scrolls; its lines stand in the middle by their auto margins, from their first once they do not fit. */}
-        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+        <div ref={lines} data-intro-lines="" className="col" style={{ flex: 1, minWidth: 0, alignSelf: "stretch", overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y }}>
           <div className="col" style={{ gap: LINE_GAP, margin: "auto 0" }}>
             {screen.lines.map(introLine).map((l, i, said) => (
               <div key={i} className="col" style={{ gap: 2 }}>

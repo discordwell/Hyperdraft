@@ -15,7 +15,7 @@ import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { applyStatus } from "./statuses.ts";
 import { firstHit } from "./triggers.ts";
-import { provoke, yourDoing } from "./second.ts";
+import { provoke } from "./second.ts";
 import type { HitAnswer } from "../mechanic.ts";
 import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
@@ -124,11 +124,17 @@ export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amo
   return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount, source) : amount;
 }
 
+/** What a module adds to a hit of yours on whomever it meets, for a number told before anybody is aimed at: 0 where it is not the same for all. */
+function onAnybody(es: EncSim, source: EffectSource): number {
+  const [first, ...rest] = es.enc.enemies.map((e) => mechHitBonus(es, e.uid, source));
+  return first === undefined || rest.some((n) => n !== first) ? 0 : first;
+}
+
 /** What a hit of `base` comes to on a unit before a module's `foeHit` and its Block: `computeHit` with what the fight's rules and modules make of it, and no more than `most`. It writes nothing. */
 function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, most: number): number {
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const e = enemyOrNull(es, target);
-  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
+  const more = !attack ? 0 : e !== null ? mechHitBonus(es, e.uid, source) : attacker?.unit === "player" ? onAnybody(es, source) : 0;
   return Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
 }
 
@@ -136,7 +142,7 @@ function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, tar
 export function wouldFell(es: EncSim, source: EffectSource, uid: EnemyUid, base: number, attack: boolean, most = Infinity): boolean {
   const e = enemyByUid(es, uid);
   const unit: UnitRef = { unit: "enemy", uid };
-  if (e === null || e.hp <= 0 || (yourDoing(source) && inFrontOf(es, unit) !== unit)) return false;
+  if (e === null || e.hp <= 0 || (attack && inFrontOf(es, unit) !== unit)) return false;
   return comesTo(es, source, { unit: "player" }, unit, base, attack, most) >= e.hp + e.block;
 }
 
@@ -151,7 +157,7 @@ export function wouldFell(es: EncSim, source: EffectSource, uid: EnemyUid, base:
  */
 export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | null, aim: UnitRef, base: number, attack: boolean, flags: readonly string[] = [], most = Infinity): number {
   if (es.enc.outcome !== null) return 0;
-  const target = attacker?.unit === "player" && yourDoing(source) ? inFrontOf(es, aim) : aim;
+  const target = attacker?.unit === "player" && attack ? inFrontOf(es, aim) : aim;
   // Rule 70: a target that is gone takes nothing.
   if (isGone(es, target)) return 0;
   const yours = attacker?.unit === "player" && target.unit === "enemy";
@@ -165,12 +171,15 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   const passed = answer.pass;
   const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
-  const absorbed = answer.block ? Math.min(block, passed) : 0;
+  // Half Block (HitAnswer `half`): each 2 of it stop 1, and both are spent.
+  const half = answer.half === true;
+  const absorbed = answer.block ? Math.min(half ? Math.floor(block / 2) : block, passed, answer.stops ?? Infinity) : 0;
+  const spent = half ? absorbed * 2 : absorbed;
   if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed, ...(answer.gold === undefined ? {} : { gold: answer.gold }) });
   if (absorbed > 0) {
-    if (e === null) es.enc.player.block -= absorbed;
-    else e.block -= absorbed;
-    es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
+    if (e === null) es.enc.player.block -= spent;
+    else e.block -= spent;
+    es.log.emit({ e: "block", unit: target, delta: -spent, after: block - spent });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
   // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
@@ -180,7 +189,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     t.dealt = (t.dealt ?? 0) + amount;
     if (e !== null && e.hp <= 0) t.over ??= passed - absorbed - lost;
   }
-  if (e !== null && attacker?.unit === "player" && yourDoing(source)) provoke(es, { hit: e.uid });
+  if (e !== null && attacker?.unit === "player" && attack) provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)
     for (const twin of twinsOf(es, target)) {
@@ -190,7 +199,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source, absorbed, lost });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   if (yours) runFoeStruck(es, target.uid, source);
-  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
+  if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid, source);
   settle(es);
   if (target !== aim) flinch(es, aim, source);
   return lost;

@@ -5,13 +5,14 @@
 import type { Game, GameState, LegalAction } from "../../../../../packages/core/src/index.ts";
 import { cloneState, dealsOf, gameForRun, legalActions } from "../../../../../packages/core/src/index.ts";
 import { game } from "../../../content/index.ts";
-import { CARD_KEYS, FIGHTS, FIGHT_KEYS, fight } from "../../../content/keys.ts";
+import { CARD_KEYS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../../content/keys.ts";
 import { blessingDef } from "../../../mechanics/debt/blessings.ts";
 import { BLESSINGS } from "../../../mechanics/types.ts";
+import { PLANS } from "../../../players/engines.ts";
 import { edit, fightOf, nextFight } from "../../../test/helpers/fight.ts";
 
 /** Numbers by chance, the same again from the same seed. */
-export type Rand = { readonly n: () => number; readonly upTo: (k: number) => number; readonly pick: <T>(xs: readonly T[]) => T; readonly some: <T>(xs: readonly T[], k: number) => T[]; readonly odds: (p: number) => boolean };
+type Rand = { readonly n: () => number; readonly upTo: (k: number) => number; readonly pick: <T>(xs: readonly T[]) => T; readonly some: <T>(xs: readonly T[], k: number) => T[]; readonly odds: (p: number) => boolean };
 export function randOf(seed: number): Rand {
   let a = (seed * 2654435761) >>> 0;
   const n = (): number => {
@@ -36,18 +37,33 @@ const DEALS = dealsOf(game).map((d) => d.tuning);
 
 export type Board = { readonly name: string; readonly g: Game; readonly state: GameState };
 
-/** Fight `n`, as it opens, on one of Wheels's boards now and then and else on `board`. */
-export function boardOf(n: number, r: Rand, board: string | null): Board {
+/** What a hunt asks of its fights: all on one of Wheels's boards, decks as a run would have them (`runDeck`), parts she holds in every one of them,
+ * or the pack dealt in turn (`inTurn`): over the places there are, once each, every card, part and gift comes up somewhere. */
+export type Asked = { readonly board?: string | null; readonly real?: boolean; readonly holds?: readonly string[]; readonly inTurn?: boolean };
+
+/** A deck and parts as a run that found one of the plans has them: most of the starter, most of a plan's cards, a few that only came along. */
+function runDeck(r: Rand): { readonly deck: readonly string[]; readonly parts: readonly string[] } {
+  const plan = r.pick(Object.values(PLANS));
+  return { deck: [...r.some(STARTER, 5 + r.upTo(6)), ...r.some(plan.cards, 5 + r.upTo(5)), ...r.some(CARD_KEYS, r.upTo(5))], parts: [...r.some(plan.parts, 1 + r.upTo(2)), ...r.some(PARTS, r.upTo(4))] };
+}
+
+/** Whether fight `n` is one of these, by the start of its key. */
+export const isAt = (n: number, at: readonly string[]): boolean => at.length === 0 || at.some((k) => FIGHT_KEYS[n % FIGHT_KEYS.length]!.startsWith(k));
+
+/** Fight `n`, as it opens, on one of Wheels's boards now and then and else on the one asked for. */
+export function boardOf(n: number, r: Rand, { board = null, real = false, holds = [], inTurn = false }: Asked): Board {
   const key = FIGHT_KEYS[n % FIGHT_KEYS.length]!, spec = FIGHTS[key]!;
-  const difficulty = Math.floor(n / FIGHT_KEYS.length) % 2 === 0 ? "hard" : "regular";
+  const difficulty = (inTurn ? n : Math.floor(n / FIGHT_KEYS.length)) % 2 === 0 ? "hard" : "regular";
   const deal = r.odds(0.12) ? r.pick(DEALS) : board, g = deal === null ? game : gameForRun(game, { tuning: deal });
-  const deck = [...r.some(CARD_KEYS, 8 + r.upTo(10)), ...(r.odds(0.35) ? r.some(NEW, 2) : []), ...(r.odds(0.4) ? ["ollie", "ollie"] : [])];
-  const gifts = r.odds(0.6) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], open = r.upTo(gifts.length + 1);
+  const next = <T>(xs: readonly T[], k: number): T[] => Array.from({ length: k }, (_, i) => xs[(n * k + i) % xs.length]!);
+  const run = real ? runDeck(r) : inTurn ? { deck: ["ollie", "ollie", "ollie", "ollie", ...next(CARD_KEYS, 9)], parts: next(PARTS, 3) } : null;
+  const deck = run?.deck ?? [...r.some(CARD_KEYS, 8 + r.upTo(10)), ...(r.odds(0.35) ? r.some(NEW, 2) : []), ...(r.odds(0.4) ? ["ollie", "ollie"] : [])];
+  const gifts = inTurn ? next(BLESSINGS, 2) : r.odds(0.6) ? r.some(BLESSINGS, 1 + r.upTo(4)) : [], open = r.upTo(gifts.length + 1);
   const state = fightOf(g, fight(key), deck, {
     seed: 1 + r.upTo(1e6),
     difficulty,
     act: spec.act,
-    parts: r.odds(0.75) ? r.some(PARTS, 1 + r.upTo(6)) : [],
+    parts: [...new Set([...holds, ...(run?.parts ?? (r.odds(0.75) ? r.some(PARTS, 1 + r.upTo(6)) : []))])],
     fixed: deck.flatMap((_, i) => (r.odds(0.4) ? [i] : [])),
     hp: r.odds(0.2) ? 8 + r.upTo(25) : r.odds(0.4) ? game.content.economy.maxHp : 60 + r.upTo(40),
     gold: r.pick([0, 40, 99, 300]),

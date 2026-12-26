@@ -23,12 +23,13 @@ import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { NeedSign } from "../mechanics/train/needs.ts";
 import { TrainBar, bible, nameOfStop } from "./chart.tsx";
 import { offerOf, useComes } from "./going.ts";
+import { healsAfterFight } from "./hard.ts";
 import { CutTitle, Say } from "./kit.tsx";
 import { landLay } from "./land.tsx";
 import { NearCar, RISES, WARE, placed } from "./near.tsx";
 import { Offered, needsOf } from "./needs.tsx";
 import type { FittingLay, OfferLay } from "./offer.ts";
-import { PLATE_LINE, offerLay, offerUnder } from "./offer.ts";
+import { PLATE_LINE, namePx, offerLay, offerUnder } from "./offer.ts";
 import { TAP } from "./phone/rect.tsx";
 import { closingOf } from "./said.ts";
 import type { Model, Shape, Won } from "./shape.tsx";
@@ -77,7 +78,7 @@ export function Offer(props: Props) {
           <div {...his}>
             <NearCar r={L.car} />
           </div>
-          {L.side !== null ? <OnItsSide at={L.side} phone={L.phone}>{won === null ? <span>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          {L.side !== null ? <OnItsSide at={L.side} px={won === null ? namePx(foundAt(o), L.side) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />
@@ -170,8 +171,8 @@ function Fitting(props: { readonly found: Found; readonly count: TrainCount | un
 // ---- what was paid -----------------------------------------------------------------------------------------------------
 
 /** What is lettered on his car's side: straight on its boards, in cut letters. */
-const OnItsSide = (props: { readonly at: NonNullable<OfferLay["side"]>; readonly phone: boolean; readonly children: ReactNode }) => (
-  <CutTitle as="span" px={props.at.px} own={false} style={{ position: "absolute", left: props.at.x, top: props.at.y, ...(props.at.from === "middle" ? { translate: "-50% 0" } : {}), display: "flex", alignItems: "center", gap: props.at.px * 0.5, whiteSpace: "nowrap", lineHeight: 1 }}>
+const OnItsSide = (props: { readonly at: NonNullable<OfferLay["side"]>; readonly px: number; readonly children: ReactNode }) => (
+  <CutTitle as="span" px={props.px} own={false} style={{ position: "absolute", left: props.at.x, top: props.at.y, maxWidth: props.at.w, ...(props.at.from === "middle" ? { translate: "-50% 0", justifyContent: "center", textAlign: "center" } : {}), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: props.px * 0.5, whiteSpace: "nowrap", lineHeight: 1 }}>
     {props.children}
   </CutTitle>
 );
@@ -203,7 +204,7 @@ function Paid(props: { readonly won: Won; readonly o: Observation; readonly px: 
 }
 
 /** The fittings a fight paid without asking which. */
-export const unasked = (won: Won, o: Observation): Observation["run"]["relics"] => o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true);
+const unasked = (won: Won, o: Observation): Observation["run"]["relics"] => o.run.relics.filter((r) => won.fittings?.includes(r.relic) === true);
 
 /**
  * A fitting the fight paid without asking: its picture, and its name where there is room for one. Regression (a player's
@@ -229,9 +230,12 @@ const PaidUnseen = (props: { readonly won: Won }) => (props.won.gold > 0 ? <p cl
  * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
  * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
  */
-export function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
+function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
-  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, to spend at a shop." } };
+  const own = (w.pays ?? []).filter((p) => p.money > 0);
+  const rest = w.gold - own.reduce((sum, p) => sum + p.money, 0);
+  const pay = own.length === 0 ? "The fight's pay, to spend at a shop." : `${[`${rest} for the fight`, ...own.map((p) => `${p.money} from ${p.name}`)].join(", ")}.`;
+  if (w.tab === undefined) return { n, tab: null, tip: { title, line: pay } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
 }
@@ -241,7 +245,8 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const { heal } = props.won;
   const { x, y, h, px } = props.l;
   const { run } = props.o;
-  const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.` });
+  const own = (props.won.pays ?? []).filter((p) => p.heal > 0).map((p) => ` ${p.name} heals ${p.heal} more.`).join("");
+  const tip = useTip({ title: `Healed ${heal}`, line: `${healsAfterFight(game.content.economy, run.difficulty)}, up to her full health.${own}` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
     <span {...tip} data-page-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>

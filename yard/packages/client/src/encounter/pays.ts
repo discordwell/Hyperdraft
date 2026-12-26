@@ -11,4 +11,4 @@ export const thingsOf = (enc: EncounterView): readonly Thing[] | null => ((enc.m
 export const waysListed = (enc: EncounterView): boolean => (enc.paying?.ways.length ?? 0) > 1 && thingsOf(enc) === null;
 
 /** How many lines the list has. */
-export const payLines = (enc: EncounterView): number => (enc.job?.says === undefined ? 0 : 1) + (thingsOf(enc)?.length ?? 0) + (waysListed(enc) ? enc.paying!.ways.length : 0);
+export const payLines = (enc: EncounterView): number => (thingsOf(enc)?.length ?? 0) + (waysListed(enc) ? enc.paying!.ways.length : 0);

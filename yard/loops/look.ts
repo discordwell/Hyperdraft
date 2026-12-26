@@ -86,7 +86,7 @@ function listOf(all: readonly Moment[]): string {
 }
 
 /** The orders in a command's words: each word an order of its own when the first is a whole order, else all of them one. */
-export function ordersIn(words: readonly string[]): readonly string[] {
+function ordersIn(words: readonly string[]): readonly string[] {
   if (words.length === 0) return [];
   const first = words[0]!;
   return /\s/.test(first) || ["picture", "said", "logged", "wait", "close"].includes(first) ? words : [words.join(" ")];
@@ -102,7 +102,7 @@ export function dragOf(rest: string): { readonly card: string; readonly place: s
 }
 
 /** The words that came and went between two readings of a page, a few of each. */
-export function wentAndCame(before: readonly string[], after: readonly string[]): string {
+function wentAndCame(before: readonly string[], after: readonly string[]): string {
   const less = (all: readonly string[], those: readonly string[]): readonly string[] => {
     const left = [...those];
     return all.filter((x) => ((i) => i < 0 || (left.splice(i, 1), false))(left.indexOf(x)));

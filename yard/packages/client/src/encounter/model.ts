@@ -9,6 +9,7 @@
 // readable.
 
 import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, Facing, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
+import { parseSpendPayload } from "@yard/core";
 import type { CaseView } from "@yard/mechanics";
 import { witnessOf } from "@yard/content-noir";
 import type { Snapshot } from "../shared/app/store.ts";
@@ -18,7 +19,9 @@ import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
+import { photoOnPhone } from "../shared/ui/photo.ts";
 import { artManifest, newcomer, personEntry } from "../shared/assets/resolve.ts";
+import { SPEAKS_FROM } from "../assets/cast.ts";
 import type { Lying } from "../stage/scene.ts";
 import { arrivalsOf, leanOf, roomIntentOf, standersOf, standingOf, wokenIn } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
@@ -28,6 +31,8 @@ import { payLines } from "./pays.ts";
 import { ruleWords } from "./RuleSign.tsx";
 import type { Serves } from "./serves.ts";
 import { servesOf } from "./serves.ts";
+import type { Telling } from "./telling.tsx";
+import { tellerWords, tellingOf } from "./telling.tsx";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -81,12 +86,12 @@ export type EncounterModel = {
   /** What of it serves the open step: the cards that stand up, and the symbols it takes. */
   readonly serves: Serves;
   readonly playsOf: (uid: number) => readonly PlayOption[];
-  /** The card the case makes better for good if the next press closes it (`betteredNext`). Absent for none. */
-  readonly betters?: CardUid;
   /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
   readonly idle?: ReadonlySet<number>;
   /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */
   readonly laid?: readonly LaidCard[];
+  /** What a run told by somebody else says before its first card (telling.tsx); null in any other fight. */
+  readonly telling: Telling | null;
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
   readonly kindOf: (uid: number) => string | null;
@@ -133,6 +138,22 @@ export function splitRow(whole: EncounterLayout, row: ReturnType<typeof rowOf>):
 }
 
 /**
+ * The cards on the clip: what he has laid, and as the turn ends what he ended it with, each until it is spent. Whoever goes first
+ * for a card past the limit moves before that, and the cards lie where he put them meanwhile, not back in his hand.
+ */
+export function laidCards(snap: Pick<Snapshot, "staging" | "busy" | "acting" | "obs" | "encounter" | "view">): readonly CardUid[] {
+  const a = snap.acting, pv = snap.view?.encounter ?? null;
+  if (!snap.busy || a?.t !== "endTurn" || pv === null) return snap.staging.spend;
+  // The next turn's hand is dealt in the same replay, and a card spent can be in it again.
+  if (snap.obs?.screen.view === "encounter" && pv.turn >= snap.encounter!.turn) return snap.staging.spend;
+  return (parseSpendPayload(a.payload)?.spend ?? []).filter((uid) => pv.hand.some((h) => h.uid === uid));
+}
+
+/** How many places for spent cards are drawn: as many as the limit has, and where it can be passed (core `pastLimit`) one more than are taken, while the hand has a card for it. */
+export const slotsShown = (enc: Pick<EncounterView, "spendLimit" | "pastLimit" | "hand">, staged: number): number =>
+  Math.max(enc.spendLimit, staged + (enc.pastLimit !== undefined && staged >= enc.spendLimit && staged < enc.hand.length ? 1 : 0));
+
+/**
  * `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. `placing`:
  * the step Augie is putting symbols on now.
  */
@@ -150,7 +171,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     for (const f of src.rack ?? []) faces.set(f.card.uid, f.card);
     if (src.pending?.choice === "scryPlace") for (const c of src.pending.revealed) faces.set(c.uid, c);
   }
-  const staged = new Set<number>(snap.staging.spend);
+  const staged = new Set<number>(laidCards(snap).filter((uid) => !away.has(uid)));
   const faceOf = (uid: number) => faces.get(uid) ?? null;
   const printedOf = (uid: number) => obs.run.deck.find((c) => c.uid === uid) ?? null;
   const readers = pairReaders(content, obs.run, pv, faceOf);
@@ -189,14 +210,18 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   const row = rowOf(pv);
   const serves = servesOf(enc, pv.beats, hand.map((h) => h.uid), faceOf);
   const room = enc.mech?.["case"] as CaseView | undefined;
-  const says = room?.says?.line;
+  const telling = tellingOf(obs.run);
+  // One of the two lies out at a time.
+  // Both lie on the one slip, one after the other: there is room for the longer.
+  const [rule, tells] = [room?.says === undefined ? "" : ruleWords(room, room.says.line), telling === null ? "" : tellerWords(telling.line)];
+  const says = rule.length < tells.length ? tells : rule;
   const { near, tune } = (room?.now ?? {}) as { readonly near?: number; readonly tune?: string };
   const whole = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, row.map((e) => drawnAs(e.uid))),
     hand: hand.length,
     stands: hand.map((h) => serves.up.has(h.uid)),
     kept: obs.run.relics.length + (witnessOf(obs.run.tuning?.name) === null ? 0 : 1),
-    spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
+    spendSlots: slotsShown(enc, laidCards(snap).length),
     augie: augie.at,
     pose: augie.pose,
     rowK,
@@ -204,12 +229,14 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     floor: Math.max(0, ...row.map((e) => snap.knownEnemies.get(e.uid)?.floor ?? 0)),
     kit: obs.run.kit !== undefined,
     purse: room?.sale?.pays === "gold",
+    photo: photoOnPhone(obs.run) === "beside",
     pays: payLines(enc),
-    ...(says === undefined || enc.turn > 1 ? {} : { says: ruleWords(room, says), text: snap.settings.text }),
+    ...(says === "" || enc.turn > 1 ? {} : { says, text: snap.settings.text }),
     ...(tune === undefined ? {} : { tune: true as const }),
     owed: live ? (enc.rack?.length ?? 0) : 0,
     inPlay: pv.habits.length,
-    by: (snap.stage ?? enc.stage).people.map((p) => p.at),
+    // The place in the room for whoever is called to speak is kept whether he is in it or not.
+    by: [...(snap.stage ?? enc.stage).people.map((p) => p.at), ...(SPEAKS_FROM[enc.case.id] === undefined ? [] : [SPEAKS_FROM[enc.case.id]!])],
   });
   const { layout, lying } = splitRow(whole, row);
   // The play point (SPEC §8.4): high on the stage, in the gap between Augie's reach and the first enemy's slot, under the
@@ -226,6 +253,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     enc,
     pv,
     act: obs.run.act,
+    telling,
     layout,
     lying,
     faceOf,

@@ -1,0 +1,275 @@
+// The text session tells what the page tells (docs/yard/players: "nothing more than the page tells, and nothing less").
+// Each case is one that test players on Hard were misled by, on the real game.
+
+import { describe, expect, it } from "vitest";
+import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
+import { createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
+import { readManifest } from "../../core/node/manifest.ts";
+import { actionNames, narrate, parseCommand, tell } from "@yard/protocol";
+import { game as lastTrain } from "../../../games/last-train/content/index.ts";
+import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
+import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
+import { terms as trainTerms } from "../../../games/last-train/wiki/terms.ts";
+import { game as moult } from "../../../games/moult/content/index.ts";
+import { terms } from "../../../games/moult/wiki/terms.ts";
+import { noir as harrow } from "@yard/content-noir";
+import { terms as harrowTerms } from "../../../games/four-dollars/wiki/terms.ts";
+import { game as pelagic } from "../../../games/pelagic/content/index.ts";
+import { terms as pelagicTerms } from "../../../games/pelagic/wiki/terms.ts";
+import { game as beast } from "../../../games/beast/content/index.ts";
+import { terms as beastTerms } from "../../../games/beast/wiki/terms.ts";
+import type { Entries } from "../../wiki/src/entries.ts";
+import { noEntries } from "../../wiki/src/entries.ts";
+import { NOTHING_SHOWN, foeBookOf, pageWords, sessionScreen, splitCommands, wikiOf } from "../src/index.ts";
+
+const page = pageWords(moult, "Moult", { terms });
+
+function opens(game: Game, id: string, act: ActNo, relics: readonly string[] = []): GameState {
+  const state = newRun(game, { seed: seed(9000001), difficulty: "hard" });
+  Object.assign(state.run, { act, hp: 9000, maxHp: 9000, relics: [...state.run.relics, ...(relics as RelicId[])] });
+  startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
+  return state;
+}
+
+function endTurn(game: Game, state: GameState): GameState {
+  const end = legalActions(game, state).find((l) => l.action.t === "endTurn")!, r = step(game, state, end.action);
+  if (!r.ok) throw new Error("the turn did not end");
+  return r.state;
+}
+
+/** Each sentence, name and number of a page's data, with where it stands: ".at.foes.name". */
+function* leaves(x: unknown, at = ""): Generator<readonly [at: string, said: string]> {
+  if (typeof x === "object" && x !== null) for (const [k, y] of Object.entries(x)) yield* leaves(y, Array.isArray(x) ? at : `${at}.${k}`);
+  else if (typeof x !== "boolean") yield [at, String(x)];
+}
+/** What a program needs and a reader does not, and what the text says once for several: a card's acts in one line, who comes in by the page's own sentence. */
+const NOT_IN_TEXT = /^\.(version|form|calls\..*|acts\.says|at\.extras\.(says|gives)|at\.comes\.says)$|\.(id|act|place|is|state)$/;
+
+const eventsOf = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
+
+const foesOf = (state: GameState) => ((v) => (v.view === "encounter" ? v.enemies : []))(observe(moult, state).screen);
+
+// 2026-12-25: three of three lost Moult to Loy and had read none of this before it happened: what he does in the next
+// shell, how far off his great blow is, and that every foe gains Might once a fight drags on.
+describe("the last fight of Moult", () => {
+  it("tells the rules of the shell Loy gets into next while he wears the one before it, once, and none that is not so now", () => {
+    const state = opens(moult, "a3_loy", 3), first = sessionScreen(moult, state, 0, NOTHING_SHOWN, { page });
+    const loy = foesOf(state)[0]!, view = observe(moult, state).screen as unknown as { mech: { moult: { beasts: { loy: { next: string; rules?: readonly { says: string }[] } } } } };
+    const next = moult.content.enemies[view.mech.moult.beasts.loy.next as keyof typeof moult.content.enemies]!;
+    const line = first.text.split("\n").find((l) => l.startsWith(`  ${next.name}, still to come`))!;
+    const said = (id: string): string => next.traits!.find((t) => t.id === id)!.says.replace(/\.$/, "");
+    expect(line).toContain(said("strikesFirst"));
+    // How many of his hits are sure to land hangs on Hard, and his sign has it right.
+    expect(loy.traits!.some((t) => t.id === "knows")).toBe(true);
+    expect(line).not.toContain(said("knows"));
+    // Where the fight's view has those rules as they will stand on him, with its own numbers, they are the ones told.
+    for (const { says } of view.mech.moult.beasts.loy.rules ?? []) if (!loy.traits!.some((t) => t.says === says)) expect(line).toContain(says.replace(/\.$/, ""));
+    expect(sessionScreen(moult, state, 0, first.shown, { page }).text).not.toContain(line);
+  });
+
+  it("says in how many turns the squire's great blow comes, one fewer each turn", () => {
+    const state = opens(moult, "a3_loy_squire", 3), blow = foesOf(state)[0]!.traits!.find((t) => "turns" in t) as unknown as { name: string; turns: number };
+    const text = (s: GameState): string => sessionScreen(moult, s, 0, NOTHING_SHOWN, { page }).text;
+    expect(text(state)).toContain(`${blow.name}, in ${blow.turns} turns (`);
+    expect(text(endTurn(moult, state))).toContain(`${blow.name}, in ${blow.turns - 1} turns (`);
+  });
+
+  it("tells the rule of a fight that drags on before the first Might of it is there", () => {
+    const rule = modulesOf(moult).flatMap((m) => rulesOf(moult, m)).find((r) => r.id === "moult.drags")!.text;
+    let state = opens(moult, "a3_vinegar", 3);
+    const now = () => observe(moult, state).screen as unknown as { turn: number; mech: { moult: { beasts: { drags: Record<string, { from: number }> } } } };
+    const text = (): string => sessionScreen(moult, state, 0, NOTHING_SHOWN, { page }).text;
+    expect(text()).not.toContain(rule);
+    for (let k = 0; k < 9 && !text().includes(rule); k++) state = endTurn(moult, state);
+    expect(now().turn).toBeLessThan(Object.values(now().mech.moult.beasts.drags)[0]!.from);
+  });
+});
+
+// 2026-12-25: two of three lost Last Train to what its page has on a foe's plate and on its health bar, and no line told: the
+// dark moon in which nothing hurts the Devil, the Strength that passes Block, the Vulture that moves before it falls.
+describe("what a foe of Last Train has of its own", async () => {
+  const page = { ...pageWords(lastTrain, "Last Train", { terms: trainTerms }), foes: await foeBookOf(readManifest("last-train")) };
+  const text = (state: GameState, shown = NOTHING_SHOWN) => sessionScreen(lastTrain, state, 0, shown, { page });
+
+  it("is told as each fight of the game opens, a foe made later too", () => {
+    // The numbers are the fight's, and a foe that names another is told with that one's name.
+    const plain = (x: string): string => x.replace(/\d+/g, "N").replace(/\n/g, " ");
+    const missing: string[] = [];
+    let told = 0;
+    for (const def of Object.values(lastTrain.content.cases)) {
+      const state = opens(lastTrain, def.id, def.act), screen = plain(text(state).text), view = observe(lastTrain, state).screen;
+      const es = encSim({ game: lastTrain, state, log: createLog(false) }), ctx = ctxOf(es, trainIn(es)!);
+      for (const e of view.view === "encounter" ? view.enemies : []) {
+        const own = asNow(ctx, e.enemy, e.uid);
+        for (const says of own === null ? [] : foeTraitsSay(own, () => "@").map(plain)) {
+          told += 1;
+          if (!says.split(/@|(?<=[.!?]) (?=[A-Z])/).every((part) => screen.includes(part.trim()))) missing.push(`${def.id}, ${e.name}: ${says}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(told).toBeGreaterThan(0);
+  });
+
+  it("is on the screen every turn where it changes from turn to turn, and else told once", () => {
+    let state = opens(lastTrain, "a3_devil_moon", 3), seen = text(state);
+    const under = (x: string): string => x.split("\n")[x.split("\n").findIndex((l) => /^ {2}The Devil Himself: health/.test(l)) + 1]!;
+    const lasting = seen.text.split("\n").find((l) => /^ {2}The Devil Himself: (?!health)/.test(l))!;
+    const lights = [under(seen.text)];
+    for (let k = 0; k < 3; k++) {
+      state = endTurn(lastTrain, state);
+      seen = text(state, seen.shown);
+      lights.push(under(seen.text));
+      expect(seen.text).not.toContain(lasting);
+    }
+    // Dark, half, full, and dark again.
+    expect(new Set(lights.slice(0, 3)).size).toBe(3);
+    expect(lights[3]).toBe(lights[0]);
+  });
+
+  it("goes with how a card is coupled in the middle of a turn and taken back, in words that are taken as they stand", () => {
+    let state = opens(lastTrain, "a1_drive", 1);
+    const typed = [...text(state).text.split("\n").find((l) => l.includes("Type it so at any time in your turn"))!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+    const hand = (): number => ((v) => (v.view === "encounter" ? v.hand.length : 0))(observe(lastTrain, state).screen);
+    const held = [hand()];
+    for (const words of typed) {
+      const obs = observe(lastTrain, state), said = parseCommand(words, actionNames(obs), obs, lastTrain);
+      if (!said.ok) throw new Error(said.error);
+      const r = step(lastTrain, state, said.legal.action);
+      if (!r.ok) throw new Error(`${words} was not taken`);
+      state = r.state;
+      held.push(hand());
+    }
+    expect(held).toEqual([held[0], held[0]! - 1, held[0]]);
+  });
+});
+
+// 2026-12-25: "Notice Man is hit for 5 and it takes 5" with 1 health left, and "1 taken by your carriage" of a hit that a
+// fitting had softened, on a train with no carriage on it.
+describe("a hit", () => {
+  const hits = (from: GameState, action: Parameters<typeof step>[2]) => {
+    const r = step(lastTrain, from, action);
+    if (!r.ok) throw new Error("it was not taken");
+    return { state: r.state, lines: narrate(r.events, observe(lastTrain, from), observe(lastTrain, r.state)) };
+  };
+
+  it("takes no more of a foe than it had left", () => {
+    const state = opens(lastTrain, "a1_rustlers", 1), foe = (state.screen as unknown as { enc: { enemies: { hp: number; block: number }[] } }).enc.enemies[0]!;
+    Object.assign(foe, { hp: 1, block: 0 });
+    const { screen } = observe(lastTrain, state), card = screen.view === "encounter" ? screen.hand.find((c) => c.name === "Headbutt")!.uid : null;
+    const line = hits(state, legalActions(lastTrain, state).find((l) => l.action.t === "play" && l.action.card === card)!.action).lines.find((l) => / is hit for /.test(l))!;
+    expect(line).toContain("takes the 1 it had left");
+  });
+
+  it("is taken by a carriage only where one was struck", () => {
+    const shares = (relics: string[], couples: boolean): string[] => {
+      let state = opens(lastTrain, "a1_drive", 1, relics);
+      const out: string[] = [];
+      for (let k = 0; k < 4; k++) {
+        const ends = legalActions(lastTrain, state).filter((l) => l.action.t === "endTurn");
+        const next = hits(state, (couples ? ends.at(-1)! : ends[0]!).action);
+        out.push(...next.lines.filter((l) => / hits for /.test(l)));
+        state = next.state;
+      }
+      return out;
+    };
+    const word = lastTrain.words!.takenAfterBlock!;
+    const soft = shares(["big_stack"], false);
+    expect(soft.some((l) => l.includes(" taken off"))).toBe(true);
+    expect(soft.filter((l) => l.includes(word))).toEqual([]);
+    expect(shares([], true).some((l) => l.includes(word))).toBe(true);
+  });
+});
+
+/** Ways of a fight like those listed: two ends of the turn in one, or the cards of an answer the other way round. */
+function* likeThese(keys: readonly string[]): Generator<string> {
+  const ends = keys.filter((k) => /^endTurn:./.test(k)).slice(0, 6).map((k) => k.slice("endTurn:".length));
+  for (const a of ends) for (const b of ends) yield `endTurn:${a},${b}`;
+  for (const k of keys.filter((x) => /^scryPlace:.*,/.test(x))) yield `scryPlace:${k.slice("scryPlace:".length).split(",").reverse().join(",")}`;
+}
+
+// 2026-12-25, readers of seven games on Hard: a listed action typed as it stands was cut in two at its ";" or refused, and
+// flags, pictures and rules stood on the screen by their ids and numbers ("When it fills, set *nell_walked_down*"), a blow at
+// Site Security 3 was told as one at Site Security 2, and an answer gave a card by its name alone.
+describe("a run played by chance", () => {
+  const STEPS = 100, WHOLE = 10;
+  for (const [name, game, own] of [["Harrow", harrow, harrowTerms], ["Pelagic", pelagic, pelagicTerms], ["Everybody Back In", beast, beastTerms]] as const)
+    it(`${name}: every action is taken as it is listed, and the screens name what stands there, once and in words`, () => {
+      const page = pageWords(game, name, { terms: own }), wrong = new Set<string>(), told = new Set<string>();
+      let state = newRun(game, { seed: seed(9100003), difficulty: "hard" }), shown = NOTHING_SHOWN, above: string[] = [], x = 7919, act = 0;
+      Object.assign(state.run, { hp: 9000, maxHp: 9000 });
+      for (let i = 0; i < STEPS; i++) {
+        const obs = observe(game, state), named = actionNames(obs), screen = sessionScreen(game, state, i, shown, { page, above });
+        shown = screen.shown;
+        for (const l of [...above, ...screen.text.split("\n")]) if (/\*[a-z0-9_]+\*|\(rules? \d|, rule \d|\b[a-z]+_[a-z_]+\b|\[[a-z]+\//.test(l)) wrong.add(`an id: ${l}`);
+        // What an answer gives, and is not hers yet, is told with what it does.
+        const hub = "hub" in obs.screen ? (obs.screen.hub ?? []).flatMap((h) => h.gives ?? []).join(" ") : "", hers = new Set(obs.run.deck.map((c) => c.name));
+        for (const c of Object.values(game.content.cards)) if (new RegExp(`(?<!\\w)${c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`).test(hub) && !hers.has(c.name) && !screen.text.split("\n").some((l) => l.startsWith(`  ${c.name}`))) wrong.add(`given by name alone: ${c.name}`);
+        // What matters again in a later act is told again there.
+        if (obs.run.act !== act) told.clear();
+        act = obs.run.act;
+        for (const l of screen.text.split("\nNew words ")[1]?.split("\n").slice(1) ?? []) {
+          if (told.has(l)) wrong.add(`told twice: ${l}`);
+          told.add(l);
+        }
+        // By its words and by its id, each one command: half of an id is another act, and was done in its place (Pelagic's inks).
+        for (const [k, n] of named.entries()) {
+          for (const typed of [n.name, screen.page.acts[k]!.id]) {
+            const [command, ...cut] = splitCommands(typed), said = parseCommand(command!, named, obs, game);
+            if (cut.length > 0 || !said.ok || JSON.stringify(said.legal.action) !== JSON.stringify(n.legal.action)) wrong.add(`not taken: ${typed}`);
+          }
+        }
+        // A check of the data, 2026-12-25: a hit had another number than its sentence, cards that cost mana were called free, and
+        // the acts were said to be all there are where a fight takes more.
+        if (screen.page.at.place === "fight") {
+          const { foes, hand, free } = screen.page.at, keys: readonly string[] = named.map((n) => n.legal.key);
+          for (const { move } of foes) {
+            if (move.is !== "meant") continue;
+            const { says, hits = [] } = move, numbers = (says.match(/\d+/g) ?? []).map(Number);
+            for (const h of hits) if (h.least !== true && !numbers.includes(h.damage)) wrong.add(`a hit of ${h.damage}: ${says}`);
+          }
+          for (const c of hand) if (free === true && c.cost !== undefined) wrong.add(`called free: ${c.name}, ${c.cost}`);
+          for (const key of likeThese(keys)) if (screen.page.more === undefined && !keys.includes(key) && legalAction(game, state, key as ActionKey) !== null) wrong.add(`taken and told nowhere: ${key}`);
+        }
+        // BRIEF 5.174, 2026-12-25: the page as data holds nothing that the text lacks, and nothing that is hidden: it is the same with
+        // the piles, the moves and the stops to come dealt otherwise.
+        if (i % WHOLE === 0) {
+          const whole = (s: GameState) => sessionScreen(game, s, i, NOTHING_SHOWN, { page, all: true }).page, data = whole(state), text = tell(data).replace(/\s+/g, " ");
+          for (const [at, said] of leaves(data)) if (!NOT_IN_TEXT.test(at) && !text.includes(said.replace(/\s+/g, " ").replace(/\.$/, ""))) wrong.add(`in the data alone: ${at}: ${said}`);
+          if (JSON.stringify(whole(publicSample(game, state, seed(x)))) !== JSON.stringify(data)) wrong.add(`tells what is hidden: step ${i}`);
+        }
+        x = (x * 48271) % 2147483647;
+        const r = step(game, state, named[x % named.length]!.legal.action);
+        if (!r.ok) throw new Error("a listed action was not taken");
+        above = narrate(r.events, obs, observe(game, r.state), { content: game.content, asListed: true });
+        // A module counts the foes of a name in its own way; the list and the commands go by the foe.
+        for (const e of eventsOf(r.events)) {
+          const uid = e.e === "mech" ? e.about?.foe : undefined, told = e.e === "mech" ? (e.told ?? "") : "";
+          const name = obs.screen.view === "encounter" ? obs.screen.enemies.find((f) => f.uid === uid)?.name : undefined;
+          const number = name !== undefined && told.startsWith(`${name} `) ? /^\d+(?= )/.exec(told.slice(name.length + 1))?.[0] : undefined;
+          if (number !== undefined && Number(number) !== uid && above.includes(told)) wrong.add(`the number of another than ${uid}: ${told}`);
+        }
+        state = r.state;
+      }
+      expect([...wrong]).toEqual([]);
+    });
+});
+
+// 2026-12-25, a check of the data: the wiki told a run in its first act of the last fight, which the page keeps to itself until
+// it has been met, and gave no sign that it does.
+describe("a foe that the wiki's page keeps unsaid", () => {
+  const foe = { id: "loy", name: "Perkin Loy", act: 3, health: { regular: "200" }, rule: "He knows your next shell.", fights: [], waits: { act: 3, met: ["loy"], unsaid: true } };
+  const e = { ...noEntries({ id: "moult", title: "Moult" }), foes: [foe], asks: [{ q: "Who is the last foe?", a: "Perkin Loy.", on: "e:loy" }] } as unknown as Entries;
+  const asks = (line: string, met: readonly string[], anyway = false): string => JSON.stringify(wikiOf(e, line, { hard: false, reached: { act: 3, met: new Set(met) }, anyway }));
+
+  it("is told once it has been met or when it is asked for all the same, and before that there is a sign of it alone", () => {
+    for (const line of ["perkin loy", "last foe"]) {
+      expect(asks(line, [])).toMatch(/--anyway/);
+      expect(asks(line, [])).not.toMatch(/Loy|shell/);
+      for (const told of [asks(line, ["loy"]), asks(line, [], true)]) {
+        expect(told).toContain("Loy");
+        expect(told).not.toContain("--anyway");
+      }
+    }
+  });
+});

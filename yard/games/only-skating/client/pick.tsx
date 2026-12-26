@@ -4,13 +4,13 @@
 
 import type { CSSProperties } from "react";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
-import { Card, roomier } from "./card.tsx";
 import { CardBarred } from "./barred.tsx";
 import { PAGE_CARD } from "./page-card.ts";
 import type { Size } from "./shop.tsx";
 import type { OneLine } from "./stickers.ts";
-import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
+import { askew, lineFor, oneLine, roomier, tallIn } from "./stickers.ts";
 
 /** How much wider than a page's card one may be made for its height, before its words stop growing with it. */
 const BROAD = 1.16;

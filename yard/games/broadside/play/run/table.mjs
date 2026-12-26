@@ -1,20 +1,22 @@
-// The one table of a run: every price, chance, count of stops and gain. The rules, the pages, the sailor who counts and the wiki read it, and no number of a run stands anywhere else (test.mjs).
+// The one table of a run: every price, chance, count of stops and gain. The rules, the pages, the sailor who counts and the wiki read it, and no number of a run stands anywhere else.
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
-/** Sections of her hull, the same in all three acts. */
-export const HULL = { hard: 12, regular: 24 }
+/** Sections of her hull, the same in all three acts.
+ *  (Regular had 24, and his two orders a turn against her three: somebody who knows such games won 154 of 200 first runs there, where 30 of 100 is the aim. The count of `players`, 25 December 2026. With three orders he wins 18 of 40 with 16 hull and 15 of 60 with 14, nine of them lost in act 1; a beginner 7 of 24.) */
+export const HULL = { hard: 12, regular: 14 }
 /** Parts she can have at once: one at each of her bays, and he says which. Where one sits already it comes off and is left behind, for no steel. (The lead, 2026-12-23: a run ended with ten of fourteen parts, and so his part was no choice.) */
 export const PLACES = 6
 export const REGULAR = { mended: 2, crew: 1, mends: 1 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
+ *  `mends`: on Hard no more than this share of the hull she lacks as she comes can be mended at a stop of the last row, however it is done; without it all of it. (She came whole to the last captain eleven times of thirteen, and nothing that had met her on the way through act 3 counted there. For the Mac, 25 December 2026.)
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
 export const ACTS = [
   { id: 'outer', name: 'The Outer Ring', abreast: 3, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 3 }, fights: 2,
     first: 'fight', last: ['quiet', 'yard', 'quiet'], holds: { fight: 3, captain: 10, signal: 4, wreck: 1, quiet: 2, yard: 1 } },
   { id: 'dense', name: 'The Dense Ring', abreast: 4, rows: 9, crossings: 0.85, captains: { least: 3, most: 4, from: 1 }, fights: 2,
     first: null, last: ['quiet', 'yard', 'quiet', 'quiet'], holds: { fight: 5, captain: 14, signal: 6, wreck: 2, quiet: 3, yard: 2 } },
-  { id: 'inner', name: 'The Inner Edge', abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
+  { id: 'inner', name: 'The Inner Edge', mends: 0.5, abreast: 3, rows: 6, crossings: 0.85, captains: { least: 2, most: 3, from: 1 }, fights: 1,
     first: null, last: ['quiet', 'yard', 'quiet'], holds: { fight: 2, captain: 7, signal: 2, wreck: 1, quiet: 1, yard: 2 } }, // two foundries and two signals (one and three until 2026-12-23: on every second map a stop had no foundry within the next four. The lead: "money that cannot be spent is no choice")
 ]
 /** No way through a chart passes two of these running, nor more captains than this one after another. */

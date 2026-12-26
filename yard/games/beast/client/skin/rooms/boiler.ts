@@ -3,8 +3,8 @@ import { flame, light as shines, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { TAU, ball, disc } from "./strokes.ts";
 
-// The boiler room (2026-12-23): one great fire behind bars, and the bars lie across the floor in its light. Two night
-// guards have barricaded themselves in with it. Asked for so (2026-12-23): nothing on a wall has a face, in any room, or
+// The boiler room (2026-12-23): one great fire behind bars, and the bars lie across the floor in its light. Somebody has built a
+// barricade before it (2026-12-24): toy blocks, a flag on a pin, and the whole of it no higher than an ankle. Asked for so (2026-12-23): nothing on a wall has a face, in any room, or
 // somebody new tries to frighten it: one arched grate, the gauges at different heights along the pipes, a wheel on a pipe.
 
 const { deep, light, signal } = ROOM_INKS.boiler;
@@ -123,6 +123,29 @@ function fire(pen: Pen): void {
   });
 }
 
+/** The barricade: smooth wooden blocks like the soldiers' own, some painted, in three rows, a gap to shoot through in every other one, and its flag, the fire's light on its left. */
+const WORKS = { x: 104, w: 372, high: 31 } as const;
+function barricade(b: Brush): void {
+  const { x, w, high } = WORKS, ink = "#2a0f0a", paints = ["#c4483c", "#d9a86c", "#4a7fb0", "#e0b478", "#5a9458", "#dcae3e"] as const, wide = 62;
+  b.rect(x - 14, FLOOR - 5, w + 60, 7, "#140807b0");
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 6; k++) {
+    if (row === 2 && k % 2 === 1) continue;
+    const left = x + k * wide + (row % 2) * 9 - 4, top = FLOOR - (row + 1) * high, paint = paints[(k * 5 + row * 2) % 6]!, bare = paint === "#d9a86c" || paint === "#e0b478";
+    b.round(left, top, wide - 2, high, 2, ink);
+    b.round(left + 2.5, top + 2.5, wide - 7, high - 4, 1.5, paint);
+    // The grain, plain on bare wood and a shade under the paint.
+    for (const [dy, from, to] of [[11, 10, 46], [17, 16, 54], [22, 9, 34]] as const) b.stroke(bare ? "#a8743c90" : "#00000022", 1.6, [left + from, top + dy], [left + to, top + dy + (k % 2)]);
+    b.rect(left + 4, top + 4, wide - 10, 4, "#ffffff58");
+    b.rect(left + 3, top + 3, 5, high - 6, "#ffd89a90");
+    b.rect(left + 3, top + high - 9, wide - 8, 6, "#00000030");
+  }
+  // A pin for a pole, a scrap of orange cloth, and a name for the place, in letters nobody can read from up here.
+  const fx = x + 4 * wide + 27, foot = FLOOR - 3 * high + 2;
+  b.stroke(ink, 8, [fx, foot], [fx, foot - 104]); b.stroke("#f4dcb0", 4, [fx, foot], [fx, foot - 104]);
+  b.form("#f0702c", "M2 -100C22 -110 38 -90 72 -100L64 -80L74 -60C44 -50 26 -70 2 -60Z", fx, foot, 1, [ink, 5]);
+  for (const [dy, long] of [[-88, 34], [-77, 42], [-66, 26]] as const) b.stroke("#fff0d0", 3, [fx + 14, foot + dy], [fx + 14 + long, foot + dy + 1]);
+}
+
 function wall(pen: Pen): void {
   const b = brush(pen, ROOM_INKS.boiler), random = randomSource(23);
   // Brick, warm where the fire reaches it.
@@ -154,17 +177,10 @@ function wall(pen: Pen): void {
   bars(pen);
   b.glow(AT, 440, 470, 380, `${light}70`);
   b.glow(AT, 700, 900, 120, `${signal}40`);
-  // What the guards have piled against the door: a desk on its end, chairs, a crate, dark before the wall.
-  for (const [x, y, w, h, a] of [[1290, 470, 210, 236, 0], [1330, 372, 260, 34, -0.12], [1480, 420, 60, 300, 0.2], [1180, 610, 150, 96, 0], [1380, 300, 26, 130, 0.35]] as const) {
-    pen.save();
-    pen.translate(x + w / 2, y + h / 2);
-    pen.rotate(a);
-    b.round(-w / 2, -h / 2, w, h, 6, b.across(-w / 2, w / 2, "#4b2419", "#2b130f", "#1f0d0b"));
-    b.rect(-w / 2 + 4, -h / 2, 5, h, "#b35d3860");
-    pen.restore();
-  }
   b.rect(-1920, 560, 3840, 160, b.shade(560, FLOOR, `${deep}00`, `${deep}8c`));
   for (const side of [-1, 1]) b.rect(side < 0 ? -1920 : 1000, 0, 920, 1080, side < 0 ? b.across(-1920, -1000, `${deep}e0`, `${deep}00`) : b.across(1000, 1920, `${deep}00`, `${deep}e0`));
+  barricade(b);
+  b.rect(-1920, 650, 3840, 58, b.shade(650, FLOOR, `${deep}00`, `${deep}50`));
 }
 
 /** One tongue of the fire, `h` high on the foot of its picture, `half` to each side. */

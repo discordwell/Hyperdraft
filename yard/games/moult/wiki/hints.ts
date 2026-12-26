@@ -5,7 +5,7 @@
 //   mistakes  what beginners get wrong: what they do, and what comes of it.
 //   helps     by the id of the foe (content/foes): what to do about it. Its rule stands beside it on its page, and is not said again.
 //
-// Every number is taken from the game, so that none can be wrong after the game has changed (test/hints.test.ts). A boss of the first
+// Every number is taken from the game, so that none can be wrong after the game has changed (test/wiki.test.ts). A boss of the first
 // two acts is named on its own line and nowhere else. The man on the floor after the last fight, `loy`, has no line: it would tell the end.
 
 import type { ActionDef, CardId, EnemyDef, EnemyId, RelicId } from "../../../packages/core/src/index.ts";
@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import type { BeastData, Rule } from "../mechanics/beasts.ts";
 import { DRAGS } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
-import { TUNING } from "../mechanics/moult.ts";
+import { FINDS, TUNING } from "../mechanics/moult.ts";
 
 export type Way = { readonly name: string; readonly lines: readonly string[]; readonly cards: readonly string[]; readonly relics: readonly string[] };
 export type Hints = { readonly play: readonly string[]; readonly ways: readonly Way[]; readonly mistakes: readonly string[]; readonly helps: Readonly<Record<string, string>> };
@@ -108,7 +108,7 @@ export const hints: Hints = {
     "Running out of Shell while limbs are missing. With no Shell you cannot moult, and without a moult the limbs do not grow back. Save a card that gives Shell for the next turn.",
     `Feeding a foe and then moulting. ${card("chew")} and ${card("worry")} keep a foe busy for the turn, but when it smells a moult it comes for you after all. Moult first, then feed it.`,
     "Hitting a foe before reading its rule. Some answer a hit at once, in the middle of your turn. Read what stands on a new foe before your first attack.",
-    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on. On Hard the ordinary and the hard fights of the third act drag on sooner.`,
+    `Drawing a fight out behind your Shell. From turn ${DRAGS.from} on every foe gains Might each turn, and in a boss fight from turn ${DRAGS.boss} on. On Hard the fights of the third act drag on sooner, and Loy keeps that Might from one shell to the next.`,
     "Upgrading a card at the last rest while badly hurt. The boss is the next stop, and those who lose the last fight walk into it with less health than those who win it.",
   ],
 
@@ -128,7 +128,7 @@ export const hints: Hints = {
     antlion: "Hit it hardest when you are far down, where your hits do most. Then moult on the turn it shows its Jaws. You are back at the top and it only flings sand.",
     slater: "Break its Shell before each turn in which it sheds a half, because only what is left of it turns into Might, and what it kept on from its last turn counts double. Leave no old shell lying when it sheds the front half, or it eats that and heals.",
     annis: "She shows two blows each turn, one for if you end in Shell and one for if you end Soft. Read both and end the turn in the way that costs you less.",
-    stag: "Moult on the turn it Throws you and the fall takes nothing, but then it throws your old shell at you, and that hits for the Shell left in it. Stop it with new Shell, a little less than the old shell holds, or it throws you after all. Then put on all you can for the next turn, when it comes down on you.",
+    stag: "Moult on the turn it Throws you, and the fall takes nothing. Then put on all you can for the next turn, when it comes down on you.",
     wallfish: "Do not bring it to half its health before you can break the lid soon after, because each turn it stays in there it shoots one dart more. The hit that breaks the lid is spent on it, so break it with a small card and keep the large one. Moult while it is in there, since it cannot smell you, but have some Shell on again before you end the turn.",
     hornet: `Have ${rule("hornet", "limbs").left} Shell more on than it hits you for, and you keep your limbs. A moult gives back every limb it has taken, so moult while you still have one to spare.`,
     dor: "Hit it every turn, even if only a little, because what you do not roll away comes back heavier. On a turn when the ball will reach you, have Shell on for its whole weight.",
@@ -187,7 +187,7 @@ export const hints: Hints = {
     lord_head: `Kill this one first. As long as it lives it gives the suit ${deed("lord_head", "visor", "visor")} Shell every second turn, and you have to break that before you can hit a Lord.`,
 
     // ---- the last fight ----
-    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")} in all.`,
+    loy_king: `Have Shell on for the turn after Loy lifts the arm. Have some on when you break the shell as well, because it comes down on you that same turn, for ${hits("loy_open", "tumbles_king")} in all. If you keep Loy from moving then, it only comes a turn later.`,
     loy_number_nine: "Play few cards while the door is shut. Or moult, because then Loy comes out at you and you can hit the shell that turn.",
     loy_robber: "Make the last card you play each turn a cheap one. Put on all the Shell you can for the turn after Loy climbs.",
     loy_victualler: "Put on Shell for the blow that is coming and not much more. Moult on the turn Loy would sit down to eat, and not sooner than you must.",
@@ -203,6 +203,6 @@ export const hints: Hints = {
     loy_squire: "Hand over what the turn’s blow would not need, for energy that gets you ahead. Before you take off the first third of Loy’s health, have your most Shell on for the turn after, because all of it comes back at once.",
     loy_dressed: "Put on all the Shell you have for the first turn. After it Loy only Cuts, and what you handed over is Shell that you have to break.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other old shell lying.",
-    loy_open: "Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Have Shell on for Loy's first hit each turn, since no limb and no old shell takes that one. Leave no old shell and don't moult, or Loy gets into the old shell and hits you on the way.",
+    loy_open: `Hit as hard as you can now. What Loy loses here is missing from the next shell, down to a quarter of its health. Have Shell on for Loy's first hit each turn (on Hard, the first ${FINDS.hard}), since no limb and no old shell takes it for you. Leave no old shell and don't moult, or Loy gets into the old shell and hits you on the way.`,
   },
 };

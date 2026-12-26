@@ -7,7 +7,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
+const wood = coat(0xb9814f, 0, .06), rose = coat(0xff5a9e, 0, .16), hemp = coat(0xe3c07e, 0, .1), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -34,6 +34,14 @@ const starred = (far: number, near: number, thick: number): THREE.BufferGeometry
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   return g.setIndex(at.map((_, k) => k).slice(0, at.length / 3));
+};
+
+/** A thick stack of notes with a band round it, seen from over its edge. */
+const wad = (p: Piece, x: number, y: number, z: number): void => {
+  const inks = [0x86ad75, 0xb4cfa2, 0x9ac088], long = 58, deep = 32;
+  for (let k = 0; k < 8; k++) p.shape(inks[k % 3]!, new THREE.BoxGeometry(long, 3.4, deep + (k % 2)), x + Math.sin(k * 2.4) * 1.1, y - 12 + k * 3.5, z, .08);
+  p.shape(0xcfe2bd, new THREE.BoxGeometry(long - 6, .6, deep - 6), x - 1, y + 14.6, z, .08);
+  p.shape(paper, new THREE.BoxGeometry(12, 29.4, deep + 2.6), x, y + .4, z, .08);
 };
 
 const BUILDS = {
@@ -231,6 +239,24 @@ const BUILDS = {
     p.cord(plum, 15, [0, 10, 0], [2, -30, 0], [8, -100, 0]);
     for (let k = 0; k < 8; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 14 + k * .6, -8 - k * 9, 4, 6, 19, PI + side * -.4);
   },
+  /** The end of a black dress coat's sleeve, limp, with nobody's arm in it: folds, a white cuff open at its foot, a gilt link, and red lining that goes dark further in. */
+  empty_sleeve: (p) => {
+    const limp = (color: number, outline: readonly (readonly [wide: number, high: number])[]): void => {
+      const g = new THREE.LatheGeometry(outline.map((at) => new THREE.Vector2(...at)), 48), at = g.getAttribute("position");
+      for (let k = 0; k < at.count; k++) at.setXYZ(k, at.getX(k) - Math.max(0, at.getY(k) - 20) ** 2 * .0012, at.getY(k), at.getZ(k) * .8);
+      g.computeVertexNormals(); p.shape(color, g, 0, 0, 0);
+    };
+    const folds = Array.from({ length: 56 }, (_, k): [number, number] => [41 + k * .42 + Math.sin(k * .8 + (k > 14 ? 1.7 : 0)) * .7 + (k === 6 || k === 7 || k === 19 ? 2 : 0), k * 4.4]);
+    limp(ink, [[36, 1], [40, -2], ...folds]);
+    limp(paper, [[32.6, 12], [33, -17], [33.6, -21], [35.6, -21], [37, -18], [36.5, 8], [34, 10]]);
+    limp(red, [[31, 46], [32, 26], [32.5, 4]]); limp(dark, [[.1, 50], [18, 48], [31.4, 38]]);
+    p.ball(gilt, 6, -8, 30, 5); for (const k of [0, 1, 2]) p.ball(gilt, 12, 12 + k * 14, 34 + k * .6, 4.2);
+  },
+  /** A card of his from its back: a plum field in a cream edge, and a cage's bars on it. */
+  one_card: (p) => {
+    board(p, paper, 0, 0, 0, 46, 66, 2.4); board(p, plum, 0, 0, 1.2, 38, 58, 1.4);
+    for (const k of [-1, 0, 1]) board(p, lilac, k * 10, 0, 2.2, 3.4, 40, 1); for (const k of [-1, 1]) board(p, lilac, 0, k * 20, 2.3, 28, 3.4, 1);
+  },
   /** A box from straight over it, its four flaps thrown back, and the light that comes up out of it. */
   from_over: (p) => {
     board(p, beam, 0, 0, -30, 82, 60, 2);
@@ -275,13 +301,17 @@ const BUILDS = {
     for (let k = -2; k <= 2; k++) p.shape(slate, new THREE.BoxGeometry(186, 9, 3).rotateX(-.7), 0, k * 18, 0);
     board(p, dark, 0, 0, -70, 230, 130, 2);
   },
-  /** A blanket with somebody under it, and the gap he looks out of. */
-  lump: (p) => {
-    p.ball(red, 0, 0, -10, 84, 54, 50); p.ball(red, 58, -18, 0, 48, 34, 40); p.ball(red, -58, -20, 0, 46, 32, 40);
-    p.ball(dark, 0, -20, 30, 44, 24, 18);
-    for (let k = -3; k <= 3; k++) p.ball(k % 2 === 0 ? red : 0xb52a3a, k * 15, 6 - Math.abs(k) * 3.4, 42 - Math.abs(k) * 2, 10, 9, 8);
-    for (const k of [-1, 1]) for (let n = 0; n < 3; n++) p.ball(chalk, k * (26 + n * 9), -36 + n * 2, 48 - n * 3, 5.4);
+  /** A blanket with him under it, whose own head looks out (staged.ts `under_covers`): the hill behind him, its edge over his hair, and what lies before his mouth. */
+  den: (p) => {
+    p.ball(red, 0, 4, -26, 88, 58, 46); p.ball(red, 60, -20, -10, 48, 34, 40); p.ball(red, -60, -22, -10, 46, 32, 40);
+    p.ball(dark, 0, -8, 12, 50, 34, 10);
+    p.shape(red, new THREE.TorusGeometry(47, 9, 12, 48, PI).scale(1, .8, 1), 0, -8, 22);
+    p.ball(red, 0, -27, 64, 78, 21, 26); p.ball(0xb52a3a, 0, -52, 70, 92, 20, 26); p.ball(red, 0, -70, 74, 96, 14, 24);
   },
+  /** One of his paws by itself, held out open (hands.ts): to tap a shoulder, on a table for whoever dares, and with money in it. */
+  reaches: (p) => { p.cord(plum, 12, [26, 4, 0], [70, 18, -6], [130, 30, -10]); p.cord(plum, 6, [20, 4, 4], [0, 0, 6], [-20, -4, 8]); },
+  wrestles: (p) => { p.cord(plum, 12, [0, -10, 0], [-4, -50, -4], [-8, -100, -6]); p.ball(plum, 0, 8, 0, 16, 18, 12); },
+  pays: (p) => { p.cord(plum, 12, [-20, -10, 0], [-60, -30, -4], [-120, -60, -8]); p.ball(plum, 0, -4, 0, 18, 8, 14); wad(p, 1, 8, 20); },
   /** Two long shelves on a wall. */
   shelves: (p) => { for (const y of [-1, 1]) { p.box(wood, 0, y * 34, 0, 330, 7, 34); for (const x of [-1, 0, 1]) p.box(shade, x * 110, y * 34 - 9, -4, 6, 16, 20); } },
   /** A table's top, seen along it. */
@@ -326,6 +356,8 @@ const BUILDS = {
   },
   /** His two hands, the fingers bent to each other over and the thumbs under, a heart between them. */
   heart_hands: (p) => {
+    // His own paws are too thick to make one: they hold it.
+    if (hasBody()) p.cord(rose, 5.6, ...Array.from({ length: 41 }, (_, k): [number, number, number] => { const t = k * PI / 20; return [3 * 16 * Math.sin(t) ** 3, 3 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) + 4, 0]; }));
     for (const side of [-1, 1]) {
       for (let k = 0; k < 3; k++) { const z = 2 - k * 11; p.cord(plum, 8.6, [side * 58, 6 - k, z], [side * 47, 40 - k * 2, z], [side * 22, 48 - k * 2, z + 1], [side * 7, 27 - k * 2, z + 2]); p.ball(chalk, side * 7, 27 - k * 2, z + 2, 9); }
       p.cord(plum, 9, [side * 56, -8, 6], [side * 34, -26, 10], [side * 8, -44, 8]); p.ball(chalk, side * 8, -44, 8, 9.4);
@@ -464,14 +496,15 @@ const BUILDS = {
     for (let k = -3; k <= 3; k++) post(p, steel, k * 22 * Math.cos(.7), -2, k * 22 * Math.sin(.7), k === 0 ? 5.4 : 3.8, 142);
     for (const y of [-66, 66]) p.cord(steel, 5, [-70 * Math.cos(.7), y, -70 * Math.sin(.7)], [0, y, 0], [70 * Math.cos(.7), y, 70 * Math.sin(.7)]);
   },
+  /** His own head by itself (hands.ts), for a page with him on it. */
+  own_head: () => {},
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
-export const SCENERY_NAMES = Object.keys(BUILDS) as readonly SceneryName[];
 export const isScenery = (name: string): name is SceneryName => Object.hasOwn(BUILDS, name);
 
 /** What of these is a hand of his by itself, or an arm. */
-const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'lump'] satisfies readonly SceneryName[]);
+const HIS: ReadonlySet<string> = new Set(['grip', 'pinch', 'clasp', 'phone_up', 'wave', 'cupped', 'taps', 'grab', 'shove', 'sleeve', 'curtain_gap', 'salver', 'heart_hands', 'big_mug', 'let_go', 'pouring', 'fray', 'own_head', 'reaches', 'wrestles', 'pays'] satisfies readonly SceneryName[]);
 
 /** Whether a piece holds his own paws, which have bones: such a one is built anew for each place it stands in. */
 export const isHeld = (piece: THREE.Object3D): boolean => piece.userData['held'] === true;

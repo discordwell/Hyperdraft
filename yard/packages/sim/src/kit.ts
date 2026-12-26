@@ -9,11 +9,11 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { MENDS } from "./kit-mend.ts";
 
 /** THE KIT'S FILES. One that lays something on a player also has its entry in kit-play.ts `LAYS`. */
-export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "round-trip.ts", "route-chain.ts", "route-price.ts", "road.ts", "camp.ts", "habits.ts", "habits-rule.ts", "first-meeting.ts", "blind.ts", "known-cards.ts", "signed-table.ts", "trial-draft.ts", "lineup.ts", "contest.ts", "deck-trials.ts", "opening.ts", "acts.ts", "own-pilot.ts", "turned.ts", "position.ts", "given.ts"] as const;
+export const KIT = ["kit-row.ts", "kit-record.ts", "kit-play.ts", "kit-worker.ts", "round-trip.ts", "route-chain.ts", "route-price.ts", "road.ts", "camp.ts", "habits.ts", "habits-rule.ts", "first-meeting.ts", "overlooks.ts", "blind.ts", "known-cards.ts", "signed-table.ts", "genre.ts", "faces.ts", "pace.ts", "becoming.ts", "bigger.ts", "worth.ts", "weigh-draft.ts", "genre-draft.ts", "trial-draft.ts", "lineup.ts", "contest.ts", "deck-trials.ts", "opening.ts", "acts.ts", "own-pilot.ts", "turned.ts", "position.ts", "given.ts", "from-act.ts", "stay.ts", "looks.ts", "ahead.ts", "doors/core.ts"] as const;
 
 const SRC = import.meta.dirname;
 
@@ -30,7 +30,10 @@ export function layKit(yard: string, src: string = SRC): string {
   if (existsSync(at)) return at;
   const part = `${at}.${process.pid}-${randomBytes(3).toString("hex")}`;
   mkdirSync(part);
-  for (const f of KIT) copyFileSync(join(src, f), join(part, f));
+  for (const f of KIT) {
+    mkdirSync(dirname(join(part, f)), { recursive: true });
+    copyFileSync(join(src, f), join(part, f));
+  }
   try {
     renameSync(part, at);
   } catch (e) {

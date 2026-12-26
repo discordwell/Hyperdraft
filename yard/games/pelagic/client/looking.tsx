@@ -36,7 +36,7 @@ const LET_GO = {
 type Look = { readonly id: string; readonly session: number; readonly cards: readonly CardView[]; readonly letGo: keyof typeof LET_GO; readonly asks: boolean };
 
 /** The look she is asked now, as soon as its cards have left the deck on the page: the step that asked may still play. */
-export function lookOf(m: Pick<Model, "obs" | "view" | "shell">): Look | null {
+function lookOf(m: Pick<Model, "obs" | "view" | "shell">): Look | null {
   const t = m.view?.turned;
   if (t?.up === true && t.took === undefined && m.obs !== null) {
     const { deck } = m.obs.run;
@@ -53,7 +53,7 @@ export function lookOf(m: Pick<Model, "obs" | "view" | "shell">): Look | null {
 }
 
 /** What she is asked, and under the pointer where the others go, in the shell's words. */
-export const asksOf = (look: Pick<Look, "letGo" | "cards">) => ({ title: "Take one", line: sortWords(LET_GO[look.letGo]).take(look.cards.length) });
+const asksOf = (look: Pick<Look, "letGo" | "cards">) => ({ title: "Take one", line: sortWords(LET_GO[look.letGo]).take(look.cards.length) });
 
 type To = "hand" | "draw" | "spent";
 /** A card on its way out of the water, from where it stood. */

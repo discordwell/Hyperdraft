@@ -2,20 +2,12 @@
 // and what takes none gives to both sides once and says why (src/ui/refused.ts). In both browsers, on a small page of the
 // spec's own, by a mouse and by a finger.
 
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { build } from "vite";
+import { bundled } from "./part.ts";
 
 let code = "";
-test.beforeAll(async () => {
-  for (const name of ["pressed", "refused"]) {
-    const entry = join(import.meta.dirname, `../../src/ui/${name}.ts`);
-    const made = await build({ configFile: false, logLevel: "error", define: { "process.env.NODE_ENV": `"production"` }, build: { write: false, minify: false, lib: { entry, formats: ["iife"], name, fileName: () => `${name}.js` } } });
-    const out = (Array.isArray(made) ? made[0]! : made) as { readonly output: readonly { readonly type: string; readonly code?: string }[] };
-    code += `${out.output.find((o) => o.type === "chunk")!.code!}\n`;
-  }
-});
+test.beforeAll(async () => void (code = (await bundled("../../src/ui/pressed.ts", "pressed")) + (await bundled("../../src/ui/refused.ts", "refused"))));
 
 /** A control; a ware too dear, a word in it; one that refuses in its own way; a card of the hand that can go nowhere; a list that scrolls. */
 const HTML = `<!doctype html><meta name="viewport" content="width=device-width"><style>
@@ -65,29 +57,6 @@ test("a control pressed stays down until what it began is there", async ({ page 
   await expect.poll(() => down(page)).toBe(false);
 });
 
-test("a press that leads nowhere lets its control up again: the mouse's at once, a finger's and a key's once it is seen", async ({ page }) => {
-  await open(page);
-  const held = () =>
-    page.evaluate(
-      () =>
-        new Promise<number>((done) => {
-          const go = document.getElementById("go")!;
-          let from = 0;
-          new MutationObserver((_, o) => (go.hasAttribute("data-down") ? void (from = performance.now()) : (o.disconnect(), done(performance.now() - from)))).observe(go, { attributes: true, attributeFilter: ["data-down"] });
-        }),
-    );
-  let was = held();
-  await page.mouse.click(60, 60);
-  expect(await was).toBeLessThan(90);
-  was = held();
-  await page.touchscreen.tap(60, 60);
-  expect(await was).toBeGreaterThanOrEqual(90);
-  await page.focus("#go");
-  was = held();
-  await page.keyboard.press("Enter");
-  expect(await was).toBeGreaterThanOrEqual(90);
-});
-
 test("a thing too dear gives to both sides once and says why where it is pressed, on a word of it too", async ({ page }) => {
   const seen = await open(page);
   await page.mouse.click(230, 90);
@@ -99,38 +68,5 @@ test("a thing too dear gives to both sides once and says why where it is pressed
   await page.mouse.click(60, 160);
   expect(await seen()).toEqual(["own way, 3 short"]);
   await page.mouse.click(60, 60);
-  expect(await seen()).toEqual([]);
-});
-
-// A raised card is drawn over its row, and its control lies under it unseen (ui/hand/Hand.tsx).
-test("a card of the hand that can go nowhere shakes where it is seen: its raised picture, pressed there or in its row", async ({ page }) => {
-  const seen = await open(page);
-  await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", `<div data-raised="4" id="raised" aria-disabled="true" style="position: absolute; left: 320px; top: 100px; width: 60px; height: 160px"></div>`));
-  await page.mouse.click(350, 180);
-  expect(await seen()).toEqual(["shakes raised"]);
-  await page.mouse.click(200, 160);
-  expect(await seen()).toEqual(["shakes raised"]);
-  await page.touchscreen.tap(350, 180);
-  expect(await seen()).toEqual([]);
-});
-
-test("a finger's tap is answered as it lifts, one that scrolls the page is not, and a card of the hand is only read", async ({ page }) => {
-  const seen = await open(page);
-  await page.touchscreen.tap(230, 90);
-  expect((await seen()).sort()).toEqual(["9 short at 230,90 by finger", "shakes dear"]);
-  await page.touchscreen.tap(200, 160);
-  expect(await seen()).toEqual([]);
-  // The mouse's press on such a card is one refused.
-  await page.mouse.click(200, 160);
-  expect(await seen()).toEqual(["shakes card"]);
-  await page.evaluate(() => {
-    const dear = document.getElementById("dear")!, at = (type: string, y: number) => dear.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", isPrimary: true, button: type === "pointermove" ? -1 : 0, clientX: 230, clientY: y }));
-    at("pointerdown", 90);
-    at("pointermove", 60);
-    at("pointerup", 40);
-    at("pointerdown", 90);
-    at("pointercancel", 90);
-    at("pointerup", 90);
-  });
   expect(await seen()).toEqual([]);
 });

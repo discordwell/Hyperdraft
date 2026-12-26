@@ -29,7 +29,12 @@ export function laterTheatre<M>(part: Later<M>, pick: (module: M) => Theatre): T
       </StageBox>
     );
   }
-  return Object.assign(Coming, { part });
+  // Nothing is made ahead before the part itself is here.
+  const ahead: NonNullable<Theatre["ahead"]> = (next) => {
+    const { it } = part.now();
+    return (it === null ? undefined : pick(it).ahead?.(next)) ?? Promise.resolve();
+  };
+  return Object.assign(Coming, { part, ahead });
 }
 
 /** The cast's small pictures (still.ts) out of the part: `waiting` until it is here. */

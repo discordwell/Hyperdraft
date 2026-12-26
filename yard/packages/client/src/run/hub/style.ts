@@ -11,7 +11,9 @@ export const HUB_CSS = `
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
-.hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+.hot:hover, .hot:focus-visible, .hot[data-down] { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
+/* Pressed, with the page it leads to still on its way, it fills with light from the left: of its own it has a frame only, and that shows no filling (the shell's press-fill.ts). */
+.hot[data-press-fills] { background: color-mix(in srgb, var(--spot) 24%, transparent); }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
 /* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
 :is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }
@@ -268,6 +270,8 @@ export const HUB_CSS = `
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
+/* A press beside what lies open puts it away: the shade is as large as the page, and no button to be ringed. */
+.pop-shade:hover:enabled { outline: none; }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }
@@ -382,6 +386,10 @@ export const HUB_CSS = `
 /* How hard the run is and who tells it, over his line. */
 .prologue .hook-run { margin: 0 0 10px; color: var(--spot); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 [data-form="desk"] .prologue .hook-run { margin: 0 0 26px 120px; font-size: ${asText(44)}; }
+.prologue .hook-run:has(.hook-teller) { display: flex; align-items: center; gap: 14px; }
+.prologue .hook-teller { flex: none; width: 50px; height: 50px; margin-inline: 7px; box-sizing: border-box; padding: 3px; rotate: -4deg; background: var(--slip); overflow: hidden; }
+[data-form="desk"] .prologue .hook-run:has(.hook-teller) { margin-left: 0; gap: 24px; }
+[data-form="desk"] .prologue .hook-teller { width: 80px; height: 80px; margin-inline: 8px; padding: 4px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
@@ -449,7 +457,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller-room[data-there="dark"] img { filter: none; }
 .caller-room[data-there="dark"]::after { inset: 60% 0 0; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 55%, transparent) 45%, var(--ink) 96%); }
 .caller[data-there="dark"] { padding-bottom: 24px; }
-.caller[data-there="dark"] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
+.caller[data-there] .caller-who { text-shadow: 0 0 3px var(--ink), 0 0 10px var(--ink), 0 0 18px var(--ink); }
 .caller[data-words-at="right"] .caller-who { align-items: flex-end; }
 .caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
@@ -495,6 +503,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .door-good { padding: 4px 0; }
 [data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
 /* A phone's door is narrow: the price stands under the thing. */
+/* 74: AtTheDoor.tsx TAG_TAP, by which the way on under the tag begins where it ends. */
 [data-form="phone"] .door-tag { min-height: 74px; min-width: 88px; flex-direction: column; gap: 2px; padding: 4px; }
 [data-form="phone"] .door-tag .door-thing { height: auto; width: 100%; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
 [data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
@@ -508,6 +517,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
 [data-form="phone"] .caller[data-there] { --caller-side: 12px; padding: 8px var(--caller-side) 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
+/* Regression (a newcomer on a phone, 2026-12-25): Rosa's name and what she says were cream on the white of her towel. */
+[data-form="phone"] .caller-room[data-there]::after { inset: 25% 0 0; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
 [data-form="phone"] .caller[data-words-at="right"] .caller-who { align-items: flex-start; }
 

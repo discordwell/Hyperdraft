@@ -71,7 +71,7 @@ function shortRule(own: Own): string {
  * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing. Every other
  * hunter's rule is a sign (signs.ts).
  */
-export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null });
+export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:.]/)[0]! ?? null });
 /** The same on a phone, in one row: all of its line where that is short, or the first thing it says. */
 export function rowOf(own: Own): string {
   // Its first half alone says nothing.

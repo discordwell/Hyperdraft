@@ -30,14 +30,19 @@ const SMALL_COPY = ".small.webp";
 /** How wide one is: a thumb's frame is 70 to 160 pixels across, the plan's 68. */
 const SMALL_ACROSS = 240;
 
+/** A page that lists all of a kind, and how the site names the copy of a final it shows there: by how wide it is (`card.fix.320.webp`). */
+const LISTS = /\/index\.html$/;
+const LISTED_COPY = /\.(\d+)\.webp$/;
+
 /**
  * The file the site carries at a path `fillPictures` gave a final: the final itself, or its small copy, kept in `cache`
  * from one build to the next. Four Dollars' front page showed 24 paintings of 60 to 195 KB each, 70 pixels wide: 23
  * seconds of a slow line (2026-12-23). A machine with no ffmpeg carries them as they were painted.
  */
 export async function carried(path: string, from: string, cache: string): Promise<string> {
-  if (basename(path) === basename(from) || !path.endsWith(SMALL_COPY)) return from;
-  return sentCopy(from, { "": { across: SMALL_ACROSS } }, cache).catch(() => from);
+  const across = path.endsWith(SMALL_COPY) ? SMALL_ACROSS : Number(LISTED_COPY.exec(path)?.[1] ?? 0);
+  if (basename(path) === basename(from) || across === 0) return from;
+  return sentCopy(from, { "": { across } }, cache).catch(() => from);
 }
 
 /** An art key as the art run names its final: `card/the_prize` is `card.the_prize`. */
@@ -128,12 +133,14 @@ export type Cells = { readonly w: number; readonly h: number; readonly pixels: r
  */
 export const CARD_CELLS = { face: { w: 105, h: 63 }, small: { w: 64, h: 48 } } as const;
 
-/** A picture in cells as an SVG document, its cells with sharp edges at any size, or `smooth`. */
-export const cellsPicture = (cells: Cells, size: { readonly w: number; readonly h: number }): string => framed({ w: cells.w, h: cells.h, image: cellsImage(cells) }, size);
-/** The cells of a picture as the SVG image that shows them (`cellsImage`). */
+/** The cells of a picture as the SVG image that shows them (`cellsImage`), or one that was taken in the game. */
 export type Imaged = { readonly w: number; readonly h: number; readonly image: string };
+/** A client's picture of a card as what an SVG shows it by. */
+export const imagedOf = (picture: Cells | Imaged): Imaged => ("image" in picture ? picture : { w: picture.w, h: picture.h, image: cellsImage(picture) });
+/** It as an SVG document of a size. */
 export const framed = ({ w, h, image }: Imaged, size: { readonly w: number; readonly h: number }): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${w} ${h}">${image}</svg>`;
+/** Cells with sharp edges at any size, or `smooth`. */
 export const cellsImage = ({ w, h, pixels, smooth }: Cells): string =>
   `<image width="${w}" height="${h}"${smooth === true ? "" : ' style="image-rendering:pixelated"'} href="data:image/png;base64,${Buffer.from(encodeCells(w, h, pixels)).toString("base64")}"/>`;
 
@@ -184,11 +191,11 @@ export function drawnSvg(draw: Draw, key: string): string | null {
  * Fills each page's pictures: `src` from the page to `art/<file>`, the key kept. A key with a final takes it, in a list
  * (`pic-thumb`, `pic-tile`, `pic-plan`) its small one where the art run has `<name>.small` (2026-12-23, Only Skating's 62
  * places), and where it has none and the frame is a thumb's or the plan's, a small copy of it as `art/<name>.small.webp`
- * (`carried`); one with none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code, and in a
+ * (`carried`), and on a page that lists all of a kind one as wide as the game says for its frame (`listed`); one with none takes the game's drawing of it (`drawings`, or `draw` where the client draws in code, and in a
  * list `drawSmall`), written into `files` as `art/<final name>.svg`, a small one as `.small.svg`; any other is left empty.
  * Returns the finals the site must carry, by their path in the site, each with the file it copies.
  */
-export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw, drawings: Readonly<Record<string, string>> = {}, drawSmall: DrawSmall = () => null): Map<string, string> {
+export function fillPictures(files: Map<string, string>, finals: Finals, draw?: Draw, drawings: Readonly<Record<string, string>> = {}, drawSmall: DrawSmall = () => null, listed: Readonly<Record<string, number>> = {}): Map<string, string> {
   const art = new Map<string, string>();
   const drawn = new Map<string, string>();
   if (finals.size === 0 && draw === undefined && Object.keys(drawings).length === 0) return art;
@@ -200,20 +207,21 @@ export function fillPictures(files: Map<string, string>, finals: Finals, draw?: 
       html.replace(/(<span class="pic ([^"]*)">)?<img data-art="([^"]+)"/g, (all, frame: string | undefined, cls: string | undefined, key: string) => {
         const named = key.replace(/&amp;/g, "&");
         const name = finalName(named);
-        const listed = /\bpic-(thumb|tile|plan)\b/.test(cls ?? "");
-        const own = listed ? finals.get(`${name}.small`) : undefined;
+        const small = /\bpic-(thumb|tile|plan)\b/.test(cls ?? "");
+        const own = small ? finals.get(`${name}.small`) : undefined;
         const file = own ?? finals.get(name);
         if (file !== undefined) {
           const copied = own === undefined && /\bpic-(thumb|plan)\b/.test(cls ?? "") && PICTURE.test(file);
-          const site = `${ART_DIR}/${copied ? basename(file).replace(PICTURE, SMALL_COPY) : basename(file)}`;
+          const across = LISTS.test(path) && own === undefined ? (cls ?? "").split(" ").map((c) => listed[c]).find((w) => w !== undefined) : undefined;
+          const site = `${ART_DIR}/${copied ? basename(file).replace(PICTURE, SMALL_COPY) : across !== undefined ? basename(file).replace(PICTURE, `.${across}.webp`) : basename(file)}`;
           art.set(site, file);
           return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;
         }
         const drawing = drawings[named];
         if (draw === undefined && drawing === undefined) return all;
-        const small = listed && drawing === undefined ? drawSmall(named) : null;
-        const site = `${ART_DIR}/${name}${small === null ? "" : ".small"}.svg`;
-        const svg = drawn.get(site) ?? small ?? drawing ?? drawnSvg(draw!, named);
+        const drawnSmall = small && drawing === undefined ? drawSmall(named) : null;
+        const site = `${ART_DIR}/${name}${drawnSmall === null ? "" : ".small"}.svg`;
+        const svg = drawn.get(site) ?? drawnSmall ?? drawing ?? drawnSvg(draw!, named);
         if (svg === null) return all;
         drawn.set(site, svg);
         return `${frame ?? ""}<img src="${up}${site}" data-art="${key}"`;

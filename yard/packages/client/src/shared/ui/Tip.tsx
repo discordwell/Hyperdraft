@@ -12,8 +12,8 @@
 //   chip, an intent, a count) opens on a tap; one that acts when tapped (a button, a card, a plate that aims) opens on a
 //   400 ms hold, and its tap acts. The innermost anchor under the finger takes the press, and a finger that moves past a
 //   slop holds nothing.
-// - Held: a finger's always is; a mouse's by a click on an anchor that only explains and by a right click on any, the keys'
-//   by Shift+F10. Held, it stays as the
+// - Held: a finger's always is; a mouse's by a right click on its anchor, the keys' by Shift+F10 (a mouse's click on an
+//   anchor that only explains opens its page, or holds it where it has none or is `clickHolds`). Held, it stays as the
 //   pointer leaves, the pointer can go into it, and a word inside it opens its own beside it, three at most
 //   (`Tips.chain`). A click inside opens a page of the wiki: the word's, or that of what it explains.
 // - The next press outside the chain, Escape, the wiki opening and a card lifted close it, and the press does nothing else
@@ -56,6 +56,8 @@ export type TipWords = {
   readonly only?: readonly string[] | null | undefined;
   /** The terms a card's marks stand for now (it misses, it is Paired), explained before those of its text. */
   readonly marks?: readonly string[] | undefined;
+  /** What the room, or somebody in it, has put on the card (encounter/Holds.tsx `HandTag`), said before those. */
+  readonly mark?: { readonly title: string; readonly line: string } | undefined;
   /**
    * How wide the tooltip may grow, for one that opens a thing large (the office's papers, BUILD-WORDS W4: Ida's paper to
    * its witness line, Sal's card, the handbill); 300 when absent.
@@ -184,7 +186,7 @@ const CARD = '[data-tip][data-thing^="c:"]';
  * on a hand card or a scried card that lands on a symbol of its face would open the symbol's words and swallow the tap,
  * so the card would not be picked (the shell's touch notes say the same of a card's kind tag; unit hermark-phone).
  */
-export function actsOf(el: Element, acts?: boolean): boolean {
+function actsOf(el: Element, acts?: boolean): boolean {
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");
   if (said !== undefined) return said;
   if (el.matches(ACTING)) return !((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true");
@@ -477,10 +479,10 @@ export class Tips {
    * A press while an explanation is held. On the chain it is the chain's (a word, its close mark, its way to the wiki, a
    * scroll). Anywhere else it closes the chain, and it is swallowed: it presses nothing under it, not even its click.
    * Regression (DESIGN 1.1; this Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went through, so
-   * closing a status chip's words pressed END TURN beneath them. Four go on: a press on another anchor that only explains
-   * opens that one's (reading the statuses of a row is a press each), a mouse's on a card of the hand lifts it, for that
-   * spends nothing, a right click holds what it lands on, and a press off a paper of the office is that of what it lands
-   * on (`TipWords.through`). A finger that stays on something else asks what that is, and its words open in place of these.
+   * closing a status chip's words pressed END TURN beneath them. Four go on: a finger's tap on another anchor that only
+   * explains opens that one's (reading the statuses of a row is a tap each), a mouse's press on a card of the hand lifts
+   * it, for that spends nothing, a right click holds what it lands on, and a press off a paper of the office is that of
+   * what it lands on (`TipWords.through`). A finger that stays on something else asks what that is, and its words open in place of these.
    * Regression (somebody new on a phone, 2026-12-24): thirteen things held one after another said nothing, for the first
    * one's words were open.
    */
@@ -494,9 +496,8 @@ export class Tips {
     if (mouse && button === 2) return;
     const anchor = t?.closest("[data-tip]") ?? null;
     const again = anchor !== null && (anchor === open?.from || anchor === open?.el);
-    if (!again && (open?.words.through === true || (anchor !== null && !actsOf(anchor)))) return;
+    if (!again && (open?.words.through === true || (!mouse && anchor !== null && !actsOf(anchor)))) return;
     if (mouse && t?.closest("[data-hand-uid]") != null) return;
-    if (!mouse && anchor?.hasAttribute("data-tip-tells") === true) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
@@ -843,7 +844,7 @@ type TipHandlers = {
   readonly onContextMenu: (e: MouseEvent<HTMLElement>) => void;
   /**
    * A press that opened the tooltip (a hold, or a tap on words alone) is not also a tap: its click goes nowhere. A
-   * mouse's click on an anchor that does nothing else holds its words.
+   * mouse's click on an anchor that does nothing else opens its page.
    */
   readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void;
 };
@@ -856,8 +857,6 @@ export type TipProps = TipHandlers & {
   readonly "data-tip-line": string;
   /** Whether it acts when tapped, where the anchor says (`useTip`'s `acts`); absent, its kind says (`actsOf`). */
   readonly "data-tip-acts"?: "true" | "false";
-  /** Whether a finger's tap opens its words and goes through open ones (`TipOpts.tells`). */
-  readonly "data-tip-tells"?: "";
   /** The wiki page of what it explains. */
   readonly "data-thing"?: string;
   /** Inside a held explanation: how deep it stands, its page, and whether it opened the one beside it. */
@@ -884,16 +883,16 @@ export type TipOpts = {
   /** A mouse's click on it is its holder's (an intent's chip opens its enemy's panel); a finger's tap still reads it. */
   readonly holderClicks?: boolean;
   /**
+   * A mouse's click holds its words, and its page is the second press, on them: the wild under the slots, which stands where
+   * a hand of cards goes by. Regression (a stranger, 2026-12-24): a click on it threw them out of the fight into the wiki.
+   */
+  readonly clickHolds?: boolean;
+  /**
    * The anchor is a word in a sentence (Words.tsx). In a card, or in a thing that acts, a hold and a right click are the
    * card's or the thing's, and so is a tap where it acts; its explanation holds the word to go in to. The owner,
    * 2026-12-19: "right clicking on a card selection should show upgrades".
    */
   readonly word?: boolean;
-  /**
-   * It acts when tapped, and a finger's tap opens its words too, for there the first tap asks and the next one acts (who
-   * tells the next run, on the title). A tap on it goes through whatever words are open.
-   */
-  readonly tells?: boolean;
 };
 
 /**
@@ -926,10 +925,10 @@ function holdOnRightClick(e: MouseEvent<HTMLElement>, held: () => Held | null): 
 const touchOf = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
 
 /**
- * Whether a mouse's click on an anchor holds its words: the anchor is the innermost under the click, and neither it, nor
+ * Whether a mouse's click on an anchor is that anchor's own: the anchor is the innermost under the click, and neither it, nor
  * what it stands in, nor a part inside it that was clicked acts on the click itself.
  */
-const clickHolds = (el: HTMLElement, target: Element, acts?: boolean): boolean => {
+const clickIsIts = (el: HTMLElement, target: Element, acts?: boolean): boolean => {
   if (target.closest("[data-tip]") !== el || actsOf(el, acts)) return false;
   const part = target.closest(ACTING_PART);
   return part === null || part === el || !el.contains(part);
@@ -946,7 +945,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
   const pressed = useRef(false);
-  /** The pointer of the press under way: a mouse's click on an anchor that does nothing else holds its words. */
+  /** The pointer of the press under way: a mouse's click on an anchor that does nothing else opens its page. */
   const by = useRef("");
   const wordsRef = useRef(words);
   wordsRef.current = words;
@@ -955,7 +954,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.press !== words.press || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join() || (o.words.only === null) !== (words.only === null))) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.press !== words.press || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.card?.text !== words.card?.text || o.words.marks?.join() !== words.marks?.join() || o.words.mark?.title !== words.mark?.title || (o.words.only === null) !== (words.only === null))) tips.show(o.id, words, o.el, o.pinned, o.from, o.by);
   });
   // Its anchor leaves the page: so does its tooltip.
   useEffect(() => () => tips.gone(id.current), []);
@@ -968,7 +967,6 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     "data-tip": words.title,
     "data-tip-line": words.line,
     ...(opts.acts === undefined ? {} : { "data-tip-acts": opts.acts ? "true" : "false" }),
-    ...(opts.tells === true ? { "data-tip-tells": "" as const } : {}),
     ...(page === null || opts.word === true ? {} : { "data-thing": page }),
     ...(chain[0]?.id === id.current ? { "aria-describedby": TIP_ID } : {}),
     onPointerEnter: (e) => {
@@ -1016,14 +1014,15 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
         e.preventDefault();
         return;
       }
-      if (opts.tells === true && by.current !== "" && by.current !== "mouse" && e.detail > 0) tips.hold(held(e.currentTarget), "touch");
       // The owner, 2026-12-19: "hovering over something should bring up a tooltip and clicking should bring up the wiki."
-      // Changed for him 2026-12-24: the first click shows the words where they stand, and the page is the second press, on those
-      // words (TipLayer.tsx). Regression: a click on the +1 under a slot threw the player out of the fight into the wiki.
-      if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickHolds(e.currentTarget, e.target, opts.acts)) return;
+      // His wording, for every sign and word: a change of it to "the second press" on 2026-12-24 was not his and is taken back.
+      if (by.current !== "mouse" || opts.holderClicks === true || !(e.target instanceof Element) || !clickIsIts(e.currentTarget, e.target, opts.acts)) return;
+      const to = opts.clickHolds === true ? null : pageOf(wordsRef.current);
+      // A sign with no page, and a picture that opens (the card in the office's door): a click holds it open, as a tap does.
       e.stopPropagation();
       e.preventDefault();
-      if (!tips.carried) tips.hold(held(e.currentTarget), "mouse");
+      if (to !== null) tips.wiki(to);
+      else if (!tips.carried) tips.hold(held(e.currentTarget), "mouse");
     },
   };
 }

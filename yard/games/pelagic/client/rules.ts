@@ -17,7 +17,7 @@ const SIDE = "max(48px, calc(50% - 620px))";
 /**
  * A card with its face, which has its name as a label; one that is only named, under SEE, is a button as every other page
  * there. Asked of the link itself, and not `:has([data-card])`: with that every card that came anywhere had its whole page
- * styled anew (test/raised.test.tsx).
+ * styled anew.
  */
 const FACED = `[data-wiki-link^="c:"][aria-label]`;
 /** What is pressed and is none of the things told of: a stone. */
@@ -30,7 +30,7 @@ const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%,
 /** Her keepsakes, all of them on a phone: on the same paper, a scrap of it at the page's side. */
 const DRAWER = `[data-region="drawer-keepsakes"]`;
 const DRAWER_SHEET = `
-${DRAWER} { --line: ${p.ink}; ${SAND_LIT} ${BANK} top: 14px !important; right: 0 !important; bottom: 0 !important; padding-left: 26px !important; font-family: var(--font-card); }
+${DRAWER} { --line: ${p.ink}; ${SAND_LIT} ${BANK} top: var(--corner-h, 14px) !important; right: 0 !important; bottom: 0 !important; padding-left: 26px !important; font-family: var(--font-card); }
 [data-form="phone"] ${DRAWER} { top: 4px !important; border-width: 3px 0 0 3px !important; border-radius: 44px 0 0 0 / 30px 0 0 0; }
 ${DRAWER} :is(h2, .display) { font-family: var(--font-display); color: ${p.ink}; }
 ${DRAWER} > .row button { ${STONE} width: 46px; height: 46px; padding: 0 !important; border-radius: 50% 48% 52% 50% / 52% 50% 50% 48%; font-size: 20px; }

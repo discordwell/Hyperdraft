@@ -4,6 +4,9 @@
 // A kit file (kit.ts): it is copied into the build it runs on, so it imports nothing but types.
 
 import type { ActsPart } from "./acts.ts";
+import type { Turned } from "./from-act.ts";
+import type { Whole } from "./genre.ts";
+import type { Stayed } from "./stay.ts";
 
 /** A fight of the run. */
 export type KitFight = {
@@ -52,7 +55,7 @@ export type KitRow = {
   readonly salt: number;
   /** The named tuning of the game it was played under (`--tuning`). Absent: the build as it is. */
   readonly tuning?: string;
-  /** The run log the start came from (`--starts`), by its run id. */
+  /** The run log the start came from (`--starts`), by its run id; or the turn of an act it went on from (`--states`). */
   readonly start?: string;
   /** Of a fight set up by hand (`--positions`, whose id `start` is): what the run's modules hold as it ends, a best line or a purse of their own. */
   readonly mech?: unknown;
@@ -111,6 +114,12 @@ export type KitRow = {
   readonly relics: readonly string[];
   /** With `--acts`: what there was to do in each turn and what was done, and every choice between fights (acts.ts). */
   readonly acts?: ActsPart;
+  /** With `--draft genre`: the deck it had in mind at the end, and how whole it was (genre.ts). */
+  readonly mind?: Whole;
+  /** With `--to-act`: the acts it turned, each to go on from (from-act.ts). A run that came past that act is "capped", its `act` the one after. */
+  readonly turned?: readonly Turned[];
+  /** With `--stay`: the fights it stayed in though it could have won (stay.ts). */
+  readonly stays?: readonly Stayed[];
   /** What the player was on this build, spelled out: the flags of the build's own sim, and what the kit laid on top. */
   readonly plays: string;
   /** The kit that played it, by the hash of its files. */

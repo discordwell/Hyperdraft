@@ -34,6 +34,9 @@ export function aimedAt(options: readonly PlayOption[], held: Held | null, carri
 /** Whether the move of his that a card stops is a blow. */
 const strongAt = (places: Places, uid: number): boolean => (places.get(boxAt(uid, false)) ?? places.get(boxAt(uid, true)))?.strong === true;
 
+/** Half a ring's width, over a man's plate and his own place in the row. */
+const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
+
 /** Half a ring's height, at u = 1. */
 const RY = 19;
 
@@ -78,7 +81,6 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const everybody = solid !== null && face !== null && "miss" in face && face.miss === "sweeps";
   const W = l.backdrop.w;
   const H = l.backdrop.h;
-  const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
   const men = [...m.pv.enemies.map((e, k) => ({ uid: e.uid as number, feet: l.enemyFeet[k]!, rx: wide(l.enemyPlates[k]!, l.enemySlots[k]!) })), ...m.lying.map((d) => ({ uid: d.uid, feet: d.feet, rx: wide(d.plate, d.slot) }))];
   const room = props.aim.stops === true ? undefined : places.get(ROOM);
   return (
@@ -103,5 +105,34 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
         </svg>
       )}
     </>
+  );
+}
+
+/** The light that falls on whoever moves before your cards land, for a card laid past your limit (plan.ts `firstOf`): it goes with the card. */
+export function FirstLayer(props: { readonly m: EncounterModel; readonly first: readonly number[] }) {
+  const l = props.m.layout;
+  return (
+    <svg data-region="goes-first" aria-hidden="true" width={l.backdrop.w} height={l.backdrop.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible", mixBlendMode: "screen" }}>
+      <defs>
+        <linearGradient id="goes-first-beam" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--spot)" stopOpacity="0" />
+          <stop offset="0.35" stopColor="var(--spot)" stopOpacity="0.2" />
+          <stop offset="1" stopColor="var(--spot)" stopOpacity="0.42" />
+        </linearGradient>
+      </defs>
+      {props.m.pv.enemies.map((e, k) => {
+        if (!props.first.includes(e.uid)) return null;
+        const at = l.enemyFeet[k]!;
+        const rx = wide(l.enemyPlates[k]!, l.enemySlots[k]!) * 1.2;
+        const ry = RY * 1.3 * l.u;
+        const top = Math.max(0, at.y - (l.enemyDrawn[k] ?? l.figureH) * 1.4);
+        return (
+          <g key={e.uid} data-goes-first-light={e.uid}>
+            <path d={`M${at.x - rx * 0.3} ${top}L${at.x + rx * 0.3} ${top}L${at.x + rx} ${at.y}A${rx} ${ry} 0 0 1 ${at.x - rx} ${at.y}Z`} style={{ fill: "url(#goes-first-beam)", filter: `blur(${5 * l.u}px)` }} />
+            <ellipse cx={at.x} cy={at.y} rx={rx} ry={ry} style={{ fill: "var(--spot)", opacity: 0.55 }} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

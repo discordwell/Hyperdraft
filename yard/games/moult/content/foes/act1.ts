@@ -98,17 +98,17 @@ export const beasts1: EnemyDef[] = [
   }),
 
   // ---- bosses ----
-  // Their blows, and those of the three hard fights, were a fifth harder until 2026-12-25, on Regular as on Hard. The strongest player lost 4 of 56 health
-  // to a boss here and somebody new 46 of 52: 23 of 27 such meetings ended the run (players), and on Regular too 30 of 48 runs of theirs ended in the wood.
+  // Their blows, and those of the three hard fights, were a fifth harder until 2026-12-25. The strongest player lost 4 of 56 health to a boss here and
+  // somebody new 46 of 52: 23 of 27 such meetings ended the run on Hard (players), and on Regular too 30 of 48 runs of theirs ended in the wood. The owner
+  // wants them softer on both: a foe never hits harder on Regular than it does on Hard (test/regular.test.ts), and so it has one set of numbers for the two.
   beast("stag", "The Stag", {
-    hp: 310, role: "boss",
+    hp: 270, role: "boss",
     moves: [
       move("shoulders", "Shoulders you", "club", strikes(12)), move("under", "Gets its horns under you", null, winds()),
       move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(12, 2)),
     ],
-    put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(15)),
-    rules: [{ is: "throws", casts: true }, { is: "strikesFirst", name: TURN, deed: "it has thrown you or your old shell", till: ["throws", "tosses"] }], grows: { shoulders: 4, lands: 2, lunge: 3 },
+    rules: [{ is: "throws" }, { is: "strikesFirst", name: TURN, deed: "it has thrown you", till: ["throws"] }], grows: { shoulders: 3, lands: 1, lunge: 2 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",

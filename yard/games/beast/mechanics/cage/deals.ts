@@ -30,12 +30,9 @@ function byKind(es: EncSim, uids: readonly CardUid[]): CardUid[] {
   return [...uids].sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0));
 }
 
-/** As a fight's first turn starts, before its draw: what he played in the last one and has not had back lies in the discard pile, and the rest is laid out to be held. */
-export function openTrousers(es: EncSim, run: CageRun | null): void {
-  if (!holdsWholeDeck(es.game)) return;
-  const away = new Set(run?.away ?? []);
-  for (const uid of es.enc.piles.unseen.filter((u) => away.has(u))) toDiscard(es, uid);
-  es.enc.piles.unseen = byKind(es, es.enc.piles.unseen);
+/** As a fight's first turn starts, before its draw: the whole deck is laid out to be held, whatever he played in the last one. */
+export function openTrousers(es: EncSim): void {
+  if (holdsWholeDeck(es.game)) es.enc.piles.unseen = byKind(es, es.enc.piles.unseen);
 }
 
 /**
@@ -56,14 +53,6 @@ export function comeBack(es: EncSim): number {
 /** How many cards a turn starts by drawing, of `chassis` in any other run: every card he does not hold and has not played. */
 export function trousersDraw(es: EncSim, chassis: number): number {
   return holdsWholeDeck(es.game) ? es.enc.piles.window.length + es.enc.piles.unseen.length : chassis;
-}
-
-/** As a fight ends: the cards he does not hold, which stay played in the next one. */
-export function playedStill(es: EncSim): Pick<CageRun, "away"> {
-  if (!holdsWholeDeck(es.game)) return {};
-  const { hand, window, unseen } = es.enc.piles;
-  const held = new Set<CardUid>([...hand.map((h) => h.uid), ...window, ...unseen]);
-  return { away: deckCards(es.run).flatMap((c) => (held.has(c.uid) ? [] : [c.uid])) };
 }
 
 // ---------------------------------------------------------------------------

@@ -19,8 +19,8 @@ import { clamp01, useSince } from "./sum.tsx";
 /** How far anything of hers is from the bottom edge at most, px of the page; and the place's sign from the top one. */
 const OFF = { down: 420, up: -200 } as const;
 
-/** One of them in the last picture: the feet, in px of the page, and the height. */
-type Stood = { readonly feet: Point; readonly height: number };
+/** One of them in the last picture: the feet, in px of the page, and the height; `tall`: how many of his heights he is with whoever stands on him. */
+type Stood = { readonly feet: Point; readonly height: number; readonly tall?: number };
 /** The last picture of a run lost: she where the blow threw her, `thrown` of her heights from where she stood, and whoever struck her where he stands then, or nobody; `over`: he has come to stand over her. */
 export type LastPicture = { readonly her: Stood & { readonly thrown: number }; readonly him: (Stood & { readonly who: FigureId; readonly over: boolean }) | null };
 /** An oval of light: its middle and how far it reaches. */
@@ -37,12 +37,12 @@ const EDGE = { whole: 0.7, gone: 1.35 } as const;
 export function lightOf(p: { readonly her: Stood; readonly him: Stood | null }, ms: number): { readonly dark: number; readonly pools: readonly Pool[] } | null {
   if (ms <= 0) return null;
   const k = 1 - (1 - clamp01(ms / DARKENS.ms)) ** 2, wide = LIGHT.from + (1 - LIGHT.from) * k;
-  const on = ({ feet, height }: Stood, l: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }): Pool => ({ x: feet.x + l.x * height, y: feet.y + l.y * height, rx: l.rx * height * wide, ry: l.ry * height * wide });
+  const on = ({ feet, height, tall = 1 }: Stood, l: { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }): Pool => ({ x: feet.x + l.x * height, y: feet.y + l.y * height * tall, rx: l.rx * height * Math.sqrt(tall) * wide, ry: l.ry * height * tall * wide });
   return { dark: DARKENS.to * k, pools: [on(p.her, LIGHT.her), ...(p.him === null ? [] : [on(p.him, LIGHT.him)])] };
 }
 
 /** How much of the picture is lost in the dark at a point, 0 to 1. */
-export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number): number {
+function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number): number {
   if (light === null) return 0;
   return light.pools.reduce((dark, l) => {
     const out = clamp01((Math.hypot((x - l.x) / l.rx, (y - l.y) / l.ry) - EDGE.whole) / (EDGE.gone - EDGE.whole));
@@ -51,10 +51,10 @@ export function darkAt(light: ReturnType<typeof lightOf>, x: number, y: number):
 }
 
 /** Both as the stage has them: he stands off his place by `strays` and she lies off hers by `thrown`, and the picture has gone as far as `gone` says. */
-export function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null, over = false): LastPicture {
+function lastPicture(l: Pick<FightLayout, "hero" | "foes">, by: FigureId | null, strays: number, thrown: number, gone: Travelled | null, over = false): LastPicture {
   const drawn = (f: Stood, off = 0): Stood => (gone === null ? { feet: { x: f.feet.x + off, y: f.feet.y }, height: f.height } : { feet: { x: gone.from.x + (f.feet.x + off - gone.from.x - gone.x) * gone.nearer, y: gone.from.y + (f.feet.y - gone.from.y) * gone.nearer }, height: f.height * gone.nearer });
   const him = l.foes.find((f) => FIG.foe(f.uid) === by);
-  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), over, ...drawn(him, strays) } };
+  return { her: { ...drawn(l.hero, thrown), thrown: thrown / l.hero.height }, him: him === undefined ? null : { who: FIG.foe(him.uid), over, ...drawn(him, strays), ...(him.tall === undefined ? {} : { tall: him.tall }) } };
 }
 
 /** The stage of the fight on the page, while there is one, and what it said last (`leftStanding`). */

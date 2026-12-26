@@ -12,7 +12,8 @@ export function useStore(): Store {
 }
 
 export function useSnap(): Snapshot {
-  const store = useStore();
+  // The page as it is drawn, which stays while the next one comes (hold.ts).
+  const { drawn } = useStore();
   // The third argument lets tests render screens to markup in Node.
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  return useSyncExternalStore(drawn.subscribe, drawn.getSnapshot, drawn.getSnapshot);
 }
