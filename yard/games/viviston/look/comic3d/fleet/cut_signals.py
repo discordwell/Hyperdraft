@@ -12,12 +12,16 @@ def run(sheet):
     S = Image.open(f'{PAINT}/{sheet}.png').convert('RGBA'); a = np.asarray(S).copy(); a[..., 3] = np.where(a[..., 3] < 60, 0, a[..., 3]); S = Image.fromarray(a)
     for name, (at, to) in OF[sheet].items():
         old = Image.open(f'{ART}/{name}.webp').convert('RGBA'); im = S.crop(at); im = im.crop(box(im)); b = to or box(old); w, h = b[2]-b[0], b[3]-b[1]; kx, ky = w/im.width, h/im.height; k = min(kx, ky); kx, ky = (min(v, k*(1.12 if name in ('appeal-page', 'appeal-shut') else 1.06)) for v in (kx, ky))   # it may be stretched by a hair to lie where the old one lies
-        im = im.resize((round(im.width*kx), round(im.height*ky)), Image.LANCZOS); o = Image.new('RGBA', old.size); o.alpha_composite(im, (max(0, round((b[0]+b[2]-im.width)/2)), max(0, round((b[1]+b[3]-im.height)/2)))); o.save(f'{ART}/{name}.ink.webp', quality=88, method=6); print(name, old.size, f'{kx/ky:.3f}', box(o), b)
+        im = im.resize((round(im.width*kx), round(im.height*ky)), Image.LANCZOS); o = Image.new('RGBA', old.size); o.alpha_composite(im, (max(0, round((b[0]+b[2]-im.width)/2)), max(0, round((b[1]+b[3]-im.height)/2)))); o.save(f"{ART}/{ {'hand-open': 'sister-hand'}.get(name, name)}.ink.webp", quality=88, method=6); print(name, old.size, f'{kx/ky:.3f}', box(o), b)
 def last(S):
     """the bowl, twice as fine as the old one; and the stone, stretched between its edges to the shape of the old one, for a wall is built out of it"""
     S = Image.open(S).convert('RGBA'); b = S.crop((815, 640, 1145, 935)); b = b.crop(box(b)); b = b.resize((168, round(168*b.height/b.width)), Image.LANCZOS); b.save(f'{ART}/supper-bowl.ink.webp', quality=90, method=6)
     from PIL import ImageFilter; f = (194, 572, 668, 848); S.paste(S.crop(f).filter(ImageFilter.MedianFilter(9)), f[:2])      # its specks would be spots when it is drawn so large
     X, Y, U, V = (133, 187, 676), (564, 855, 920), (0, 68, 982), (0, 745, 898); o = Image.new('RGBA', (982, 898)); [o.paste(S.crop((X[i], Y[j], X[i+1], Y[j+1])).resize((U[i+1]-U[i], V[j+1]-V[j]), Image.LANCZOS), (U[i], V[j])) for i in (0, 1) for j in (0, 1)]; o.save(f'{ART}/court-over.ink.webp', quality=90, method=6)
-for s in sys.argv[3:] or OF:
+def gate(S):
+    """the city from near, as large as it was painted; the dark in its gate is one flat colour"""
+    im = Image.open(S).convert('RGBA'); a = np.asarray(im).copy(); y, x = np.mgrid[:a.shape[0], :a.shape[1]]; r = np.hypot(x-821, y-688); a[r < 199] = (58, 70, 98, 255); a[..., 3] = np.where(a[..., 3] < 60, 0, a[..., 3]); Image.fromarray(a).save(f'{ART}/city-near.ink.webp', quality=86, method=6)
+for s in sys.argv[3:] or (*OF, 'signals-7'):
+    if s == 'signals-7': gate(f'{PAINT}/{s}.png'); continue
     run(s)
     if s == 'signals-5': last(f'{PAINT}/{s}.png')

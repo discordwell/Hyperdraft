@@ -8,7 +8,7 @@ import type { Colour, Tones } from '../hide.ts';
 import type { Art, G } from './call.ts';
 
 /** In dots of the open hand, whose forearm comes from the left: the column, the middle and half the breadth of that where it is wholly there, and where the picture begins; its palm, and half of that; and from where on nothing of it is made slender. */
-const OPEN = { picture: 'hand-open', wrist: [41, 253, 56], whole: [89, 257.5, 53.5], palm: [270, 260], wide: 92, ends: 150 } as const;
+const OPEN = { picture: inked ? 'sister-hand' : 'hand-open', wrist: [41, 253, 56], whole: [89, 257.5, 53.5], palm: [270, 260], wide: 92, ends: 150 } as const;
 /** Her hide: in ink hers is moss green. */
 const HIDE: Tones = inked ? { ...TONES, pale: [0.55, 0.59, 0.36], wrist: [0.67, 0.66, 0.44] } : TONES;
 type Made = { readonly c: HTMLCanvasElement; readonly tones: readonly Colour[] };
