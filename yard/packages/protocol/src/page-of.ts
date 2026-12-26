@@ -6,7 +6,8 @@ import type { NamedAction, Vocabulary } from "./names.ts";
 import { actionNames, idOf, vocabularyOf } from "./names.ts";
 import { flagsSaid } from "./flags.ts";
 import { betweenOf, cardIn, mapOf } from "./page-between.ts";
-import { cardOf, energyWord, fightOf, only, some } from "./page-fight.ts";
+import { only, some } from "./only.ts";
+import { cardOf, energyWord, fightOf } from "./page-fight.ts";
 import type { Act, Calls, Page, Run, Unlisted } from "./page.ts";
 import { PAGE_VERSION } from "./page.ts";
 import { saidInViews } from "./views.ts";
@@ -79,7 +80,7 @@ function runOf({ run: r }: Observation, all: boolean): Run {
     owing: r.favors?.map((f) => f.name),
     // A game whose content has no flags sets none (HG; ask T5-chassis-text 3).
     noted: !all || Object.keys(r.flagMeanings).length === 0 ? undefined : r.flags.map((f) => [r.flagNames?.[f], r.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== ""),
-    deck: { n: r.deck.length, ...(all ? { cards: r.deck.map((c) => cardOf(c, { better: true })) } : {}) },
+    deck: ((own) => ({ n: own.length, ...(all ? { cards: own.map((c) => cardOf(c, { better: true })) } : {}) }))(r.deck.filter((c) => c.foes !== true)),
   });
 }
 

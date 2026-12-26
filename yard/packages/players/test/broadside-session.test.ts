@@ -51,13 +51,15 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("a model's run of 
       if (!fighting || key === "end") expect([...done.lines.flatMap((l) => l.happened), screenOf(g, kept, false)].join("\n")).not.toMatch(/undefined|NaN|\bnull\b|\[object/);
     }
     expect(lost).toEqual([]);
-    expect(summarize(g, { game: "broadside", seed, difficulty: "hard" }, kept.run, lines.length, 0)).toMatchObject({ result: kept.run.end, encounters: { length: fights } });
+    expect(summarize(g, { game: "broadside", seed, difficulty: "hard", knows: "all" }, kept.run, lines.length, 0)).toMatchObject({ result: kept.run.end, encounters: { length: fights } });
   }, 120_000);
 
   // As with the games on our core (cli.test.ts): with the seed anybody can begin the same run beside it and see what comes (2026-12-25).
   it("leaves nothing in the player's folder, and says nothing, that tells what comes", () => {
     const said = [["new", "--seed", "424242", "--hard", "--game", "broadside", "--knows", "none"], ["show", "--all"], ["act", "1; Next stop: 1a; Then: 2a; Go"], ["act", "End turn"], ["act", "no such thing"], ["summary"]].map(([verb, ...rest]) => ship(verb!, ...rest));
     expect(said.map((x) => x.ok)).toEqual(said.map(() => true));
+    // It was begun without the tools.
+    for (const verb of ["look", "weigh"]) expect(ship(verb)).toMatchObject({ ok: false, said: expect.stringContaining("without look and weigh") as string });
     const dir = join(root, "a"), files = readdirSync(dir);
     expect(files.sort()).toEqual(["log.jsonl", "rejects.jsonl", "session.json"]);
     for (const text of [...said.map((x) => x.said), ...files.map((f) => readFileSync(join(dir, f), "utf8"))]) expect(text).not.toMatch(/424242|"seed"/);

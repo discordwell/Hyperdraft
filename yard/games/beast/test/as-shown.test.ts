@@ -18,7 +18,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageIn, edit, flat, read } from "./helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts, ThingPut } from "./helpers/foe-fight.ts";
-import { foeFight, plain, playIn, press, shown, viewOf } from "./helpers/foe-fight.ts";
+import { foeFight, lineOf, plain, playIn, press, shown, viewOf } from "./helpers/foe-fight.ts";
 
 /** Health for every turn of a fight: what would end him is shown whole, and ends him before all of it has landed. */
 const HEALTH = 900;
@@ -173,15 +173,24 @@ it("a fight's first events add up to the state it starts in, in every room on Ha
   expect(apart.map((c) => c.id)).toEqual([]);
 });
 
-// 2026-12-25: 49 stood on the Doorman, who then pushed 24, for Velvet Rope halves whoever runs in first.
-describe("a loose thing's sign says what it pushes with once it has run in", () => {
+// 2026-12-25: 49 stood on the Doorman, who then pushed 24, for Velvet Rope halves whoever runs in first. A reader, 2026-12-26: under Funhouse
+// Mirror "One more makes it 4", and it made it 9; and SCP-2317 was said to push 9 next turn, and with The Padded Cage it pushed 8.
+describe("what a thing is said to push with later, and the cage to pay with one more in it, is what comes", () => {
   const NEXT = "put_up_bars";
-  /** Where the two part as the thing at this place runs in with a card that frightens nobody. None where it stays out, or a trophy has that card frighten it too. */
+  /** Where they part as the thing at this place runs in with a card that frightens nobody. None where it stays out; and no push where a trophy has that card frighten it too. */
   const parts = (f: FoeFight, place: number, card: number): { readonly apart: readonly string[]; readonly then: FoeFight } => {
     const on = (x: FoeFight) => viewOf(x).things.find((t) => t.uid === f.things[place]), was = on(f);
     if (was === undefined || was.inCage) return { then: f, apart: [] };
     const then = playIn({ ...f, s: edit(f.s, (es) => void (es.enc.enemies.find((e) => (e.uid as number) === f.things[place])!.hp = 0), game) }, card), is = on(then);
-    return { then, apart: is?.inCage !== true || is.panic > 0 || is.push === was.push ? [] : [`${was.push} on its sign, ${is.push} in the cage`] };
+    if (is?.inCage !== true) return { then, apart: [] };
+    const { pays } = viewOf(f), now = viewOf(then).pays, said = pays.rungs[pays.at]!, comes = now.rungs[now.at - 1]!.least;
+    return {
+      then,
+      apart: [
+        ...(is.panic > 0 || is.push === was.push ? [] : [`${was.push} on its sign, ${is.push} in the cage`]),
+        ...(now.at !== pays.at + 1 || (comes >= said.least && comes <= said.most) ? [] : [`one more to make it pay ${said.least} to ${said.most}, and it pays ${comes}`]),
+      ],
+    };
   };
   const fight = (row: readonly ThingPut[], hand: readonly KindKey[], opts: FoeFightOpts): FoeFight => ((f) => ({ ...f, s: plain(f.s) }))(foeFight(row, hand, opts));
 
@@ -199,6 +208,21 @@ describe("a loose thing's sign says what it pushes with once it has run in", () 
       const s = edit(f.s, (es) => void Object.assign(es.run.deck[uid!]!, { card: kindId(k) }), game), l = legalAction(game, s, `play:${uid}:e${f.things[1]}`) ?? legalAction(game, s, `play:${uid}`);
       const played = l === null ? null : { ...f, s: act(s, l.key, game).state };
       return played === null || legalAction(game, played.s, `play:${next}`) === null ? [] : [1, 2].flatMap((place) => parts(played, place, 1).apart).map((x) => `${k}: ${x}`);
+    });
+    expect(apart).toEqual([]);
+  });
+
+  it("with each trophy, for the one on chains, as each of them comes off", () => {
+    const apart = [...TROPHY_KEYS.map((k) => [k]), ["padded", "clown_car"] as const].flatMap((trophies) => {
+      const parted: string[] = [];
+      let f = foeFight([{ key: "scp_2317", in: true }, "pole"], [], { trophies }), told = 0;
+      for (let next = lineOf(f, 0).nextChain; next !== undefined; next = lineOf(f, 0).nextChain) {
+        const { push } = lineOf(f, 0);
+        f = press({ ...f, s: edit(f.s, (es, c) => void ((c.bars = 99), (es.run.hp = es.run.maxHp)), game) }).after;
+        if (lineOf(f, 0).push !== next.push || next.push - push !== next.adds) parted.push(`${trophies}: ${push} now, ${next.push} next turn and ${next.adds} harder, and then ${lineOf(f, 0).push}`);
+        told++;
+      }
+      return told < 4 ? [`${trophies}: told ${told} times`] : parted;
     });
     expect(apart).toEqual([]);
   });

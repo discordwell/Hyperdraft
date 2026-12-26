@@ -5,8 +5,8 @@
 // integrator and works to it as written. A3 r1's contract seat (2026-12-12) moved `rise`, `onCourse` and `fedCount` to
 // ops/counts.ts, the one reader of every count.
 
-import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
-import { fedCount, onCourse, rise } from "./ops/counts.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
+import { cairnStands, fedCount, rise } from "./ops/counts.ts";
 import { stepsAt } from "./tiers.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
@@ -33,25 +33,29 @@ export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: 
 /**
  * What a card laid next to a wall mends it by, or has it hit for, while a Fold stands, in the Fold's own M (promise 28):
  * `rise` of one and its counted walls, the other walls standing from the `from`th on. With `from` 2 it gives 1, 1, 3, 6, 10
- * for 0 to 4 of them, and their squares, 1, 1, 4, 9, 16, under `foldShape` "square".
+ * for 0 to 4 of them, and their squares, 1, 1, 4, 9, 16, under `foldShape` "square". `self`: the Fold as it stands, null
+ * for one that does not yet.
  */
-export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
-  const k = 1 + Math.max(0, foldCounted(op, c, data) - (op.from - 1));
+export const foldGives = (op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, self: Built | null): number => foldAt(op, foldCounted(op, c, data, self), t);
+
+/** The same with so many walls counted. */
+export function foldAt(op: FoldOp, walls: number, t: CourseTuning): number {
+  const k = 1 + Math.max(0, walls - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
 }
 
 /**
- * The walls the Fold counts (its words: "other walls"): every wall of its kind standing on the course but a Fold. The
- * count of walls holds the Fold (ops/counts.ts `isWall`; A4 r2 integrator, 2026-12-19, LN443: Pen Them In counts it), and
- * the Fold's own steps stay as its face says them.
+ * The walls the Fold `self` counts (its words: "other walls"): every wall standing on the course but itself. Another Fold
+ * is one of them, a wall for every card (2026-12-26, BRIEF 5.180: it counted no Fold, and a player asked why it counted
+ * too few).
  */
-export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData): number {
-  return fedCount(c, data, op.count) - (op.count === "wall" ? foldsStanding(c, data).length : 0);
+export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, self: Built | null): number {
+  return fedCount({ ...c, built: c.built.filter((b) => b !== self) }, data, op.count);
 }
 
-/** The Folds standing on the course, by uid: walls no Fold counts, itself or another. */
+/** The Folds standing, by uid, one a Capstone sent beside the blocks too: each gives its own. */
 export const foldsStanding = (c: CourseState, data: (card: string) => CourseCardData): readonly number[] =>
-  c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).map((b) => b.uid);
+  c.built.filter((b) => cairnStands(b) && data(b.card).ops.some((o) => o.op === "foldMend")).map((b) => b.uid);
 
 /**
  * Whether a laid card is an edge Temper counts (round 5; A4 r2, LN456): under `temperBar` "every" every edge; under

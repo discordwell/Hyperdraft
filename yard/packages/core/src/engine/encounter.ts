@@ -249,7 +249,7 @@ export function finishEncounter(es: EncSim): void {
     delete run.deck[card.uid];
     // The blow that ended it may have been one of these, still in the middle of its play.
     if (enc.piles.resolving === card.uid) enc.piles.resolving = null;
-    if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid });
+    if (card.lifetime !== "favor") log.emit({ e: "cardRemoved", card: card.uid, ...(card.foes === true ? { foes: true } : {}) });
   }
   // They are out of every pile too: what closes the fight still reads the passives in force and the cards in hand.
   const { piles } = enc;

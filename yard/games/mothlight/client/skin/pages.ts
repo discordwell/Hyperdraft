@@ -24,8 +24,6 @@ const u = (n: number, least?: number): string => (least === undefined ? `calc(${
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
 const PAGE_CSS = `
-/* The type, everywhere in the game: words as they are written, never in capitals. */
-body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }

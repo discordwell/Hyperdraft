@@ -32,6 +32,7 @@ import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, dealtHealth, figuresOf, waveFigure, wavesCameIn, wavesComing } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
 import { atBunk, nightsAt } from "./bunk.tsx";
+import { hers } from "./named.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, scaleNumber, toldFigure } from "./shape.tsx";
 
@@ -83,7 +84,7 @@ export const facts: FactsTable<Shape> = {
       [valueField.hp(HERO)]: run.hp,
       [valueField.maxHp(HERO)]: run.maxHp,
       [VALUE.gold]: run.gold,
-      [VALUE.deck]: run.deck.length,
+      [VALUE.deck]: hers(run.deck).length,
     };
     for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
     // G2 (2026-12-12): the act and the row of the act's map the run stands on, from 1 (0 before its first row),

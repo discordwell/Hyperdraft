@@ -47,16 +47,17 @@ export const PROOFS: Proofs = {
   },
   "leave-a-fight": {
     says: "no",
-    shows: "Turn after turn a fight offers his cards and the ends of the turn and nothing else. On the page, a run on Regular that went into a fight stands on the map again after UNDO, with the same ways on.",
+    shows: "Turn after turn a fight offers his cards and the ends of the turn and nothing else. On the page, UNDO on Regular goes back to where the fight began, and not to the map before it.",
     run: async () => {
       let s = room("moths", ["duck"]);
       for (let i = 0; i < 3; i++, s = take(s, ends)) expect(legalActions(game, s).filter((l) => l.action.t !== "play" && l.action.t !== "endTurn")).toEqual([]);
       const after = take(won(onto("fight")), (a) => a.t === "takeCard");
-      const run = (await pageOf())(after), ways = legalActions(game, after);
-      const goes = ways.find((l) => l.action.t === "travel" && take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action)).screen.screen === "encounter")!;
+      const run = (await pageOf())(after) as Pressed & { readonly obs: () => unknown }, into = (l: { readonly action: Action }): GameState => take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action));
+      const goes = legalActions(game, after).find((l) => l.action.t === "travel" && into(l).screen.screen === "encounter")!;
       expect(run.act(goes.key).ok).toBe(true);
-      expect([run.undoDepth(), run.undo()]).toEqual([1, true]);
-      for (const { key } of ways.filter((l) => l.action.t === "travel")) expect([key, run.act(key).ok, run.undo()]).toEqual([key, true, true]);
+      const began = JSON.stringify(run.obs());
+      expect(run.act(legalActions(game, into(goes)).find((l) => ends(l.action))!.key).ok).toBe(true);
+      expect([run.undo(), JSON.stringify(run.obs()) === began, run.undo()]).toEqual([true, true, false]);
     },
   },
   "why-lost": {
@@ -68,7 +69,7 @@ export const PROOFS: Proofs = {
   },
   "try-again": {
     says: "yes",
-    shows: "A run lost on the page goes back a step on Regular, and the fight stands as it did before the turn was ended. On Hard it goes back not at all. That UNDO goes on to the last boss beaten is undo-end-turn's.",
+    shows: "A run lost on the page goes back a step on Regular, and the fight stands as it did before the turn was ended. On Hard it goes back not at all. That UNDO goes on to where the fight began is undo-end-turn's.",
     run: async () => {
       const { run, before } = await lost("regular");
       expect(run.undo()).toBe(true);

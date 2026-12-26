@@ -1,6 +1,6 @@
 // UNDO between fights (KEPT.md P6; as asked, 2026-12-24): whatever she chose at a stop goes back until she sets out for the
-// next one, but for a choice that showed her something new; on Regular the shell goes on back from there, to where the last act's
-// boss fell. Whole runs, each fight won as it opens, with what she does between them drawn at random.
+// next one, on Hard but for a choice that showed her something new; on Regular the shell goes back to where the fight or the stop
+// began. Whole runs, each fight won as it opens, with what she does between them drawn at random.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -112,9 +112,9 @@ describe("UNDO at a stop", () => {
     expect(shown.size).toBeGreaterThan(15);
   });
 
-  // The title says it under REGULAR: "Undo as far back as the last boss."
-  it("goes back on Regular to where the last act's boss fell, and no fight else ends the way", () => {
-    const fell = new Map<string, number>();
+  // The owner, 2026-12-26, of every roguelike: "for easy mode it should be "when you started the fight.""
+  it("goes back on Regular to where the fight began, won or lost, a boss's too", () => {
+    const fell = new Set<number>();
     for (let n = 1; fell.size < 3 && n <= 5; n++) {
       let state = engine.newRun({ seed: n * 1009 + 17, difficulty: "regular", variant: null }, engine.profiles.fresh);
       const any = dice(n);
@@ -135,28 +135,23 @@ describe("UNDO at a stop", () => {
           state = won(state);
           continue;
         }
-        const s = at(quick(state)), fights = () => stateOf(s).inner.screen.screen === "encounter";
-        for (let step = 0; step < 4000 && fights(); step++) {
+        const s = at(quick(state)), began = stateHash(stateOf(s));
+        for (let step = 0; step < 4000 && stateOf(s).inner.screen.screen === "encounter"; step++) {
           const legal = s.legal(), work = legal.find((l) => l.action.t === "work"), plays = legal.filter((l) => l !== work);
           s.act((work !== undefined && (plays.length === 0 || step % 3 === 2) ? work : any(plays)).key);
-          if (fights()) expect(s.undoDepth(), id).toBeGreaterThan(0);
         }
-        const is = stateOf(s).inner.screen, lost = is.screen === "over" && is.result === "lost";
-        expect(s.undoDepth() === 0, `${id}, ${lost ? "lost" : "won"}`).toBe(boss && !lost);
-        if (boss && is.screen !== "over") {
-          const was = stateHash(stateOf(s));
-          for (let k = 1; k <= 3; k++) {
-            s.act(any(s.legal()).key);
-            expect(s.undoDepth(), id).toBe(k);
-          }
-          while (s.undo());
-          expect(stateHash(stateOf(s)), id).toBe(was);
-        }
-        if (boss && !lost) fell.set(`act ${run.act}`, (fell.get(`act ${run.act}`) ?? 0) + 1);
         state = stateOf(s);
+        const is = state.inner.screen, lost = is.screen === "over" && is.result === "lost";
+        // A run that is won stays won.
+        if (is.screen === "over" && !lost) expect(s.undoDepth(), id).toBe(0);
+        else {
+          while (s.undo());
+          expect(stateHash(stateOf(s)), id).toBe(began);
+        }
+        if (boss && !lost) fell.add(run.act);
       }
     }
-    expect([...fell.keys()].sort()).toEqual(["act 1", "act 2", "act 3"]);
+    expect([...fell].sort()).toEqual([1, 2, 3]);
   }, 120_000);
 
   // Regressions (2026-12-24): UNDO said "Back to before Leave the shop." and, held, opened a list of one line, "Now"; and then the

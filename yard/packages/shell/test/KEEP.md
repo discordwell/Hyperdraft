@@ -45,12 +45,14 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - A card put back by a key keeps the focus, and is not read for ever (Last Train, Pelagic, 2026-12-24): hand-back
 - A game's own hand is played by the same keys: hand-keys
 - The hand lies as the player laid it, over a play, a draw, UNDO and a reload, but where the rules read its order (owner, 2026-12-25), and a card keeps the width its name needs (Last Train's phone, 2026-12-26): hand-order
+- A card shown as a strip of itself in a full row is whole once it leaves the row, thrown or held (the owner's trailer, 2026-12-26): hand-whole
 - The card one keeps has a place beside the hand and is dragged there and back (owner, 2026-12-25): hand-side
 
 ## By finger (DESIGN 1.1)
 - The page neither pans, zooms nor selects under a finger, and a list still scrolls: touch-page, gfx/drag.touch
 - A drag the browser takes away puts the card back; a wide hand slides and still lets a card go (the Beast's phone, 2026-12-22): drag, gfx/drag.touch
 - A finger that lifted a card opens no words over it (2026-12-19): drag
+- A card dragged on a page that lies sideways in a phone held upright goes with the finger to its end (Pelagic, 2026-12-26): gfx/framed.touch
 - A finger aims at what it is on (2026-12-24): drag
 - Two quick fingers are two taps; no tap is pressed again later (a new run began, 2026-12-24): each-finger, gfx/each-finger
 - A held finger reads the cards it passes, on a busy page too (2026-12-23): finger-read, tip-touch
@@ -159,8 +161,10 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 ## Before the script, and how a page turns
 - The title and each page of the opening story stand before the script as the script then draws them, in the windows most play in and between (one title stood bare until it came, 2026-12-23): early, early-story, gfx/story
 - The title asks for nothing but its own pictures and letters first (one brought every picture behind it and stood after 10 s, 2026-12-24): early
-- A phone held upright shows the game's page there, no bare one (2026-12-23): early
+- A phone held upright shows the game's page there, no bare one (2026-12-23), its sentence without the marks of its stress (ADDENDUM-776): early
+- On that page name, sentence, picture and buttons stand one under the other, and every word can be read (a figure stood before one game's sentence, another's button was dark on black, ADDENDUM-776): gfx/upright.touch
 - The title offers what the store would: a run to go on with, none that was lost, a won one never as a run to give up (2026-12-22), Regular, Hard and the Tutorial in one press (owner, 2026-12-24), Hard where he played it last: early, gfx/early
+- Under CONTINUE stands where his own run is, before the script too (one game said "Act 1, day 1, 80 health" of every run, 2026-12-26): gfx/early
 - A press before the script is kept, the last of two, and begins what it says (HARD was lost, 2026-12-23); one under way as the script comes too (3 of 3 lost, 2026-12-24): gfx/early, gfx/whole
 - Two quick presses give up no saved run, turn one page and press nothing on it: gfx/early, gfx/story-planted
 - "The pressed button fills from left to right" (the Mac, 2026-12-24), by what is still to come, the fight's stage too (full 6 to 10 s too soon, 2026-12-25), and never goes back: press-fill, turn, gfx/whole

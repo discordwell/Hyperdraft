@@ -120,12 +120,20 @@ function Him({ box, files, style, data }: { /** Absent: nobody drags the line, a
   );
 }
 
-/** The same on a phone held upright, over the ask to turn it: one still frame, the same in any window. */
-export function UprightPicture({ w, h }: { readonly w: number; readonly h: number }) {
+/**
+ * The picture of a phone held upright (the shell's app/Upright.tsx, which writes the name over it and the ask to turn under
+ * it): the title's hall and both of him in it, one still frame, laid by rules alone.
+ */
+export function UprightCover() {
   return (
     <>
-      <Art artKey={ART.title} w={w} h={h} fit="cover" />
-      <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      <div data-soft="" style={{ position: "absolute", inset: 0 }}>
+        <Art artKey={ART.title} w={400} h={400} fit="cover" />
+      </div>
+      {/* The line through him ends with the picture, and goes through no word. */}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      </div>
     </>
   );
 }

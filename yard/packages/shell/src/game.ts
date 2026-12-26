@@ -2400,6 +2400,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five. (Asked for so by a game's lead, 2026-12-23.)
+   */
+  readonly loopsKept?: number;
+  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
@@ -2561,12 +2566,17 @@ export type GameClient<G extends GameShape> = {
    */
   readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
-   * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
-   * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
-   * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
-   * `early`: rules alone lay the scene in any window, so the page stands before the script too (app/early.ts `upright`).
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
+   * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its
+   * height; absent, on the room's foot); or one wide `picture` by its address, `wide` times as wide as it is high, of which
+   * the part between the shares `keeps` of its width is always whole on the page; or a scene, laid by `--room-w` and
+   * `--room-h`, the room's width and height. Absent, the page is the game's name alone. The page stands before the script
+   * too (app/early.ts `upright`), with a scene where rules alone lay it (`early`).
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType; readonly early?: true };
+  readonly cover?:
+    | { readonly ground: string; readonly figure?: string; readonly stands?: number }
+    | { readonly picture: string; readonly wide: number; readonly keeps: readonly [from: number, to: number] }
+    | { readonly scene: ComponentType; readonly early?: true };
   /**
    * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
    * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the
