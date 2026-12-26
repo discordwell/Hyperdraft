@@ -14,7 +14,7 @@ type Plan = { readonly w: number; readonly h: number; readonly back: number; rea
 /** In ink she is longer and stands higher, for her ribs go down farther than the old hull did. */
 const DESK: Plan = newBody ? { w: 1440, h: 800, back: 362, row: { y: 292, high: 56 }, says: { top: 252, foot: 362 }, hangs: 88 } : { w: 1440, h: 800, back: 430, row: { y: 324, high: 60 }, says: { top: 281, foot: 430 }, hangs: 88 };
 /** The same on a window as low as a phone's, where the ships have a third of its height and she and her hands the rest: blood and buttons stand beside her, and not on her (asked for so, 2026-12-23). */
-const LOW: Plan = newBody ? { w: 1440, h: 665, back: 262, row: { y: 190, high: 50 }, says: { top: 150, foot: 267 }, hangs: 66 } : { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
+const LOW: Plan = newBody ? /* her open roofs reach higher than her back did: she lies lower for that, or a blow is written on a hull's number */ { w: 1440, h: 665, back: 284, row: { y: 212, high: 50 }, says: { top: 172, foot: 289 }, hangs: 66 } : { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
 type Size = { readonly w: number; readonly h: number };
 const planOf = ({ h }: Size): Plan => (h < 500 ? LOW : DESK);
 /** How long she is in a fight, on such a page. */
