@@ -110,7 +110,8 @@ function ownBook({ foes }: PageWords, game: Game, state: GameState): { readonly 
   if (foes === undefined || foes === null || screen.view !== "encounter" || state.screen.screen !== "encounter") return [];
   const book = modulesOf(game).flatMap((m) => rulesOf(game, m)), own = foes.of(game, state, obs), fight = `${run.act}/${run.day}/${state.screen.enc.key}`;
   const kinds = new Map(screen.enemies.flatMap((e) => ((own.get(e.uid)?.ever ?? []).length === 0 ? [] : [[e.name, own.get(e.uid)!.ever] as const])));
-  const aimed = screen.enemies.some((e) => e.intent?.parts.some((p) => p.part === "hit" && p.flags?.some((f) => f.startsWith("car:")) === true) === true);
+  // Its later moves are on the screen too: what to couple is chosen by them. Regression (three readers of Last Train, 2026-12-26).
+  const aimed = screen.enemies.some((e) => JSON.stringify(game.content.enemies[e.enemy]?.pattern ?? null).includes('"car:'));
   const typed = foes.typed(obs);
   return [
     ...[...kinds].map(([name, says]) => ({ id: `own:${fight}:${name}`, word: { name, says: says.join(" ") } })),
