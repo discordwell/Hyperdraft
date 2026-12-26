@@ -6,6 +6,7 @@ import { GROUPS } from '../content/groups.ts';
 import { aboutOf } from './about.ts';
 import { NAMES, url } from './art.ts';
 import { CALLS } from './calls/index.ts';
+import { inked } from './dress.ts';
 import { shows } from './drift.tsx';
 import { piecesOf } from './field.tsx';
 import { EMPTY, holds, PLAIN } from './holds.ts';
@@ -63,7 +64,9 @@ function waits(obs: Observation, stop: Observation['chart']['stops'][number]): r
 }
 /** Hands and containers, then all that is held out at a dock or grown, then who stands there; and last what only another act has. */
 const ORDER = [/^(hold|hand|box)-/, /^(part|arm|grip|fight|seat|machine|loose)-/, /^who-/] as const, nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
-const REST = at([...NAMES].filter((name) => !name.startsWith('face-')).sort((a, b) => nth(a) - nth(b)));
+/** What in ink stands for a ship of the look before begins with its name: `orchard-ink-stern` is there, so `orchard-side` is fetched by nobody who doesn't ask for it. */
+const DRAWN_ANEW = inked ? [...new Set(NAMES.flatMap((name) => /^(.+?)-ink(?:-|$)/.exec(name)?.[1] ?? []))] : [], isOld = (name: string): boolean => inked && !/[-.]ink\b/.test(name) && (/* and these have another name there, or none */ /^(?:city-(?:middle|far)|corrigan|bays-|whale|jib-\d|glasshouse|winter-garden|orchard|harrow|lyrebird|capstan|oxpecker|rookery|albatross|precedent|rank|first|second|third|fourth|adjutant|course|court-over|moon-|garden-spar|eye-|crane|beak-|jaw-)/.test(name) || DRAWN_ANEW.some((of) => name === of || name.startsWith(`${of}-`)));
+const REST = at([...NAMES].filter((name) => !name.startsWith('face-') && !isOld(name)).sort((a, b) => nth(a) - nth(b)));
 let last: { readonly obs: Observation | null; readonly near: readonly string[]; readonly all: readonly string[] } | null = null;
 /** What the run may come to next, nearest first: what this page still has coming, then its next stops, the shortest way first, then who ends the act and what else its chart shows, then the rest of these people's ships, then all else. `obs` null: no run. */
 export function comesNext(obs: Observation | null): readonly string[] {

@@ -29,6 +29,8 @@ import { cameBy, sails, turns } from "./move/pace.ts";
 import { FIRST_CHART } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { url } from "../look/art.ts";
+import { inked } from "../look/dress.ts";
+import sky1 from "./ink/art/sky1.webp?url&no-inline";
 import { staysFor } from "./sound/heard.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf } from "./say.ts";
@@ -116,8 +118,8 @@ export default defineGame<Shape>({
   // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
   goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
-  // What a phone held upright shows until it is turned: she herself, small and quiet in the dark (asked for so, 2026-12-24).
-  cover: { scene: () => <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} /> },
+  // What a phone held upright shows until it is turned: she herself, small and quiet (asked for so, 2026-12-24), in ink with her roofs shut in the first act's sky.
+  cover: { scene: () => (inked ? <><img alt="" src={sky1} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />{["ship-her", "ship-doors-0"].map((part) => <img key={part} alt="" src={url(part)} style={{ position: "absolute", left: "5%", width: "90%", top: "41%" }} />)}</> : <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} />) },
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
