@@ -2951,6 +2951,8 @@ export class Stage {
     }
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), burns: (f) => this.burns(f), hook: (f) => this.hook(f.id), top: (f) => this.catchAt(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n), ...(this.trial ? { under: this.lowName() } : {}) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
     behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null);
+    // Somebody aboard stands at her bay, small, for as long as nothing lands there.
+    const off = busy || v.over !== null ? null : rules.keepsOff(v); if (off !== null) { const at = this.metAt(off.rib); this.puts(t, { id: `r${off.rib}` }, [{ face: off.who, dots: off.turns, size: 1.5, says: off.says }], { x: at.x, y: at.y - 20 * z }); }
     this.count(t);
     // Chalk hangs over the hands and under every number.
     this.effects(t, this.fx.filter((e) => e.k === "dust")); this.bends.pieces(t, this.now);
@@ -4421,7 +4423,7 @@ export class Stage {
   private unpaid: ReadonlySet<string> = new Set();
   /** What somebody aboard keeps of it, and who: it has their face, in a hand or in a cubicle (reported 2026-12-24: a prison ship that came alone paid nothing, twice, and nothing had said so). */
   private keepers: ReadonlyMap<string, string> = new Map();
-  /** What is hers now and will not be when the turn ends, though nothing uses it up: Pim lets go of it, or something takes it. */
+  /** What is hers now and will not be when the turn ends, though nothing uses it up: somebody lets go of it, or something takes it. */
   private leaves: ReadonlySet<string> = new Set();
   /** Of what is hers if the fight ends now that which the bar does not say, for its row of containers says those: each as its picture and its number, over her blood, where no ship ever is (asked for so, 2026-12-23). */
   private held(t: CanvasRenderingContext2D, v: Fight, at: Fight, won: boolean): void {

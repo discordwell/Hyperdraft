@@ -1,4 +1,4 @@
-// Thirty people, each somebody one would know again, with one change that was chosen (WORLD.md, "Us"). Twenty-eight have a rule
+// Thirty-one people, each somebody one would know again. Twenty-nine have a rule
 // (content/people.ts) and can come aboard; Doreen Akintola and Nasrin Vahidi have none yet. A player reads what stands here: the name and
 // `was`, their trade in six words at most, which by itself explains what they do in the rules (asked for so, 2026-12-23; the whole reason
 // is in REASONS.md). How they look is said in people-looks.ts, for whoever paints them. `great` are the four who come only from a boss or a
@@ -29,6 +29,7 @@ export const PEOPLE = {
   obuya: { name: "Doctor Weight", was: "the surgeon who grew you", from: "boss", great: true },
   usher: { name: "Low Fever", was: "Court officer who runs too warm", from: "signal", great: true },
   wilf: { name: "Wilf Okafor", was: "left you and came back", from: "signal", great: true },
+  claire: { name: "Claire", was: "princess of the Court, came as cargo", from: "signal" },
 
   // In escape pods and at docks.
   maud: { name: "Maud", was: "hired out arms, let none idle", from: "anywhere" },

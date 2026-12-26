@@ -99,8 +99,7 @@ export const GIVEN = {
   blanketBack: { coat: "niceGun" },
   /** We give him something to say he has seized, and that is what this hand does. */
   usherAgain: { seize: "afterYou" },
-  /** It lay on the note. */
-  supperPaid: { under: "paperweight" },
+  supperPaid: { under: "sundayBest" },
   /** It lay on the envelopes. */
   wages: { all: "paperweight" },
 } as const satisfies Named;
@@ -114,7 +113,7 @@ export type Place = { readonly wreck?: Carrier; readonly port?: true; readonly s
 export const PLACED = {
   paperweight: { wreck: "leastSaid", signal: "given" },
   politeCough: { wreck: "knowYourStation" },
-  sundayBest: { wreck: "thankYouForWaiting" },
+  sundayBest: { wreck: "thankYouForWaiting", signal: "given" },
   goodSilver: { wreck: "handsToYourself" },
   fishSlice: { port: true },
   afterYou: { signal: "given" },

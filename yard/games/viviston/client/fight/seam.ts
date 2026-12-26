@@ -159,6 +159,8 @@ export interface Rules {
   ready(f: Fight, slot: number): { readonly n: number; readonly blunt: boolean; readonly says: string } | null;
   /** What a ship is built of that comes apart one piece a turn; null: every other one (asked for so, 2026-12-24). */
   pieces(f: Fight, foe: Foe): Pieces | null;
+  /** Somebody aboard who stands in a bay where no blow lands, and for how many turns yet: Claire. */
+  keepsOff(f: Fight): { readonly who: string; readonly rib: number; readonly turns: number; readonly says: string } | null;
   /** How many hands at once haul it away, where that is what it asks for and no grip; null: every other ship. */
   haulers(kind: string): number | null;
   /** What comes down when the pane of the Glasshouse that is hit next breaks; null: nothing (asked for so, 2026-12-24). */

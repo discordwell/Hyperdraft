@@ -11,7 +11,7 @@ import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
-import { comeBack, promised } from "./returns.ts";
+import { comeBack, noLonger, promised } from "./returns.ts";
 import { WHOLE, fallen } from "./siege.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
@@ -831,9 +831,11 @@ class Work {
       this.away(one, "home");
     },
     wreck: (foes) => void this.s.asks.push({ ask: "wrecks", rank: "fight", group: "", wrecks: foes.map((foe) => layWhole(this.book, this.s, foe)) }),
-    off: () => {
-      const { s } = this, one = s.people.shift();
+    off: (id) => {
+      const { s } = this, one = id === undefined ? s.people[0] : s.people.find((p) => p.id === id);
       if (one === undefined) return;
+      s.people = s.people.filter((p) => p !== one);
+      noLonger(this.book, s);
       this.about = one.id;
       this.log.push({ e: "person", what: "off", id: one.id });
       this.tell({ what: "off", id: one.id });

@@ -27,7 +27,7 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   sister: "An Arm Overdue", usher: "An Officer Thrown Out", knocking: "The Stowaway", asleep: "The Sleeping Sentry",
   rentedArm: "An Arm for Hire", ticking: "A Missile in Your Side", vote: "A Worn-Out Crew", afloat: "A Pilot without a Ship",
   tableLaid: "A Deserted Ship", dinner: "A Bitaxi Captain", fairExchange: "The Fair Exchange", directions: "Ten Deserters", school: "The School Ship",
-  pilot: "The Pilot", wages: "The Paymaster", eastSide: "A Captured Weapon",
+  pilot: "The Pilot", wages: "The Paymaster", eastSide: "A Captured Weapon", claireAsked: "The Court Asks", onYourBack: "On Your Back",
   maudBack: "The Owner of the Arm", wilfWrites: "A Letter from Home", wilfBack: "Back from Home", usherAgain: "The Officer Returns", usherLast: "The Officer Deserts",
   supperPaid: "The Stowaway's Loot", blanketBack: "The Sentry Again", armBack: "The Dock Master Again", register: "The Teacher",
   bet: "A Bet", gangs: "Two Gangs", sprout: "An Arm in the Cargo", hisPiece: "The Captain You Beat", thief: "A Hand That Steals", twoIntoOne: "Two Hands into One", dummy: "A Dummy", nest: "A Nest", calf: "The Whale Calf",

@@ -69,7 +69,7 @@ function asks(e: PageEvent, before: Observation | null, last: Observation | null
     case "arm": return [{ sound: "grow", dip: 3, after: lands("part") }, { sound: "groan", after: lands("part") + 1400 }];
     // They come alongside, and one hears who it is; a boss is heard as it comes, and the board knows when (`fight/voice.ts`, "pushes"). The last ship has a page of its own before that, with one tone (`her-page.tsx`).
     case "fightBegun": return e.rank !== "boss" ? [{ sound: `comes.${met(e.group, e.difficulty)}`, dip: 3, after: there }] : [];
-    // Between two acts Mrs. Adeyemi is on the radio.
+    // Between two acts Viviston is on the radio.
     case "act": return [{ sound: "groan", dip: 3 }, { sound: "radio", after: 3600 }];
     default: return [];
   }

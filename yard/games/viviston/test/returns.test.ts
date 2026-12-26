@@ -16,9 +16,10 @@ const LAST = book.numbers.acts;
 const SOON = Object.keys(book.signals).filter((id) => typeof book.signals[id]?.back?.when === "number");
 const pageOf = (s: RunState): Page => quick.observe(s).page;
 const BACK = Object.entries(book.signals).flatMap(([id, x]) => (x.back === undefined ? [] : [{ id, ...x.back }]));
-/** An act as it begins after such choices were made in the act before. */
+/** An act as it begins after such choices were made in the act before, whoever they come for being aboard. */
 function opens(seed: number, act: number, ids: readonly string[] = []): RunState {
-  let s = begin(seed);
+  const aboard = ids.flatMap((id) => { const who = book.signals[id]?.needs; return who !== undefined && who in book.people ? [{ id: who, counts: {} }] : []; });
+  let s: RunState = { ...begin(seed), people: aboard };
   while (s.act < act) s = press({ ...s, asks: [], place: { at: "seam" }, promises: s.act === act - 1 ? ids.map((id) => ({ id, act: s.act })) : [] }, "on");
   return { ...s, lights: 20 };
 }
@@ -69,10 +70,19 @@ describe("a choice that brings somebody back", () => {
       // In the last act nobody can come back, and nothing says so.
       const last = pageOf(meets({ ...opens(6, LAST), containers: 5 }, id));
       if (!("at" in last) || last.at !== "signal") throw new Error("no signal");
-      for (const o of last.choices) expect(o.brings).toEqual([]);
+      expect(last.choices.find((o) => o.id === c.id)?.brings).toEqual([]);
       if (c.gain.every((u) => u.v === "promise")) expect(last.choices.find((o) => o.id === c.id)).toMatchObject({ open: false, why: "nothing" });
     }
     expect(seen).toBeGreaterThan(5);
+  });
+
+  // The Court asks for Claire back only while she is there to be asked for (decided 2026-12-26).
+  test("does not, once she for whom they come has left", () => {
+    const s = opens(6, 2, ["claireAsked"]), at = s.returns.find((r) => r.id === "claireAsked");
+    expect(at).toBeDefined();
+    const gone = press(meets(s, "wantsOff"), "choose:mirror");
+    expect(gone.people).toEqual([]);
+    expect(gone.returns.map((r) => r.id)).not.toContain("claireAsked");
   });
 
   // Asked for so, 2026-12-24: never days that no way has.

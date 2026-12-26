@@ -1,4 +1,4 @@
-// Sixteen signals, and nine more that only come back because of what was chosen at one of them, and stand at a stop of their own (`Back`). Prices and gains are the
+// Seventeen signals, and ten more that only come back because of what was chosen at one of them, and stand at a stop of their own (`Back`). Prices and gains are the
 // verbs of `rules/run-verbs.ts`, so that each is said once, by its verb. Two are not there yet:
 //   next: "wounded"  the next fight starts with one wound already open;
 //   know             something the wiki can't tell you, shown from now on. `lifeboat`: all three people in the next escape
@@ -21,7 +21,9 @@ export type Use =
   | { readonly v: "containers" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
   | { readonly v: "card"; readonly id: TakenId }
   | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null; readonly n?: number }
-  | { readonly v: "home" | "fuse" | "giveBack" | "off" }
+  | { readonly v: "home" | "fuse" | "giveBack" }
+  /** Somebody leaves her: whoever came aboard first, or this one. */
+  | { readonly v: "off"; readonly id?: PersonId }
   | { readonly v: "further"; /** The part she took off a wreck last. */ readonly taken?: true }
   | { readonly v: "person"; /** So many ask, and one may come; one, if nothing is said. */ readonly n?: number }
   | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" }
@@ -52,8 +54,10 @@ export type Signal = {
   readonly acts?: readonly number[]
   /** A page of the event of that name: only a choice there leads to it. */
   readonly inside?: string
-  /** Comes only to somebody who has one: a part off a wreck, a person aboard. */
-  readonly needs?: "taken" | "person"
+  /** Comes only to somebody who has one: a part off a wreck, a person aboard, or this very person. */
+  readonly needs?: "taken" | "person" | PersonId
+  /** Not before this day of the run. */
+  readonly day?: number
   /** Or because somebody has gone home, anywhere: the first to go in a run is always Wilf. */
   readonly orHome?: true
   readonly picture: string
@@ -92,7 +96,7 @@ export const SIGNALS = {
     picture: "One of your containers, and two marks where somebody is knocking from the inside.",
     says: ["Somebody is hiding in one of your containers.", "They have eaten what was in it, and are knocking for more."],
     choices: [
-      { id: "open", label: "Open it and write the container off", price: [{ v: "pay", n: 1 }], gain: [{ v: "person" }] },
+      { id: "open", label: "Open it and write the container off", price: [{ v: "pay", n: 1 }], gain: [{ v: "gain", id: "claire" }, { v: "promise", id: "claireAsked" }] },
       { id: "supper", label: "Feed them your blood through the wall", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
     ],
   },
@@ -161,7 +165,7 @@ export const SIGNALS = {
     choices: [
       { id: "pudding", label: "Talk a day about what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
       { id: "silver", label: "Steal her escort's shears; they warn the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "tinOpener" }] },
-      { id: "now", label: "Fight her for her cargo", price: [{ v: "fight", rank: "fight" }], gain: [{ v: "containers", n: 3 }] },
+      { id: "maps", label: "Buy her old maps of a shorter way", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 3 }] },
     ],
   },
   fairExchange: {
@@ -215,7 +219,7 @@ export const SIGNALS = {
   },
   eastSide: {
     acts: [3],
-    picture: "A woman at a desk, talking. Behind her you are setting a container down.",
+    picture: "A tall, very strong woman with grey hair and one machine eye, arms folded. Behind her you are setting a container down.",
     says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the crews of five mirrors."],
     choices: [
       { id: "take", label: "Take it; five mirrors close without their crews", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
@@ -224,6 +228,18 @@ export const SIGNALS = {
   },
 
   // The ones that come back.
+  claireAsked: {
+    after: "knocking",
+    needs: "claire",
+    back: { when: "act", at: ["fight", "hard"], who: "The Court", line: "The Court, which wants Claire back." },
+    picture: "A white ship of the Court with its door open, and a long gangway out of it with nobody on it.",
+    says: ["The Court asks for its princess Claire back.", "It has named a price, and it will pay it."],
+    choices: [
+      { id: "over", label: "Hand her over", price: [{ v: "off", id: "claire" }], gain: [{ v: "containers", n: 5 }, { v: "next", how: "unseen" }] },
+      { id: "deny", label: "Say she is not here; she hates it", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "speak", label: "Let her answer them herself", price: [{ v: "next", how: "seen" }], gain: [{ v: "lights", n: 6 }] },
+    ],
+  },
   maudBack: {
     after: "sister",
     back: { when: "act", at: ["port", "quiet", "graveyard"], who: "Maud", line: "Maud, whose arm you paid for." },
@@ -279,9 +295,9 @@ export const SIGNALS = {
     after: "knocking",
     back: { when: 3, at: ["quiet", "graveyard", "port"], who: "The stowaway's container", line: "The container of the stowaway you fed." },
     picture: "A container, open and empty, with one floor plate loose.",
-    says: ["The stowaway you fed through the wall of a container has left.", "Under its floor lie pieces of warships they had stolen."],
+    says: ["The stowaway you fed through the wall of a container has left.", "Under its floor lies what they took along from the Court."],
     choices: [
-      { id: "under", label: "Take one; its owners are looking for it", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
+      { id: "under", label: "Take it; the Court is looking for it", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "sundayBest" }] },
       { id: "keep", label: "Make the container a cabin for somebody else", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }] },
     ],
   },

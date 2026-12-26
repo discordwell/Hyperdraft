@@ -7,14 +7,14 @@ import type { PersonId } from "./people.ts"
 type Looks = { readonly look: string; readonly pic: string }
 
 export const LOOKS = {
-  // Locked up in the nine hard ships.
+  // Locked up in the hard ships.
   tam: {
     look: "Both arms are batteries, from the shoulder down, and her hair stands on end.",
     pic: "Tam Ferrier, who charged the engines of the docks with her own arms, a friendly, freckled, wind-burned woman of twenty-six with a gap between her front teeth. The one change: both her arms, from the shoulder to the fingertips, are electric organ, as a torpedo ray's is: half as broad again as ordinary arms and a little flattened, deep slate blue, smooth and wet-looking, with hundreds of pale six-sided cells standing close together under the clear skin like a honeycomb behind glass, and one clean edge at the shoulder where the freckled skin begins. Her fair hair stands straight out from her head on every side, every hair of it, as wide as her shoulders. No light and no sparks. The garment has no sleeves at all, in a dull orange-brown; both arms are held well away from her body, the hands open.",
   },
   pim: {
-    look: "Her skin is sealed against vacuum, so she works outside without a suit.",
-    pic: "Pim de Graaf, who worked outside and threw cargo from hull to hull, a woman of twenty-eight, strong and barefoot, without any hair. The one change: her skin, black and close and faintly satin, sealed against vacuum from head to foot. An orange harness with a coiled line over a grey vest and shorts, a steel bolt in one hand, the other raised.",
+    look: "A terrato who was a freighter captain: four thick tentacles, a torn blue waistcoat, a cross old face.",
+    pic: "Jane Novak, who threw her whole cargo overboard so that pirates should not have it: a terrato of the ordinary round build, rust red, with two large eyes high on her shoulders and in the middle of them a human face of about sixty, cross and tired and clever, grey hair combed flat. A sleeveless dark blue captain's waistcoat with brass buttons, torn at the hem. One tentacle has hold of the rail beside an open hatch, another swings a yellow container by its handle.",
   },
   ulla: {
     look: "A terrato, a rigger: long, lean, all reach, and ships were tied up to her.",
@@ -55,11 +55,15 @@ export const LOOKS = {
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
     look: "Fingers that divide, and divide again, down to the width of a nerve.",
-    pic: "Doctor Weight, a xenosurgeon of about sixty, a tall, spare, very upright woman with dark brown skin, close-cropped white hair and a calm, exact face. The one change: her hands. The fingers are half as long again as ours, each with one joint more, and at the last joint every finger divides into three finer ones. She holds both hands before her chest. A long, plain surgical coat of steel grey with a high collar, sleeves to the elbow.",
+    pic: "Doctor Weight, a surgeon of about sixty, a spare, slightly stooped man with a long nose, a crooked, tired, amused mouth, rumpled grey hair and plain round glasses pushed up on the forehead. The one change: his hands. The fingers are half as long again as ours, each with one joint more, and at the last joint every finger divides into three finer ones. A long, plain surgical coat of steel grey with a high collar, sleeves to the elbow, a wool scarf.",
   },
   usher: {
     look: "He had a human body made for himself, and it is warmer than the Court allows.",
     pic: "Low Fever, an officer of an ancient, cold, alien court, who had a human body made for himself and was put off his ship because it is too warm: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. The one change is that he is warm, and it shows from across a room: from the breastbone up through the throat, and in the ears, the nose, the lips and all ten fingers, a deep rose light glows through the skin from inside, as through a hand held before a strong lamp, with the fine branching of the veins dark in it, while the brow, the cheekbones and the shoulders stay pale platinum; a faint steam rises from his shoulders in the cold, and his eyes are half closed with pleasure. A severe, pale gold robe of state, open at the throat and breast, and round it, clutched with both hands, an enormous, cheap, tartan wool blanket.",
+  },
+  claire: {
+    look: "A princess of the Court, very tall and grey and pleated, with a mop.",
+    pic: "Claire, a princess of the Lishanist Court who came aboard as cargo: very tall, narrow, silver-grey, a long smooth bare head, large calm eyes looking down, and a mantle that hangs in a thousand exact pleats to the ground, so that nobody can say where cloth ends and skin begins. In both long hands she holds an ordinary wooden mop, and there is a puddle on the floor.",
   },
   wilf: {
     look: "Two arms, two legs, knees: a single human body, and quite new.",
@@ -144,10 +148,10 @@ export const LOOKS = {
 export const VOICES = {
   provost: {
     name: "The Provost", was: "commands the siege",
-    pic: "Not human and never was: the Provost, of the Lishanist Court, the last one aboard a vast ship built for nine hundred. One very long, slow, ribbon-like body of silver-grey translucent tissue, thirty metres of it, as thin as a curtain and finely pleated, lying in wide exhausted folds one over the other, frost along one side of every pleat and along the other a dull orange inner heat that he plainly suffers from; towards one end, where the pleats draw together, one smooth blunt fold with one single dark vertical seam. No face, no eyes. Upright, spent, dignified.",
+    pic: "The Provost, of the Lishanist Court, the last one aboard a vast ship built for nine hundred: very tall, narrow, silver-grey, a long smooth face with large eyes and a high bare forehead, a mantle in a thousand pleats, creased for the first time in his life, and out of breath, one hand on the wall beside a shutter.",
   },
-  adeyemi: {
-    name: "Mrs. Adeyemi", was: "Berthing, Viviston",
-    pic: "Mrs. Adeyemi, who talks to every ship in port at once: she is small, hardly more than a metre high, a compact upright body of deep-brown skin that goes over everywhere, at the crown, the shoulders and the fingertips, into fine, rose-brown, coral-like branches, which spread out into a fan eight metres wide, far larger than she is; every last twig ends in a small ear or a small pair of lips, some of them speaking. In the middle of it all, low down, the dark, dry, kind face of a woman of sixty-six, looking up, and up. A thin worn grey working film, one flat black slate held in two small hands.",
+  jennifer: {
+    name: "Jennifer Holdstal", was: "chair of the Security Committee, Viviston",
+    pic: "Jennifer Holdstal, who defends Viviston: tall, very strong, close-cropped grey hair, one machine eye, arms folded high, a plain dark coat. She has just shouted at somebody and is exact again.",
   },
 } as const

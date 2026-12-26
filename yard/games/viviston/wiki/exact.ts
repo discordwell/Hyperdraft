@@ -470,6 +470,7 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   bernadette: "From the grab on. As soon as a second hand holds the ship, its pull is what it always was, for all of them; once that one lets go, it is caught again.",
   obuya: "In the drift, for that many days more than it takes there to make a part better. The part then has the words of both ways.",
   usher: "It has its printed grip again with all it gained for the fight, and as many new hands come as if it had gone. A Ship Hook is no use for a turn.",
+  claire: "Missiles too. A blow that burns you is none, and neither is what falls on every bay at once: only the part of it at her bay is gone. From the next turn on that bay is one like any other.",
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
   maud: "Every hand that is empty as the turn ends, also one that threw, hit or let go. One hurt for each, before anything bleeds, and half of an odd grip is rounded up. After that they go among the spent like any empty hand.",
   ifeoma: "They need not follow each other. An act is a grab, a throw, a hit, a hand that takes over from another, or a use. Letting go is none, and neither is standing something in front of another bay. The ships do nothing at all: they do not burn you either.",

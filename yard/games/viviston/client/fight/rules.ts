@@ -483,6 +483,10 @@ export const rules: Rules = {
     return best;
   },
   next(f) { let it = nexts.get(f); if (it === undefined) nexts.set(f, (it = begins(f))); return it; },
+  keepsOff(f) {
+    const { rib, turns } = PEOPLE.claire.fight.n, left = turns - f.turn + 1;
+    return left > 0 && state(f).people.some((p) => p.id === "claire") ? { who: "claire", rib, turns: left, says: `No blow lands where Claire stands, for ${left === 1 ? "this turn" : `${left} turns`} yet.` } : null;
+  },
   // Asked for so by the lead, 2026-12-23: Sunny's bet, and how often Ifeoma still answers, stand where the player decides.
   stands(f) {
     const s = state(f), says: { says: string; lost: boolean }[] = [];
