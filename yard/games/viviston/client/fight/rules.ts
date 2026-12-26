@@ -12,9 +12,10 @@ import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
 import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, kindIn, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, onHard, piecesOf, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
+import { habitOf, mostOf } from "../../fight/habit.ts";
 import { doerOf } from "../../fight/without.ts";
 import { comesWith, getsIn, inWords, plans, softBy } from "../../fight/words.ts";
-import type { Since } from "../../rules/fight-door.ts";
+import type { Habit, Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
 import { does, foretell } from "./foretell.ts";
@@ -48,7 +49,7 @@ const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, s
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
 /** The acts that an icon says (`look/icons.ts`). */
 const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge", swells: "swells", thick: "thick",
-  /* (asked for so, 2026-12-24) */ snip: "cuts", press: "away", queue: "answers", shrug: "limits", snuff: "sleeps", shutsIn: "clasps", tidy: "drops", noThrowing: "noThrow", noHolding: "far", noSqueezing: "noSqueeze" };
+  /* (asked for so, 2026-12-24) */ snip: "cuts", press: "away", queue: "answers", shrug: "limits", snuff: "sleeps", shutsIn: "clasps", tidy: "drops", noThrowing: "noThrow", noHolding: "far", noSqueezing: "noSqueeze", /* what Talok is ready for */ threw: "noThrow", held: "noSqueeze", kept: "passes", past: "weak" };
 /** What a ship says of itself, whole. */
 const line = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : fill(k.text, k.n as Record<string, number>); };
 /** The same as it is in this fight: on Hard some say more. */
@@ -72,6 +73,7 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
     return { n, says: `${n === 0 ? "Each further act of yours this turn is one more blow." : `${fill(n === 1 ? "One more act of yours is" : "{n:word} more acts of yours are", { n })} free this turn. Each one after that is one more blow.`} Letting go is free.` };
   },
   noHolding: () => ({ dots: 1 }),
+  past: (_f, foe) => ({ n: KINDS[foe.kind]?.n["twice"] as number }),
 };
 /** What a ship of the Court will do next turn, if this one ends as things lie; null: nobody knows, or it breaks before that. */
 const foretold = new WeakMap<Fight, Map<string, readonly Act[] | null>>();
@@ -500,6 +502,10 @@ export const rules: Rules = {
     // A turn that ends the battle otherwise changes no light.
     const was = f.lights ?? 0, end = rules.ends(f).events.find((e) => e.t === "lights") as { readonly grows: number; readonly left: number; readonly by: readonly { readonly n: number }[] } | undefined;
     return { ...it, lights: { was, left: end?.left ?? was, grows: end?.grows ?? 0, out: end?.by.reduce((n, x) => n + x.n, 0) ?? 0 } };
+  },
+  readies(f) {
+    const foe = f.foes.find((q) => q.kind === "talok"), now = foe?.memo?.["ready"]; if (foe === undefined || now === undefined) return null;
+    const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
   },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },

@@ -10,6 +10,8 @@ type Lies = Spot & { readonly w: number; readonly size: readonly [w: number, h: 
 const LIES: Readonly<Record<string, Lies>> = {
   everythingInItsPlace: { x: -80, y: 342, w: 533, size: [1200, 302], cut: [200, 56, 800, 234], light: [600, 262], layers: 9 },
   sentence: { x: -60, y: 342, w: 526, size: [900, 267], cut: [0, 0, 900, 267], light: [450, 212], layers: 1 },
+  // No larger than she is, so it lies there small, and there is no gold door on it: its light is the fire of its engines.
+  talok: { x: 40, y: 372, w: 210, size: [1506, 414], cut: [0, 60, 1506, 254], light: [1480, 178], layers: 1 },
   appeal: { x: -140, y: 342, w: 676, size: [1200, 266], cut: [0, 0, 1200, 266], light: [600, 234], layers: 1 },
 };
 /** So much of its stone is seen, and how dark the darkest of it is: from far off hardly more than that there is a body to it, nearer by one knows what it is made of. */

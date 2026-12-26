@@ -3,6 +3,7 @@
 
 import { fill } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
+import { HER } from "../rules/siege.ts";
 import type { Kind, Known } from "./engine.ts";
 import { bruise, due, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
 import { hullHere, repays } from "./types.ts";
@@ -82,6 +83,7 @@ export function actText(k: Known, s: State, key: string): string {
     case "put": return `${it(who)}: in front of ${RIB[Number(to)]}`;
     case "stow": return `${it(who)}: into you`;
     case "sit": return `${it(who)}: to place ${Number(to) + 1}`;
+    case "swarm": return `Swarmers: to ${who === HER ? "you" : it(who)}`;
     default: return "End the turn";
   }
 }
@@ -117,6 +119,7 @@ export function didAct(k: Known, s: State, key: string, the: (kind: string) => s
     case "put": return deed("put", `${it(who)} before ${RIB[Number(to)]}`);
     case "stow": return deed("stow", it(who));
     case "sit": return deed("send", `${it(who)} to place ${Number(to) + 1}`);
+    case "swarm": return deed("send", `Swarmers to ${who === HER ? "yourself" : it(who)}`);
     case "back": return deed("take", `back what ${it(who)} did`);
     default: return deed("end", "the turn");
   }

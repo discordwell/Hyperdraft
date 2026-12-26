@@ -4,14 +4,14 @@
 import type { Asked, Seating } from "../../fight/door.ts";
 import type { Did, Pieces } from "../../fight/types.ts";
 import type { Icon } from "../../look/icons.ts";
-import type { Since } from "../../rules/fight-door.ts";
+import type { Habit, Since } from "../../rules/fight-door.ts";
 import { bayAt } from "../../rules/cubicles.ts";
 import type { Plus } from "../../rules/plus.ts";
 export type { Seating };
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** It is only seen at what it is on, and takes hold of it next turn (`laid.ts`). */ readonly laid?: true; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
-export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean; /** Its number says how many there are of something, and the siege adds nothing to it. */ readonly counts?: true; /** It comes even if its ship is broken before. */ readonly sure?: true };
+export type Act = { /** Said over the ship, and nothing it does. */ readonly sign?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean; /** Its number says how many there are of something, and the siege adds nothing to it. */ readonly counts?: true; /** It comes even if its ship is broken before. */ readonly sure?: true };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; /** What it has lost this turn. */ lost?: number; readonly slot: number; rib: number | null; readonly tame: boolean; /** So many ends of a turn it does nothing. */ readonly still?: number; acts: readonly Act[]; /** What it has taken. */ has?: readonly Thing[]; /** What its kind keeps in mind: whose hand it has. */ readonly memo?: Readonly<Record<string, unknown>> };
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; /** The ship it hangs on. */ readonly by?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean; /** The cubicle that it stands in, or stood in until a hand had it. */ rack?: number; /** What it was made one of: "crate" for each container, a kind for each wreck. */ readonly bag?: readonly string[] };
 export type Wound = { n: number; was: number };
@@ -211,6 +211,8 @@ export interface Rules {
   free?(f: Fight): readonly number[];
   /** The battle over the city as things lie, and what its lights are when this turn has ended (`out`: so many the loose ships put out); null: this is no such fight. */
   battle(f: Fight): Battle | null;
+  /** Talok: what he is ready for, what he will be ready for next turn if she does no more than she has, and how many times as much hurts him now. */
+  readies(f: Fight): { readonly id: string; readonly now: keyof Habit; readonly next: keyof Habit | null; readonly times: number } | null;
   /** Whether a light goes out in the city if the turn ends as things are. */
   dims(f: Fight): boolean;
   /** No ship stands any more and the turn's end is the end of it: "take", or "in" where it was the last of the run, or "next" where another comes at once: no door opens for that one, and nothing is brought home. "lost": she is dead when this turn ends, as things lie. null: it goes on. */
