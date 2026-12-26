@@ -118,7 +118,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("fling", flies, "Caught, it can be thrown at another ship.");
   // And what can be done about it, in the same line (asked for so by the lead, 2026-12-22): it waits for a turn on which that is so.
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
-  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand there by its arm."}`);
+  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand there."}`);
   // Only while the long ship is there at the end of the turn too: without it no window fires.
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes.
@@ -126,20 +126,29 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // A wreck stayed in the hand and the blow went in beside it: nothing on the page said that it can stand there too (asked for so, 2026-12-24).
   const near = hit === null ? undefined : f.things.filter((x) => x.kind === "wreck" && x.rib === null && held(x.id)).sort((a, b) => b.n - a.n)[0];
   say("wreck covers", near && hit ? `w${hit.rib}` : undefined, `This blow is ${hit?.n ?? 0}. The wreck you hold takes ${(near?.n ?? 0) >= (hit?.n ?? 0) ? "all" : near?.n} of it in front of its bay.`);
-  say("cover", hit !== null && crate !== undefined && free ? `w${hit.rib}` : undefined, /* it stands beside the way of the blow, far from the bay */ `This blow is ${hit?.n ?? 0}. A container held in front of its bay takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
+  // Only where that is so: a ship that takes containers has it before the blow comes (2026-12-26).
+  const covers = (rib: number, box: Thing): boolean => { const by = f.arms.find((a) => rules.can(f, `grab:${a.id}:${box.id}`)); if (by === undefined) return false; const has = rules.tries(f, `grab:${by.id}:${box.id}`).state, to = `put:${box.id}:${rib}`, then = rules.can(has, to) ? rules.tries(has, to).state : has; return rules.ends(then).events.some((e) => e.t === "block" && e.id === box.id && e.rib === rib); };
+  say("cover", hit !== null && crate !== undefined && free && act === 1 && !known("cover") && covers(hit.rib, crate) ? `w${hit.rib}` : undefined, /* it stands beside the way of the blow, far from the bay */ `This blow is ${hit?.n ?? 0}. A container held in front of its bay takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
   say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), /* a throw was taken for a hit by a stranger: it is named (asked for so, 2026-12-24) */ "Until it is caught, your first two grabs or throws each turn come a turn late.");
   // Decided 2026-12-26: a ship of the Court shows two turns.
-  say("told", f.foes.find((x) => !rules.caught(f, x) && rules.signs(f, x, rules.ends(f)).icons.some((q) => q.says.startsWith("Next turn: "))), "The Court says what it will do next turn too: the signs with a dot.");
+  say("told", f.foes.find((x) => !rules.caught(f, x) && rules.signs(f, x, rules.ends(f)).icons.some((q) => q.says.startsWith("Next turn: "))), "The Court says what it will do next turn too: the signs with \"next\".");
   const more = harderAt(f.lights ?? Infinity);
   say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
+  // Caught, and it goes off all the same: the red sign that still stood there was not taken seriously (2026-12-26).
+  const still = f.foes.find((x) => rules.caught(f, x) && rules.ends(f).events.some((e) => goesIn(e) && e.by === x.id)); say("still", still, `Caught, and it still ${still?.acts.some((a) => a.t === "blast") === true ? "goes off" : "strikes"}. Break it, or put something in front of that bay.`);
+  // And that no hand comes, before the turn is over: "0" stood there, and was seen a turn later (2026-12-26).
+  const wide = f.arms.find((a) => a.on !== null && rules.places(a) > 1); say("none", f.turn > 1 && rules.next(f)?.hands[1] === 0 ? END : undefined, `No new hand comes next turn: hands that hold keep their places${wide === undefined ? "" : `, and ${rules.name(wide).replace(/^(The )?/, "the ")} keeps two`}.`);
   say("caught", fast, fast !== undefined && rules.goesOn(f, fast) ? "Caught. It can't strike now." : "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);
   say("used", used > 0 ? box : undefined, `The hand uses it up: ${(box?.n ?? 0) - used} left.`);
-  say("box", box?.rib == null ? undefined : box, "It stops blows at this bay. Pull it to any other: that is free.");
+  // A ship that takes it does so before any blow comes: it was promised to stop what it did not (2026-12-26).
+  const thief = box === undefined ? undefined : foeOf(f, rules.ends(f).events.find((e) => e.t === "seize" && e.id === box.id)?.by ?? null);
+  say("stolen", thief === undefined ? undefined : box, `${rules.who(thief?.kind ?? "").replace(/^(The )?/, "The ")} takes it before any blow comes. Catch that ship first.`);
+  say("box", box?.rib == null || thief !== undefined ? undefined : box, "It stops blows at this bay. Pull it to any other: that is free.");
   // That a caught ship takes shots too, its own among them, was known to nobody who had not read it in the wiki (2026-12-22).
   if (rules.ends(f).events.some((e) => e.t === "block" && foeOf(f, e.id) !== undefined)) learnt("front");
   const before = (x: Foe): string => `put:${x.id}:${hit?.rib}`, stops = (x: Foe): boolean => rules.caught(f, x) && rules.can(f, before(x)) && rules.ends(rules.tries(f, before(x)).state).events.some((e) => e.t === "block" && e.id === x.id);
@@ -149,7 +158,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // It stood there while every free hand was limp (a stranger, 2026-12-24).
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id) && f.arms.some((a) => rules.can(f, `grab:${a.id}:${x.id}`))), "It drifts off. Hold it.");
   // When this end of the turn wins it, what she holds is hers, whatever slips (2026-12-22).
-  say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1 && rules.ends(f).events.some((e) => e.t === "slip" && e.arm === a.id)), "This hand slips when the turn ends.");
+  say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1 && rules.ends(f).events.some((e) => e.t === "slip" && e.arm === a.id)), "Its grip runs out: this hand lets go when the turn ends.");
   // Whether it is clever or a loss to throw one was said nowhere (asked for so, 2026-12-23). In the last fight they have lit their lights already.
   say("cargo", fewer && f.battle === undefined ? (f.things.find((x) => x.kind === "crate" && x.home !== null) ?? END) : undefined, BAR.cargo(rules.relights));
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");

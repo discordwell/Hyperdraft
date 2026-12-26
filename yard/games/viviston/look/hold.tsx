@@ -183,7 +183,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
           {(g) => <span {...place(g)}>{(g === "ribs" ? up.filter((t) => t.card !== null) : up.slice(0, 1)).map((t) => <ActionButton key={t.id} actionKey={keyOf(t, g)} className="hf-put" control={`${DOES[g]}-${t.wreck}`} tip={null} attrs={now !== null && can(g, now) && (g !== "ribs" || t.id === now.id) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Goals>
         {/* These words, only the first two times, and there until something is taken (asked for so, 2026-12-23). */}
-        {says && page.strip.open && !page.feasts && page.wrecks.every((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
+        {says && page.strip.open && !page.feasts && page.wrecks.some((w) => w.fate === null) && <p className="hf-pull" {...(phone || waiting.length > 0 ? { "data-aside": "" } : {})}>Take one.</p>}
       </div>
     </Page>
   );
@@ -196,7 +196,7 @@ function Theirs({ foe, by, size }: { readonly foe: string; readonly by: string; 
 /** What a wreck is good for: so much blood, or, where she `both` eats and strips, and so many containers. */
 function Worth({ foe, named, blood, containers, both, open, small }: { readonly foe: string; /** Its name is over it and is one target with it: else a finger on the name takes the nearest number, which may be the next wreck's. */ readonly named: boolean; readonly blood: number; readonly containers: number; readonly both: boolean; /** She has a rack for them. */ readonly open: boolean; readonly small: boolean }) {
   const tip = useTip({ title: nameOf(foe), line: WRECKS.worth(blood, open ? containers : null, both) }, { focusable: false, /* a tap on it is the wreck's, and a finger that is held explains */ acts: true });
-  const goods = <span className="hf-worth" {...(named ? {} : tip)} aria-label={[...(blood > 0 ? [`${blood} blood`] : []), ...(open && containers > 0 ? [`${containers} container${containers === 1 ? "" : "s"}`] : [])].join(both ? " and " : ", or ")}>{blood > 0 && <><Mark name="blood" size={small ? 11 : 17} />{blood}</>}{open && blood > 0 && containers > 0 && <i>{both ? "and" : "or"}</i>}{open && containers > 0 && <><Icon id="box" size={small ? 13 : 20} />{containers}</>}</span>;
+  const goods = <span className="hf-worth" {...(named ? {} : tip)} aria-label={[...(blood > 0 ? [`${blood} blood`] : []), ...(open && containers > 0 ? [`${containers} container${containers === 1 ? "" : "s"}`] : [])].join(both ? " and " : ", or ")}>{blood > 0 && <>{/* "5 or 1" said nothing of what one does with it (2026-12-26) */ !named && <i>eat</i>}<Mark name="blood" size={small ? 11 : 17} />{blood}</>}{open && blood > 0 && containers > 0 && <i>{both ? "and" : "or"}</i>}{open && containers > 0 && <>{!named && <i>strip</i>}<Icon id="box" size={small ? 13 : 20} />{containers}</>}</span>;
   return named ? <span className="hf-called" {...tip}><b>{nameOf(foe)}</b>{goods}</span> : goods;
 }
 const keyOf = (t: HandSpot, goal: Goal): string => `${DOES[goal]}:${t.wreck}${goal === "ribs" ? `:${t.card?.id}` : ""}`;

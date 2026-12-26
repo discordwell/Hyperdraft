@@ -8,7 +8,7 @@ import { pointsAt } from "../client/mouse.ts";
 import { GROUPS } from "../content/groups.ts";
 import { door as makeDoor, type Since } from "../fight/door.ts";
 import type { State } from "../fight/types.ts";
-import { board, BOOK, end, press } from "./board.ts";
+import { allowed, board, BOOK, end, press } from "./board.ts";
 import { browser, draw, goes, page, phones, seen, spot } from "./page.ts";
 
 vi.mock("../client/art.ts", () => ({ painted: () => null }));
@@ -106,4 +106,22 @@ test.each(phones)("no pull at a thing or a ship ends without a word, on %s", asy
 test("a ship that strikes is not said to do nothing, and one that lost a piece this turn shows the hull of the next", async () => {
   const took = end(board({ hand: ["greatArm"], deck: ["palm", "palm", "palm", "palm", "palm"], foes: ["pressBoat"], hard: true, crates: 4, turn: 2 })); expect(took.foes[0]!.acts.map((a) => a.t)).toContain("none"); expect(rules.tell(seen(took), "f1").now).not.toMatch(/does nothing/i);
   const f = took.foes[0]!, half = f.max / 2, lost = { ...took, foes: [{ ...f, hull: half, lost: half }] } as State, { stage, written } = await page(lost, { phone: false }); draw(20); expect(written().map((q) => q.s)).toContain(`${half}`); stage.dispose();
+});
+
+// The first hint about containers was not true: "It stops blows at this bay" stood at one that the Snatcher took before the blow came (a newcomer, 2026-12-26).
+test("no line promises that a container stops a blow which it does not stop, for a ship takes it first", async () => {
+  vi.resetModules(); const { line, learnt } = await import("../client/fight/teach.ts"); for (const what of ["hand", "half", "caught", "over"]) learnt(what);
+  let taken = 0;
+  for (const kind of ["bailiff", "picket"]) for (const turn of [1, 2, 3, 4]) {
+    const s = press(board({ hand: ["palm", "palm"], foes: [kind, { kind: "boom", acts: [{ t: "shot", rib: 2, n: 5 }] }], crates: 4, turn }), "grab:a0:c0"), it = seen(allowed(s, "put:c0:2") ? press(s, "put:c0:2") : s), steals = rules.ends(it).events.some((e) => e.t === "seize" && e.id === "c0"), stops = rules.ends(it).events.some((e) => e.t === "block" && e.id === "c0"); taken += Number(steals);
+    const said = line(it, rules, null)?.what; if (steals) { expect(stops).toBe(false); expect(said, `${kind}, turn ${turn}`).toBe("stolen"); } else expect(said, `${kind}, turn ${turn}`).not.toBe("stolen");
+  }
+  expect(taken).toBeGreaterThan(0);
+});
+
+// Found by finger, 2026-12-26: a hand that was let go of on the lower half of another took a container out of the cubicle behind that.
+test.each(phones)("on another hand it is that hand that is meant, and no container behind it, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm:3", "greatArm:7"], foes: ["picket"], things: [{ kind: "crate", in: "a1", rib: 2 }], crates: 5, turn: 3 }), { stage } = await page(s, { phone }); draw(20); const p = spot(stage.p("a1")), had = new Set<string>();
+  for (const dy of [0, 10, 20, 30]) { goes(stage, spot(stage.p("a0")), { x: p.x, y: p.y + dy * (phone ? 0.7 : 1) }); draw(3); had.add(stage.over()?.key ?? "nothing"); stage.cancel(); draw(2); }
+  expect([...had].filter((key) => !key.includes("a1"))).toEqual([]); stage.dispose();
 });

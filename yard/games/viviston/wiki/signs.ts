@@ -7,9 +7,9 @@ import { STOP_BRIEFS } from "./words.ts";
 
 /** Said only here, for these are no things of their own: `to` is the page of the wiki that says more, if one does. */
 const ONLY = {
-  never: { to: "pull", says: "Can't be caught" },
+  ring: { to: "caught", says: "This much grip catches it" },
   far: { to: "outOfReach", says: "No hand can grab it now" },
-  dots: { to: null, says: "Each dot is one turn" },
+  dots: { to: null, says: "How many turns until it comes" },
   edge: { to: "shot", says: "A cut: it opens a wound" },
   block: { to: "shot", says: "A blunt blow: blood at once" },
   draws: { to: "hand", says: "New hands next turn" },
@@ -22,12 +22,12 @@ const ONLY = {
 } as const;
 type Only = keyof typeof ONLY;
 /** Things of the wiki that have a sign. */
-type Told = "grip" | "hull" | "pull" | "caught" | "rib" | "wound" | "spent" | "blood" | "container" | "day" | "light" | "siege";
+type Told = "grip" | "hull" | "caught" | "rib" | "wound" | "spent" | "blood" | "container" | "day" | "light" | "siege";
 export type SignId = Only | Told | Stop;
 export type SignLine = { readonly id: SignId; /** The page of the wiki that says more. */ readonly to: string | null; /** What it is called, for a stop. */ readonly name?: string; readonly says: string };
 
 /** First the ships and what they do, then her. */
-const FIGHT = ["hull", "pull", "caught", "never", "far", "edge", "block", "dots", "wound", "rib", "grip", "draws", "spent"] as const satisfies readonly SignId[];
+const FIGHT = ["hull", "ring", "caught", "far", "edge", "block", "dots", "wound", "rib", "grip", "draws", "spent"] as const satisfies readonly SignId[];
 /** By the page: the signs in its middle. At a signal a press answers at once; on every other page something is picked and then taken. */
 const OF: Readonly<Record<string, readonly SignId[]>> = { fight: FIGHT, chart: [...STOPS, "way"], port: ["press", "price", "heals"], wrecks: ["press", "grip", "gives", "heals"], quiet: ["press", "takes", "heals"], signal: [], seam: [], end: [] };
 /** And those of the bar, the same everywhere. */

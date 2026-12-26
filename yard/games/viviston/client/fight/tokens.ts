@@ -1,4 +1,4 @@
-// An icon and its number on the board, and a small round dot for each turn it still waits (asked for so, 2026-12-23): `look/icons.ts` has how each looks.
+// An icon and its number on the board, and in a small word after it when that comes, unless it is as this turn ends: "next", "in 2". `look/icons.ts` has how each looks.
 
 import { type Painting, picture } from "../../look/art.ts";
 import { type Icon, ICONS, WIDE } from "../../look/icons.ts";
@@ -6,15 +6,15 @@ import { forPage, shipOf } from "../../look/ships.ts";
 import type { Spot } from "./arms-types.ts";
 import { C, font, stood, write } from "./ink.ts";
 
-/** `face`: somebody aboard, in place of an icon. `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: in so many turns; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
+/** `face`: somebody aboard, in place of an icon. `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: it comes in so many turns, 1 with the next; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
 export type Token = { readonly icon?: Icon | undefined; readonly face?: string | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
 /** Where it stands: its corner and its size. */
 export type Stands = Spot & { readonly w: number; readonly h: number };
 
-/** In heights of its number: how high an icon is, the gaps, and the dots. */
+/** In heights of its number: how high an icon is, the gaps, and the word that says when. */
 /** So high is a sign beside a number, in heights of that. */
 export const HIGH = 1.28;
-const GAP = 0.2, DOT = { r: 0.12, first: 0.42, next: 0.4 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
+const GAP = 0.2, WHEN = { high: 0.68, least: 9.5, gap: 0.24 }, APART = 0.75, SHIP = 2.1, DARK = "rgba(4,6,10,.9)", EDGE = 2.2;
 const paths = new Map<Icon, readonly { readonly path: Path2D; readonly line: number | undefined }[]>();
 const layersOf = (icon: Icon): NonNullable<ReturnType<typeof paths.get>> => { let it = paths.get(icon); if (it === undefined) paths.set(icon, (it = ICONS[icon].map(([d, line]: readonly [string, number?]) => ({ path: new Path2D(d), line })))); return it; };
 
@@ -51,7 +51,7 @@ function face(g: CanvasRenderingContext2D, who: string, at: Spot, r: number): vo
 const STROKES = (times: number): number => (times > 1 ? 0.28 + 0.4 * times : 0);
 const wide = (g: CanvasRenderingContext2D, { icon: which, face: who, n, dots = 0, times = 1, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
   const px = high * size; g.font = font(px); const own = who !== undefined ? HIGH * px : which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width + STROKES(times) * px;
-  return { icon: own, n: text, all: own + text + (dots === 0 ? 0 : (DOT.first + DOT.next * (dots - 1) + DOT.r) * px) };
+  return { icon: own, n: text, all: own + text + waitWide(g, dots, px) };
 };
 /** How wide so many of them are, side by side. */
 export const broad = (g: CanvasRenderingContext2D, all: readonly Token[], px: number, apart = APART): number => all.reduce((n, q) => n + wide(g, q, px).all, apart * px * Math.max(0, all.length - 1));
@@ -65,10 +65,13 @@ export function each(g: CanvasRenderingContext2D, times: number, as: "edge" | "b
   }
   g.restore();
 }
-/** The dots after a number that ends at `x`: one for each turn. */
-export function turns(g: CanvasRenderingContext2D, dots: number, x: number, y: number, px: number, color: string): void {
-  for (let i = 0; i < dots; i++) { g.beginPath(); g.arc(x + (DOT.first + DOT.next * i) * px, y + 0.06 * px, DOT.r * px, 0, 7); g.lineWidth = 0.18 * px; g.strokeStyle = DARK; g.stroke(); g.fillStyle = color; g.fill(); }
-}
+/** When it comes, by the turns that it waits: the turn after this one is the next. It was a dot for each turn, and two of five could not tell whether one of them meant the end of this turn or of the next (2026-12-26). */
+export const wordOf = (waits: number): string => (waits === 1 ? "next" : `in ${waits}`);
+const small = (px: number): number => Math.max(WHEN.least, WHEN.high * px);
+/** So much room that word takes after a number so high, with the gap before it; none for what comes as this turn ends. */
+export function waitWide(g: CanvasRenderingContext2D, waits: number, px: number): number { if (waits <= 0) return 0; const was = g.font; g.font = font(small(px)); const w = g.measureText(wordOf(waits)).width; g.font = was; return WHEN.gap * px + w; }
+/** That word, after a number that ends at `x`. */
+export function turns(g: CanvasRenderingContext2D, waits: number, x: number, y: number, px: number, color: string): void { if (waits > 0) write(g, wordOf(waits), x + WHEN.gap * px, y + 0.04 * px, small(px), color, "left"); }
 /** Lays them side by side, their numbers `px` high, and says where each of them stands. */
 export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot, px: number, align: "left" | "center" | "right" = "center", color: string = C.bone, /** The gap between two, in heights of the number. */ apart = APART): readonly Stands[] {
   const whole = broad(g, all, px, apart); let x = align === "left" ? at.x : align === "right" ? at.x - whole : at.x - whole / 2;
