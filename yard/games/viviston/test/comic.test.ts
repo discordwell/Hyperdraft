@@ -14,6 +14,7 @@ import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
 import { book, tongue } from "../content/game.ts";
 import { engine } from "../client/engine.ts";
 import { sagaOf } from "../players/sagas.ts";
+import { HABITS } from "../players/captain.ts";
 import { pilot } from "../players/run.ts";
 import type { RunState } from "../rules/types.ts";
 
@@ -117,6 +118,26 @@ describe("the comic of a run", () => {
       lost++; expect(`run ${seed}: ${page}`).toMatch(new RegExp(`(bled|lost) ${last.n}\\b`));
     }
     expect(lost).toBeGreaterThan(0);
+  }, 120_000);
+
+  // "It cost us nothing" was said of a day that had cost 21, and "a Snatcher and a Raider were going to take 21 blood off us" where a Lurker stood (found 2026-12-26).
+  it("of a blow that came to nothing it names whoever would have struck, and says that it cost nothing only where the whole fight did", () => {
+    const wrong: string[] = []; let met = 0; const DAY = 14;
+    for (const seed of [7, 19, 53, 304, 309, 312]) {
+      const difficulty = seed > 300 && seed % 2 === 0 ? "regular" : "hard", go = pilot({ ...HABITS, day: DAY }, "QUICK", seed), spent = (r: RunState): Readonly<Record<string, number>> => { const now = r.place.at === "fight" ? (r.place.fight as { cost?: Record<string, number> }).cost ?? {} : {}, all: Record<string, number> = { ...r.cost }; for (const [k, n] of Object.entries(now)) all[k] = (all[k] ?? 0) + n; return all; };
+      const total = (r: RunState): number => Object.values(spent(r)).reduce((a, b) => a + b, 0), cost = new Map<number, number>(), strikes = new Map<string, readonly string[]>();
+      let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s), fresh = true;
+      while (s.act === 1 && s.place.at !== "end") {
+        if (s.place.at === "fight" && fresh) { const then = spent(step(s, "f:end").state), now = spent(s); strikes.set(`${s.day} ${(s.place.fight as { turn: number }).turn}`, Object.keys(then).filter((k) => then[k]! > (now[k] ?? 0))); }
+        end = engine.observe(s); const key = go(s), had = total(s), was = s.place.at === "fight" ? s.day : null; [l, s] = write(l, s, key); if (was !== null) cost.set(was, (cost.get(was) ?? 0) + total(s) - had); fresh = was === null || key === "f:end";
+      }
+      const told = storyOf(l, end, STARTER, null); for (const x of told.scenes) if (x.s === "spared") {
+        met++; const did = strikes.get(`${x.day} ${x.turn.n}`) ?? [], text = tellAll(told).find((t) => t.endsWith("cost us nothing.")) ?? "", says = `run ${seed}, day ${x.day}`;
+        if ([...new Set(x.foes)].toSorted().join() !== [...did].toSorted().join()) wrong.push(`${says}: names ${x.foes.join(", ")}, and it was ${did.join(", ")}`);
+        if (/It cost us nothing\.$/.test(text) && cost.get(x.day) !== 0) wrong.push(`${says}: “${text}”, and the fight cost ${cost.get(x.day)}`);
+      }
+    }
+    expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
   }, 120_000);
 
   it("keeps every caption inside its panel, clear of the others, in letters of a readable size", () => {

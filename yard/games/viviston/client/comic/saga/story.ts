@@ -27,7 +27,7 @@ export type Scene =
   | { readonly s: "holds"; readonly turn: Turn; readonly kind: string }
   /** One of up to three on the way down; `nth` 0 the first of them. */
   /** So much was to come, and nothing came: `hands`, all that she had, where they were full; `by` whoever or whatever turned it. */
-  | { readonly s: "spared"; readonly day: number; readonly group: string; readonly foes: readonly string[]; readonly kind: string; readonly due: number; readonly hands?: number; readonly by: string | null; /** Whose hand broke how many of them, where that was it. */ readonly broke?: readonly [Who, number]; readonly turn: Turn }
+  | { readonly s: "spared"; readonly day: number; readonly group: string; readonly foes: readonly string[]; readonly kind: string; readonly due: number; readonly hands?: number; /** They had hold of others than those that would have struck. */ readonly others?: true; /** That fight cost blood on another turn. */ readonly paid?: true; readonly by: string | null; /** Whose hand broke how many of them, where that was it. */ readonly broke?: readonly [Who, number]; readonly turn: Turn }
   | { readonly s: "beat"; readonly turn: Turn; readonly kind: string; readonly nth: number; readonly of: number }
   | { readonly s: "lowest"; readonly turn: Turn; readonly kind: string }
   /** The one that turned it, at work. */
@@ -113,14 +113,14 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const quick = (f: Fought): Extract<Scene, { s: "boss" }> => ({ s: "boss", day: f.day, kind: last(f.broke.filter((k) => k === f.group)) ?? worstIn(f) ?? f.group, group: f.group, long: f.long, cost: f.blood - f.left, by: busiest(f), box: f.last?.who === "box", boxes: threwBoxes(f), turn: f.turns.at(-1) ?? null });
   const hit = (amid: boolean): Block => ({ day: worst.fight.day, of: [{ s: "worst", day: worst.fight.day, by: worst.by, n: worst.n, only: worst.all === worst.n, turn: worst.turn, ...(amid ? { amid: true } : {}), ...(worst.turn.blood <= 0.3 * worst.turn.max ? { left: worst.turn.blood } : {}) }, ...out(worst.fight)] });
   // Who sat in a ship that has its own picture stands in the open door of a cell right after it.
-  const out = (f: Fought): readonly Scene[] => { const j = f.rank === "hard" ? freedFrom(f) : undefined; return j === undefined || (who?.joined.who === j.who && who.joined.act === l.act) ? [] : [{ s: "cell", who: j.who }]; };
+  const out = (f: Fought): readonly Scene[] => { const j = f.rank === "hard" ? freedFrom(f) : undefined; return j === undefined || (who?.joined.who === j.who && who.joined.act === l.act) ? [] : [{ s: "cell", who: j.who, in: f.group }]; };
 
   // An easy act has one moment and one name in it all the same: what hit her hardest, and whoever did most, of whom it is told how they came aboard. Three first readers missed both (2026-12-26).
   const who = strolls ? (one ?? earned(fights, joined, starter, true)) : one;
   if (strolls) {
     const way = l.told.filter((t) => t.shape === "stroll").length, near = sparedTurn(fights.filter((f) => f !== worst?.fight && f !== who?.fight)), came = who !== null && who.joined.act === l.act ? who.joined.day : null, from = came === null ? undefined : fights.find((f) => f.day === came), blocks: Block[] = [];
     if (worst !== null && worst.fight !== who?.fight) blocks.push(hit(false));
-    if (near !== null) blocks.push({ day: near.fight.day, of: [{ s: "spared", day: near.fight.day, group: near.fight.group, foes: near.fight.turns[0]?.foes.map((q) => q[1]) ?? [], kind: near.fight.rank === "fight" ? (worstOf({ ...near.turn, cost: [], hits: [] }) ?? near.fight.group) : near.fight.group, due: near.due, ...(near.full ? { hands: near.turn.loomed![2] } : {}), by: near.by, ...brokenIn(near.turn), turn: near.turn }, ...out(near.fight)] });
+    if (near !== null) blocks.push({ day: near.fight.day, of: [{ s: "spared", day: near.fight.day, group: near.fight.group, foes: near.foes, kind: near.foes[0] ?? kindOf(near.fight), due: near.due, ...(near.full ? { hands: near.turn.loomed![2], ...(near.turn.loomed![4]?.every((kind) => near.foes.includes(kind)) === false ? { others: true } : {}) } : {}), by: near.by, ...(near.by === "broke" ? brokenIn(near.turn, near.down) : {}), ...(near.paid ? { paid: true } : {}), turn: near.turn }, ...out(near.fight)] });
     if (who !== null) blocks.push(...joins(who), { day: who.fight.day, of: [{ ...earns(who), meets: { group: who.fight.group, foes: who.fight.turns[0]?.foes.map((q) => q[1]) ?? [], ...oldOf(who) } }] });
     const shown = new Set<Fought | undefined>([worst?.fight, near?.fight, who?.fight, from]);
     if (boss !== null && !shown.has(boss)) { const it = quick(boss), top = it.by, sum = top === null || who !== null ? null : worth(boss, top); shown.add(boss); blocks.push({ day: boss.day, of: [{ ...it, ...(sum !== null && sum.hull >= 10 && sum.ofHull >= 0.25 ? { did: Math.round(sum.hull) } : {}) }] }); }
@@ -157,9 +157,9 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
 /** Her lowest, where that was after the last ship had broken. */
 const bleeds = (f: Fought): readonly Scene[] => { const low = lowestOf(f), before = low === null ? undefined : last(down(f, low)); return low === null || low.after !== true ? [] : [{ s: "bleeds", turn: low, kind: last(f.broke) ?? worstIn(f) ?? f.group, had: low.was, ...(before?.blood === low.was ? { said: true } : {}) }]; };
 const breaksIn = (f: Fought, said: boolean): Scene => ({ s: "breaks", kind: f.last?.kind ?? last(f.broke) ?? f.group, by: f.last?.who ?? null, boxes: threwBoxes(f), many: f.broke.length > 1, act: f.act, ...(said ? { said: true } : {}) });
-/** Whose hand broke most in a turn, and how many broke in it by her doing. */
-function brokenIn(t: Turn): { readonly broke?: readonly [Who, number] } {
-  const all = (t.did ?? []).filter(([who, deed]) => deed === "broke" && who !== "box" && who !== "ship").toSorted((x, y) => y[2] - x[2]); return all.length === 0 ? {} : { broke: [all[0]![0], all.reduce((n, [, , x]) => n + x, 0)] };
+/** Whose hand broke most in a turn, and how many broke of those that would have struck. */
+function brokenIn(t: Turn, down: number): { readonly broke?: readonly [Who, number] } {
+  const all = (t.did ?? []).filter(([who, deed]) => deed === "broke" && who !== "box" && who !== "ship").toSorted((x, y) => y[2] - x[2]); return all.length === 0 ? {} : { broke: [all[0]![0], down] };
 }
 
 /** Whom the next act ends with, and what she is known by there: to one of them those ships come back that cost her most, and not every ship does (rules/reckon.ts `comesBack`). */
