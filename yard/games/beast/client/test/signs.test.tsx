@@ -5,7 +5,7 @@
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import { caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
+import { type ActionId, caseId, cloneState, createLog, dealsOf, type EnemyDef, enemyDef, type EnemyView, gameForRun, type GameState, type LegalAction, observe, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { shareAlike } from "../../../../packages/protocol/src/credits.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { creditsMarkup } from "../../../../packages/shell/node/credits-page.tsx";
@@ -15,7 +15,7 @@ import { story } from "../../bible/story.ts";
 import { GATES } from "../../content/act3/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
-import { BAG, COUNTED, fightId, STARSTRUCK, trophyId } from "../../content/keys.ts";
+import { BAG, CORNERED, COUNTED, fightId, STARSTRUCK, trophyId } from "../../content/keys.ts";
 import { kindId, type KindKey } from "../../mechanics/cage/cards.ts";
 import { keyOf, saysOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { QUIET_FOR } from "../../mechanics/cage/foes/scp_939.ts";
@@ -188,10 +188,10 @@ describe("the plate under a thing", () => {
       // A door or the terminal has no nerve and no line; one that stays in the cage makes no move.
       if (thing === undefined || staysIn(d.id)) continue;
       seen++;
-      const says = (next: Pick<EnemyView, "intent">) => hoverSays({ enemy: d.id, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next });
-      for (const a of d.pattern.actions) {
-        const line = says({ intent: enemy.intent === null ? null : { ...enemy.intent, action: a.id } });
-        expect(wrap(line, 14, 286).lines + 2, `${d.name}, ${a.name}: ${line}`).toBeLessThanOrEqual(10);
+      const says = (next: Pick<EnemyView, "intent">, loses?: ActionId) => hoverSays({ enemy: d.id, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next, loses });
+      for (const a of d.pattern.actions) for (const hesitate of [false, true]) {
+        const line = says({ intent: enemy.intent === null ? null : { ...enemy.intent, action: a.id, hesitate } }, hesitate ? a.id : undefined);
+        expect(wrap(line, 14, 286).lines + 2, `${d.name}, ${a.name}${hesitate ? ", lost" : ""}: ${line}`).toBeLessThanOrEqual(10);
       }
       if (asksOf(thing) === "" && d.traits?.[0] !== undefined) {
         ruled++;
@@ -214,6 +214,31 @@ describe("the plate under a thing", () => {
     expect(lineOf(stopped, 0).marks.map((m) => m.id)).toContain("stopped");
     expect([why(stopped), why(prized)]).toEqual([expect.any(String), expect.any(String)]);
     expect(why(stopped)).not.toBe(why(prized));
+  });
+
+  // A reader, 2026-12-26: "It got out of your cage, so it hits 350% harder" stood under a hit of 10 that had been 7: the points it gains were read as the times it got out.
+  it("says of a hit how much harder it is since the thing got out, once and twice, which is what its number went up by", () => {
+    let hits = 0;
+    for (const d of Object.values(game.content.enemies) as EnemyDef[]) {
+      if (d.role === "boss" || staysIn(d.id)) continue;
+      let f = foeFight([{ key: d.id, in: true }, "moth"]);
+      for (let out = 1; out <= 2; out++) {
+        f = press({ ...f, s: edit(f.s, (es, c) => {
+          es.run.hp = es.run.maxHp = 900;
+          c.bars = 0;
+          if (es.enc.enemies.some((e) => (e.uid as number) === f.things[0]) && !c.inCage.includes(f.things[0] as never)) putIn(es, c, f.things[0] as never);
+        }, game) }).after;
+        const hit = (s: GameState) => {
+          const { screen } = observe(game, s), e = screen.view === "encounter" ? screen.enemies.find((x) => (x.uid as number) === f.things[0]) : undefined;
+          return e === undefined ? undefined : intentOf(e)?.chips.find((c) => c.glyph === "hit" && c.times > 0);
+        };
+        const is = hit(f.s), was = hit(edit(f.s, (es) => void delete (es.enc.enemies.find((e) => (e.uid as number) === f.things[0])?.statuses as Record<string, number> | undefined)?.[CORNERED], game));
+        if (is?.n == null || was?.n == null || is.n === was.n) continue;
+        hits++;
+        expect([d.name, out, is.tip]).toEqual([d.name, out, expect.stringMatching(new RegExp(`\\b${is.n - was.n} harder\\b`))]);
+      }
+    }
+    expect(hits).toBeGreaterThan(30);
   });
 });
 

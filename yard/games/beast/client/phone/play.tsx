@@ -44,7 +44,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
-import { STRUCK, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
+import { STRUCK, idleNow, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, CostsNothing, HOLD_WORDS, useEndGate, EndCostWords, IN_THE_AIR, endSays, endsAir, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN, doorsOther } from "../cage.tsx";
 import { LastOpens, LastSigns, roomGoes, signsStand } from "../last-signs.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
@@ -97,7 +97,7 @@ import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { PhoneHeld, channelOf } from "./views.tsx";
 import { BAR_ITEM, phoneBar } from "./bar.tsx";
 import { OfferFan } from "../offer.tsx";
-import { endLine, mayBeMore, pricedEnd, walksFree } from "../../mechanics/cage/end-words.ts";
+import { mayBeMore, pricedEnd, walksFree } from "../../mechanics/cage/end-words.ts";
 import { offerTip } from "../../mechanics/cage/pay-words.ts";
 import { PILE_TIPS, pileTip } from "../../mechanics/cage/pile-words.ts";
 import type { Door } from "../door.tsx";
@@ -940,7 +940,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   // What stands in the cage for good is read where it stands, over the cage too.
   const chained = chainedNow(b.m, b.cage), stood = l.phone.cageColumn;
   const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, BAR_H, chained, insideOf(l).length > 0).y));
-  cols.push({ id: "cage", r: { ...stood, y: stood.y - high, h: stood.h + high }, words: free === null ? chained !== null ? chainedSays(chained) : { title: "The cage", line: "A thing runs in the moment it breaks, and almost no card can be aimed at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays, b.cage.step, backIn(b.cage))), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)])] : [], page: free !== null ? null : chained === null ? thingPage("The cage") : foePage(b.things.find((e) => (e.uid as unknown as number) === chained.uid)?.enemy as string ?? "") });
+  cols.push({ id: "cage", r: { ...stood, y: stood.y - high, h: stood.h + high }, words: free === null ? chained !== null ? chainedSays(chained) : { title: "The cage", line: "A thing runs in the moment it breaks, and almost no card can be aimed at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays, b.cage.step, backIn(b.cage))), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer)])] : [], page: free !== null ? null : chained === null ? thingPage("The cage") : foePage(b.things.find((e) => (e.uid as unknown as number) === chained.uid)?.enemy as string ?? "") });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;
@@ -964,7 +964,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
     // A prop has no Fright line. Its trait carries the promise of what comes next. Any other
     // thing says what the desk's hover does (table.tsx `hoverSays`).
     const stands = c !== undefined || e === undefined ? figureLine("shut", null, name) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
-    const line = e === undefined ? stands : ((x === null ? traitsLine(e.enemy as string, b.played) : null) ?? hoverSays({ enemy: e.enemy as string, stands, asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, b.played));
+    const line = e === undefined ? stands : ((x === null ? traitsLine(e.enemy as string, b.played) : null) ?? hoverSays({ enemy: e.enemy as string, stands, asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, b.played));
     const key = free?.key ?? aims.find((k) => k.target === t.uid)?.key ?? null;
     // Its wiki page, a step from its popout (LN496): the thing's own page, where the wiki holds one.
     const enemy = (e?.enemy as string | undefined) ?? c?.enemy;
@@ -1455,7 +1455,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
   const o = props.o;
   const face = END_FACE[o.payload];
   const waits = useAwaited(props.waits ?? null);
-  const tip = useTip({ title: o.name, line: (waits ? "" : endLine(o, undefined, props.noHold)) || (props.free !== null ? FREE_TIP.line : "") });
+  const tip = useTip({ title: o.name, line: (waits ? "" : endSays(o, undefined, props.noHold)) || (props.free !== null ? FREE_TIP.line : "") });
   const main = o.payload === "press";
   const tall = props.r.h >= 80;
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the

@@ -106,7 +106,7 @@ import { PAYS } from "./beats.tsx";
 import { run, useMoves } from "./door.tsx";
 import { Book, Videos } from "./history.tsx";
 import { useCardsNext } from "./cards-next.ts";
-import { CardsCell, cameOf, shutInOf } from "./offer.tsx";
+import { CardsCell, cameOf, givenIn, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { Rewind, tapeNow, useTape, useTapePictures, woundBack } from "./rewind.tsx";
@@ -961,7 +961,7 @@ function Reward(props: Dressed) {
               <StillLook moves={moves} />
               {cellH > 0 && (
                 <div {...{ [TIP_SPARE]: "" }} style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <CardsCell shut={shut} came={cameOf(o)} cards={parts.cards.length} w={cellW} h={cellH} />
+                  <CardsCell shut={shut} came={cameOf(o)} of={givenIn(o!, parts.cards.length)} w={cellW} h={cellH} />
                   {aside && pay}
                 </div>
               )}

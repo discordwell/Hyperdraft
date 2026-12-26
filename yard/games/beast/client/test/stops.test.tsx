@@ -38,7 +38,7 @@ import { stills } from "../skin/site.tsx";
 import { stopNow } from "../stop-moves.ts";
 import { deckGroups, endingPagesOf, keptWhy, lockerSign, overOf, paidTitle, rewardParts, route, shopParts } from "../views.tsx";
 import { boxAt, FORMS, frame, inPage, local, pageOf, plain, storeAt, tagged, wholeOf, words } from "./page.tsx";
-import { room, wonIn } from "./rooms.ts";
+import { inRoom, press as goesOn, room, wonIn } from "./rooms.ts";
 import { script } from "./scripted.ts";
 import { finger, layOut, stand } from "./stand.tsx";
 
@@ -334,6 +334,16 @@ describe("what a room pays", () => {
       expect(choice(), fallback).toBe("bossRelic");
       expect(lockerSign(store.obs()!), fallback).toBe(bossOf(game, game.content.cases[fallback]!)!.name.toUpperCase());
     }
+  });
+
+  // A reader, 2026-12-26: over the three cards of a Hard room stood that they grow with what his fullest cell held.
+  it.each(FORMS)("says over the cards he chooses from the same rule as the fight did, of a plain one and of a Hard one, on a %s", (form) => {
+    const rule = (s: GameState, at: string) => /aria-label="[^".]*\. ([^"]*)"/.exec(tagged(pageOf(storeAt(s), form), at)[0]?.tag ?? "")?.[1];
+    // A Hard room's lockers come before its cards.
+    const atCards = (s: GameState): GameState => (s.screen.screen !== "reward" || s.screen.queue[0]?.choice === "card" ? s : atCards(goesOn(s as BeastState, "")));
+    const rules = ["drain", "eyes"].map((key) => [rule(inRoom(key), "data-offer-fan"), rule(atCards(wonIn(key)), "data-cards-cell")]);
+    for (const [fight, page] of rules) expect([fight, fight !== undefined]).toEqual([page, true]);
+    expect(rules[0]![0]).not.toBe(rules[1]![0]);
   });
 
   // LN540. Regression (2026-12-20): on a phone the money rose by more than the page said.

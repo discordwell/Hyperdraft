@@ -86,7 +86,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedNow, chainedSays } from "./chained.tsx";
+import { ChainedBody, ChainedSpot, Chains, OpenLocks, cageBow, chainedIn, chainedNow, chainedSays, pushWith } from "./chained.tsx";
 import { ThrownLock } from "./thrown.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
@@ -966,7 +966,7 @@ function countedSoFar(c: CageTurn["cage"], told: CageTold, newest: CageTurn["cag
   const came = told.shut !== undefined ? [] : told.ran.filter((uid) => !inside(uid));
   const went = told.shut !== undefined ? [] : (told.out ?? []).filter(inside);
   // SCP-2317 pushes harder with each chain that is told off it.
-  const chains = (told.loosened ?? 0) * (c.things.find((x) => x.inCage && x.foe?.chains !== undefined)?.foe?.chains?.each ?? 0);
+  const it = chainedIn(c), chains = it === null || !it.inCage ? 0 : pushWith(it, Math.min(it.foe.chains.of, it.foe.chains.off + (told.loosened ?? 0)), chainedIn(newest)) - it.push;
   if (came.length + went.length + chains === 0 && (told.bars ?? 0) === 0 && (told.hype ?? 0) === 0) return c;
   const sum = (uids: readonly number[]): number => uids.reduce((n, uid) => n + pushes(uid), 0);
   const bars = Math.max(0, c.bars + (told.bars ?? 0));
@@ -2448,7 +2448,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // One the held card can't go to says why and nothing more: with its moves the words found no room beside a held card, and waited.
         const why = key === null && lifted !== null ? staysOutOn(m, lifted, DROP.thing(t.uid)) : null;
         const also = key === null ? "" : aimSays(shownTurn, nowTurn?.previews[key] ?? null, t.uid, (c) => cardNamed(o, c)).line;
-        const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, caught: t.stand === "cage" }, played);
+        const line = why ?? hoverSays({ enemy: e.enemy as string, also, stands: figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v))), asks: asksOf(x) !== "", next: e, loses: x?.loses, caught: t.stand === "cage" }, played);
         return <FigureTip key={`tip-${t.uid}`} box={body.get(t.figure) ?? figureBox(s, enemyOf(t.uid), played)} held={lifted !== null} id={t.figure} {...pageOf(e.enemy as string)} actionKey={key} onOver={over(t.uid)} wrong={aims} caged={t.stand === "cage" && lifted === null} title={nameAndUnit(e.enemy as string, e.name)} line={line} />;
       })}
       {comers.map((c) => {

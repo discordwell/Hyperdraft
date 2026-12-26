@@ -26,8 +26,8 @@ export function fieldCosts(n: number, anew: boolean, held: boolean): string {
   return `${held ? "This card" : "The next card you play"} costs you ${n === 0 ? "no other card" : `${n === 1 ? "a card" : `${n} cards`} from your hand`}${drawn}.`;
 }
 
-/** What it costs him besides where it draws, `more` cards at the most past the `n` it costs as it is (field.ts `fieldOnDrawn`). */
-export const fieldDraws = (more: number, n: number): string => `If it draws, it costs you ${more === 1 ? "one" : `up to ${more}`}${n > 0 ? " more" : ""}.`;
+/** What it costs him besides where it brings him cards, `more` at the most past the `n` it costs as it is (field.ts `FieldAhead.drawn`). */
+export const fieldDraws = (more: number, n: number): string => `If it brings you ${more === 1 ? "a card" : "cards"}, it costs you ${more === 1 ? "one" : `up to ${more}`}${n > 0 ? " more" : ""}.`;
 
 /** What the `n` cards it takes then are worth to him, in Block. */
 export const fieldGives = (n: number, block: number): string => `${n === 1 ? "The card it takes gives" : "The cards it takes give"} you ${block} Block.`;

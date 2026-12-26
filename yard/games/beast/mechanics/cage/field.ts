@@ -55,26 +55,29 @@ const drawsAnew = (es: EncSim): boolean => beastMode((es.enc.mech?.[CAGE] as unk
 /**
  * The field as the page shows it: whose it is by its uid (null: the room's), how many cards it takes at a time, how many it
  * takes as the next card he plays is done (none where that card's place in the turn is not one of the field's, and never
- * more than the hand holds beside it), whether he draws as many in their place (`anew`), and the Block each is worth to him.
+ * more than the hand holds beside it), how many more where that card brings him one (`drawn`, `onDrawn`), whether he draws as many in their place (`anew`), and the
+ * Block each is worth to him.
  */
-export type FieldAhead = { readonly by: number | null; readonly takes: number; readonly next: number; readonly anew: boolean; readonly block: number };
+export type FieldAhead = { readonly by: number | null; readonly takes: number; readonly next: number; readonly drawn: number; readonly anew: boolean; readonly block: number };
 export function fieldAhead(es: EncSim): FieldAhead | null {
   const on = fieldOn(es);
   if (on === null) return null;
   const next = (es.enc.turnState.played + 1) % on.every === 0 ? Math.min(on.takes, Math.max(0, es.enc.piles.hand.length - 1)) : 0;
-  return { by: on.uid, takes: on.takes, next, anew: drawsAnew(es), block: on.block };
+  return { by: on.uid, takes: on.takes, next, drawn: onDrawn(es, on), anew: drawsAnew(es), block: on.block };
 }
 
+/** The card operations that put a card in his hand: a draw, and Free Samples' pick. */
+const BRINGS: ReadonlySet<string> = new Set([...DRAWING, "pickNew", "pickNewBetter"]);
+
 /**
- * How many cards more than `FieldAhead.next` it takes where the next card he plays draws: it takes once that card is done, so out of what it
- * drew as well. 0 where the hand holds enough beside the card, and where none in it draws. Regression (2026-12-26): New Plan alone in
+ * How many cards more than `FieldAhead.next` it takes where the next card he plays brings him one: it takes once that card is done, so out of what
+ * it brought as well. 0 where the hand holds enough beside the card, and where none in it brings any. Regression (2026-12-26): New Plan alone in
  * the hand was said to cost no other card, and the field took the one it drew.
  */
-export function fieldOnDrawn(es: EncSim): number {
-  const on = fieldOn(es);
-  if (on === null || (es.enc.turnState.played + 1) % on.every !== 0) return 0;
+function onDrawn(es: EncSim, on: Field): number {
+  if ((es.enc.turnState.played + 1) % on.every !== 0) return 0;
   const { hand } = es.enc.piles;
-  return hand.some((c) => faceNow(es, c.uid)?.effect.some((o) => o.op === "draw" || (o.op === "mech" && DRAWING.has(o.ev))) === true) ? Math.max(0, on.takes - (hand.length - 1)) : 0;
+  return hand.some((c) => faceNow(es, c.uid)?.effect.some((o) => o.op === "draw" || (o.op === "mech" && BRINGS.has(o.ev))) === true) ? Math.max(0, on.takes - (hand.length - 1)) : 0;
 }
 
 /**

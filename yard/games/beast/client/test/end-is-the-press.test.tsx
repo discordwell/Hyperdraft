@@ -19,8 +19,8 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { RUN_ENDS, endLine } from "../../mechanics/cage/end-words.ts";
 import { act, cageIn, edit, flat, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endWords } from "../cage.tsx";
+import { BEARS_LET_OUT, foeFight, press as pressed } from "../../test/helpers/foe-fight.ts";
+import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endSays, endWords, signMarks } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
 import type { CageTurn, EndOffer, Model } from "../shape.tsx";
@@ -96,8 +96,8 @@ describe("what stands under END TURN and HOLD DOOR", () => {
             met.add(`${o.payload} ${o.does} ${o.costs > 0 ? "costs" : "free"}`);
             // The bonus of a room he clears by it may heal him at once.
             const costs = o.clears ? hurt(at, o.payload) : is.costs;
-            if (o.hits.unknown ? costs < o.costs : costs !== o.costs) wrong.push(`${say}says ${o.costs}, takes ${costs}`);
-            if (is.then !== null && o.does !== "shut" && !o.hits.unknown && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
+            if (o.hits.unknown > 0 ? costs < o.costs : costs !== o.costs) wrong.push(`${say}says ${o.costs}, takes ${costs}`);
+            if (is.then !== null && o.does !== "shut" && o.hits.unknown === 0 && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
             if (is.then !== null && o.does === "burst") for (const uid of o.out) {
               // One that is sorry for its hit has walked in again by then.
               const now = thing(is.then, uid);
@@ -151,10 +151,36 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     expect([takes > 0, endLine(turn(held).ends.find((o) => o.payload === "hold")!).startsWith(`You lose ${takes} health, `)]).toEqual([true, true]);
   });
 
-  // 2026-12-22: Act 2, the room with two Left Hands: each card said 2, END TURN showed the shut door and no hit, and 4 health went.
+  // A reader, 2026-12-26: under "As your turn ends" stood what comes of a cage that bursts, over a door he could hold, behind which nobody shoots; and
+  // that he is rammed as a held door shuts, or that a bear lets one out behind it, was said nowhere.
+  it("says at the things what comes whichever end he takes and, by another name, what only the burst brings, and at HOLD DOOR what only that door does", () => {
+    const names = { burst: new Set<string>(), both: new Set<string>() }, doors = new Set<string>();
+    const bear = foeFight([{ key: "scp_1048", in: true }, { key: "monitor", in: true }, "bear"], ["duck"], { room: BEARS_LET_OUT }).s;
+    for (const id of ["beast_fire_door", "beast_small_arms", "beast_good_time", "beast_a2_mid", null] as (CaseId | null)[]) {
+      let s = id === null ? bear : room(id, "regular");
+      for (let t = 1; t <= 3 && inFight(s); t++, s = end(given(s, { block: 900 }))) {
+        const at = given(s, { caged: 1, bars: 2 }), now = turn(at), hold = now.ends.find((o) => o.payload === "hold");
+        if (hold === undefined) continue;
+        const [burst, held] = [pressed({ game: pack, s: at, things: [], hand: [] }), pressed({ game: pack, s: at, things: [], hand: [] }, "hold")];
+        const has = (log: typeof burst, x: object): boolean => log.signs.some((y) => JSON.stringify(y) === JSON.stringify(x));
+        for (const sign of now.signs) {
+          const { burst: only, ...x } = sign;
+          expect([id, t, x, has(burst, x), has(held, x)]).toEqual([id, t, x, true, only !== true]);
+          for (const m of signMarks({ ...now, signs: [sign] }, null, x.foe, () => "a card")) names[only === true ? "burst" : "both"].add(m.tip.title);
+        }
+        for (const [i, x] of held.signs.entries()) if (["rams", "letOut"].includes(x.kind) && !has(burst, x)) {
+          doors.add(x.kind);
+          expect(endSays(hold)).toContain(x.kind === "rams" ? `rams you for ${x.n}` : held.said[i]);
+        }
+      }
+    }
+    expect([names.burst.size > 0, names.both.size > 0, [...names.burst].filter((x) => names.both.has(x)), doors.size]).toEqual([true, true, [], 2]);
+  });
+
+  // 2026-12-22: Act 2, the room with two Left Hands: each card said 2, END TURN showed the shut door and no hit, and 4 health went. A reader, 2026-12-26: it said that one hides its move.
   it("says that a hidden move may add to it, and is lit only where nothing better is left to press", () => {
     const hidden = given(room("beast_crates" as CaseId, "regular"), {}), [o] = turn(hidden).ends;
-    expect(o!.hits.unknown).toBe(true);
+    expect(o!.hits.unknown).toBe(2);
     // 2026-12-24: the hand played out and the cage four bars short, END TURN was lit, which would have let the cage burst.
     const spent = (x: Setup): GameState => edit(given(room("beast_moths" as CaseId), x), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)), pack);
     for (const form of FORMS) {

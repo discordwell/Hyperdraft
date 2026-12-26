@@ -63,14 +63,16 @@ export type TurnEnd = {
   readonly walksIn: readonly number[];
   /** How many get out of the door as it shuts, by a rule of their own (mechanics/cage/foes `slips`). */
   readonly slips: number;
+  /** Who rams him for a door that shuts without them (mechanics/cage/foes/third_chair.ts), by name, and what for in all, which `hits` counts; absent where nobody does. */
+  readonly rams?: { readonly who: readonly string[]; readonly n: number };
   /** The door clears the room: the fight is won at the press, and nothing hits him first (mechanics/cage/foes `last`). */
   readonly clears: boolean;
   /**
-   * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
+   * The things' hits on him after this end: all of it, what gets past his Block, and how many of them hide a move that may add to it (0: all of it is known); and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
    * hits, and only the rest reaches his Block), core's plan `taken`.
    */
-  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
+  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: number };
   /**
    * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
    * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
@@ -147,6 +149,8 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const inside = (cage.door.then?.inside ?? now).filter((uid) => uid !== huge?.uid);
   const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
   const unknown = p.unknown.length > 0;
+  // Those still there to make the move they hide. Regression (a reader, 2026-12-26): "One of them hides its move" stood there where two did.
+  const hiding = p.actors.filter((a) => a.unknown && a.acts).length;
   // A4 r3 (LN704, LN719): what got out breaks the bars first on the things' turn, the only share any module of the pack
   // takes of a hit before Block (cage index.ts `beforeBlock`).
   // And what stays in the cage breaks them as they give, before anybody moves.
@@ -157,6 +161,7 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
   const behind = Math.max(0, up - bars);
   // What hits him before they move is his to lose too: the Fox Breacher's ram as the door shuts (cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
+  const rams = mech.flatMap((e) => ((s) => (s?.kind === "rams" ? [s] : []))(signIn(e)));
   const tramples = said(mech, CAGE, "crowd:tramples")[0];
   const stuns = tramples !== undefined || said(mech, CAGE, "stunned").length > 0;
   // One that does nothing on its own turn (SCP-173).
@@ -178,9 +183,10 @@ export function turnEnd(game: Game, state: GameState, payload: DoorPayload, cage
     out: does === "burst" ? inside : [],
     walksIn: inside.filter((uid) => !now.includes(uid)),
     slips: does === "shut" ? inside.filter((uid) => outs.includes(uid)).length : 0,
+    ...(rams.length === 0 ? {} : { rams: { who: rams.map((s) => cage.things.find((x) => x.uid === s.foe)?.name ?? "It"), n: rams.reduce((n, s) => n + (s.n ?? 0), 0) } }),
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total, bars, afterBlock, unknown },
+    hits: { total, bars, afterBlock, unknown: unknown ? Math.max(1, hiding) : 0 },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : does !== "burst" ? barsStanding(game, state, payload, shown, unknown, cageStateOf(state)?.bars ?? 0) : p.falls || p.closes ? behind : barsStanding(game, state, payload, shown, unknown, behind),
     cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     ...(huge === undefined ? {} : { stays: { name: huge.name, breaks: broken, hits: breaksIn ? cage.door.stays!.hits : 0, loosens: breaksIn && (huge.foe?.chains?.off ?? 0) < (huge.foe?.chains?.of ?? 0) } }),

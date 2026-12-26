@@ -41,7 +41,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 27 | Two who want the one cell do not both say that they burn it. | 2026-12-22 | `foes` "of two Snakes of Doors" |
 | 28 | A foe that answers what he does shows in time what it will do, and leaves him be where he does nothing of it: SCP-914 puts nobody out who was not aimed at. | 2026-12-22 | `foes` "puts nobody out who was not made of a card" |
 | 29 | To sit still is never the best play against SCP-939: from the second quiet turn on it hears him breathe, and says so before. | 2026-12-24, 12-25 | `foes` "hears him breathe"; the proof `blind-breath` |
-| 30 | A thing's page and its hover say what it opens with, where its order goes on, and when a move its own rule puts in comes; and so it goes in play. | 2026-12-22, 12-23, 12-24 | `foes` "has on his page the moves he makes, in their order" |
+| 30 | A thing's page and its hover say what it opens with, where its order goes on, when a move its own rule puts in comes, and what comes after a move it loses; and so it goes in play. | 2026-12-22, 12-23, 12-24, 12-26 | `foes` "has on his page the moves he makes, in their order", "makes after a move it loses" |
 | 31 | No card that lets more things in takes back what the fight has come to. | 2026-12-24 | `foes` "one more gull takes back nothing" |
 | 32 | What goes again when something runs in does so too when its own noise ran it in. | 2026-12-25 | `card-rules` "Conga Line goes again where it is its own noise"; the proof `conga-loud` |
 | 33 | A card that would do nothing is refused, and the refusal gives the true reason. A power that adds to one already down is not refused. | 2026-12-14, 12-17, 12-24 | `cards` "in an empty cage, with no Hype", "one that lasts the fight adds"; `card-rules` "is refused with only what stays for good in there"; the example `hundred-empty` |
@@ -70,13 +70,15 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 56 | Under a card that swaps, brings or moves out, a boss stays in his own fight and the last one left does not go. | 2026-12-24 | `card-rules` "You Won a House! leaves the last one where it is" |
 | 57 | Nothing stands on the screen that nothing reads: no Hype in a deck without a card for it. | 2026-12-13 | `words` "Hype is shown once a card in his deck reads it" |
 | 58 | What a Hard run turns on stands in the open on the run's page of the wiki: what a Hard fight he goes past does, and what the last boss counts. | 2026-12-22, 12-23 | `wiki` "says in the open how many Hard fights stand" |
-| 59 | A loose thing's sign says what it pushes with once it has run in, whatever he holds or has played. | 2026-12-25 | `as-shown` "with each trophy, for the turn's first", "with each card played, on it or not" |
+| 59 | A loose thing's sign says what it pushes with once it has run in, the cage's tag what it pays with one more in it, and a thing on chains what it pushes with next turn, whatever he holds or has played. | 2026-12-25, 12-26 | `as-shown` "with each trophy, for the turn's first", "with each card played, on it or not", "with each trophy, for the one on chains" |
 | 60 | What a trophy gives for each turn's first to run in, or for a card used up, it gives at that moment and once: as a turn begins too, and for a card the fire burns before the hit it feeds. | 2026-12-25 | `trophies` "that is for each turn's first thing to run in"; `gate` "has a card count as used up as it burns" |
 | 61 | What is said of SCP-3125 before he goes in is what stands there: how much Fright it takes, and how hard it hits. | 2026-12-25 | `last-fights` "say before he goes in what stands there" |
 | 62 | A card that says "this fight, loose things" holds for whoever is loose only later. | 2026-12-25 | `card-rules` "Nowhere to Hide holds for whoever is loose only later"; the proof `marks-after-burst` |
 | 63 | A turn's end typed in words does what it says, or is refused. | 2026-12-13 | `words` "a turn's end typed in words is refused" |
 | 64 | A thing that counts as 2 is two for every card and trophy that counts it, in the cage and in a cell, as it is for a dare. | 2026-12-25; BRIEF 5.180 | `cards` "a thing that counts as 2 is two"; `trophies` "that counts what is shut in" |
 | 65 | The text game says of each end of the turn what comes of it, and nothing of the other's; and of SCP-3198 whom it then shoots, him or another. | 2026-12-26 | `words` "tells of each end of the turn what comes of it" |
+| 66 | The cards he chooses from are as many as the fight says before it is won, and the least and the most said of them are that kind of fight's: always three after a Hard fight or a boss. | 2026-12-26 | `stops` "the cards he chooses from are as many" |
+| 67 | A field that takes cards from his hand says what the next one costs him, also where that one is his last and brings him another. | 2026-12-26 | `last-fights` "takes one card for each he plays", "says of the last card in his hand" |
 
 ## Rulings
 

@@ -11,7 +11,7 @@ import { bagTip, bagTitle } from "./bag-words.ts";
 import { BEAST_MODE_SAYS } from "./beast-mode.ts";
 import { HYPE_UNREAD } from "./counts.ts";
 import { pastTheDoor } from "./end-words.ts";
-import { fieldAhead, fieldOnDrawn } from "./field.ts";
+import { fieldAhead } from "./field.ts";
 import { FIELD_NAME, fieldCosts, fieldDraws, fieldGives } from "./field-words.ts";
 import { signIn, signsAhead } from "./foes/forecast.ts";
 import { FOES, keyOf } from "./foes/index.ts";
@@ -48,8 +48,8 @@ function ofThing(es: EncSim, v: CageView, x: CageThing): readonly string[] {
   ];
 }
 
-/** The signs a line of the cage or a move says already: who walks in ("As the turn ends, ... will be in"), and what stays in the cage and breaks its bars. */
-const SAID_ALREADY: ReadonlySet<FoeSign["kind"]> = new Set([...IN_ITS_NUMBERS, "walksIn", "leans", "breaksIn"]);
+/** The signs a line of the cage, of an end or a move says already: who walks in ("As the turn ends, ... will be in"), what stays in the cage and breaks its bars, and who rams him (end-words.ts). */
+const SAID_ALREADY: ReadonlySet<FoeSign["kind"]> = new Set([...IN_ITS_NUMBERS, "walksIn", "leans", "breaksIn", "rams"]);
 /** A hand is five cards: with fewer left to draw, what becomes of those just played bears on this turn. */
 const FEW_LEFT = 5;
 
@@ -63,6 +63,18 @@ function pressedNow(es: EncSim): Pressed {
 }
 
 /**
+ * What the things' rules do as the turn ends, a sentence each: `both` whichever end he takes, and what the cage that bursts and the door he holds bring
+ * alone. `held`: the signs of that door, null where he may not hold it. The text game says each with its end (`thisTurn`), and so does the page of
+ * the held door (client/turn.tsx `endsOf`).
+ */
+export function endsSaid(es: EncSim, v: Pick<CageView, "things">, signs: readonly FoeSign[], held: readonly FoeSign[] | null): { readonly both: readonly string[]; readonly press: readonly string[]; readonly hold: readonly string[] } {
+  const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? "It";
+  const said = (of: readonly FoeSign[]): readonly string[] => of.filter((s) => !SAID_ALREADY.has(s.kind)).map((s) => signText(s, name, (uid) => cardSaid(es, uid as never)));
+  const pressed = said(signs), holding = held === null ? pressed : said(held), both = pressed.filter((line) => holding.includes(line));
+  return { both, press: pressed.filter((line) => !both.includes(line)), hold: holding.filter((line) => !both.includes(line)) };
+}
+
+/**
  * What the turn is as it stands: what each end of it does past the door, what the things' rules do as it ends, the cards played, and Hype no
  * card reads yet. `held`: the signs of a door he holds, null where he may not. Regression (2026-12-26): "As your turn ends" was worked out for
  * the cage that bursts alone, and stood under a door he holds as well: SCP-023 "does nothing" there, and hit him for 18. So a line
@@ -70,22 +82,20 @@ function pressedNow(es: EncSim): Pressed {
  */
 function thisTurn(es: EncSim, v: CageView, { shown, signs }: Pressed, held: readonly FoeSign[] | null): Pick<Told, "ends" | "turn"> {
   if (es.enc.outcome !== null || es.enc.phase !== "player") return { ends: {}, turn: [] };
-  const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? "It";
-  const said = (of: readonly FoeSign[]): readonly string[] => of.filter((s) => !SAID_ALREADY.has(s.kind)).map((s) => signText(s, name, (uid) => cardSaid(es, uid as never)));
-  const pressed = said(signs), holding = held === null ? pressed : said(held), ending = pressed.filter((line) => holding.includes(line));
+  const own = endsSaid(es, v, signs, held);
   const trophies = { padlock: v.padlock, waned: wanedSaid(v) };
-  const past = (payload: DoorPayload, own: readonly string[]): Told["ends"] =>
-    ((end) => (end === null ? {} : { [payload]: [pastTheDoor(end, trophies), ...own.filter((line) => !ending.includes(line))].filter((line) => line !== "").join(" ") }))(turnEnd(es.game, es.state, payload, v, shown));
+  const past = (payload: DoorPayload): Told["ends"] =>
+    ((end) => (end === null ? {} : { [payload]: [pastTheDoor(end, trophies), ...own[payload]].filter((line) => line !== "").join(" ") }))(turnEnd(es.game, es.state, payload, v, shown));
   // As the page lays them out (client/table.tsx `presentedHand`): one used up, drawn again or handed back is not among them.
   const { piles } = es.enc, played = (es.enc.turnState.out ?? []).filter((uid) => piles.discard.includes(uid)).map((uid) => cardSaid(es, uid));
   const few = played.length > 0 && piles.window.length + piles.unseen.length < FEW_LEFT && pileTip("draw", es.game) === PILE_TIPS.draw;
-  const hype = (es.enc.mech![CAGE] as unknown as CageState).hype ?? 0, field = fieldAhead(es), drawn = fieldOnDrawn(es);
+  const hype = (es.enc.mech![CAGE] as unknown as CageState).hype ?? 0, field = fieldAhead(es);
   return {
-    ends: { ...past("press", pressed), ...(held === null ? {} : past("hold", holding)) },
+    ends: { ...past("press"), ...(held === null ? {} : past("hold")) },
     turn: [
-      ...(ending.length === 0 ? [] : [`As your turn ends: ${ending.join(" ")}`]),
+      ...(own.both.length === 0 ? [] : [`As your turn ends: ${own.both.join(" ")}`]),
       ...(played.length === 0 ? [] : [`${PILE_TIPS.played.title}: ${played.join(", ")}. ${PILE_TIPS.played.line} ${COUNTED_THERE}${few ? ` ${PILE_TIPS.draw.title}: ${PILE_TIPS.draw.line}` : ""}`]),
-      ...(field === null ? [] : [`${FIELD_NAME}: ${fieldCosts(field.next, field.anew, false)}${drawn === 0 ? "" : ` ${fieldDraws(drawn, field.next)}`}${field.next * field.block > 0 ? ` ${fieldGives(field.next, field.next * field.block)}` : ""}`]),
+      ...(field === null ? [] : [`${FIELD_NAME}: ${fieldCosts(field.next, field.anew, false)}${field.drawn === 0 ? "" : ` ${fieldDraws(field.drawn, field.next)}`}${field.next * field.block > 0 ? ` ${fieldGives(field.next, field.next * field.block)}` : ""}`]),
       ...(v.gate?.beastMode === true ? [BEAST_MODE_SAYS] : []),
       ...(v.hype === null && hype > 0 ? [`Hype: ${hype}. ${HYPE_UNREAD}`] : []),
     ],
@@ -113,12 +123,9 @@ export function shotText(es: EncSim, _s: Json, enemy: EnemyUid): string | null {
 }
 
 /** What the fight pays, and the choice of cards it ends in. */
-function paid(es: EncSim, v: CageView): readonly string[] {
-  const { pays, offer } = v;
-  const tag = pays.rungs.length === 0 && pays.free === undefined ? null : payTip(pays, givenBack(v.things));
-  // The sentence is a normal fight's rule: a boss and a Hard fight always show three.
-  const cards = offer === undefined ? null : offerTip(offer.cards), grows = caseDef(es.game.content, es.enc.caseId).tier === "normal";
-  return [...(tag === null ? [] : [signSaid(tag)]), ...(cards === null ? [] : [grows ? signSaid(cards) : `${cards.title}.`])];
+function paid({ pays, offer, things }: CageView): readonly string[] {
+  const tag = pays.rungs.length === 0 && pays.free === undefined ? null : payTip(pays, givenBack(things));
+  return [...(tag === null ? [] : [signSaid(tag)]), ...(offer === undefined ? [] : [signSaid(offerTip(offer))])];
 }
 
 /** The cage's lines (core `Mechanic.narrate`). */
@@ -128,7 +135,7 @@ export function cageTells(view: Json, words: Words, es: EncSim): readonly string
   const pressed = pressedNow(es), held = v.door.hold === null ? null : signsAhead(es, "hold");
   // Whom a thing shoots is the turn's end's to say, and not the row's as it stands now; with two ends, only what both of them say.
   const seen = shotsAhead(v, pressed.signs.filter((s) => s.kind !== "shoots" || held === null || shotBy(held, s.foe) !== undefined));
-  const told: Told = { ...thisTurn(es, v, pressed, held), now, of: (x) => ofThing(es, v, seen.things.find((y) => y.uid === x.uid) ?? x), cells: shut === null ? null : `${shut.title}.`, lines: paid(es, v) };
+  const told: Told = { ...thisTurn(es, v, pressed, held), now, of: (x) => ofThing(es, v, seen.things.find((y) => y.uid === x.uid) ?? x), cells: shut === null ? null : `${shut.title}.`, lines: paid(v) };
   return cageNarrate(view, words, told);
 }
 

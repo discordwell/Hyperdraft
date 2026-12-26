@@ -3,7 +3,7 @@
 // these same sentences.
 
 import type { ActionId, EnemyDef, Game } from "../../../../packages/core/src/index.ts";
-import { foeOrder, movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
+import { foeOrder, growsBy, movesAhead, sizesOf } from "../../../../packages/wiki/src/behaviour.ts";
 import { calledWhen } from "../../content/act3/script.ts";
 import type { FoeSign } from "../types.ts";
 import { thingDataOf } from "./data.ts";
@@ -11,6 +11,7 @@ import { FOES, keyOf } from "./foes/index.ts";
 import { BLAST } from "./foes/penguin.ts";
 import { asWho } from "./who.ts";
 import type { CageThing, CageView } from "./words.ts";
+import { nameList } from "./words.ts";
 
 const defOf = (g: Game, enemy: string): EnemyDef | undefined => (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
 
@@ -26,37 +27,58 @@ export function movesLine(g: Game, enemy: string, next: ActionId | null = null):
   return def === undefined || def.pattern.actions.every((a) => a.effect.length === 0) ? null : asWho(g, def.name, foeOrder(g, def, calledWhen, true, next));
 }
 
-/** The move over a thing's head, and whether it loses it. */
+/** The move over a thing's head, by its own id, and whether it loses it. (Core's view of a lost move names none: the page has its id from the cage's, `CageThing.loses`.) */
 export type NextMove = { readonly action: ActionId; readonly hesitate: boolean };
 
-/** Its next three moves by name; null where the one over its head is hidden (`next` null) or lost. */
+/**
+ * Its next three moves by name; null where the one over its head is hidden (`next` null). One it loses is passed over and
+ * its order goes on, so the three after it are told; null where those can't be known. Regression (2026-12-26): of a thing with a prize
+ * nothing was said there, so a hover with no room for its whole order gave no move at all.
+ */
 export function aheadLine(g: Game, enemy: string, next: NextMove | null): string | null {
   const def = defOf(g, enemy);
-  return def === undefined || next === null || next.hesitate ? null : `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  if (def === undefined || next === null) return null;
+  if (!next.hesitate) return `Next: ${movesAhead(g, def, next.action, 3).join(", then ")}.`;
+  const [, ...after] = movesAhead(g, def, next.action, 4);
+  return after.length === 0 ? null : asWho(g, def.name, `After the move it loses: ${after.join(", then ")}.`);
 }
 
 /**
- * Its moves in order (`movesLine`), or its next three where the order starts after the move over it, for that one comes
- * once ("After this move comes ...") and the order names it nowhere.
+ * How much harder each of its moves hits every time it comes round, in their order, while they still do: SCP-2006's go 5, 9, 7, 13, 9, 17,
+ * then 11 and 21. Null where not all of them grow, as for every other thing. Regression (2026-12-26): its order alone was told, so it read as
+ * the same two hits all fight.
+ */
+function growthOf(g: Game, enemy: string, next: ActionId | null): string | null {
+  const def = defOf(g, enemy);
+  // What it makes once is the sizes it grows through; its round is the last of them.
+  if (def === undefined || next === null || !def.pattern.opener.includes(next)) return null;
+  const by = sizesOf(g, def.pattern).map((sizes) => growsBy(g, sizes));
+  return by.includes(null) ? null : `${nameList(by.map(String))} harder each time`;
+}
+
+/**
+ * Its moves in order (`movesLine`), and how they grow; or its next three where the order starts after the move over it, for that one comes
+ * once ("After this move comes ...") and the order names it nowhere, and where it loses that move, whose name is then nowhere to be read.
  */
 export function orderLine(g: Game, enemy: string, next: NextMove | null): string | null {
-  const moves = movesLine(g, enemy, next?.action ?? null), ahead = aheadLine(g, enemy, next);
+  const moves = movesLine(g, enemy, next?.action ?? null), ahead = aheadLine(g, enemy, next), grows = growthOf(g, enemy, next?.action ?? null);
   const now = defOf(g, enemy)?.pattern.actions.find((a) => a.id === next?.action)?.name;
-  return ahead !== null && now !== undefined && moves?.includes(now) !== true ? ahead : moves;
+  if (ahead !== null && now !== undefined && (next?.hesitate === true || moves?.includes(now) !== true)) return ahead;
+  return moves === null || grows === null ? moves : `${moves.slice(0, -1)}, ${grows}.`;
 }
 
 // ---- a move it loses, or makes at another -------------------------------------------------------------------------------
 
 /** Why a thing loses its next move: by its own rule (`FoeState.lostBy`), or by the mark it wears (words.ts `MARKS`), a prize, that it stopped one short of its nerve (Cliffhanger), or that the Doorman who let it in hits this turn. Null for none of them. */
-/** `asked`: it waits because he aimed a card at it, and what its next explosion then is (foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts). */
+/** `asked`: it waits because he aimed a card at it, and what its next explosion then is (foes/penguin.ts). `shoots`: it makes its move, but at another in place of him, for that much Fright (scout.ts); `burst`: only if the cage bursts. */
 /** `still`: it winds up, so the blow comes all the same, for so much and so many turns off (words.ts `CageThing.still`); `by`: why it loses this turn. */
 type LostWhy = "prize" | "stopped" | "turn" | "fell" | "writes";
-export type LostBy = LostWhy | { readonly asked: number } | { readonly shoots: number } | { readonly still: number; readonly turns: 1 | 2; readonly by: LostWhy | null } | null;
+export type LostBy = LostWhy | { readonly asked: number } | { readonly shoots: number; readonly burst?: true } | { readonly still: number; readonly turns: 1 | 2; readonly by: LostWhy | null } | null;
 export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still"> | null): LostBy {
   const own = x?.foe?.lostBy, shot = x?.foe?.shoots;
   if (own === "asked") return { asked: BLAST.hit + (x?.foe?.grown ?? 0) };
   if (x?.still !== undefined) return { still: x.still.n, turns: x.still.turns, by: own ?? (["prize", "stopped", "turn"] as const).find((id) => x.marks.some((m) => m.id === id)) ?? null };
-  return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (shot === undefined ? null : { shoots: shot.n });
+  return own ?? (["prize", "stopped", "turn"] as const).find((id) => x?.marks.some((m) => m.id === id)) ?? (shot === undefined ? null : { shoots: shot.n, ...(shot.burst === true ? { burst: true as const } : {}) });
 }
 
 /**
@@ -65,7 +87,7 @@ export function lostBy(x: Pick<CageThing, "marks" | "foe" | "still"> | null): Lo
  * with him in a cage that was going to burst it showed a fist with 0, and then shot him.
  */
 export function shotsAhead(cage: CageView, signs: readonly FoeSign[]): CageView {
-  const shots = new Map(signs.flatMap((s) => (s.kind === "shoots" && "thing" in s.on ? [[s.foe, { on: s.on.thing, n: s.n ?? 0 }] as const] : [])));
+  const shots = new Map(signs.flatMap((s) => (s.kind === "shoots" && "thing" in s.on ? [[s.foe, { on: s.on.thing, n: s.n ?? 0, ...(s.burst === true ? { burst: s.burst } : {}) }] as const] : [])));
   if (shots.size === 0 && cage.things.every((x) => x.foe?.shoots === undefined)) return cage;
   return {
     ...cage,
@@ -98,7 +120,7 @@ export function lostTip(by: LostBy, counts: number): string {
   if (by === "writes") return `${WHY_LOST.writes}, so he makes no move this turn.`;
   // Regression (a player by mouse, 2026-12-25): a prize on one that wound up struck its fist through, and next turn it hit for 16.
   if (by !== null && typeof by === "object" && "still" in by) return `${by.by === null ? "It" : `${WHY_LOST[by.by]}, so it`} does nothing this turn. It still hits you for ${by.still} ${by.turns === 1 ? "next turn" : "the turn after next"}.`;
-  if (by !== null && typeof by === "object") return "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `Its next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;
+  if (by !== null && typeof by === "object") return "asked" in by ? `You asked it to wait, and it does. Its next explosion is ${by.asked}, to you and to everyone else.` : `${by.burst === true ? "If the cage bursts, its" : "Its"} next move is for the one in front of it: ${by.shoots} Fright, and nothing for you.`;
   const why = by === "turn" ? `${WHY_LOST.turn}, so it waits its turn and makes no move.` : by === null ? "It loses its next move." : `${WHY_LOST[by]}, so it loses its next move.`;
   return counts > 0 ? `${why} That move still adds ${counts} to its hits.` : why;
 }

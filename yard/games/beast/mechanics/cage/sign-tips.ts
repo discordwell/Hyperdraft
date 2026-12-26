@@ -48,12 +48,13 @@ export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => 
 /** Over a thing that waits a day (`dueOf`): when it runs in, and what it pushes with then. */
 export const dueTip = (due: "tomorrow" | "next", push: number): SignWords => ({ title: due === "tomorrow" ? "It waits for your next turn" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage this turn, and runs in with your next turn's first card. It will push with ${push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${push}.` });
 
-/** What of these the text game does not say with the thing's rule: who keeps it out, when it runs in, a new slip, what the furnace has burned, what is got back, and that noise wakes nobody here. */
+/** What of these the text game does not say with the thing's rule: who keeps it out, when it runs in, what it pushes with next turn, a new slip, what the furnace has burned, what is got back, and that noise wakes nobody here. */
 export function signsNow(x: CageThing, asleep: boolean): readonly string[] {
   const { foe } = x, due = x.inCage ? null : dueOf(x), kept = x.inCage ? "" : handUp(x) ? keptTip(x, true).line : keptOut(x);
   return [
     ...(kept === "" ? [] : [kept]),
     ...(due === null ? [] : [dueTip(due, x.push).line]),
+    ...(x.nextChain === undefined ? [] : [`Next turn it pushes ${x.nextChain.push}.`]),
     ...(foe?.slip === undefined || foe.slip.filled === foe.slip.signs.length ? [] : [NEW_SLIP]),
     ...(foe?.fire === undefined ? [] : [signSaid(furnaceTip(foe.fire))]),
     ...(foe === undefined || givesBack(foe) === 0 ? [] : [paysBack(foe)]),

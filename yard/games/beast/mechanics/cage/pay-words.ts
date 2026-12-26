@@ -4,7 +4,7 @@
 import { givesBack } from "./foes/lizard.ts";
 import type { CagePays, Pay } from "./pays.ts";
 import { cageOffer } from "./pays.ts";
-import type { CageThing, SignWords } from "./words.ts";
+import type { CageThing, CageView, SignWords } from "./words.ts";
 
 /** What the game calls its money (content/index.ts `words`). */
 export const MONEY = "prize money";
@@ -45,5 +45,8 @@ export function shutTip({ shut }: Pick<CagePays, "shut">): SignWords | null {
   return n === 0 ? null : { title: `Your shut cells pay ${n}`, line: PAID };
 }
 
-/** The cards he chooses from once the fight is won. */
-export const offerTip = (cards: number): SignWords => ({ title: `Win, and choose from ${cards} cards`, line: cageOffer.says });
+/** The cards he chooses from once the fight is won. Regression (a reader, 2026-12-26): a Hard fight and a boss, which always show three, had the rule of every other fight under them. */
+export const offerTip = ({ cards, grows }: Pick<NonNullable<CageView["offer"]>, "cards" | "grows">): SignWords => ({
+  title: `Win, and choose from ${cards} cards`,
+  line: grows === true ? cageOffer.says : `Always ${cards} after a Hard fight or a boss.`,
+});

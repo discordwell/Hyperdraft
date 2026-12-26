@@ -59,7 +59,7 @@ const doorBackSays = (d: TurnEnd["doors"]): string =>
  * cold as nobody's words (round 1's fixer, 2026-12-11).
  */
 function hitsLine(h: TurnEnd["hits"], lead = "Then they", endsRun = false, doors: TurnEnd["doors"] = null): string {
-  const hidden = h.unknown ? " One of them hides its move, so it may be more." : "";
+  const hidden = h.unknown === 0 ? "" : ` ${h.unknown === 1 ? "One of them hides its move" : `${cap(numberWord(h.unknown))} of them hide their moves`}, so it may be more.`;
   const end = endsRun ? ` ${RUN_ENDS}` : "";
   const back = doorBackSays(doors);
   if (h.total === 0) return `${lead} make their moves${back}.${hidden}${end}`;
@@ -179,16 +179,22 @@ export const tramplesSaid = (n: number): string => `The burst frightens everythi
 const STUNNED = "What got out is stunned and makes no move.";
 
 /** A move that hits after this end is hidden from him, so it may take more than it says. */
-export const mayBeMore = (o: Pick<TurnEnd, "clears" | "hits">): boolean => o.hits.unknown && !o.clears;
+export const mayBeMore = (o: Pick<TurnEnd, "clears" | "hits">): boolean => o.hits.unknown > 0 && !o.clears;
 
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
 export const pricedEnd = (o: TurnEnd): boolean => o.costs > 0 || mayBeMore(o);
 
 export const walksFree = (o: TurnEnd): boolean => o.oneHand?.walks === true && !pricedEnd(o);
 
-/** What a door that shuts brings with it, each sentence with a space before it: the Doorman's cell, who gets out again, and the bars that are left. */
+/** Who rams him as the door shuts (`TurnEnd.rams`), with a space before it. */
+const ramsSaid = ({ rams }: Pick<TurnEnd, "rams">): string => (rams === undefined ? "" : ` ${nameList(rams.who)} ${rams.who.length === 1 ? "rams" : "ram"} you for ${rams.n} as the door shuts.`);
+
+/** The hits after an end whose door is told with who rams him, which they count: "Then the rest hit you for 19. He rams you for 5." reads as five more. */
+const withRam = (o: TurnEnd): string => (o.rams === undefined ? thenWho(o) : "With that, the rest");
+
+/** What a door that shuts brings with it, each sentence with a space before it: the Doorman's cell, who gets out again, the bars that are left, and who rams him. */
 const asItShuts = (o: TurnEnd, held: DoorTrophies): string =>
-  `${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}`;
+  `${doormanSays(o)}${o.caught.length === 0 ? " Everything in the cage gets out again." : ""}${o.barsLeft > 0 ? ` ${cellBarsLine(o, held.padlock, o.caught.length === 0 ? "door" : "cell")}` : ""}${o.stays !== undefined && o.caught.length > 0 ? ` ${o.stays.name} goes back behind his door.` : ""}${ramsSaid(o)}`;
 
 const walksSaid = (o: TurnEnd): string => `Nobody is awake and your cage is empty${walksFree(o) ? ", so walking on costs nothing" : ""}.`;
 const homeSaid = ({ pays }: NonNullable<TurnEnd["oneHand"]>): string => (pays.length === 0 ? "" : `You take home ${nameList(pays.map(takesHome))}.`);
@@ -213,7 +219,7 @@ export function endLine(o: TurnEnd, held: DoorTrophies = NO_DOOR_TROPHIES, noHol
   }
   // The bars that break are in the hits' own split, and under the control with their own words (`DoorUnder`).
   if (o.does === "burst" && o.stays === undefined && o.hits.bars === 0 && breaksLine(o) !== "") out.push(breaksLine(o));
-  if (!o.clears) out.push(o.still !== true ? hitsSaid(o, out.length === 0 ? "They" : thenWho(o)) : out.length === 0 ? "Nobody makes a move." : "");
+  if (!o.clears) out.push(o.still !== true ? hitsSaid(o, out.length === 0 ? "They" : withRam(o)) : out.length === 0 ? "Nobody makes a move." : "");
   out.push(...dareSaid(o.dare));
   if (o.payload === "press" && noHold !== null) out.push(noHold);
   return out.filter((x) => x !== "").join(" ");
@@ -224,9 +230,9 @@ function roomEndLine(o: TurnEnd, held: DoorTrophies, noHold: string | null): str
   const door = o.oneHand!.walks ? walksSaid(o) : o.does === "shut" ? `${o.payload === "hold" ? `You lose ${priceSaid(o.hype.pays, o.takes)}, and the` : "The"} door shuts on ${o.caught.length === 0 ? "nobody" : numberWord(o.caught.length)}.` : o.does === "burst" ? burstSaid(o, held.waned).join(" ") : o.does === "open" ? STAYS_OPEN : "Nothing is in your cage.";
   return [
     "You get one hand here, so this ends the room.",
-    door,
+    `${door}${ramsSaid(o)}`,
     homeSaid(o.oneHand!),
-    walksFree(o) || (o.hits.total === 0 && !o.hits.unknown) ? "" : hitsSaid(o, o.does === "none" ? "They" : thenWho(o)),
+    walksFree(o) || (o.hits.total === 0 && o.hits.unknown === 0) ? "" : hitsSaid(o, o.does === "none" ? "They" : withRam(o)),
     ...dareSaid(o.dare),
     o.payload === "press" && noHold !== null ? noHold : "",
   ].filter((x) => x !== "").join(" ");
@@ -239,8 +245,8 @@ function roomEndLine(o: TurnEnd, held: DoorTrophies, noHold: string | null): str
  */
 export function pastTheDoor(o: TurnEnd, held: DoorTrophies): string {
   const plain = o.payload === "press" && o.hits.bars === 0 && (o.doors?.swings ?? 0) === 0;
-  const quiet = o.clears || o.still === true || ((o.hits.total === 0 || plain) && !o.hits.unknown && !o.endsRun);
-  const hits = quiet ? "" : hitsSaid(o, o.does === "none" ? "They" : thenWho(o));
+  const quiet = o.clears || o.still === true || ((o.hits.total === 0 || plain) && o.hits.unknown === 0 && !o.endsRun);
+  const hits = quiet ? "" : hitsSaid(o, o.does === "none" ? "They" : withRam(o));
   if (o.oneHand !== undefined) return [o.oneHand.walks ? walksSaid(o) : "", homeSaid(o.oneHand), hits].filter((x) => x !== "").join(" ");
   const door =
     o.does === "shut"
