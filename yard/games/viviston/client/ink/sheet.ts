@@ -5,17 +5,11 @@ import { inked } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
 import { INKED } from "./skin.ts";
 import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.ts";
-import sky1 from "./art/sky1.webp?url&no-inline";
-import sky2 from "./art/sky2.webp?url&no-inline";
-import sky3 from "./art/sky3.webp?url&no-inline";
-import soft1 from "./art/sky1-small.webp?inline";
-import soft2 from "./art/sky2-small.webp?inline";
-import soft3 from "./art/sky3-small.webp?inline";
+import { SKIES, softs } from "./skies.ts";
 
-/** The painted sky of each act. */
-export const SKIES = [sky1, sky2, sky3] as const;
+export { SKIES };
 /** Under it lies its own very small copy, soft: until it has come nobody sees plain paper there (reported 2026-12-26, of the title). */
-const SKY = [soft1, soft2, soft3].map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
+const SKY = softs.map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
 
 const { black, red, blue, paper } = INKS;
 export const IN = ':root[data-dress="ink"]';

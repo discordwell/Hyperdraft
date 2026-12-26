@@ -6,9 +6,8 @@ import { toPage } from "../orbit.ts";
 import { dealt } from "../shapes.ts";
 import type { Behind } from "../spine-ground.ts";
 import { INKS, mixed } from "./inks.ts";
-import sky1 from "./art/sky1.webp?url&no-inline";
-import sky2 from "./art/sky2.webp?url&no-inline";
-import sky3 from "./art/sky3.webp?url&no-inline";
+import { styleA } from "../../look/dress.ts";
+import { sky1, sky2, sky3 } from "./skies.ts";
 
 type G = CanvasRenderingContext2D;
 type Key = { readonly sky: string; /** The planet's washes, light and dark by turns. */ readonly bands: readonly string[]; readonly ring: readonly [string, string]; readonly moons: readonly string[]; readonly shade: string; /** What the wash goes over into towards the foot. */ readonly low: string };
@@ -34,7 +33,7 @@ const pen = (g: G, wide: number, alpha = 1): void => { g.strokeStyle = mixed("bl
 function moon(g: G, at: At, r: number, fill: string, shade: string): void {
   g.save(); g.beginPath(); g.arc(at.x, at.y, r, 0, TAU); g.fillStyle = fill; g.fill(); g.save(); g.clip();
   g.beginPath(); g.arc(at.x, at.y, r * 1.02, 0, TAU); g.arc(at.x - 0.42 * r, at.y - 0.34 * r, 1.04 * r, 0, TAU, true); g.globalAlpha = 0.45; g.fillStyle = shade; g.fill("evenodd"); g.globalAlpha = 1;
-  if (r > 5) { g.beginPath(); for (let k = 0; k < r / 1.7; k++) { const y = at.y - r + 3.4 * k; g.moveTo(at.x + 0.3 * r + 0.12 * r * (k % 3), y); g.quadraticCurveTo(at.x + 0.7 * r, y + 0.12 * r, at.x + 1.1 * r, y - 0.1 * r); } pen(g, 0.8, 0.75); }
+  if (r > 5 && !styleA) { g.beginPath(); for (let k = 0; k < r / 1.7; k++) { const y = at.y - r + 3.4 * k; g.moveTo(at.x + 0.3 * r + 0.12 * r * (k % 3), y); g.quadraticCurveTo(at.x + 0.7 * r, y + 0.12 * r, at.x + 1.1 * r, y - 0.1 * r); } pen(g, 0.8, 0.75); }
   g.restore(); g.beginPath(); g.arc(at.x, at.y, r, 0, TAU); pen(g, Math.max(1.1, 0.07 * r)); g.restore();
 }
 /** It has been folded and opened many times: three folds down and one across, each a pale line with a thin shadow beside it. */
@@ -51,6 +50,14 @@ function margin(g: G, w: number, h: number, top: number): void {
   for (let i = 0; i < across; i++) piece(off + i * W, h - off - thick, W, thick, i % 2 === 0);
   for (let i = 0; i < down; i++) for (const x of [off, w - off - thick]) piece(x, top + i * H, thick, i === down - 1 ? H - thick : H, i % 2 === 1);
 }
+function clearGlobe(g: G, k: Key, { view: { focus, roll, tilt }, globe: R }: Behind["place"]): void {
+  const flat = Math.sqrt(1 - tilt * tilt), on = (lat: number, a: number): At => { const wide = Math.sqrt(Math.max(0, 1 - lat * lat)) * R; return { x: -Math.cos(a) * wide * 1.02, y: lat * R * flat + Math.sin(a) * wide * tilt + 0.012 * R * Math.sin(5 * lat + 3 * a) }; };
+  const lats = [-0.72, -0.5, -0.2, 0.02, 0.34, 0.6];
+  g.save(); g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); g.fillStyle = INKS.paper; g.fill(); g.clip(); g.save(); g.translate(focus.x, focus.y); g.rotate(roll);
+  /* from its top down, each over all that is under it, so that every band ends at the rim and nowhere before */ g.fillStyle = k.bands[0]!; g.fillRect(-2 * R, -2 * R, 4 * R, 4 * R); lats.forEach((lat, i) => { const line = Array.from({ length: 41 }, (_, j) => on(lat, (j / 40) * Math.PI)); g.beginPath(); g.moveTo(-2 * R, line[0]!.y); trace(g, line, true); g.lineTo(2 * R, line[40]!.y); g.lineTo(2 * R, 2 * R); g.lineTo(-2 * R, 2 * R); g.closePath(); g.fillStyle = k.bands[(i + 1) % k.bands.length]!; g.fill(); }); g.restore();
+  g.beginPath(); g.arc(focus.x, focus.y, 1.02 * R, 0, TAU); g.arc(focus.x - 0.3 * R, focus.y - 0.2 * R, 1.04 * R, 0, TAU, true); g.globalAlpha = 0.32; g.fillStyle = k.shade; g.fill("evenodd"); g.globalAlpha = 1; g.restore();
+  g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); pen(g, 1.8);
+}
 /** Paints it over a canvas with `sharp` pixels of its own to each of the page's; again when the wash has come. `gone`: another page has it by then. */
 export function paintChart(canvas: HTMLCanvasElement, sharp: number, of: Behind & { /** Under the bar. */ readonly top?: number }, gone: () => boolean): void {
   const { w, h, act, key, place, head } = of, k = KEYS[act - 1] ?? KEYS[0]!, { view, globe: R, orbits, moons, cone, ring: [inner, outer] } = place, { focus, roll, tilt } = view, r = dealt(`${key}/ink`);
@@ -65,7 +72,7 @@ export function paintChart(canvas: HTMLCanvasElement, sharp: number, of: Behind 
   creases(g, w, h);
   if (cone !== null) {
     g.save(); g.beginPath(); g.moveTo(focus.x, focus.y - R); g.lineTo(focus.x + cone, focus.y); g.lineTo(focus.x, focus.y + R); g.closePath(); g.globalAlpha = 0.16; g.fillStyle = k.shade; g.fill(); g.globalAlpha = 1; g.clip();
-    g.beginPath(); for (let x = Math.min(focus.x, focus.x + cone); x < Math.max(focus.x, focus.x + cone); x += 11) { g.moveTo(x, focus.y - R); g.lineTo(x - 60, focus.y + R); } pen(g, 0.7, 0.16); g.restore();
+    g.beginPath(); for (let x = styleA ? Infinity : Math.min(focus.x, focus.x + cone); x < Math.max(focus.x, focus.x + cone); x += 11) { g.moveTo(x, focus.y - R); g.lineTo(x - 60, focus.y + R); } pen(g, 0.7, 0.16); g.restore();
   }
   // Small stars, as crosses and dots, none where the name of the act stands.
   for (let i = 0; i < 46; i++) { const x = r() * w, y = 70 + r() * (h - 90), s = 1.2 + 2.6 * r(); if (head !== null && x < head.x + head.w && y < head.y + head.h) continue; g.beginPath(); if (i % 3 === 0) { g.moveTo(x - s, y); g.lineTo(x + s, y); g.moveTo(x, y - s); g.lineTo(x, y + s); } else g.arc(x, y, 0.5, 0, TAU); pen(g, 0.9, 0.42); }
@@ -80,9 +87,10 @@ export function paintChart(canvas: HTMLCanvasElement, sharp: number, of: Behind 
     const [from, to] = before ? [0, Math.PI] : [Math.PI, TAU], at = (t: number): number => (inner + (outer - inner) * t) * R;
     // The colour was laid on by hand: it does not meet its lines everywhere.
     g.save(); g.translate(2.6, 1.8); for (const [i, [a, b]] of ([[0.012, 0.35], [0.47, 0.988]] as const).entries()) { g.beginPath(); trace(g, along(view, at(b), from, to)); trace(g, along(view, at(a), to, from), true); g.closePath(); g.fillStyle = k.ring[i]!; g.globalAlpha = before ? 1 : 0.86; g.fill(); g.globalAlpha = 1; } g.restore();
-    for (const [t, wide, alpha] of [[0, 1.5, 1], [0.08, 0.7, 0.55], [0.17, 0.7, 0.6], [0.29, 0.7, 0.5], [0.36, 1.1, 0.9], [0.46, 1.1, 0.9], [0.55, 0.7, 0.55], [0.63, 0.7, 0.5], [0.74, 0.8, 0.6], [0.86, 0.7, 0.5], [1, 1.5, 1]] as const) { g.beginPath(); trace(g, along(view, at(t), from, to)); pen(g, wide, alpha); }
+    for (const [t, wide, alpha] of styleA ? ([[0, 1.4, 1], [0.35, 1.2, 1], [0.47, 1.2, 1], [1, 1.4, 1]] as const) : [[0, 1.5, 1], [0.08, 0.7, 0.55], [0.17, 0.7, 0.6], [0.29, 0.7, 0.5], [0.36, 1.1, 0.9], [0.46, 1.1, 0.9], [0.55, 0.7, 0.55], [0.63, 0.7, 0.5], [0.74, 0.8, 0.6], [0.86, 0.7, 0.5], [1, 1.5, 1]] as const) { g.beginPath(); trace(g, along(view, at(t), from, to)); pen(g, wide, alpha); }
   };
   half(false);
+  /* in the clear line (`look/dress.ts`) it is broad flat bands and one flat shaded side, without a stroke */ if (styleA) { clearGlobe(g, k, place); half(true); moons.forEach((m, i) => moon(g, toPage(view, { x: Math.cos(m.at) * m.orbit, y: Math.sin(m.at) * m.orbit }), m.r, k.moons[i % k.moons.length]!, k.shade)); margin(g, w, h, of.top ?? 0); return; }
   g.save(); g.beginPath(); g.arc(focus.x, focus.y, R, 0, TAU); g.fillStyle = INKS.paper; g.fill(); g.clip(); g.save(); g.translate(focus.x, focus.y); g.rotate(roll);
   /** A place on the near half of a circle of latitude: `a` from its left end to its right, 0 to pi. */
   const flat = Math.sqrt(1 - tilt * tilt), on = (lat: number, a: number, stray = 0): At => { const wide = Math.sqrt(Math.max(0, 1 - lat * lat)) * R; return { x: -Math.cos(a) * wide * 1.01, y: lat * R * flat + Math.sin(a) * wide * tilt + stray * R }; };
