@@ -17,7 +17,7 @@ import { GAME, openShip } from "../src/ship/game.ts";
 import type { Ship } from "../src/ship/game.ts";
 import type { Knows } from "../src/hold/store.ts";
 import { play, summarize } from "../src/ship/play.ts";
-import { rulesText, screenOf } from "../src/ship/screen.ts";
+import { screenOf } from "../src/ship/screen.ts";
 import { begun, create, load, record, refuse } from "../src/ship/store.ts";
 import type { Kept, Meta } from "../src/ship/store.ts";
 import { FILES, StoreError } from "../src/store.ts";
@@ -62,12 +62,7 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
   throw e;
 });
 
-/** The screen. The first one of a run has the rules before it: whoever plays did not see the run begin. */
-function print(g: Ship, kept: Kept, line: number, all: boolean): void {
-  if (line === 0 && !all) out(`${rulesText(g, kept.run.hard).join("\n")}\n(show --all prints these again, with every card, part and stop in full.)\n`);
-  out(`After line ${line} of the log.`);
-  out(screenOf(g, kept, all));
-}
+const print = (g: Ship, kept: Kept, line: number, all: boolean) => out(screenOf(g, kept, all, line));
 
 function cmdNew(a: Args, g: Ship): void {
   const typed = a.values.get("--seed"), seed = Number(typed), knows = a.values.get("--knows") ?? "all", difficulty = a.flags.has("--hard") ? "hard" : "regular";

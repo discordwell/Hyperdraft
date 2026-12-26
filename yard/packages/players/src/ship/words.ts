@@ -1,41 +1,34 @@
 // What can be done now, in the page's words, and the names of whoever and whatever is there. The way back from words to a key is
 // HOLD FAST's (../hold/words.ts `read`). A place is told from the middle of her as she lies now, for the grid's own numbers stand nowhere on the page.
 
-import { read } from "../hold/words.ts";
+import { idOf, read } from "../hold/words.ts";
 import type { Offer, Read } from "../hold/words.ts";
 import { cardName, inFight, partName } from "./game.ts";
 import type { Cell, Fight, Happening, Key, Run, RunSeen, Seen, Ship, Stop } from "./game.ts";
+import type { Heading, Spot } from "./page.ts";
+import { placeIs, spacesAre } from "./say.ts";
 import { UNDO } from "./store.ts";
 import type { Kept } from "./store.ts";
 
-/** An offer with what the list may join: `words` is `head` and `tail`, and those of one head that come to the same stand in one line. */
-export type Choice = Offer & { readonly head: string; readonly tail: string };
+/**
+ * An offer with what the list may join: `words` is `head` and `tail`, and those of one head that come to the same stand in one line.
+ * `id`: what the page's data calls it. It is one command, and never comes to mean another act: what gives a thing back has another one than what takes it.
+ */
+export type Choice = Offer & { readonly id: string; readonly head: string; readonly tail: string };
 
 // ---------------------------------------------------------------------------
 // Places and names in a fight.
 
-/** So far ahead of her middle, and so far to starboard: below 0 is astern, and to port. */
-export function from(v: Seen, [x, y]: Cell): Cell {
+/** A space of the grid, told from her. */
+export function spotOf(v: Seen, [x, y]: Cell): Spot {
   const [u, w] = v.me.facing, [dx, dy] = [x - v.me.at[0], y - v.me.at[1]];
-  return [dx * u + dy * w, dy * u - dx * w];
+  // No -0: it is another number than 0 to whoever compares two pages.
+  return { ahead: dx * u + dy * w + 0, starboard: dy * u - dx * w + 0 };
 }
-const along = (n: number): string => (n < 0 ? `${-n} astern` : `${n} ahead`), across = (n: number): string => (n < 0 ? `${-n} port` : `${n} starboard`);
-/** A space: "3 ahead, 2 port". What is 0 is left out. */
-export function place(v: Seen, cell: Cell): string {
-  const [a, o] = from(v, cell);
-  return [...(a === 0 ? [] : [along(a)]), ...(o === 0 ? [] : [across(o)])].join(", ") || "her middle";
-}
-/** Spaces that lie together: "2 to 3 ahead, 1 port to 1 starboard". */
-export function spaces(v: Seen, cells: readonly Cell[]): string {
-  if (cells.length === 1) return place(v, cells[0]!);
-  const its = cells.map((c) => from(v, c)), span = (all: readonly number[], says: (n: number) => string): string => {
-    const [lo, hi] = [Math.min(...all), Math.max(...all)];
-    return lo === hi ? says(lo) : lo < 0 && hi < 0 ? `${-hi} to ${says(lo)}` : lo >= 0 ? `${lo} to ${says(hi)}` : `${says(lo)} to ${says(hi)}`;
-  };
-  return `${span(its.map((c) => c[0]), along)}, ${span(its.map((c) => c[1]), across)}`;
-}
-const HEADINGS = ["her way", "to her starboard", "against her", "to her port"];
-export const heading = (v: Seen, face: number): string => HEADINGS[(((face - v.me.face) % 4) + 4) % 4]!;
+export const place = (v: Seen, cell: Cell): string => placeIs(spotOf(v, cell));
+export const spaces = (v: Seen, cells: readonly Cell[]): string => spacesAre(cells.map((c) => spotOf(v, c)));
+const HEADINGS = ["her way", "to her starboard", "against her", "to her port"] as const;
+export const heading = (v: Seen, face: number): Heading => HEADINGS[(((face - v.me.face) % 4) + 4) % 4]!;
 
 /** What anything in a fight is called, by its id. */
 export type Names = (id: string) => string;
@@ -89,7 +82,7 @@ function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
   const names = namesIn(g, v), marked = new Set(g.fight.worth(f).map((w) => w.key)), first = new Map<string, string>();
   for (const c of v.hand) if (!first.has(c.id)) first.set(c.id, c.uid);
   const nth = (uid: string, id: string): number => v.hand.filter((c) => c.id === id).findIndex((c) => c.uid === uid) + 1;
-  const make = (key: string, said: Said, listed = true): Choice => ({ key, words: `${said.head}${said.tail}`, head: said.head, tail: said.tail, also: said.also ?? [], listed });
+  const make = (key: string, said: Said, listed = true): Choice => ({ key, id: idOf(key), words: `${said.head}${said.tail}`, head: said.head, tail: said.tail, also: said.also ?? [], listed });
   const all = g.fight.legal(f).map((k): Choice => {
     const [verb = "", who = "", ...target] = k.key.split(":");
     if (verb === "end") return make(k.key, { head: "End turn", tail: "", also: ["end the turn", "end"] });
@@ -116,11 +109,33 @@ function fightOffers(g: Ship, f: Fight, v: Seen): Choice[] {
 // ---------------------------------------------------------------------------
 // Between fights.
 
-export const LANES = ["a", "b", "c", "d", "e"];
+const LANES = ["a", "b", "c", "d", "e"];
 /** A stop of the map: its row, counted from 1, and its lane. */
 export const stopId = (row: number, lane: number): string => `${row}${LANES[lane]}`;
 export function stopName(g: Ship, s: Run, q: Stop): string {
   return q.kind === "captain" || q.kind === "end" ? g.run.captain(q.id!, s.left, s.lost).name : q.kind === "fight" ? `Fight, ${g.fight.ROAD.trades[q.trade!]}` : (g.table.STOPS[q.kind] ?? q.kind);
+}
+
+/**
+ * What the data calls a key at a stop. The game's own keys count: "card:0" is the first card that lies here, and at the next stop another one.
+ * And one key of a foundry both buys and gives back. So here a thing is called by its name, a stop by its own, and what takes a choice back begins with "back:".
+ */
+function idAt(s: Run, r: RunSeen, key: string): string {
+  const [verb = "", arg = ""] = key.split(":"), n = Number(arg), h = s.here!, w = s.want, back = (is: boolean | undefined, id: string): string => (is === true ? `back:${id}` : id);
+  switch (verb) {
+    case "card": return arg === "none" ? key : `card:${h.offer![n]!}`;
+    case "part": return `part:${h.one!.parts[n]!}`;
+    case "keep": case "leave": { const x = h.finds![n]!; return `${verb}:${x.part ?? x.card ?? "steel"}`; }
+    case "strike": return back(w.strike === arg && h.stock !== undefined, key);
+    case "further": return back(w.further, "further:");
+    case "buy": return back(w.buys?.includes(arg), key);
+    case "build": return back(w.builds?.includes(n), `build:${s.wrecked[n]!}`);
+    case "not": return `back:${w.does?.[n] ?? arg}`;
+    case "place": return `${key}:${r.seats?.open ?? r.seats?.come.at(-1) ?? "it"}`;
+    case "next": return `next:${stopId(s.at + 1, n)}`;
+    case "after": return `after:${stopId(s.at + 2, n)}`;
+    default: return idOf(key);
+  }
 }
 
 function stopOffers(g: Ship, s: Run, r: RunSeen): Choice[] {
@@ -129,7 +144,7 @@ function stopOffers(g: Ship, s: Run, r: RunSeen): Choice[] {
   const at = (row: number, lane: number): readonly string[] => { const q = s.chart.rows[row - 1]?.[lane]; return q === undefined ? [] : [stopId(row, lane), stopName(g, s, q)]; };
   return g.run.legal(s).map(({ key }): Choice => {
     const [verb = "", arg = ""] = key.split(":"), n = Number(arg);
-    const say = (head: string, tail = "", ...also: string[]): Choice => ({ key, words: `${head}${tail}`, head, tail, also, listed: true });
+    const say = (head: string, tail = "", ...also: string[]): Choice => ({ key, id: idAt(s, r, key), words: `${head}${tail}`, head, tail, also, listed: true });
     switch (verb) {
       case "card": return arg === "none" ? say("Take no card", "", "no card") : say("Take ", name(h.offer![n]!), name(h.offer![n]!));
       case "part": return say("Take ", name(h.one!.parts[n]!), name(h.one!.parts[n]!));
@@ -159,12 +174,14 @@ function stopOffers(g: Ship, s: Run, r: RunSeen): Choice[] {
 }
 /** Two cards of one kind in a list of the same words are one and the same choice. */
 const alone = (all: readonly Choice[]): Choice[] => all.filter((o, i) => all.findIndex((x) => x.words === o.words) === i);
+/** Two hours that went for the same thing can both be given back, and then their ids are two. */
+const apart = (all: readonly Choice[]): Choice[] => all.map((o, i) => { const n = all.slice(0, i).filter((x) => x.id === o.id).length; return n === 0 ? o : { ...o, id: `${o.id}:${n + 1}` }; });
 
 /** All that can be done now, the listed ones in the order in which the screen numbers them. */
 export function offersOn(g: Ship, kept: Kept): readonly Choice[] {
   const s = kept.run, f = inFight(s);
-  const all = s.place === "end" ? [] : f !== null ? fightOffers(g, f, g.fight.see(f)) : alone(stopOffers(g, s, g.run.see(s)));
-  return kept.keys.length === 0 ? all : [...all, { key: UNDO, words: "Undo", head: "Undo", tail: "", also: ["take back", "take it back"], listed: true }];
+  const all = s.place === "end" ? [] : f !== null ? fightOffers(g, f, g.fight.see(f)) : apart(alone(stopOffers(g, s, g.run.see(s))));
+  return kept.keys.length === 0 ? all : [...all, { key: UNDO, id: idOf(UNDO), words: "Undo", head: "Undo", tail: "", also: ["take back", "take it back"], listed: true }];
 }
 
 /** Whether what was typed as the target of an order is this place, which the game says something of. */

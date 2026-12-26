@@ -4,7 +4,7 @@
 
 import { cardName, partName } from "./game.ts";
 import type { Bay, Cell, Fight, Future, Great, Run, Seen, Ship, Side, Sight, Small, Way } from "./game.ts";
-import { bayName, from, heading, namesIn, partOfHer, place, spaces } from "./words.ts";
+import { bayName, spotOf, heading, namesIn, partOfHer, place, spaces } from "./words.ts";
 import type { Choice, Names } from "./words.ts";
 
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
@@ -167,7 +167,7 @@ function ruled(v: Seen): { readonly cells: readonly Cell[]; readonly is: string 
 }
 /** Bow up, three letters a space. Only what lies there now, and the outline of where the two great ships go. */
 function map(g: Ship, v: Seen): string[] {
-  const at = new Map<string, string>(), put = (c: Cell, sign: string, over = true): void => { const k = from(v, c).join(); if (over || !at.has(k)) at.set(k, sign); };
+  const from = (its: Seen, c: Cell): readonly [number, number] => { const { ahead, starboard } = spotOf(its, c); return [ahead, starboard]; }, at = new Map<string, string>(), put = (c: Cell, sign: string, over = true): void => { const k = from(v, c).join(); if (over || !at.has(k)) at.set(k, sign); };
   const BAYS = ["PB", "PM", "PS", "SB", "SM", "SS"], ARROW = ["^", ">", "v", "<"];
   for (const c of v.mass?.cells ?? []) put(c, "@@");
   for (const c of v.rubble) put(c, "##");
