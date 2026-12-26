@@ -1,4 +1,4 @@
-// What the list says once a night has been won on Hard (under.md, "When it has been won on Hard"): a line more for each night won, on Hard alone, and each line is one rule
+// What the list says once a night has been won on Hard (under.md, "When it has been won on Hard"): a line more for a night won with every line it has, on Hard alone, and each line is one rule
 // harder. A line is a named tuning of the game (core's tunings.ts) with all the lines above it in it; the shell keeps how many are open and how many he plays with
 // (client/index.tsx `harder`), and a run keeps the one it began with.
 

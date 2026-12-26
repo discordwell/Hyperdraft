@@ -2537,8 +2537,8 @@ export type GameClient<G extends GameShape> = {
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
   /**
-   * The rules that runs won on Hard add to it, one for each win, in their order (session/harder.ts; the owner, 2026-12-26). The
-   * shell counts the wins, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),
+   * The rules that runs won on Hard add to it, one at a time, in their order (session/harder.ts; the owner, 2026-12-26). The
+   * shell keeps which are open, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),
    * begins his runs on Hard under the last one's tuning, and says the rules on the title, in the run, as one opens and in the
    * wiki. Such runs count as the game's own. A tuning the page's address names goes before it.
    */
