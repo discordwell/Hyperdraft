@@ -6,7 +6,7 @@
 // that it does not need.
 
 import * as core from "@yard/core";
-import { economyValue, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
+import { createLog, economyValue, encSim, heroHealthWord, modulesOf, observe, step, wordsOf } from "@yard/core";
 import type { Game, GameState, Observation } from "@yard/core";
 import type { Page, Unlisted } from "@yard/protocol";
 import { aheadOf, idOf, pageOf, shownCardTexts, tell } from "@yard/protocol";
@@ -66,9 +66,10 @@ function rewardTells(game: Game, state: GameState, told: readonly string[]): { r
 }
 
 /** Each module's lines about the fight (core mechanic.ts `narrate`), under its id. */
-function linesOf(game: Game, { screen }: Observation): Readonly<Record<string, readonly string[]>> {
-  const mech = screen.view === "encounter" ? screen.mech : undefined;
-  return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game))]])));
+function linesOf(game: Game, state: GameState, { screen }: Observation): Readonly<Record<string, readonly string[]>> {
+  if (screen.view !== "encounter") return {};
+  const { mech } = screen, es = encSim({ game, state, log: createLog(false) });
+  return Object.fromEntries(modulesOf(game).flatMap((m) => (m.narrate === undefined || mech?.[m.id] === undefined ? [] : [[m.id, m.narrate(mech[m.id]!, wordsOf(game), es)]])));
 }
 
 /** Why a move is hidden: a relic of yours that hides them all, by its name and its words; else what the game's word for it says. */
@@ -126,7 +127,7 @@ export function sessionScreen(game: Game, state: GameState, line: number, shown:
     hides: hidesOf(game, obs, book),
     ...(draw === undefined ? {} : { toDraw: draw }),
     more: unlistedIn(game, obs),
-    lines: linesOf(game, obs),
+    lines: linesOf(game, state, obs),
     ...(book?.foes == null ? {} : { foesOwn: new Map([...book.foes.of(game, state)].map(([uid, x]) => [uid, x.now])) }),
     ...(movesSaid === undefined ? {} : { moves: movesSaid(game, state) }),
     clearedOtherwise: clearedOtherwise?.(game, state),

@@ -143,8 +143,12 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     const at = (row: Parameters<typeof foeFight>[0], trophies: readonly "padlock"[] = []) => foeFight(row, ["duck"], { bars: 12, trophies }).s, press = (s: GameState) => turn(s).ends.find((o) => o.payload === "press")!;
     const locked = at([{ key: "moth", in: true }, "moth"], ["padlock"]), left = did(locked, "press").bars!;
     expect([press(locked).barsLeft, left > 0, endLine(press(locked), { padlock: true } as never).includes(`so ${left} bars stay up`)]).toEqual([left, true, true]);
-    const rammed = at([{ key: "moth", in: true }, "third_chair"]);
-    expect([press(rammed).does, Number(/hit you for (\d+)/.exec(endLine(press(rammed)))?.[1])]).toEqual(["shut", did(rammed, "press").costs]);
+    // Where anybody hits after the ram it is in their one sum, and where nobody does it is all that hits.
+    for (const [move, more] of [["Elbow, Elbow", true], ["Take a Run-up", false]] as const) {
+      const rammed = at([{ key: "moth", in: true }, { key: "third_chair", move }]), says = endLine(press(rammed));
+      const [ram, all] = [/rams you for (\d+)/, /With that, the rest hit you for (\d+)/].map((is) => is.exec(says)?.[1]);
+      expect([press(rammed).does, all !== undefined, Number(all ?? ram), says.includes("hit you for")]).toEqual(["shut", more, did(rammed, "press").costs, more]);
+    }
     const cut = given(room("beast_a2_out_106" as CaseId, "regular"), { caged: 1, bars: 4 });
     expect([press(cut).does, press(cut).barsLeft < 4, press(cut).barsLeft]).toEqual(["burst", true, did(cut, "press").bars]);
     const held = given(room("beast_moths" as CaseId), { caged: 1, bars: 2, block: 300 }), takes = flat(act(held, "endTurn:hold", pack).events).reduce((n, e) => n + (e.e === "mech" && e.by === "cage" && e.ev === "held" ? e.n : 0), 0);

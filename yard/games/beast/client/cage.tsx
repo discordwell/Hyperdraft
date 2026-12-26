@@ -52,7 +52,7 @@ import { HYPE_UNREAD, cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { countedWhy } from "../mechanics/cage/moves.ts";
-import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, burstClause, burstSaid, comesThrough, dareSaid, endLine, heldIn, hitsSaid, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
+import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, burstClause, burstSaid, comesThrough, dareSaid, endLine, heldIn, hitsAfter, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
 import type { DoorTrophies } from "../mechanics/cage/end-words.ts";
 import { MONEY } from "../mechanics/cage/pay-words.ts";
 import { bellyTip } from "../mechanics/cage/sign-tips.ts";
@@ -1013,7 +1013,7 @@ function costTip(o: EndOffer): TipWords {
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
   const does = doorSaid(o);
   const door = o.payload !== "hold" ? [does].filter((x) => x !== "") : [does.startsWith("The door ") ? `The door takes ${doorTakes(o)}, and ${does.slice("The door ".length)}` : `The door takes ${doorTakes(o)}.`];
-  const hits = o.clears || o.still === true || (o.hits.total === 0 && o.hits.unknown === 0) ? [] : [hitsSaid(o, door.length === 0 ? "When the turn ends, they" : thenWho(o))];
+  const hits = o.clears || o.still === true || (o.hits.total === 0 && o.hits.unknown === 0) ? [] : hitsAfter(o, door.length === 0 ? "When the turn ends, they" : thenWho(o));
   return { title, line: [...door, ...hits, ...dareSaid({ ...o.dare, won: [] })].join("\n") };
 }
 
