@@ -19,6 +19,11 @@
 //   --only-round N   stop after round N, to look; the same command goes on from there
 //   --write          put the best three into players/plans/GAME.json
 //
+// How many cards a set names hangs on the game's pool, for a run is offered some fifty: of Santa Claude's 74 a set of six brings
+// a run three or four by the third act, of Pelagic's 157 two, and such a deck is the player's own. There a set names ten or more,
+// and the cards outside it are the player's to choose (--others own). And what wins a dozen starts of sixteen is still a guess:
+// the best three of 29 sets won 42 of 48 where they were found, and 60 of 79 on new starts, the player without them 63 (2026-12-25).
+//
 // A set is judged by how far its runs came (plans.ts `cameTo`): a few starts tell too little by wins alone. Rows stay in DIR,
 // one file for every four starts of a set, so the same command goes on where it was stopped.
 
