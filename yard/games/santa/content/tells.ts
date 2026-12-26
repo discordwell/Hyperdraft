@@ -8,10 +8,10 @@ import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
 import { growsBy, lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
 import { HAND, LAST_ACT, TURN_WORDS, nightOf, now, passedBy, turnNow } from "./night.ts";
-import { ASLEEP, SPENT, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
+import { ASLEEP, FABLES, SPENT, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
 import { brought, presentGives } from "./krampus.ts";
 import { krampusSoFar } from "./stops.ts";
-import { cardsMore, fullOf, has, leftOver, savedFrom } from "./things.ts";
+import { called, cardsMore, fullOf, has, leftOver, savedFrom, stays } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
 /** A foe's sign as the text takes it (views.ts `Mark`): one with the id of a trait stands for it. */
@@ -29,24 +29,25 @@ function lastLines(last: LastSeen, name: (card: number) => string): string[] {
   ];
 }
 
-/** What a present opened now comes to: the tokens one has then, and the new cards. */
-export function opened(es: EncSim): { readonly gives: number; readonly cards: number } {
-  const most = presentGives(es), saved = savedFrom(es, "present");
-  return { gives: saved > 0 ? most + saved : Math.max(most, es.enc.player.energy), cards: HAND + cardsMore(es, true) };
+/** What a present opened now comes to: the tokens one has then, the new cards, and what it `fills` the bar to by itself. */
+export function opened(es: EncSim): { readonly gives: number; readonly cards: number; readonly fills: number } {
+  const fills = presentGives(es), saved = savedFrom(es, "present");
+  return { gives: saved > 0 ? fills + saved : Math.max(fills, es.enc.player.energy), cards: HAND + cardsMore(es, true), fills };
 }
 
 function lines(es: EncSim): string[] {
-  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
+  const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), present = opened(es), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
   const night = nightOf(es.run), soFar = night === null || last !== null || es.run.act === LAST_ACT ? null : krampusSoFar({ brings: brought(es.game, es.run), left: passedBy(night).length, gave: night.gave.length });
   return [
     `${limitIs(es.enc.player.energy, full, leftOver(es)).title}. This is ${TURN_WORDS[turnNow(s)]}.${turnNow(s) === "full" ? "" : ` ${SPENT}`}`,
-    said(last === null ? clockIs(comes(es), full, left, leftOver(es)) : lastClock(last, left, leftOver(es))),
+    said(last === null ? clockIs(comes(es), full, present.fills, left, leftOver(es)) : lastClock(last, left, leftOver(es))),
     ...paid.marks.map((m) => said(paysFor(m.by, m.n))),
     // Two of a card that cost the same for the same reason are told once.
     ...new Set(es.enc.piles.hand.flatMap(({ uid }) => { const c = paid.cards[uid]; return c === undefined || c.why.length === 0 ? [] : [`${name(uid)}: ${c.why.map(whySays).join(" ")}`]; })),
+    ...stays(es).map((uid) => said({ title: FABLES.title, line: `${called(es, uid)}. ${FABLES.line}` })),
     ...stands(deeds).map(said),
-    said(presentsIn(sack, opened(es))),
+    said(presentsIn(sack, present)),
     ...(deeds.stake > 0 ? [said(atStake(deeds.stake))] : []),
     ...(deeds.halves > 0 ? [said(halvesOut(deeds.halves))] : []),
     ...outOf(away(es.game, es.state)).map((a) => said(homeOf(a))),

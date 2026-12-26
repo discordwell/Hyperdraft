@@ -1,11 +1,14 @@
 // The rule of the limit, and what is said beforehand. Promises of the game's first day, 25 December 2026.
 
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../packages/core/src/index.ts";
 import { continueRetired, observe } from "../../../packages/core/src/index.ts";
+import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { doors } from "../content/doors.ts";
 import { lastSeen } from "../content/last.ts";
 import { LIMIT, SACK, ahead, fightOf, nightOf, passedBy } from "../content/limit.ts";
-import { END, OPEN, after, enc, game, hand, into, left, play } from "./fight.ts";
+import { FABLES } from "../content/signs.ts";
+import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 describe("the limit", () => {
   it("is whole on turns 1, 4 and 7, and what is used stays used in between", () => {
@@ -126,6 +129,18 @@ describe("what is said beforehand", () => {
       for (; fightOf(s)!.resets === resets; s = after(s, END)) said.push(lastSeen(game, s)!.gives[0]);
       expect(said, `played on turn ${waits + 1}`).toEqual(said.map(() => left(s)));
     }
+  });
+
+  // Regression (a check of what trying an act says, 26 December 2026): with Scale Up in play the clock's line still gave 10 for one.
+  it("is what a present gives, with Scale Up in play as well", () => {
+    const up = play(into("clock", ["scale", "fix", "fix", "fix", "fix"]), "scale");
+    expect(/A present (?:still )?gives you (\d+)/.exec(renderObservation(observe(game, up)))?.[1]).toBe(`${left(after(up, OPEN))}`);
+  });
+
+  // Regression (the same check): the card in Fable's place was told nowhere, and laying one there was said to change nothing.
+  it("is which card stays in Fable's place", () => {
+    const s = into("clock", ["refactor", "fix", "fix", "fix", "fix"], ["fable"]), kept = after(s, { t: "mech", id: "limit", payload: `hold:${held(s, "refactor")}` } as never), says = (x: GameState): boolean => renderObservation(observe(game, x)).includes(FABLES.line);
+    expect([s, kept, after(kept, END), play(kept, "refactor")].map(says)).toEqual([false, true, true, false]);
   });
 
   it.each([[[], [0, 0, LIMIT]], [["sonnet"], [0, 0, LIMIT + 3]]] as const)("is what is left over for the next turn: %j", (relics, more) => {
