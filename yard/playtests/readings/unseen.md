@@ -15,7 +15,8 @@ Every act our text lists was looked for on the page before the mouse had moved, 
 | Delve!, Pelagic, Only Skating, Moult, the Beast | go to a stop on the map | its picture alone, the open ones in a glow or moving | the kind of stop and what it pays |
 | Santa Claude | go to a house on the map | a lit house and who lives there, not that it is a fight | "A fight for 20 to 30 cookies and a card." |
 
-- **What to change first:** the first four, for by those a fight can be lost. A sign or one word on the thing itself is enough.
+- **Mended since, all three live since 00:51 UTC on 26 December:** Last Train shows an empty sight on every foe one can aim at, Delve! draws the bare stones cracked that may hide a mark, and Moult writes "Take one back" under the six relics.
+- **What to change next:** the sack in Santa Claude and the two places in Pelagic's water. A sign or one word on the thing itself is enough.
 - **Mothlight has none, the Beast only its stops on the map.**
 - **Gone by itself:** the windows at Krampus, which were the most hidden of all; no present comes back there any more.
 - **Not read yet:** Harrow, PONDEROUS, HOLD FAST and Put It Down, whose pages do not tell a program which control does what.
