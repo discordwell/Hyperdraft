@@ -41,6 +41,8 @@ export const ICONS = {
   mends: [['M5 2.4H16.4L21.6 7.6V21.6H7.6L2.4 16.4V5ZM10.5 7V10.5H7V13.5H10.5V17H13.5V13.5H17V10.5H13.5V7Z']],
   dims: [['M4.4 2.4H19.6V21.6H4.4ZM6.8 4.8V10.8H10.9V4.8ZM13.1 4.8V10.8H17.2V4.8ZM6.8 13.2V19.2H10.9V13.2ZM13.1 13.2V19.2H17.2V13.2Z']],
   light: [['M6.6 7.4H11.2V13.4H6.6ZM12.8 7.4H17.4V13.4H12.8ZM6.6 15H11.2V21H6.6ZM12.8 15H17.4V21H12.8Z'], ['M12 1.6V4M4.4 3.8L5.4 4.9M19.6 3.8L18.6 4.9M1.4 11.4H3.4M20.6 11.4H22.6', 1.9]],
+  /** One of Viviston's people who comes out to fight: round as a ball, with four bent limbs. */
+  swarm: [['M12 6.2A6 6 0 1 0 12 18.2A6 6 0 1 0 12 6.2Z'], ['M7.4 9.4L3.6 6.4L1.6 9.8M16.6 9.4L20.4 6.4L22.4 9.8M7.6 15.4L4 17.4L3.4 21.8M16.4 15.4L20 17.4L20.6 21.8', 2.5]],
   /** A small ship with its flame long behind it: no hand is in it, and so it is never taken for `far`. */
   leaves: [['M10 14L1.8 22.2', 2.8], ['M6.6 11.6L2.8 15.4M12.4 17.4L8.6 21.2', 2.2], ['M8.6 10.8L12.8 5L22.8 1.2L19 11.2L13.2 15.4L12.6 11.4Z']],
   /** An arrow that turns round, as on UNDO: what was done is taken back (asked for so, 2026-12-24). */

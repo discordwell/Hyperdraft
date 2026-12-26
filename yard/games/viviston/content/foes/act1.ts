@@ -1,4 +1,4 @@
-// The Lanes: pickets, privateers and people who sell things. Who they are is in story/ships.ts.
+// The Approach: the Melk, clan by clan. Who they are is in story/ships.ts.
 
 import { type Act, type C, foe, type Hand, type SeenFoe, type SeenThing } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
@@ -15,15 +15,21 @@ export const picket = foe({
   },
 });
 
-/** What can't be held? */
-export const greaser = foe({
-  act: 1, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 3, hit: 5, bays: 2, share: 2 },
-  text: "Strikes {bays:word} bays side by side. Slides out of your hands. Squeezing does half, a throw or a hit does all.",
-  plan: (_f, turn, roll, n) => row(roll, n.bays, turn === 1 ? n.first : n.hit),
+/** Do you stop it, or put something there and let it grind? It is the plainest Melk there is: it comes in and stays on her. */
+export const grinder = foe({
+  act: 1, hull: 24, pull: 7, wreck: 5, parts: CARRIES.grinder, n: { hit: 4, more: 3 },
+  text: "Grinds at the same bay every turn, {more:hits} deeper each time. Caught, it stops, and starts again somewhere else.",
+  plan: (f, _turn, roll, n) => {
+    const at = f.memo["at"];
+    return [{ t: "shot", rib: typeof at === "number" ? at : roll(5), n: n.hit + n.more * Number(f.memo["deep"] ?? 0) }];
+  },
   on: {
-    caught: () => false,
-    squeezed: (_c, _f, n, x) => Math.ceil(x / n.share),
-    after: (c, f) => c.loose(f),
+    // Where it has ground this turn it goes on, unless it was caught as the turn ended, as every act of a ship is settled then (`stayed`).
+    night: (c, f) => {
+      const shot = f.acts.find((a) => a.t === "shot"), stops = c.stayed(f) || shot === undefined;
+      c.memo(f, "at", stops ? "" : (shot.rib ?? 0));
+      c.memo(f, "deep", stops ? 0 : Number(f.memo["deep"] ?? 0) + 1);
+    },
   },
 });
 

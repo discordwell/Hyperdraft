@@ -1,4 +1,4 @@
-// Thirty people, each somebody one would know again, with one change that was chosen (WORLD.md, "Us"). Twenty-eight have a rule
+// Thirty-one people, each somebody one would know again. Twenty-nine have a rule
 // (content/people.ts) and can come aboard; Doreen Akintola and Nasrin Vahidi have none yet. A player reads what stands here: the name and
 // `was`, their trade in six words at most, which by itself explains what they do in the rules (asked for so, 2026-12-23; the whole reason
 // is in REASONS.md). How they look is said in people-looks.ts, for whoever paints them. `great` are the four who come only from a boss or a
@@ -12,9 +12,9 @@ export type Person = {
 }
 
 export const PEOPLE = {
-  // Locked up in the nine hard ships.
+  // Locked up in the hard ships.
   tam: { name: "Tam Ferrier", was: "charged dock engines with her arms", from: "hard" },
-  pim: { name: "Pim de Graaf", was: "threw cargo from hull to hull", from: "hard" },
+  pim: { name: "Jane Novak", was: "freighter captain, threw her cargo at pirates", from: "hard" },
   ulla: { name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard" },
   keepDry: { name: "Orrek", was: "carried containers, two at a time", from: "hard" },
   sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },
@@ -29,6 +29,7 @@ export const PEOPLE = {
   obuya: { name: "Doctor Weight", was: "the surgeon who grew you", from: "boss", great: true },
   usher: { name: "Low Fever", was: "Court officer who runs too warm", from: "signal", great: true },
   wilf: { name: "Wilf Okafor", was: "left you and came back", from: "signal", great: true },
+  claire: { name: "Claire", was: "princess of the Court, came as cargo", from: "signal" },
 
   // In escape pods and at docks.
   maud: { name: "Maud", was: "hired out arms, let none idle", from: "anywhere" },
@@ -43,7 +44,7 @@ export const PEOPLE = {
   lucian: { name: "Lucian Abbey", was: "forged cargo marks on scrap iron", from: "anywhere" },
   ifeoma: { name: "Admiral Ifeoma", was: "retired, ships still wait for her", from: "anywhere" },
   fatoumata: { name: "Samira Haddad", was: "barkeeper, found hands for a cut", from: "anywhere" },
-  warden: { name: "Fourth Gate", was: "a living gate at the Court", from: "anywhere" },
+  warden: { name: "Fourth Gate", was: "a living gate at the Court", from: "hard" },
   sunny: { name: "Sunny Ramaswamy", was: "bookmaker, bets that you are slow", from: "anywhere" },
   junho: { name: "Jun-ho Baek", was: "circus catcher, never missed a throw", from: "anywhere" },
   wiebke: { name: "Wiebke Harms", was: "butcher, split every wreck in two", from: "anywhere" },

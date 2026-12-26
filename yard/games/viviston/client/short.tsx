@@ -9,11 +9,11 @@ import { Box } from "./marks.tsx";
 /** So much of it is asked, and so much she has; or she has a rack too few to give one. */
 export type Short = { readonly of: "containers" | "blood"; readonly n: number; readonly have: number } | { readonly of: "racks" };
 /** What it is that she cannot give of these; null: nothing one could draw. */
-export function shortOf(obs: Pick<Observation, "containers" | "blood" | "lights" | "dark">, pays: readonly Use[]): Short | null {
+export function shortOf(obs: Pick<Observation, "containers" | "blood">, pays: readonly Use[]): Short | null {
   for (const u of pays) {
     const n = Number(u["n"] ?? 0);
     if (u.v === "pay" && n > obs.containers) return { of: "containers", n, have: obs.containers };
-    const blood = u.v === "hurt" ? n : u.v === "days" ? Math.max(0, n - obs.lights) * obs.dark : 0;
+    const blood = u.v === "hurt" ? n : 0;
     if (blood >= obs.blood) return { of: "blood", n: blood, have: obs.blood };
     if (u.v === "racks" && n < 0) return { of: "racks" };
   }

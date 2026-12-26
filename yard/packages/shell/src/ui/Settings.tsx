@@ -102,6 +102,7 @@ export function Settings() {
   const { rows, ways } = useSettings();
   const { game } = useStore();
   const rules = ways.filter((w) => RULES.includes(w.id));
+  const reads = ways.filter((w) => w.id === "reads");
   const credits = ways.find((w) => w.id === "credits"), stop = ways.find((w) => w.id === "to-title");
   return (
     <Drawer title="SETTINGS" kind="settings" rules={false}>
@@ -113,6 +114,13 @@ export function Settings() {
           <Group title={rulesTitle(game)}>
             {rules.map((w) => (
               <Way key={w.id} way={w} />
+            ))}
+          </Group>
+        )}
+        {reads.length > 0 && (
+          <Group title="To read">
+            {reads.map((w) => (
+              <Way key={w.title} way={w} />
             ))}
           </Group>
         )}

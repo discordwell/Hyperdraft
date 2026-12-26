@@ -7,7 +7,7 @@ import { pieces, RULE_LIST } from "../../wiki/pages.ts";
 import type { Moment } from "./moment.ts";
 
 /** The words that open wherever they stand on a card. "held" and "caught" were asked for so by the lead, 2026-12-23; the others carry a rule as they do. */
-export const OPENS = ["held", "caught", "pull", "squeeze", "slip", "let-go", "tire", "limp", "place", "drift", "spent", "wreck", "shell", "bleed", "blunt"] as const;
+export const OPENS = ["held", "caught", "pull", "squeeze", "slip", "let-go", "tire", "limp", "place", "drift", "spent", "wreck", "shell", "bleed", "blunt", "holdsOn", "comesBack", "givesOrders"] as const;
 const opens: ReadonlySet<string> = new Set(OPENS);
 /** What the wiki says of a word, among those of the fight or of the whole way: a wreck is a thing of both. */
 const wordOf = (word: string): { readonly name: string; readonly short: string; readonly forms: readonly string[]; readonly inFight?: readonly string[] | undefined } | undefined => WORDS[word] ?? RULE_LIST.find((r) => r.id === word);

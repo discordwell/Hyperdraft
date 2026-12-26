@@ -9,7 +9,7 @@ import type { RunUse } from "./verbs.ts";
 type S = Signal<RunUse>;
 const given: Readonly<Record<string, Readonly<Record<string, string>>>> = GIVEN;
 
-/** A part that is given by name is all a choice gives; the Paperweight alone comes beside the rest. */
+/** A part that is given by name is all a choice gives; the Returning Blade alone comes beside the rest. */
 const gives = (signal: string, c: S["choices"][number]): S["choices"][number] => {
   const id = given[signal]?.[c.id];
   if (id === undefined) return c;

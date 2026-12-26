@@ -23,7 +23,7 @@ function inTurn(jobs: (() => void)[], each: number): () => void {
 type Quarter = { readonly "data-lit": boolean; readonly "data-goes"?: boolean; readonly "data-comes"?: boolean; readonly "data-out"?: boolean; readonly style?: CSSProperties | undefined };
 /** The city, `s` pixels for each unit of it on a page that is shown `shown` times as large, and what each of its `of` quarters does: `quarter` is asked with how many burn longer than it in this run (`drawn`), so of n lights those below n are lit. */
 export function Quarters({ s, shown = 1, near, of, drawn, quarter, style }: { readonly drawn: number; readonly s: number; readonly shown?: number; readonly near: Nearness; readonly of: number; readonly quarter: (nth: number) => Quarter; readonly style?: CSSProperties }): ReactNode {
-  const host = useRef<HTMLDivElement>(null), stays = staysOf(drawn, of), /** Not here, here, and here more sharply. */ [here, setHere] = useState(() => (has(near) ? 1 : 0));
+  const host = useRef<HTMLDivElement>(null), stays = staysOf(of), /** Not here, here, and here more sharply. */ [here, setHere] = useState(() => (has(near) ? 1 : 0));
   const sheets = useMemo((): readonly Sheet[] => [{ x: 0, y: 0, w: 1000, h: 1000 * CITY }, ...Array.from({ length: of }, (_, q) => sheetOf(near, q))], [of, near]);
   useEffect(() => { let gone = false; const is = (n: number): void => { if (!gone) setHere(n); }, stands = (): void => { is(1); void sharper(near)?.then(() => is(2)); }; if (has(near)) stands(); else { is(0); void comes(near).then(stands); } return () => { gone = true; }; }, [near]);
   useLayoutEffect(() => {

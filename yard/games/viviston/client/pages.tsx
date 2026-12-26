@@ -1,6 +1,7 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the keys that came with it.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect } from "react";
 import { ARMS } from "../content/arms.ts";
 import type { Can } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
@@ -10,7 +11,7 @@ import { Holding } from "./holding.tsx";
 import { Backs } from "./back.tsx";
 import { StoryPage } from "./story.tsx";
 import { Hide, InRow, PartCard, PartFits, PartTile, most } from "./card.tsx";
-import { nameOf, partNamed } from "./engine.ts";
+import { groupName, nameOf, partNamed } from "./engine.ts";
 import type { Pile, Says } from "./face.ts";
 import { briefOf, faceOf, linesOf, named, piles, saysAt, saysOn } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
@@ -21,10 +22,11 @@ import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, isPhone, overhead, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
+import { sound } from "./sound/mouth.ts";
 import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
-import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
+import { ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 export const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -336,6 +338,22 @@ export function SeamPage(props: Props) {
       <h1>{CHART.act[obs.act]}</h1>
       <p>{SEAM.brings(obs.containers)}</p>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
+    </StoryPage>
+  );
+}
+/** The last stop: she has unloaded outside the city, and the flagship comes. The comic's two pages lie over it first (client/comic/open.tsx, `tellsArrival`); under them it says in words what that means for the fight. */
+export function ArrivalPage(props: Props) {
+  const page = placeOf(props, "arrival");
+  const { obs } = props.model;
+  // Its music comes with it, in the fight: on this page there is only the one tone it is met by, and that ends with the page (asked for so, 2026-12-23).
+  useEffect(() => { sound.still(0); sound.absolute(); return () => sound.hush(); }, []);
+  if (page === null || obs === null) return null;
+  const { cargo, lights, flagship } = page;
+  return (
+    <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<Go k="on">{ARRIVAL.fight}</Go>}>
+      <h1>{ARRIVAL.title}</h1>
+      <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
+      <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p>
     </StoryPage>
   );
 }

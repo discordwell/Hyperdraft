@@ -6,7 +6,7 @@ import { K, board, press, stowKey } from "./board.ts";
 import { bayAt, cargoIn, cradlesOf, cubiclesOf, nextOf } from "../rules/cubicles.ts";
 
 const count = (racks: number, parts: number, is: string): number => cubiclesOf(racks, parts).filter((c) => c.is === is).length;
-const fight = (racks: number, parts: number, containers: number) => lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers, cubicles: cargoIn(racks, parts, containers), lights: 0, city: 0, hits: 1, begins: [], carry: {} });
+const fight = (racks: number, parts: number, containers: number) => lay({ seed: 1, group: "g", act: 1, rank: "fight", foes: [], deck: [], people: [], places: [], blood: 1, max: 1, containers, cubicles: cargoIn(racks, parts, containers), lights: 0, hits: 1, begins: [], carry: {} });
 
 test("whatever has joined her and whatever she has found, counting her cubicles gives her racks", () => {
   for (const racks of [12, 14, 16, 18, 20, 22, 24]) for (let parts = 0; parts <= racks; parts++) {

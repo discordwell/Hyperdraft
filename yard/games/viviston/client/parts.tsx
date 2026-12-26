@@ -40,6 +40,8 @@ import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
+import { inked } from "../look/dress.ts";
+import { Forty, SLOT, useSaid } from "./ink/forty.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";
@@ -93,7 +95,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
-      {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
+      {model.local.behind > 0 && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
       {props.last !== true && !over && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
@@ -345,22 +347,24 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 
 /** How many lights of the city are left, and beside it the city with just those lit. */
 function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; readonly obs: Observation; readonly will: Will | null; readonly small: boolean; readonly shown: number }) {
-  const to = Math.max(0, will?.lights ?? purse.lights);
+  const to = will?.lights ?? purse.lights;
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights, obs.dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
+  const said = useSaid(), battle = inked && "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined, card = lightsCard(purse.lights);
+  const tip = useTip(battle && said !== null ? { ...card, line: said.line, math: "" } : card), why = useTip(harderCard(now > 0 ? purse.lights : to));
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
-      <CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
-      <Turns now={purse.lights} then={will?.lights} />
+      {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
+      <Turns now={purse.lights} then={will?.lights} /></>}
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
+      {battle && <span id={SLOT} onPointerOver={(e) => e.stopPropagation()} />}
     </span>
   );
 }
 
 /** The day it is: how many went by since the way in, and what one more would make it. */
-function Day({ now, then, costs, small }: { readonly now: number; readonly then: number | undefined; /** In blood, once the city is dark. */ readonly costs: number | null; readonly small: boolean }) {
-  return <span className="hf-day" {...useTip(BAR.day(now, costs))} data-value-of="day"><Icon id="day" size={small ? 14 : 19} /><Turns now={now} then={then} up="bad" /></span>;
+function Day({ now, then, dark, small }: { readonly now: number; readonly then: number | undefined; /** No light of the city is left. */ readonly dark: boolean; readonly small: boolean }) {
+  return <span className="hf-day" {...useTip(BAR.day(now, dark))} data-value-of="day"><Icon id="day" size={small ? 14 : 19} /><Turns now={now} then={then} up="bad" /></span>;
 }
 
 /** Her hands that are away: for how many days still, and how many it would be after what is pointed at. In a fight the day stands, and so do they. */
@@ -424,7 +428,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
-      <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
+      <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}

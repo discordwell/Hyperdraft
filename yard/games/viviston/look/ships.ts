@@ -107,8 +107,8 @@ const CUT: readonly Pane[] = [[768, 154, 370, 128], [1143, 154, 383, 128], [1529
 const HUB: readonly P[] = [[988, 226], [1297, 226], [1748, 226], [844, 356], [1325, 355], [1667, 355], [894, 471], [1238, 471], [1736, 471]];
 /** By their ids in the rules. */
 const OWN: Readonly<Record<string, Ship>> = {
-  // Slick: a blade that lies on its side, a row of teeth along all of its lower edge.
-  greaser: { made: { t: 'row', rest: 'slick', from: 40, to: 880, y: 48.5, high: 10, one: 14.22, again: { x: 276, teeth: 12 } }, left: { x: 520, hulls: [[33, 58]] }, way: SLIDES, w: 1000, mid: [501, 36], bow: [420, 56], fires: [[994, 19, 36], [994, 49, 36]], thick: 62, long: { far: 5.2, held: 6 } },
+  // Grinder: a blade that lies on its side, a row of teeth along all of its lower edge. Painted as the Slick, which it stands for until it has a picture of its own.
+  grinder: { made: { t: 'row', rest: 'slick', from: 40, to: 880, y: 48.5, high: 10, one: 14.22, again: { x: 276, teeth: 12 } }, left: { x: 520, hulls: [[33, 58]] }, way: SLIDES, w: 1000, mid: [501, 36], bow: [420, 56], fires: [[994, 19, 36], [994, 49, 36]], thick: 62, long: { far: 5.2, held: 6 } },
   // Snatcher: a drum of cable, and the hook.
   bailiff: { made: { t: 'tool', hull: 'snatcher', tool: 'hook', line: 'links', strands: [[[92, 95], [161, 97]]], rest: [78, 98], eye: [161, 97], bite: [78, 86], page: 'snatcher-page' }, left: { x: 470, hulls: [[104, 184]] }, way: HOOKS, hangs: { at: [62, 128], size: 0.7, along: 0.5 }, w: 930, mid: [389, 105], bow: [-5, 87], fires: [[842, 78, 62], [842, 128, 62]], thick: 176, long: { far: 3.9, held: 5 } },
   // Lurker: a small hull on a missile that is longer than itself.
@@ -156,6 +156,8 @@ const OWN: Readonly<Record<string, Ship>> = {
   loft: { made: { t: 'perches', rest: 'rookery', empty: 'rookery-perches', y: 160, at: [0, 192, 326, 459, 592, 726, 860, 995, 1245], sits: 203, lets: 'pigeon' }, way: STAYS, w: 1245, mid: [622, 104], bow: [3, 144], fires: [[1238, 79, 40], [1238, 102, 40]], ...BITAXI, joint: [1180, 44], glass: [560, 105], thick: 112, left: { x: 566, hulls: [[100, 112]] }, long: { far: 6.2, held: 6.4 } },
   // Rook: a point, a pane of glass and an engine, and nothing smaller flies.
   pigeon: whole('rook', null, SKIPS, { w: 482, mid: [241, 78], bow: [2, 126], fires: [[480, 93, 48]], ...BITAXI, joint: [414, 42], glass: [300, 86], spar: [0, 145], thick: 84, left: { x: 236, hulls: [[96, 70]] }, long: { far: 3.2, held: 3.5 } }),
+  // Swift: until it has a picture of its own the Lapwing's stands for it, a little larger.
+  greaser: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, joint: [293, 38], glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 2.1, held: 2.3 } }),
   // Lapwing: one straight edge, as wide as all of it is long, and two spars swept back from it.
   porter: whole('lapwing', null, CHOPS, { w: 565, mid: [205, 390], bow: [3, 415], fires: [[374, 409, 60]], ...BITAXI, joint: [293, 38], glass: [105, 409], thick: 120, forks: true, left: { x: 170, hulls: [[107, 58, -0.6], [411, 104], [727, 58, 0.58]] }, long: { far: 1.7, held: 1.84 } }),
   // The third act, the Court. Appeal: the head of a wall, with a door that is shut; the wall itself and its niches are drawn by the board (client/fight/niches.ts). (asked for so, 2026-12-23)

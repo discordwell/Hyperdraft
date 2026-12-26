@@ -5,6 +5,7 @@
 import type { Moment } from "./moment.ts";
 import { meaning } from "./said.tsx";
 import { lastBy, uses } from "./by.ts";
+import { cloth } from "../ink/cloth.ts";
 import { CSS } from "./css.ts";
 import { steps } from "./play.ts";
 import { Finger } from "./finger.ts";
@@ -148,7 +149,7 @@ let up = false;
 export function listen(): void {
   if (up) return;
   up = true;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hs-css", textContent: cloth(CSS) }));
   const on = <K extends keyof WindowEventMap>(type: K, f: (e: WindowEventMap[K]) => void): void => addEventListener(type, f, { capture: true, passive: true });
   let down = { x: 0, y: 0 }, still = false;
   const finger = new Finger(HOLD);

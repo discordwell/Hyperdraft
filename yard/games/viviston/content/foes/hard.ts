@@ -23,7 +23,7 @@ export const seenAndNotHeard = foe({
       c.setActs(f, f.acts.map((a) => (a.t === "shot" ? { ...a, n: Math.max(0, (a.n ?? 0) + more) } : a)));
     },
   },
-  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Precedent, the Flayer, the Harrow and the Capstan.
+  // It strikes less on Regular than on Hard, for whoever is new to such games; on Hard somebody who knows them left act 1 alive in 96 runs of 100 (asked for so, 2026-12-25). So with the Mocker, the Flayer, The Forty and The Winch.
   hard: {
     plan: (_f, turn, _roll, n) => {
       const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
@@ -137,7 +137,7 @@ const queue = (always?: true): NonNullable<FoeKind["on"]> => ({
 });
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
-  act: 2, blunt: true, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 8.5, free: 2, every: 2 },
+  act: 2, tells: true, blunt: true, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 8.5, free: 2, every: 2 },
   text: "Strikes once, and once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }],
   does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
@@ -161,7 +161,7 @@ export const leastSaid = foe({
 
 /** When do you change hands? */
 export const lightsOutAtNine = foe({
-  act: 3, blunt: true, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 13, big: 23, small: 6, blows: 3 },
+  act: 3, tells: true, blunt: true, hull: 118, pull: 23, wreck: 14, parts: CARRIES.lightsOutAtNine, frees: "bashir", n: { hands: 2, first: 13, big: 23, small: 6, blows: 3 },
   text: "Puts the {hands:word} hands that have held on longest to sleep, for as many turns as they held. A new hold is safe.",
   plan: (_f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -199,7 +199,7 @@ const TIDY: NonNullable<FoeKind["does"]> = {
 };
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
-  act: 3, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 19, big: 28, small: 4, wide: 5, more: 5 },
+  act: 3, tells: true, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 19, big: 28, small: 4, wide: 5, more: 5 },
   text: "Caught or not, it passes over you every second turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
@@ -231,7 +231,7 @@ const noticeOn = (turn: number, n: { readonly rules: number }): Act => ({ t: tur
 const blowsOn = (turn: number, roll: Roll, n: { readonly first: number; readonly big: number; readonly small: number; readonly blows: number }): Act[] => (turn % 2 === 0 ? strewn(roll, n.blows, n.small) : [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.big }]);
 /** What can you do when you can't do that? */
 export const weDontDoThatHere = foe({
-  act: 3, blunt: true, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 13, big: 20, small: 6, blows: 3, rules: 3 },
+  act: 3, tells: true, blunt: true, hull: 118, pull: 22, wreck: 14, parts: CARRIES.weDontDoThatHere, frees: "bernadette", n: { first: 13, big: 20, small: 6, blows: 3, rules: 3 },
   text: "Caught or not, it forbids one act a turn, in this order: throwing, taking hold of it, squeezing it.",
   plan: (_f, turn, roll, n) => [noticeOn(turn, n), ...blowsOn(turn, roll, n)],
   // Its seal comes down on the turn it is of no use to hold it, and containers stop all of it (asked for so, 2026-12-24).

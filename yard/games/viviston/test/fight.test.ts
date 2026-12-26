@@ -90,14 +90,16 @@ function begin(seed: number, deck = deckOf(seed), whose: readonly string[] = [])
   foes.splice(0, asked.length, ...asked);
   return start(K, {
     seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: [{ foe: foes.length - 1, turn: 3 + (seed % 2) }] } : {}), deck, people: [...new Set([...whose.filter((x) => x in BOOK.people), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
-    places: [...Array.from({ length: 5 }, () => whose.find((x) => x in BOOK.places) ?? "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
+    places: [...Array.from({ length: 5 }, () => whose.find((x) => x in BOOK.places) ?? "plain"), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), ...(d() < 0.25 ? { battle: true as const, lights: Math.floor(d() * 81) - 40 } : { lights: Math.floor(d() * 41) }), hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
     // Every second fight is on Hard, with the hull of a later act.
     hard: seed % 2 === 0, hulls: asked.length > 0 ? 0.2 : seed % 2 === 0 ? 1.3 : 1,
     // In some, ships come back that cost her blood.
     ...(foes.length < 3 && seed % 3 !== 0 && seed % 5 < 2 ? { back: some(foeIds, 2).map((kind) => ({ kind, blood: 1 + Math.floor(d() * 30) })) } : {}),
   });
 }
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, end: 1.6 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1.5, strike: 3, throw: 4, put: 1, drop: 0.8, use: 3, sit: 0.5, swarm: 1, end: 1.6 };
+/** Something comes down on her where nobody can know before: a blow, or their Swarmers. */
+const vague = (events: readonly Json[]): boolean => (events as readonly { readonly t: string; readonly rib?: number | null }[]).some((e) => e.t === "unknown" || (e.t === "boards" && e.rib === null));
 
 /** One random fight. `look` is told of each step before it is done. */
 function romp(seed: number, look: (s: State, key: string, how: () => string) => void, deck = deckOf(seed), whose: readonly string[] = []): void {
@@ -177,22 +179,22 @@ beforeAll(() => {
       for (const x of s.foes) if (x.still > 0 && acted.some((y) => y.foe === x.id)) fault("a foe acts that does nothing this turn", `${how()}: ${x.kind}`);
       for (const x of ring) if (acted.some((y) => y.foe === x.id && !y.always)) fault("a caught foe acts", `${how()}: ${x.kind}; ${s.people.map((p) => p.id).join(" ")}; ${s.arms.filter((a) => a.on !== null).map((a) => `${a.card} ${a.way ?? ""} on ${a.on}`).join(", ")}`);
       const f = forecast(K, seen);
-      if (!f.showed && !events(f.events, "unknown")) compared.ends++;
+      if (!f.showed && !vague(f.events)) compared.ends++;
       if (f.state.over !== null) compared.wins++;
       // A won fight pays what was foretold, whether the last ship breaks or leaves.
-      if (!f.showed && !events(f.events, "unknown") && f.state.over === "won") {
+      if (!f.showed && !vague(f.events) && f.state.over === "won") {
         if (text(resultOf(K, f.state)) !== text(resultOf(K, r.state))) fault("a won fight does not pay what was foretold", how());
         if (events(r.events, "leave")) compared.left++; else compared.broken++;
       }
-      if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
+      if (!f.showed && !vague(f.events) && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
       // A light went out and a person had seen no sign of it (2026-12-22): what the turn takes from her stands in the forecast, a light with a sign of its own.
       const has = (x: State): string => text([x.lights, x.blood, x.wounds.map((w) => w.n)]);
-      if (!f.showed && !events(f.events, "unknown") && r.state.over === null && has(f.state) !== has(r.state)) fault("the turn takes what was not foretold", `${how()}: ${has(f.state)}, then ${has(r.state)}`);
-      if (events(f.events, "dark") !== f.state.lights < s.lights) fault("the turn takes what was not foretold", `${how()}: a light goes out unsaid`);
+      if (!f.showed && !vague(f.events) && r.state.over === null && has(f.state) !== has(r.state)) fault("the turn takes what was not foretold", `${how()}: ${has(f.state)}, then ${has(r.state)}`);
+      if (s.battle === undefined && events(f.events, "dark") !== f.state.lights < s.lights) fault("the turn takes what was not foretold", `${how()}: a light goes out unsaid`);
       // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
-      if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
+      if (!f.showed && !(f.state.over === "lost" && vague(f.events)) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
-      if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
+      if (!f.showed && !vague(f.events) && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }
   };
   for (let seed = 1; seed <= FIGHTS; seed++) romp(seed, look);
@@ -270,7 +272,7 @@ describe("every rule", () => {
 describe("how a fight begins", () => {
   const first = (...begins: Begin[]): State => start(K, {
     seed: 5, group: "", act: 1, rank: "boss", foes: ["bailiff"], deck: Array.from({ length: 9 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: Array.from({ length: 5 }, () => "plain"),
-    blood: 60, max: 70, containers: 3, lights: 40, city: 0, hits: 1, begins, carry: {},
+    blood: 60, max: 70, containers: 3, lights: 40, hits: 1, begins, carry: {},
   });
   // 2026-12-22: "wounded" and "weak" came with the fight and did nothing. A kind that is added without a rule fails here.
   it.each(Object.keys(BEGIN_WORDS) as Begin[])("%s: her first sight of the board is another", (how) => {
@@ -322,8 +324,8 @@ describe("found in play", () => {
     const foes = [{ hull: 90, pull: 3, acts: [{ t: "shot" as const, rib: 2, n: 9 }] }];
     const tam = night(board({ hand: ["palm"], foes, on: { a0: "f1" }, turn: 3, people: ["tam"] }));
     expect([tam.wounds[2]?.n, tam.arms.some((a) => a.on === "f1")]).toEqual([0, false]);
-    const boots = night(board({ hand: ["goodBoots+own", "palm"], foes, on: { a1: "f1", a0: "a1" } }));
-    expect([boots.wounds[2]?.n, ask(boots).caught(boots.foes[0]!)]).toEqual([0, false]);
+    const back = night(board({ hand: ["bigLoudOne"], foes, on: { a0: "f1" } }));
+    expect([back.wounds[2]?.n, ask(back).caught(back.foes[0]!)]).toEqual([0, false]);
     const hug = night(board({ hand: ["hug"], foes: [{ ...foes[0]!, pull: 5 }], on: { a0: "f1" } }));
     expect(hug.wounds[2]?.n).toBe(9);
   });

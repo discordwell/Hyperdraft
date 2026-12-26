@@ -16,7 +16,7 @@ const standsAt = (kind: string, k: FoeKind, slot: number, hull: number, recalls:
 } satisfies Partial<SeenFoe> as unknown as SeenFoe);
 /** What a plan may look at when nothing has happened yet: no hand holds anything, and every other question is answered with nothing. */
 const nobody = (f: SeenFoe, turn: number): C => {
-  const s = { turn, foes: [f], arms: [], things: [], did: [], didLast: [], deck: [], gone: [], people: [], wounds: Array.from({ length: RIBS }, () => ({ n: 0, was: 0, by: null })), lights: 0, city: 0 };
+  const s = { turn, foes: [f], arms: [], things: [], did: [], didLast: [], deck: [], gone: [], people: [], wounds: Array.from({ length: RIBS }, () => ({ n: 0, was: 0, by: null })), lights: 0 };
   const quiet: Record<string, unknown> = { s, holders: () => [], held: () => [], adrift: () => [], back: () => [], emptyHands: () => [], openWounds: () => [], caught: () => false, power: () => 0, gripOn: () => 0, taken: () => 0, bleeding: () => 0, pullOf: () => f.pull, roll: () => 0 };
   return new Proxy(quiet, { get: (at, key) => at[key as string] ?? (() => undefined) }) as unknown as C;
 };

@@ -25,7 +25,7 @@ import { AT_HER } from "./frame.ts";
 import { HerPage } from "./her-page.tsx";
 import { HandsPage } from "./hold.tsx";
 import { Opened } from "./opened.tsx";
-import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
+import { AboardPage, ArmPage, ArrivalPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { goesOnWith } from "./needs.ts";
 import type { Props } from "./parts.tsx";
 import { isPhone } from "./parts.tsx";
@@ -44,8 +44,8 @@ export function Soon({ model: { obs, newest } }: Props) {
 
 export const Ending = wanted ? LastPage : EndPage;
 export const SERVICES = wanted
-  ? { aboard: AskedPage, further: AskFurther, home: AskHome, room: AskRoom, port: DockPage, quiet: DriftPage, graveyard: FieldPage, signal: CallPage, seam: CrossingPage }
-  : { aboard: AboardPage, further: FurtherPage, home: HomePage, room: RoomPage, port: PortPage, quiet: QuietPage, graveyard: GraveyardPage, signal: SignalPage, seam: SeamPage };
+  ? { aboard: AskedPage, further: AskFurther, home: AskHome, room: AskRoom, port: DockPage, quiet: DriftPage, graveyard: FieldPage, signal: CallPage, seam: CrossingPage, arrival: ArrivalPage }
+  : { aboard: AboardPage, further: FurtherPage, home: HomePage, room: RoomPage, port: PortPage, quiet: QuietPage, graveyard: GraveyardPage, signal: SignalPage, seam: SeamPage, arrival: ArrivalPage };
 export function Reward(props: Props) {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;

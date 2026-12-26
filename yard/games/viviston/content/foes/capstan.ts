@@ -1,4 +1,4 @@
-// The Capstan (asked for so, 2026-12-23): a winch with a press before it. Its chain is in her side from the start. Whoever holds the
+// The Winch (asked for so, 2026-12-23): a winch with a press before it. Its chain is in her side from the start. Whoever holds the
 // chain pulls at the ship with all of that, and whoever catches it holds the ship off; but the winch takes a lower gear for every turn it is held.
 // So a length of chain is something one gives, to have the ring small again, and there are only so many before the press.
 
@@ -17,7 +17,7 @@ const press = (c: C, n: number): readonly Act[] => {
 export const capstan = foe({
   act: 1, blunt: true, hull: 57, pull: 99, wreck: 16, parts: CARRIES.capstan, frees: "esperanza", handsOn: "chain", n: { hit: 5, bays: 1, every: 2, press: 18 },
   // One reads it once and knows a turn of this fight (asked for so, 2026-12-23).
-  text: "Its chain is in your side and hauls you in one length a turn. What hands squeeze on the chain tears at the Capstan, and once they catch it nothing is hauled in. With the last length in, its press shuts on you.",
+  text: "Its chain is in your side and hauls you in one length a turn. What hands squeeze on the chain tears at The Winch, and once they catch it nothing is hauled in. With the last length in, its press shuts on you.",
   plan: (_f, turn, roll, n, c): readonly Act[] => [...press(c, n.press), ...(turn % n.every === 0 ? row(roll, n.bays, n.hit) : [{ t: "load", n: n.hit, in: 1 } as const])],
   on: {
     canGrab: (_c, f, _n, g) => (g.id === f.id ? false : undefined),

@@ -1,4 +1,4 @@
-// The Cordon: the Poured, and the Hollow behind them. Who they are is in story/ships.ts.
+// The Cordon: the Melk in Bitaxi pay, and a few Bitaxi. Who they are is in story/ships.ts.
 
 import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
@@ -13,7 +13,7 @@ export const boom = foe({
   // The first two sentences asked for so, 2026-12-25; the rest, 2026-12-24. One that is back whole comes again, and strikes as it comes.
   hard: {
     hull: 30, n: { bays: 2, back: 1 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
-    text: `${AS_IT_COMES} Caught or not, it mends at once unless another Albatross is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last.`,
+    text: `${AS_IT_COMES} Caught or not, it mends at once unless another Sawline is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last.`,
   },
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: {
@@ -99,8 +99,8 @@ export const kettle = foe({
 /** What gets worse if you hurry? */
 export const loft = foe({
   act: 2, hull: 41, pull: 13, wreck: 8, parts: CARRIES.loft, n: { out: 1, most: 4, rest: 3, goes: 0 },
-  text: "Lets out a Rook each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
-  hard: { pieces: 2, n: { goes: 1 }, text: `Caught or not, it lets out a Rook each turn, up to {most:word}. Broken, it lets out {rest:word} at once. ${IN_PIECES}` },
+  text: "Lets out a Hound each turn, up to {most:word}, until it's caught. Broken, it lets out {rest:word} at once.",
+  hard: { pieces: 2, n: { goes: 1 }, text: `Caught or not, it lets out a Hound each turn, up to {most:word}. Broken, it lets out {rest:word} at once. ${IN_PIECES}` },
   plan: (_f, _turn, _roll, n) => [goesOn(n, { t: "call", of: "pigeon", most: n.most })],
   on: {
     broke: (c, _f, n) => { for (let i = 0; i < n.rest; i++) c.enter("pigeon"); },
@@ -138,6 +138,18 @@ export const tick = foe({
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, graze(n.graze)],
   does: GRAZES,
   on: { after: (c, f) => { let red = 0; for (const r of c.openWounds()) red += c.s.wounds[r]?.n ?? 0; if (red > 0) c.mendFoe(f, Math.min(red, f.max - f.hull)); } },
+});
+
+/** What can't be held? */
+export const greaser = foe({
+  act: 2, hull: 20, pull: 99, wreck: 5, parts: CARRIES.greaser, n: { first: 3, hit: 5, bays: 2, share: 2 },
+  text: "Strikes {bays:word} bays side by side. Slides out of your hands. Squeezing does half, a throw or a hit does all.",
+  plan: (_f, turn, roll, n) => row(roll, n.bays, turn === 1 ? n.first : n.hit),
+  on: {
+    caught: () => false,
+    squeezed: (_c, _f, n, x) => Math.ceil(x / n.share),
+    after: (c, f) => c.loose(f),
+  },
 });
 
 /** The hand it took works again, and is ours. */

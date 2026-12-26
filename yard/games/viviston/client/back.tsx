@@ -10,7 +10,7 @@ import { Face, Small } from "./marks.tsx";
 import { COMES_BACK } from "./say.ts";
 
 /** Who of them can also be aboard; the others are in `look/people.ts`. */
-const ABOARD: Readonly<Record<Exclude<BackId, keyof typeof COME_BACK>, string>> = { wilfWrites: "wilf", wilfBack: "wilf", usherAgain: "usher", usherLast: "usher" };
+const ABOARD: Readonly<Record<Exclude<BackId, keyof typeof COME_BACK>, string>> = { wilfWrites: "wilf", wilfBack: "wilf", usherAgain: "usher", usherLast: "usher", claireAsked: "claire" };
 
 export function BackFace({ id, size }: { readonly id: string; readonly size: number }) {
   const who = (ABOARD as Readonly<Record<string, string>>)[id];

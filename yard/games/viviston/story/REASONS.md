@@ -206,7 +206,8 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Who | What they were | Why they do that, and why it costs that |
 |---|---|---|
 | Tam Ferrier | charged dock engines with her arms | Her arms are electric organ and take three turns to charge; the discharge goes through our hands too, and they open. |
-| Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go. |
+| Jane Novak | freighter captain, threw her cargo at pirates | She threw her whole cargo overboard so that Talok should not have it, and shows our hands how: taken and thrown in one go. |
+| Claire | princess of the Court, came as cargo | They all want her back without a scratch, the Court for herself and the Melk for the reward: so nobody strikes where she stands, until they have found out that she is not where she stood. |
 | Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she puts one of them round the ship as a line, and it holds until that ship is gone. |
 | Orrek | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and when they break he has hold of one of them still, and puts it back. |
 | The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
@@ -215,7 +216,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. She sees at once which of ours is due, so the first is born as she comes aboard. |
 | Bernadette Sloan | rigger, lifted whole ships by herself | A rigger with four tentacles as thick as mooring posts lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
-| Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
+| Doctor Weight | the surgeon who grew us | He grew us, so he alone can open a finished arm and build in the other way, too; it is two days' work more. |
 | Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn and comes up beside the new ones. |
 | Wilf Okafor | left us and came back | A single small body on a line can go after what we throw and bring back what is left, which is half. |
 | Maud | hired out arms, let none idle | She hired out arms and lets none stand idle: what has nothing to hold must strike before it goes. |

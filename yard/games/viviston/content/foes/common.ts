@@ -42,8 +42,8 @@ export function takesOrFires(c: C, f: SeenFoe, prey: SeenThing | undefined): voi
 
 /**
  * What no hand takes, no container stops and catching doesn't end: such a ship is to be broken, not held. A little of it on nearly every ship, as the price
- * of fights that a perfect turn makes free, asked nothing of whoever plays. So it is the whole nature of two (Oxpecker, Eider), large enough to change
- * what one does (asked for so, 2026-12-23), and the Orchard's fruit has it, each a little, until it is picked (2026-12-24).
+ * of fights that a perfect turn makes free, asked nothing of whoever plays. So it is the whole nature of two (Leech, Eider), large enough to change
+ * what one does (asked for so, 2026-12-23), and what hangs on the Haul's hooks has it, each a little, until it is taken (2026-12-24).
  */
 export const graze = (n: number): Act => ({ t: "graze", n, always: true });
 export const GRAZES = { graze: { text: "Burns you for {n}.", run: (c: C, _f: SeenFoe, _n: never, act: Act): void => c.lose(act.n ?? 0) } } as const;

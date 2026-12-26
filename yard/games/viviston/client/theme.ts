@@ -5,7 +5,9 @@ import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import bold from "./first/bold.woff2?inline";
 import plain from "./first/plain.woff2?inline";
+import { inked } from "../look/dress.ts";
 import { wanted } from "../look/wanted.ts";
+import { INKED, INK_FACES, INK_FAMILIES, INK_TOKENS } from "./ink/skin.ts";
 import { firstSeen } from "./first/seen.ts";
 import small from "./first/small.woff2?inline";
 import order600 from "./fonts/hard.woff2";
@@ -15,7 +17,7 @@ import serif700 from "./fonts/serif-bold.woff2";
 import serif400i from "./fonts/serif-italic.woff2";
 import serif400 from "./fonts/serif.woff2";
 
-const INK = {
+const PLUM = {
   // The water she lies in, from the deepest.
   abyss: "#14211f",
   // The night sky over the title: what the page is before anything has come (asked for so, 2026-12-23).
@@ -62,6 +64,7 @@ const INK = {
   // The sign of a part that was made better (rules/plus.ts), and nothing else.
   plus: "#ffcc5c",
 } as const;
+const INK = (inked ? { ...PLUM, ...INKED } : PLUM) as typeof PLUM;
 
 /** The paint of the containers, faded by weather. */
 export const PAINTS = ["#a5503f", "#3d6c80", "#c0a24e", "#5b7a5c", "#8d9296", "#7b5570", "#b98a78", "#4d5f78", "#9aa86a"] as const;
@@ -88,7 +91,7 @@ const ITS_OWN = { fontDisplay: "block" };
 const skin: Skin = {
   id: "papers",
   title: "Papers",
-  tokens: {
+  tokens: inked ? INK_TOKENS : {
     ink: INK.ink, paper: INK.bone, onPaper: INK.ink, ground: /* the first the page shows, before anything of it has come, is the dark of the pages after it */ wanted ? "#0d0310" : INK.dusk, line: INK.ash, shadow: INK.abyss, focus: INK.teal,
     hot: { fill: INK.wine, text: INK.chalk },
     button: { fill: INK.bone, text: INK.ink, frame: INK.ash },
@@ -101,11 +104,12 @@ const skin: Skin = {
   fonts: {
     // Averia is the average of several hundred typefaces laid over one another, so its edges have gone soft: it is hers.
     // The names of their ships are set in Bodoni in the wiki, which has the hardest edges there are.
-    faces: { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
+    faces: inked ? INK_FAMILIES : { display: '"Averia Serif", Georgia, serif', body: '"Averia Sans", "Trebuchet MS", sans-serif', mono: "Menlo, Consolas, monospace" },
     load(fonts) {
       // What the build writes into the page (the shell's `node/early.ts`, first/first.tsx): the title's own few letters, there at once.
       if (import.meta.env.SSR) for (const [family, weight, url] of FIRST) fonts.add(new FontFace(family, `url("${url}")`, { weight, ...ITS_OWN }));
       for (const [family, weight, style, url] of import.meta.env.SSR ? TITLE : [...TITLE, ...LATER, ...BOOK]) fonts.add(new FontFace(family, `url("${url}")`, { weight, style, ...ITS_OWN }));
+      if (inked) { for (const [family, url] of INK_FACES) fonts.add(new FontFace(family, `url("${url}")`, { weight: "100 900", ...ITS_OWN })); return loadFaces(fonts, INK_FACES.map(([family]) => `400 16px "${family}"`)); }
       const faces = comes(fonts, TITLE);
       // The shell draws nothing before its faces are here; nor is anything to be drawn before the page's own first picture has been seen.
       return import.meta.env.SSR ? faces : Promise.all([faces, firstSeen()]).then(([all]) => all);

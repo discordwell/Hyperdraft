@@ -20,6 +20,7 @@ const HELPS: Readonly<Record<string, string>> = {
   bailiff: "When it has taken something, catch or break it that turn, and it drops it. It can't take what is stowed.",
   tagalong: "Grab its missiles before they land, and throw them back. To get at it, catch the other ship with the most hull, then keep a hand on it.",
   bumboat: "It does no harm by itself. Catch it before you throw at anybody else, or leave it for last.",
+  grinder: "Put a container in front of the bay it grinds, or catch it: then it starts small again somewhere else. Left alone, it soon goes through anything.",
   greaser: "Throw at it, and squeeze it with the hands you have left. They slide off as the turn ends, so fresh ones come.",
   wrecker: "Go at it first. Caught, it takes no wreck. Until then hold or stow every wreck, for each one it takes makes its blows larger.",
   limpet: "Catch it early, and it lets your hand go. That takes other hands than the one it sticks to.",
@@ -51,8 +52,8 @@ const HELPS: Readonly<Record<string, string>> = {
   properDistance: "Haul the tether in with as many hands as you can, for each hauls one length, however weak. Break or catch the small ships as they come.",
   cable: "Each hand hauls in one length, however weak it is. So use tired ones.",
   porter: "Go at it as soon as it comes. Two or three hands catch it.",
-  glasshouse: "One planter thrown back breaks no pane alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for five wounds.",
-  orchard: "Keep a hand or two free for its fruit every turn, also while you hold it. One that isn't ripe is worth a hand, too: it burns you no more.",
+  glasshouse: "One lump of iron thrown back breaks no plate alone: throw more in the same turn. On Hard, break the last of a row when you have hands free for five wounds.",
+  orchard: "Keep a hand or two free for its hooks every turn, also while you hold it. A load that isn't at the top is worth a hand, too: it burns you no more.",
   monitor: "Don't put all your hands on it first, for others hit harder. But don't leave it to the end: it puts out lights even while it's caught. On Hard, have containers in the bays it strikes as it comes.",
   oyster: "Take hold of it as it opens, and keep a hand on it: then it stays open and can be hurt. Don't leave it for last.",
   hospital: "Leave it alone and break the others. You needn't break it, and hands on it do more elsewhere.",
@@ -64,7 +65,7 @@ const HELPS: Readonly<Record<string, string>> = {
   lightsOutAtNine: "Put {hands:word} hands more on it than it takes to catch it, for that many it puts to sleep: those that have held on longest. Change them often.",
   wipeYourFeet: "Throw at it in the turn it passes over: the fewer hands hold then, the smaller its next blow. Then put containers in front of the bay it goes for.",
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
-  everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and let the lights burn it down.",
+  everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and send your Swarmers to an open shutter.",
   station: "Put a hand on one while it's shut, and it stays shut. You needn't break any.",
   appeal: "Put your hands on the ones it sends and break them, for each gives you blood back. You needn't hold it, but only while it's caught can they be caught, and on Hard they hit less hard then.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
@@ -82,13 +83,13 @@ export const hints: Hints = {
     "Hold or stow the wrecks until the fight ends. Each one then gives you a part, blood or a container.",
     "What makes it hard: more blows come than you have hands for. Each turn you choose what to catch, what to stop and what to let through.",
     "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder the ships strike.",
-    "There are three acts, each with a great ship at its end. In the last fight each light burns a ship for 1 a turn, and each container aboard lights {relights} more.",
+    "There are three acts, each with a great ship at its end. The last battle is for the city's lights: they send you Swarmers, and with all {lights} lit you win. Each container you bring lights {relights}.",
   ].map(say),
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [
     {
       name: "Throw at everybody", cards: ["letterbox", "bigLoudOne", "sling"],
-      lines: ["A Shutter Trap made better as All Shutters grabs all the blows of a ship as one missile, once a fight. Next turn you can throw that.", "A Casting Rod made better as Breaks Up hits every ship, with the numbers of all you throw that turn. So throw the missile and all else in one turn."],
+      lines: ["A Shutter Trap made better as All Shutters grabs all the blows of a ship as one missile, once a fight. Next turn you can throw that.", "A Throwing Spar made better as Breaks Up hits every ship, with the numbers of all you throw that turn. So throw the missile and all else in one turn."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],

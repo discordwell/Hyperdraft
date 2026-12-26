@@ -6,12 +6,13 @@
 // While an ask waits, it is the page; when none does, the place is.
 
 import type { Book } from "./book.ts";
-import { drawChart, journeys, lastOf, secondOf, stopOf } from "./chart.ts";
+import { bossesOf, drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
-import { asked, behindIt, choiceNo, daysCost, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
-import { comeBack, promised } from "./returns.ts";
+import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
+import { comeBack, noLonger, promised } from "./returns.ts";
+import { WHOLE, fallen } from "./siege.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
 import { anySignal, isShown, layGraveyard, layGrown, layLifeboat, layPort, layWhole, layWrecks, mayRefuse, prisoner, show, shownAt, somebodies, somebody } from "./stock.ts";
 import type { Act, Ask, Asker, Came, CardInDeck, CardOffer, Deal, Did, Difficulty, Known, Line, Moment, Place, Rank, Refused, RunEvent, RunState, Signal, Stepped, Stop, Tally, Thing, Unasked, Use, Way, Wreck } from "./types.ts";
@@ -108,6 +109,7 @@ export function runOf(book: Book): Run {
         return [...choices.filter((c) => choiceNo(book, s, c) === null).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), ...(choices.some((c) => c.must === true) ? [] : [leave])];
       }
       case "seam":
+      case "arrival":
         return [{ key: "on", do: "on" }];
       case "end":
         return [];
@@ -156,7 +158,7 @@ export function runOf(book: Book): Run {
       const { start } = numbers;
       const deck = [...book.starter, ...(other === null ? [] : (book.starts[other]?.parts ?? []))].map((id, i): CardInDeck => ({ uid: `c${i + 1}`, id, level: 0, way: null, from: "start" }));
       const w = new Work(book, {
-        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), last: lastOf(seed, book), ...(difficulty === "hard" ? { second: secondOf(seed, book) } : {}), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
+        difficulty, ...(other === null ? {} : { start: other }), dice: newDice(seed), bosses: bossesOf(seed, book), act: 1, day: 1, lights: start.lights, chart: { stops: [] }, at: "", been: [], place: { at: "chart" }, asks: [],
         blood: start.blood, bloodMax: start.blood, racks: start.racks, containers: start.containers,
         deck, people: [], arms: Array.from({ length: start.arms }, () => "plain"),
         begins: [], carry: {}, cost: {}, told: { ports: {}, graveyards: {}, lifeboats: {} }, awaits: [], promises: [], returns: [], chosen: [], shown: { signals: [], people: [], traders: [], arms: [], groups: [], salvage: [] }, story: [], nextUid: deck.length + 1, tally: newTally(),
@@ -304,6 +306,8 @@ class Work {
         if (s.place.at === "signal") s.chosen.push({ signal: s.place.id, choice: null });
         return this.leave();
       case "on": {
+        // She has unloaded, and they have seen her.
+        if (s.place.at === "arrival") return void (s.place = { at: "fight", rank: "boss", group: s.place.flagship, then: [], fight: null });
         const mend = Math.round((s.bloodMax - s.blood) * book.numbers.mend[s.difficulty]);
         this.beginAct(s.act + 1);
         this.heal(mend, "seam");
@@ -346,7 +350,7 @@ class Work {
   beginAct(act: number): void {
     const { s, book } = this;
     s.act = act;
-    s.chart = drawChart(die(s.dice, "chart"), book, act, act === book.numbers.acts ? s.last : undefined);
+    s.chart = drawChart(die(s.dice, "chart"), book, act, s.bosses[act - 1]);
     s.at = (s.chart.stops[0] as { id: string }).id;
     s.been = [s.at];
     s.shown.groups = s.chart.stops.flatMap((x) => (x.group === null ? [] : [x.group]));
@@ -364,9 +368,10 @@ class Work {
     const j = journeys(s.chart, s.at, s.been).get(id) as { days: number; way: readonly string[] };
     this.log.push({ e: "sailed", way: j.way, days: j.days });
     this.days(j.days, "lanes");
+    // The city has fallen while she sailed: at 40 black the run is lost (asked for so by the owner, 2026-12-26).
+    if (fallen(s.lights)) return this.end(false, []);
     const stop = stopOf(s.chart, id);
-    const { kind, group } = stop;
-    const relit = relitAt(book, s, stop, s.lights);
+    const { kind, group } = stop, before = s.lights, relit = relitAt(book, s, stop, before);
     if (relit > 0) {
       s.lights += relit;
       this.log.push({ e: "relit", n: relit });
@@ -378,8 +383,16 @@ class Work {
     this.log.push({ e: "stop", id, kind });
     this.moment("stop");
     const who = s.returns.find((r) => r.stop === id);
-    if (who === undefined) this.enter(stop);
+    if (isCity(book, s, stop)) this.lands(group as string, before);
+    else if (who === undefined) this.enter(stop);
     else this.meetSignal(who.id);
+  }
+
+  /** She is outside the city, and what she brings is brought: the containers stay aboard, empty. */
+  lands(flagship: string, before: number): void {
+    const { s } = this;
+    s.landed = s.containers;
+    s.place = { at: "arrival", cargo: s.containers, lights: { before, after: s.lights }, flagship };
   }
 
   /** What a stop is, once she is there. */
@@ -434,24 +447,19 @@ class Work {
     // Nothing earned counts once it is over, but the lights that went out are out.
     const dark = result.earned.filter((u) => u.v === "lights");
     if (over === "lost") {
-      s.blood = 0;
+      this.say(dark);
+      // The city can fall while she lives.
+      if (!fallen(s.lights)) s.blood = 0;
       s.tally.lostTo = group;
       this.tell({ what: "lost", id: group, rank });
-      this.say(dark);
       return this.end(false, result.wounds);
     }
     s.tally.won[rank]++;
     this.log.push({ e: "fightWon", group, rank, difficulty: this.s.difficulty, turns: result.turns });
     this.tell({ what: "won", id: group, rank });
-    if (rank === "boss" && s.act === book.numbers.acts) {
+    if (isCity(book, s, { kind: rank })) {
       this.say(dark);
-      const behind = behindIt(book, s, rank, group);
-      if (behind === null) return this.end(true, []);
-      // The one behind it comes at once: no dock, no part, and nobody aboard does what they do after a fight.
-      s.place = { at: "fight", rank, group: behind, then: [], fight: null };
-      // On the last page she met the two one after the other: lost at this one, she was shown lost at the first (found 2026-12-25).
-      (s.road ??= []).push({ act: s.act, kind: "boss", group: behind });
-      return;
+      return this.end(true, []);
     }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
@@ -646,13 +654,11 @@ class Work {
   }
 
   days(n: number, why: keyof Tally["days"]): void {
-    const { s, book } = this;
-    const cost = daysCost(book, s, n);
+    const { s } = this, was = s.lights;
     s.day += n;
-    s.lights -= cost.lights;
+    s.lights = lightsIn(s, n);
     s.tally.days[why] += n;
-    this.log.push({ e: "days", n, lights: cost.lights });
-    if (cost.blood > 0) this.bleed(cost.blood);
+    this.log.push({ e: "days", n, lights: was - s.lights });
     for (let i = 0; i < n; i++) this.moment("day");
     this.comeHome();
   }
@@ -787,9 +793,9 @@ class Work {
     },
     days: (n) => this.days(n, "other"),
     lights: (n) => {
-      const { s, book } = this;
+      const { s } = this;
       const was = s.lights;
-      s.lights = Math.max(0, Math.min(book.numbers.start.lights, s.lights + n));
+      s.lights = Math.max(-WHOLE, Math.min(WHOLE, s.lights + n));
       this.log.push({ e: "days", n: 0, lights: was - s.lights });
     },
     card: (id, level, way) => this.join({ id, level, way }, this.s.chosen.at(-1)?.signal ?? "signal"),
@@ -825,9 +831,11 @@ class Work {
       this.away(one, "home");
     },
     wreck: (foes) => void this.s.asks.push({ ask: "wrecks", rank: "fight", group: "", wrecks: foes.map((foe) => layWhole(this.book, this.s, foe)) }),
-    off: () => {
-      const { s } = this, one = s.people.shift();
+    off: (id) => {
+      const { s } = this, one = id === undefined ? s.people[0] : s.people.find((p) => p.id === id);
       if (one === undefined) return;
+      s.people = s.people.filter((p) => p !== one);
+      noLonger(this.book, s);
       this.about = one.id;
       this.log.push({ e: "person", what: "off", id: one.id });
       this.tell({ what: "off", id: one.id });

@@ -717,7 +717,7 @@ export function port(ctx: BaseAudioContext, grown: number): void {
   b.hum(HERS, 92, 0.46 * brave, others, { ...near({ singers: Math.round(9 * brave), loose: 0.12, low: 0.5 }), unit: u });
   b.hum(WANDERS, 109, 0.44, table, { ...near({ singers: 4, loose: 0.07, low: 0.2 }), unit: u });
   b.hum(CITYS, 150, 0.5, table, { ...near({ singers: 8, loose: 0.1, low: 0.4, vowel: "oo" }), unit: u });
-  // Mrs. Adeyemi, who speaks to every ship in the dock at once.
+  // Viviston, that speaks to every ship in the dock at once.
   const berthing = b.radio(-0.35, 0.5, 0.2);
   for (const [at, long] of [[74, 7.5], [134, 9]] as const) {
     b.open(berthing, at, long, 0.03);

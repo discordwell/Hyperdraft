@@ -5,9 +5,9 @@
 // that a copy of the state is one level deep.
 
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
-import { harderAt } from "../rules/siege.ts";
+import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOutAt, spread, swarmersAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
-import { GUARDED, hullHere, leastHull, mendable, onHard } from "./types.ts";
+import { GUARDED, NEVER, hullHere, leastHull, mendable, onHard } from "./types.ts";
 import type { Act, Arm, Broken, C, Card, Coming, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
 
 export const RULES = {
@@ -17,11 +17,13 @@ export const RULES = {
   /** After this turn every shot is `grows` larger each turn. 0: a long fight costs lights and nothing else (the lead, 2026-12-22). */
   calm: 4,
   grows: 0 as number,
-  /** From this turn on, each turn puts out a light. */
+  /** From this turn on, each turn puts out a light, but in the battle over the city. */
   dark: 9,
   crate: 7,
   /** Places that no foe can take. */
   least: 2,
+  /** Hands at once, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). */
+  hands: 10,
   /** Foes at once. */
   foes: 6,
   /** So many of those that wait behind the row can be there at once; their places are counted from here on (asked for so, 2026-12-24). */
@@ -76,6 +78,12 @@ export type Known = {
 };
 /** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
 export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
+/** An act that takes turns to come, and those of them that are left a turn later. */
+const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
+const later = (acts: readonly Act[]): readonly Act[] => acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
+/** The dice a ship has for the turn it tells of: so many, each good for any number up to ten. */
+const TOLD = { many: 12, of: 2520 } as const;
+const thrown = (dice: readonly number[]): ((n: number) => number) => { let i = 0; return (n) => dice[i++ % dice.length]! % n; };
 /** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
 export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
 
@@ -97,7 +105,7 @@ const blank = (all: readonly (object | undefined)[]): object => Object.fromEntri
 /** The book, made ready once. */
 export function know(book: FightBook): Known {
   const rows = [...Object.values(book.people), ...Object.values(book.places)];
-  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
+  const none = blank([...Object.values(book.parts).flatMap((p) => [p.on, p.own?.on, p.metal?.on, p.trait?.on]), ...rows.flatMap((r) => [r?.on, r?.asks?.on])]);
   const still = blank(Object.values(book.foes).flatMap((f) => [f.on, onHard(f).on]));
   const def = (id: string, d: Omit<Def, "alone" | "id">): Def => {
     const out = { id, ...d, on: { ...none, ...d.on } as Any, alone: [] as Def[] };
@@ -105,17 +113,19 @@ export function know(book: FightBook): Known {
     return out;
   };
   const kit = (p: Part): Kit => {
+    // What the word of its people does is asked right after its own words.
+    const word = p.trait === undefined ? undefined : def(p.id, { n: {}, on: p.trait.on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined }), named = (d: Def): Def => { if (word !== undefined) (d.alone as Def[]).push(word); return d; };
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
-      return def(p.id, {
+      return named(def(p.id, {
         n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
-      });
+      }));
     };
     const [o, m] = [p.own, p.metal];
-    const both = def(p.id, {
+    const both = named(def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
       now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
-    });
+    }));
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
@@ -132,6 +142,7 @@ export function know(book: FightBook): Known {
 }
 
 const NONE: readonly never[] = [];
+const NOBODY: ReadonlyMap<string, number> = new Map();
 const NOTHING: Memo = {};
 const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h", fruit: "b" };
 const quiet = (): Now => ({ let: 0, threw: 0, slip: 0, broke: 0, closed: 0, wounded: 0, bled: 0 });
@@ -194,6 +205,12 @@ export class Fight implements C {
   private were: ReadonlySet<string> | null = null;
   /** The foes that were caught as the turn's end began. */
   private locked: ReadonlySet<string> | null = null;
+  /** Where her Swarmers are, once the turn's end has begun: what is squeezed or closed then sends none of them elsewhere. */
+  private sent: ReadonlyMap<string, number> | null = null;
+  /** Where they go is being asked: a ship that another one guards asks whether that one is caught. */
+  private sending = false;
+  /** The ships that were loose as the turn's end began, and put out lights when it is over. */
+  private loosened: readonly string[] = NONE;
   /** Foes whose `caught` is being asked, so that two hands that ask of each other end. */
   private asking: string[] = [];
   /** Each hurt of a ship, in order: by what, and which ship. A fight whose events nobody hears counts by this too. */
@@ -259,7 +276,7 @@ export class Fight implements C {
     const d = this.def(a);
     const place = this.odd === null || a.at < 0 ? undefined : this.odd[a.at];
     if (a.learned.length === 0 && place === undefined) return d.alone;
-    return [d, ...a.learned.map((l) => this.def(l)), ...(place ? [place] : [])];
+    return [...d.alone, ...a.learned.flatMap((l) => this.def(l).alone), ...(place ? [place] : [])];
   }
   /** How often a person does what they do: once more for each hand that holds them. */
   private times(m: Mate): number {
@@ -370,10 +387,32 @@ export class Fight implements C {
     for (const a of this.s.arms) if (holds(a, id)) g += this.power(a, id);
     return g + this.moored(id);
   }
+  /** Where her Swarmers go, and how many: by a ship's id, `w0` to `w4`, or `her` for those that only give blood. */
+  swarm(): ReadonlyMap<string, number> {
+    const { s } = this;
+    if (this.sent !== null) return this.sent;
+    const n = s.battle === undefined || this.sending ? 0 : swarmersAt(s.lights);
+    if (n <= 0) return NOBODY;
+    this.sending = true;
+    const aim = this.aimsAt(), field: Field = {
+      // Only of the one they are sent to is it asked what holds it.
+      ships: s.foes.map((f) => { const pull = f.id === aim ? this.pullOf(f) : 0; return { id: f.id, holds: pull >= NEVER ? null : pull }; }),
+      wounds: s.wounds.flatMap((w, r) => (w.n > 0 ? [{ id: `w${r}`, n: w.n }] : [])), lacks: Math.max(0, s.max - s.blood),
+    };
+    this.sending = false;
+    return spread(n, aim, field);
+  }
+  swarmOn(id: string): number { return this.s.battle === undefined ? 0 : (this.swarm().get(id) ?? 0); }
+  /** Where they are sent: what she said, as long as it is there, then she herself for a wound that has closed, and the first ship for one that is gone. */
+  aimsAt(): string {
+    const { s } = this, aim = s.battle?.aim ?? "";
+    if (aim === HER || this.foe(aim) || (aim.charCodeAt(0) === 119 && (s.wounds[ribOf(aim)]?.n ?? 0) > 0)) return aim;
+    return aim.charCodeAt(0) === 119 ? HER : (s.foes[0]?.id ?? HER);
+  }
   /** What holds a foe without a hand. */
   private moored(id: string): number {
     const f = this.foe(id);
-    let g = 0;
+    let g = f ? this.swarmOn(id) : 0;
     if (f) for (const m of this.crew) g += m.d.on.moors?.(this, null, m.d.n, f) ?? 0;
     return g;
   }
@@ -688,11 +727,16 @@ export class Fight implements C {
       this.adrifts(x, opened);
     }
     const f = this.foe(id);
-    if (f) {
+    // Swarmers hold it where a hand has set it down (asked for so by the owner, 2026-12-26).
+    if (f && !this.swarmed(f)) {
       f.rib = null;
       f.tame = false;
     }
     return true;
+  }
+  /** Whether her Swarmers have a part in holding it, and it is held. */
+  private swarmed(f: Foe): boolean {
+    return this.swarmOn(f.id) > 0 && this.caught(f);
   }
   give(a: Hand, id: string): void {
     if (this.lets(id, a)) this.puts(a, id);
@@ -1083,7 +1127,7 @@ export class Fight implements C {
 
   /** Fills her places from the deck. */
   private fill(upto: number): void {
-    while (this.taken() < upto) if (!this.next()) return;
+    while (this.taken() < upto && this.s.arms.length < RULES.hands) if (!this.next()) return;
   }
   /** One new hand: from the deck, or as the place it goes to has it. */
   private next(): Arm | undefined {
@@ -1738,10 +1782,14 @@ export class Fight implements C {
     const k = Math.min(n, s.lights);
     if (k <= 0) return;
     s.lights -= k;
-    s.city = Math.max(0, s.city - k);
     s.dark += k;
-    s.earned = [...s.earned, { v: "lights", n: -k }];
+    this.counts(-k);
     this.ev.push({ t: "dark", n: k, left: s.lights, ...(by === undefined ? {} : { by }) });
+  }
+  /** What the city's lights have changed by in this whole fight: one use of the run's, however many turns it took. */
+  private counts(n: number): void {
+    const { s } = this, was = s.earned.reduce((sum, u) => sum + (u.v === "lights" ? Number(u["n"]) : 0), 0);
+    s.earned = [...s.earned.filter((u) => u.v !== "lights"), ...(was + n === 0 ? [] : [{ v: "lights", n: was + n }])];
   }
   carry(key: string, value: Json): void {
     this.s.carry = { ...this.s.carry, [key]: value };
@@ -2013,12 +2061,20 @@ export class Fight implements C {
         return this.canPut(x, rib) && to !== "" && Number.isInteger(rib) && rib >= 0 && rib < RULES.ribs && x?.rib !== rib && this.mayStand(who, rib);
       }
       case "sit": return a !== undefined && to !== "" && this.canSit(a, Number(to));
+      case "swarm": return this.swarms().includes(who);
       case "stow": {
         const by = this.stower(who, from);
         return by !== undefined && to !== "" && this.empties().includes(Number(to)) && !this.forbidden({ verb, hand: by.id, on: who, at: `n${to}` });
       }
       default: return false;
     }
+  }
+  /** Where her Swarmers can be sent besides where they go now: any ship, whatever keeps hands from it, an open wound, or she herself while she lacks something. */
+  private swarms(): readonly string[] {
+    const { s } = this;
+    if (s.battle === undefined || swarmersAt(s.lights) <= 0) return NONE;
+    const open = s.wounds.flatMap((w, r) => (w.n > 0 ? [`w${r}`] : [])), at = this.aimsAt();
+    return [...s.foes.map((f) => f.id), ...open, ...(open.length > 0 || s.blood < s.max ? [HER] : [])].filter((id) => id !== at);
   }
   /** What can go from hand to hand: not a person, and not the deck or the spent. */
   private passable(id: string): boolean {
@@ -2075,6 +2131,7 @@ export class Fight implements C {
       if (by !== undefined) for (const n of every ? this.empties() : [this.rackFor(this.thing(id) as Thing)]) if (n !== undefined) add(`stow:${id}:${n}`, "stow", by.id, id, `n${n}`);
     }
     if (this.anySays("tosses")) for (const a of s.arms) if (!seen.includes(a.id) && this.tosser(a.id)) this.throwsOf(a.id, add);
+    for (const id of this.swarms()) out.push(`swarm:${id}`);
     out.push("end");
     return out;
   }
@@ -2118,7 +2175,7 @@ export class Fight implements C {
     const [verb = "", who = "", to = "", from = ""] = key.split(":");
     const a = this.hand(who);
     const by = verb === "throw" ? this.thrower(who, from) : verb === "stow" ? this.stower(who, from) : a;
-    const did: Did | null = verb === "put" || verb === "sit" ? null : verb === "move" ? { verb: "grab", hand: who, on: to, at: null } : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" || verb === "stow" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
+    const did: Did | null = verb === "put" || verb === "sit" || verb === "swarm" ? null : verb === "move" ? { verb: "grab", hand: who, on: to, at: null } : { verb: verb as Did["verb"], hand: by?.id ?? who, on: verb === "throw" || verb === "stow" ? who : verb === "drop" ? (a?.on ?? "") : to, at: verb === "throw" ? to : verb === "pass" ? from : null };
     if (!late && by && did && (did.verb === "grab" || did.verb === "pass" || did.verb === "throw")) {
       for (const f of s.foes) if (this.foeCall(f, "putsOff", did) === true) {
         by.waits = verb === "throw" ? `throw:${who}:${to}` : key;
@@ -2195,6 +2252,12 @@ export class Fight implements C {
         this.grip(hand, -lost);
         this.moment("stowed", hand, x, lost, "otherStowed");
         return;
+      }
+      // It costs nothing and can be said again. A ship they leave, and no hand has caught, has been loose since: it can't be thrown this turn, or they would hold one after the other for that.
+      case "swarm": {
+        s.battle = { aim: who };
+        for (const f of s.foes) if (f.tame && !this.caught(f)) { f.tame = false; f.rib = null; }
+        return void this.ev.push({ t: "swarm", to: who });
       }
       case "sit": {
         const p = Number(to);
@@ -2275,24 +2338,20 @@ export class Fight implements C {
   untilBlows(): boolean {
     const { s } = this;
     this.ending = true;
+    if (s.battle !== undefined) this.sent = this.swarm();
     this.locked = this.caughtNow();
+    this.loosened = s.battle === undefined ? NONE : s.foes.filter((f) => f.still <= 0 && this.locked?.has(f.id) !== true).map((f) => f.id);
     this.all("ends");
     // Whoever is loose now stands nowhere, though the squeeze may make it easy to hold.
     for (const f of s.foes) if (!this.standing(f)) f.rib = null;
-    // 1. Everything held is squeezed.
+    // 1. Everything held is squeezed. Swarmers on ships do it with the hands, and those on her close wounds and give blood.
     this.workAll("end");
-    // 2. Empty hands, and what waits for the squeeze to be over. The city.
+    if (this.sent !== null) this.tends(this.sent);
+    // 2. Empty hands, and what waits for the squeeze to be over.
     for (const a of s.arms.slice()) if (a.on === null && !a.fresh && a.stuck === null && a.out <= 0 && a.waits === null && this.inPlay(a)) this.moment("empty", a);
     this.all("after");
     this.foesAll("after");
     if ((s.now.knit ?? 0) > 0) this.all("mended", s.now.knit);
-    if (s.city > 0) {
-      // The ship it has always fired at, and not a window of it that has more hull left (2026-12-22).
-      const [f] = s.foes.filter((x) => !this.kind(x).meek).sort((p, q) => q.hull - p.hull);
-      if (f) {
-        this.hurt(f, s.city, "city");
-      }
-    }
     if (s.over !== null) return false;
     // 3. Wounds bleed.
     this.bleed();
@@ -2304,12 +2363,50 @@ export class Fight implements C {
     this.won();
     return false;
   }
+  /** What Swarmers do on her: each closes 1 of the wound it lies on, and each gives 1 blood. */
+  private tends(sent: ReadonlyMap<string, number>): void {
+    let on = 0;
+    for (const [id, n] of sent) {
+      if (id.charCodeAt(0) === 102) continue;
+      on += n;
+      this.ev.push({ t: "tends", id, n });
+      if (id !== HER) this.knit(ribOf(id), n, "part");
+    }
+    this.heal(on);
+  }
+  /** In the black they are theirs: so many come down on her, where nobody can know and nothing stops them. */
+  private boarded(): void {
+    const { s } = this, n = s.battle === undefined || this.unseen() ? 0 : -swarmersAt(s.lights);
+    if (n <= 0) return;
+    // Only that it comes, and how much of it, can be seen before.
+    const rib = this.peek ? null : this.roll(RULES.ribs);
+    this.ev.push({ t: "boards", rib, n });
+    this.lose(n);
+    if (rib !== null) this.wound(rib, n, "swarm");
+  }
+  /** So many lights go out for the ships that are loose now. */
+  shaded(): readonly { readonly id: string; readonly n: number }[] {
+    const { s } = this, loose = this.ending ? this.loosened : s.battle === undefined ? NONE : s.foes.filter((f) => f.still <= 0 && !this.caught(f)).map((f) => f.id);
+    const each = putsOutAt(s.lights);
+    return s.foes.flatMap((f) => { const { shades = 1 } = this.kind(f), n = loose.includes(f.id) ? each * (typeof shades === "number" ? shades : shades(f)) : 0; return n > 0 ? [{ id: f.id, n }] : []; });
+  }
+  /** The turn is over, and the lights grow or go. false: the battle is over by it. */
+  private cityTurns(): boolean {
+    const { s } = this, was = s.lights, by = this.shaded();
+    s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
+    this.counts(s.lights - was);
+    this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
+    if (s.lights >= WHOLE) this.won();
+    else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
+    return s.over === null;
+  }
   /** Steps 1 to 7. */
   night(): void {
     const { s } = this;
     if (!this.untilBlows()) return;
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
+    this.boarded();
     if (s.over !== null || this.lost()) return;
     // The last of them has left: there is no turn after that with nobody in it.
     if (this.isWon()) return this.won();
@@ -2324,9 +2421,10 @@ export class Fight implements C {
     for (const a of s.arms) if (a.on !== null) a.turns++;
     for (const f of s.foes) {
       const caught = this.caught(f);
-      f.tame = this.locked?.has(f.id) === true && this.isHeld(f.id);
+      const has = this.isHeld(f.id) || this.swarmed(f);
+      f.tame = this.locked?.has(f.id) === true && has;
       f.turns = this.stayed(f) ? f.turns + 1 : 0;
-      if (!this.isHeld(f.id) || !this.standing(f)) f.rib = null;
+      if (!has || !this.standing(f)) f.rib = null;
       if (caught && f.has.length > 0) this.spill(f, false);
     }
     for (const x of s.things) if (this.isHeld(x.id)) x.held++;
@@ -2340,7 +2438,8 @@ export class Fight implements C {
       f.lost = 0;
     }
     this.spend();
-    if (s.turn >= RULES.dark) this.darken(1);
+    if (s.battle !== undefined) { if (!this.cityTurns()) return; }
+    else if (s.turn >= RULES.dark) this.darken(1);
     s.rest = false;
     const { flew: _, ...last } = s.now;
     s.last = last;
@@ -2350,6 +2449,7 @@ export class Fight implements C {
     s.used = NONE;
     s.letBy = NONE;
     this.locked = null;
+    this.sent = null;
     this.ending = false;
   }
   /** Her blood has run out, and nobody could help. */
@@ -2677,6 +2777,7 @@ export class Fight implements C {
     const { s } = this;
     if (!first) s.turn++;
     if (!first) this.arrive();
+    if (s.battle !== undefined) s.battle = { aim: this.aimsAt() };
     this.late();
     const room = this.room(first, (by, n) => this.ev.push({ t: "room", by, n }));
     s.more = 0;
@@ -2708,19 +2809,22 @@ export class Fight implements C {
   aim(): void {
     const { s } = this;
     const sees = this.crew.some((m) => m.d.on.foresees?.(this, null, m.d.n)) || s.arms.some((a) => this.defs(a).some((d) => d.on.foresees?.(this, a, d.n)));
-    const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
     for (const f of s.foes) {
-      if (f.acts.some(waits)) {
-        f.acts = f.acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
-        continue;
-      }
-      const k = this.kind(f);
-      const roll = (n: number): number => this.roll(n);
+      const k = this.kind(f), told = k.tells === true ? f.dice : undefined;
+      if (k.tells === true) f.dice = Array.from({ length: TOLD.many }, () => this.roll(TOLD.of));
+      if (f.acts.some(waits)) { f.acts = later(f.acts); continue; }
+      const roll = told === undefined ? (n: number): number => this.roll(n) : thrown(told);
       const acts = this.planned(f, f.next ?? k.plan(f, s.turn, roll, k.n, this));
       f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
+  }
+  /** What a ship that tells it (`tells`) will do in the turn after this one. Asked of the fight as this turn leaves it, for some of what it goes by is only settled there. */
+  ahead(f: Foe): readonly Act[] | null {
+    const k = this.kind(f);
+    if (k.tells !== true || f.dice === undefined || f.still > 0) return null;
+    return f.acts.some(waits) ? later(f.acts) : this.planned(f, k.plan(f, this.s.turn + 1, thrown(f.dice), k.n, this), this.s.turn + 1);
   }
   /** All it plans for a turn, with the numbers as they will be. What the siege adds goes on the first blow of a ship in a turn, and not on each of several (asked for so, 2026-12-23). */
   planned(f: Foe, plan: readonly Act[], turn: number = this.s.turn): Act[] {
@@ -2788,7 +2892,7 @@ export type Laid = {
   readonly max: number;
   readonly containers: number;
   readonly lights: number;
-  readonly city: number;
+  readonly battle?: true;
   readonly hits: number;
   readonly hulls?: number;
   readonly hard?: boolean;
@@ -2805,7 +2909,7 @@ export function lay(o: Laid): State {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
     things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, ...(o.battle === true ? { battle: { aim: "" } } : {}), dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.hard === true ? { hard: true } : {}), ...(o.follows === undefined ? {} : { follows: o.follows }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, ...(o.beaten === undefined ? {} : { beaten: o.beaten }), carry: o.carry, cost: {}, over: null,
   };
 }

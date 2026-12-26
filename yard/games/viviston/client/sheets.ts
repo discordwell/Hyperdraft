@@ -4,6 +4,8 @@ import { LOOK_CITY_CSS } from "../look/city/css.ts";
 import { LOOK_DRAWER_CSS } from "../look/drawer-css.ts";
 import { LOOK_TITLE_CSS } from "../look/title-css.ts";
 import { CSS } from "./css.ts";
+import { cloth } from "./ink/cloth.ts";
+import { INK_SHEET } from "./ink/sheet.ts";
 import type { Late } from "./late-css.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { SHORT_CSS } from "./short.tsx";
@@ -18,11 +20,11 @@ let here: Late | null = null;
 export function putOn(): boolean {
   if (document.getElementById("hf-css") !== null) return false;
   document.head.append(...ORDER.map((one, i) => {
-    const style = Object.assign(document.createElement("style"), { id: i === 0 ? "hf-css" : "", textContent: typeof one === "string" ? one : (here?.[one.late] ?? "") });
+    const style = Object.assign(document.createElement("style"), { id: i === 0 ? "hf-css" : "", textContent: cloth(typeof one === "string" ? one : (here?.[one.late] ?? "")) });
     if (typeof one !== "string") places.set(one.late, style);
     return style;
-  }));
+  }), ...(INK_SHEET === null ? [] : [Object.assign(document.createElement("style"), { textContent: INK_SHEET })]));
   return true;
 }
 /** The others, as their script comes. */
-export function comeOn(late: Late): void { here = late; for (const [name, style] of places) style.textContent = late[name]; }
+export function comeOn(late: Late): void { here = late; for (const [name, style] of places) style.textContent = cloth(late[name]); }

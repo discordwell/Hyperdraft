@@ -24,6 +24,9 @@ import { Craft, Wreck as Halves, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
+import { inked } from "../look/dress.ts";
+import { paintChart } from "./ink/chart.ts";
+import { cloth } from "./ink/cloth.ts";
 import { numbers } from "./move/numbers.ts";
 import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
@@ -77,7 +80,9 @@ function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; read
   const canvas = useRef<HTMLCanvasElement>(null), { sheet } = useSea().under();
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
   useLayoutEffect(() => {
-    const c = canvas.current; if (c === null) return; let gone = false; const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }, by);
+    const c = canvas.current; if (c === null) return; let gone = false; const of = { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } };
+    if (inked) { paintChart(c, Math.min(2, devicePixelRatio), { ...of, top: box.offset.y + barOf(box) * box.scale + 6 }, () => gone); return () => { gone = true; }; }
+    const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), of, by);
     // The orbits do not wait for the paintings.
     const on = (by: Painted): void => { if (gone) return; paint(by); void sharper(by)?.then(() => on(by)); }, by = painted(); if (by !== null) on(by); else { paint(null); void paintings().then(on); } return () => { gone = true; };
   }, [key]);
@@ -323,12 +328,12 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
-      <style>{SPINE_CSS}</style>
+      <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {
@@ -418,7 +423,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
   if (stop === null) {
     if (phone) return null;
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
-    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b.is}><Begins of={b} /> </b>)}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark} </b>}{begins.map((b) => <b key={b.is}><Begins of={b} /> </b>)}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull, obs.difficulty);
@@ -432,11 +437,10 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
   // The one ship at the end of an act is named under the heading, and not again under its picture.
   const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group, obs.difficulty) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
-  const bleeds = obs.blood - stop.after.blood;
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : begins.filter((b) => b.is !== "weak" || stop.kind === "boss");
-  const full = !phone && Number(bleeds > 0) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length + Number(stop.returns !== null) > 1;
+  const full = !phone && Number(stop.after.fallen) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length + Number(stop.returns !== null) > 1;
   // What is left for a card of its own beside who stands there and what each wreck gives.
   const room = partsRoom(box.size.w, tight, full, who, locked !== null);
   const tile = partWide(room, parts.length);
@@ -450,8 +454,8 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
         {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
         <h2>{own ?? stopName(stop.kind, obs.act)}</h2>
         {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
-        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(Math.max(0, stop.after.lights - stop.after.relit))}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
-        {bleeds > 0 && <p className="hf-bad">{CHART.bleeds(bleeds)}</p>}
+        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
+        {stop.after.fallen && <p className="hf-bad">{CHART.falls}</p>}
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt, obs.difficulty))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}

@@ -6,6 +6,8 @@ import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { engine } from "../client/engine.ts";
 import type * as Did from "../client/move/did.ts";
 import { DID } from "../client/words.ts";
+import { book } from "../content/index.ts";
+import { broughtUp } from "../rules/older.ts";
 import type { Ask, CardOffer, RunState } from "../rules/types.ts";
 
 type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number };
@@ -39,7 +41,7 @@ function press(el: El, by: "mouse" | "key" = "mouse", off = 0, made = now): bool
   const { left, top, width, height } = el.box, e = Object.defineProperties(new Event("click", { cancelable: true }), { timeStamp: { value: made }, target: { value: el }, isTrusted: { value: true }, detail: { value: by === "key" ? 0 : 1 }, clientX: { value: by === "key" ? 0 : left + width / 2 + off }, clientY: { value: by === "key" ? 0 : top + height / 2 } });
   let hears = false; const hear = (): void => { hears = true; }; page.addEventListener("click", hear); page.dispatchEvent(e); page.removeEventListener("click", hear); return hears;
 }
-const stateOf = (name: string): RunState => (JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { readonly saves: Readonly<Record<string, RunState>> }).saves[name]!;
+const stateOf = (name: string): RunState => broughtUp(book, (JSON.parse(readFileSync(new URL("./fixtures/saves-493ad4aca.json", import.meta.url), "utf8")) as { readonly saves: Readonly<Record<string, RunState>> }).saves[name]!);
 const part = (id: string): CardOffer => ({ id, level: 0, way: null }), wreck = () => ({ foe: "lighter", parts: [part("looseOne"), part("hatStand")], fate: null });
 const asked = (ask: Ask, more: Partial<RunState> = {}): RunState => ({ ...stateOf("3 ask wrecks"), cost: {}, returns: [], people: [], containers: 1, place: { at: "chart" }, asks: [ask], ...more }) as RunState;
 const before = (s: RunState) => engine.observe(s), wrecks = (more: Partial<RunState> = {}): RunState => asked({ ask: "wrecks", rank: "fight", group: "roadsMindTheDoor", wrecks: [wreck(), wreck()] }, more);
