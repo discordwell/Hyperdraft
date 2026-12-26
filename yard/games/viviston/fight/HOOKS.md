@@ -93,7 +93,7 @@ the foes have planned. In `putsOff`, `c.s.did` has every act of this turn before
 `putsOff`, `forbids`, `room`, `weight` (thrown), `tire` (a hand on it), and the moments `enter`, `look`, `turn`, `grab`, `letGo`, `threw`, `hurt`, `after`, `broke`, `anyBroke`, `night`. A counter: `c.memo(f, "k", v)`,
 `f.memo["k"]`. `meek: true`: the fight is won without breaking it. `rooted: true`: held, it still cannot be set before another bay, being fast at both ends. `rises(c, f, n)`: it breaks, and is back whole with that many turns from
 now (0: it stays broken); it leaves no wreck then, and none of the moments for a ship that breaks is asked, unless `c.staysBroken(slot)` says later in the turn that it stays broken after all. `felt(c, f, n, x, by)`: so much
-came at it, asked before `hurts` says what it loses by that; for one that hands it on, as the chain of the Capstan does.
+came at it, asked before `hurts` says what it loses by that; for one that hands it on, as the chain of The Winch does.
 
 **Places:** one for each arm the run gives her: 5 in act 1, 6 after the first boss, 7 after the second. **Containers** lie on ribs 0, 1, 3, 4, 2, 0, 1, ... in that order: nine are stacks of
 2, 2, 1, 2, 2; only the top of a stack can be taken; each is 7.

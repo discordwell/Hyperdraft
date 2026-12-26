@@ -7,9 +7,9 @@ const idle = { kind: "post", hull: 200, pull: 99, acts: [] };
 const grips = (s: ReturnType<typeof board>): readonly number[] => s.arms.map((a) => a.grip);
 
 describe("Holds on", () => {
-  test("it doesn't tire beside another hand on the same ship, and does alone", () => {
+  test("it gets stronger beside another hand on the same ship, and tires alone", () => {
     const s = board({ hand: ["pileUp", "palm", "pileUp"], foes: [idle, idle], on: { a0: "f1", a1: "f1", a2: "f2" } }), was = grips(s), now = grips(end(s));
-    expect([now[0], now[1], now[2]]).toEqual([was[0], was[1]! - 1, was[2]! - 1]);
+    expect([now[0], now[1], now[2]]).toEqual([was[0]! + 1, was[1]! - 1, was[2]! - 1]);
   });
 });
 
@@ -33,11 +33,11 @@ describe("Comes back", () => {
 });
 
 describe("Gives orders", () => {
-  test("put on a hand that has acted, that hand can act again, each once a turn, and two of them end", () => {
+  test("put on a hand that has acted, that hand gets 2 stronger and can act again, each once a turn, and two of them end", () => {
     const start = board({ hand: ["kettleLid", "palm", "oneWithButtons", "kettleLid"], foes: [idle, idle] }), acted = press(start, "grab:a1:f1");
     expect(() => press(acted, "move:a1:f2")).toThrow();
     const ordered = press(acted, "grab:a0:a1");
-    expect(ordered.arms.find((a) => a.id === "a1")?.acted).toBe(false);
+    expect([ordered.arms[1]?.acted, ordered.arms[1]?.grip]).toEqual([false, acted.arms[1]!.grip + 2]);
     // The order was its act, and nobody can be sent twice.
     const again = press(press(ordered, "grab:a2:a0"), "move:a1:f2");
     expect(again.arms.find((a) => a.id === "a0")?.acted).toBe(false);

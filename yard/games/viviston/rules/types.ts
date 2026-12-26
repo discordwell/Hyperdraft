@@ -1,7 +1,7 @@
 // What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
 
 import type { Dice } from "./dice.ts";
-import type { Since } from "./fight-door.ts";
+import type { Habit, Since } from "./fight-door.ts";
 
 // ---------------------------------------------------------------------------
 // Verbs in use: the one language of cards, people, arms, things and signals.
@@ -143,8 +143,8 @@ export type Group = {
   /** So many ships come back in it: those that have cost her the most blood in this run, the worst last. Where fewer have, these (asked for so, 2026-12-23). On Hard every one with a name that she has broken, and so many at the least (`comesBack`; asked for so, 2026-12-24). */
   readonly back?: readonly string[];
 };
-/** A ship that comes back, and the blood it has cost her. */
-export type ComesBack = { readonly kind: string; readonly blood: number };
+/** A ship that comes back, and what it did: the blood it has cost her in this run, and how many turns the last fight took in which it stood; none: nobody wrote that down. */
+export type ComesBack = { readonly kind: string; readonly blood: number; readonly turns?: number };
 /** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
 export type Arrives = { readonly foe: number; readonly turn: number; /** Its blow that takes turns to come has had them by then: it lands in the turn the ship comes (asked for so, 2026-12-24). */ readonly ready?: true };
 
@@ -425,6 +425,10 @@ export type RunState = {
   carry: Readonly<Record<string, Json>>;
   /** What each kind of ship has cost her in this run, in blood. A run saved before 2026-12-24 has what `broughtUp` makes of the fights it won. */
   cost?: Readonly<Record<string, number>>;
+  /** How often she has thrown, held ships, and held what guards her, in all fights of the run (asked for so, 2026-12-26). A run saved before that has none until its next fight. */
+  habit?: Habit;
+  /** How many turns the last fight took in which each kind of ship stood. A run saved before 2026-12-26 has none for the fights before that. */
+  lasted?: Readonly<Record<string, number>>;
   /** What was chosen at each signal, in order; null: passed by. */
   chosen: { readonly signal: string; readonly choice: string | null }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */

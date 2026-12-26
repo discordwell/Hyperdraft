@@ -23,7 +23,8 @@ const battle = (group: string, lights: number) => (): RunState => {
   const press = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(r.why); return r.state; }, s = before(group)(), stop = s.chart.stops.find((x) => x.kind === "boss")!.id;
   return press({ ...press(s, `go:${stop}`), lights }, "on");
 };
-const LIGHTS = { lit25: 25, lit8: 8, black10: -10 } as const, LAST = bosses.filter((id) => GROUPS[id]?.act === book.numbers.acts);
+/* the last two are one turn before the end: every light lit, or every one black */
+const LIGHTS = { lit25: 25, lit8: 8, black10: -10, lit39: 39, black39: -39 } as const, LAST = bosses.filter((id) => GROUPS[id]?.act === book.numbers.acts);
 export const BOSS_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries([...bosses.map((id) => [id, id] as const), ...Object.entries(KNOWN)].map(([name, id]) => [name, before(id)])),
   ...Object.fromEntries(Object.entries(LIGHTS).flatMap(([name, n]) => [[name, battle(KNOWN["absolute"] as string, n)] as const, ...LAST.map((id) => [`${name}-${id}`, battle(id, n)] as const)])),
