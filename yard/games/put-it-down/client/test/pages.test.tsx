@@ -106,7 +106,7 @@ test("a key that counts the deck says on offer what it comes to once it is taken
     const with1 = <S extends Shape["state"]>(s: S): S => ({ ...s, deck: [...s.deck, { uid: "c90", id, level: 1 }] }), key = { id, level: 1 };
     const shop = with1({ ...RUN.shop(), place: { at: "shop", shelf: { cards: [{ ...key, price: 1, sale: false }], artifacts: [], odd: [], removal: 20 } } } as Shape["state"]);
     const offer = with1({ ...RUN.offer(), asks: [{ ask: "offer", from: "fight", gold: 0, mended: 0, gained: null, cards: [key], artifacts: null }] } as Shape["state"]);
-    const bought = engine.step(shop, `buy:${id}`);
+    const bought = engine.step(shop, engine.legal(engine.observe(shop)).find((a) => a.key === `buy:${id}`)!.key);
     if (!bought.ok) throw new Error(bought.reason);
     const then = says(views.drawers["deck"]! as Page, bought.state);
     expect([id, then.length, says(Shop, shop), says(views.reward! as Page, offer)]).toEqual([id, 1, then, then]);
