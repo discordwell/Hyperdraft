@@ -15,15 +15,15 @@ export type Open = {
   readonly at?: number;
   /** It can be saved, under this name. */
   readonly saves?: string;
-  /** What comes after it, however it was left. */
-  readonly then?: () => void;
+  /** What comes after it, however it was left; `read`: the last page was turned, and it was not put away before. */
+  readonly then?: (read: boolean) => void;
 };
 let open: Open | null = null;
 const hears = new Set<() => void>(), tell = (): void => { for (const h of [...hears]) h(); };
 export const hear = (h: () => void): (() => void) => (hears.add(h), () => void hears.delete(h));
 export const album = (): Open | null => open;
 export function openAlbum(it: Open): void { open = it; tell(); }
-export function closeAlbum(): void { const was = open; open = null; tell(); was?.then?.(); }
+export function closeAlbum(read = false): void { const was = open; open = null; tell(); was?.then?.(read); }
 
 export const READER = later(() => import("./reader.tsx"));
 

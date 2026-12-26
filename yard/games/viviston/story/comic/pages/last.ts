@@ -12,15 +12,15 @@ export type Last = {
   readonly lights: number;
 };
 const WON: Readonly<Record<string, Panel>> = {
-  infernalCourse: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-pod" }, sees: "A pod, very small, very far away. In it, his arms shut, sits Talok.", says: [{ who: "Talok", text: "I hate humans.", at: [430, 1150], to: [[640, 1290]] }] },
-  everythingInItsPlace: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-provost" }, sees: "The Provost, tall, grey and out of breath, with one bag, before Brock Johnson.", says: [{ who: "The Provost", text: "My people came here. Is there room for one more?", at: [256, 1126], to: [[384, 1196]], wide: 360 }, { who: "Brock Johnson", text: "Have you eaten?", at: [890, 1180], to: [[812, 1326]] }] },
-  appeal: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-house" }, sees: "The long white house, its door shut.", says: [{ who: "From the house", kind: "court", text: "The Court finds for the ship.", at: [600, 1140], wide: 460 }] },
+  talok: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-pod" }, sees: "A pod, very small, very far away. In it, his arms folded, sits Talok.", says: [{ who: "Talok", text: "I hate humans.", at: [430, 1150], to: [[640, 1290]] }] },
+  everythingInItsPlace: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-provost" }, sees: "The Provost, tall, gray and out of breath, with one bag, before Brock Johnson.", says: [{ who: "The Provost", text: "My people came here. Is there room for one more?", at: [256, 1126], to: [[384, 1196]], wide: 360 }, { who: "Brock Johnson", text: "Have you eaten?", at: [890, 1180], to: [[812, 1326]] }] },
+  appeal: { id: "Z2", box: [48, 1066, 1104, 486], picture: { of: "last-appeal" }, sees: "The long white house, its door shut.", says: [{ who: "From the house", kind: "court", text: "The Court finds for the ship.", at: [600, 1140], wide: 460 }] },
 };
 export function lastPage({ how, by, flagship = "", lights }: Last): Page {
   if (how === "won") {
     const beaten = WON[flagship];
     return { id: "Z", comes: "settles", panels: [
-      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-field", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: "last-hands" }] }, sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [360, beaten === undefined ? 1120 : 740], to: [[566, beaten === undefined ? 1290 : 880]], wide: 300 }] },
+      { id: "Z1", box: [48, 48, 1104, beaten === undefined ? 1504 : 1000], picture: { of: "last-won", lays: [{ put: `quarters:${lights}`, at: [0.5, 0.36], w: 0.92 }, { put: "last-hands" }] }, sees: `Viviston with ${lights} of its quarters lit. On the outer field she lies with all her hands still up. Jennifer Holdstal stands before her.`, says: [{ who: "Jennifer Holdstal", text: "You can put those down now.", at: [360, beaten === undefined ? 1120 : 740], to: [[566, beaten === undefined ? 1290 : 880]], wide: 300 }] },
       ...(beaten === undefined ? [] : [beaten]),
     ] };
   }
@@ -29,6 +29,6 @@ export function lastPage({ how, by, flagship = "", lights }: Last): Page {
     { id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", lays: by === undefined ? [] : [{ put: `ship:${by.kind}`, at: [0.84, 0.2], w: 0.15, turn: -8, flip: true }] }, sees: `Dozens of pods, each with one person in it and a light on.${by === undefined ? "" : ` The ${by.name.replace(/^The /, "")} goes off, small already.`}`, says: by === undefined ? [] : [
       { who: "The second mate", text: "What was that called?", at: [300, 200], to: [[396, 418]], wide: 260 }, { who: "The third mate", text: `The ${by.name.replace(/^The /, "")}.`, at: [560, 330], to: [[606, 566]] }, { who: "The captain", text: "Write it down.", at: [800, 590], to: [[856, 764]] },
     ] },
-    { id: "Z2", box: [48, 946, 1104, 606], picture: { of: "last-table" }, sees: "A table somewhere, and at it four quite different people in blankets. One of them has a pencil.", says: [{ who: "One of the four", text: "Right. Five arms or six?", at: [660, 1020], to: [[760, 1190]], wide: 280 }] },
+    { id: "Z2", box: [48, 946, 1104, 606], picture: { of: "last-blankets" }, sees: "A table somewhere, and at it four quite different people in blankets. One of them has a pencil.", says: [{ who: "One of the four", text: "Right. Five arms or six?", at: [660, 1020], to: [[760, 1190]], wide: 280 }] },
   ] };
 }

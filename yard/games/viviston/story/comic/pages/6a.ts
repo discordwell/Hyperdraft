@@ -9,13 +9,13 @@ import type { Page, Panel } from "../../../client/comic/page.ts";
 const W = 356, H = 489;
 /** Read out, it is told as it is seen: a crane until its fingers can be counted. */
 const SEEN = [
-  "From high up: a long, empty quay, and at its far end a ship so large that both her ends are out of the picture. A crane on her back lowers a box. Close to us the first four Melk come out from behind the crates.",
+  "From high up: a long, empty dock, and at its far end a ship so large that both her ends are out of the picture. A crane on her back lowers a box. Close to us the first four Melk come out from behind the crates.",
   "Twelve of them now, strung out, bent low. Behind them the crane turns back, empty.",
   "One waves the others on. The crane takes the next box off the pile.",
-  "The middle of the quay, and nothing to hide behind. They run. The crane carries its box across.",
+  "The middle of the dock, and nothing to hide behind. They run. The crane carries its box across.",
   "One holds his helmet and looks up at how high the ship is. The crane sets the box down.",
-  "They have closed up, small already. The crane turns back empty, and out over the quay.",
-  "The ramp is near. What hangs from the crane over the quay has opened: four fingers and a thumb.",
+  "They have closed up, small already. The crane turns back empty, and out over the dock.",
+  "The ramp is near. What hangs from the crane over the dock has opened: four fingers and a thumb.",
   "A few steps to go, and nobody looks up. A hand lies flat in the air above them, palm down, quite still.",
   "Straight down: twelve small people at the foot of the ramp. They have stopped, and all of them look up at us. A shadow lies over them all; where it ends, it ends in four round fingertips.",
 ] as const;

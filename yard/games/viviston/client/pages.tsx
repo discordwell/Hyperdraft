@@ -6,6 +6,8 @@ import { ARMS } from "../content/arms.ts";
 import type { Can } from "../rules/observe.ts";
 import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
 import { painted } from "./art.ts";
+import { tellsArrival } from "./comic/open.tsx";
+import { useOn } from "./comic/seam.tsx";
 import { reaching } from "./her-layer.tsx";
 import { Holding } from "./holding.tsx";
 import { Backs } from "./back.tsx";
@@ -341,9 +343,10 @@ export function SeamPage(props: Props) {
     </StoryPage>
   );
 }
-/** The last stop: she has unloaded outside the city, and the flagship comes. The comic's two pages lie over it first (client/comic/open.tsx, `tellsArrival`); under them it says in words what that means for the fight. */
+/** The last stop: she has unloaded outside the city, and the flagship comes. The comic's two pages lie over it first (client/comic/open.tsx, `tellsArrival`) and go on to the fight; whoever puts them away reads here in words what that means for it. */
 export function ArrivalPage(props: Props) {
-  const page = placeOf(props, "arrival");
+  const page = placeOf(props, "arrival"), on = useOn(props);
+  useEffect(() => tellsArrival(on, ARRIVAL.fight), []);
   const { obs } = props.model;
   // Its music comes with it, in the fight: on this page there is only the one tone it is met by, and that ends with the page (asked for so, 2026-12-23).
   useEffect(() => { sound.still(0); sound.absolute(); return () => sound.hush(); }, []);

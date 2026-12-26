@@ -32,7 +32,7 @@ export function put(x: number, y: number, s: number, draw: () => string, { turn 
 
 export const HUE = {
   lilac: "#b9abc9", lilacDark: "#9a8cb0", slate: "#7f8799", slateDark: "#666f83", turquoise: "#8fcfc6", mint: "#bfe3cf", lemon: "#f3e7a6", sand: "#ecd9b0", sandDark: "#d8c093", violet: "#8f86b3", ivory: "#f3ead4", coral: "#e9a58d",
-  her: "#c98f8b", herDark: "#a26d70", herLight: "#ddb0a5", bay: "#6d4553", white: "#f4efe2", sea: "#3f7f78", ochre: "#d3a53f", brick: "#a83d3c", hide: "#aab088", mane: "#6f6b7b", metal: "#565a67", sour: "#ecd96a", dark: "#6e1f24", city: "#fbf4e2", leaf: "#8fb581", rose: "#e6a9a4", peach: "#f8d6b4",
+  her: "#9a9ab0", herDark: "#76778e", herLight: "#d9aca6", bay: "#5d5266", white: "#f4efe2", sea: "#3f7f78", ochre: "#d3a53f", brick: "#a83d3c", hide: "#aab088", mane: "#6f6b7b", metal: "#565a67", sour: "#ecd96a", dark: "#6e1f24", city: "#fbf4e2", leaf: "#8fb581", rose: "#e6a9a4", peach: "#f8d6b4",
 } as const;
 export const CARGO = ["#c8452f", "#3f78a8", "#e0b13e", "#5d9166", "#8d6aa8", "#d98a4a", "#4f8f96"] as const;
 

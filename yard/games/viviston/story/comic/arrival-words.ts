@@ -14,8 +14,8 @@ export const ARRIVED = {
   lunch: "That'll do. Have you eaten?",
   rage: "That's Jennifer. Give her a minute.",
   stands: {
-    bright: "More than half the city's lit. Try and stop them coming out.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few quarters still have light. They're the stubborn ones.",
-    level: "No lights, and no Melk in the streets either. So it's between you and them.", dark: "There are Melk in the harbour. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
+    bright: "More than half the city's lit. Try and stop them from coming out.", lit: "That's enough to start with. We'll get the rest back ourselves.", few: "A few quarters still have light. They're the stubborn ones.",
+    level: "No lights, and no Melk in the streets either. So it's between you and them.", dark: "There are Melk in the harbor. They'll jump on you, so keep a hand free.", black: "They've got the streets. We've got the keys.",
   },
   // That the empty containers stay aboard is the owner's (2026-12-26): "Jennifer says to keep the empty containers".
   keep: {

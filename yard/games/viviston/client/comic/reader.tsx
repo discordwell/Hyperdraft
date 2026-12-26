@@ -95,11 +95,12 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
   const art = useMemo(() => drawn(page, { art: artOf }), [page]);
 
-  // A balloon that reaches over from the panel beside it would lie in the lit one as a scrap of white.
+  // A balloon that reaches over from the panel beside it would lie in the lit one as a scrap of white. A panel that is set into the lit one keeps its words.
   useLayoutEffect(() => {
+    const set = (id: string | null): boolean => page.panels.find((p) => p.id === id)?.inset !== undefined;
     const lit = look === null ? [] : page.panels.filter((p) => look.on.includes(p.id)).map((p) => p.box);
     el.current?.querySelectorAll<SVGGElement>("g[data-panel] > [data-balloon]").forEach((g) => {
-      const { x: a, y: b, width: c, height: d } = g.getBBox(), mine = look === null || look.on.includes(g.parentElement!.getAttribute("data-panel")!);
+      const { x: a, y: b, width: c, height: d } = g.getBBox(), of = g.parentElement!.getAttribute("data-panel"), mine = look === null || set(of) || look.on.includes(of!);
       g.style.visibility = !mine && lit.some(([x, y, w, h]) => a < x + w && a + c > x && b < y + h && b + d > y) ? "hidden" : "";
     });
   }, [art, page, look]);
@@ -111,7 +112,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   }, [given]);
   const next = (): void => {
     if (stop !== null && stop + 1 < stops.length) return setAt({ page: at.page, stop: stop + 1 });
-    if (at.page + 1 >= given.length) return closeAlbum();
+    if (at.page + 1 >= given.length) return closeAlbum(true);
     go({ page: at.page + 1, stop: mode === "across" ? 0 : null }, "on");
   };
   const back = (): void => {
@@ -178,9 +179,9 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       </section>
       {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
-      {last && <button type="button" className="hf-album-on" onClick={closeAlbum}>{goesOn}</button>}
+      {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
-      <button type="button" className="hf-album-off" onClick={closeAlbum}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
+      <button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
       {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
     </div>,
