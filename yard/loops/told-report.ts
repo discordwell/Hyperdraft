@@ -166,10 +166,10 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
   return out;
 }
 
-/** What a card's line says of its better form, as a line of that form by its own name: "Quick Fix+ (1): Deal 9 damage." */
+/** What a card's line says of its better form, as a line of that form by its own name: "Quick Fix+ (1): Deal 9 damage." A game has its own word for it: Upgraded, Practised. */
 const betterLines = (text: string): readonly string[] =>
   text.split("\n").flatMap((l) => {
-    const [, name, cost, does] = /^\s*(?:\d+\. )?(.+?)\+?(?: #\d+)? \([^)]*\)[^:]*: .*?\bUpgraded \(([^)]*)\): (.*)$/.exec(l) ?? [];
+    const [, name, cost, does] = /^\s*(?:\d+\. )?(.+?)\+?(?: #\d+)? \([^)]*\)[^:]*: .*?\b[A-Z][a-z]+ed \(([^)]*)\): (.*)$/.exec(l) ?? [];
     return name === undefined ? [] : [`${name}+ (${cost!}): ${does!}`];
   });
 
