@@ -37,3 +37,11 @@ export const point = {
   subscribe: (h: () => void): (() => void) => (hears.add(h), () => void hears.delete(h)),
 };
 export const usePoint = (): Pointing => useSyncExternalStore(point.subscribe, point.get, point.get);
+
+/** What one press has picked, and only the next one would do. `still`: whether it is picked yet. */
+type Picked = { readonly back: () => void; readonly still: () => boolean };
+let waiting: Picked | null = null;
+/** Something is picked and not done: UNDO puts that down first. Returns what says that it is no longer. */
+export function waits(back: () => void, still: () => boolean = () => true): () => void { const it: Picked = { back, still }; waiting = it; return () => { if (waiting === it) waiting = null; }; }
+/** Puts down what is picked and not done. False: there was nothing, and UNDO takes back the last step. */
+export function putsDown(): boolean { const it = waiting; waiting = null; if (it === null || !it.still()) return false; it.back(); return true; }

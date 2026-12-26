@@ -105,6 +105,9 @@ function OwnPage({ of, ...props }: KeptOwnProps & { readonly of: Later<KeptOwn> 
 function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: readonly KeptRun[]; readonly phone: boolean; readonly h: number }) {
   const store = useShell(), { how, when } = runWords(run, store.levelOf(run.tuning ?? null));
   const [asked, ask] = useState<number | null>(null);
+  // The run whose file was saved just now.
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { if (saved === null) return; const t = setTimeout(() => setSaved(null), 2400); return () => clearTimeout(t); }, [saved]);
   const text = store.shelf.text(run.runId);
   const control: CSSProperties = { flex: "none", fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 10px" } : {}) };
   const held = useHeldKey();
@@ -135,8 +138,15 @@ function Head({ run, runs, phone, h }: { readonly run: KeptRun; readonly runs: r
           })}
       </div>
       {text !== null && (
-        <TipButton words={KEEP_WORDS.file} data-control="kept-file" style={control} onClick={() => saveFile(fileName(store.game.id, run), text)}>
-          {phone ? "SAVE" : "SAVE AS A FILE"}
+        <TipButton words={KEEP_WORDS.file} data-control="kept-file" data-saved={saved === run.runId ? "" : undefined} style={control} onClick={() => { saveFile(fileName(store.game.id, run), text); setSaved(run.runId); }}>
+          {/* It says that it did it: the browser may not (three players pressed it and saw nothing, 2026-12-26). Both words have their room. */}
+          <span role="status" style={{ display: "grid" }}>
+            {[phone ? "SAVE" : "SAVE AS A FILE", "SAVED"].map((word, i) => (
+              <span key={word} aria-hidden={(saved === run.runId) !== (i === 1) || undefined} style={{ gridArea: "1 / 1", visibility: (saved === run.runId) === (i === 1) ? "visible" : "hidden" }}>
+                {word}
+              </span>
+            ))}
+          </span>
         </TipButton>
       )}
       <TipButton words={asked === null ? DELETE_WORDS.ask : DELETE_WORDS.sure} data-control="kept-delete" data-asking={asked === null ? undefined : ""} style={control} onClick={remove} onBlur={() => ask(null)}>

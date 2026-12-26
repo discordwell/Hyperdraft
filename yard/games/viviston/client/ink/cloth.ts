@@ -34,5 +34,7 @@ export function clothed(css: string): string {
 }
 /** What was darkened because it is not meant now is washed out towards the paper instead. */
 const paler = (value: string): string => value.replace(/brightness\(calc\(1 - ([^()]*(?:\([^()]*\))?[^()]*)\)\)/g, styleA ? "opacity(calc(1 - .7 * $1))" : "contrast(calc(1 - $1)) brightness(calc(1 + $1))").replace(/brightness\((0?\.\d+)\)/g, (_, n: string) => washed(+n).trim() || "brightness(1)");
+/** A finger points at nothing: what it touched last stayed blue as if it were pointed at, and blue says other things too (found by players on phones, 2026-12-26). It weighs no more than `:hover` alone. */
+export const byMouse = (css: string): string => css.replaceAll(":hover", ':hover:where(:root:not([data-input="touch"]) *)');
 /** A sheet as the game wears it. */
-export const cloth = (css: string): string => (inked ? clothed(css) : css);
+export const cloth = (css: string): string => byMouse(inked ? clothed(css) : css);

@@ -95,14 +95,17 @@ function Says({ one, way = true }: { readonly one: Item; /** Its name is over it
 /** So much is seen over the first line: the button that a name becomes is a little higher than the name. */
 const OVER = 10;
 /** All of them. What answers to the pointer is the place of each, from one to the next without a gap, and nothing that moves. `press`: what that place does, with all that is seen of it inside. */
-export function Rows({ at, items, phone, root, there, near, gone = null, press, does, more = 'more', ...on }: {
+export function Rows({ at, items, phone, root, there, near, gone = null, press, does, picks, more = 'more', ...on }: {
   readonly at: Listed; readonly items: readonly Item[]; readonly phone: boolean; readonly root?: RefObject<HTMLDivElement | null>; readonly there: (some: readonly Picture[]) => boolean;
   /** The one that is pointed at, and the one that is out of its place, in the hand that she raises. */ readonly near: string | null; readonly gone?: string | null;
   readonly press: (one: Item, place: { readonly className: string; readonly style: CSSProperties }, inside: ReactNode) => ReactNode;
   /** What a press does with the one that is picked, on its name. */ readonly does?: (name: string) => Pick<Parameters<typeof Named>[0], 'does' | 'deed'>;
+  /** Picks it again, where the page leads back to it. */ readonly picks?: (id: string) => void;
   readonly onClickCapture?: (e: React.MouseEvent) => void; /** What it says lies below. */ readonly more?: string;
 }) {
   const own = useRef<HTMLDivElement>(null), list = root ?? own, { view, high, letters } = at, far = high - view.h, [top, scrolls] = useState(0), [air, between] = AIR[phone ? 'phone' : 'desk'], pad = phone ? 5 : 8;
+  /* The one that is picked, when the list was moved on from it: what does it stands on its name, and nothing led back there (found by a player, 2026-12-26). */
+  const it = near === null || does === undefined ? -1 : items.findIndex((one) => one.id === near), its = it < 0 ? undefined : at.cells[it], name = its === undefined ? 0 : its.y + its.h - air - its.hand - its.words, away = its === undefined || far <= 4 ? 0 : name + 12 < top ? -1 : name + 12 > top + view.h ? 1 : 0;
   return <>
     <div ref={list} className="lk-list" data-near={near !== null} data-above={top > 4} data-below={far > 4 && top < far - 4} style={{ left: view.x, top: view.y - OVER, width: view.w, height: view.h + OVER, paddingTop: OVER, boxSizing: 'border-box', fontSize: letters, '--named': `${NAMED[phone ? 'phone' : 'desk']}em` } as CSSProperties} onScroll={(e) => scrolls(e.currentTarget.scrollTop)} {...on}>
       <div style={{ height: high }}>
@@ -111,6 +114,7 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
           const seen = small(one, hand, w - 2 * pad), face = one.is === 'part' ? faceOf(one.card) : null, number = phone ? 20 : 32;
           return press(one, { className: 'hf-thing-at lk-cell', style: { left: x, top: y, width: w, height: h } }, (
             <span className="lk-of" {...(near === one.id ? { 'data-near': '' } : {})} {...(gone === one.id ? { 'data-gone': '' } : {})}>
+              {y > 0 && <i className="lk-line" style={{ top: -(air - between) / 2 }} />}
               <span className="lk-rule" style={{ left: pad, right: pad, top: h - air - hand - words }}><b>{does === undefined ? <Name one={one} /> : <Named {...does(nameIn(one))}><Name one={one} /></Named>}</b><Says one={one} /></span>
               <span className="lk-shows" style={{ bottom: air - between, height: hand }}>{seen.looks}{face !== null && <span className="lk-number" style={{ left: Math.max(pad / 2, (w - seen.w) / 2 - number * (face.places > 1 ? 1.9 : 0.62)) }}><Grip face={face} size={number} /></span>}</span>
             </span>
@@ -118,6 +122,7 @@ export function Rows({ at, items, phone, root, there, near, gone = null, press, 
         })}
       </div>
     </div>
+    {away !== 0 && its !== undefined && <button type="button" className="lk-more lk-back" data-control="back-to-it" data-up={away < 0} data-on={true} style={{ left: view.x, top: view.y, width: view.w, height: phone ? 26 : 34 }} onClick={() => { list.current?.scrollTo({ top: Math.max(0, name - 6), behavior: calm() ? 'auto' : 'smooth' }); picks?.(near!); }}>{does!(nameIn(items[it]!)).deed}<i aria-hidden="true" /></button>}
     {far > 4 && <button type="button" className="lk-more" data-on={top < far - 4} tabIndex={-1} style={{ left: at.more.x, top: at.more.y, width: at.more.w, height: at.more.h }} onClick={() => list.current?.scrollBy({ top: view.h * 0.86, behavior: calm() ? 'auto' : 'smooth' })}>{more}<i aria-hidden="true" /></button>}
   </>;
 }

@@ -9,7 +9,7 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import { calm } from '../client/her-layer.tsx';
 import type { Props } from '../client/parts.tsx';
 import type { Pointing } from '../client/point.ts';
-import { point, usePoint } from '../client/point.ts';
+import { point, usePoint, waits } from '../client/point.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { shut } from '../client/steps/open.ts';
 import { does as did } from '../client/move/did.ts';
@@ -41,8 +41,9 @@ export function usePull({ model, send }: Pick<Props, 'model' | 'send'>, root: Re
   useEffect(() => () => later.current.forEach((stop) => stop()), []);
   useEffect(() => {
     if (held?.is !== 'lifted') return;
-    const back = (e: PointerEvent): void => { if (e.target instanceof Element && e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === held.id) return; gives(held.id, null); sound.skin(); hold(null); point.leave(); };
-    addEventListener('pointerdown', back, true); return () => removeEventListener('pointerdown', back, true);
+    const down = (): void => { gives(held.id, null); sound.skin(); hold(null); point.leave(); }, free = waits(down);
+    const back = (e: PointerEvent): void => { if (e.target instanceof Element && (e.target.closest<HTMLElement>('[data-deed]')?.dataset['deed'] === held.id || /* that puts it down itself, and does no more */ e.target.closest('[data-control="undo"]') !== null)) return; down(); };
+    addEventListener('pointerdown', back, true); return () => { free(); removeEventListener('pointerdown', back, true); };
   }, [held]);
   const gives = (id: string, far: number | null): void => { if (all[id]?.skin === true) sound.pulls('skin', far); }, taken = (): void => sound.arm({ gain: -11 });
   const does = (id: string): void => {

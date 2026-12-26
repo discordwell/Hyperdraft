@@ -37,7 +37,7 @@ import { mouseAt, pointsAt } from "./mouse.ts";
 import { leaving } from "./move/leave.ts";
 import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
-import { point, usePoint } from "./point.ts";
+import { point, putsDown, usePoint, waits } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
@@ -171,6 +171,8 @@ export function Undo() {
   const both = on ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerLeave?.(e); tip.onPointerLeave(e); }, onPointerMove: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerMove?.(e); if (e.pointerType === "mouse") tip.onPointerMove(e); } } : {};
   const press = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
+    // Eat a container was tapped once, which only shows what it costs; Undo then went back into the signal before it, and the part left there was lost (found by a player on a phone, 2026-12-26).
+    if (putsDown()) return;
     point.leave();
     if (depth === 0 || (e.target as Element).closest("[data-way-arrow]") !== null) open(e.currentTarget); else store.send({ kind: "undo" });
   };
@@ -230,7 +232,7 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
       /* A button that is off hears no click. */
       onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
-      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
+      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); const on = el.current; waits(() => point.leave(on), () => on !== null && on.isConnected && point.get().el === on); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
       <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}><Picked.Provider value={picked}>{props.children}</Picked.Provider></ActionButton>
@@ -317,10 +319,10 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 }
 
 /** `has`: her containers, those in her hands too, which take no rack. */
-function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; readonly has: number; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
+function Racks({ obs, has, paints, will, small, wide }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
   const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
-  const racks = racksOf(body);
+  const racks = racksOf(body), hers = racks.flatMap((r, i) => (r.holds === "container" ? [i] : [])), paintOf = (i: number): string | undefined => (paints?.length === has ? (paints[hers.indexOf(i)] ?? undefined) : undefined);
   const { maybe } = usePoint();
   const next = maybe?.is === "card" || will?.rack === "take" ? nextRack(body) : null;
   const freed = maybe?.is === "home" ? racks.findIndex((r) => r.holds === "part" && r.card.uid === maybe.uid) : -1;
@@ -338,7 +340,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (
           <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} style={wide === undefined ? undefined : { width: wide }} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
-            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
+            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} paint={paintOf(i)} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
           </i>
         );
       })}
@@ -430,9 +432,9 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a mark.
   const tight = !phone && box.size.w < 1600;
   return (
-    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
+    <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} data-costs={(phone && will !== null && Object.keys(will).length > 0) || undefined} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
+      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

@@ -378,7 +378,8 @@ export type Input<Msg> =
   | { readonly kind: "act"; readonly key: ActionKey }
   /** Changes the game's local state (Slice.update); never reaches the engine. */
   | { readonly kind: "local"; readonly msg: Msg }
-  | { readonly kind: "drawer"; readonly open: string | null }
+  /** `sign`: a sign of the corner opens it (app/corner.ts), under whatever name the game has it. */
+  | { readonly kind: "drawer"; readonly open: string | null; readonly sign?: true }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
   /** Goes over the step taken back last again, as long as nothing else was done since. */

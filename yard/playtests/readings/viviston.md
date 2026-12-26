@@ -1,9 +1,9 @@
-# HOLD FAST: the battle over the city, on 325eaf81de (live since 26 December), read by 12:40 UTC on 26 December 2026
+# HOLD FAST: the new world, on ae2d5a99bf (live since 26 December, 15:13 UTC), read by 15:30 UTC on 26 December 2026
 
-- **It has become kinder, most of all to whoever knows it.** From the same starts on Hard the strongest won 71 of 96 runs, on the build before 47. One who plays by habit won 26 of 96, before 18. Somebody's first run was won 12 times of 200, before 5.
-- **The reason is that one last ship waits, where there were two in a row.** One such battle by itself is about as hard as it was.
-- **The three last ships are near each other.** With the same decks the strongest beat Absolute 46 times of 64, Appeal 49 times and Talok 53 times.
-- **Neither racing nor lingering is a short cut.** Who knows the game wins most when it lands around day 31. Racing there in 22 days won 57 of 96. Collecting until day 71 won 25: by then more than twenty lights are black.
-- **The city's lights hardly ever win the battle.** Nearly all who saw all forty come on had landed with more than twenty lit. With fewer, what stands loose puts out about as many as come on.
-- **On Regular 54 of 200 first runs were won.** None ended in Act 1.
-- How: whole runs on 84c86ca9e9, whose rules this build shares, against the build before (48cafe0af8) from the same starts; the last ships from 64 runs that had come that far. All see only what a player sees. Every game beside the others: [hard.md](hard.md).
+- **Hard is harder again.** From the same starts the strongest won 44 of 96 runs, on the build before 71. One who plays by habit won 10 of 96, before 26. Somebody's first run was won 7 times of 200, before 12.
+- **Regular is kinder.** 72 of 200 first runs were won, before 54.
+- **On Hard the hard part has moved from Act 1 to Act 2.** 4 of 200 first runs end in Act 1, before 26, and 127 in Act 2, before 94. Three fights end many more of them than before: the three Sawlines; Peregrine, Strongarm, Lurker and Swift together; Old Khan with his four sons.
+- **Taking your time costs nothing now.** The strongest won 38 of 96 when it collected until about day 69 and came to a city with 21 lights black, and 44 when it came on day 33. On the build before the long way won 25. Who hurries there in 22 days wins 21, before 57.
+- **The Bitaxi's weapons, those that come back, win twice as often as the Melk's.** Whoever took the weapons of one people only won 56 of 96 with the Bitaxi's, 28 with the Melk's and 19 with the Court's.
+- **The three last ships are near each other.** The strongest beat Appeal 16 times of 27, Absolute 15 of 29 and Talok 13 of 26.
+- How: whole runs from the same starts as on the build before (84c86ca9e9, whose rules 325eaf81de shares). All see only what a player sees. Every game beside the others: [hard.md](hard.md).

@@ -49,7 +49,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
       {...OPENS_ONLY}
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
-      {...(covered ? { "aria-pressed": false, onClick: closes(() => store.openDrawer(null)) } : props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
+      {...(covered ? { "aria-pressed": false, onClick: closes(() => store.openDrawer(null)) } : props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens, sign: true })) })}
       className={props.className}
       style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(props.here && !covered ? { cursor: "default" } : {}), ...(pressed && props.children === undefined ? PRESSED : {}), ...props.style }}
     >

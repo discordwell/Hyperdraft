@@ -141,9 +141,9 @@ export type Her = Pick<Answers & HerBody, "place" | "coming" | "under" | "paint"
 };
 export type Voice = (what: Ev) => void;
 /** Her blood, the containers she would have if the fight ended now, and the lights of Viviston that burn. */
-export type Living = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; /** The last ship is broken, and what is left of it still drifts. */ readonly won: boolean };
+export type Living = { readonly blood: number; readonly bloodMax: number; readonly containers: number; /** The colour of each of them, as they stand in her; null: it has none of its own. */ readonly paints: readonly (string | null)[]; readonly lights: number; /** The last ship is broken, and what is left of it still drifts. */ readonly won: boolean };
 /** Only what will be different. */
-export type Goes = Partial<Omit<Living, "bloodMax" | "won">>;
+export type Goes = Partial<Omit<Living, "bloodMax" | "won" | "paints">>;
 /** The edges of what is said, in the window. */
 export type Edges = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 /** What one board hands on to the next where a ship comes as the last one still falls. */
@@ -4037,7 +4037,7 @@ export class Stage {
     else if (goes) this.puts(t, { id }, [{ icon: /* the ship that breaks out of a ring was read by nobody at a wreck (2026-12-26): a hand that opens, and what falls out of it */ inked ? "drops" : "loose", color: "#ffb3a5", says: "Comes loose as this turn ends." }], at);
   }
   /** The face of whoever keeps it, a little larger than an icon. */
-  private facedBy(who: string): Token & { readonly says: string } { return { face: who, size: 1.5, says: `${this.o.rules.who(who)} keeps it if the fight ends with this turn.` }; }
+  private facedBy(who: string): Token & { readonly says: string } { return { face: who, size: 1.5, says: `${this.o.rules.who(who)} takes it back if the fight ends with this turn.` }; }
   /** What a container off her back is worth where it will stand, and what is left of it as the turn ends: neither could be seen before it was let go of (asked for so, 2026-12-23). */
   private comes(t: CanvasRenderingContext2D, id: string, place: Spot): void {
     const at = this.seen(place, this.figures(this.view as Fight)), z = this.z, n = thingOf(this.outlook?.then ?? (this.view as Fight), id)?.n ?? 0, end = this.outlook?.end, left = end == null ? n : (thingOf(end.state, id)?.n ?? 0);
@@ -4587,6 +4587,12 @@ export class Stage {
   /** What still falls of the fight before this one. */
   private before_: Falls | null = null;
   /** The foot of the wall that is seen now. Null: there is none. */
+  /** The colours of those `crates` counts, from her first berth on: the bar let go of its last one whichever was thrown (found by players, 2026-12-26). */
+  private colours(v: Fight): readonly (string | null)[] {
+    const { rules } = this.o, berth = (id: string): number => Number(/\d+$/.exec(this.berths.get(id) ?? "")?.[0] ?? Infinity);
+    return rules.keeps(v).flatMap((id) => { const q = this.unspent.has(id) ? undefined : thingOf(v, id); return q === undefined ? [] : [{ id, paints: q.kind === "crate" ? this.paintsOf(q, rules.pays(v, id)) : Array.from({ length: hersIn(q) }, () => null) }]; })
+      .sort((a, b) => { const x = berth(a.id), y = berth(b.id); return x === y ? 0 : x - y; }).flatMap((q) => q.paints);
+  }
   private wallsFoot(v: Fight): number | null { return this.gates !== null && gated(v) ? footOf(this.page) : walled(v) ? wallFoot(this.page) : this.ruin !== null && this.now < this.ruin.till ? this.ruin.foot : null; }
   /** While nothing plays the fight as it is says whether it is won: asked once for each. */
   private judged: Fight | null = null;
@@ -4595,7 +4601,7 @@ export class Stage {
   private living(v: Fight, end: Fight | null): void {
     if (this.o.living === undefined) return;
     const see = this.shown?.see ?? null; if (this.playing === null && see !== null && this.judged !== see && this.now >= this.stoneTill) { this.judged = see; this.won = ["take", "in"].includes(this.o.rules.over(see) ?? ""); }
-    const now: Living = { blood: v.blood - this.returning(), bloodMax: v.max, containers: this.crates(v, v), lights: v.lights ?? 0, won: this.won };
+    const now: Living = { blood: v.blood - this.returning(), bloodMax: v.max, containers: this.crates(v, v), paints: this.colours(v), lights: v.lights ?? 0, won: this.won };
     const at = end === null || this.lies === null ? now : { blood: end.blood, containers: this.crates(this.lies, v), lights: end.lights ?? 0 };
     const goes: Goes = { ...(at.blood === now.blood ? {} : { blood: at.blood }), ...(at.containers === now.containers ? {} : { containers: at.containers }), ...(at.lights === now.lights ? {} : { lights: at.lights }) }, all = JSON.stringify([now, goes]);
     if (all !== this.told) { this.told = all; this.o.living(now, goes); }

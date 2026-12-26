@@ -109,8 +109,8 @@ export function tells(first: Observation): { readonly step: (key: ActionKey, a: 
     const left = then !== null && then.group === f.group ? then.blood : end && !won ? 0 : b.blood;
     // While the fight goes on it says itself what each ship has cost; its last step says only which wound bled.
     const bled = bledBy(f, log), took = then !== null && then.group === f.group ? Object.entries(then.cost ?? {}).map(([k, x]) => [k, x - (f.cost?.[k] ?? 0)] as const) : bled.by;
-    // The step she was lost in counts all they took, though she had less: so the ships, the turns, the fight and what it says of her end agree.
-    turn.cost += end && !won ? Math.max(f.blood, bled.all) : f.blood - left;
+    // The step she was lost in cost her what she had, however hard they struck: "-96" beside 58 blood was taken for a mistake by all who read it (2026-12-26). What each ship struck for is told beside it.
+    turn.cost += f.blood - left;
     for (const [kind, n] of took) if (n !== 0) { turn.by.set(kind, (turn.by.get(kind) ?? 0) + n); const ship = fight.ships.get(kind); fight.ships.set(named(kind), { n: ship?.n ?? 0, cost: (ship?.cost ?? 0) + n }); }
     if (then !== null && then.group === f.group) return seen(then);
     const { part } = fight;

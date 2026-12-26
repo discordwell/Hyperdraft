@@ -15,7 +15,7 @@ import type { AskOf, Props } from '../client/parts.tsx';
 import { Backs } from '../client/back.tsx';
 import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
-import { point } from '../client/point.ts';
+import { point, waits as picksFirst } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
 import { Signed } from '../client/signed.tsx';
 import { FURTHER, HOME, PAIR, PICKS, ROOM, SEAM, goesWords } from '../client/words.ts';
@@ -70,7 +70,7 @@ function Asks({ props, at, all, waits = null, goal, does, title, under, back, sh
       {goal === 'heart' && <Heart on={pulled.near !== null} box={box} />}
       <div className="hf-hold">
         <Title at={top} title={title} under={under} high={asked} />
-        <Rows at={listed} items={items} phone={phone} root={root} there={there} near={near} gone={held?.id ?? null} does={PICKS[does]} onClickCapture={pulled.catches} press={(one, seat, inside) => {
+        <Rows at={listed} items={items} phone={phone} root={root} there={there} near={near} gone={held?.id ?? null} does={PICKS[does]} picks={(id) => { pulled.points(id); picksFirst(() => point.leave(), () => point.get().el !== null); }} onClickCapture={pulled.catches} press={(one, seat, inside) => {
           const { k, control, tells, alike } = all.find((a) => a.one === one)!;
           return <span key={one.id} {...seat} data-solid="" data-deed={one.id} {...(held?.id === one.id ? { 'data-is': held.is } : {})} onPointerDown={pulled.grips(one.id)} onDragStart={(e) => e.preventDefault()}><Choice k={k} className="hf-part" control={control} send={send} style={{ height: '100%' }} {...(alike === undefined ? {} : { alike })} {...(one.is === 'part' ? { card: one.card } : {})} {...(tells.will == null ? {} : { will: tells.will })}>{inside}</Choice></span>;
         }} />

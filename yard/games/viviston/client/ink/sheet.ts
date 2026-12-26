@@ -4,6 +4,7 @@
 import { inked } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
 import { INKED } from "./skin.ts";
+import { byMouse } from "./cloth.ts";
 import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.ts";
 import { SKIES, softs } from "./skies.ts";
 
@@ -39,6 +40,7 @@ ${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start) { ${framed
 ${IN} .hf .hf-go.hf-go::before { display: none; }
 ${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start):hover:not(:disabled), ${IN} .hf .hf-go.hf-next.hf-next:not(.hf-start) { background-color: #fffaf0; border-image-source: ${FRAME_BLUE}; color: ${blue}; }
 ${IN} .hf .hf-undo.hf-undo { color: ${black}; text-shadow: var(--rim-of); background: none; } ${IN} .hf .hf-undo.hf-undo svg { filter: drop-shadow(1.2px 0 ${paper}) drop-shadow(-1.2px 0 ${paper}) drop-shadow(0 1.2px ${paper}) drop-shadow(0 -1.2px ${paper}); }
+/* The turn that ends her says so in the ink of blood, pressed or pointed at as well (found by players, 2026-12-26). */ ${IN} .hf .hf-go.hf-go.hf-kills:not(.hf-start), ${IN} .hf .hf-go.hf-go.hf-kills:not(.hf-start):hover:not(:disabled) { border-image-source: ${FRAME_RED}; color: ${red}; }
 ${IN} .hf .hf-undo.hf-undo:hover:not(:disabled) { color: ${blue}; }
 /* What cannot be pressed is soft ink in a thinner pen, and is read as well as all else. */
 ${IN} .hf .hf-undo.hf-undo:disabled { color: #5f5765; } ${IN} .hf-undo:disabled > :is(svg, b) { opacity: 1; -webkit-text-stroke: 0; }
@@ -98,7 +100,7 @@ ${IN} :is(.hf-told, .lk-new-says, .hf-one-says, .hf-hold-told) { isolation: isol
 ${IN} .hf .lk-answer { ${framed(FRAME)}; background: ${paper} padding-box; padding: 4px 11px 7px; text-shadow: none; } ${IN} .hf:not([data-form="phone"]) .lk-field-head { top: 1px; } ${IN} .hf:not([data-form="phone"]) .lk-field-head h1 { font-size: 29px; } ${IN} .hf .lk-find .lk-answer { padding: 1px 8px 4px; } ${IN} .hf[data-form="phone"] .lk-answer { padding: 0 3px 2px; } ${IN} .lk-find .hf-hands { color: ${black}; margin-bottom: 1px; }
 ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; text-decoration: none; } ${IN} .hf .lk-answer:disabled { color: #5f5765; }
 /* A list of hers is a sheet out of a book, and what is pointed at is said on a slip under it. */
-${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .hf[data-form="phone"] .lk-more[data-on="true"] { background: ${paper}; box-shadow: 0 -1.6px 0 ${black}; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
+${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .hf[data-form="phone"] .lk-more[data-on="true"] { background: ${paper}; box-shadow: 0 -1.6px 0 ${black}; } ${IN} .hf .lk-more.lk-back.lk-back { background: ${paper}; box-shadow: 0 1.6px 0 ${black}; font-weight: 700; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
 /* Where something can go is ruled round, and where it is held to it is ruled once more. */
 ${IN} .hf-goes > i { mix-blend-mode: normal; background: none !important; border: 2.4px dashed ${blue}; box-sizing: border-box; } ${IN} .hf-goes[data-hot] > i { border-style: solid; border-width: 4px; } ${IN} .hf-goes > b { background: ${paper} !important; box-shadow: 0 0 0 1.6px ${black}; border-radius: 0; text-shadow: none; } ${IN} .hf-goes[data-hot] > b { box-shadow: 0 0 0 2.6px ${blue}; color: ${blue}; }
 ${IN} :is(.hf-hold-seen[data-lit], .hf-thing[data-lifted="true"] .hf-lying > :is(.hf-organ, .hf-find)) { filter: drop-shadow(2px 0 ${blue}) drop-shadow(-2px 0 ${blue}) drop-shadow(0 2px ${blue}) drop-shadow(0 -2px ${blue}); }
@@ -119,7 +121,7 @@ ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk
 /* What lies open over a page lies on its own sky. */
 ${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; background-image: ${SKY[0]} !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
 /* The shell's own small boxes: ruled, and square. */
-${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
+${IN} [data-region^="drawer-"]:not([data-spread]) button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"]:not([data-spread]) :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
 
 /* What somebody calls for is told in a caption that ends above the first answer. */
 ${IN} .lk-call > header::before { inset: -5px -13px -7px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > h1 { font-size: 40px; margin-bottom: 6px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > p { font-size: 19.5px; line-height: 1.26; }
@@ -151,4 +153,4 @@ ${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; p
 /* Whoever has not read the intro sees her shut on the title, with no arm and no container, from the first paint on (title.tsx). */ ${IN}:not([data-early-knows~="comic"]) .hf-first:not([data-of="shut"]), ${IN}[data-early-knows~="comic"] .hf-first[data-of="shut"] { display: none !important; }
 /* All of a wreck that is stowed is seen in its cubicle, in its own colours. */ ${IN} .hf-stowed-room { background: none; } ${IN} .hf-stowed-room > span { filter: none; }
 `;
-export const INK_SHEET: string | null = inked ? SHEET : null;
+export const INK_SHEET: string | null = inked ? byMouse(SHEET) : null;
