@@ -6,10 +6,11 @@ import type { CardUid, EncSim, EnemyUid, FoeTrait, IntentView, Json } from "../.
 import { ahead } from "./ahead.ts";
 import { away, comes, paying } from "./deeds.ts";
 import { livesAt } from "./houses.ts";
-import { lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
-import { HAND, TURN_WORDS, nightOf, now, turnNow } from "./night.ts";
-import { ASLEEP, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
-import { presentGives } from "./krampus.ts";
+import { growsBy, lastClock, lastSeen, onHisList, stillOut, thingIs, type LastSeen } from "./last.ts";
+import { HAND, LAST_ACT, TURN_WORDS, nightOf, now, passedBy, turnNow } from "./night.ts";
+import { ASLEEP, SPENT, atStake, clockIs, halvesOut, homeOf, inAll, laterOf, limitIs, moveSaid, outOf, partsShown, paysFor, presentsIn, said, stands, whySays } from "./signs.ts";
+import { brought, presentGives } from "./krampus.ts";
+import { krampusSoFar } from "./stops.ts";
 import { cardsMore, fullOf, has, leftOver, savedFrom } from "./things.ts";
 import { foes as ways } from "./ways.ts";
 
@@ -21,9 +22,10 @@ const all = (names: readonly string[]): string => names.join(", ");
 function lastLines(last: LastSeen, name: (card: number) => string): string[] {
   const [top, ...under] = [...last.things].reverse();
   return [
-    // What a name on it does stands with him, and what the things do with the basket.
-    ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}`] : []),
-    ...(top === undefined ? [] : [`In the basket, from the top: ${said(thingIs(top, name, stillOut(last) > 0))}${under.length === 0 ? "" : ` Under it: ${all(under.map((t) => thingIs(t, name, false).title))}.`}`]),
+    // What a name on it does stands with him, and what the things do with the basket; what each adds to his hit stands here, for no
+    // sign of theirs says it (2026-12-26: whoever read the fight as text had the hit and not why it grows).
+    ...(last.has.includes("list") ? [`${onHisList(last).title}${last.names.length === 0 ? "" : `: ${all(last.names.map(name))}`}.${last.struck.length === 0 ? "" : ` Struck off: ${all(last.struck.slice(-3).map(name))}.`}${last.has[0] === "list" ? growsBy(last, "card on the list") : ""}`] : []),
+    ...(last.has.includes("basket") ? [`In the basket${top === undefined ? ": nothing." : `, from the top: ${said(thingIs(top, name, stillOut(last) > 0))}${under.length === 0 ? "" : ` Under it: ${all(under.map((t) => thingIs(t, name, false).title))}.`}`}${last.has[0] === "basket" ? growsBy(last, "thing in the basket") : ""}`] : []),
   ];
 }
 
@@ -36,8 +38,9 @@ export function opened(es: EncSim): { readonly gives: number; readonly cards: nu
 function lines(es: EncSim): string[] {
   const s = now(es), { deeds, left, sack } = s, paid = paying(es), full = fullOf(es.run), last = lastSeen(es.game, es.state);
   const name = (card: number): string => es.game.content.cards[es.run.deck[card as CardUid]!.card]!.name;
+  const night = nightOf(es.run), soFar = night === null || last !== null || es.run.act === LAST_ACT ? null : krampusSoFar({ brings: brought(es.game, es.run), left: passedBy(night).length, gave: night.gave.length });
   return [
-    `${limitIs(es.enc.player.energy, full, leftOver(es)).title}. This is ${TURN_WORDS[turnNow(s)]}.`,
+    `${limitIs(es.enc.player.energy, full, leftOver(es)).title}. This is ${TURN_WORDS[turnNow(s)]}.${turnNow(s) === "full" ? "" : ` ${SPENT}`}`,
     said(last === null ? clockIs(comes(es), full, left, leftOver(es)) : lastClock(last, left, leftOver(es))),
     ...paid.marks.map((m) => said(paysFor(m.by, m.n))),
     // Two of a card that cost the same for the same reason are told once.
@@ -48,6 +51,7 @@ function lines(es: EncSim): string[] {
     ...(deeds.halves > 0 ? [said(halvesOut(deeds.halves))] : []),
     ...outOf(away(es.game, es.state)).map((a) => said(homeOf(a))),
     ...(last === null ? [] : lastLines(last, name)),
+    ...(soFar === null ? [] : [said({ title: "Krampus", line: soFar })]),
   ];
 }
 

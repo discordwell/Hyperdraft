@@ -57,10 +57,12 @@ export const stillOut = ({ out }: LastSeen): number => Math.max(0, 3 - out);
 
 // ---- in words ------------------------------------------------------------------------------------------------------------
 
-export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `These cards cost double. Play one, and it is off the list and the next clock reset gives 2 more tokens.${last.has[0] === "list" ? ` On the dry turn he hits for ${last.hits} more for each card on the list.` : ""}` });
+/** How much each `thing` he has with him adds to his hit. */
+export const growsBy = (last: LastSeen, thing: string): string => ` On the dry turn he hits for ${last.hits} more for each ${thing}.`;
+export const onHisList = (last: LastSeen): Sign => ({ title: `${last.names.length} on his list`, line: `These cards cost double. Play one, and it is off the list and the next clock reset gives 2 more tokens.${last.has[0] === "list" ? growsBy(last, "card on the list") : ""}` });
 export function inBasket(last: LastSeen): Sign {
   const left = stillOut(last);
-  return { title: `${last.things.length} in the basket`, line: `Deal 6 damage to it, and you get the top one back, ${left === 3 ? "up to 3 a turn" : left === 0 ? "but no more this turn" : `up to ${left} more this turn`}. On the dry turn he hits for ${last.hits} more for each thing in it.` };
+  return { title: `${last.things.length} in the basket`, line: `Deal 6 damage to it, and you get the top one back, ${left === 3 ? "up to 3 a turn" : left === 0 ? "but no more this turn" : `up to ${left} more this turn`}.${growsBy(last, "thing in it")}` };
 }
 /** One thing in it, by the card's `name`; `next`: it is the one that comes out next. */
 export function thingIs(of: Thing, name: (card: number) => string, next: boolean): Sign {
@@ -70,5 +72,5 @@ export function thingIs(of: Thing, name: (card: number) => string, next: boolean
 /** The clock he sits on. */
 export function lastClock(last: LastSeen, resetsIn: number, left: LeftOver): Sign {
   const [next, then, after] = last.gives;
-  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `${left === "kept" ? `${noRefill(next)} After that it gives you ${then}, then ${after}.` : `It gives you ${tokens(next)}, then ${then}, then ${after}.`} A present still gives you ${last.full}.${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn he hits for ${last.hits} more for each link.` : ""}` : ""}` };
+  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `${left === "kept" ? `${noRefill(next)} After that it gives you ${then}, then ${after}.` : `It gives you ${tokens(next)}, then ${then}, then ${after}.`} A present still gives you ${last.full}.${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? growsBy(last, "link") : ""}` : ""}` };
 }
