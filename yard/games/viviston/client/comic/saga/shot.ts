@@ -79,7 +79,8 @@ function hullOf(kind: string, as: "strikes" | "bow" | "stern" | undefined): { re
     if (both !== undefined) return { name: both[0], w: both[3], h: both[4], mid: [both[3] / 2, both[4] / 2], whole: w };
     if ("bowAt" in left) { const name = as === "bow" ? left.bow : left.hull; return { name, w: left.size[0], h: left.size[1], mid: [left.size[0] / 2, left.size[1] / 2], whole: w }; }
   }
-  const page = "page" in made && typeof made.page === "string" ? made.page : null, rest = "rest" in made && typeof made.rest === "string" ? made.rest : page, strikes = "strikes" in made && typeof made.strikes === "string" ? made.strikes : null;
+  // The Shieldwall is one frame, and its nine bows are another picture, that has the frame in it.
+  const page = "page" in made && typeof made.page === "string" ? made.page : made.t === "panes" ? made.glass : null, rest = "rest" in made && typeof made.rest === "string" ? made.rest : page, strikes = "strikes" in made && typeof made.strikes === "string" ? made.strikes : null;
   const name = as === "strikes" && strikes !== null ? strikes : (page ?? rest);
   return name === null || !has(name) ? null : { name, w, h: h ?? w, mid: [w / 2, (h ?? w) / 2], whole: w };
 }

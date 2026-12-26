@@ -15,7 +15,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnUndo, useWayBack } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { crewRow, cubicleWide, harderCard, lightsCard } from "./bar.ts";
+import { crewRow, harderCard, lightsCard, quayOf } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
 import { FourSigns } from "./corner.tsx";
 import type { Purse, Shape } from "./engine.ts";
@@ -30,7 +30,7 @@ import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, Tendon, placeOf, useSea, useTouch, within } from "./her-layer.tsx";
 import type { MarkName } from "./marks.tsx";
-import { Box, Face, Figure, Mark } from "./marks.tsx";
+import { Box, Face, Figure, Lying, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, pointsAt } from "./mouse.ts";
@@ -38,6 +38,7 @@ import { leaving } from "./move/leave.ts";
 import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
 import { point, putsDown, usePoint, waits } from "./point.ts";
+import { boxPaint } from "./racks.ts";
 import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
@@ -319,7 +320,7 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 }
 
 /** `has`: her containers, those in her hands too, which take no rack. */
-function Racks({ obs, has, paints, will, small, wide }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
+function Racks({ obs, has, paints, will, small, quay }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly quay: ReturnType<typeof quayOf> }) {
   const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
   const racks = racksOf(body), hers = racks.flatMap((r, i) => (r.holds === "container" ? [i] : [])), paintOf = (i: number): string | undefined => (paints?.length === has ? (paints[hers.indexOf(i)] ?? undefined) : undefined);
@@ -331,23 +332,25 @@ function Racks({ obs, has, paints, will, small, wide }: { readonly obs: Observat
   // Racks that would come, after the last; those that would go are free ones, as far as there are any.
   const all = will?.racks ?? racks.length;
   const lost = new Set(racks.flatMap((r, i) => (r.holds === "nothing" ? [i] : [])).slice(0, Math.max(0, racks.length - all)));
+  const cells: readonly { readonly r: (typeof racks)[number] | null; readonly i: number; readonly change: string | undefined }[] = [
+    ...racks.flatMap((r, i) => (r.holds === "part" && i !== freed && i !== will?.goes ? [] : [{ r, i, change: lost.has(i) ? "lost" : next === i ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined }])),
+    ...Array.from({ length: Math.max(0, all - racks.length) }, (_, i) => ({ r: null, i: racks.length + i, change: "more" })),
+  ];
+  // The lower one of two is there first.
+  const place = (n: number): CSSProperties => ({ width: quay.wide, height: quay.high, gridColumn: (n >> 1) + 1, gridRow: n % 2 === 0 ? 2 : 1 }), spare = Math.max(0, quay.columns - Math.ceil(cells.length / 2));
   return (
-    <span className="hf-racks" {...tip} data-value-of="racks" style={/* a container is broader than a narrow cubicle: the last one stood under the number (found 2026-12-26) */ small && wide !== undefined ? ({ "--over": `${Math.max(0, 15.5 - wide)}px` } as CSSProperties) : undefined}>
-      {racks.map((r, i) => {
-        // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
-        if (r.holds === "part" && i !== freed && i !== will?.goes) return null;
-        const takes = next === i;
-        const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
-        return (
-          <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} style={wide === undefined ? undefined : { width: wide }} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
-            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} paint={paintOf(i)} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
+    <span className="hf-racks" {...tip} data-value-of="racks">
+      <span className="hf-quay">
+        {/* A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room. */}
+        {cells.map(({ r, i, change }, n) => (
+          <i key={i} className="hf-rack" data-holds={r?.holds ?? "nothing"} data-change={change} style={place(n)} onPointerEnter={r?.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r?.holds === "part" ? () => point.leave() : undefined}>
+            {r?.holds === "container" || change === "comes" ? <Lying paint={paintOf(i) ?? boxPaint(i, racks.length)} w={quay.wide} h={quay.high} /> : r?.holds === "part" || change === "take" ? <i className="hf-bud" data-family={r?.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
           </i>
-        );
-      })}
-      {Array.from({ length: Math.max(0, all - racks.length) }, (_, i) => <i key={`more${i}`} className="hf-rack" data-holds="nothing" data-change="more" style={wide === undefined ? undefined : { width: wide }} />)}
+        ))}
+      </span>
       <Turns now={has} then={will?.containers} />
       {/* The room of those that parts have, behind the number: the day and the city beside it stay where they are, however many she has. */}
-      {racks.map((r, i) => (r.holds === "part" && i !== freed && i !== will?.goes ? <i key={`part${i}`} className="hf-rack" data-holds="part" style={{ visibility: "hidden", ...(wide === undefined ? {} : { width: wide }) }} /> : null))}
+      {spare > 0 && <i className="hf-rack" data-holds="part" style={{ visibility: "hidden", width: spare * (quay.wide + (small ? 1 : 3)) }} />}
     </span>
   );
 }
@@ -434,7 +437,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} data-costs={(phone && will !== null && Object.keys(will).length > 0) || undefined} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
+      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} quay={quayOf(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

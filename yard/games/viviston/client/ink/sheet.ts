@@ -32,7 +32,7 @@ ${IN} .hf-blood .hf-mark { color: ${red}; }
 /* What is written on the sky itself has a rim of paper, as on the board. */
 ${IN} { --rim-of: 1.6px 0 ${paper}, -1.6px 0 ${paper}, 0 1.6px ${paper}, 0 -1.6px ${paper}, 1.2px 1.2px ${paper}, -1.2px 1.2px ${paper}, 1.2px -1.2px ${paper}, -1.2px -1.2px ${paper}, 2.4px 1px ${paper}, -2.4px 1px ${paper}, 1px 2.4px ${paper}, 1px -2.4px ${paper}; }
 
-${IN} .hf-rack { border-color: ${black}; border-width: 0 1.2px 1.8px; } ${IN} .hf-rack .hf-box { outline: 1.5px solid ${black}; outline-offset: -1px; }
+${IN} .hf-rack { border-color: rgb(38 33 44 / .42); } ${IN} .hf-rack .hf-box { outline: 1.4px solid ${black}; outline-offset: -1.4px; }
 ${IN} .hf-aboard > :is(.hf-photo, .hf-more) { box-shadow: 0 0 0 1.8px ${black}, 0 0 0 3.6px ${paper} !important; }
 
 /* Buttons are slips of paper in a ruled frame; what they would do lies on them in the same ink. */
