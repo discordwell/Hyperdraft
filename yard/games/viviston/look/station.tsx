@@ -6,6 +6,7 @@ import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
+import { newBody } from './dress.ts';
 import type { At } from './dock-lay.ts';
 import { dotOf, drawnOf } from './dock-lay.ts';
 import { itselfOf, partIn, pieceIn } from './parts.ts';
@@ -77,8 +78,17 @@ export function Comes({ id, high, stands: { pic, cut }, x }: { readonly id: stri
     </Held>
   );
 }
+/** In ink four people work at a dock, each of a trade of their own (`body/trades.py`), and each holds out what is theirs to give (asked for so, 2026-12-26): in dots of the picture, with the wrist in the middle column. The nurse's bag is a piece of its own, for that is carried off. */
+const TRADES = { fitter: { w: 134, h: 466, x: 59 }, nurse: { w: 153, h: 454, x: 47 }, keeper: { w: 159, h: 336, x: 54 }, docker: { w: 190, h: 436, x: 78 } } as const, BAG = { w: 113, h: 230, x: 40 } as const, DOTS = 470;
+export type Trade = keyof typeof TRADES;
+/** How far one goes to both sides of the wrist, for the height of the row. */
+export const tradeOut = (trade: Trade): readonly [left: number, right: number] => { const { w, x } = TRADES[trade]; return [x / DOTS, (w - x) / DOTS]; };
+function Hand({ trade, high, children }: { readonly trade: Trade; readonly high: number; readonly children?: (s: number) => ReactNode }) {
+  const { w, h, x } = TRADES[trade], s = high / DOTS; return <Held pinch={[(w / 2 - x) * s, -0.75 * h * s]}>{children?.(s)}<img src={url(`trade-${trade}`)} alt="" draggable={false} style={{ left: -x * s, top: -h * s, width: w * s, height: h * s }} /></Held>;
+}
 /** Blood, as the fight counts it, a large drop. */
 export function Drop({ high, skin }: Of) {
+  if (newBody) return <Hand trade="nurse" high={high}>{(s) => { const { h, x } = TRADES.nurse, lies = { x: (BAG.x - x) * s, y: -h * s, w: BAG.w * s, h: BAG.h * s, ox: (BAG.w / 2) * s, oy: 0 }; return <Thing lies={lies}><img src={url('trade-blood')} alt="" draggable={false} /></Thing>; }}</Hand>;
   const at = pinched(high), h = 0.48 * high, w = h / 1.3;
   return (
     <Held pinch={at}><Fingers high={high} skin={skin} front={false} />
@@ -95,6 +105,8 @@ export function Drop({ high, skin }: Of) {
 const OPEN = { w: 700, h: 520, wrist: { x: 78, y: 256 }, palm: 200 };
 const Open = ({ high, skin, size, lean = 0, other = false, ghost = false }: Of & { readonly size: number; readonly lean?: number; readonly other?: boolean; readonly ghost?: boolean }) => <InSkin src={url('hand-open')} skin={skin} data-ghost={ghost} style={{ left: -OPEN.wrist.x, top: -OPEN.wrist.y, width: OPEN.w, height: OPEN.h, transformOrigin: `${OPEN.wrist.x}px ${OPEN.wrist.y}px`, transform: `translateY(${-0.1 * high}px) rotate(${lean - 90}deg) scale(${(size * high) / 600}, ${((other ? -size : size) * high) / 600})` }} />;
 /** A hand, and the larger one it becomes. */
-export const Grows = ({ high, skin }: Of) => <Held pinch={[0, -0.42 * high]}><Open high={high} skin={skin} size={0.96} ghost /><Open high={high} skin={skin} size={0.64} /></Held>;
+export const Grows = ({ high, skin }: Of) => newBody ? <Hand trade="fitter" high={high} /> : <Held pinch={[0, -0.42 * high]}><Open high={high} skin={skin} size={0.96} ghost /><Open high={high} skin={skin} size={0.64} /></Held>;
+/** Whose it is: at one dock a docker's, at the next a storekeeper's. */
+export const askedBy = (skin: Skin): Trade => (['deep', 'brown', 'umber', 'olive'].includes(skin) ? 'docker' : 'keeper');
 /** An empty hand that is held out for what may stay here. */
-export const Asks = ({ high, skin }: Of) => <Held pinch={[-0.09 * high, -0.34 * high]}><Open high={high} skin={skin} size={0.67} lean={-20} other /></Held>;
+export const Asks = ({ high, skin }: Of) => newBody ? <Hand trade={askedBy(skin)} high={high} /> : <Held pinch={[-0.09 * high, -0.34 * high]}><Open high={high} skin={skin} size={0.67} lean={-20} other /></Held>;
