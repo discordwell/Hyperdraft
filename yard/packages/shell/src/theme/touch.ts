@@ -21,7 +21,8 @@ export const FINGER_MEDIA = "(any-pointer: coarse)";
 /**
  * What a list lets the browser do with a finger, in a sheet's words: go along it, down or across. A browser reads those as
  * the window's own down and across, whatever way the list is turned in it (Chromium and Safari, 2026-12-25), so on a page
- * that lies sideways in its window (app/sideways.ts, `TURNED` on its root) each is the other.
+ * that lies sideways in its window (app/sideways.ts, `TURNED` on its root) each is the other. The wiki's frame, which also stands
+ * alone, writes them out (wiki/frame/css.ts).
  */
 export const PAN_X = "var(--pan-x)", PAN_Y = "var(--pan-y)";
 export const TURNED = "data-turned";

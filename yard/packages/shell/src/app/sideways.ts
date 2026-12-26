@@ -79,9 +79,9 @@ function asked(ns: Namespace): boolean {
 /** What the device keeps for itself of a window whose page lies in it with its top at the left. */
 const lying = (i: Insets): Insets => ({ top: i.left, right: i.top, bottom: i.right, left: i.bottom });
 
-/** The frame's place in the window: a quarter turn where that is upright, and smaller where the page would not fit it (an iPhone SE in another app's browser: 530 high). */
+/** The frame's place in the window: a quarter turn where that is a phone's held upright (a tablet's shows a desk's page as it is), and smaller where the page would not fit it (an iPhone SE in another app's browser: 530 high). */
 export function placeIn({ w, h, insets }: { readonly w: number; readonly h: number; readonly insets: Insets }): { readonly w: number; readonly h: number; readonly insets: Insets; readonly turned: boolean; readonly transform: string } {
-  const lies = h > w, of = lies ? lying(insets) : insets, [long, short] = lies ? [h, w] : [w, h];
+  const lies = h > w && w < smallestFor(["desk"]).w, of = lies ? lying(insets) : insets, [long, short] = lies ? [h, w] : [w, h];
   const by = Math.min(1, (long - of.left - of.right) / smallestFor(["phone"]).w), px = (n: number) => n / by;
   return { w: px(long), h: px(short), insets: of === NO_INSETS ? of : { top: px(of.top), right: px(of.right), bottom: px(of.bottom), left: px(of.left) }, turned: lies, transform: `${lies ? `translateY(${h}px) rotate(-90deg)` : ""} scale(${by})`.trim() };
 }
