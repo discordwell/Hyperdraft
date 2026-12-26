@@ -95,7 +95,7 @@ ${IN} :is(.hf-told, .lk-new-says, .hf-one-says, .hf-hold-told) { isolation: isol
 ${IN} .hf .lk-answer { ${framed(FRAME)}; background: ${paper} padding-box; padding: 4px 11px 7px; text-shadow: none; } ${IN} .hf:not([data-form="phone"]) .lk-field-head { top: 1px; } ${IN} .hf:not([data-form="phone"]) .lk-field-head h1 { font-size: 29px; } ${IN} .hf .lk-find .lk-answer { padding: 1px 8px 4px; } ${IN} .hf[data-form="phone"] .lk-answer { padding: 0 3px 2px; } ${IN} .lk-find .hf-hands { color: ${black}; margin-bottom: 1px; }
 ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; text-decoration: none; } ${IN} .hf .lk-answer:disabled { color: #5f5765; }
 /* A list of hers is a sheet out of a book, and what is pointed at is said on a slip under it. */
-${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
+${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .hf[data-form="phone"] .lk-more[data-on="true"] { background: ${paper}; box-shadow: 0 0 0 1.6px ${black}; width: fit-content; padding: 0 10px; margin-left: 38%; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
 /* Where something can go is ruled round, and where it is held to it is ruled once more. */
 ${IN} .hf-goes > i { mix-blend-mode: normal; background: none !important; border: 2.4px dashed ${blue}; box-sizing: border-box; } ${IN} .hf-goes[data-hot] > i { border-style: solid; border-width: 4px; } ${IN} .hf-goes > b { background: ${paper} !important; box-shadow: 0 0 0 1.6px ${black}; border-radius: 0; text-shadow: none; } ${IN} .hf-goes[data-hot] > b { box-shadow: 0 0 0 2.6px ${blue}; color: ${blue}; }
 ${IN} :is(.hf-hold-seen[data-lit], .hf-thing[data-lifted="true"] .hf-lying > :is(.hf-organ, .hf-find)) { filter: drop-shadow(2px 0 ${blue}) drop-shadow(-2px 0 ${blue}) drop-shadow(0 2px ${blue}) drop-shadow(0 -2px ${blue}); }
@@ -105,5 +105,12 @@ ${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .
 ${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.8) brightness(1.1); } ${IN} .hf-field::before { display: none; }
 ${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); }
 ${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
+
+/* A card is a slip of paper with one ruled line, whoever its part comes from. */
+${IN} .hf-hide .fill.fill.fill { fill: ${paper}; } ${IN} .hf-hide .rim.rim.rim { stroke: ${black}; stroke-width: 2; } ${IN} .hf-hide[data-family="taken"] .rim.rim.rim { stroke-width: 2.6; }
+/* On a phone the number of a hand stands right under its words. */
+${IN} .hf[data-form="phone"] .lk-rise .hf-hold-told { translate: 0 -9px; } ${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)::before { inset: -3px -7px -4px; }
+/* The crossing from one act into the next is an old dark painting: paler, until it is painted anew. */
+${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: brightness(1.7) contrast(.58) saturate(.8); }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;
