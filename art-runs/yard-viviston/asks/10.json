@@ -1,0 +1,12 @@
+[
+ {
+  "out": "../in/face/doreen.png",
+  "size": "1024x1280",
+  "prompt": "An old identity photograph from a ship's papers: medium-format film, natural and slightly faded colour, soft window light, plain pale grey-green backdrop, head and shoulders (or as described), dead straight and unposed, like a passport picture taken by somebody kind. Photoreal, real skin, real clothes, the odd detail shown plainly as if it were quite ordinary. Warm, dignified, a little funny. No text, no border, no caption. The sitter: A broad woman of sixty, dark skin, cropped grey hair, one pair of glasses on her nose and another pushed up on her head, cardigan under a ferry company's jacket. Odd: her right thumb, held up to the camera, is worn flat and shiny from counting."
+ },
+ {
+  "out": "../in/face/nasrin.png",
+  "size": "1024x1280",
+  "prompt": "An old identity photograph from a ship's papers: medium-format film, natural and slightly faded colour, soft window light, plain pale grey-green backdrop, head and shoulders (or as described), dead straight and unposed, like a passport picture taken by somebody kind. Photoreal, real skin, real clothes, the odd detail shown plainly as if it were quite ordinary. Warm, dignified, a little funny. No text, no border, no caption. The sitter: A slight, neat woman of forty-four, olive skin, dark bob with one white streak, grey suit, sensible shoes, a briefcase chained to her wrist. She is smiling as if she has all day. Odd: the two halves of her face are exactly the same."
+ }
+]

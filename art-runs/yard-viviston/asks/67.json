@@ -1,0 +1,83 @@
+[
+ {
+  "out": "../in/look/fight-suture.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: between the tips of finger and thumb it now holds one large curved needle of pale clean steel, a half ring as wide as the whole hand, blunt at its back end, plain and sharp in front. Nothing hangs from the needle.",
+  "transparent": true,
+  "refs": [
+   "../in/look/arm-suture.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-sling.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the container it carries is gone, and from the bent hand a broad plain belt of dark orange webbing hangs down in one wide loop, padded and twice as broad at its lowest point, empty, still swinging a little. The hand is whole and calm where the container was.",
+  "transparent": true,
+  "refs": [
+   "../in/look/arm-sling.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-relay-muscle.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: behind the wrist the forearm swells into one great round knot of muscle, twice as broad as the arm, tight under smooth whole skin, and is drawn in narrow again behind it; the hand in front of it is open and empty, the fingers sprung wide as if it had let go of something this instant.",
+  "transparent": true,
+  "refs": [
+   "../in/look/arm-relay-muscle.png"
+  ]
+ },
+ {
+  "out": "../in/look/fight-training-fibre.png",
+  "size": "1024x1536",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. Exactly the hand and arm of the first reference: same size, same place in the picture, same pose, same fingers, same skin, the forearm cut level at the same spot, with one change only: the hand has shut into a hard fist round the grey steel bar, which lies across it, no longer than the hand is broad twice over, and the bar is crushed flat where the fingers are.",
+  "transparent": true,
+  "refs": [
+   "../in/look/arm-training-fibre.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-wound-plug.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece, off a ship of the Melk, olive, slate and bare grey: a round steel plate as wide as two hands, and in front of it one thick blunt stopper of slate-grey rubber with two soft lips, like the stopper of a great bottle.",
+  "transparent": true,
+  "refs": [
+   "../in/look/hand-hold.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-reprisal.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece, off a ship of the Court, pale silver-grey, seamless, exact: a thick round disc seen a little from the side, as high as three hands, held by a short square grip in the middle of its back, like a shield; its front bulges out in one calm curve, and three fine clear rings run round the middle.",
+  "transparent": true,
+  "refs": [
+   "../in/look/hand-hold.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-full-volley.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece, off a ship of the Court, pale silver-grey, seamless, exact: one long level bar that stands upright in the fist, as high as four hands, and along its front edge, one above the other, seven shallow square seats, all empty: like a comb with seven broad flat teeth.",
+  "transparent": true,
+  "refs": [
+   "../in/look/hand-hold.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-pair-line.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece, off a ship of the Bitaxi, light as bird's bone, hollow, pale ivory ceramic: a wide shallow bow held in the middle, one end pointing up, one down, and at each end a plain open ring of the same size, both facing to the right.",
+  "transparent": true,
+  "refs": [
+   "../in/look/hand-hold.png"
+  ]
+ },
+ {
+  "out": "../in/look/grip-chain-flail.png",
+  "size": "1536x1024",
+  "prompt": "Paint in exactly the hand of the references: opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old, no stitches, no thread, no rivets, no brass, no rope, no claws, no cannon. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha (or one flat pure green), nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It will be seen no larger than a thumb, so it is known by its OUTLINE alone: one large plain shape, nothing small. One of her hands, exactly the skin and the make of the first reference: a whole human hand with four fingers and one thumb, rosy, strong and soft. The forearm comes in level from the left edge, short, and the hand shuts round the piece; the piece points to the right, away from her, and is larger than the hand, seen exactly from the side. The piece, off a ship of the Bitaxi, light as bird's bone, hollow, pale ivory ceramic: a short thick spar with a joint in its middle and a round ball at its far end; and round the ball a second, smaller hand of the same skin has shut into a fist, its short forearm ending smooth and whole behind the wrist and pointing on to the right.",
+  "transparent": true,
+  "refs": [
+   "../in/look/hand-hold.png"
+  ]
+ }
+]

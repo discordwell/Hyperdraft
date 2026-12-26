@@ -2541,6 +2541,8 @@ export type GameClient<G extends GameShape> = {
   readonly numbers?: NumberLook;
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
+  /** What there is to read in the game beside its rules (a comic, a log), listed in the menu with them. */
+  readonly reads?: () => readonly { readonly title: string; readonly line: string; readonly go: () => void }[];
   /**
    * The rules that runs won on Hard add to it, one at a time, in their order (session/harder.ts; the owner, 2026-12-26). The
    * shell keeps which are open, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),

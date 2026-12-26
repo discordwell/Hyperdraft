@@ -1,0 +1,31 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #16283a; color: #f6e9e2; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+.do { position: fixed; right: 26px; bottom: 24px; display: flex; gap: 14px; align-items: center; }
+button { font: inherit; border: 0; cursor: pointer; color: inherit; }
+.do button { font-weight: 700; letter-spacing: .06em; border-radius: 999px; }
+#undo { background: #25425a; padding: 15px 24px; font-size: 18px; }
+#undo:disabled { opacity: .35; cursor: default; }
+#end { background: #f6e9e2; color: #3b1626; padding: 18px 34px; font-size: 21px; }
+#end:hover { background: #fff; }
+#menu { position: fixed; left: 18px; top: 14px; font-size: 15px; }
+#menu > button { background: #25425a; border-radius: 10px; padding: 9px 15px; }
+#menu .open { margin-top: 8px; background: #1d3448; border-radius: 14px; padding: 14px; display: grid; gap: 12px; box-shadow: 0 14px 40px #0008; }
+#menu .open div { display: flex; gap: 6px; flex-wrap: wrap; max-width: 430px; }
+#menu .open button { background: #2c4d69; border-radius: 9px; padding: 8px 12px; }
+#menu .open button.on { background: #f6e9e2; color: #3b1626; }
+#tip { position: fixed; max-width: 330px; background: #0f1d2bf2; border-radius: 12px; padding: 12px 15px; font-size: 16px; line-height: 1.4; pointer-events: none; opacity: 0; transition: opacity .1s; box-shadow: 0 8px 26px #0007; }
+#tip b { display: block; font-size: 17px; margin-bottom: 3px; }
+#tip i { font-style: normal; color: #9fc3d8; }
+#say { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; }
+#say.on { opacity: 1; pointer-events: auto; }
+#say h1 { font-size: 64px; font-weight: 700; text-shadow: 0 4px 30px #000a; }
+#say button { margin: 16px 6px 0; background: #f6e9e2; color: #3b1626; font-weight: 700; padding: 13px 26px; border-radius: 999px; font-size: 18px; }
+#teach { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); display: none; gap: 16px; align-items: center; background: #0f1d2be0; border-radius: 999px; padding: 10px 12px 10px 24px; font-size: 19px; }
+#teach.on { display: flex; }
+#teach button { background: #2c4d69; border-radius: 999px; padding: 8px 16px; font-size: 15px; }
+@media (max-height: 560px) {
+  .do { right: 12px; bottom: 10px; gap: 8px; } #undo { padding: 10px 15px; font-size: 14px; } #end { padding: 12px 20px; font-size: 16px; }
+  #menu { left: 8px; top: 8px; font-size: 13px; } #menu .open { padding: 9px; gap: 7px; } #tip { font-size: 13px; max-width: 250px; padding: 8px 11px; } #tip b { font-size: 14px; } #say h1 { font-size: 40px; }
+  #teach { font-size: 14px; bottom: auto; top: 8px; padding: 6px 8px 6px 16px; } #teach button { font-size: 12px; padding: 6px 11px; }
+}
