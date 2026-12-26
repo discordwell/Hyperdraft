@@ -6,15 +6,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { cageOffer } from "../mechanics/cage/pays.ts";
+import { offerTip } from "../mechanics/cage/pay-words.ts";
 import { ThingPicture } from "./history.tsx";
 import type { BeastObs, CageView, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 export type CageOffer = NonNullable<CageView["offer"]>;
-
-export const offerTip = (cards: number): { readonly title: string; readonly line: string } => ({ title: `Win, and choose from ${cards} cards`, line: cageOffer.says });
 
 /** A card of the fan, and the fan's most turn either way, in degrees. */
 const FAN = { desk: { w: 30, h: 42, disc: 28, px: 19 }, phone: { w: 14, h: 20, disc: 16, px: 12 } } as const;
@@ -28,24 +26,24 @@ export const turnsOf = (n: number): readonly number[] => {
 };
 
 /**
- * The fan at `at`, the point its cards turn about. `sure`: how many of them he has now; the rest, drawn dashed, are what
+ * The fan of `offer` at `at`, the point its cards turn about. `sure`: how many of them he has now; the rest, drawn dashed, are what
  * the card held would bring. `going`: the card held takes this fan away.
  */
-function Fan(props: { readonly cards: number; readonly sure: number; readonly going: boolean; readonly on: CageOffer["on"]; readonly f: (typeof FAN)[keyof typeof FAN]; readonly at: { readonly x: number; readonly y: number } }) {
-  const { f } = props;
-  const words = offerTip(props.cards);
+function Fan(props: { readonly offer: CageOffer; readonly sure: number; readonly going: boolean; readonly f: (typeof FAN)[keyof typeof FAN]; readonly at: { readonly x: number; readonly y: number } }) {
+  const { f } = props, { cards, on } = props.offer;
+  const words = offerTip(props.offer);
   const tip = useTip(words, { focusable: false });
-  const held = props.cards !== props.sure;
+  const held = cards !== props.sure;
   const card: CSSProperties = { position: "absolute", left: -f.w / 2, top: -f.h - f.disc * 0.2, width: f.w, height: f.h, boxSizing: "border-box", borderRadius: 3, background: PALETTE.paper, transformOrigin: `50% ${f.h + f.disc * 0.2}px`, transition: "transform 240ms ease-out" };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-offer-fan={String(props.on)} data-offer-cards={props.cards} {...(held ? { "data-preview": "" } : {})} style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: 3, opacity: props.going ? 0.4 : 1 }}>
-      {turnsOf(props.cards).map((turn, i) => (
+    <div {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-offer-fan={String(on)} data-offer-cards={cards} {...(held ? { "data-preview": "" } : {})} style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: 3, opacity: props.going ? 0.4 : 1 }}>
+      {turnsOf(cards).map((turn, i) => (
         <span key={i} data-fan-card="" style={{ ...card, transform: `rotate(${turn}deg)`, border: `2px ${i < props.sure ? "solid" : "dashed"} ${i < props.sure ? PALETTE.ink : PALETTE.pink}`, padding: 2 }}>
           <span style={{ display: "block", height: "42%", marginTop: "18%", background: i < props.sure ? PALETTE.ink : PALETTE.pink, borderRadius: 1 }} />
         </span>
       ))}
       <span className="display" style={{ position: "absolute", left: -f.disc / 2, top: -f.disc / 2, width: f.disc, height: f.disc, boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: "50%", background: PALETTE.pink, color: PALETTE.ink, border: `2px ${held ? "dashed" : "solid"} ${PALETTE.ink}`, fontSize: f.px, lineHeight: 1 }}>
-        <span data-value-of={VALUE.offerCards}>{props.cards}</span>
+        <span data-value-of={VALUE.offerCards}>{cards}</span>
       </span>
     </div>
   );
@@ -70,7 +68,7 @@ export function OfferFan(props: { readonly offer: CageOffer | undefined; readonl
   const moves = then.on !== now.on;
   const fan = (o: CageOffer, sure: number, going: boolean): ReactNode => {
     const r = props.boxOf(o.on);
-    return r === null ? null : <Fan key={String(o.on)} cards={o.cards} sure={sure} going={going} on={o.on} f={f} at={wornAt(o.on, r, f)} />;
+    return r === null ? null : <Fan key={String(o.on)} offer={o} sure={sure} going={going} f={f} at={wornAt(o.on, r, f)} />;
   };
   return (
     <>
@@ -143,15 +141,18 @@ function cellsRow(cells: readonly number[], w: number, tall: number, post: numbe
 /** A cell's inside, as the lockers' and the Rest room's walls are painted (low-security.tsx): steel, with a lamp over it. */
 const LIT_WALL = "radial-gradient(ellipse 60% 75% at 50% 0, #4af3ff66, transparent), linear-gradient(#2f6a82, #245069 45%, #0b2232)";
 
-/** The cells he filled, over the cards they gave and as wide as their row, each thing he shut in whole behind the bars. */
-export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; /** Which of its kind each of them was in the fight (`cameOf`). */ readonly came?: readonly (readonly number[])[] | null; readonly cards: number; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
-  const tip = useTip(offerTip(props.cards), { focusable: false });
+/** What the cards on the reward's page are, and whether a fuller cell would have given more: a Hard fight and a boss, which pay by their tier, always give as many. */
+export const givenIn = (o: BeastObs, cards: number): Pick<CageOffer, "cards" | "grows"> => ({ cards, ...(o.paid?.tier === undefined ? { grows: true as const } : {}) });
+
+/** The cells he filled, over the cards they gave (`of`) and as wide as their row, each thing he shut in whole behind the bars. */
+export function CardsCell(props: { readonly shut: readonly (readonly string[])[]; /** Which of its kind each of them was in the fight (`cameOf`). */ readonly came?: readonly (readonly number[])[] | null; readonly of: ReturnType<typeof givenIn>; readonly w: number; readonly h: number; readonly style?: CSSProperties }) {
+  const words = offerTip(props.of), tip = useTip(words, { focusable: false });
   const rail = Math.max(5, Math.round(props.h * 0.1));
   const post = Math.max(4, Math.round(props.h * 0.08));
   const cells = cellsRow(props.shut.map((c) => c.length), props.w, props.h - 2 * rail, post);
   const bar = (style: CSSProperties, key?: number): ReactNode => <span key={key} style={{ position: "absolute", boxShadow: "0 0 0 1px #04101b", ...style }} />;
   return (
-    <div {...tip} role="img" aria-label={`${offerTip(props.cards).title}. ${offerTip(props.cards).line}`} data-cards-cell={props.shut.flat().length} style={{ position: "relative", display: "flex", gap: CELL_GAP, width: props.w, height: props.h, flex: "none", ...props.style }}>
+    <div {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-cards-cell={props.shut.flat().length} style={{ position: "relative", display: "flex", gap: CELL_GAP, width: props.w, height: props.h, flex: "none", ...props.style }}>
       {cells.map((c, k) => (
         <span key={k} style={{ position: "relative", display: "block", width: c.w, height: props.h, flex: "none", background: LIT_WALL, borderRadius: 3, boxShadow: "0 0 0 2px #04101b, 0 6px 14px #00000080" }}>
           <span style={{ position: "absolute", left: post / 2, right: post / 2, top: rail, bottom: rail, display: "flex", justifyContent: "space-around", alignItems: "flex-end" }}>

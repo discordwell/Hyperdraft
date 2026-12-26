@@ -8,6 +8,9 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { GameState } from "@yard/core";
+import type { ActionKey } from "../../../shell/src/engine.ts";
+import { beginsAt, floorOf, stepped, wayFrom } from "../../../shell/src/session/way.ts";
+import type { Begins, Taken, Way as PageWay } from "../../../shell/src/session/way.ts";
 import { stateHash } from "../hash.ts";
 import { keepAway, keptOf } from "../kept.ts";
 import { FILES, StoreError } from "../store.ts";
@@ -21,25 +24,31 @@ export type Meta = { readonly game: string; readonly seed: number; readonly diff
 export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string };
 export type Refusal = { readonly afterLine: number; readonly command: string; readonly reason: string };
 
-/** A step that still stands; `settles`: nothing before it can be taken back any more. */
-export type Step = { readonly key: string; readonly words: string; readonly before: RunState; readonly done: Stepped; readonly settles: boolean };
-export type Way = { readonly difficulty: Difficulty; readonly start: RunState; readonly steps: readonly Step[] };
+/** A step that still stands. */
+export type Step = { readonly key: string; readonly words: string; readonly before: RunState; readonly done: Stepped };
+/** `back`: the page's own way back over these steps, which forgets with each step what UNDO reaches no more; none before the first. */
+export type Way = { readonly difficulty: Difficulty; readonly start: RunState; readonly steps: readonly Step[]; readonly back?: PageWay<null> };
 export const UNDO = "undo";
 export const stateOf = (way: Way): RunState => way.steps.at(-1)?.done.state ?? way.start;
 
-/** The way with one step more. On Hard what showed something hidden can't be taken back, and on Regular only a run that is won can't, as on the page (packages/shell session/way.ts `settles`). */
+/** Why UNDO goes no further back than it does. */
+export const begins = ({ back, difficulty }: Way): Begins => (back === undefined ? "run" : beginsAt(back, difficulty));
+
+/** The way with one step more. What a step is to UNDO is told as the page tells it (packages/shell session.ts `from`, the game's client/engine.ts `undoable` and `marks`). */
 export function stepOn(p: Pid, way: Way, key: string, words: string): Way | { readonly why: string } {
   const before = stateOf(way), done = p.run.step(before, key);
   if (!done.ok) return done;
-  const ended = p.run.ended(done.state);
-  return { ...way, steps: [...way.steps, { key, words, before, done, settles: way.difficulty === "regular" ? ended === "won" : done.reveals || ended !== null }] };
+  const ended = p.run.ended(done.state), at = (s: RunState): string | null => p.client.engine.observe(s).chart.at;
+  const begun = done.events.some((e) => e.e === "fightBegun"), fought = ended === "lost" || done.events.some((e) => e.e === "fightWon"), there = at(done.state);
+  const taken: Taken = { key: key as ActionKey, undoable: !done.reveals && ended === null, won: ended === "won", fight: begun || fought, stop: begun || (!fought && there !== null && there !== at(before)) };
+  return { ...way, steps: [...way.steps, { key, words, before, done }], back: stepped(way.back ?? wayFrom(null), taken, null, way.difficulty) };
 }
-/** What one UNDO takes back: the steps from `to` on, and the one it is named by; null with none. */
-export function undoOn(p: Pid, way: Way): { readonly to: number; readonly named: Step } | null {
-  const { steps } = way, floor = steps.findLastIndex((s) => s.settles) + 1;
-  if (floor === steps.length) return null;
-  const span = p.undoSpan(steps.slice(floor).map((s) => s.key));
-  return { to: steps.length - span.steps, named: steps[floor + span.named]! };
+/** What one UNDO takes back: the way without it, and the step it is named by; null with none. */
+export function undoOn(p: Pid, way: Way): { readonly way: Way; readonly named: Step } | null {
+  const { steps, back } = way, floor = back === undefined ? 0 : floorOf(back, way.difficulty);
+  if (back === undefined || floor === back.at) return null;
+  const span = p.undoSpan(back.steps.slice(floor, back.at).map((s) => s.key)), first = steps.length - (back.at - floor);
+  return { way: { ...way, steps: steps.slice(0, -span.steps), back: { ...back, at: back.at - span.steps } }, named: steps[first + span.named]! };
 }
 
 export const hashOf = (s: RunState): string => stateHash(s as unknown as GameState);
@@ -70,7 +79,7 @@ export function load(p: Pid, dir: string): Loaded {
   const meta = metaOf(dir), lines = linesIn(join(dir, FILES.log)).map((l) => JSON.parse(l) as Line);
   let way: Way = { difficulty: meta.difficulty, start: newRun(p, meta), steps: [] };
   for (const { line, key, words } of lines) {
-    const back = key === UNDO ? undoOn(p, way) : null, next = key !== UNDO ? stepOn(p, way, key, words) : back === null ? { why: "nothing to take back" } : { ...way, steps: way.steps.slice(0, back.to) };
+    const back = key === UNDO ? undoOn(p, way) : null, next = key !== UNDO ? stepOn(p, way, key, words) : back === null ? { why: "nothing to take back" } : back.way;
     if ("why" in next) throw new StoreError(`line ${line} of the log can't be done again: ${next.why}. The game has changed since this run began.`);
     way = next;
   }

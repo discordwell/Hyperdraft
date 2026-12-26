@@ -94,12 +94,13 @@ export function handCardText(es: EncSim, uid: CardUid): HandText {
 }
 
 /**
- * The fight as each part of a hand card's effect starts, were it played now with no target: what a module reads a count
- * from for the number on its card's face (mechanic.ts `cardText`, `CardNow`), so the number is what the play would read.
- * Past a part that waits for a choice, needs its target or meets a card not seen, the fight as that part leaves it.
+ * The fight as each part of a hand card's effect starts, were it played now on `target`, or with none: what a module reads a
+ * count from for the number on its card's face (mechanic.ts `cardText`, `CardNow`), so the number is what the play would read.
+ * Past a part that waits for a choice, needs a target where none is named or meets a card not seen, the fight as that part
+ * leaves it.
  */
-export function partsNow(es: EncSim, uid: CardUid): (part: number) => EncSim {
-  const at = playParts(es, uid, null);
+export function partsNow(es: EncSim, uid: CardUid, target: EnemyUid | null = null): (part: number) => EncSim {
+  const at = playParts(es, uid, target);
   return (part) => at(part).combat!.es;
 }
 

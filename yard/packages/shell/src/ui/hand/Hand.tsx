@@ -301,6 +301,8 @@ const RULE_MS = 900;
 const UNDER = 12;
 /** The narrowest a held card is drawn whole over a place that is smaller than the row's, in px: under it its words are too small to read, and it wears the narrow face (2026-12-23). */
 const HELD_WHOLE = 118;
+/** The size a whole card is laid out at where its place is narrower than that, and shrunk from: laid out in 68 px of a phone's row of eleven it had no room for its picture. */
+const SMALL_WHOLE = { w: 150, h: 205 } as const;
 
 /** A tooltip that opens only when it is held (a finger's hold, a right click), never by pointing or by the focus. */
 const onlyHeld = (tip: TipProps): TipProps => ({ ...tip, onPointerEnter: () => undefined, onPointerMove: (e) => e.pointerType !== "mouse" && tip.onPointerMove(e), onFocus: () => undefined });
@@ -534,8 +536,9 @@ export function Hand(props: HandProps) {
   // The places from left to right as the player has laid them, and as they lie while he holds a card over the row: one with a card that keeps its place for the turn, or the cards themselves.
   const { keeps: seated } = props, ordered = props.ordered !== false;
   const ruled = seated === undefined ? byRule : placeIds(seated.nth, seated.order);
-  const { seen: laid0, lay } = useOwnOrder(ruled, ordered), laidOut = apart === null ? laid0 : laid0.filter((x) => x !== apart);
   const idOf = (uid: number): number => (seated === undefined ? uid : (ruled[seated.at[byRule.indexOf(uid)] ?? -1] ?? -1));
+  const cardIn = seated === undefined ? undefined : new Map(byRule.map((uid) => [idOf(uid), uid]));
+  const { seen: laid0, lay } = useOwnOrder(ruled, ordered, cardIn), laidOut = apart === null ? laid0 : laid0.filter((x) => x !== apart);
   const ids = to === null || drag === null || !byRule.includes(drag) ? laidOut : movedTo(laidOut, idOf(drag), to);
   const inRow = props.cards.filter((c) => joins || c.uid !== apart).sort((a, b) => ids.indexOf(idOf(a.uid)) - ids.indexOf(idOf(b.uid)));
   /** All of the hand, the row's cards from left to right and then the one beside it. */
@@ -1194,22 +1197,28 @@ export function Hand(props: HandProps) {
   /** The mark of a card that can't be played now. */
   const cant = (c: HandCard): "true" | undefined => (c.answer === undefined && !playable(c) ? "true" : undefined);
   const state = (c: HandCard): CardState => ({ playable: playable(c), up: stands(c.uid), picked: c.picked === true });
+  /** The whole card in a box of this size, whatever the row shows of it. */
+  const wholeIn = (face: CardFace, w: number, h: number, how: Pick<Parameters<typeof Card>[0], "kindWord" | "wordsFirst">): ReactNode => {
+    const s = w < HELD_WHOLE ? Math.min(w / SMALL_WHOLE.w, h / SMALL_WHOLE.h) : 1, at = s === 1 ? { w, h } : SMALL_WHOLE;
+    const card = <Card face={face} w={at.w} h={at.h} {...how} textLeast={least} nameLeast={least} />;
+    return s === 1 ? card : <div style={{ position: "absolute", left: (w - at.w * s) / 2, top: (h - at.h * s) / 2, width: at.w, height: at.h, transform: `scale(${s})`, transformOrigin: "0 0" }}>{card}</div>;
+  };
   /** `says`: whether its marked words explain themselves there, which a raised card's do on the raised one. */
   const faceIn = (c: HandCard, s: HandSpot, says: boolean): ReactNode =>
     props.draw?.(c, s, state(c)) ??
     (s.narrow ? (
-      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says} />
+      <NarrowFace face={c.face} w={s.w} h={s.h} inSight={s.inSight} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} says={c.says}
+        whole={(w, h) => wholeIn({ ...c.face, uid: -1 }, w, h, { kindWord: props.kindWord?.(c) ?? false, wordsFirst: props.wordsFirst })} />
     ) : (
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips={says} />
     ));
 
-  /** One that is carried, or on its way home: as the game draws it, else its whole face, or its narrow one where it is held as small as that. */
+  /** One that is carried, or on its way home: as the game draws it, else its whole face, whatever the row showed of it, or its narrow one where it is held as small as that. */
   const carried = (face: CardFace, w: number, h: number): ReactNode => {
     const card = cardAt(face.uid), own = card === null ? null : (props.carries?.(card, w, h) ?? null);
     if (own !== null) return own;
-    const own0 = card === null ? undefined : spotAt(cards.indexOf(card)), covered = own0 !== undefined && (seats !== undefined || own0 === beyond) ? own0.narrow : stand.some((s) => s.narrow);
-    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || covered || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
-    return <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />;
+    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
+    return wholeIn(face, w, h, { kindWord: false });
   };
 
   /** What stands on a card's face, in the row and raised: the slash over a cost that can't be paid, the game's own mark. */

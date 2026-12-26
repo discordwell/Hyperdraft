@@ -6,6 +6,7 @@
 import type { EncSim, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../../packages/core/src/index.ts";
 import { BAG } from "../../content/keys.ts";
+import type { Bag } from "./bag-words.ts";
 import { thingDataOf } from "./data.ts";
 
 /** What a deck of `cards` puts on every hit of a thing that lets `free` in. */
@@ -21,3 +22,9 @@ export function checkBag(es: EncSim, uid: EnemyUid): void {
 
 /** How many cards the one who checks the bag lets in free, or null in a game where nobody does. */
 export const freeCards = (g: Game): number | null => Object.keys(g.content.enemies).map((e) => thingDataOf(g, e)?.bag).find((n) => n !== undefined) ?? null;
+
+/** A deck of `cards` as he counts it, or null in a game where nobody looks into it. */
+export function bagOf(g: Game, cards: number): Bag | null {
+  const free = freeCards(g);
+  return free === null ? null : { cards, free, over: bagOver(cards, free) };
+}

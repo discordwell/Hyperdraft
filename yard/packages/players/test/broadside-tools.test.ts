@@ -3,14 +3,14 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Fight as DoorFight } from "../../sim/src/doors/broadside.ts";
-import { twin } from "../../sim/test/broadside-twin.ts";
 import { splitCommands } from "../src/hold/play.ts";
 import { openShip } from "../src/ship/game.ts";
 import type { Fight, Run, Ship } from "../src/ship/game.ts";
+import { shipPage } from "../src/ship/page-of.ts";
 import { play } from "../src/ship/play.ts";
-import { screenOf } from "../src/ship/screen.ts";
 import { begun, stepped } from "../src/ship/store.ts";
 import { look, weigh } from "../src/ship/tools.ts";
+import { behind, behindPage } from "./broadside-behind.ts";
 
 const GAME = new URL("../../../games/broadside/", import.meta.url);
 /** The first fight of a run, with her at so much hull and nobody but the first Gunship. It comes up at her port bow, and at the end of its third turn it fires for 4. */
@@ -22,8 +22,6 @@ function gunship(g: Ship, turn: number, hull: number): Run {
   return { ...kept.run, fight: { ...kept.run.fight, lights: hull } };
 }
 const lineOf = (told: readonly string[]): string => told.find((l) => l.startsWith("A  "))!.slice(3);
-/** What the page hides, laid another way: the captain's cards and his sealed swing, every pile and all dice, and of the run what is still to be drawn. */
-const behind = (s: Run): Run => ({ ...s, seed: s.seed + 77, fight: s.fight === null ? null : (twin(s.fight as unknown as DoorFight) as unknown as Fight), ...(s.here?.finds !== undefined && { here: { ...s.here, finds: s.here.finds.map((f, i) => (i < s.here!.shown! ? f : { steel: 99 })) } }) });
 
 describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("the tools of a run of PONDEROUS", () => {
   // Promise: a fight that can be won now is won by the line that comes first, a turn that is the last one is told so, and a line can be typed as it stands (2026-12-25).
@@ -49,9 +47,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("the tools of a ru
     for (const [run, typed] of [[{ ...small, fight: { ...small.fight, late: [{ t: 7, kind: "chaser", from: [9, 2, 2] }] } } as Run, []], [near, ["End turn", "Swing to port; End turn"]]] as const) {
       const other = behind(run);
       expect(other.fight).not.toEqual(run.fight);
-      // The screen names the used cards in the order in which they went, and that is no secret.
-      const page = { ...other, fight: { ...other.fight, pile: run.fight!["pile"] } as Fight };
-      expect(screenOf(g, begun(page), false)).toBe(screenOf(g, begun(run), false));
+      expect(shipPage(g, begun(behindPage(run)))).toEqual(shipPage(g, begun(run)));
       expect(await look(g, other, typed, null)).toEqual(await look(g, run, typed, null));
     }
   }, 120_000);
