@@ -5,9 +5,10 @@
 
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, shuffled, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
-import { LIMIT, WINDOW, fightOf, nightOf, now, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
+import { ahead } from "./ahead.ts";
+import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
 import { TWO } from "./levels.ts";
-import { fullOf, lengthened } from "./things.ts";
+import { fullOf, lengthened, refill } from "./things.ts";
 import { inParts } from "./words.ts";
 import { byClock, comesIn, hitOf, tokens, type Way } from "./foe.ts";
 
@@ -39,12 +40,18 @@ function gives(n: number, last?: Last, also?: Also): number {
 }
 /** What the clock reset that is there now gives: all of it in every fight but this one. */
 export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
-/** The links he still adds before the clock resets; none this turn where he does nothing. */
-const toCome = ({ resets, left, last }: Fight, foes: readonly EnemyState[]): number => (last?.way === "chain" ? links(resets - 1).slice(1 + WINDOW - left).slice(foes.some((e) => WAY[e.enemy] !== undefined && e.intent?.hesitate === true) ? 1 : 0).reduce<number>((a, b) => a + b, 0) : 0);
-/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them are counted, and what was borrowed from it. */
-function nextThree(es: EncSim): readonly [number, number, number] {
+/**
+ * The links he still adds before the clock resets if nothing more is done, read off the moves he makes till then: one that was put off, one begun anew and
+ * a turn in which nobody acts count as they come. Regression (a reader of the text, 2026-12-25): put off by Reschedule he
+ * added one more than the clock's line had said, and the reset gave 1 less.
+ */
+const toCome = (game: Game, state: GameState): number => (fightOf(state)?.last?.way !== "chain" ? 0
+  : ahead(game, state).flatMap((t) => [...t.foes.values(), ...t.also.values()]).flatMap((does) => does?.parts ?? []).reduce((n, p) => n + (p.part === "mech" && p.ev === "links" ? p.n : 0), 0));
+/** What the next three give, if nothing more is struck off or broken: the links he still adds before the first of them (`more`) are counted, and what was borrowed from it. */
+function nextThree(es: EncSim, more: number): readonly [number, number, number] {
   const { resets, last, also, owed } = now(es), own = fullOf(es.run) - LIMIT;
-  return [comesTo(es, Math.max(0, gives(resets, last, also) - toCome(now(es), es.enc.enemies)) + own - owed), comesTo(es, gives(resets + 1) + own), comesTo(es, gives(resets + 2) + own)];
+  const is = refill(es);
+  return [is === "kept" ? es.enc.player.energy : comesTo(es, is === "gone" ? 0 : Math.max(0, gives(resets, last, also) - more) + own - owed), comesTo(es, gives(resets + 1) + own), comesTo(es, gives(resets + 2) + own)];
 }
 /** What a reset gives less with Scale Up in play. */
 export const scaled = (es: EncSim): number => 3 * staticsOf(es, "mech").filter((m) => m.id === "limit" && m.of === "scale").length;
@@ -53,9 +60,12 @@ export const presentGives = (es: EncSim): number => Math.max(0, fullOf(es.run) -
 /** What a clock reset of `n` tokens comes to, with that and with the Extension Cord. */
 export const comesTo = (es: EncSim, n: number): number => lengthened(es, Math.max(0, n - scaled(es)));
 /** The same for the page; null where he is not. */
-export const clockAhead = (game: Game, state: GameState): readonly [number, number, number] | null => (fightOf(state)?.last === undefined ? null : nextThree(encSim({ game, state, log: createLog(false) })));
+export function clockAhead(game: Game, state: GameState): { readonly gives: readonly [number, number, number]; /** Links he adds before the first of them. */ readonly more: number } | null {
+  if (fightOf(state)?.last === undefined) return null;
+  const more = toCome(game, state);
+  return { gives: nextThree(encSim({ game, state, log: createLog(false) }), more), more };
+}
 export const presentAhead = (game: Game, state: GameState): number => presentGives(encSim({ game, state, log: createLog(false) }));
-export const linksAhead = (state: GameState): number => { const s = fightOf(state); return s === null || state.screen.screen !== "encounter" ? 0 : toCome(s, state.screen.enc.enemies); };
 
 /** As the last fight begins: a bar of health for each of his things; and whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
@@ -156,7 +166,7 @@ const pieces = (n: number): readonly InBasket[] => Array.from({ length: Math.cei
 
 /** One of the three as the fight begins. */
 function brings(es: EncSim, way: Last["way"]): Last {
-  const night = nightOf(es.run), passed = (night?.been ?? []).filter((id) => !night!.gave.includes(id));
+  const night = nightOf(es.run), passed = night === null ? [] : passedBy(night);
   return way === "list" ? { way, names: [], struck: [], paid: 0, ...(es.enc.turn > 1 ? { on: true } : {}) } : way === "basket" ? { way, things: passed.map(() => ({ limit: 1 })), out: 0 } : { way, links: links(Math.max(0, now(es).resets - 1))[0] };
 }
 /** As your turn begins: what the clock reset has settled, and what he does with what it did not give. */
@@ -177,7 +187,7 @@ const angerOf = (es: EncSim, foe: EnemyState): number => (enemyDef(es.game.conte
 const PUTS_DOWN: Readonly<Record<Last["way"], string>> = { list: "tears up the list, so nothing costs double", basket: "drops the basket, and you get back everything in it", chain: "drops the chain, and its links are gone" };
 const THINGS: Readonly<Record<Last["way"], string>> = { list: "his list", basket: "his basket", chain: "his chain" };
 const clock = (es: EncSim): FoeTrait => {
-  const [next, then, last] = nextThree(es);
+  const [next, then, last] = nextThree(es, toCome(es.game, es.state));
   const gives = then !== last ? `The next clock resets give you ${next}, ${then} and ${tokens(last)}, and after that always ${last}.` : next !== last ? `The next clock reset gives you ${tokens(next)}, and after that always ${last}.` : `Each clock reset from now on gives you ${tokens(last)}.`;
   return { id: "clock", name: "Sitting on the clock", says: `${gives} A present still gives you ${presentGives(es)}.`, n: next };
 };

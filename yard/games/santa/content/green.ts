@@ -3,7 +3,7 @@
 
 import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, dealHit, dearestFirst, defeatEnemies, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
-import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, holds, idle, inAct, keep, keptOf, move, ruled, still, strikes, trait, type Way, type Word } from "./foe.ts";
+import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, idle, inAct, keep, keptOf, move, ruled, still, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { limit } from "./words.ts";
@@ -26,7 +26,7 @@ export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT:
 const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. When you play it, it deals 24 damage and you lose 6 health.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
+  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. When you play it, it deals 24 damage and you lose 6 health.")], move("lie", "Nips", "bite", strikes(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
   foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When you kill it, every Shoot dies with it. There are never more than 6 Shoots.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
   byTheClock("garbage", "Garbage Collector", "regular", 145, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
@@ -43,7 +43,7 @@ export const FOES: readonly EnemyDef[] = [
 
   foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.
-  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last clock reset, counting this one"))))),
+  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Scratches", "hook", strikes(5)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last clock reset, counting this one"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 140, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
   byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(10, 3, "card it has")), limit("pours", 0))),

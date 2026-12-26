@@ -75,7 +75,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     return {
       id: def.id, name: def.name, kind, rarity: def.rarity, ...(group === undefined ? {} : { group }),
       tiers: tiersOf(game, own, def, (s) => m.mark(s, to)),
-      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
+      ...(does.length === 0 ? {} : { does }), ...(words.length === 0 ? {} : { words }), ...(face.length === 0 ? {} : { face }), ...(goes.length === 0 ? {} : { goes }), ...(starts === 0 ? {} : { starts }), ...(own.cardsFrom?.[def.id] === undefined ? {} : { from: own.cardsFrom[def.id]! }), ...(cost === undefined || def.type === "junk" ? {} : { price: String(cost) }),
     };
   });
 }

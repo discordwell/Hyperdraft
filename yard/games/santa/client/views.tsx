@@ -19,11 +19,12 @@ import type { ListedCard } from "../../../packages/shell/src/ui/CardsBeside.tsx"
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
+import { Hint } from "./hints.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import type { Model, Shape } from "./engine.tsx";
+import type { Model, Shape, Tried } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { DEVELOPERS } from "../content/developers.ts";
@@ -118,7 +119,7 @@ function offDutyKeys(m: Model): { readonly rest: ActionKey | null; readonly stud
 /** The road: the office while the run rests at one, and else the map. */
 function Run(props: Dressed) {
   const o = pageObs(props.model), off = offDutyKeys(props.model);
-  if (o?.screen.view === "board" && off !== null) return <><OfficePage {...placeAt(props)} rest={off.rest} study={off.study} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} /><Bar {...props} /></>;
+  if (o?.screen.view === "board" && off !== null) return <><OfficePage {...placeAt(props)} rest={off.rest} study={off.study} heals={o.screen.restHeals} all={o.run.hp + o.screen.restHeals >= o.run.maxHp} improves={(o as Tried).improves ?? 1} /><Bar {...props} /></>;
   return (
     <>
       {o !== null && <Layer {...props} />}
@@ -127,19 +128,40 @@ function Run(props: Dressed) {
   );
 }
 
+const giftsOf = (props: Props) => ({ on: props.model.gifts, press: () => props.send({ kind: "local", msg: { t: "gifts" } }) });
+
 /** The act's map. */
 function Layer(props: Dressed) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
-  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} back={props.model.back} />;
+  return <Roofs map={layer.map} open={stopsOpen(props.model.legal)} size={props.box.size} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)}><Hint id="house" now={o?.run.act === 1 && layer.map.at === null} phone={props.box.form === "phone"} style={{ left: "50%", bottom: props.box.form === "phone" ? 8 : 18, transform: "translateX(-50%)", zIndex: 173, whiteSpace: "nowrap" }} /></Roofs>;
+}
+
+/** A new act: where he is now, on its map, before anything is chosen there. */
+function ActOver(props: Dressed) {
+  const { map } = layerOf(props.model), o = pageObs(props.model), phone = props.box.form === "phone", health = props.model.came?.health ?? 0;
+  if (map === undefined || o === null) return null;
+  return (
+    <div data-region="act" style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" as never }}>
+      <Roofs map={map} open={{}} size={props.box.size} act={o.run.act} night={nightOf(o)} phone={phone} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still>
+        <div className="i-note" style={{ position: "absolute", left: "50%", bottom: phone ? 14 : 40, transform: "translateX(-50%)", zIndex: 173, display: "flex", alignItems: "center", gap: phone ? 18 : 40, padding: phone ? "6px 14px 8px" : "16px 28px 18px", whiteSpace: "nowrap" }}>
+          <div>
+            <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 56, lineHeight: 1 }}>{game.content.acts.find((a) => a.act === o.run.act)?.name}</h1>
+            {health > 0 && <p data-words="rules" style={{ margin: phone ? "2px 0 0" : "8px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", lineHeight: 1.2 }}>On the way here you got {health} health back.</p>}
+          </div>
+          <button type="button" className="i-press" data-control="go-on" data-move-on="act" onClick={() => props.send({ kind: "local", msg: { t: "cameSeen" } })}>Go on</button>
+        </div>
+      </Roofs>
+    </div>
+  );
 }
 
 /** The act's map, opened over any page and whole (`Views.full`): looked at, nothing taken from it. */
 export function MapDrawer(props: Props) {
   const map = layerOf(props.model).map, o = props.model.obs, room = fullDrawer(props.box.size, props.box.form === "phone");
   if (map === undefined) return null;
-  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} still /></div>;
+  return <div style={{ position: "relative", width: room.w, height: room.h }}><Roofs map={map} open={{}} size={room} act={o?.run.act ?? 1} night={nightOf(o)} phone={props.box.form === "phone"} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still /></div>;
 }
 
 /** A rest just taken: an hour goes back. It goes by itself, or by a press. */
@@ -169,7 +191,7 @@ function Reward(props: Dressed) {
   if (at !== null && choice !== null && (choice.choice === "card" || relics.length > 0))
     return (
       <>
-        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
+        <DeskPage {...deskProps(props)} who={at.who} sack={at.sack} phase={choice.choice === "card" ? { at: "notes", cards: choice.options.map((f) => ({ face: f, key: take(f.card) })), skip, lit, all: choice.all === true, ...(choice.any === undefined ? {} : { any: choice.any }) } : { at: "drawer", things: relics.map((r) => ({ id: r.relic, name: r.name, text: r.text, key: keep(r.relic) })), skip, lit }} />
         <Bar {...props} />
       </>
     );
@@ -385,7 +407,7 @@ const LISTS: readonly string[] = ["deck", "draw", "discard"];
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   // One component for the scene's panel, made once, so a picture is not drawn again at every change of the page.
-  const sceneView = at(SceneOver), leftView = at(LeftOver);
+  const sceneView = at(SceneOver), leftView = at(LeftOver), actView = at(ActOver);
   return {
     title: (p) => <TitlePage box={p.box} level={levelOf(p.model.shell.settings.motion)} />,
     run: at(Run),
@@ -402,7 +424,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
-    over: (m) => (m.left !== null ? { name: "left", view: leftView } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
+    over: (m) => (m.left !== null ? { name: "left", view: leftView } : m.came !== null ? { name: "act", view: actView } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : m.rest !== null && route(m).view !== "rest" ? { name: "rested", view: at(RestedOver) } : null),
     stage: (m, box) => scene(m, box, dress),
     keys,
   };

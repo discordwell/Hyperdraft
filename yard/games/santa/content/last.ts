@@ -4,9 +4,10 @@
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
-import { clockAhead, eachHits, linksAhead, presentAhead } from "./krampus.ts";
+import { clockAhead, eachHits, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";
-import { presentsIn, wholeIn, type Sign } from "./signs.ts";
+import { noRefill, presentsIn, wholeIn, type Sign } from "./signs.ts";
+import type { LeftOver } from "./things.ts";
 
 /** A thing in his basket: tokens, or one of your cards. */
 export type Thing = { readonly limit: number } | { readonly card: number };
@@ -45,9 +46,9 @@ export const DROPPED: typeof DROPS = { list: "Tore up the list. You can hit him 
 const EMPTY = { names: [], struck: [], paid: 0, things: [], out: 0, links: 0, more: 0, hits: 0 } as const;
 /** Null in any other fight, and between fights. */
 export function lastSeen(game: Game, state: GameState): LastSeen | null {
-  const s = fightOf(state), gives = clockAhead(game, state);
-  if (s?.last === undefined || gives === null) return null;
-  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: linksAhead(state), hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
+  const s = fightOf(state), clock = clockAhead(game, state);
+  if (s?.last === undefined || clock === null) return null;
+  const seen = { ...EMPTY, ...(s.also as Partial<LastSeen> | undefined), ...(s.last as Partial<LastSeen>), more: clock.more, hits: eachHits(game, state, s.last.way), has: [s.last, s.also].flatMap((x) => (x === undefined ? [] : [x.way])), gives: clock.gives, full: presentAhead(game, state), ...(s.bars === undefined ? {} : { bars: s.bars }) };
   return { ...seen, things: seen.things.map((t) => ("card" in t ? t : { limit: t.limit ?? 1 })) };
 }
 
@@ -67,7 +68,7 @@ export function thingIs(of: Thing, name: (card: number) => string, next: boolean
   return { title, line: next ? `${line} ${many ? "They come" : "It comes"} out next.` : line };
 }
 /** The clock he sits on. */
-export function lastClock(last: LastSeen, resetsIn: number, saves: boolean): Sign {
+export function lastClock(last: LastSeen, resetsIn: number, left: LeftOver): Sign {
   const [next, then, after] = last.gives;
-  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `It gives you ${tokens(next)}, then ${then}, then ${after}. A present still gives you ${last.full}.${saves ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn he hits for ${last.hits} more for each link.` : ""}` : ""}` };
+  return { title: `The clock resets ${wholeIn(resetsIn)}`, line: `${left === "kept" ? `${noRefill(next)} After that it gives you ${then}, then ${after}.` : `It gives you ${tokens(next)}, then ${then}, then ${after}.`} A present still gives you ${last.full}.${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}${last.has.includes("basket") ? " The tokens it keeps back go into his basket." : ""}${last.has.includes("chain") ? ` Each link takes 1 token. There ${last.links === 1 ? "is" : "are"} ${last.links}${last.more > 0 ? `, and he adds ${last.more} before the clock resets` : ""}. Every hit on him breaks one, and a present breaks them all.${last.has[0] === "chain" ? ` On the dry turn he hits for ${last.hits} more for each link.` : ""}` : ""}` };
 }

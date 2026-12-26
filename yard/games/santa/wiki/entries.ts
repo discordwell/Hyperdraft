@@ -31,7 +31,7 @@ const HOW: OwnEntries["how"] = {
   ],
   hard: [
     { head: "The night runs out", text: `A hit costs you health, and you start with ${eco.maxHp}. It does not come back after the fight. At 0 you lose.`, shows: ["glyph:health"] },
-    { head: "Nobody hits by your clock", text: `One foe hits every other turn, one every turn, one always on your dry turn. Each asks you to spend the same ${LIMIT} tokens in another way.`, shows: ["glyph:hit"] },
+    { head: "Nobody hits by your clock", text: `One foe hits hard every other turn, one hits harder every turn, one hits hardest on your dry turn. Each asks you to spend the same ${LIMIT} tokens in another way.`, shows: ["glyph:hit"] },
     { head: "One sack for two things", text: "Each present you open yourself is one you cannot give away, and nobody gives you anything for it.", shows: [PARCEL] },
   ],
   run: [
@@ -61,8 +61,8 @@ type Told = { readonly sign?: string; readonly rule?: string; readonly looks: st
 const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
-  flaky: { rule: "It hits you every other turn, so each time it is another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
-  cron: { rule: "It hits you once in three turns, always on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
+  flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
+  cron: { rule: "Its hardest hit always comes on your dry turn. Every other foe takes the same damage.", looks: "grandfather clock tall pendulum" },
   leak: { sign: "tap", looks: "radiator bucket water dripping" },
   zombie: { sign: "again", looks: "snowman carrot" },
   body: { rule: "Kill it before the clock resets, or it gets up again.", looks: "snowman lying on the floor puddle" },
@@ -122,7 +122,7 @@ const FOES: Readonly<Record<string, Told>> = {
   krampus_list: { sign: "names", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater list" },
   krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${TWO_BARS}`, looks: "krampus horns goat legs grey sweater basket" },
   krampus_chain: { sign: "links", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater chain" },
-  basket: { sign: "things", looks: "basket glowing" },
+  basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
 
@@ -159,7 +159,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "left-over", on: "t:token", q: "Do I lose the tokens I don't spend when my turn ends?", a: "No. You still have them on your next turn. Only when the clock resets, after the dry turn, is the rest gone.", also: ["do I lose unused limit", "do I lose unused tokens", "should I spend everything each turn", "do tokens carry over"] },
   { id: "more-than-ten", on: "t:token", q: `Can I have more than ${LIMIT} tokens?`, a: "Yes. When a text says that you gain tokens, they come on top of what you have. With [r:sonnet] in front, you also keep the ones that are left at a reset.", also: ["maximum tokens", "maximum limit", "over 10"] },
   { id: "clock-and-present", on: "t:present", q: "Does a present set the clock back?", a: `No. The clock goes on as before. If you open one on the dry turn, you have ${LIMIT} tokens now and ${LIMIT} again next turn.`, also: ["does opening a present reset the clock", "present on the dry turn"] },
-  { id: "hand-goes", on: "t:present", q: "What happens to my hand when I open one?", a: `You discard it and draw ${HAND} new cards. With [r:haruka] you keep it.`, also: ["do I keep my cards when I open a present"] },
+  { id: "hand-goes", on: "t:present", q: "What happens to my hand when I open one?", a: `You discard it and draw ${HAND} new cards. With [r:haruka] you keep it, and with [r:fable] the card in his place.`, also: ["do I keep my cards when I open a present"] },
   { id: "more-presents", on: "t:present", q: "Where do I get more presents?", a: `Nowhere. Your sack is filled up to ${SACK} when the next act begins, and the ones you still have do not make it more.`, also: ["buy presents", "find presents", "how many presents"] },
   { id: "named-one", on: "t:present", q: "Why can't I open the last one in the sack?", a: "It has a name on it. It is for somebody, and it is not for you.", also: ["present with a name", "tag", "not this one"] },
   { id: "open-or-leave", on: "t:present", q: "Should I open one or give it away?", a: "Open one when it saves you more health than the gift is worth to you. A gift that works in every fight is worth more the earlier you get it.", also: ["what are presents for", "when should I open a present"] },
@@ -173,13 +173,16 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },
   { id: "cached-copies", on: "t:cached", q: "Do two copies of a Cached card count together?", a: "Yes. All copies of a card count together." },
-  { id: "alarm-twice", on: "c:alarm", q: "What if I set two alarms?", a: "Two alarms add up." },
+  { id: "refund-twice", on: "c:refund", q: "What if I play two before the reset, or one with [c:friday]?", a: "Only one refill is missing, the next one. With [c:friday] you also lose the tokens you have left.", also: ["two refunds"] },
+  { id: "alarm-twice", on: "c:alarm", q: "What if I schedule two?", a: "The Block of both adds up." },
   { id: "cherry-again", on: "c:cherry", q: "Can I take the same card again?", a: "You can take the same card only once a turn." },
   { id: "reschedule-again", on: "c:reschedule", q: "Can I put the same foe off again?", a: "You can put a foe off only once until the next reset." },
   { id: "meeting-foes", on: "c:meeting", q: "What do the foes and the clock do?", a: `Each foe does the move it shows now, one turn later. The clock goes on. With the better card, you draw ${tuning.draw} cards on top of the hand you keep.` },
   { id: "pushback-half", on: "c:pushback", q: "How much damage is that with an odd number of Block?", a: "A half is rounded down. The card in your hand shows the number." },
   { id: "shift-foes", on: "c:shift", q: "When do the foes act?", a: "The foes act once, after your second turn." },
   { id: "paste-not", on: "c:paste", q: "What can it not copy?", a: "It cannot copy a power or a card that is used up." },
+  { id: "fable-place", on: "r:fable", q: "Where is his place?", a: "Beside your hand, next to the button that ends your turn. Drag a card there whenever you like in your turn. It is not thrown away with your hand: not when your turn ends, not at a reset, not when you open a present, and not by a card like [c:inbox]. A foe can still take it. You can play it from there, or drag it back.", also: ["keep a card", "hold a card", "save a card for the next turn", "place beside the hand", "how do I keep a card"] },
+  { id: "fable-two", on: "r:fable", q: "Can I keep two cards?", a: "No. Put another card there, and the first one goes back into your hand.", also: ["change the card in his place"] },
   { id: "opus-not", on: "r:opus", q: "Which cards do not work a second time?", a: "[c:shift], [c:holiday] and [c:refund] work only once. The next card that costs enough does." },
   { id: "launch-half", on: "c:launch", q: "Does Half a Present double it too?", a: "Yes. [c:half] doubles it too." },
   { id: "squash-for", on: "c:squash", q: "What is it good for?", a: "It is one single hit. That helps against the [e:loop], [e:globe] and [e:deadline], which mind only large hits." },
@@ -220,6 +223,9 @@ export const entries: OwnEntries = {
   worth: (card) => (card === "useit" ? 0 : undefined),
   without: Object.fromEntries(Object.keys(content.cards).filter(isForNow).map((id) => [`c:${id}`, "the rare card, as Putri gives it"])),
   goesToo: (to) => { const id = to.slice(2); return to.startsWith("r:") && DEVELOPERS.some((d) => d.id === id) ? [{ head: "Somebody gives it for a present", with: [`u:${id}`] }] : []; },
+  // (the owner, 2026-12-25) Cards that are called after a command of Claude Code say so.
+  cardsFrom: { alarm: "In Claude Code: /schedule.", delegate: "In Claude Code: /goal." },
+  once: { "c:alarm": "Set an Alarm", "c:reschedule": "Reschedule", "c:delegate": "Delegate" },
   foes: told,
   // The sign whose words are the line at the head of the page is not told again among its rules.
   lineIs: (line, foe) => (told[foe]?.rule !== undefined && line.endsWith(told[foe].rule) ? "tabled" : undefined),

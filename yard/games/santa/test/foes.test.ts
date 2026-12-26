@@ -4,6 +4,8 @@ import { expect, it } from "vitest";
 import { observe } from "../../../packages/core/src/index.ts";
 import { END, after, enc, game, into } from "./fight.ts";
 
+const observeEnemy = (s: ReturnType<typeof into>) => { const { screen } = observe(game, s); if (screen.view !== "encounter") throw new Error("no fight"); return screen.enemies[0]!; };
+
 // 2026-12-25: nothing held its maximum, and it stood there with 0 health.
 it("a Rollback whose maximum has run out is gone", () => {
   let s = into("river");
@@ -31,4 +33,21 @@ it("the Forks run out: six new ones come, and no more", () => {
   }
   expect(seen.size).toBe(4 + 6);
   expect(forks()).toHaveLength(1);
+});
+
+// The owner, 2026-12-25: "every time you use it it takes another card".
+it("the Watchdog wants one card more each time it is fed, whatever the clock says, and bites as hard on every turn it is not", () => {
+  let s = into("yard", Array.from({ length: 30 }, () => "fix"));
+  const wants = (): number => observeEnemy(s).traits!.find((t) => t.id === "wants")!.n ?? 0;
+  const feed = (): void => { const way = observe(game, s).legal.find((l) => l.action.t === "mech" && l.action.payload.startsWith("feed:")); s = after(s, way!.action); };
+  const seen: number[] = [], lost: number[] = [];
+  for (const fed of [true, true, false, true, false, true]) {
+    seen.push(wants());
+    for (let n = wants(); fed && n > 0; n--) { expect(wants()).toBe(n); feed(); }
+    const was = s.run.hp;
+    s = after(s, END);
+    lost.push(was - s.run.hp);
+  }
+  expect(seen).toEqual([1, 2, 3, 3, 4, 4]);
+  expect(lost).toEqual([0, 0, 24, 0, 24, 0]);
 });

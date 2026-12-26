@@ -6,6 +6,7 @@ import { newRun, observe, seed } from "../../../packages/core/src/index.ts";
 import { DEVELOPERS } from "../content/developers.ts";
 import { EVENTS } from "../content/events.ts";
 import { ahead, away, fightOf, nightOf } from "../content/limit.ts";
+import { RELICS } from "../content/relics.ts";
 import { END, OPEN, after, enc, game, hand, held, into, left, play } from "./fight.ts";
 
 const fill = (n: number, ...cards: readonly string[]): readonly string[] => [...cards, ...Array.from({ length: n - cards.length }, () => "fix")];
@@ -187,6 +188,14 @@ describe("a foe", () => {
 });
 
 describe("an artifact", () => {
+  // Regression (a reader of the text, 25 December 2026): the Packed Suitcase kept its first words for good.
+  it("says for how many fights it is still good", () => {
+    for (const r of RELICS.filter((x) => (x.fights ?? 1) > 1)) {
+      const s = into("cellar", undefined, [r.id]), said = Array.from({ length: r.fights! }, (_, worn) => observe(game, { ...s, run: { ...s.run, worn: { [r.id]: worn } } } as GameState).run.relics.find((x) => x.relic === r.id)!.text);
+      expect(new Set(said).size, r.name).toBe(r.fights);
+    }
+  });
+
   const cost = (s: GameState, card: string): number => left(s) - left(play(s, card));
   const lost = (s: GameState): number => s.run.hp - after(s, END).run.hp;
 
@@ -260,8 +269,11 @@ describe("a card of the second half", () => {
     expect(() => play(play(into("clock", fill(5, "meeting")), "fix"), "meeting")).toThrow("no meeting");
   });
 
+  // Regression (a reader of the text, 25 December 2026): the blows of the turn after it were told as those that come as this one ends.
   it("lets him take two turns before the foes act once, with his Block", () => {
     const s = play(play(into("cellar", fill(5, "shift", "freeze")), "freeze"), "shift"), extra = after(s, END);
+    const comes = (a: GameState): number => { const { screen } = observe(game, a); return screen.view === "encounter" ? screen.incoming.total : 0; };
+    expect([comes(s), comes(extra) > 0]).toEqual([0, true]);
     expect([lost(s, END), mech(extra).left, enc(extra).player.block]).toEqual([0, 2, enc(s).player.block]);
     expect(said(extra)).toEqual(said(s));
     expect(enc(after(extra, END)).turn).toBe(3);
@@ -348,10 +360,15 @@ describe("a card of the second half", () => {
   });
 
   // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.
-  it("a refunded present is paid for with the next reset, and is refused where that is not a whole one", () => {
-    const s = after(into("clock", ["refund", "refund", "fix", "fix", "fix"]), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, back = play(s, "refund");
-    expect(sack(back)).toBe(sack(s) + 1);
-    expect(left(after(back, END, END, END))).toBe(0);
+  it("a refund takes the next refill away and none of the tokens, once however many there are, and is refused where that is not a whole one", () => {
+    const at = (...cards: string[]): GameState => after(into("clock", fill(5, ...cards)), OPEN), sack = (x: GameState): number => fightOf(x)!.sack, over = (s: GameState): number => left(after(s, END, END, END));
+    const one = play(at("refund", "refund"), "refund"), two = play(after(one, OPEN), "refund");
+    expect(sack(one)).toBe(sack(at("refund")) + 1);
+    expect(over(one)).toBe(left(one));
+    expect(over(two)).toBe(left(two));
+    expect(left(after(two, END, END, END, END, END, END))).toBe(10);
+    const both = at("refund", "friday");
+    for (const [a, b] of [["refund", "friday"], ["friday", "refund"]] as const) expect(over(play(play(both, a), b))).toBe(0);
     expect(() => play(after(into("krampus_list", ["refund", "fix", "fix", "fix", "fix"]), OPEN), "refund")).toThrow();
   });
 
@@ -360,6 +377,19 @@ describe("a card of the second half", () => {
     expect(deals(after(play(s, "refactor"), OPEN))).toBe(twice / 2);
     expect(deals(after(play(s, "refactor"), END, END, END))).toBe(twice);
     expect(deals(play(s, "shift"))).toBe(twice);
+  });
+
+  // A ruling, 25 December 2026: the card in Fable's place is not thrown away with the hand.
+  it("Fable keeps the card in his place through a present, Inbox Zero, the turn's end and a reset, for 1 less each time, until it is played", () => {
+    const lays = (s: GameState, card: string): GameState => after(s, { t: "mech", id: "limit", payload: `hold:${held(s, card)}` } as never);
+    const s = into("legacy", ["refactor", "inbox", "check", "check", "check"], ["fable"]), kept = lays(s, "refactor"), lies = (at: GameState): boolean => held(at, "refactor") !== undefined && fightOf(at)!.holds === held(at, "refactor");
+    expect([after(kept, OPEN), play(kept, "inbox"), after(kept, END), after(kept, END, END, END)].map(lies)).toEqual([true, true, true, true]);
+    // It is not counted among what goes: one of the three others is.
+    expect(enc(play(s, "inbox")).player.block / enc(play(kept, "inbox")).player.block).toBe(4 / 3);
+    const later = after(kept, END, END), paid = left(s) - left(play(s, "refactor"));
+    expect(left(later) - left(play(later, "refactor"))).toBe(paid - 1);
+    expect(fightOf(play(later, "refactor"))!.holds).toBeNull();
+    expect(lies(after(lays(kept, "refactor"), END))).toBe(false);
   });
 
   it("Haiku is not used up by a card that something else has paid for", () => {
@@ -445,7 +475,7 @@ describe("what the later ten give for a present", () => {
     expect(deals(true, ["klaus"])).toBe(deals(true, []));
   });
   it("Priya's badges bring 1 token with the first subagent of a turn", () => {
-    const has = (relics: readonly string[]): number => { const s = into("clock", ["allhands", "fix", "fix", "fix", "fix"], relics); return left(after(play(s, "allhands"), END)); };
+    const has = (relics: readonly string[]): number => { const s = into("clock", ["allhands", "fix", "fix", "fix", "fix"], relics); enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 900; return left(after(play(s, "allhands"), END)); };
     expect(has(["priya"])).toBe(has([]) + 1);
   });
   it("Wei's counter pays for every 5th card, and says how many more", () => {

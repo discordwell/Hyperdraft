@@ -78,17 +78,28 @@ export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, f
   did(es, "clock:opus");
   return [...effect, ...effect];
 }
+/** What the next reset by the clock does in place of a refill, once a card has taken that: the tokens stay as they are (Get a Refund), or are gone (Deploy on Friday). */
+export function refill(es: EncSim): "kept" | "gone" | null {
+  const { refill: is, owed, deeds } = now(es);
+  // A fight saved before 25 December 2026, 23:30, has it as a whole bar that is owed.
+  return is !== undefined ? is : owed < fullOf(es.run) ? null : (deeds.times["friday"] ?? 0) > 0 ? "gone" : (deeds.times["refund"] ?? 0) > 0 ? "kept" : null;
+}
+/** What becomes of the tokens a reset by the clock finds: lost, or kept beside the new ones with Sonnet in front, or kept in place of new ones. */
+export const leftOver = (es: EncSim): LeftOver => (refill(es) === "kept" ? "kept" : has(es.run, "sonnet") ? "saved" : "lost");
+export type LeftOver = "lost" | "saved" | "kept";
 /** Sonnet wastes nothing: what a reset finds left, and 3. A fight's first finds nothing, it is the start. */
-export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || es.enc.turn > 1) && es.enc.player.energy > 0 ? es.enc.player.energy + 3 : 0);
+export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || (es.enc.turn > 1 && refill(es) !== "kept")) && es.enc.player.energy > 0 ? es.enc.player.energy + 3 : 0);
 
-/** Fable: the card that stays, chosen by a click in the turn (`hold:<card>`), and the same click lets it go. */
+/** Fable: the card in his place beside the hand (the owner, 2026-12-25), put there and taken back by one act (`hold:<card>`). It is a card of the hand like the others, and is not thrown away with it (`apart`). */
 export const hold = {
   menu: (es: EncSim): string[] => (has(es.run, "fable") ? es.enc.piles.hand.map((c) => `hold:${c.uid}`) : []),
   problem: (es: EncSim, payload: string): string | null => (hold.menu(es).includes(payload) ? null : "Only a card in your hand can stay there."),
   name: (es: EncSim, payload: string): string => { const uid = Number(payload.slice(5)) as CardUid, it = es.run.deck[uid]; return `${now(es).holds === uid ? "Let go of" : "Keep"} ${it === undefined ? "it" : kindSaid(es.game, it.card, it.tier)}`; },
   apply: (es: EncSim, payload: string): void => { const uid = Number(payload.slice(5)) as CardUid; set(es, { holds: now(es).holds === uid ? null : uid }); },
 };
-export const stays = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.map((c) => c.uid).filter((uid) => uid === now(es).holds);
+/** Whether it is the one in Fable's place: neither a present nor a card of his throws it away with the hand, nor a reset, nor the turn's end. A foe can take it. */
+export const apart = (es: EncSim, uid: CardUid): boolean => now(es).holds === uid;
+export const stays = (es: EncSim): readonly CardUid[] => es.enc.piles.hand.map((c) => c.uid).filter((uid) => apart(es, uid));
 
 /** How much of his Block a turn's end leaves him. */
 export const wedged = (es: EncSim): number => (has(es.run, "wedge") ? Math.min(5, es.enc.player.block) : 0);
@@ -172,4 +183,4 @@ export function printed(es: EncSim, uid: CardUid): number {
 export const paysCookies = (es: EncSim): number => (has(es.run, "freya") ? 0 : 1);
 /** The stamp's own fights are counted as each is won, before its cards are laid out, so the last of them pays them all too. */
 export const allCards = (run: RunState): boolean => has(run, "mateo");
-export const economy = (_: Game, run: RunState, field: string): number => (field === "wholeOffer" && nightOf(run)?.all === true ? 1 : 0);
+export const economy = (_: Game, run: RunState, field: string): number => (field === "anyOffered" && nightOf(run)?.all === true ? 1 : 0);

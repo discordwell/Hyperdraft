@@ -40,6 +40,8 @@ const MAP: MapRules = {
   shared: true,
   // The map is shown before each stop, the last fight too.
   waits: ["rooms", "last"],
+  // (the owner, 2026-12-25) "you really should pick the card, then the present, then the act rollover (you pick your reindeer at the start of the new act)!"
+  finishes: true,
   // The two easy ones come first, one after the other; everybody else from the third row on. In a later act one meets each alone before two together.
   caseRows: Object.fromEntries([...FIGHTS, ...green.FIGHTS, ...red.FIGHTS].filter((f) => f.tier === "normal").map((f) => [f.id, EASY.includes(f.id) ? EASY.indexOf(f.id) : [...green.ALONE, ...red.ALONE].includes(f.id) ? 0 : 2])),
 };

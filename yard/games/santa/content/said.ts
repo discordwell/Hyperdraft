@@ -10,7 +10,7 @@ const SAYS: Readonly<Record<string, string>> = {
   workaround: "Play this only at 0 tokens. Gain {7|10} Block. This card stays in your hand until you play it.",
   seen: "Gain {4|6} Block. Cached.",
   refresh: "Deal {4|7} damage. Cached. It goes on top of your draw pile.",
-  delegate: "Send a subagent and choose its job: {10|14} damage to the weakest foe next turn, or to every foe in 2 turns.",
+  delegate: "Send a subagent and choose its goal: {10|14} damage to the weakest foe next turn, or to every foe in 2 turns.",
   review: "Send a subagent. Next turn you gain {8|10} Block and draw {1 more card|2 more cards}.",
   hotfix: "Deal {12|16} damage. This card costs 0 on your dry turn.",
   lights: "Gain {5|8} Block. You keep all your Block until the next reset.",
@@ -70,7 +70,8 @@ const SAYS: Readonly<Record<string, string>> = {
   warm: "Once a Cached card costs 0, it costs 0 for the rest of the fight.{| Draw 1 more card each turn.}",
   fan: "Send {up to 3|any number of} cards from your hand as subagents. Next turn they are played for free. Attacks hit this foe.",
   crunch: "On your dry turn, your attacks cost 1 less and deal {50% more|double} damage.",
-  refund: "Put a present you opened this turn back into your sack. The next clock reset leaves you with 0 tokens.",
+  // The owner, 2026-12-25: "your tokens don't refill at the next reset".
+  refund: "Put a present you opened this turn back into your sack. Your tokens don't refill at the next reset.",
   friday: "Your next {4|5} cards this turn cost 0. The next clock reset leaves you with 0 tokens.",
   logging: "Each of your hits puts 1 Fault on the foe.",
   allhands: "Spend all your tokens. Send a subagent for each one. Next turn each deals {8|11} damage to the weakest foe.",
