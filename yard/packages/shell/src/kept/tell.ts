@@ -72,6 +72,15 @@ function lookOf<G extends GameShape>(game: Pick<GameClient<G>, "sort" | "kept">,
 const tierOf = (c: CardLook & { readonly upgraded?: boolean }): number => c.tier ?? (c.upgraded === true ? 1 : 0);
 const keyOf = (c: CardLook): CardKey => (tierOf(c) === 0 ? c.card : `${c.card}+${tierOf(c)}`);
 
+/**
+ * A card's face at `tier`: the printed one, or one of those above it (`GameClient.upgradesOf`). A game's cards may start at a
+ * tier of their own, which the printed face says, and they are counted from there; null where the game has no face that high.
+ */
+function faceAt(printed: CardFace, tier: number, above: () => readonly CardFace[] | null | undefined): CardFace | null {
+  const raises = tier - (printed.tier ?? 0);
+  return raises <= 0 ? printed : (above()?.[raises - 1] ?? null);
+}
+
 /** A deck by what tells its cards apart: each its number, and where it has none, the how manieth of its kind it is. */
 function byNumber(deck: readonly CardLook[]): ReadonlyMap<string, CardLook> {
   const seen = new Map<CardKey, number>();
@@ -129,7 +138,7 @@ class Teller<G extends GameShape> {
     const { sort, wiki, upgradesOf } = this.game, tier = tierOf(c), card: SortCardView = { uid: 0, ...c };
     const own = sort === undefined || sort === "own" ? undefined : sort.face?.(card, obs);
     const printed = own ?? wiki?.cardFace?.(c.card) ?? null;
-    const face = own !== undefined || printed === null || tier === 0 ? printed : (upgradesOf?.(printed, this.model as never)?.[tier - 1] ?? null);
+    const face = own !== undefined || printed === null ? printed : faceAt(printed, tier, () => upgradesOf?.(printed, this.model as never));
     this.faces[key] = { ...(face ?? plainFace(card)), uid: 0, id: c.card, tier };
     return key;
   }
@@ -325,7 +334,7 @@ export function summed<G extends GameShape>(game: Told<G>, log: RunLog, model: u
   const said: Partial<RunSummary> | undefined = log.footer?.summary, faces: Record<CardKey, CardFace> = {};
   const face = (id: string): CardKey => {
     const card = id.replace(/\++$/, ""), tier = id.length - card.length, printed = game.wiki?.cardFace?.(card) ?? null;
-    const now = printed === null || tier === 0 ? printed : (game.upgradesOf?.(printed, model as never)?.[tier - 1] ?? printed);
+    const now = printed === null ? null : (faceAt(printed, tier, () => game.upgradesOf?.(printed, model as never)) ?? printed);
     faces[id] = { ...(now ?? plainFace({ uid: 0, card, name: spoken(card), text: "", cost: null, type: "", rarity: "common" })), uid: 0, id: card, tier };
     return id;
   };
