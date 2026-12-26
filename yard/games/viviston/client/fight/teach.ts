@@ -6,7 +6,7 @@ import { BAR } from "../words.ts";
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { benched, caughtIn, foeOf, handsOn, open } from "./seam.ts";
+import { benched, caughtIn, foeOf, goesIn, handsOn, open } from "./seam.ts";
 import { ownKey } from "../keys.ts";
 import { metAs } from "../words-met.ts";
 
@@ -20,7 +20,7 @@ export function learnt(what: string): void {
   seen.add(what); keep();
 }
 /** What stands there now: whoever goes away in the middle of it has seen it too, and is never told again (asked for so, 2026-12-23). Until it has passed it stays where it is. */
-export function saw(what: string): void { if (what === TAKES_A_SHIP || seen.has(what) || stood.has(what)) return; stood.add(what); keep(); }
+export function saw(what: string): void { if (byDoing(what) || seen.has(what) || stood.has(what)) return; stood.add(what); keep(); }
 /** No hand of hers has ever held a ship on this device: until one does the hands are what calls, and her containers lie quiet. Four of five who saw their first fight took the containers for their cards, and the fifth tried them first (2026-12-26). */
 export const firstHand = (): boolean => !hushed && !["hand", "half", "caught"].some(known);
 const stood = new Set<string>();
@@ -38,8 +38,31 @@ let hears: Hears | null = null;
 export const onCarry = (f: Hears | null): void => { hears = f; };
 export const carries: Hears = (would) => hears?.(would);
 
-/** The first line there is. It is learnt by doing it and by nothing else. */
-export const TAKES_A_SHIP = "hand";
+/** The first line there is, and the one for a turn in which every hand holds and a blow is due. They are learnt by doing it and by nothing else; the second is said once a fight at the most. */
+export const TAKES_A_SHIP = "hand", PULLS_OVER = "over";
+export const byDoing = (what: string): boolean => what === TAKES_A_SHIP || what === PULLS_OVER;
+/** In which turn of this fight the second was said, or that it was pressed away. */
+let over: number | null = null;
+export const fightBegins = (): void => { over = null; };
+export const saidOver = (turn: number): void => { over = turn; };
+const reliefs = new WeakMap<Fight, { readonly rib: number; readonly takes: number } | null>();
+/**
+ * No hand is free and a blow is due: what one of those that hold would stop of it, pulled straight from its ship onto a container. A run on Hard let four weak hands go
+ * instead and took three blows, where the best play pulled them over (2026-12-26). Null: a hand is free, nothing comes, or it would do no good.
+ */
+export function relief(f: Fight, rules: Rules): { readonly rib: number; readonly takes: number } | null {
+  let it = reliefs.get(f); if (it !== undefined) return it; it = null;
+  const hit = open(f, rules), harm = (g: Fight): number => rules.ends(g).events.reduce((n, e) => n + (goesIn(e) ? (e.n ?? 0) : 0), 0);
+  if (hit !== null && !f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null)) {
+    const now = harm(f), box = f.things.filter((x) => x.kind === "crate" && x.home !== null).sort((a, b) => Number(b.home === hit.rib) - Number(a.home === hit.rib) || b.n - a.n)[0]; let most = 2;
+    if (box !== undefined) for (const a of f.arms) {
+      const key = `move:${a.id}:${box.id}`, to = `put:${box.id}:${hit.rib}`; if (foeOf(f, a.on) === undefined || !rules.can(f, key)) continue;
+      const held = rules.tries(f, key).state, then = rules.can(held, to) ? rules.tries(held, to).state : held, less = now - harm(then), takes = rules.ends(then).events.reduce((n, e) => n + (e.t === "block" && e.id === box.id && e.rib === hit.rib ? (e.n ?? 0) : 0), 0);
+      if (less > most && takes > 0) { most = less; it = { rib: hit.rib, takes }; }
+    }
+  }
+  reliefs.set(f, it); return it;
+}
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
 const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "wreck covers", "front", /* a hand can stow it in the turn after it took it, and that is shown then (asked for so, 2026-12-23) */ "wreck"]);
@@ -70,6 +93,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (dragging !== null || hushed) return null;
   // Before all else, and alone: what it is one plays with (2026-12-26). It stands there until the first hand is on a ship.
   if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to\u00a0hold\u00a0it." }; }
+  const help = known(PULLS_OVER) || (over !== null && over !== f.turn) ? null : relief(f, rules);
+  if (help !== null) return { what: PULLS_OVER, at: `w${help.rib}`, text: `Pull a hand off its ship onto a container: it takes ${help.takes >= (open(f, rules)?.n ?? 0) ? "" : `${help.takes} of `}this blow.` };
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
@@ -136,6 +161,6 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
   say("idle", idle ? END : undefined, "An empty hand is gone when the turn ends. Another comes.");
   // Said where nothing else is left to do but to end the turn (asked for so by the lead, 2026-12-22: the page tells once that a full hand can do this).
-  say("holds", f.turn > 1 && !free ? change : undefined, "This hand can still let go and hold something else: pull it there.");
+  say("holds", f.turn > 1 && !free ? change : undefined, "Pull this hand onto something else, and it holds that instead.");
   return all[0] ?? null;
 }
