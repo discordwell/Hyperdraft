@@ -1,13 +1,14 @@
 // What can be done now, in the page's words, and more ways to say it. The way back from words to a key is Hold Fast's (../hold/words.ts `read`).
 // On the page one drags a key onto somebody. Two boys may stand there, so here everybody has a letter behind his name: with his id, "the widow w3", three players in a row read what she weighs.
 
+import { endsWith } from "../../../shell/src/session/lines.ts";
 import { big, list } from "../hold/say.ts";
 import { read } from "../hold/words.ts";
 import type { Offer as Said } from "../hold/words.ts";
 import { fightOf } from "./game.ts";
 import type { Body, Does, End, Fight, Pid, Seen } from "./game.ts";
 import type { EndName } from "./page.ts";
-import { UNDO, stateOf, undoOn } from "./store.ts";
+import { UNDO, begins, stateOf, undoOn } from "./store.ts";
 import type { Way } from "./store.ts";
 
 export const endName = (e: End): EndName => (e === 0 ? "his end" : "her end");
@@ -104,7 +105,7 @@ export function readOf(offers: readonly Offer[], typed: string, byNumber: boolea
 /** What `readOf` can't know of a command that it refused: why that key can't be played, and that the turn's end is asked for twice where it loses the run. */
 export function whyNot(p: Pid, way: Way, typed: string, why: string): string {
   const said = typed.toLowerCase().replace(/^play /, "").trim(), o = p.client.engine.observe(stateOf(way)), f = fightOf(o), says = (n: string): boolean => said === n.toLowerCase() || said.startsWith(`${n.toLowerCase()} `);
-  if (/^undo\b/.test(said)) return way.steps.length === 0 ? p.says.UNDO.none.replace(/\.$/, "") : low(p.says.UNDO.kept).replace(/\.$/, "");
+  if (/^undo\b/.test(said)) return low(way.steps.length === 0 ? p.says.UNDO.none : way.difficulty === "regular" ? endsWith(begins(way), "regular") : p.says.UNDO.kept).replace(/\.$/, "");
   if (p.run.ended(stateOf(way)) !== null) return "the run is over";
   if (f === null) return why;
   if (/^(f:)?end\b/.test(said) && said !== LOSES && p.client.losesRun(f)) return `ended as it stands, this turn breaks the last rung and the run is lost. If that is what you want, the words are "End the turn, it stays here"${IS_ID.test(said) ? `, and the id is ${LOSES}` : ""}`;
