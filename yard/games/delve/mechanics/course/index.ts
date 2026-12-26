@@ -46,6 +46,8 @@ import { courseScales } from "./scales.ts";
 import { goesBeside, temperMore, temperStep, temperTiers } from "./standing.ts";
 import { strikeWall, strikeWalls, tellGap, tellWalls } from "./struck.ts";
 import { reachesSeam, ridesDigs, sizeAt, standingTier } from "./tiers.ts";
+import { actNext, handClause } from "./road.ts";
+import { handText, keptLevels, tellsOf } from "./tells.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
@@ -413,12 +415,10 @@ function observe(es: EncSim, s: Json): Json {
     const by = shutBy(c, i);
     return by === null ? null : foeNow(es, by);
   };
-  /** A wall that fell off the King's house (course/foes/kinghouse.ts). */
-  const PIECE = "Piece of the House";
   const thaws = thawGives(c, r.data, r.t), shine = flawsLeft(c, r.data)[0]?.hits;
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: c.pieces?.[b.uid] === undefined ? cardName(es, b.uid) : PIECE, tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(heapOn(r.data(b.card), b) === 0 ? {} : { cairns: countsAs(c, worked.data, "cairn", b) }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: cardName(es, b.uid), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(c.pieces?.[b.uid] === undefined ? {} : { piece: c.pieces[b.uid]! }), ...(heapOn(r.data(b.card), b) === 0 ? {} : { cairns: countsAs(c, worked.data, "cairn", b) }), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true, ...(thaws === 0 ? {} : { thaws }) } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -466,10 +466,9 @@ function observe(es: EncSim, s: Json): Json {
     // A4 r2 (LN444): the one count of light, as the cards read it.
     lights: lightsLit(c, r.data),
     // A4 r2 fixer (2026-12-19; LN449, LN450): the tiers a card keeps for the fight, so its face in the hand shows them.
-    // An older save's fight has some that every edge keeps (`edgeUp`).
     kept: Object.fromEntries(
       Object.values(es.run.deck)
-        .map((d) => [d.uid, (c.kept?.[String(d.uid)] ?? 0) + (cardData(es.game, d.card)?.kind === "edge" ? (c.edgeUp ?? 0) : 0)] as const)
+        .map((d) => [d.uid, keptLevels(es, c, d.uid, d.card)] as const)
         .filter(([, n]) => n > 0),
     ),
     lifts: Object.fromEntries(
@@ -502,7 +501,8 @@ function observe(es: EncSim, s: Json): Json {
     ...((joins) => (joins.length === 0 ? {} : { joins }))(joinsView(es)),
     example: example(es, c),
   };
-  return view as unknown as Json;
+  const tells = tellsOf(es, c, view);
+  return (tells === null ? view : { ...view, tells }) as unknown as Json;
 }
 
 // ---- the rules' words from the cards and the tuning (A3 r1) ------------------------------------------------------------
@@ -725,7 +725,13 @@ export const course: Mechanic = {
       return keep({ ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n });
     },
     settle: (sim, r, after) => (after === "day" ? dayDug(sim.state.run, r) : r),
-    carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
+    // In a fight the hand is seen.
+    carried: (game, r, fight, run) => {
+      const act = run === undefined || run.hp <= 0 ? null : actNext(run);
+      const hand = act === null || fight !== undefined || act > game.content.acts.length ? null : handClause(handAhead(game, { ...run!, act }));
+      const says = [oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)), hand].filter((x) => x !== null);
+      return says.length === 0 ? null : says.join(", ");
+    },
   },
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
   // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `plainPay`.
@@ -862,8 +868,8 @@ export const course: Mechanic = {
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
   // HH): the screen counts it apart from the cards used up. So does what a foe holds (2026-12-22, course/foes/holds.ts).
   standing: (_es, s) => [...new Set([...st(s).built.map((b) => b.uid), ...heldCards(st(s))])] as CardUid[],
-  // Core's last argument is what a count of the run's reads now (`CardNow`); the course's own is the card's metal, which a page alone gives.
-  cardText: (game, card, tier, held) => cardText(game, card, tier, held),
+  // A card in the hand of a fight says what it does there now; any other, what it does as it is.
+  cardText: (game, card, tier, held, now) => (now?.fight == null || now.inHand === null ? cardText(game, card, tier, held) : handText(now.fight, now.inHand, card, tier)),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
   scales: courseScales,
   // No `tierWord`: a card reads by its name and a + for each raise, "Pick++" (as asked, 2026-12-24: "cards should show if they

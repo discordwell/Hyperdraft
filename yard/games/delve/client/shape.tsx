@@ -335,14 +335,14 @@ export type Beside = {
  * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
+ * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much: `each`, the least and the most it comes to in this Work, for one that stood gives by the level it last activated at till it activates again.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
  * - `balance` (Rocking Stone): the cards on the blocks `left` and `right` of it as it goes; `counts`: as many on each side, so it hits.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
-  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, each of which gives its own; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
+  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly each: readonly [number, number]; readonly counts: boolean; /** The other Folds standing, each of which gives its own; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
   | { readonly op: "balance"; readonly left: number; readonly right: number; readonly counts: boolean };
 

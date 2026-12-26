@@ -552,7 +552,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
       discard: { n: v.discard.length, ...(whole ? { cards: byName(v.discard).map((c) => cardOf(c)) } : {}) },
       // What a module says stands on its board is not spent (core mechanic.ts `standing`): counted apart, by the game's
       // word for it (Words.standingPile; ask last-train T5-standing-word).
-      gone: { n: v.exhausted.length - standing, ...(whole ? { cards: byName(v.exhausted).map((c) => cardOf(c)) } : {}) },
+      gone: ((own) => ({ n: own.filter((c) => v.standing?.includes(c.uid) !== true).length, ...(whole ? { cards: byName(own).map((c) => cardOf(c)) } : {}) }))(v.exhausted.filter((c) => c.foes !== true)),
       standing: standing === 0 ? undefined : standing,
     }),
     also: some(alsoOf(v, w)),

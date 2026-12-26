@@ -9,10 +9,12 @@ import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
 import { type Made, actMetal, getWord, hpOf, lossOf, madeTier, pickedOut } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
-import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
+import { awake, eitherWay, eyes, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import type { EventHere } from "../mechanics/course/events.ts";
 import { choicePayload, digOf, eventHere, getsWords, gotAt, priceWords, saidAt, shortfall } from "../mechanics/course/events.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
+import type { Woken } from "../mechanics/course/road.ts";
+import { shownWords, wokenIn } from "../mechanics/course/road.ts";
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount, hearInAct } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
@@ -123,8 +125,7 @@ export type DigView = {
   readonly down: readonly ArrivalView[];
   /** The way out: its act, what it costs now, the same as signs, and the act's count once she is out. */
   readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number; readonly pays: readonly Sign[]; readonly after: ActCount };
-  /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
-  readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
+  readonly woken: Woken;
 };
 
 /** An event the run stands at: its name, what is there, its choices, and once one is taken what it did. */
@@ -148,9 +149,6 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const near = new Set(reach(d));
   const up = new Set(awake(d));
   const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
-  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x, { stop: d.stop, k: { n: 0 } }));
-  const { woken } = d.def;
-  const who = nextRoom(game, run, d);
   const n = (xs: readonly number[]) => xs.length;
   const lost = (hp: number): readonly Sign[] => (hp > 0 ? [{ k: "hp", n: -hp }] : []);
   const gets = (x: Gets): readonly Sign[] => [signOf(game, run, x, { stop: d.stop, k: { n: 0 } })];
@@ -169,7 +167,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       const under = open ? null : shows(game, run, d, at), holds = under?.k === "hp" ? { ...under, n: hpOf(run, under.n) } : under;
       const sure = under === null || under.k === "between" ? [] : gets(under);
       return {
-        kind, open, holds, words: words(holds),
+        kind, open, holds, words: shownWords(game, run, d, holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
         either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives, { stop: d.stop, k: { n: 0 } }), hp: maybe.den.hp },
         signs: s === null ? null : maybe !== null ? signs([], gets(d.def.arrow!.gives), lost(maybe.den.hp)) : s.hp + sure.length === 0 ? null : signs(lost(s.hp), sure),
@@ -187,7 +185,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
     next: waitsView(game, run, "next"),
     down: downNext(game, run),
     out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...way, pays: [...(way.noise > 0 ? [{ k: "noise", n: way.noise } as const] : []), ...lost(way.hp)], after: actCount(game, left) },
-    woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
+    woken: wokenIn(game, run, d),
   };
 }
 

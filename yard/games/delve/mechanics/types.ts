@@ -1207,7 +1207,7 @@ export type BasePort = {
 export type Dealt = { readonly amount: number; readonly lost: number; readonly guard?: number };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
-export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef; /** The keepsake that did it. */ readonly relic?: RelicId };
+export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef; /** The keepsake that did it. */ readonly relic?: RelicId; /** The cards on its right, of one that weighs the row (`tilts`). */ readonly right?: number };
 
 /**
  * What the Work reads besides the state, the row and the port: the place, the tuning, each card's course data, and the
@@ -1286,6 +1286,7 @@ const COURSE_EVENTS = {
   sanded: "blocks were sanded for next turn (n: how many)",
   drilled: "a block was drilled for the fight (n: the Cracks each hit from it gives too; about: the card and the block)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
+  tilts: "a card that hits as the middle card is not the middle one, so it hit nobody (n: the cards on its left; about: the card and its block, `own.right` the cards on its right)",
   stayed: "cards stay in the hand for next turn (n: how many)",
   drew: "Wren draws more next turn (n: how many)",
   spent: "ore was spent from the pack (n: the ore)",

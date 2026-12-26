@@ -36,8 +36,11 @@ export const toppleHits = (op: Extract<CourseOp, { readonly op: "topple" }>, t: 
  * for 0 to 4 of them, and their squares, 1, 1, 4, 9, 16, under `foldShape` "square". `self`: the Fold as it stands, null
  * for one that does not yet.
  */
-export function foldGives(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, self: Built | null): number {
-  const k = 1 + Math.max(0, foldCounted(op, c, data, self) - (op.from - 1));
+export const foldGives = (op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning, self: Built | null): number => foldAt(op, foldCounted(op, c, data, self), t);
+
+/** The same with so many walls counted. */
+export function foldAt(op: FoldOp, walls: number, t: CourseTuning): number {
+  const k = 1 + Math.max(0, walls - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
 }
 

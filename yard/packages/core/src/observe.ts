@@ -137,8 +137,8 @@ export type OfferedFaceView = CardFaceView & { readonly partner?: CardFaceView; 
 /** `symbols`: what the face shows at its foot, where an upgrade changes it. `head`: what the better face costs and is, where a module says that of its cards (`CardFaceView.head`). */
 export type PrintedFace = { readonly cost: number | null; readonly text: string; readonly symbols?: readonly CardSymbol[]; readonly head?: string };
 
-/** A card the player owns. */
-export type CardView = CardFaceView & { readonly uid: CardUid };
+/** A card the player owns. `foes`: one that is a foe's and stands in the fight as a card does (state.ts `CardInstance.foes`), which no list or count of the player's cards holds. */
+export type CardView = CardFaceView & { readonly uid: CardUid; readonly foes?: true };
 
 /** A hand card: `cost` is what playing it costs now (Iron Liver's extra on an Attack card marked to miss, V34d). */
 export type HandCardView = CardView & {
@@ -1165,8 +1165,8 @@ function upgradePeek(game: Game, def: CardDef, tier: number, held?: readonly str
   return { from: { cost, text: words }, to: { cost: faceCost(game, def, true), text: mechCardText(game, def, tier + 1, held, now) ?? words, ...headAt(game, def, tier + 1, now) } };
 }
 
-function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[]): CardView {
-  return { uid, ...faceViewOf(tc.now === undefined ? tc : { ...tc, now: { ...tc.now, card: uid } }, def, tier, symbols) };
+function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, tier: number, symbols: readonly CardSymbol[], whose: Pick<CardView, "foes"> = {}): CardView {
+  return { uid, ...faceViewOf(tc.now === undefined ? tc : { ...tc, now: { ...tc.now, card: uid } }, def, tier, symbols), ...whose };
 }
 
 /** A card on a page of the run's, not in the hand: what a count of the run's reads (rules.ts `CardNow`), with the fight under way where there is one. */
@@ -1176,7 +1176,7 @@ const pageNow = (run: RunState, fight: EncSim | null = null): CardNow => ({ run,
 function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>, fight: EncSim | null = null): CardView {
   const def = defOf(game, run, uid);
   const symbols = faceSymbols(def, run.deck[uid]!.tier).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols);
+  return cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run, fight) }, uid, def, run.deck[uid]!.tier, symbols, run.deck[uid]!.foes === true ? { foes: true } : {});
 }
 
 /** An offered card (reward or Fence) to the run: no uid until it is taken. */
@@ -1226,6 +1226,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const head = (s: EncSim): Pick<PrintedFace, "head"> => headAt(s.game, def, s.run.deck[uid]!.tier, { run: s.run, fight: s, inHand: where === "hand" ? uid : null, card: uid });
   const view = {
     uid,
+    ...(inst.foes === true ? { foes: true as const } : {}),
     ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, said(es, now.text)),
     ...(struck.length === 0 ? {} : { struck }),
     ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
@@ -1664,8 +1665,11 @@ export function movesSaid(game: Game, state: GameState): ReadonlyMap<EnemyUid, r
   return new Map(es.enc.enemies.map((e) => {
     const { opener, then } = enemyDef(game.content, e.enemy).pattern, hidden = intentHidden(es, e.uid);
     const says = (action: ActionId): string => {
-      // A module that words a move itself reads the one shown (`Mechanic.intentText`).
-      const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+      // A module that words or sizes a move itself reads the one shown (`Mechanic.intentText`, `FoeRules.attack`), so it is
+      // shown on a copy of the state: each part after a move's first is read from that (engine/walk.ts `walkMove`), and read
+      // off the fight alone the King's Great Blow was sized by the move he showed.
+      const at = encSim({ game, state: cloneState(state, game), log: quietLog });
+      for (const x of at.enc.enemies) if (x.uid === e.uid) x.intent = { action, hesitate: false };
       const text = intentNow(at, e.uid)?.text ?? "";
       return hidden ? text.replace(/\b\d+(?:x\d+)?\b/g, "?") : text;
     };

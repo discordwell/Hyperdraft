@@ -118,7 +118,7 @@ export const NOTHING_SHOWN: Shown = { encounter: null, texts: [], words: [] };
 export function sessionScreen(game: Game, state: GameState, line: number, shown: Shown, o: ScreenOptions = {}): { readonly page: Page; readonly text: string; readonly shown: Shown } {
   const obs = observe(game, state), id = encounterId(state), all = o.all === true, book = o.page ?? null, draw = all ? toDraw(state) : undefined;
   const before = shown.encounter === id ? shown.texts : [], was = all ? [] : shown.words;
-  const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(book, game, state);
+  const tells = rewardTells(game, state, was), named = book === null ? [] : thingsGiven(game, state);
   const made = pageOf(obs, {
     line,
     all,

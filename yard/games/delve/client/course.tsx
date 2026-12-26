@@ -59,7 +59,8 @@ import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, carriedTo, LEAVES, MOVED_CSS
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { burntBlocks, rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { LAMP_WORDS, NOBODY, ROOM_LIFTS, TAKEN_LIGHT, jarLights, spikeLine } from "../mechanics/course/cards-now.ts";
+import { burntBlocks, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
@@ -378,7 +379,7 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
   const covers = seamEnd(course) === b.at && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light says so.
   const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : b.stands?.dark === true ? ` ${TAKEN_LIGHT}` : "";
-  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here sends it to the discard pile." : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : leaves ? "It stands here and activates in this Work." : "It stands here for the fight and activates every turn.") + what + lamp + covers };
+  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here " + (b.stands.piece === undefined ? "sends it to the discard pile." : "takes its place.") : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : leaves ? "It stands here and activates in this Work." : "It stands here for the fight and activates every turn.") + what + lamp + covers };
   if (b.rime) return { title, line: ((said) => `Frozen: ${said.charAt(0).toLowerCase()}${said.slice(1)}`)(frozenLine(b.thaws)) };
   if (b.shut !== undefined) return { title, line: `${b.shut} holds this block. No card can be laid here this turn.` };
   if (b.face && course.seam.ore > 0) return { title, line: faceWords(floor, diggers) };
@@ -410,9 +411,6 @@ export const wallThen = (w: WallAfter): string | null =>
 
 /** What a Rob the Walls takes from a wall in the Work as laid, in words; empty where none does (2026-12-22). */
 const robbedLine = (w: WallAfter | null): string => (w?.robbed === undefined ? "" : ` The hit takes ${w.robbed} from it.`);
-
-/** What a spike that grows says of its number. */
-export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it activates, with no limit.`;
 
 /** What a thing standing on a block says by its chips: a wall's health and what the Work leaves of it, or that it lies flat and stands again, a spike's number where it grows. */
 export type BuiltSaid = { readonly health: Counted | null; readonly after: Counted | null; readonly flat: Counted | null; readonly lamp: (Counted & { readonly dark: boolean }) | null; readonly flatAfter: Counted | null; readonly spike: Counted | null; readonly back: Counted | null };
@@ -491,17 +489,6 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
     </>
   );
 }
-
-/**
- * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark
- * while it lies flat, gone when it breaks.
- */
-/** What a Lamp Cairn says while a foe holds its light (2026-12-22, `Built.dark`). */
-export const TAKEN_LIGHT = "A foe has its light. It burns again when that foe falls.";
-export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
-  title: `${name} holds a light`,
-  line: flat ? "A Lamp Niche put a light in it. Down, it gives no light; standing again, it does." : "A Lamp Niche put a light in it. While it stands it is one of the lights lit, so every foe is lit.",
-});
 
 /**
  * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand
@@ -1117,11 +1104,11 @@ function besideWords(b: Pick<BesideShown, "name" | "look" | "lights" | "cairns">
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
-      return { title: b.name, line: `It stands beside the blocks and still lights every foe.${b.lights === null ? "" : ` It is ${b.lights === 1 ? "1 light" : `${b.lights} lights`}: one, and one more for each foe fallen this fight.`}${cairn}` };
+      return { title: b.name, line: `It stands beside the blocks and still lights every foe.${b.lights === null ? "" : ` ${jarLights(b.lights)}`}${cairn}` };
     case "light-room":
       // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
       // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
-      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts the card on your first block, and with three lights or more every card you lay." };
+      return { title: b.name, line: `It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. ${ROOM_LIFTS}` };
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
@@ -1278,18 +1265,18 @@ export function useDropUnder(): string | null {
 
 /**
  * Each road on a block and what it reads in the Work as laid, by its block: a thing standing there (not under a laid
- * card, which sends it to the discard pile), then each laid card on its first block, with the tier it fires at.
+ * card, which sends it to the discard pile), then each laid card on its first block, each with the tier it fires at.
  */
 export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "scales" | "fires">, under: ReadonlySet<number>): ReadonlyMap<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }> {
   const out = new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
+  const firesAt = (uid: number): number | undefined => ((tiers) => (tiers.length === 0 ? undefined : Math.max(...tiers)))(turn.fires.filter((f) => f.uid === uid).map((f) => f.tier));
   for (const b of course.blocks) {
     const s = b.stands === null ? undefined : turn.scales[b.stands.uid];
-    if (b.stands !== null && s !== undefined && !under.has(b.at)) out.set(b.at, { uid: b.stands.uid, scale: s, tier: b.stands.tier });
+    if (b.stands !== null && s !== undefined && !under.has(b.at)) out.set(b.at, { uid: b.stands.uid, scale: s, tier: firesAt(b.stands.uid) ?? b.stands.tier });
   }
   for (const x of row) {
     const s = turn.scales[x.uid];
-    const tiers = turn.fires.filter((f) => f.uid === x.uid).map((f) => f.tier);
-    if (s !== undefined) out.set(x.at, { uid: x.uid, scale: s, tier: tiers.length === 0 ? undefined : Math.max(...tiers) });
+    if (s !== undefined) out.set(x.at, { uid: x.uid, scale: s, tier: firesAt(x.uid) });
   }
   return out;
 }
