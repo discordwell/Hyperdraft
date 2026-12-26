@@ -909,14 +909,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (within.includes("play") && e.actor !== null) {
           const now = n.intentNow(e.actor);
           // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
-          // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more.
+          // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more: "will Hesitate: now
+          // Hesitate" stood under Santa Claude's Basket (2026-12-25).
           const hesitates = w.hesitates ?? "will Hesitate";
           // Regression (a test player of Mothlight's, 2026-12-25): "Droplet 3 arrives. Droplet 3 intends Drip 10." read as a
           // blow of this turn, and one that has just come in makes none.
           const justIn = after.screen.view === "encounter" && after.screen.enemies.some((x) => x.uid === e.actor && x.justIn);
           if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and for the next intends ${now}` : `intends ${now}`}.`);
-          else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
-          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
+          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : `changes its intent${now === null ? "" : `: now ${now}`}`}.`);
         }
         break;
       case "encounterStarted":

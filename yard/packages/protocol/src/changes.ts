@@ -162,18 +162,19 @@ function statusesNow(who: string, was: readonly Status[] | undefined, is: readon
   });
 }
 
-/** A foe's rules, each by its name without its number. */
+/** A foe's rules, each by its name without its number; of several with one name ("Steps after that") the one that stands as it did is itself. */
 function rulesNow(was: readonly Thing[] | undefined, is: readonly Thing[] | undefined): readonly string[] {
-  const key = (t: Thing): string => t.name.replace(/,? ?[+-]?\d+/g, ""), old = new Map(of(was).map((t) => [key(t), t]));
+  const key = (t: Thing): string => t.name.replace(/,? ?[+-]?\d+/g, ""), one = (a: Thing, b: Thing): boolean => a.name === b.name && a.says === b.says;
+  const old = of(was).filter((t) => !of(is).some((x) => one(x, t)));
+  const news = of(is).filter((t) => !of(was).some((x) => one(x, t))).map((t) => ({ t, a: ((k) => (k < 0 ? undefined : old.splice(k, 1)[0]))(old.findIndex((x) => key(x) === key(t))) }));
   return [
-    ...of(is).flatMap((t) => {
-      const a = old.get(key(t));
+    ...news.flatMap(({ t, a }) => {
       if (a === undefined) return [`${t.name}: ${unstopped(t.says)}`];
       const now = clausesNow(a.says, t.says), name = a.name === t.name ? t.name : masked(a.name) === masked(t.name) ? withWas(a.name, t.name) : `${t.name} (was ${a.name})`;
       // A rule that has its number in its name says no more by saying it again.
       return a.name !== t.name && masked(a.says) === masked(t.says) ? [name] : now.length === 0 && a.name === t.name ? [] : [`${name}${now.length === 0 ? "" : `: ${unstopped(now.join(" "))}`}`];
     }),
-    ...of(was).filter((t) => !of(is).some((x) => key(x) === key(t))).map((t) => `no more ${t.name}`),
+    ...old.map((t) => `no more ${t.name}`),
   ];
 }
 
