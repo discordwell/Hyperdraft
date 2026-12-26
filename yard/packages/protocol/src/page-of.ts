@@ -1,14 +1,15 @@
 // Makes a Page (page.ts) out of core's view of the game, which is what every game's own page is drawn from.
 
-import type { CardFaceView, IfClearedView, Observation, Words } from "@yard/core";
+import type { CardFaceView, IfClearedView, Observation, ThingsNow, TurnLeaves, Words } from "@yard/core";
 import { blockWord, capitalize, healthWord, heroHealthWord, moneyWord, pluralOf, relicWord } from "@yard/core";
 import type { NamedAction, Vocabulary } from "./names.ts";
 import { actionNames, idOf, vocabularyOf } from "./names.ts";
 import { flagsSaid } from "./flags.ts";
+import { leavesOf } from "./leaves.ts";
 import { betweenOf, cardIn, mapOf } from "./page-between.ts";
 import { only, some } from "./only.ts";
 import { cardOf, energyWord, fightOf } from "./page-fight.ts";
-import type { Act, Calls, Page, Run, Unlisted } from "./page.ts";
+import type { Act, Calls, Page, Place, Run, Unlisted, Word } from "./page.ts";
 import { PAGE_VERSION } from "./page.ts";
 import { saidInViews } from "./views.ts";
 
@@ -41,6 +42,16 @@ export type PageOptions = {
   readonly more?: readonly Unlisted[];
   /** The lines of each of the game's modules by its id (core mechanic.ts `narrate`). An observation alone has them all together. */
   readonly lines?: Readonly<Record<string, readonly string[]>>;
+  /** What each module says of single cards and foes as the fight stands (core mechanic.ts `things`). */
+  readonly things?: readonly ThingsNow[];
+  /** What the map says of a stop beside its name and its pay, by its id (core `stopsTold`). */
+  readonly there?: ReadonlyMap<string, string>;
+  /** What the run holds beside cards and relics, and what it does (core `heldOf`). */
+  readonly holds?: readonly Word[];
+  /** What an end of the turn leaves when the player next acts, by its action's key (core mechanic.ts `EndTurnPayloads.leaves`). */
+  readonly leaves?: ReadonlyMap<string, TurnLeaves>;
+  /** The move a foe won't come to make, its numbers as they stand, by the foe's uid (core `intentNow`). An observation has it as it is written. */
+  readonly struck?: ReadonlyMap<number, string>;
 };
 
 const callsOf = (w: Words): Calls => ({
@@ -62,7 +73,7 @@ const callsOf = (w: Words): Calls => ({
   daysOff: w.daysOff,
 });
 
-function runOf({ run: r }: Observation, all: boolean): Run {
+function runOf({ run: r }: Observation, all: boolean, holds: readonly Word[]): Run {
   const { tuning } = r;
   return only<Run>({
     act: r.act,
@@ -74,6 +85,7 @@ function runOf({ run: r }: Observation, all: boolean): Run {
     money: r.gold,
     // What the modules' run state holds for the player, beside the gold (core mechanic.ts carriedOf): delve's ore.
     carried: some(r.carried ?? []),
+    holds: all ? some(holds) : undefined,
     relics: r.relics.map((x) => ({ name: x.name, ...(all ? { says: x.text } : {}) })),
     // Rule 189: the kit, in the act that keeps one, each piece with its kind.
     kit: r.kit?.map((p) => ({ name: p.name, kind: p.kind })),
@@ -96,11 +108,12 @@ const heardIn = ({ run }: Observation): readonly string[] =>
     // narration read as the hero's speech, "Wren: “Your pick breaks into an old tunnel.”").
     .map((l) => (l.narrated === true || l.name === undefined || l.name === "" ? l.says : `${capitalize(l.name)}: “${l.says}”`));
 
-function actsOf(obs: Observation, named: readonly NamedAction[], viewsSaid: boolean): readonly Act[] {
+function actsOf(obs: Observation, named: readonly NamedAction[], viewsSaid: boolean, at: Place, leaves: PageOptions["leaves"]): readonly Act[] {
+  const foes = at.place === "fight" ? at.foes : [], left = (key: string): Act["leaves"] => ((l) => (l === undefined ? undefined : leavesOf(l, foes)))(leaves?.get(key));
   const { screen, run } = obs, fight = screen.view === "encounter";
   // What an answer takes stands beside it, and is no part of its name.
   const answers = fight && viewsSaid ? saidInViews(screen, "").answers : null, card = fight ? () => undefined : cardIn(run.deck);
-  return named.map(({ legal, name }) => only<Act>({ id: idOf(legal.key), says: name, takes: answers?.get(legal.key), card: card(name), ends: legal.action.t === "endTurn" ? true : undefined }));
+  return named.map(({ legal, name }) => only<Act>({ id: idOf(legal.key), says: name, takes: answers?.get(legal.key), card: card(name), ends: legal.action.t === "endTurn" ? true : undefined, leaves: left(legal.key) }));
 }
 
 /** Every text in a part of a page put through `f`. */
@@ -113,17 +126,18 @@ export function pageOf(obs: Observation, o: PageOptions = {}): Page {
   // Such a reader has no rule book to look a number up in, and the page cites none (test players of Harrow, 2026-12-25).
   const { words, statuses } = vocabularyOf(obs), names: Vocabulary = viewsSaid ? { words: { ...words, ruleNumbers: false }, statuses } : { words, statuses };
   const named = actionNames(obs);
+  const at = s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true });
   const page = only<Page>({
     version: PAGE_VERSION,
     form: o.all === true ? "all" : o.known !== undefined ? "brief" : "new",
     line: o.line,
     calls: callsOf(names.words),
-    run: runOf(obs, o.all === true),
+    run: runOf(obs, o.all === true, o.holds ?? []),
     heard: some(heardIn(obs)),
-    at: s.view === "encounter" ? fightOf(s, obs, names, o) : betweenOf(obs, names.words, named, { pictures: !viewsSaid, better: o.all === true }),
-    acts: actsOf(obs, named, viewsSaid),
+    at,
+    acts: actsOf(obs, named, viewsSaid, at, o.leaves),
     more: some(o.more ?? []),
-    map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words) : undefined,
+    map: r.map !== undefined && (o.all === true || s.view === "board") ? mapOf(r.map, names.words, o.there) : undefined,
   });
   if (!viewsSaid) return page;
   // Core's own sentences cite rules and name flags for the tools that read them.

@@ -81,7 +81,7 @@ function hiddenAhead(m: MapView, stops: readonly Stop[]): number {
 }
 
 /** The act's map (core run/map.ts `MapView`), row by row. A stop hidden on purpose says so, and one a module names is not hidden from this run. */
-export function mapOf(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds" | "unknownUntil"> = {}): ActMap {
+export function mapOf(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHolds" | "unknownUntil"> = {}, there: ReadonlyMap<string, string> = new Map()): ActMap {
   const stops = [...m.stops].sort((a, b) => a.row - b.row || a.col - b.col).map((s) =>
     only<Stop>({
       id: s.id,
@@ -90,6 +90,7 @@ export function mapOf(m: MapView, w: Pick<Words, "money" | "relic" | "unknownHol
       been: s.been,
       to: some(m.paths.filter(([a]) => a === s.id).map(([, b]) => b)),
       says: s.says === "" || s.been !== undefined ? undefined : paySays(s, w),
+      there: there.get(s.id),
       hidden: s.kind === UNKNOWN_STOP && s.name === undefined && s.been === undefined ? true : undefined,
     }),
   );

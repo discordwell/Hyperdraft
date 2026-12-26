@@ -340,8 +340,12 @@ function goalOf(v: EncounterView, w: Words, otherwise?: IfClearedView | null): s
 // ---------------------------------------------------------------------------
 // The foes
 
+/** Its move, and one it won't come to make with its numbers as they stand (PageOptions `struck`). */
+const asItStands = ({ uid, intent: i }: EnemyView, struck: PageOptions["struck"]): IntentView | null => ((text) => (i === null || text === undefined ? i : { ...i, text }))(struck?.get(uid));
+
 function foeOf(v: EncounterView, e: EnemyView, everyone: Parameters<typeof foeName>[1], names: Vocabulary, plainEnd: string | null, uses: (p: ChassisPart) => boolean, o: PageOptions): Foe {
-  const w = names.words, unread = v.intentsHidden || e.intentHidden === true, own = o.foesOwn?.get(e.uid) ?? [];
+  const w = names.words, unread = v.intentsHidden || e.intentHidden === true, own = o.foesOwn?.get(e.uid) ?? [], now = (o.things ?? []).flatMap((t) => t.foes?.[String(e.uid)] ?? []);
+  const turn = e.justIn ? now.flatMap((x) => x.turn ?? [])[0] : undefined, traits: Readonly<Record<string, string>> = Object.assign({}, ...now.map((x) => x.traits ?? {}));
   // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
   // only with some; one no card can touch, by neither.
   const touched = e.untouchable !== true;
@@ -354,14 +358,17 @@ function foeOf(v: EncounterView, e: EnemyView, everyone: Parameters<typeof foeNa
     block: touched && uses("block") && (e.body === undefined || e.block > 0) ? e.block : undefined,
     statuses: statusesOf(e.statuses, names, e.exposedFresh),
     // Rule 188: its traits beside its statuses, each with what it means, no count.
-    rules: some(rulesSaid(v, e)),
+    rules: some(rulesSaid(v, e.traits === undefined ? e : { ...e, traits: e.traits.map((t) => ({ ...t, says: traits[t.id] ?? t.says })) })),
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
-    waits: e.justIn ? `just in, does not act this turn${rule(w, 54)}` : undefined,
+    waits: e.justIn ? (turn?.says ?? `just in, does not act this turn${rule(w, 54)}`) : undefined,
+    turn: turn?.n,
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
-    move: moveOf(e.intent, unread, names, plainEnd, e.justIn ? e.answerAhead : e.answer),
+    move: moveOf(asItStands(e, o.struck), unread, names, plainEnd, e.justIn ? e.answerAhead : e.answer),
     next: e.next === undefined || e.justIn ? undefined : moveOf(e.next, false, names, null, e.answerAhead),
+    then: unread ? undefined : now.flatMap((x) => x.then ?? [])[0],
     now: own.length === 0 ? undefined : own.join(" "),
     notes: some([
+      ...now.flatMap((x) => x.says ?? []),
       ...(e.bribe === undefined ? [] : [`Any card spent on it makes it Hesitate (${e.bribe.left} left${e.bribe.open ? "" : ", and you cannot now"})`]),
       ...(e.pinned === undefined ? [] : [`Pinned on it: Fill ${e.pinned} when it is defeated or you make it flee`]),
       ...(e.holds === undefined ? [] : [`Holds of yours: ${e.holds.map(cardLabel).join(", ")}`]),
@@ -499,6 +506,8 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
         // What one of them comes in to do is said with it, where it is a move told ahead.
         first: some(tell.arrivals.flatMap((a) => (a.first === undefined ? [] : [{ name: a.name, move: moveOf(a.first, false, names) }]))),
       });
+  // The better form of a card of the hand is told with it only where its numbers now are others than your deck has them.
+  const deckHas = new Map(obs.run.deck.map((c) => [c.uid, c.upgrade?.to.text])), betterNow = (h: CardView): Card["better"] => (whole && h.upgrade !== null && h.upgrade.to.text !== deckHas.get(h.uid) ? betterOf(h) : undefined);
   const read = v.drinking.thisTurn, standing = v.standing?.length ?? 0, whole = o.all === true;
   const front: Omit<Fight, "hand" | "piles"> = only<Omit<Fight, "hand" | "piles">>({
     place: "fight",
@@ -533,6 +542,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     notes: o.wordsTold === true ? undefined : some(statusesNoted(v, names.statuses, w).filter((d) => o.known?.has(statusNoteKey(d.id)) !== true).map((d) => statusNote(d, w))),
     // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
     incoming: uses("block") ? incomingOf(v, w, plainEnd) : undefined,
+    here: whole ? some((o.things ?? []).flatMap((t) => t.here ?? [])) : undefined,
     own: ownOf(v, o),
   });
   const pointed = o.viewsSaid === true ? some(saidInViews(v, wordsOf(front)).stands) : undefined;
@@ -543,7 +553,7 @@ export function fightOf(v: EncounterView, obs: Observation, names: Vocabulary, o
     // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
     // Ruling 26 (2026-12-04): only the hand drawn as the turn starts is marked, and the screen says so.
     drawn: v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0) ? `This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols${ruleCited(w, "rules 165-168")}; cards drawn later this turn come clean${ruleCited(w, "rule 169")}.` : undefined,
-    hand: v.hand.map((h) => only<HandCard>({ ...card(h), marks: marksOf(h, v, w), cannot: h.why ?? undefined })),
+    hand: v.hand.map((h) => ((now) => only<HandCard>({ ...card(h), better: betterNow(h), marks: some([...(marksOf(h, v, w) ?? []), ...now.flatMap((x) => x.says ?? [])]), adds: now.flatMap((x) => x.adds ?? [])[0], cannot: h.why ?? undefined }))((o.things ?? []).flatMap((t) => t.cards?.[String(h.uid)] ?? []))),
     // Regression (a test player of Everybody Back In, 2026-12-25): in a game with no energy nothing said that every card is
     // free. And (a check of the data, the same day): Pelagic has no energy either, and its cards cost mana (`head`).
     free: !uses("energy") && v.plays === null && v.hand.some((h) => h.why === null) && v.hand.every((h) => h.cost === null && h.head === undefined) ? true : undefined,

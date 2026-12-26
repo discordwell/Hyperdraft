@@ -8,6 +8,7 @@ import { readManifest } from "../../core/node/manifest.ts";
 import type { Fight } from "@yard/protocol";
 import { actionNames, aheadOf, narrate, parseCommand, tell } from "@yard/protocol";
 import { game as lastTrain } from "../../../games/last-train/content/index.ts";
+import { STRENGTH } from "../../../games/last-train/content/foes.ts";
 import { asNow, foeTraitsSay } from "../../../games/last-train/mechanics/train/foe-words/table.ts";
 import { ctxOf, trainIn } from "../../../games/last-train/mechanics/train/port.ts";
 import { terms as trainTerms } from "../../../games/last-train/wiki/terms.ts";
@@ -142,6 +143,61 @@ describe("what a foe of Last Train has of its own", async () => {
       held.push(hand());
     }
     expect(held).toEqual([held[0], held[0]! - 1, held[0]]);
+  });
+});
+
+// 2026-12-26, the page beside the text: a carriage works as the turn ends and again as the next one starts, and the text told
+// the first alone, of an end that wins the fight. And of a foe the turn's end fells, the move stood as it is written: 9 damage
+// where he would hit for 23, which is what whoever lets him live reckons with.
+describe("what is told of a turn of Last Train before it ends", () => {
+  const page = pageWords(lastTrain, "Last Train", { terms: trainTerms });
+  const seen = (state: GameState) => sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page, all: true }).page;
+  const foes = (state: GameState) => (state.screen as unknown as { enc: { enemies: { uid: number; hp: number; statuses: Record<string, number> }[] } }).enc.enemies;
+  /** The turn's end that couples the most, played. */
+  const couples = (state: GameState): GameState => {
+    const ends = legalActions(lastTrain, state).filter((l) => l.action.t === "endTurn"), r = step(lastTrain, state, ends.at(-1)!.action);
+    if (!r.ok) throw new Error("the turn did not end");
+    return r.state;
+  };
+
+  it("is what stands when the player next acts", () => {
+    let state = opens(lastTrain, "a1_rustlers", 1), twice = 0;
+    for (let turn = 0; turn < 4 && state.screen.screen === "encounter"; turn++) {
+      const { acts } = seen(state);
+      for (const [k, { action }] of legalActions(lastTrain, state).entries()) {
+        const left = acts[k]!.leaves;
+        if (left === undefined) continue;
+        const r = step(lastTrain, state, action), after = r.ok && r.state.screen.screen === "encounter" ? r.state : null;
+        expect(left.won === true).toBe(after === null);
+        if (after === null) continue;
+        for (const f of left.foes) {
+          const stands = foes(after).find((e) => e.uid === f.id);
+          expect(stands?.hp ?? 0).toBe(f.falls === undefined ? f.health : 0);
+          twice += (foes(state).find((e) => e.uid === f.id)?.hp ?? 0) > (stands?.hp ?? 0) ? 1 : 0;
+        }
+        if (left.you.orLess !== true) expect(after.run.hp).toBe(left.you.health);
+      }
+      state = couples(state);
+    }
+    expect(twice).toBeGreaterThan(0);
+  });
+
+  it("has the blow of one whom the turn's end fells as hard as he would hit", () => {
+    const start = opens(lastTrain, "a1_rustlers", 1), { at } = seen(start), hand = at.place === "fight" ? at.hand : [];
+    const blows = hand.flatMap((c) => {
+      const obs = observe(lastTrain, start), said = parseCommand(`Couple ${c.name} #${c.id} on carriage 1`, actionNames(obs), obs, lastTrain);
+      const r = said.ok ? step(lastTrain, start, said.legal.action) : null;
+      if (r?.ok !== true) return [];
+      const him = foes(r.state)[0]!, move = (hp: number) => {
+        Object.assign(him, { hp, statuses: { ...him.statuses, [STRENGTH]: 14 } });
+        const now = seen(r.state).at;
+        return now.place === "fight" ? now.foes.find((f) => f.id === him.uid)!.move : null;
+      };
+      const [struck, meant] = [move(1), move(500)];
+      return struck?.is === "idle" && meant?.is === "meant" ? [[struck.says, meant.says] as const] : [];
+    });
+    expect(blows.length).toBeGreaterThan(0);
+    for (const [struck, meant] of blows) expect(/\d+ damage/.exec(struck!)?.[0]).toBe(/\d+ damage/.exec(meant!)![0]);
   });
 });
 

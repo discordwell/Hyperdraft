@@ -4,14 +4,14 @@
 // The gods say one thing, the owner's line, built as given (LN264). As a blessing is offered, taken or walked past they
 // say nothing.
 
-import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, ThingsNow, Words } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barCounted, withFirst } from "../line/bar.ts";
 import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
-import { sendOff, waitsFor } from "./bailiff.ts";
+import { sendOff, turnSaid, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { PUMP_ACT, moreEach } from "./price.ts";
@@ -62,6 +62,9 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   };
   return view as unknown as Json;
 }
+
+/** A Bailiff who waits for more than the one turn everybody just in does: the turn he hits on. */
+export const debtThings = (view: Json): ThingsNow => ({ foes: Object.fromEntries((view as unknown as DebtView).waits.filter((w) => w.n > 1).map((w) => [String(w.uid), { turn: { n: w.turn, says: turnSaid(w.turn) } }])) });
 
 export function debtNarrate(view: Json, _words: Words): readonly string[] {
   const v = view as unknown as DebtView;

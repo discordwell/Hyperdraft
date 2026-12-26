@@ -60,6 +60,8 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   what happens, line by line, and then what is otherwise on the page after it, with what it was before ("(was 12)"). It
   is asked for because it takes time: in the middle 0.1 to 1 second for a page, by game, and 12 seconds for the longest
   hand we met (199 acts, Harrow).
+- **What an end of the turn leaves** when you next act has `leaves` of that act, for a game whose page foretells it (Last Train,
+  whose carriages work once more as your next turn starts).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.
 - **`wiki`** has what the page's own wiki has: a foe with its turns, a card and what it becomes, a word, an event, or the
   answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none. A few
