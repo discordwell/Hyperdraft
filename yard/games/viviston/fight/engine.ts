@@ -76,6 +76,12 @@ export type Known = {
 };
 /** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
 export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
+/** An act that takes turns to come, and those of them that are left a turn later. */
+const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
+const later = (acts: readonly Act[]): readonly Act[] => acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
+/** The dice a ship has for the turn it tells of: so many, each good for any number up to ten. */
+const TOLD = { many: 12, of: 2520 } as const;
+const thrown = (dice: readonly number[]): ((n: number) => number) => { let i = 0; return (n) => dice[i++ % dice.length]! % n; };
 /** A kind of ship as it is in this fight. One that comes back, for the blood it took in this run, is on Hard as on Regular: what it does besides, it does where it is met first (asked for so, 2026-12-24). */
 export const kindIn = (k: Known, s: Pick<State, "hard">, id: string, blood?: unknown): Kind | undefined => (s.hard === true && blood === undefined ? k.hard : k.foes).get(id);
 
@@ -2794,19 +2800,22 @@ export class Fight implements C {
   aim(): void {
     const { s } = this;
     const sees = this.crew.some((m) => m.d.on.foresees?.(this, null, m.d.n)) || s.arms.some((a) => this.defs(a).some((d) => d.on.foresees?.(this, a, d.n)));
-    const waits = (x: Act): boolean => x.t !== "load" && (x.in ?? 0) > 0;
     for (const f of s.foes) {
-      if (f.acts.some(waits)) {
-        f.acts = f.acts.filter(waits).map((x) => ({ ...x, in: (x.in ?? 1) - 1 }));
-        continue;
-      }
-      const k = this.kind(f);
-      const roll = (n: number): number => this.roll(n);
+      const k = this.kind(f), told = k.tells === true ? f.dice : undefined;
+      if (k.tells === true) f.dice = Array.from({ length: TOLD.many }, () => this.roll(TOLD.of));
+      if (f.acts.some(waits)) { f.acts = later(f.acts); continue; }
+      const roll = told === undefined ? (n: number): number => this.roll(n) : thrown(told);
       const acts = this.planned(f, f.next ?? k.plan(f, s.turn, roll, k.n, this));
       f.acts = this.unseen() ? NONE : acts;
       f.next = sees ? k.plan(f, s.turn + 1, roll, k.n, this) : null;
       for (const x of f.acts) if (x.rib !== undefined && x.n !== undefined) f.most = Math.max(f.most, x.n);
     }
+  }
+  /** What a ship that tells it (`tells`) will do in the turn after this one. Asked of the fight as this turn leaves it, for some of what it goes by is only settled there. */
+  ahead(f: Foe): readonly Act[] | null {
+    const k = this.kind(f);
+    if (k.tells !== true || f.dice === undefined || f.still > 0) return null;
+    return f.acts.some(waits) ? later(f.acts) : this.planned(f, k.plan(f, this.s.turn + 1, thrown(f.dice), k.n, this), this.s.turn + 1);
   }
   /** All it plans for a turn, with the numbers as they will be. What the siege adds goes on the first blow of a ship in a turn, and not on each of several (asked for so, 2026-12-23). */
   planned(f: Foe, plan: readonly Act[], turn: number = this.s.turn): Act[] {

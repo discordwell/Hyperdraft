@@ -135,7 +135,7 @@ export const SHIPS_TOLD = {
   },
 } as const satisfies Record<ShipId, Told>
 
-/** Nine ships with a prisoner. */
+/** The ships with a prisoner. */
 export const HARD_TOLD = {
   seenAndNotHeard: {
     looks: "Every plate shut and the engines cold. The edges of heavy blades show in the slots between.",
@@ -181,6 +181,12 @@ export const HARD_TOLD = {
     looks: "A gate house with one enormous square stamp hanging in the gate.",
     does: "Forbids one act each turn, in this order: throwing, taking hold of it, squeezing it.",
     asks: "What can you do when you can't do that?",
+  },
+  // Its hull makes its blow, and both are seen from the first turn on (asked for so, 2026-12-24).
+  sentence: {
+    looks: "A ceiling: twelve blocks, edge to edge, and they are lower every turn.",
+    does: "It falls on you twice: on the third turn, and three turns after that, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
+    asks: "How far do you get before it falls, and how many hands do you keep back to guard?",
   },
 } as const satisfies Record<HardId, Told>
 
@@ -230,13 +236,6 @@ export const BOSSES_TOLD = {
     does: "The two open shutters strike. Then the next ones open, but never one that a hand holds shut. Every second turn it brings another shutter round.",
     half: "Three shutters are open.",
     asks: "It has only so many rams. Which one do you hold?",
-  },
-  // Its hull makes its blow, and both are seen from the first turn on (asked for so, 2026-12-24).
-  sentence: {
-    looks: "A wall of twelve square blocks, six long and two high, without a window or a seam, that hangs over you and comes one step nearer each turn.",
-    does: "It falls on you twice: on the fourth turn, and four turns after that, each time with a fifth of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
-    half: "Half of its blocks are gone.",
-    asks: "How far do you get before it falls, and how many hands do you keep back to guard?",
   },
   // Every case is heard again (asked for so, 2026-12-23).
   appeal: {

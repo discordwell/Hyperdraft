@@ -64,6 +64,7 @@ const ROWS = {
   lightsOutAtNine: ["sorryGun", "coldHands", "teaUrn", "dinnerGong"],
   wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
   weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
+  sentence: ["doorstop", "captainsChair", "kettleLid"],
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
   capstan: ["tinOpener", "frontDoor", "goodBoots", "keelhaul"],
   muster: ["looseOne", "bagOfBolts", "captainsChair"],

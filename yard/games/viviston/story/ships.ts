@@ -43,7 +43,7 @@ export const SHIPS = {
   lighter: { name: "Looter", act: 3, parts: ["hatStand", "coatHooks", "paperweight"] },
 } as const satisfies Record<string, Kind>
 
-/** Nine ships with a prisoner. */
+/** The ships with a prisoner. */
 export const HARD = {
   seenAndNotHeard: { name: "Ambush", act: 1, prisoner: "tam", parts: ["bigShutters", "longNose", "nightWatchman"] },
   ifEveryoneDidThat: { name: "Precedent", act: 1, prisoner: "pim", parts: ["sundayBest", "oneWithButtons", "politeCough"] },
@@ -54,6 +54,7 @@ export const HARD = {
   lightsOutAtNine: { name: "Curfew", act: 3, prisoner: "bashir", parts: ["dinnerGong", "coldHands", "readingLamp"] },
   wipeYourFeet: { name: "Clearance", act: 3, prisoner: "colin", parts: ["bootScraper", "stillTicking", "somebodysAnchor"] },
   weDontDoThatHere: { name: "Edict", act: 3, prisoner: "bernadette", parts: ["frontDoor", "churchOrgan", "kettleLid"] },
+  sentence: { name: "Sentence", act: 3, prisoner: "warden", parts: ["churchOrgan", "paperweight", "dinnerGong"] },
 } as const satisfies Record<string, Hard>
 
 /** One at the end of each act. */
@@ -65,7 +66,6 @@ export const BOSSES = {
   orchard: { name: "The Orchard", act: 2, frees: "obuya", parts: ["tinOpener", "dogLead", "teaUrn"] },
   glasshouse: { name: "The Glasshouse", act: 2, frees: "obuya", parts: ["bootScraper", "letterbox", "niceGun"] },
   everythingInItsPlace: { name: "Absolute", act: 3, frees: null, parts: ["churchOrgan", "bigLoudOne", "dinnerGong"] },
-  sentence: { name: "Sentence", act: 3, frees: null, parts: ["churchOrgan", "paperweight", "dinnerGong"] },
   appeal: { name: "Appeal", act: 3, frees: null, parts: ["churchOrgan", "bigLoudOne", "dinnerGong"] },
 } as const satisfies Record<string, Boss>
 

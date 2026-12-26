@@ -11,7 +11,7 @@ import type { Sheet, Tale } from "./shape.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import { hitsIn, hullIn, standsIn } from "../rules/reckon.ts";
-import { EXACT_FOES } from "./exact.ts";
+import { EXACT_FOES, TELLS } from "./exact.ts";
 import { readSheet } from "./sheet.ts";
 
 export { ACT_NAMES, BERTH, STOP_NAMES, TITLE, book, tongue };
@@ -64,7 +64,7 @@ export const elsewhere = (id: string): { readonly act: number; readonly harder: 
   return actsOf(id).map((act) => ({ act, harder: fires ? hitsIn(book, act, "hard") / hitsIn(book, home, "hard") - 1 : 0, regular: fires ? hitsIn(book, act, "regular") / hitsIn(book, home, "regular") - 1 : 0, hull: KINDS[id]?.tally === true ? 0 : hullIn(book, act) / hullIn(book, home) - 1 })).filter((a) => a.harder !== 0 || a.hull !== 0);
 };
 /** What stands under a ship's line, "Exactly", with its own numbers. */
-export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, { ...KINDS[id]?.n, hits: hitsIn(book, homeOf(id), "hard") }));
+export const exactOf = (id: string): string[] => [...(EXACT_FOES[id] ?? []), ...(KINDS[id]?.tells === true ? [TELLS] : [])].map((x) => fill(x, { ...KINDS[id]?.n, hits: hitsIn(book, homeOf(id), "hard") }));
 /** Foes whose plan calls this one. */
 export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) => f !== id && sheetOf(f, 1).rounds.some((r) => r.moves.some((m) => m.words.hard.includes(` ${nameOf(id)},`))));
 

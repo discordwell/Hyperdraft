@@ -143,6 +143,8 @@ export type Foe = {
   most: number;
   /** What it will do the turn after this one, before the siege; null when nobody can see that. */
   next: readonly Act[] | null;
+  /** What the dice will say as it plans its next turn, of a ship that tells what that will be (`tells`). */
+  dice?: readonly number[];
   /** We know where it is thin: "" until the first hand is on it, then that hand's id, which counts double there. null: nobody knows, or that hand has let go. */
   thin: string | null;
   /** `thrown`: the next throw at it hurts it so many times over. */
@@ -638,6 +640,8 @@ export type FoeOf<N> = {
   readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
+  /** It shows what it will do next turn as well: every ship of the Court does (decided 2026-12-26). It comes so, unless she changes what it goes by. */
+  readonly tells?: true;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
   /** Nobody gets hold of it: what hands have of it is this other ship, by its kind. Where we know the ship at the way out to be thin, it is there (asked for so, 2026-12-24). */
