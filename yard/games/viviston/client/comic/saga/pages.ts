@@ -11,10 +11,10 @@ const M = 48, GAP = 18, W = PAGE.w - 2 * M, H = PAGE.h - 2 * M;
 type Room = { readonly is: "strip" | "half" | "third" | "wide" | "large"; readonly high: number; /** Beside another: how much of the width it wants. */ readonly share?: number };
 const ROOM: Readonly<Record<Scene["s"], Room>> = {
   opens: { is: "strip", high: 196 }, joins: { is: "half", high: 372, share: 0.44 }, before: { is: "half", high: 372, share: 0.44 }, meets: { is: "half", high: 372, share: 0.55 }, holds: { is: "half", high: 372, share: 0.45 },
-  near: { is: "wide", high: 330 }, beat: { is: "third", high: 300 }, lowest: { is: "large", high: 582 }, blow: { is: "large", high: 582 }, earns: { is: "wide", high: 430 }, breaks: { is: "wide", high: 410 }, cabin: { is: "half", high: 372, share: 0.58 }, cell: { is: "half", high: 372, share: 0.42 },
-  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 400 }, sum: { is: "wide", high: 470 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 },
+  near: { is: "wide", high: 330 }, worst: { is: "half", high: 344, share: 0.5 }, spared: { is: "half", high: 420, share: 0.6 }, beat: { is: "third", high: 300 }, lowest: { is: "large", high: 582 }, blow: { is: "large", high: 582 }, earns: { is: "wide", high: 430 }, breaks: { is: "wide", high: 410 }, cabin: { is: "half", high: 372, share: 0.58 }, cell: { is: "half", high: 372, share: 0.42 },
+  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 300 }, sum: { is: "wide", high: 500, share: 0.64 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 },
 };
-const roomOf = (x: Scene): Room => (x.s === "earns" && x.small === true ? { is: "half", high: 372, share: 0.52 } : ROOM[x.s]);
+const roomOf = (x: Scene): Room => (x.s === "easy" && x.with !== undefined ? { is: "third", high: 360 } : (x.s === "earns" || x.s === "boss") && x.small === true ? { is: "half", high: 344, share: 0.52 } : x.s === "earns" && x.meets !== undefined ? { is: "wide", high: 390 } : ROOM[x.s]);
 type Row = { readonly scenes: readonly Scene[]; readonly high: number };
 
 /** Scenes side by side: the beats in one row, two halves in the next; a half that is left alone has the whole width, and is lower. */
@@ -22,7 +22,7 @@ function rowsOf(scenes: readonly Scene[]): readonly Row[] {
   const rows: Row[] = [];
   for (let i = 0; i < scenes.length; i++) {
     const x = scenes[i]!, room = roomOf(x);
-    if (room.is === "third") { const all = [x]; while (scenes[i + 1]?.s === x.s && all.length < 3) all.push(scenes[++i]!); /* one beat alone stands beside what comes before it, if that is alone too */ rows.push({ scenes: all, high: all.length === 1 && x.s === "beat" ? 260 : room.high }); continue; }
+    if (room.is === "third") { const all = [x]; while (scenes[i + 1]?.s === x.s && all.length < 3) all.push(scenes[++i]!); /* one beat alone stands beside what comes before it, if that is alone too */ rows.push({ scenes: all, high: all.length === 1 && x.s === "beat" ? 260 : Math.max(...all.map((q) => roomOf(q).high)) }); continue; }
     const next = scenes[i + 1];
     if (room.is === "half" && next !== undefined && (roomOf(next).is === "half" || (next.s === "beat" && scenes[i + 2]?.s !== "beat"))) { rows.push({ scenes: [x, next], high: Math.max(room.high, roomOf(next).is === "half" ? roomOf(next).high : 0) }); i++; continue; }
     rows.push({ scenes: [x], high: room.is === "half" ? Math.min(room.high, x.s === "waits" ? 250 : 340) : room.high });
@@ -83,8 +83,8 @@ function laidOut(told: Told, waits: Scene | null): readonly Page[] {
   if (highOf(then) < SHORT) { const all = [...rowsOf(thinned(told.scenes.slice(0, at + 1), 1)), ...paired(after)]; return [laid(full(all), told, id, 0, cut)]; }
   return [laid(first, told, id, 0), laid(full(then), told, `${id}b`, at + 1, cut)];
 }
-/** What waits stands beside the last ones, where those are two halves. */
-const beside = (rows: readonly Row[], waits: Scene | null): readonly Row[] => { const last = rows.at(-1); return waits === null || last === undefined || last.scenes.length < 2 ? rows : [...rows.slice(0, -1), { ...last, high: Math.max(last.high, 340), scenes: [...last.scenes, waits] }]; };
+/** What waits stands beside the last ones, where those are two halves, and beside the captain in his chair: cut into that picture it left him half a head. */
+const beside = (rows: readonly Row[], waits: Scene | null): readonly Row[] => { const last = rows.at(-1); return waits === null || last === undefined || (last.scenes.length < 2 && last.scenes[0]!.s !== "sum") ? rows : [...rows.slice(0, -1), { ...last, high: last.scenes[0]!.s === "sum" ? 400 : Math.max(last.high, 340), scenes: [...last.scenes, waits] }]; };
 /** In two halves, as even as the rows allow. */
 function split(rows: readonly Row[]): readonly (readonly Row[])[] {
   const cut = rows.map((_, i) => i).slice(1).reduce((a, b) => (Math.abs(highOf(rows.slice(0, b)) - highOf(rows.slice(b))) < Math.abs(highOf(rows.slice(0, a)) - highOf(rows.slice(a))) ? b : a), 1);

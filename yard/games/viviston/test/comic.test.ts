@@ -10,7 +10,7 @@ import { lastPage } from "../story/comic/pages/last.ts";
 import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log.ts";
 import { pagesOf } from "../client/comic/saga/pages.ts";
 import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
-import { book } from "../content/game.ts";
+import { book, tongue } from "../content/game.ts";
 import { engine } from "../client/engine.ts";
 import { sagaOf } from "../players/sagas.ts";
 import { pilot } from "../players/run.ts";
@@ -20,6 +20,20 @@ type Key = Parameters<typeof engine.step>[1];
 const STARTER = new Set<string>(book.starter);
 const step = (s: RunState, key: string) => { const r = engine.step(s, key as Key); if (!r.ok) throw new Error(r.reason); return r; };
 const write = (l: Log, s: RunState, key: string): readonly [Log, RunState] => { const r = step(s, key); return [noted(l, { key, before: engine.observe(s), after: engine.observe(r.state), events: r.log.filter((x) => "e" in x) as never }), r.state]; };
+type Ev = { readonly t: string; readonly id?: string; readonly by?: string };
+type Hit = { readonly n: number; readonly left: number; readonly kinds: readonly string[] };
+/** The first act of a run as its own events have it, for whoever checks what is told of it: the greatest loss of blood in one turn, and who broke most ships at one stroke. */
+function act1(seed: number, difficulty: "regular" | "hard"): { readonly text: string; readonly drawn: string; readonly worst: Hit; readonly stroke: { readonly by: string; readonly n: number } } {
+  const go = pilot(undefined, "QUICK", seed), bloodOf = (r: RunState): number => (r.place.at === "fight" ? (r.place.fight as { blood: number }).blood : r.blood);
+  let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), l: Log = EMPTY, worst: Hit = { n: 0, left: 0, kinds: [] }, stroke = { by: "", n: 0 }, end = engine.observe(s);
+  while (s.act === 1 && s.place.at !== "end") {
+    end = engine.observe(s); const key = go(s), foes = new Map((s.place.at === "fight" ? (s.place.fight as { foes: { id: string; kind: string }[] }).foes : []).map((f) => [f.id, f.kind])), had = bloodOf(s), said = step(s, key).log.flatMap((x) => ("e" in x && x.e === "fought" ? (x.events as readonly Ev[]) : [])); [l, s] = write(l, s, key);
+    // What a won fight gives back comes in the same breath, so the loss is what the blows took: here only turns after which the fight goes on, or gave nothing.
+    const n = had - bloodOf(s); if (key === "f:end" && n > worst.n) worst = { n, left: bloodOf(s), kinds: [...new Set(said.flatMap((e) => (e.t === "batter" && foes.has(e.by ?? "") ? [foes.get(e.by!)!] : [])))] };
+    const broken = new Map<string, number>(); said.forEach((e, i) => { const next = said[i + 1], by = e.by ?? ""; if (e.t === "hurt" && by.startsWith("q") && next?.t === "break" && next.id === e.id) broken.set(by.slice(1), (broken.get(by.slice(1)) ?? 0) + 1); }); for (const [by, m] of broken) if (m > stroke.n) stroke = { by, n: m };
+  }
+  const told = storyOf(l, end, STARTER, s.act === 1 ? null : waitsFor(end)); return { text: tellAll(told).join(" "), drawn: JSON.stringify(pagesOf(told)), worst, stroke };
+}
 const tellAll = (told: Told): readonly string[] => pagesOf(told).flatMap((p) => p.panels.flatMap((q) => (q.says ?? []).map((b) => b.text)));
 
 describe("the comic of a run", () => {
@@ -44,6 +58,28 @@ describe("the comic of a run", () => {
     expect(wrong).toEqual([]);
   }, 120_000);
 
+  // Three first players each lost most of their blood in one turn, and it stood on none of their pages: "Day 6. A Raider." was said of a Lurker's missiles (found 2026-12-26).
+  it("tells the turn that cost the most, who did it and how much, however easy the act was", () => {
+    const missing: string[] = [];
+    for (let seed = 300; seed < 320; seed++) { const { text, worst } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (worst.n > 0 && !(new RegExp(`\\b(${worst.n}|${worst.left})\\b`).test(text) && (worst.kinds.length === 0 || worst.kinds.some((k) => text.toLowerCase().includes(tongue.name(k).toLowerCase()))))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${text}`); }
+    expect(missing).toEqual([]);
+  }, 120_000);
+
+  // Tam Ferrier's shock broke four ships at once, and one of the hands was praised (found 2026-12-26).
+  it("whoever broke many ships at one stroke is told of, by name and with a face", () => {
+    const missing: string[] = []; let met = 0;
+    for (let seed = 300; seed < 360 && met < 4; seed++) { const { text, drawn, stroke } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (stroke.n < 3) continue; met++; if (!text.includes(tongue.name(stroke.by)) || !/broke \w+ ships in one go/.test(text) || !drawn.includes(stroke.by)) missing.push(`run ${seed}: ${stroke.by} broke ${stroke.n}: ${text}`); }
+    expect(met).toBeGreaterThan(0); expect(missing).toEqual([]);
+  }, 120_000);
+
+  // A third one's moment was a turn that cost nothing: all her hands were in the Flayer, 12 blood stood over the button, and a container took it (told by a player, 2026-12-26).
+  it("a turn on which all her hands were full and much was to come, and nothing came, is told", () => {
+    const end = engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), turn = (n: number, next?: readonly [number, number, number]) => ({ n: "turn", it: { n, was: 64, blood: 64, max: 70, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: [["f1", "handsToYourself", 16, 54]], hands: [["greatArm", "c2"], ["palm", null]], boxes: [], hits: [], cost: [], due: 0, ...(next === undefined ? {} : { next }) } });
+    const fight = (day: number, group: string, rank: string, ...notes: readonly object[]): readonly object[] => [{ n: "begun", group, rank, day, blood: 64, max: 70, next: [0, 0, 4] }, ...notes, { n: "won", group, rank, day, turns: 3, blood: 64, boxes: 4 }];
+    const l = read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [...fight(2, "lanesReceipt", "fight", turn(1)), ...fight(7, "handsToYourself", "hard", turn(1), turn(2, [12, 4, 4]), { n: "act", did: [["box", "stopped", 6], ["c:greatArm", "stopped", 3]] }, turn(3))] }] }), text = tellAll(storyOf(l, end, STARTER, null)).join(" ");
+    expect(text).toMatch(/Day 7\. The Flayer had all four of our hands\. 12 blood was coming\. We held a container in the way\./);
+  });
+
   it("keeps every caption inside its panel, clear of the others, in letters of a readable size", () => {
     const wrong: string[] = [], screen = { w: 832, h: 378 };
     for (const [seed, who] of [[201, "PLAIN"], [214, "QUICK"]] as const) for (const { told } of sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts) for (const page of pagesOf(told)) for (const p of page.panels) for (const b of p.says ?? []) {
@@ -57,7 +93,7 @@ describe("the comic of a run", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
     while (s.place.at !== "seam" || s.asks.length > 0) s = step(s, go(s)).state;
     const end = engine.observe(s), older = { v: 1, began: { act: 1 }, from: "", took: {}, back: [], told: [{ act: 1, beats: [] }], steps: [{ at: "x", notes: [{ n: "begun", group: "handsToYourself", rank: "hard", day: 5, blood: 60, max: 70 }, { n: "blow", it: { lost: 40, low: 20 } }] }, { at: "y", notes: [{ n: "won", group: "handsToYourself", rank: "hard", day: 5, turns: 6, blood: 20, boxes: 1 }] }] };
-    for (const l of [EMPTY, read(older), read(null)]) { const pages = pagesOf(storyOf(l, end, STARTER, waitsFor(end))); expect(pages.length).toBeGreaterThan(0); expect(pages[0]!.panels[0]!.says![0]!.text).toMatch(/^Day \d+\./); }
+    for (const l of [EMPTY, read(older), read(null)]) { const pages = pagesOf(storyOf(l, end, STARTER, waitsFor(end))); expect(pages.length).toBeGreaterThan(0); expect(pages[0]!.panels[0]!.says![0]!.text).toMatch(/Day \d+/); }
   });
 
   // Talok's group got another name in a merge, and his page, his part of the arrival and his end were gone without a word (found 2026-12-26).
