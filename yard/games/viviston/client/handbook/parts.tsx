@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useContext, useMemo, useState } from "react";
 import type { Shown, Way } from "../../rules/types.ts";
-import { among, atPort, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
+import { inField, among, atPort, partsOf, poolOf, reckon, showsOf } from "../../wiki/odds.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
@@ -122,7 +122,7 @@ function Sources({ id }: { readonly id: string }) {
   const carriers = shown.has(id) ? carriersOf(id).map((f) => ({ f, p: among(book, book.foes[f]?.parts ?? [], showsOf(book, rankOf(f))).get(id) ?? 0 })).sort((a, b) => (actsOf(a.f)[0] ?? 0) - (actsOf(b.f)[0] ?? 0) || b.p - a.p) : [];
   /** Graveyards of the later acts hold more, so an act without it does not count. */
   const grave = ACTS.findIndex((_, i) => poolOf(book, "graveyard", i + 1).includes(id)) + 1;
-  const at = (kind: "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? (among(book, poolOf(book, kind, grave), n).get(id) ?? 0) : null);
+  const at = (kind: "graveyard" | "quiet", n: number): number | null => (pools[kind].has(id) ? ((kind === "graveyard" ? inField(book, grave) : among(book, poolOf(book, kind, grave), n)).get(id) ?? 0) : null);
   const rows: { readonly to: string; readonly p: number; readonly line: string }[] = [];
   const add = (to: string, p: number | null, line: string): void => { if (p !== null) rows.push({ to, p, line }); };
   /** What a port can sell changes with the act: a line for each chance there is, with the acts it holds in. */

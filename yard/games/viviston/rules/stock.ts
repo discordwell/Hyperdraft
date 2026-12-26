@@ -154,7 +154,8 @@ export function layPort(book: Book, s: RunState): Deal[] {
   const d = die(s.dice, "port");
   const { port } = book.numbers;
   const better = port.grown[s.act - 1] ?? 0, own = show(book, s, d, hers(book), 1, better);
-  const cards = [...own, ...show(book, s, d, sold(book, s.act).filter((id) => id !== own[0]?.id), port.deals.part - own.length, better)];
+  const one = show(book, s, d, book.sure("port", s.act), 1, better), had = [...own, ...one].map((c) => c.id);
+  const cards = [...own, ...one, ...show(book, s, d, sold(book, s.act).filter((id) => !had.includes(id)), port.deals.part - had.length, better)];
   const goods = (kind: DealKind): { goods: Goods; price: number } | null => {
     if (kind === "part") {
       const card = cards.shift();
@@ -189,7 +190,8 @@ export const buried = (book: Book, act: number): string[] => [...shownAt(book, "
 export function layGraveyard(book: Book, s: RunState): Thing[] {
   const d = die(s.dice, "graveyard");
   const { graveyard } = book.numbers;
-  const parts = show(book, s, d, buried(book, s.act), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
+  const one = show(book, s, d, book.sure("graveyard", s.act), 1), had = one.map((c) => c.id);
+  const parts = [...one, ...show(book, s, d, buried(book, s.act).filter((id) => !had.includes(id)), graveyard.parts - one.length)].map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
   // Nothing lies there twice in a run until she has seen it all.
   const all = Object.keys(book.salvage).filter((id) => (book.salvage[id]?.acts ?? [s.act]).includes(s.act));
   const fresh = some(d, all.filter((id) => !s.shown.salvage.includes(id)), graveyard.salvage);

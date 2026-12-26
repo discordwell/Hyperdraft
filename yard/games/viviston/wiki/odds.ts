@@ -120,11 +120,22 @@ export function among(b: Lists, list: readonly string[], n: number): Map<string,
 /** The chance of each part to lie at a port of an act: one of her own first, and then others of all that is sold there. */
 export function atPort(b: Lists, act: number): Map<string, number> {
   const all = poolOf(b, "port", act), first = among(b, hersAtPort(b), 1), out = new Map(first);
-  for (const [one, p] of first) for (const [id, q] of among(b, all.filter((x) => x !== one), b.numbers.port.deals.part - 1)) out.set(id, (out.get(id) ?? 0) + p * q);
+  for (const [one, p] of first) for (const [id, q] of beside(b, b.sure("port", act), all.filter((x) => x !== one), b.numbers.port.deals.part - 1)) out.set(id, (out.get(id) ?? 0) + p * q);
   return out;
 }
+/** The chance of each to be among `n` shown, the first of which is one of `sure`, where there are any. */
+function beside(b: Lists, sure: readonly string[], all: readonly string[], n: number): Map<string, number> {
+  if (sure.length === 0) return among(b, all, n);
+  const first = among(b, sure, 1), out = new Map(first);
+  for (const [one, p] of first) for (const [id, q] of among(b, all.filter((x) => x !== one), n - 1)) out.set(id, (out.get(id) ?? 0) + p * q);
+  return out;
+}
+/** The chance of each part to lie in a wreck field of an act. */
+export const inField = (b: Lists, act: number): Map<string, number> => beside(b, b.sure("graveyard", act), poolOf(b, "graveyard", act), b.numbers.graveyard.parts);
 /** How many common, uncommon and rare ones such a port has, on average. */
-export const raritiesAtPort = (b: Lists, act: number): readonly number[] => SHOWN.map((k) => [...atPort(b, act)].reduce((n, [id, p]) => n + (rarityOf(b, id) === k ? p : 0), 0));
+const raritiesOf = (b: Lists, of: ReadonlyMap<string, number>): readonly number[] => SHOWN.map((k) => [...of].reduce((n, [id, p]) => n + (rarityOf(b, id) === k ? p : 0), 0));
+export const raritiesAtPort = (b: Lists, act: number): readonly number[] => raritiesOf(b, atPort(b, act));
+export const raritiesInField = (b: Lists, act: number): readonly number[] => raritiesOf(b, inField(b, act));
 
 /** How many common, uncommon and rare ones are shown, on average, by every one of these lists together. */
 export const rarities = (b: Lists, lists: readonly (readonly string[])[], n: number): readonly number[] => lists.map((l) => drawnOf(b, l, n).mean).reduce<readonly number[]>((x, m) => x.map((v, i) => v + (m[i] as number)), SHOWN.map(() => 0));
@@ -284,7 +295,7 @@ export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance
     return softLater(b, act, soft.length, often.reduce((x, y) => x + y, 0), first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * ofSoft(n) * meanWeighed(hard, often, later - n)), 0);
   };
   const ports = Array.from({ length: numbers.acts }, (_, i) => atPort(b, i + 1));
-  const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
+  const graves = Array.from({ length: numbers.acts }, (_, i) => inField(b, i + 1));
   const grown = among(b, poolOf(b, "quiet"), numbers.rules.grown);
   const hands = numbers.start.arms;
 
@@ -439,17 +450,21 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         const who = g === undefined || !pays(b, t) ? null : lockedIn(b, g);
         if (who !== null && !freed.has(who)) { freed.add(who); note(who, true); } else if (t.kind === "hard") meet(() => true);
       } else if (t.kind === "port") {
-        let own: string | null = null;
+        const had: string[] = [];
         const sells = (id: string): void => {
-          own ??= id;
+          had.push(id);
           const more = b.cards[id]?.ways !== null && d() < (numbers.port.grown[t.act - 1] ?? 0) ? numbers.port.furthered : 0;
           note(id, cost(numbers.port.part[rarityOf(b, id) as Shown]) + more <= means.containers);
         };
         weighed(d, pools.hers, weight, 1, sells);
-        weighed(d, (pools.port[t.act - 1] ?? []).filter((id) => id !== own), weight, numbers.port.deals.part - 1, sells);
+        weighed(d, b.sure("port", t.act), weight, 1, sells);
+        weighed(d, (pools.port[t.act - 1] ?? []).filter((id) => !had.includes(id)), weight, numbers.port.deals.part - had.length, sells);
         for (let n = 0; n < numbers.port.deals.person; n++) meet(() => cost(numbers.port.person) <= means.containers);
-      } else if (t.kind === "graveyard") weighed(d, pools.graveyard[t.act - 1] ?? [], weight, numbers.graveyard.parts, (id) => note(id, numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands));
-      else if (t.kind === "quiet") for (let n = 0; n < t.grow; n++) weighed(d, pools.quiet, weight, numbers.rules.grown, (id) => note(id, true));
+      } else if (t.kind === "graveyard") {
+        const had: string[] = [], lies = (id: string): void => { had.push(id); note(id, numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands); };
+        weighed(d, b.sure("graveyard", t.act), weight, 1, lies);
+        weighed(d, (pools.graveyard[t.act - 1] ?? []).filter((id) => !had.includes(id)), weight, numbers.graveyard.parts - had.length, lies);
+      } else if (t.kind === "quiet") for (let n = 0; n < t.grow; n++) weighed(d, pools.quiet, weight, numbers.rules.grown, (id) => note(id, true));
       else if (t.kind === "lifeboat") for (let n = 0; n < numbers.lifeboat; n++) meet(() => true, n === 0);
       else {
         const here = signalsOf(b, t.act).filter((s) => !heard.has(s));
