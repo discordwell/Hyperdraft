@@ -137,7 +137,7 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `leaves` "ends where the fight is". Before: 67 tests in 3 files.
 - **P5** A saved run opens in every later build as it was left, and plays on; one that names a card the game no longer has is refused in words. (2026-12-19, 12-20, 12-22)
   Shown by `saves` "opens as the player left it", "plays on to the end of its fight", "keeps the stock of a visit", "has the light of a Lamp Niche" and "opens whatever copy made it". Before: 1018 tests in 11 files.
-- **P6** UNDO gives back all of a stop but what showed her something new, on Regular as far as the last boss, and says where it leads. (2026-12-24 (three))
+- **P6** UNDO gives back all of a stop, on Hard but what showed her something new, on Regular the fight to its start, and says where it leads. (2026-12-24 (three), 12-26)
   Shown by `goes-back` "gives back every choice", "goes back on Regular", "says of every page", "a save made after it" and "is a stone under the settings". Before: 8 tests in 2 files.
 - **P7** Every action the rules allow has its control on the page, and no page has one of another's. (LN469, LN480, LN491; 2026-12-12)
   Shown by `pages` "every legal action has its control". Before: 52 tests in 14 files.
