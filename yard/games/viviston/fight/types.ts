@@ -244,6 +244,8 @@ export type State = {
   beaten?: readonly string[];
   /** What goes on into the next fight. */
   carry: Readonly<Record<string, Json>>;
+  /** For so many days each of these cards of hers has gone on growing, by its `uid`: `plus` has it already. For whoever looks at one. */
+  readonly fed?: Readonly<Record<string, number>>;
   over: "won" | "lost" | null;
 };
 

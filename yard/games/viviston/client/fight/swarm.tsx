@@ -11,12 +11,13 @@ import { cloth } from "../ink/cloth.ts";
 import { square, tellsLights, useSlip } from "../ink/forty.tsx";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
+import { known, learnt } from "./teach.ts";
 import { lateAs } from "./late.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
 import type { Stage } from "./stage.ts";
 
 export const SWARM_CSS = `
-.hfs { position: fixed; inset: 0; z-index: 3; pointer-events: none; font: 700 17px/1.15 "Averia Serif", serif; color: #fbf1e4; transition: opacity .25s; } .hfs[data-busy="true"] { opacity: .55; }
+.hfs { position: fixed; inset: 0; z-index: 3; pointer-events: none; font: 700 17px/1.15 "Averia Serif", serif; color: #fbf1e4; transition: opacity .25s; } .hfs[data-busy="true"] { opacity: .55; } /* Her parts and the chart lie over the fight, and over what is said in it. */ :root:has(.hf-opens) .hfs { visibility: hidden; }
 .hfs-city { position: absolute; display: grid; gap: 5px; justify-items: end; text-shadow: 0 1px 3px #0d0310; } .hfs-city > * { pointer-events: auto; }
 .hfs-lights { display: flex; align-items: center; gap: 10px; padding: 6px 9px; border-radius: 9px; background: rgb(13 3 16 / .8); }
 .hfs-grid { display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2px; } .hfs-grid i { width: var(--q); height: var(--q); box-sizing: border-box; background: #574a5e; transition: background .4s; }
@@ -62,6 +63,9 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const ready = useMemo(() => rules.readies(fight), [fight]), battle = rules.battle(fight), to = useMemo(() => [...legal].flatMap((key) => (key.startsWith("swarm:") ? [key.slice(6)] : [])), [legal]), can = to.length > 0 && !busy;
   /** The board as it would be with them sent to what is pointed at. */
   const tried = useMemo(() => (hot === null || !to.includes(hot) ? null : rules.battle(rules.tries(fight, `swarm:${hot}`).state)), [fight, hot, to]), shown = tried ?? battle;
+  /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
+  const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
+  useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
   const drop = (): void => { take(false); drags(null); heats(null); from.current = null; };
   useEffect(() => drop(), [fight.turn, busy]);
   useEffect(() => {
@@ -88,7 +92,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const { was, left } = shown.lights, q = phone ? 8 : 12, mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship), theirs = BATTLE.theirs.line(-battle.n);
   const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
-  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : null;
+  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.who.line : first === "city" ? BATTLE.city : null;
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy}>
       <div className="hfs-city" style={{ right: phone ? 6 : 14, top: city.y, "--q": `${q}px` } as CSSProperties}>
@@ -109,7 +113,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
       </div>
       {[...shown.at].map(([id, n]) => { const p = at.get(id); return p === undefined || n <= 0 ? null : <span key={id} className="hfs-tag" data-of="ours" style={tag(id, p)}><Icon id="swarm" size={phone ? 14 : 18} />{n}</span>; })}
       {back.map(({ id, says }) => { const p = at.get(id); return p === undefined ? null : <span key={`record ${id}`} className="hfs-tag" data-of="record" style={{ left: p.x, top: id.startsWith("late") ? p.y - 0.8 * p.r : p.y + p.r + (phone ? 12 : 20) }}>{says}</span>; })}
-      {ready !== null && at.get(ready.id) !== undefined && <span className="hfs-tag" data-of="ready" style={{ left: at.get(ready.id)!.x, top: at.get(ready.id)!.y + (phone ? 0.16 * at.get(ready.id)!.r : at.get(ready.id)!.r + 22) }}>{BATTLE.readyFor} {BATTLE.ready[ready.now]}{ready.next !== null && ready.next !== ready.now && <small>→ {BATTLE.ready[ready.next]}</small>}{ready.times > 1 && <b>{BATTLE.hurt(ready.times)}</b>}</span>}
+      {ready !== null && at.get(ready.id) !== undefined && <span className="hfs-tag" data-of="ready" style={((q: { readonly x: number; readonly y: number; readonly r: number }): CSSProperties => /* beside its number, where nothing else is: under it a wreck is held, and blows are told */ ({ right: innerWidth - Math.max(phone ? 150 : 210, q.x - q.r - (phone ? 14 : 50)), top: q.y - (phone ? 0.75 : 1.08) * q.r, translate: "0 -50%" }))(at.get(ready.id)!)}>{BATTLE.readyFor} {BATTLE.ready[ready.now]}{ready.next !== null && ready.next !== ready.now && <small>→ {BATTLE.ready[ready.next]}</small>}{ready.times > 1 && <b>{BATTLE.hurt(ready.times)}</b>}</span>}
       {fight.foes.map((f) => { const said = f.memo?.["said"], p = at.get(f.id); return typeof said !== "number" || fight.turn > said + 1 || p === undefined ? null : <span key={`says ${f.id}`} className="hfs-tag" data-of="says" style={{ left: p.x, top: p.y - p.r - (phone ? 14 : 26) }}>{BATTLE.there}</span>; })}
       {shown.shades.map(({ id, n }) => { const p = at.get(id); return p === undefined ? null : <span key={id} className="hfs-tag" data-of="out" title={BATTLE.shades(n)} style={{ left: p.x + 0.62 * p.r, top: p.y + 0.66 * p.r }}>−{n}<Icon id="light" size={phone ? 14 : 18} /></span>; })}
       {up && [...to, battle.aim].map((id) => { const p = at.get(id); if (p === undefined) return null; const wide = Math.max(phone ? 44 : 60, 2 * p.r); return <button key={id} type="button" className="hfs-ring" data-is={id === HER ? "her" : "thing"} data-control={`swarm-${id}`} data-hot={hot === id} aria-label={name(id)} style={{ left: p.x, top: p.y, width: id === HER ? (phone ? 90 : 130) : wide, height: id === HER ? (phone ? 40 : 52) : wide }} onPointerEnter={() => heats(id)} onPointerLeave={() => heats((was) => (was === id ? null : was))} onClick={() => send(id)}>{id === HER ? BATTLE.you : null}</button>; })}

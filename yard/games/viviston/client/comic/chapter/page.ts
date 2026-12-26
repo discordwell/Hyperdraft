@@ -112,7 +112,7 @@ function laidOut(told: Told, lastIsTalok: boolean): { readonly page: Page; reado
   const { act, day, beats, waits } = told, boss = beats.findLast((b) => (BEATS[b.id as keyof typeof BEATS] as Beat | undefined)?.group === "boss"), tells = beats.filter((b) => b !== boss), forms = FORMS[Math.min(4, tells.length)]!, cells = forms[told.form % forms.length]!.map(cell), panels: Panel[] = [], id = `act${act}`;
   const say = (all: readonly Saying[], slots: Readonly<Record<string, string | number>>) => all.map(([voice, text]) => ({ voice, who: voice === "who" ? upper(String(slots["who"] ?? "Somebody")) : NAMED[voice], text: upper(spoken(filled(text, slots))) }));
   const [cx, cy] = cells[0]!, n = told.boxes, brings = n === undefined ? "" : ` ${n === 0 ? ABOARD.none : n === 1 ? ABOARD.one : spoken(ABOARD.many.replace("{n}", String(n)))}`, date: Balloon = { who: "", kind: "tell", text: `${DAY.replace("{day}", String(day))}${brings}`, at: [0, 0], wide: cells[0]![2] / cells[0]![3] > SKY ? 300 : Math.min(420, cells[0]![2] - 60) }, [, , dw, dh] = boxOf(lay(date));
-  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}${n === undefined ? "" : `:${n}`}`, ...band(cells[0]!, act) }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
+  panels.push({ id: `${id}-0`, box: cells[0]!, picture: { of: `sky-${act}`, ...band(cells[0]!, act) }, sees: `She is on her way, small under a wide sky.`, says: [{ ...date, at: [cx + 11 + dw / 2, cy + 11 + dh / 2] }] });
   const told_ = [...tells, ...(boss === undefined ? [] : [boss])];
   // The boss has the last and largest cell, whatever was told before it.
   told_.forEach((b, i) => {

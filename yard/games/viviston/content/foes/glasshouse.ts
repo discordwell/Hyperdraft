@@ -38,7 +38,7 @@ export const glasshouse = foe({
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} plates break one by one, each when it's hit for {pane} in one turn. If a plate only bends, it's welded whole again by next turn, caught or not. Every turn it throws one more lump of iron, up to {most:word}: grab them, and throw them back.", lobs: "Iron",
   hard: {
     // Whoever met it for the first time was ended by the glass on top of the blades: it asks the same of her, and each of them takes less (asked for so, 2026-12-25).
-    pieces: PANES / ROW, pull: 16, n: { fall: 7, cut: 4.5 },
+    pieces: PANES / ROW, pull: 19, n: { fall: 8, cut: 5.5, pot: 10 },
     text: "Its {of:word} plates break one by one, each when it's hit for {pane} in one turn. If a plate only bends, it's welded whole again by next turn. No more than a row of {row:word} breaks in a turn. The turn after, that row falls on every bay, caught or not, and then it starts again with one lump of iron. Every turn it throws one more, up to {most:word}: grab them, and throw them back.",
   },
   plan: (f, turn, roll, n): readonly Act[] => {
