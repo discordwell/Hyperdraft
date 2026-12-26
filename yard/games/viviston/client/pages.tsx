@@ -30,6 +30,8 @@ import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
 import { ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
 import { Said } from "./steps/said.tsx";
+import { ArmPic, isDrawn } from "../look/arm-pic.tsx";
+import { newBody } from "../look/dress.ts";
 
 export const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
 const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "ask" in page && page.ask === ask ? (page as AskOf<K>) : null; };
@@ -159,7 +161,7 @@ function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; re
   const at = h < 200 ? 0.55 : 0.6;
   return (
     <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
-      <Hide family="grown" id={kind} w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />
+      {newBody && isDrawn(kind) ? <><Hide family="grown" id={kind} w={w} h={h} /><span style={{ position: "absolute", left: 0, top: 4 }}><ArmPic kind={kind} w={w} h={h * (at - 0.03) - 4} /></span></> : <Hide family="grown" id={kind} w={w} h={h} pic={{ url: painted(`arm/${kind}`), w, h: h * at, ground: true }} />}
       <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
