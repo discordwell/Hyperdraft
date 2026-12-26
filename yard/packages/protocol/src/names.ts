@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardFaceView, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words, TypedAt } from "@yard/core";
-import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, sumSaid, thingSaid, enemyUid } from "@yard/core";
+import type { Action, CardFaceView, CardUid, EncounterView, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words, TypedAt } from "@yard/core";
+import { actionKey, cardLabel, cardsForSale, cardUid, CHASSIS_WORDS, CLASSIC_STATUSES, endTurnKeyed, endTurnNames, facesTaken, moneyWord, observe, passSaid, playNames, relicsOffered, ruleCited, studyBackWord, sumSaid, thingSaid, enemyUid } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -84,9 +84,11 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       const gold = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === a.enemy)?.answer?.gold : undefined;
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold == null ? moneyWord(w) : sumSaid(w, gold)}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}${a.ahead === true ? " for next turn" : ""}`;
     }
-    case "endTurn":
+    case "endTurn": {
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
-      return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
+      const said = obs.endTurnNames?.[actionKey({ t: "endTurn", payload: a.payload })] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
+      return a.hand === undefined ? said : `${said}, ${a.hand.map(look.card).join(" + ")} first`;
+    }
     case "scryPlace": {
       const pending = screen.view === "encounter" && screen.pending?.choice === "scryPlace" ? screen.pending : null;
       // A look that takes one card (core Choice `take`) is named by the card taken.
@@ -440,19 +442,11 @@ function scryAnswer(s: string, obs: Observation): ParseResult | null {
   return { ok: true, legal: { key: actionKey(action), action } };
 }
 
-/**
- * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
- * the screen shows, or null when the module does not read it. A card is named as the screen names it ("Mattock+ #3"),
- * by its number ("#3") or by its name alone, the first copy not yet named.
- */
-function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
-  const { id, endTurn } = game.rules.mechanics.defining;
-  const read = endTurn?.read;
-  const v = obs.screen;
-  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+/** A card of the hand by what is typed: as the screen names it ("Mattock+ #3"), by its number ("#3") or by its name alone, the first copy not yet named. */
+function handTyped(v: EncounterView): (named: string) => CardUid | null {
   const used = new Set<number>();
   const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.toLowerCase();
-  const card = (named: string): CardUid | null => {
+  return (named) => {
     const number = /^(.*?)\s*#(\d+)\s*$/.exec(named);
     // As the hand and the action list name it (core `cardLabel`: "Drive Home (bluesilver)" where a module words tiers,
     // X4c), with a "+" for being upgraded or a "+" a tier, or bare: after a forge the list's own name was refused (T5 r4
@@ -467,7 +461,18 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
     used.add(hit.uid);
     return cardUid(hit.uid);
   };
-  const payload = read(s, card, v.mech?.[id]);
+}
+
+/**
+ * An end of the turn typed in the defining module's words (core mechanic.ts EndTurnPayloads.read), read against the hand
+ * the screen shows, or null when the module does not read it.
+ */
+function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const { id, endTurn } = game.rules.mechanics.defining;
+  const read = endTurn?.read;
+  const v = obs.screen;
+  if (read === undefined || v.view !== "encounter" || v.pending !== null) return null;
+  const payload = read(s, handTyped(v), v.mech?.[id]);
   if (payload === null || typeof payload !== "string") return payload;
   const action: Action = { t: "endTurn", payload };
   return { key: actionKey(action), action };
@@ -479,6 +484,24 @@ function actionKeyed(s: string): Action | null {
   if (play !== null) return { t: "play", card: cardUid(Number(play[1])), target: play[2] === undefined ? null : enemyUid(Number(play[2])), ...(play[3] === undefined ? {} : { how: play[3] }) };
   const act = /^mech:([^:]+):(.*)$/.exec(s);
   return act === null ? null : { t: "mech", id: act[1]!, payload: act[2]! };
+}
+
+/**
+ * "end turn, Duck first": an end of the turn, and the cards of the hand laid first as it ends (core actions.ts `hand`;
+ * BRIEF 5.182, 2026-12-26), several as "Duck + Nip first". `step` checks it. Null for a text that says no such thing.
+ */
+function handLaidTyped(s: string, named: readonly NamedAction[], obs: Observation, v: EncounterView, game: Game): ParseResult | null {
+  const said = s.replace(/ first$/i, "");
+  // A card's own name may hold a comma ("Hello, Everybody!"), and so does a row of several cards.
+  for (const at of said.matchAll(/, /g)) {
+    const card = handTyped(v), hand = said.slice(at.index + 2).split(" + ").map(card);
+    if (hand.includes(null)) continue;
+    const end = parseCommand(said.slice(0, at.index), named, obs, game);
+    if (!end.ok || end.legal.action.t !== "endTurn") continue;
+    const action: Action = { ...end.legal.action, hand: hand as CardUid[] };
+    return { ok: true, legal: { key: actionKey(action), action } };
+  }
+  return null;
 }
 
 /**
@@ -570,6 +593,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === key);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  const laid = obs?.screen.view === "encounter" && game?.rules.mechanics.defining.endTurn?.readsHand !== undefined && / first$/i.test(s) ? handLaidTyped(s, named, obs, obs.screen, game) : null;
+  if (laid !== null) return laid;
   const setting = obs === undefined ? null : settingTyped(s, obs);
   if (setting !== null) return setting;
   // A stop of the map typed by its place, as the map prints it: "2b", "go 2b", "go to 2b", "go to 2b (Shop)".
@@ -591,7 +616,7 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // An end of the turn typed as its key, with a payload the defining module takes though the list leaves it out (core
   // mechanic.ts EndTurnPayloads.menu): `step` checks it, as it checks a scry's answer.
   if (key.startsWith("endTurn:") && obs?.screen.view === "encounter" && obs.screen.pending === null) {
-    const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
+    const action: Action = (game === undefined ? null : endTurnKeyed(game, key)) ?? { t: "endTurn", payload: key.slice("endTurn:".length) };
     return { ok: true, legal: { key: actionKey(action), action } };
   }
   // A play or an act of a fight typed as its key, though the list leaves it out (core step.ts `legalAction`).

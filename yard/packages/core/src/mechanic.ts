@@ -261,6 +261,11 @@ export type EndTurnPayloads = {
   /** The cards the payload commits, in its order (the screen marks them; an example's `canSpend` reads them). */
   readonly cards: (payload: string) => readonly CardUid[];
   /**
+   * Whether a turn that ends on `payload` now goes along the hand from the left, so that its order says which card stays
+   * or acts. Then the end of the turn may say how the player has laid it (actions.ts `hand`; BRIEF 5.182). Absent: never.
+   */
+  readonly readsHand?: (es: EncSim, payload: string) => boolean;
+  /**
    * The payload a typed name names, or null when the text is not in `name`'s words: the text game takes a turn typed as
    * its action list words one ("Work: Pick #1 on 1, Chisel #4 on 2"), though `menu` lists only some (T5 r1 finding F6).
    * `card` reads a card as the screen names it ("Mattock+ #3", "Mattock", "#3"), each card once, or null. `step` still
