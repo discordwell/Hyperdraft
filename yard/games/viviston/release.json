@@ -1,14 +1,14 @@
 {
- "commit": "562f6fb25c5d99e01d7bac345b860336df39912f",
+ "commit": "787aaf0ac874a1e007a29e9c1f0a3c8aa4760607",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-26T19:42:59Z",
+ "moved": "2026-12-26T21:44:35Z",
  "news": {
-  "said": "HOLD FAST has a whole new look, and its comics now tell the story of your own fights.",
-  "at": "2026-12-26T19:42:59Z"
+  "said": "In HOLD FAST a hand can let go of a container and grab a ship, iron hands come back after they break one, and the map tells you what a fight may cost.",
+  "at": "2026-12-26T21:44:35Z"
  }
 }
