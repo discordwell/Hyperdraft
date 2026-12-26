@@ -191,10 +191,11 @@ const tuning: DelveTuning = {
 
 /**
  * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for
- * One Last Job, Elbow Grease and Both Hands; the others were another card with another number.
+ * One Last Job, Elbow Grease and Both Hands; the others were another card with another number. Cracking Hammer is offered
+ * again since 2026-12-26: it is the one common that hits a foe and cracks it (LN465).
  */
 const LEFT = ([
-  "findgrain", "luckyfind", "breakguard", "eyes", "spalling", "penin", "guide", "hail", "pail", "wind", "raisecourse",
+  "findgrain", "luckyfind", "breakguard", "eyes", "penin", "guide", "hail", "pail", "wind", "raisecourse",
   // As asked, 2026-12-24: each paid more ore for every turn a won fight was drawn out.
   "cart", "shake",
 ] as const).map(kindId);

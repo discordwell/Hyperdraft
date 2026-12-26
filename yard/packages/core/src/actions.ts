@@ -22,8 +22,13 @@ export type Action =
   /**
    * The end of the turn, with the defining module's payload (mechanic.ts EndTurnPayloads): its own text, so the
    * key `endTurn:<payload>` names no game's fields. The first game's is its spend: "4,9", "4,9:opt", "".
+   *
+   * `hand` (BRIEF 5.182, 2026-12-26): the cards of the hand as the player has laid them, from the left, for a module whose
+   * turn's end goes along the hand (mechanic.ts `readsHand`): the first card stays, the first tools activate. A card it
+   * does not name comes after those, as it came. To lay a hand is no step of its own: it is said with the end of the
+   * turn, and the key is then `endTurn:<payload>~12,15`. Absent: the hand as it came.
    */
-  | { readonly t: "endTurn"; readonly payload: string }
+  | { readonly t: "endTurn"; readonly payload: string; readonly hand?: readonly CardUid[] }
   /**
    * Rules 86-87, the one answer to a scry: the window as it is to be, front first, made of the cards the scry shows
    * (the window and the cards it revealed); each of those left out goes to the discard pile. Any order of any of

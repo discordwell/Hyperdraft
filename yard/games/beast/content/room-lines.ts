@@ -62,7 +62,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   years: SIGNS,
   boss: {
     in: [it(GREY, "Don't mind me."), he("Okay!"), ruth("No. Mind him.")],
-    won: [it(GREY, "You won't remember this."), ruth("I've been after him for six years."), he("After who?")],
+    won: [it(GREY, "I was never here."), ruth("I've been after him for six years."), he("He was right there!")],
   },
   boss_939: {
     in: [it(DOG, "It's my first day."), he("No it isn't!"), ruth("That wasn't me. Don't talk.")],

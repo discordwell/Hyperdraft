@@ -8,7 +8,7 @@ import { cloneState, dealsOf, faceOf, gameForRun, legalAction, legalActions, new
 import type { Rand } from "../../../packages/sim/src/index.ts";
 import { emptyStats, encounterState, greedyPolicy, makeBot, playMeasuredRun, playRun, rand, randomPolicy, tier0Step } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
-import { UNDEALT } from "../content/undealt.ts";
+import { UNMET } from "../content/undealt.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
@@ -81,8 +81,7 @@ describe("whole runs of the game", () => {
   it("every card, trophy and person a run can meet is met on some run, and a run saved on the way by an older build goes on", () => {
     const { cards, relics, enemies } = game.content;
     const left = new Set([cards, relics, enemies].flatMap((x) => Object.keys(x)));
-    // The Thing with a Thousand Eyes and The Hall Monitor stand only in the two measured fights, which no map deals.
-    for (const id of [...game.content.notOffered!, ...UNDEALT, "beast_eyes", "beast_monitor"]) left.delete(id);
+    for (const id of [...game.content.notOffered!, ...UNMET]) left.delete(id);
     for (let n = 1; left.size > 0 && n <= 60; n++)
       walk(newRunOf(n), rand(n), (s, i) => {
         for (const id of JSON.stringify([s.screen, s.run.deck, s.run.relics, s.run.mech]).match(/[a-z][a-z0-9_-]+/g) ?? []) left.delete(id);

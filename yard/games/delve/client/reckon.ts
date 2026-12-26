@@ -81,10 +81,10 @@ function wordsOn({ first, rest }: Pick<Printed, "first" | "rest">, across: numbe
 
 /** A card on a face of this size, as the shell shares its height out (Card.tsx `shareFace`), its letters at `reads` and its words `clear` of its left, its right and its foot by so much. `past`: how far they stand past that foot, in px. */
 export function shared(c: Printed, size: Size, short?: "first" | "sentences", reads: Reads = readsAt(size.w, size.h), clear: OnFace["wordsClear"] = [0, 0]) {
-  const { w, h } = size, [left, right, foot = 0] = clear, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * Math.min(titleOn(c, size, reads).px, reads.row ?? Infinity));
-  const room = h - 2 * pad - bar - 2 * (narrow ? 2 : 3) - foot, words = wordsOn(c, w - 2 * pad - left - right, reads.first / reads.words);
-  const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, true);
-  return { ...at, past: Math.round((words.at(at.px, at.lines)?.tall ?? 0) + at.high - room) };
+  const { w, h } = size, [left, right, foot = 0, bare = left] = clear, pad = padOf(w), narrow = w < 136, bar = Math.round(Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * Math.min(titleOn(c, size, reads).px, reads.row ?? Infinity)));
+  const room = h - 2 * pad - bar - 2 * (narrow ? 2 : 3) - foot, from = (by: number) => wordsOn(c, w - 2 * pad - by - right, reads.first / reads.words), words = from(left), alone = from(bare).at;
+  const at = shareFace({ ...words, bare: alone }, h, room, pictureMost(w, h), reads.words, short, true);
+  return { ...at, past: Math.round(((at.high === 0 ? alone : words.at)(at.px, at.lines)?.tall ?? 0) + at.high - room) };
 }
 
 /** A face as a page draws it: all that its letters are set by. */
@@ -93,14 +93,11 @@ export type OnFace = Pick<FaceAhead, "w" | "h" | "short" | "wordsClear"> & { rea
 /** What a face says, to be reckoned with. */
 const printedOf = (face: OnFace["face"]): Printed => ({ title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") });
 
-/** How far the words of a phone's face stand clear of what is pinned on it (pins.ts `clearOf`), its letters at `reads`. */
-export function pinsClear(on: OnFace, reads: Reads = readsAt(on.w, on.h)): OnFace["wordsClear"] {
-  const at = (bare: boolean) => clearOf(on.face.pinned, on.w, on.h, padOf(on.w), bare), foot = at(false);
-  return shared(printedOf(on.face), on, on.short, reads, foot).high === 0 ? at(true) : foot;
-}
+/** How far the words of a face `w` by `h` stand clear of what is pinned on it (pins.ts `clearOf`). */
+export const pinsClear = (pinned: string | undefined, { w, h }: Size, phone: boolean) => clearOf(pinned, w, h, padOf(w), phone);
 
 /** A face as it is drawn, its letters at `reads`. */
-export const drawnAs = (on: OnFace, reads: Reads, phone: boolean) => shared(printedOf(on.face), on, on.short, reads, on.wordsClear ?? (phone ? pinsClear(on, reads) : undefined));
+export const drawnAs = (on: OnFace, reads: Reads, phone: boolean) => shared(printedOf(on.face), on, on.short, reads, on.wordsClear ?? pinsClear(on.face.pinned, on, phone));
 
 /** How many times as large as at the normal size cards have their words, and their names. */
 export type Grown = { readonly words: number; readonly name: number };
@@ -160,5 +157,5 @@ export function largerOn(on: OnFace, row: readonly OnFace[], larger: number, pho
  */
 export const cardRead: Pick<CardSlots, "reads" | "clear"> = {
   reads: (face, w, h, larger, at) => (larger > 1 ? largerOn({ face, w, h }, [], larger, at?.form === "phone") : readsAt(w, h)),
-  clear: (face, w, h, at, reads) => (at.form === "phone" ? pinsClear({ face, w, h }, { ...readsAt(w, h), ...reads }) : undefined),
+  clear: (face, w, h, at) => pinsClear(face.pinned, { w, h }, at.form === "phone"),
 };

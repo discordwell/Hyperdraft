@@ -194,7 +194,7 @@ async function table(f: Pick<FoeFight, "s">, form: Form = "desk", of?: (box: Des
     return send(i);
   };
   const page = await stand(store, box, of?.(box, store)), model = (): Model => store.getSnapshot().model as Model;
-  return { ...page, acts, model, layout: () => fightLayout(DRESS, model(), box)!, take: (uid: number) => page.clickOn("data-card-uid", String(uid)) };
+  return { ...page, store, acts, model, layout: () => fightLayout(DRESS, model(), box)!, take: (uid: number) => page.clickOn("data-card-uid", String(uid)) };
 }
 
 describe("a card and the mouse", () => {
@@ -578,6 +578,27 @@ describe("the numbers on a card", () => {
       if (hand[0]!.words > normal[0]!.words) grew++;
     }
     expect(2 * grew, "hands that have their words larger").toBeGreaterThan(hands);
+  });
+});
+
+// R52 (BRIEF 5.182, 2026-12-25: "It would be good if you could reorder the cards in your hand / there were a place to the side
+// of your hand you could drag the fable card to.").
+describe("the hand as he lays it", () => {
+  // It ends a turn by the button: when that was is the page's to keep.
+  afterEach(() => endKeyTaken(() => Number.NEGATIVE_INFINITY));
+
+  it.each(FORMS)("keeps the card he drags onto Mr. Deeds' tray as the turn ends, though another came first, on a %s", async (form) => {
+    const f = foeFight(["moth"], HAND, { trophies: ["sticky_note"] }), [first, , , fourth] = uids(f) as [number, number, number, number], t = await table(f, form);
+    layOut();
+    const middle = (attr: string, is: string): At => ((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(t.having(attr, is)[0]!.getBoundingClientRect());
+    const place = (uid: number): At => middle(form === "desk" ? "data-card-uid" : "data-hand-card", String(uid)), [from, tray] = [place(fourth), place(first)];
+    await t.press("data-card-uid", String(fourth), mouse(from, { buttons: 1 }));
+    for (const x of [(from.x + tray.x) / 2, tray.x]) await t.tells("pointermove", mouse({ x, y: from.y }, { buttons: 1 }));
+    await t.tells("pointerup", mouse({ x: tray.x, y: from.y }));
+    await t.clickOn("data-control", "end-turn");
+    await t.after(() => t.store.settleNow());
+    const next = encounterOf(t.model().obs)!.hand.map((c) => Number(c.uid));
+    expect([next.includes(fourth), next.includes(first)]).toEqual([true, false]);
   });
 });
 

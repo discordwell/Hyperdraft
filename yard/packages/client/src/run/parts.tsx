@@ -5,10 +5,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useContext, useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
-import { dollars, goldBounds } from "@yard/core";
+import { dollars, favorLine, goldBounds } from "@yard/core";
 import { StoreContext, useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { HisThings, favorLine } from "../shared/ui/His.tsx";
+import { HisThings } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import type { Frame } from "../shared/layout/screens.ts";

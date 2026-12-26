@@ -19,6 +19,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { engine } from "../engine.tsx";
+import client from "../index.tsx";
 import { heldPlaces } from "../held-places.tsx";
 import type { CourseTurn, DelveState, Model } from "../shape.tsx";
 import { DROP, KEY, ZONE } from "../shape.tsx";
@@ -42,10 +43,11 @@ const pointer = ({ x, y }: Point, more: object = {}) => ({ pointerId: 1, isPrima
 /** What the small page does not know: where a thing stands. */
 const stands = <T extends object>(el: T, r: Rect): T => Object.assign(el, { getBoundingClientRect: () => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }) });
 
-/** The first fight on a page that stays, under a mouse, with three cards in her hand: the page looks at every place of each ahead. */
-async function fight(form: Form = "desk") {
+/** The first fight on a page that stays, under a mouse, with three cards in her hand: the page looks at every place of each ahead. `held`: the keepsakes she has. */
+async function fight(form: Form = "desk", held: readonly string[] = []) {
   const box = boxOf(form), save = structuredClone(frame("fight"));
   if (save.inner.screen.screen !== "encounter") throw new Error("no fight");
+  Object.assign(save.inner.run, { relics: [...save.inner.run.relics, ...held] });
   const { piles } = save.inner.screen.enc;
   piles.unseen.push(...piles.hand.splice(3).map((h) => h.uid));
   const store = storeAt(save);
@@ -97,6 +99,8 @@ async function fight(form: Form = "desk") {
     lies: () => ((k) => (k === undefined ? null : Number(k.attrs.get("data-lands"))))(all().find((k) => k.attrs.has("data-lands"))),
     /** The cards that have flown home since this was last asked. */
     flown: () => flown.splice(0),
+    /** The cards of the hand from left to right. */
+    hands: () => all().flatMap((k) => (k.attrs.has("data-hand-card") ? [{ uid: Number(k.attrs.get("data-hand-card")), x: Number.parseFloat(String(k.style["left"])) }] : [])).sort((a, b) => a.x - b.x).map((c) => c.uid),
     raised: () => all().filter((k) => k.attrs.has("data-raised")).length,
     framed: () => all().filter((k) => k.attrs.get("data-aimed") === "takes").length,
     /** The hand's places drawn faint. */
@@ -138,18 +142,15 @@ describe("a card of the hand taken up by a click of the mouse", () => {
       ["Escape", () => h.page.after(() => h.store.cancel())],
       ["the other button", () => h.page.tells("pointerdown", pointer(h.block(1), { button: 2, stopPropagation() {} }))],
       ["a window that loses the focus", () => h.page.tells("blur", {})],
-      ["another card", () => h.up(two)],
-      ["its own place", () => h.up(two)],
+      ["its own place", () => h.up(uid)],
       ["a drawer", () => h.page.after(() => h.store.send({ kind: "drawer", open: "deck" }))],
     ];
     for (const [how, does] of ways) {
-      if (how !== "its own place") {
-        await h.up(uid);
-        await h.moves(h.block(1));
-        expect([how, h.lies(), opens()]).toEqual([how, 1, [0, 0]]);
-      }
+      await h.up(uid);
+      await h.moves(h.block(1));
+      expect([how, h.lies(), opens()]).toEqual([how, 1, [0, 0]]);
       await does();
-      expect([how, drags.get()?.uid ?? null, h.lies(), h.row()]).toEqual([how, how === "another card" ? two : null, null, []]);
+      expect([how, drags.get()?.uid ?? null, h.lies(), h.row()]).toEqual([how, null, null, []]);
     }
     // 2026-12-19: one let go away from every block with the button held went home without a word.
     const card = { uid, from: ZONE.hand, ...h.grass, grab: { x: 10, y: 10 }, w: 96, h: 134, over: null };
@@ -220,6 +221,24 @@ describe("a card laid on a block, taken up by a click of the mouse", () => {
     await take(from + 2);
     await h.click("data-region", "fight", h.grass);
     expect([h.row().map(([x]) => x), drags.get()]).toEqual([[other], null]);
+  }, 120_000);
+});
+
+// BRIEF 5.182, 2026-12-25: "The order stays", "what lets one keep a card has a place beside the hand, and the card is dragged
+// there, at any moment of the turn. END TURN then asks nothing."
+describe("the hand in the player's own order", () => {
+  it("keeps for the next turn the card laid in her pocket, though another came first, by WORK and by E", async () => {
+    for (const press of ["WORK", "E"]) {
+      const h = await fight("desk", ["delve_saltpouch"]), [one, two, last] = h.hands() as [number, number, number], pocket = { x: h.l.hand.x + 5, y: h.hand.y };
+      expect(h.all().filter((k) => k.attrs.has("data-pocket")), press).toHaveLength(1);
+      await h.up(last);
+      await h.click("data-zone", "hand", pocket);
+      expect([press, h.hands(), h.row(), drags.get(), h.says()]).toEqual([press, [last, one, two], [], null, []]);
+      if (press === "WORK") await h.click("data-action-key", KEY.work, h.grass);
+      else await h.page.after(() => (client.views.keys!({ key: "e", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, h.store.getSnapshot().model, (x) => h.store.send(x)), h.store.settleNow()));
+      const now = h.hands();
+      expect([press, now[0], now.includes(one) || now.includes(two), now.length > 1]).toEqual([press, last, false, true]);
+    }
   }, 120_000);
 });
 

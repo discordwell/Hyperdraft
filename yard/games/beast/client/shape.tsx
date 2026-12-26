@@ -59,6 +59,8 @@ export type BeastEvent = GameEvent;
 export type EndOffer = TurnEnd & {
   /** The pack's legal key: `endTurn:press`, `endTurn:hold`. */
   readonly key: ActionKey;
+  /** What is sent for it where the player has laid another card of his hand first than the rules have, and that says who stays (engine.tsx `laidWith`): the same end, and that card. */
+  readonly sends?: ActionKey;
   /** The pack's own name for it (`endTurnNames[key]`): "End turn", "End turn: shut the door on two", "End turn: hold the door (take 4)", "End turn: the cage bursts (2 get out)". */
   readonly name: string;
   /** What the things' rules do behind the door he holds and not as the cage bursts, a sentence each (mechanics/cage/tells.ts `endsSaid`). Absent for the press, whose signs stand by the things themselves (`FoeSign.burst`). */

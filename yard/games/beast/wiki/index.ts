@@ -25,7 +25,7 @@ import { svg } from "../client/lines.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
-import { UNDEALT } from "../content/undealt.ts";
+import { UNMET } from "../content/undealt.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
@@ -76,7 +76,6 @@ const ROOMS: Readonly<Record<string, string>> = {
   beast_barricade: "boiler",
   beast_showers: "showers",
   beast_padded: "padded",
-  beast_eyes: "isolation",
   beast_fire_door: "fire_door",
   beast_crates: "crates",
   beast_prizes: "cupboard",
@@ -238,7 +237,7 @@ export const wikiData: PackWikiData = {
   credits: [...CREDITS, NOTICE],
   licence: LICENCE_LINE,
   basedOn: BASED_ON,
-  undealt: UNDEALT,
+  undealt: UNMET,
   // What the cage keeps in its own data, on the fight's and the thing's pages, and the run between fights for the manual
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).

@@ -29,9 +29,10 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
 import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { FoeHit } from "../mechanics/train/forecast.ts";
 import type { movesAgain } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import { backSaid, standsSaid } from "../mechanics/train/leaves.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
@@ -241,7 +242,7 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
   if (a.daisy.unseen) return ". After this turn you can't tell: one of them hides what it will do.";
   if (!a.daisy.sure) return `, and ${a.daisy.n} or less after this turn, by what you draw.`;
   const up = a.daisy.stands;
-  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` On the way it reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`}`;
+  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` ${standsSaid(fitting(up.by) ?? "Death", up.n)}`}`;
 }
 
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
@@ -333,30 +334,6 @@ export function workOf(turn: TurnAhead, card: number): readonly WorkChip[] {
     const [text, then] = [say(kind, work.now[kind]), say(kind, work.then?.[kind])];
     return text === null && then === null ? [] : [{ glyph: WORK_GLYPHS[kind], text, then }];
   });
-}
-
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As the foes act", pass: "As your next turn starts" };
-
-/**
- * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
- * carriage alight, a Cowbell's) is one sentence. Regression (played, 2026-12-22): "Next turn's pass: 3 to Slag Ladle.
- * Next turn's pass: 4 to Slag Ladle." read as the next turn and the one after it.
- */
-export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
-  const mine = cars.filter((w) => w.card === card);
-  const said = mine.flatMap((w) => {
-    const to = new Map<number, number>();
-    for (const d of w.deals) to.set(d.foe, (to.get(d.foe) ?? 0) + d.n);
-    const parts = [
-      ...[...to].map(([uid, n]) => `${n} to ${foe(uid)}`),
-      ...(w.heat > 0 ? [`${w.heat} Heat`] : []),
-      ...(w.block > 0 ? [`${w.block} Block`] : []),
-      ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
-      ...(w.energy > 0 ? [`${w.energy} energy`] : []),
-    ];
-    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
-  });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
 /** How high one of a carriage's chips stands, with the gap to the next, px. */
@@ -833,7 +810,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
   const hot = drawn?.full === true;
   const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
-  const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
+  const what = [...more, ...(back === 0 ? [] : [backSaid(back)])].join(", ");
   const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : `${back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw."}${props.of === "draw" ? ` Your hand holds ${HAND_CAP} at most.` : ""}`;
   const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
   if (n === 0 && back === 0 && drawn === null) return null;

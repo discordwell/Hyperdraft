@@ -22,6 +22,7 @@ import { changesAt } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import { COMING_DOWN } from "../mechanics/train/view.ts";
 import type { Arrives, FoeWork } from "../mechanics/train/forecast.ts";
+import { dragSaid } from "../mechanics/train/leaves.ts";
 import type { FoeCar, FoeData, FoeRole, Lever, StandingName } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { carWords } from "../mechanics/train/words.ts";
@@ -760,7 +761,7 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out until you Highball.`;
+  return dragSaid(cs);
 }
 
 type Presented = NonNullable<View["encounter"]>;

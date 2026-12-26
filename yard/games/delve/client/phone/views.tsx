@@ -49,7 +49,7 @@ import { HandedOver, Slot, WaresComeUp, comesUp } from "../stall-moves.tsx";
 import { faceOf, pageObs } from "../table.tsx";
 import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
-import { WaitsAhead } from "../waits.tsx";
+import { WaitMarks, WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
 import { NO_SLAB } from "../shelves.ts";
 import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone, type WonPlaces } from "../slabs.tsx";
@@ -402,8 +402,8 @@ export function phoneRewardAt(m: Model, o: DelveObs, box: Size, gains: number) {
   return { l: movedBy(phoneRewardLayout(phoneRoom(box, past), need), past), beside };
 }
 
-/** How many marks of what the fight gave stand on a phone's reward. */
-const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fight" ? 0 : ((m.healed ?? 0) > 0 ? 1 : 0) + ((m.gained?.gold ?? 0) > 0 ? 1 : 0) + oreWon(m.gained ?? null, o.paid ?? null).length) + (o.kit === undefined ? 0 : 1);
+/** How many marks of what the fight gave stand on a phone's reward, and one of who waits in the next. */
+const gainsOn = (m: Model, o: DelveObs): number => (rewardKind(o.inner) !== "fight" ? 0 : (o.atNext === undefined ? 0 : 1) + ((m.healed ?? 0) > 0 ? 1 : 0) + ((m.gained?.gold ?? 0) > 0 ? 1 : 0) + oreWon(m.gained ?? null, o.paid ?? null).length) + (o.kit === undefined ? 0 : 1);
 /** What a reward offers on a phone, each where it stands. */
 function offeredAt({ cards, relics }: Pick<ReturnType<typeof rewardParts>, "cards" | "relics">, l: ReturnType<typeof phoneRewardAt>["l"]): readonly Rect[] {
   const offer = rectOf(l, "offer");
@@ -435,6 +435,7 @@ export function PhoneReward(props: Props) {
     ...oreGains(oreWon(gained, kind === "fight" ? (o.paid ?? null) : null), "16px"),
     // The keeper's thing the fight gave (A4 r3, LN470, LN481), with the column's other marks of what it gave.
     ...(o.kit !== undefined ? [<PhoneKitTaken key="kit" flag={o.kit} o={o} />] : []),
+    ...(kind === "fight" && o.atNext !== undefined ? [<WaitMarks key="next" who={o.atNext.who} h={28} tight />] : []),
   ];
   // Who waits with the act's boss (2026-12-22), where dig on does not show him.
   const waits = kind === "fight" && o.face === undefined ? o.atBoss : undefined;

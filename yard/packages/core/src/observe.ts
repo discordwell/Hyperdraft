@@ -374,7 +374,7 @@ export type FavorView = { readonly favor: FavorId; readonly name: string; readon
 /** One on the rack of a fight: what he does, as the card he is thrown as (`play:<uid>`), with why he cannot be asked now, if he cannot. */
 export type RackView = { readonly favor: FavorId; readonly card: HandCardView };
 
-function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
+export function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
   const tc = { game, combat: null };
@@ -890,9 +890,9 @@ export type HubView = { readonly key: ActionKey; readonly by: string; readonly n
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
- * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at (SettingOffer).
+ * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at, `over`: what holds of it and those after it (SettingOffer).
  */
-export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string };
+export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string; readonly over?: string };
 
 export type RewardView = {
   readonly view: "reward";
@@ -2249,7 +2249,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
   const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }), ...(h.offer.worth === undefined ? {} : { worth: h.offer.worth }), ...(h.offer.heals === undefined ? {} : { heals: h.offer.heals }) }));
-  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
+  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }), ...(s.offer.over === undefined ? {} : { over: s.offer.over }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 

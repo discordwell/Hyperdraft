@@ -18,7 +18,8 @@ export function meantBy(o: BeastObs, thing: number): readonly Meant[] | null {
   const e = encounterOf(o)?.enemies.find((x) => (x.uid as unknown as number) === thing);
   if (e === undefined) return null;
   const cage = cageOf(o), it = cage?.things.find((t) => t.uid === thing) ?? null;
-  const over = intentOf(e, false, game, cage?.waiting, lostBy(it));
+  // The table ends every turn and holds no door, so a cage that would burst has burst: no "If" before what comes of it.
+  const by = lostBy(it), over = intentOf(e, false, game, cage?.waiting, by !== null && typeof by === "object" && "shoots" in by ? { shoots: by.shoots } : by);
   if (over === null) return null;
   const name = e.intent === null ? "" : `${e.intent.name}: `;
   return over.chips.map(({ glyph, n, times, tip, per }): Meant => {
