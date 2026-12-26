@@ -65,7 +65,7 @@ const dice = (n: number) => {
 };
 
 // Asked for so, 2026-12-24 (BRIEF 5.145): whatever he chose at a stop goes back until he sets out for the next one, but for a choice that showed him
-// something new; on Regular the shell goes on back from there, to where the last act's boss fell.
+// something new; on Regular the shell goes back to where the fight or the stop began (the owner, 2026-12-26).
 describe("UNDO", () => {
   const at = (state: BeastState): Session<Shape> => Session.fixture<Shape>(plainly, state, engine.profiles.fresh);
   const stateOf = (s: Session<Shape>): BeastState => s["now"].state;
@@ -114,16 +114,17 @@ describe("UNDO", () => {
     expect(dealt).toBeGreaterThan(3);
   });
 
-  // The title says it under REGULAR: "Undo as far back as the last boss."
-  it("goes back on Regular to where the last act's boss fell, and no fight else ends the way", () => {
-    const fell = new Set<number>();
-    // One goes into the room at the open door, and one walks away from it.
-    for (const [n, goes] of [[1, "mech:cage:enter"], [2, "mech:cage:leave"]] as const) {
+  // The owner, 2026-12-26, of every roguelike: "for easy mode it should be "when you started the fight."" The run's last two are "two separate fights" (BRIEF 5.168).
+  it("goes back on Regular to where the fight began, won or lost, a boss's too, and never into the fight before", () => {
+    const fell = new Set<number>(), met = new Set<string>();
+    for (const n of [1, 2]) {
       const any = dice(n);
       let state = fresh(n * 1009 + 17, "regular");
       for (let fight = 0; fight < 60 && state.screen.screen !== "over"; ) {
         if (state.screen.screen !== "encounter") {
-          state = step(state, any(legal(state)).key).state;
+          // He goes in at the open door, to the last two.
+          const all = legal(state);
+          state = step(state, (all.find((l) => l.key === "mech:cage:enter") ?? any(all)).key).state;
           continue;
         }
         const { run, screen: { enc } } = state, boss = run.map!.stops.find((q) => q.id === run.map!.at)?.kind === LAST_STOP;
@@ -134,30 +135,26 @@ describe("UNDO", () => {
         const weak = cloneState(state);
         weak.run.hp = weak.run.maxHp = 9999;
         if (weak.screen.screen === "encounter") for (const e of weak.screen.enc.enemies) e.hp = Math.min(e.hp, 1);
-        const s = at(weak);
-        // The run's last fights are one stretch of it (BRIEF 5.168): from the Doorman's on, UNDO goes back through where he is asked whether he goes on, and from one fight with SCP-3125 into the other.
-        const fighting = (): boolean => stateOf(s).screen.screen === "encounter" || stateOf(s).run.onward !== undefined;
-        for (let k = 0; k < 4000 && fighting(); k++) {
+        const s = at(weak), began = hash(s);
+        const inIt = (): boolean => ((is) => is.screen === "encounter" && is.enc.caseId === enc.caseId)(stateOf(s).screen);
+        for (let k = 0; k < 4000 && inIt(); k++) {
           const all = s.legal(), end = all.find((l) => l.action.t === "endTurn"), plays = all.filter((l) => l !== end);
-          s.act((all.find((l) => l.key === goes) ?? (end !== undefined && (plays.length === 0 || k % 6 === 5) ? end : any(plays))).key);
-          if (fighting()) expect(s.undoDepth(), enc.caseId).toBeGreaterThan(0);
+          s.act((end !== undefined && (plays.length === 0 || k % 6 === 5) ? end : any(plays)).key);
         }
-        const is = stateOf(s).screen, lost = is.screen === "over" && is.result === "lost";
-        expect(s.undoDepth() === 0, `${enc.caseId}, ${lost ? "lost" : "won"}`).toBe(boss && !lost);
-        if (boss && is.screen !== "over") {
-          const was = hash(s);
-          for (let k = 1; k <= 3; k++) {
-            s.act(any(s.legal()).key);
-            expect(s.undoDepth(), enc.caseId).toBe(k);
-          }
-          while (s.undo());
-          expect(hash(s), enc.caseId).toBe(was);
-        }
-        if (boss && !lost) fell.add(run.act);
         state = stateOf(s);
+        const is = state.screen;
+        // The next one has begun, or the run is won: nothing goes back.
+        if (is.screen === "encounter" || (is.screen === "over" && is.result === "won")) expect(s.undoDepth(), enc.caseId).toBe(0);
+        else {
+          while (s.undo());
+          expect(hash(s), enc.caseId).toBe(began);
+        }
+        met.add(enc.caseId);
+        if (boss && !(is.screen === "over" && is.result === "lost")) fell.add(run.act);
       }
     }
     expect([...fell].sort()).toEqual([1, 2, 3]);
+    expect([...met]).toEqual(expect.arrayContaining([...BOSSES_LATER.cases.last]));
   }, 120_000);
 
   // Regression (2026-12-24): on Hard a look at a hiding thing's move was free, and so was one at what the field would take.

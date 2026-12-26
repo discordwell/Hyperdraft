@@ -334,6 +334,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
         spots={spots.slice(0, cards.length)}
+        // The Clothes Peg keeps the leftmost, and a foe locks the first and the last: it lies as the rules have it.
+        ordered={false}
         {...HAND_WORDS}
         look={LOOK}
         askAt={{ x: l.hand.x, y: l.hand.y - 26, w: l.hand.w }}

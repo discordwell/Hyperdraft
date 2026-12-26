@@ -30,7 +30,7 @@ Each is one test over everything it is true of, not one for each card, foe or pa
 15. `R` Who comes in after the first has fallen does not strike that turn, but for hard fights, which say so before (5.8).
 16. `R` Nothing a run keeps gets better by staying in a fight that is won (5.160).
 17. `R` No two runs in a row meet the same keepers and the same first fights.
-18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145).
+18. `C` Undo takes back what was bought, taken, rested or answered until Pip sails on, and says where it leads (5.145, 5.196).
 19. `C` What is picked up marks every place that takes it, and no other (5.148). A card for a foe is an arrow (5.137).
 20. `C` The map comes over every page of a run and leaves it as it was (5.138).
 21. `C` The title starts a run in one press, Regular or Hard; the lesson comes to nobody unasked and can be played to its end (5.147).

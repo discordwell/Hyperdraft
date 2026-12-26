@@ -118,8 +118,8 @@ game's code, and a test of that line went red. The rules have a list of their ow
   Shown by `every-page` "is a black box and O5 on every page" and "is the same over her page of the wiki". Before: 5 tests in 1 file.
 - **R19** An SCP he does not take is caged before his eyes, and the page goes on, whatever is pressed. (BRIEF 5.164)
   Shown by `stops` "shuts bars round the SCP he leaves". Before: 2 tests in 2 files.
-- **R20** On Regular UNDO goes back as far as the last act's boss; on both, what he chose at a stop goes back till he sets out, but for a choice that showed him something new. (BRIEF 5.145, 5.168; bug of 2026-12-24)
-  Shown by `saves` "gives back every choice but one", "goes back on Regular to where the last act's boss fell", "is in the save and in the run's record too", "takes back no play that found a hiding thing" and "is a key of his corner between fights". Before: 9 tests in 5 files.
+- **R20** On Regular UNDO goes back to where the fight or the stop began; on both, what he chose at a stop goes back till he sets out, on Hard but for a choice that showed him something new. (BRIEF 5.145, 5.168, 5.196; bug of 2026-12-24)
+  Shown by `saves` "gives back every choice but one", "goes back on Regular to where the fight began", "is in the save and in the run's record too", "takes back no play that found a hiding thing" and "is a key of his corner between fights". Before: 9 tests in 5 files.
 - **R21** The title has REGULAR, HARD and TUTORIAL, one press each; a run that waits stands first, and is not given up before he is asked. (BRIEF 5.147; as asked, 2026-12-24; bugs of 12-11, 12-22)
   Shown by `title` "begin a run by one press", "ask in the pressed one's own place", "take up a saved run from the first", "light the tutorial for who never played" and "say at which stop of how many a run stands". Before: 9 tests in 4 files.
 - **R22** Under HARD lie the sponsors' contracts for whoever is offered some, each with what it gives and takes, and none beside them. (as asked, 2026-12-24)

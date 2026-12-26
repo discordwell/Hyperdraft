@@ -14,6 +14,7 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { PAN_X } from "../../../packages/shell/src/theme/touch.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -756,7 +757,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
   const onDown = props.onDown;
   const tip = onDown === undefined ? said : { ...said, onPointerDown: (e: PointerEvent<HTMLElement>) => (said.onPointerDown(e), onDown(e)) };
   // Where a phone's course scrolls, a finger that starts along it slides it, and one that starts up or down lifts the card.
-  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? "pan-x" : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
+  const step: CSSProperties = { touchAction: onDown === undefined ? undefined : isPhone(props.l) && props.l.phone.scrolls ? PAN_X : "none", transition: "left var(--t-fast), top var(--t-fast)", ...(props.handled === null ? {} : HANDLED[props.handled]), ...props.goes };
   const stopped = stoppedOn(o, laid.uid);
   if (isPhone(props.l)) return <PhoneLaid r={whole} tile={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} listed={props.listed} reach={props.reach} stopped={stopped ?? undefined} raised={raisedTo(o, laid.uid)} style={step} />;
   const box = laidBox(r), face = laysDown(o, faced.face);

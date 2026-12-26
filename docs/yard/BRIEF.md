@@ -6365,7 +6365,7 @@ the private copy of his words and in no file of this repository.)
 
 > Naughty list should just be the 3 items I mentioned; you don't need to say for regular difficulty that you can constantly undo that can be hidden in the wiki
 
-- The naughty list is his three lines, also after a win; nothing gets harder by itself after one.
+- The naughty list is his three lines. (What a win on Hard adds to them: 5.198.)
 - **All games:** the first page says nothing about UNDO. The wiki does. (This replaces the clause of 2026-12-24.)
 
 ### 5.197 How far UNDO goes on Regular (2026-12-26)
@@ -6374,3 +6374,41 @@ the private copy of his words and in no file of this repository.)
 
 - **All games:** on Regular UNDO goes back to where the fight began, or to when one came to a shop or an event, and no
   further. (This replaces "up to the last act boss" of 2026-12-24.) Hard stays as it is.
+
+### 5.198 What each win on Hard adds is said openly (2026-12-26)
+
+> Okay, that's actually fine if each hard win is adding an additional rule, but it needs to be revealed to the player that they're doing ascension runs!
+
+- **All games:** a run that is harder because of earlier wins says so before it begins: Hard +1, Hard +2, and what each
+  adds, in plain words, at the button, on the page of a won run, in the run's bar and in the wiki. One can go back down.
+
+> Well it can show on the naughty list I actually think that's a clever way of doing it!
+
+- In Santa Claude the naughty list goes on under his three lines with one for each win on Hard, under the heading
+  Hard +2 (or how many it is), and each line says itself what it does.
+
+### 5.199 Harder means a little of everything (2026-12-26)
+
+> the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun way of adding difficulty; slightly stronger across the board re: ramp-up, damage, and health is better
+
+- The last line on the list is "8. KRAMPUS!!!": he hits a little harder, has a little more health and grows a little
+  faster.
+- **All games:** an enemy is made harder by a little more of its ramp-up, its damage and its health together, never by
+  health alone.
+
+### 5.200 Santa Claude: no end to how subagents climb (2026-12-26)
+
+> okay very nice! Subagent bonus absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!
+
+- The steps go on: 1, 3, 6, 10, 15, 21, 28 and so on, with no cap.
+- **All games:** what a build adds up to has no cap. A brake (triangular steps, a price) shapes the way there and never
+  ends it.
+
+### 5.201 Santa Claude: Memoize's better form (2026-12-26)
+
+> the "this card costs 0 until reset" card the upgrade should be "adds cached. used up" instead of making it persistent. We have a keyword and this makes a great combo with the caching forever card
+
+- Memoize+ makes the chosen card Cached for the rest of the fight and is used up. With Warm Cache that card costs 0
+  for the rest of the fight.
+- **All games:** a better form may give the card a keyword the game has already, so that it meets the cards that are
+  about it, rather than take away its price.

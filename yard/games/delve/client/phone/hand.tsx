@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
+import { PAN_X } from "../../../../packages/shell/src/theme/touch.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -89,7 +90,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     transition: `transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
     // shell's ui/drag.ts `handRow`).
-    touchAction: props.pan && props.onDown === undefined ? "pan-x" : "none",
+    touchAction: props.pan && props.onDown === undefined ? PAN_X : "none",
     display: "flex",
     alignItems: first === "" ? "center" : "flex-start",
     pointerEvents: "auto",

@@ -41,6 +41,7 @@ const OWN_TAP = 'button, a, [data-zone="hand"], [data-card-read], [data-region="
 const DARE_LINE = "A bet on your next door. Won, it pays prize money; lost, it costs the health it names.";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { PAN_X } from "../../../../packages/shell/src/theme/touch.ts";
 import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
@@ -1219,7 +1220,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
     transition: "transform var(--t-fast)",
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
     // shell's ui/drag.ts `handRow`).
-    touchAction: props.pan && props.drag === undefined ? "pan-x" : "none",
+    touchAction: props.pan && props.drag === undefined ? PAN_X : "none",
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",

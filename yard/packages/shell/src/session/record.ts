@@ -8,7 +8,7 @@
 // handler, the hosted run-log service and the reader take them unchanged; a shell game's header names its game by its
 // manifest id and its start by its setup and profile, and names no cold open (the chassis's own word): `coldOpen` is
 // written empty because format 1 asks for it. An action an undo may still take back stays home until an action that
-// cannot be undone settles it (on Regular the one that wins an act's last fight, session/way.ts), so a line sent is never
+// cannot be undone settles it (on Regular the one a fight or a stop begins with, session/way.ts), so a line sent is never
 // withdrawn and every chunk is append-only. A run that ended is written whole, and one gone back into after that only
 // adds: its next line says after which action it goes on (@yard/protocol RunLogAction.back). The whole recorder is plain
 // JSON, saved with the run. Pure: no DOM, no Node.

@@ -42,7 +42,7 @@ import { TAP_WHOLE, focusQuietly, tips, useTip } from "../Tip.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
-import { RAISED, reachOf } from "./lay.ts";
+import { RAISED, laidFor, reachOf } from "./lay.ts";
 import { movesOf } from "./moves.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import { controlsOnPage, holesIn, pageControl } from "./page-controls.ts";
@@ -125,9 +125,9 @@ export type HandProps = {
   /**
    * How large a raised card is; or the page's own drawing of it, in its own place (a phone's strip). A game whose spots say
    * how large each card is raised (`HandSpot.lifted`) gets its place in the row told: the others go aside for it, and the
-   * pointer is the hand's.
+   * pointer is the hand's. `lies`: what is in sight of the card in the row, on the page, wherever the player has laid it.
    */
-  readonly look?: Size | ((card: HandCard, state: CardState, close: () => void, place: Rect | null) => ReactNode);
+  readonly look?: Size | ((card: HandCard, state: CardState, close: () => void, place: Rect | null, lies: Rect) => ReactNode);
   /** What is left between two cards that stood side by side when one of them goes aside, in px: more than the shell's 4 where something of a card stands out of its place. */
   readonly tight?: number;
   /** How far across the row its cards may spread as they go aside or as others come, where the row holds more than them (a game's jars, past the cards' end). Absent: to the row's end. */
@@ -542,9 +542,8 @@ export function Hand(props: HandProps) {
   const cards = [...inRow, ...props.cards.filter((c) => !joins && c.uid === apart)].map((c) => (side === undefined || c.uid === apart ? c : { ...c, side: side.name })), uids = cards.map((c) => c.uid);
   const seats = seated === undefined ? undefined : { ...seated, at: uids.map((uid) => ids.indexOf(idOf(uid))) };
   const beyond = apart === null || joins ? null : spotOf(side!, row), last = inRow.length;
-  // How large a card is raised is its own; the rest of a place is the row's.
-  const given0 = ruled.filter((id) => ids.includes(id));
-  const lies = !lifted || ids.every((id, i) => id === given0[i]) ? given : given.map((s, i) => (i < ids.length ? { ...s, lifted: given[given0.indexOf(ids[i]!)]?.lifted ?? sizeOf(s) } : s));
+  const given0 = ruled.filter((id) => ids.includes(id)), laidAs = (order: readonly number[]): readonly HandSpot[] => laidFor(given, order.map((id) => given0.indexOf(id)));
+  const lies = laidAs(ids);
   const inFlight = useInFlight(uids);
   const rests = useRow(ids, lies, { room, wide: beside ? Math.max(0, ...given.map((s) => sizeOf(s).w)) : 0, ...(props.draw === undefined ? {} : { gives: 1 }) }, seats !== undefined);
   const kept = seats === undefined ? rests : byPlace(rests, ids, uids, seats.at);
@@ -610,8 +609,10 @@ export function Hand(props: HandProps) {
     const low = (y: number): boolean => y >= page.y + row.y && (page.h === 0 || y <= page.y + page.h);
     const x = held.x - page.x - row.x;
     if (!(low(held.y) || low(at.y)) || x < -w / 2 || x > Math.max(row.w, scrolls ? 0 : span) + (held.uid === apart ? 0 : w / 2)) return null;
+    /** The `k`th place as it is with this card in it. */
+    const its = (k: number): HandSpot => (comes ? lies1 : laidAs(movedTo(laidOut, idOf(held.uid), k)))[k]!;
     // One that was raised beside the others is held about the middle of what is in sight of its place (`holdOf`).
-    const off = (k: number): number => Math.abs(lies1[k]!.x + (beside ? lies1[k]!.inSight : lies1[k]!.w) / 2 - x - (zone.current?.scrollLeft ?? 0));
+    const off = (k: number): number => ((s) => Math.abs(s.x + (beside ? s.inSight : s.w) / 2 - x - (zone.current?.scrollLeft ?? 0)))(its(k));
     const near = lineOf(lies1, lies1[own ?? 0]!).filter((k) => k < ids.length + (comes ? 1 : 0)).reduce((a, b) => (off(b) < off(a) ? b : a), own ?? 0);
     return own !== null && off(own) - off(near) <= 2 * STEADY ? own : near;
   };
@@ -1234,7 +1235,7 @@ export function Hand(props: HandProps) {
     const drawn = (
       <RaisedCard key={c.uid} uid={c.uid} rect={rect} row={row.y + (spotAt(raisedAt)?.y ?? 0)} strip={strip} solid={solid} ringed={input === "keys" && focus === c.uid} through={c.answer === undefined} own={own} attrs={attrs}>
         {typeof props.look === "function" ? (
-          props.look(c, state(c), close, rect)
+          props.look(c, state(c), close, rect, rectOf(c.uid))
         ) : (
           <>
             <Card face={{ ...c.face, uid: -1 }} w={rect.w} h={rect.h} zone="peek" playable={playable(c)} selected={props.up === c.uid || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={15} nameLeast={15} tips />
@@ -1424,7 +1425,7 @@ export function Hand(props: HandProps) {
         })}
       </div>
       {beyond !== null && side?.sign !== undefined && held === null && home !== apart && !(raisedAt === last && raised !== null) && <div data-side-sign="" style={{ ...at(side.rect), pointerEvents: "none" }}>{side.sign}</div>}
-      {looked !== null && typeof props.look === "function" && <div data-own-look="" style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close, null)}</div>}
+      {looked !== null && typeof props.look === "function" && <div data-own-look="" style={{ display: "contents", pointerEvents: "auto" }}>{props.look(looked, state(looked), close, null, rectOf(looked.uid))}</div>}
       {(["left", "right"] as const).map((side) => more[side] && (
         <div key={side} data-row-more={side} aria-hidden="true" onPointerDown={pressMore} onClick={roll(side)} style={{ position: "absolute", left: side === "left" ? row.x : row.x + row.w - MORE_W, top: row.y, width: MORE_W, height: row.h, display: "grid", alignItems: "center", justifyItems: side === "left" ? "start" : "end", padding: "0 2px", boxSizing: "border-box", pointerEvents: "auto", touchAction: "none", cursor: "pointer", zIndex: "var(--z-live)" }}>
           <span className="display" style={{ width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", fontSize: 18, lineHeight: 1 }}>{side === "left" ? "\u2039" : "\u203a"}</span>
