@@ -49,8 +49,9 @@ for (const [whole, name] of [["all", "work"], ["own", "load"]]) {
 const [A, B] = [0, 16].map((n) => { const { x, y, high } = FLANK.bays.cubicles[n]; return { x, y: y + (high - FLANK.bays.box.high) / 2 }; }), k = (a.x - b.x) / (A.x - B.x), dots = (n) => Math.round((n / k) * 10) / 10;
 const cuts = Object.fromEntries(Object.entries(FILES).map(([name, { wide, bytes }]) => {
   const [w, h, x, y] = convert(at(name), "-alpha", "extract", "-threshold", "1%", "-format", "%@", "info:").trim().split(/[x+]/).map(Number), file = join(here, `${name}.webp`);
-  const over = ink && name === "work" ? Math.floor(a.y + (Math.min(...FLANK.bays.cubicles.map((q) => q.y + (q.high - FLANK.bays.box.high) / 2)) - A.y) * k - y) - 2 : 0;
-  convert(at(name), "-crop", `${w}x${h}+${x}+${y}`, "+repage", ...(over > 0 ? ["-region", `${w}x${over}+0+0`, "-alpha", "transparent", "+region"] : []), "-resize", `${wide}x>`, "-define", `webp:target-size=${bytes}`, "-define", "webp:pass=6", "-define", "webp:method=6", "-define", "webp:alpha-quality=50", file);
+  // The upper row begins where the first container of it does, at the left, where no hand is.
+  const over = ink && name === "work" ? +convert(at(name), "-crop", `${Math.round(0.4 * w)}x${h}+${x}+${y}`, "+repage", "-alpha", "extract", "-threshold", "1%", "-format", "%@", "info:").trim().split("+").at(-1) - 2 : 0;
+  convert(at(name), "-crop", `${w}x${h}+${x}+${y}`, "+repage", ...(over > 0 ? ["(", "+clone", "-alpha", "extract", "-fill", "black", "-draw", `rectangle 0,0 ${w},${over}`, ")", "-alpha", "off", "-compose", "copyopacity", "-composite"] : []), "-resize", `${wide}x>`, "-define", `webp:target-size=${bytes}`, "-define", "webp:pass=6", "-define", "webp:method=6", "-define", "webp:alpha-quality=50", file);
   console.log(`${name}.webp ${statSync(file).size} bytes, ${w} by ${h} on the page`);
   return [name, { x: Math.round((A.x + (x - a.x) / k) * 10) / 10, y: Math.round((A.y + (y - a.y) / k) * 10) / 10, w: dots(w), h: dots(h) }];
 }));
