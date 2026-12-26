@@ -37,6 +37,8 @@ ${IN} .hf .hf-go.hf-go::before { display: none; }
 ${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):hover:not(:disabled), ${IN} .hf .hf-go.hf-next.hf-next { background-color: #fffaf0; border-image-source: ${FRAME_BLUE}; color: ${blue}; }
 ${IN} .hf .hf-undo.hf-undo { color: ${black}; text-shadow: var(--rim); background: none; } ${IN} .hf .hf-undo.hf-undo svg { filter: drop-shadow(1.2px 0 ${paper}) drop-shadow(-1.2px 0 ${paper}) drop-shadow(0 1.2px ${paper}) drop-shadow(0 -1.2px ${paper}); }
 ${IN} .hf .hf-undo.hf-undo:hover:not(:disabled) { color: ${blue}; }
+/* What cannot be pressed is soft ink in a thinner pen, and is read as well as all else. */
+${IN} .hf .hf-undo.hf-undo:disabled { color: #5f5765; } ${IN} .hf-undo:disabled > :is(svg, b) { opacity: 1; -webkit-text-stroke: 0; }
 
 /* What a thing says of itself, and a note: a slip of paper in a ruled line. Sentences are in the mixed hand, names in capitals. */
 ${IN} :is(.hff-tell, .hff-note) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; padding: 4px 10px 6px; }
@@ -45,11 +47,15 @@ ${IN} .hff-note { font: 400 17.5px/1.22 var(--font-body); } ${IN} .hff-note[data
 ${IN} .hff-tell [data-word] { text-decoration-color: ${blue}; }
 
 /* The battle over the city: forty squares ruled on a slip of paper. A lit one is yellow, a dark one bare, a black one inked in; what this turn changes is hatched. */
-${IN} .hfs { color: ${black}; } ${IN} .hfs-city { text-shadow: none; }
-${IN} :is(.hfs-lights, .hfs-chip, .hfs-says) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .hfs-lights { padding: 3px 8px; }
-${IN} .hfs-grid { gap: 3px; } ${IN} .hfs-grid i { background: ${paper}; box-shadow: 0 0 0 1px #8f8590; } ${IN} .hfs-grid i[data-is="lit"] { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} .hfs-grid i[data-is="black"] { background: ${black}; border: 0; box-shadow: 0 0 0 1.3px ${black}; }
-${IN} .hfs-grid i[data-will="on"] { background: repeating-linear-gradient(135deg, #f0bd3e 0 2.5px, ${paper} 2.5px 4.5px); box-shadow: 0 0 0 1.8px ${blue}; } ${IN} .hfs-grid i[data-will="out"] { background: linear-gradient(45deg, transparent 42%, ${red} 42% 58%, transparent 58%) #f6dc98; box-shadow: 0 0 0 1.8px ${red}; } ${IN} .hfs-grid i[data-will="black"] { background: repeating-linear-gradient(135deg, ${black} 0 2.5px, ${paper} 2.5px 4.5px); box-shadow: 0 0 0 1.8px ${red}; }
-${IN} .hfs-count small { color: ${blue}; } ${IN} .hfs-count small[data-way="down"] { color: ${red}; }
+${IN} .hfs { color: ${black}; }
+${IN} :is(.hfs-chip, .hfs-says) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; }
+${IN} .hf-forty { --q: 9px; display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2.8px; margin: 0 5px 0 0; } ${IN} .hf[data-form="phone"] .hf-forty { --q: 7px; gap: 1.8px; margin: 0; } ${IN} .hf-forty i { width: var(--q); height: var(--q); box-sizing: border-box; background: ${paper}; box-shadow: 0 0 0 1px #8f8590; }
+${IN} .hf-forty i[data-is="lit"] { background: #f0bd3e; box-shadow: 0 0 0 1.2px ${black}; } ${IN} .hf-forty i[data-is="black"] { background: ${black}; box-shadow: 0 0 0 1.2px ${black}; }
+${IN} .hf-forty i[data-will="on"] { background: linear-gradient(135deg, #f0bd3e 50%, ${paper} 50%); box-shadow: 0 0 0 1.8px ${blue}; } ${IN} .hf-forty i[data-will="out"] { background: linear-gradient(45deg, transparent 40%, ${red} 40% 60%, transparent 60%) #f6dc98; box-shadow: 0 0 0 1.8px ${red}; } ${IN} .hf-forty i[data-will="black"] { background: linear-gradient(135deg, ${black} 50%, ${paper} 50%); box-shadow: 0 0 0 1.8px ${red}; }
+/* The room her parts would have in the row of her containers goes to the squares, the slip and the faces. */ ${IN} .hf-bar:has(.hf-forty) .hf-rack[data-holds="part"] { display: none; } ${IN} .hf[data-form="phone"] .hf-lights small { font-size: 0; display: inline-block; width: 8px; height: 8px; margin: 0 1px 0 3px; background: ${black}; } ${IN} .hf[data-form="phone"] .hf-bar:has(.hf-forty) { gap: 7px; } ${IN} .hf[data-form="phone"] .hf-bar:has(.hf-forty) .hf-harder .hf-icon { width: 13px; }
+${IN} .hf-lights small { margin: 0 3px 0 5px; opacity: 1; font-size: 15px; } ${IN} #hf-slip { display: inline-flex; margin-left: 8px; } ${IN} .hfs-in .hf-icon { flex: none; } ${IN} .hf-bar .hfs-chip { padding: 0 9px 2px 6px; font-size: 17px; } ${IN} .hf-bar .hfs-chip b { font-size: 23px; } ${IN} .hf[data-form="phone"] .hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; padding: 0 4px; justify-content: center; } ${IN} .hf[data-form="phone"] .hfs-chip b { font-size: 18px; }
+/* What is said of them is a caption in the corner over the hands. */
+${IN} .hfs-city { top: auto !important; bottom: 132px; } ${IN} .hfs-says { max-width: 226px; text-align: left; font: 400 16px/1.24 var(--font-body); padding: 2px 9px 5px; } ${IN} .hfs[data-form="phone"] .hfs-city { bottom: 82px; } ${IN} .hfs[data-form="phone"] .hfs-says { max-width: 150px; font-size: 13px; padding: 0 5px 2px; }
 ${IN} .hfs-chip { font-family: var(--font-display); } ${IN} .hfs-chip:is(:hover, [data-on="true"]):not(:disabled, [data-theirs]) { border-image-source: ${FRAME_BLUE}; color: ${blue}; } ${IN} .hfs-chip[data-theirs="true"] { border-image-source: ${FRAME_RED}; color: ${red}; }
 ${IN} .hfs-tag { background: ${paper}; color: ${blue}; border-radius: 0; box-shadow: 0 0 0 1.6px ${black}; padding: 0 6px 1px 4px; } ${IN} .hfs-tag[data-of="out"] { color: ${red}; } ${IN} .hfs-tag[data-of="out"] .hf-icon { color: ${red}; }
 ${IN} .hfs-ring { border: 2.4px solid ${blue}; background: rgb(251 240 218 / .45); color: ${blue}; text-shadow: var(--rim); } ${IN} .hfs-ring[data-hot="true"] { border-width: 5px; background: rgb(251 240 218 / .72); }

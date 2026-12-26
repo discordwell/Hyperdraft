@@ -4,6 +4,7 @@
 // the bay that is struck from there. A hand on it presses them shut. The one that is brought round comes along the course from beyond the page.
 // It breaks as it is painted broken (stone.ts): one piece after another, and last the one with the last light in it. The stage says when, and where her back is.
 
+import { inked } from "../../look/dress.ts";
 import type { Painting } from "../../look/softly.ts";
 import { type herBack, picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
@@ -224,7 +225,7 @@ export class Gates {
       }
       for (const [slot, t] of this.gaps) this.gap(s, BLOCK.first + BLOCK.next * (slot - 1), calm ? 9 : now - t);
       for (const q of gates) this.block(s, q);
-      for (const q of gates) if (q.lit && q.open > AJAR) this.glows(s, q);
+      if (!inked) for (const q of gates) if (q.lit && q.open > AJAR) this.glows(s, q);
     } else if (this.ended !== null) { own(); shakes = this.breaking(s, lays, whole, torn, now, dt, calm); if (now - this.ended.t > END.last + END.seen || calm) { this.ended = null; this.at.clear(); this.gaps.clear(); return 0; } }
     else return 0;
     g.save(); if (how.her !== null) { const { path, x, y, k: one } = how.her, beside = new Path2D(); beside.rect(-60, -60, w + 120, c.height / d + 120); beside.addPath(path, new DOMMatrix([one, 0, 0, one, x, y])); g.clip(beside, "evenodd"); } g.globalCompositeOperation = "destination-over";

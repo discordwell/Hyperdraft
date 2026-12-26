@@ -6,7 +6,7 @@ import { INKS } from "./inks.ts";
 import caps from "./letters/caps.woff2";
 import hand from "./letters/hand.woff2";
 
-const { black, red, blue, paper } = INKS, SOFT = "#5d5562", PALE = "#fffaf0", EDGE = "#8f8590";
+const { black, red, blue, paper } = INKS, SOFT = "#514a57", PALE = "#fffaf0", EDGE = "#8f8590";
 export const INKED: Readonly<Record<string, string>> = {
   abyss: paper, dusk: paper, deep: paper, tide: "#efe0c2", shoal: SOFT, fog: EDGE, night: paper, panel: paper, raised: PALE,
   chalk: black, bone: black, linen: EDGE, ash: EDGE, ink: black, faded: SOFT, white: black,

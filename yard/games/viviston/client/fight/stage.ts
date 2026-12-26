@@ -2490,7 +2490,7 @@ export class Stage {
     t.save(); /* how many fewer that is stands beside it (asked for so, 2026-12-25) */ const less = next.fewer === null ? "" : `\u2212${next.fewer.n}`; t.font = font(0.8 * px); const minus = less === "" ? 0 : t.measureText(less).width + 0.35 * px; t.font = font(px); const count = 0.3 * px + t.measureText(n).width, after = count + minus + 0.62 * px, high = Math.min(1.24 * px, ((this.phone ? 142 : 204 * this.z) - after) / (0.94 * all)), step = 0.94 * high, from = x - (all * step + after) / 2; if (this.lit.length > all) this.lit.length = all;
     for (let i = 0; i < all; i++) {
       const to = i < (due > 0 ? Math.min(due, least) : least) ? 1 : i < most && due === 0 ? 0.45 : 0, was = this.lit[i] ?? to, is = (this.lit[i] = this.o.calm ? to : was + Math.sign(to - was) * Math.min(Math.abs(to - was), 3 * this.passed)), size = high * (1 + 0.5 * (is === to ? 0 : Math.sin(Math.PI * is)));
-      const at = from + (i + 0.5) * step - size / 2, taken = i >= most && due === 0; if (taken && is < 1) { t.save(); t.globalAlpha = 1 - is; icon(t, "holds", at, y, 0.86 * size, HERS); t.restore(); } if (!taken || is > 0) { t.save(); if (taken) t.globalAlpha = is; icon(t, "draws", at, y, size, `rgba(235,228,216,${0.2 + 0.8 * is})`); t.restore(); }
+      const at = from + (i + 0.5) * step - size / 2, taken = i >= most && due === 0; if (taken && is < 1) { t.save(); t.globalAlpha = 1 - is; icon(t, "holds", at, y, 0.86 * size, HERS); t.restore(); } if (!taken || is > 0) { t.save(); if (taken) t.globalAlpha = is; icon(t, "draws", at, y, size, `rgba(235,228,216,${(inked ? 0.5 : 0.2) + (inked ? 0.5 : 0.8) * is})`); t.restore(); }
     }
     write(t, n, from + all * step + 0.3 * px, y, px, most === 0 ? WARN : C.bone, "left"); if (less !== "") write(t, less, from + all * step + count + 0.35 * px, y, 0.8 * px, WARN, "left"); turns(t, 1, from + all * step + after - 0.62 * px, y, px, most === 0 ? WARN : C.bone); t.restore();
     const deck = this.o.rules.tell(v, "d"); this.icons.push({ x: from, y: y - high / 2, w: all * step + after, h: high, id: "d", title: `${most === 0 ? "No" : least === most ? n : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`, says: `${next.fewer === null ? "" : `${fewerSaid(next.fewer)} `}One for each free place. A hand that still holds then keeps its place. ${deck === null ? "" : `${deck.title}: ${deck.words}`}` });
@@ -2552,6 +2552,8 @@ export class Stage {
       for (let on = 0, was = wrist; on < 40; on++) { const next = this.arms.along?.(a.id, (on + 1) * 20 * z) ?? was; if (Math.hypot(next.x - was.x, next.y - was.y) < 1) break; rounds.push({ ...next, r: 0.6 * s }); was = next; }
     }
     const eye = this.o.her.place("eye"); if (eye !== null) read.push(eye);
+    // A caption lies on no wall, and on no other caption.
+    if (inked && !over && (this.wall !== null || this.gates !== null)) boxes.push({ x: 0, y: 0, w, h: footOf(this.page) }); const other = inked ? document.querySelector(".hfs-says")?.getBoundingClientRect() : undefined; if (other !== undefined) boxes.push({ x: other.left, y: other.top, w: other.width, h: other.height });
     for (let x = 0; x < w; x += 8) { const back = herBack.at(x), belly = over ? herBack.belly(x) : null; if (back !== null) boxes.push(belly === null ? { x, y: 0, w: 8, h } : { x, y: back, w: 8, h: belly - back }); }
     return { read, rounds, boxes };
   }
@@ -2561,7 +2563,7 @@ export class Stage {
   notes(about: Mark & { readonly rib?: number }, sizes: readonly Size[], had: Place | null): Place | null {
     const v = this.view; /* before they are there nobody knows what they will take, and there is nothing yet to speak of */ if (v === null || this.arms.there?.() === false || this.o.her.coming() || (this.arms.along !== undefined && v.arms.length > 0 && v.arms.every((a) => this.arms.along!(a.id, 0) === null))) return null;
     const { w, h, z } = this, ways = this.struckBy.filter(({ rib }) => rib === about.rib);
-    const place = (all: readonly Size[], over: boolean): Place | null => noteAt(all, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => /* the half that is seen: the first lies under a ship that is held close */ [0.55, 0.65, 0.75, 0.85].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v, over), { w, h, top: this.bar }, had);
+    const place = (all: readonly Size[], over: boolean): Place | null => noteAt(all, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => /* the half that is seen: the first lies under a ship that is held close */ [0.55, 0.65, 0.75, 0.85].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v, over), { w, h, top: this.bar }, had, inked);
     // Beside her column if there is room; a small window has none, and there it stands over her back or under her, clear of her, her hands and the ships (asked for so, 2026-12-24).
     return place(sizes.slice(0, 3), false) ?? place(sizes, false) ?? place(sizes, true);
   }
@@ -2925,7 +2927,7 @@ export class Stage {
           this.struckBy.push({ rib, from: muzzle, to });
           // The blows of one ship on many bays are one bundle that opens towards them (asked for so, 2026-12-23).
           const rains = this.trial && a.t === "shot" && this.blowsOf(f).reduce((n, q) => n + q.times, 0) > 1; if (f.kind === HANGS) { /* all of it comes down: nobody has to be shown the way */ } else if (rains) { if (!off && !harmless) fans.set(f.id, [...(fans.get(f.id) ?? []), { to, dim, lit: about?.has(id) === true, cuts: this.strikesWith(f, a) === "edge" }]); }
-          else if (this.inGates(v, f)) this.beams.push({ id: f.id, to, bay: this.bayAt(rib), dim: (off || harmless ? 0.3 : 1) * dim });
+          else if (!inked && this.inGates(v, f)) this.beams.push({ id: f.id, to, bay: this.bayAt(rib), dim: (off || harmless ? 0.3 : 1) * dim });
           else this.way(f.kind === "station" ? t : g, muzzle, to, off || harmless, dim, about?.has(id) === true, flies, false, this.trial && this.strikesWith(f, a) === "block", n);
           // Under her arms it is still one line: it runs over them, paler, so that two never read as one that bends.
           if (!off && !harmless && !rains && f.kind !== "station") { this.way(t, muzzle, to, false, 0.6 * dim, about?.has(id) === true, flies, false, false, n); }
@@ -3231,7 +3233,7 @@ export class Stage {
     const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), wall = slabIn(this.view as Fight)?.id, of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
     for (const by of new Set(there.flatMap((w) => (w.rains === true && w.by !== wall ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
     for (const w of there) {
-      const from = of(w), by = foeOf(this.view as Fight, w.by); if (by !== undefined && this.inGates(this.view as Fight, by)) this.beams.push({ id: w.by, to: w.to, bay: this.bayAt(w.rib), dim: this.legible }); else if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
+      const from = of(w), by = foeOf(this.view as Fight, w.by); if (!inked && by !== undefined && this.inGates(this.view as Fight, by)) this.beams.push({ id: w.by, to: w.to, bay: this.bayAt(w.rib), dim: this.legible }); else if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
       // Those of one kind at one bay are one number, and it grows less as they land.
       const alike = this.iconic ? there.filter((q) => q.rib === w.rib && q.as === w.as) : [w]; if (alike[0] !== w) continue; const text = `${alike.reduce((n, q) => n + q.n, 0)}`;
       t.save(); t.globalAlpha = this.legible; write(t, text, w.at.x, w.at.y, w.px ?? 31 * z, "#ffc9bd"); if (w.px !== undefined) this.beforeIt(t, w.as, text, w.at, w.px, "#ffc9bd"); else this.struckWith(t, w.weapon, w.as, w.at.x, w.at.y - 32 * z, (this.phone ? 17 : 25) * z, "#ffc9bd"); t.restore();

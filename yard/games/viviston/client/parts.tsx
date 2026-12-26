@@ -40,6 +40,8 @@ import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
+import { inked } from "../look/dress.ts";
+import { Forty, SLOT, useSaid } from "./ink/forty.tsx";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";
@@ -347,13 +349,15 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; readonly obs: Observation; readonly will: Will | null; readonly small: boolean; readonly shown: number }) {
   const to = will?.lights ?? purse.lights;
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
-  const tip = useTip(lightsCard(purse.lights)), why = useTip(harderCard(now > 0 ? purse.lights : to));
+  const said = useSaid(), battle = inked && "at" in obs.page && obs.page.at === "fight" && (obs.page.fight as { readonly battle?: unknown }).battle !== undefined, card = lightsCard(purse.lights);
+  const tip = useTip(battle && said !== null ? { ...card, line: said.line, math: "" } : card), why = useTip(harderCard(now > 0 ? purse.lights : to));
   return (
     <span className="hf-lights" {...tip} data-value-of="lights">
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
-      <CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
-      <Turns now={purse.lights} then={will?.lights} />
+      {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
+      <Turns now={purse.lights} then={will?.lights} /></>}
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
+      {battle && <span id={SLOT} onPointerOver={(e) => e.stopPropagation()} />}
     </span>
   );
 }

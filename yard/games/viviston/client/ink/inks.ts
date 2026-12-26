@@ -1,7 +1,7 @@
 // The three inks and the paper, and what each colour of the look before is in them. All that is written or drawn as a sign is in
 // one of the three: black, brick red for blood and danger, blue for what is hers and what the player may do.
 
-export const INKS = { black: "#26212c", red: "#a02a1c", blue: "#17538c", paper: "#fbf0da", /** What is spent, gone or not yet there; never words. */ grey: "#9a929c" } as const;
+export const INKS = { black: "#26212c", red: "#942418", blue: "#134b82", paper: "#fbf0da", /** What is spent, gone or not yet there; never words. */ grey: "#9a929c" } as const;
 type Ink = keyof typeof INKS;
 type Rgb = readonly [r: number, g: number, b: number];
 const rgbOf = (hex: string): Rgb => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;

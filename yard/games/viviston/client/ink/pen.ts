@@ -9,6 +9,7 @@ export const CAPS = '"Hold Fast Caps"', HAND = '"Hold Fast Hand"';
 export const lettered = (font: string): string => font.replace(/"?Averia Serif"?|"?Bodoni"?/g, font.includes("italic") ? HAND : CAPS).replace(/"?Averia Sans"?/g, HAND);
 const letters = new Map<string, string>();
 
+const sizeOf = (font: string): number => +(/([\d.]+)px/.exec(font)?.[1] ?? 16);
 /** The same canvas with an inked pen. */
 export function penned(g: G): G {
   const of = CanvasRenderingContext2D.prototype, own = <K extends keyof G>(name: K): PropertyDescriptor => Object.getOwnPropertyDescriptor(of, name)!;
@@ -17,10 +18,12 @@ export function penned(g: G): G {
     fillStyle: ink(fill), strokeStyle: ink(stroke),
     font: { get: () => font.get!.call(g), set: (v: string) => { let is = letters.get(v); if (is === undefined) { if (letters.size > 800) letters.clear(); letters.set(v, (is = lettered(v))); } font.set!.call(g, is); } },
     shadowBlur: { get: () => 0, set: () => undefined }, shadowColor: { get: () => "transparent", set: () => undefined },
+    // The rim of paper round a letter is never thinner than two dots on each side.
+    strokeText: { value(text: string, x: number, y: number, wide?: number) { g.save(); g.lineWidth = Math.max(4.4, g.lineWidth); of.strokeText.call(g, text, x, y, ...(wide === undefined ? [] : [wide])); g.restore(); } },
     // The hand has one weight: what is to be bold is gone over once more.
     fillText: { value(text: string, x: number, y: number, wide?: number) {
       const is: string = font.get!.call(g);
-      if (/^(italic )?(bold|[67]00)/.test(is)) { g.save(); stroke.set!.call(g, fill.get!.call(g)); g.setLineDash([]); g.lineWidth = 0.034 * (/([\d.]+)px/.exec(is) === null ? 16 : +/([\d.]+)px/.exec(is)![1]!); g.lineJoin = "round"; of.strokeText.call(g, text, x, y, ...(wide === undefined ? [] : [wide])); g.restore(); }
+      const px = sizeOf(is); if (px < 22 || /^(italic )?(bold|[67]00)/.test(is)) { g.save(); stroke.set!.call(g, fill.get!.call(g)); g.setLineDash([]); g.lineWidth = 0.034 * px; g.lineJoin = "round"; of.strokeText.call(g, text, x, y, ...(wide === undefined ? [] : [wide])); g.restore(); }
       of.fillText.call(g, text, x, y, ...(wide === undefined ? [] : [wide]));
     } },
   });

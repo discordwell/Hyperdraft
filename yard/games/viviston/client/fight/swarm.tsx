@@ -6,7 +6,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../look/icon.tsx";
 import { HER, WHOLE } from "../../rules/siege.ts";
+import { inked } from "../../look/dress.ts";
 import { cloth } from "../ink/cloth.ts";
+import { SLOT, square, tellsLights } from "../ink/forty.tsx";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
@@ -48,12 +50,7 @@ function useSpots(stage: () => Stage | null, ids: readonly string[]): ReadonlyMa
   return at;
 }
 
-/** One of the forty, in the order in which they go out, and what it will be when the turn has ended. */
-const square = (nth: number, now: number, then: number): { readonly is: "lit" | "black" | "dark"; readonly will: "on" | "out" | "black" | null } => {
-  const longer = WHOLE - 1 - nth, is = (n: number): "lit" | "black" | "dark" => (longer < n ? "lit" : longer < -n ? "black" : "dark"), [a, b] = [is(now), is(then)];
-  return { is: a, will: a === b ? null : b === "lit" ? "on" : b === "black" ? "black" : "out" };
-};
-
+const inSlot = (slot: HTMLElement | null, what: ReactNode): ReactNode => (slot === null ? (inked ? null : what) : createPortal(<span className="hfs-in">{what}</span>, slot));
 /** `busy`: a turn plays, and nothing can be sent. */
 export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly fight: Fight; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
@@ -65,7 +62,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   useEffect(() => drop(), [fight.turn, busy]);
   useEffect(() => {
     if (!up) return;
-    const key = (e: KeyboardEvent): void => { if (e.key === "Escape") { drop(); e.stopImmediatePropagation(); } }, away = (e: PointerEvent): void => { if (!(e.target instanceof Element && e.target.closest(".hfs") !== null)) { drop(); e.stopImmediatePropagation(); e.preventDefault(); } };
+    const key = (e: KeyboardEvent): void => { if (e.key === "Escape") { drop(); e.stopImmediatePropagation(); } }, away = (e: PointerEvent): void => { if (!(e.target instanceof Element && e.target.closest(".hfs, .hfs-in") !== null)) { drop(); e.stopImmediatePropagation(); e.preventDefault(); } };
     addEventListener("keydown", key, true); addEventListener("pointerdown", away, true);
     return () => { removeEventListener("keydown", key, true); removeEventListener("pointerdown", away, true); };
   }, [up]);
@@ -73,22 +70,27 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   /** What is pointed at of the panel itself: it says what that is, under it. */
   const [asks, ask] = useState<"lights" | "who" | null>(null), asked = (what: "lights" | "who") => ({ onPointerEnter: () => ask(what), onPointerLeave: () => ask(null) });
   useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: cloth(SWARM_CSS) })); }, []);
+  // In ink the strip says the lights, and the slip of the Swarmers lies in it (`ink/forty.tsx`).
+  const lit = shown?.lights, line = lit === undefined ? "" : lit.grows > 0 ? BATTLE.grows(lit.grows, lit.out) : lit.grows < 0 ? BATTLE.blackens(-lit.grows) : BATTLE.still;
+  useEffect(() => { if (inked) tellsLights(lit === undefined ? null : { left: lit.left, line: `${line} ${BATTLE.lights}` }); }, [lit?.left, line]);
+  useEffect(() => () => tellsLights(null), []);
+  const [slot, lies] = useState<HTMLElement | null>(null); useEffect(() => { if (inked) lies(document.getElementById(SLOT)); });
   if (battle === null || shown === null || city === undefined) return null;
   /** What of those they can go to is under the pointer. */
   const under = (x: number, y: number): string | null => [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);
   const send = (id: string | null): void => { drop(); if (id !== null && to.includes(id)) act(`swarm:${id}`); };
-  const { was, left, grows, out } = shown.lights, q = phone ? 8 : 12, mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
+  const { was, left } = shown.lights, q = phone ? 8 : 12, mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship), theirs = BATTLE.theirs.line(-battle.n);
-  const line = grows > 0 ? BATTLE.grows(grows, out) : grows < 0 ? BATTLE.blackens(-grows) : BATTLE.still, tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
+  const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
   const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : null;
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy}>
       <div className="hfs-city" style={{ right: phone ? 6 : 14, top: city.y, "--q": `${q}px` } as CSSProperties}>
-        <div className="hfs-lights" {...asked("lights")} data-control="city-lights">
+        {!inked && <div className="hfs-lights" {...asked("lights")} data-control="city-lights">
           <span className="hfs-count">{was < 0 ? `${-was} black` : was}<small data-way={left < was ? "down" : "up"}>{left === was ? "stays" : `→ ${left < 0 ? `${-left} black` : left}`}</small></span>
           <span className="hfs-grid">{Array.from({ length: WHOLE }, (_, i) => { const { is, will } = square(i, was, left); return <i key={i} data-is={is} data-will={will ?? undefined} />; })}</span>
-        </div>
-        {mine ? (
+        </div>}
+        {inSlot(slot, mine ? (
           <button type="button" className="hfs-chip" {...asked("who")} data-control="swarmers" data-on={up} disabled={!can}
             onPointerDown={(e) => { if (!can || e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY }; }}
             onPointerMove={(e) => { const f = from.current; if (f === null || (drag === null && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8)) return; take(true); drags({ x: e.clientX, y: e.clientY }); heats(under(e.clientX, e.clientY)); }}
@@ -96,7 +98,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
             onPointerCancel={drop} onKeyDown={(e) => { if (can && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); take(!up); } }}>
             <Icon id="swarm" size={phone ? 18 : 24} /><b>{battle.n}</b>{BATTLE.swarmers(battle.n)}
           </button>
-        ) : battle.n === 0 ? null : <span className="hfs-chip" data-theirs="true" data-control="their-swarmers" {...asked("who")}><Icon id="swarm" size={phone ? 18 : 24} />{BATTLE.theirs.title}<b>{-battle.n}</b></span>}
+        ) : battle.n === 0 ? null : <span className="hfs-chip" data-theirs="true" data-control="their-swarmers" {...asked("who")}><Icon id="swarm" size={phone ? 18 : 24} />{BATTLE.theirs.title}<b>{-battle.n}</b></span>)}
         {says !== null && <p className="hfs-says">{says}</p>}
       </div>
       {[...shown.at].map(([id, n]) => { const p = at.get(id); return p === undefined || n <= 0 ? null : <span key={id} className="hfs-tag" data-of="ours" style={tag(id, p)}><Icon id="swarm" size={phone ? 14 : 18} />{n}</span>; })}
