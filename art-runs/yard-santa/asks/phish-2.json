@@ -1,0 +1,27 @@
+[
+ {
+  "prompt": "One thing alone, that comes to meet somebody at midnight in a low wooden house on posts in the tropics, in warm rain.\n\nA parcel as big as a crate that lies in wait on a doormat and wants to be taken for one of the small presents in the second reference picture: the same cream-coloured box with a lid and a broad dark green ribbon round it, tied on top in a big bow. It is almost right: the bow has three loops and not two, the cream paper lies over damp cardboard that sags at one corner, and one lower edge is torn so that the brown cardboard is to be seen. Its front side is a flap that stands open by a finger's width on black dark, the edge of the cardboard torn and jagged. Out of this gap hangs the coarse grey-green coconut doormat like a tongue, flat on the ground to the left. At rest: quite still, inviting. No button, no light in its seams, no teeth, no eyes, no legs, no treasure chest. Grown-up, strange and exact, a thing with a job; not cute, no cartoon face.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nOf the first reference picture only the hand is taken, of the second only what its presents look like: neither their people nor their snow are in this one.\n\nCream, dark green, brown cardboard, grey-green coconut and black: no red, no orange, no yellow, no gold.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/phish-rest.png",
+  "key": false,
+  "refs": [
+   "../asks/key/scene-ink.webp",
+   "../cards/delegate.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, in the middle of its blow: its front flap has flown up, and the doormat snaps to the left and rolls itself in like a tongue round whatever stood on it, the lid jumping, the bow thrown up.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nWide picture, 3 by 2. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/phish-blow.png",
+  "key": false,
+  "refs": [
+   "../foes/phish-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same thing as in the reference picture, every part of it the same, at the same size, a moment later, as a blow from the left hits it: the wet cardboard is dented deep on its left side, the lid has slipped, the bow has come undone and the ribbon hangs loose, and one sees that there is nothing in it but the dark.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients. Nothing round it shows the movement: no speed lines, no stars, no puffs of smoke.\n\nNo colour in it that is not in the reference.\n\nSquare picture. It stands alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in the thing itself is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../foes/phish-hit.png",
+  "key": false,
+  "refs": [
+   "../foes/phish-rest.webp"
+  ]
+ }
+]

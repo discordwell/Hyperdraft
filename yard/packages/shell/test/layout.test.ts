@@ -39,6 +39,8 @@ it("is as wide as the owner's window in a game that fills it", () => {
 it("asks a phone to turn only where it stands upright and turning helps", () => {
   const asks = (w: number, h: number, forms: readonly Form[]) => ((r) => (r.ok ? r.box.form : r.reason))(boxOf({ w, h }, forms));
   expect([asks(844, 390, BOTH), asks(390, 844, BOTH)]).toEqual(["phone", "turn"]);
+  // 2026-12-25: an iPhone SE's window in Safari, whose bars are gone when it is turned, was told to find a bigger screen.
+  expect(asks(375, 553, BOTH)).toBe("turn");
   expect([asks(844, 390, ["desk"]), asks(390, 844, ["desk"])]).toEqual(["small", "small"]);
   expect([asks(1024, 768, BOTH), asks(500, 900, ["desk"])]).toEqual(["desk", "landscape"]);
   for (const forms of [["desk"], BOTH] as const) {

@@ -47,6 +47,7 @@ import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { useTextFactor, useTextPx } from "./text-px.ts";
 import { struck } from "./struck-out.tsx";
 import type { TipExtra } from "./tip-extra.ts";
@@ -1936,7 +1937,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
     // As wide as the picture it draws, its title on as many lines as that takes.
     ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
