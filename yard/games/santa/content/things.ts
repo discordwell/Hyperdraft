@@ -44,7 +44,7 @@ export function opens(es: EncSim): void {
 }
 
 /** The duck is there for the first turns of a fight. */
-export const watches = (es: EncSim): boolean => has(es.run, "duck") && es.enc.turn <= 3;
+export const watches = (es: EncSim, turns = 0): boolean => has(es.run, "duck") && es.enc.turn + turns <= 3;
 
 /** So many cards the suitcase pays for: with no end to them a stand-up and whoever it calls home went round for ever (the harness, 25 December 2026). */
 const PACKED = 8;
