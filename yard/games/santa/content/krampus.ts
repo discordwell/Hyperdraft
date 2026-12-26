@@ -25,8 +25,6 @@ const LINKS = [[1, 1, 1], [2, 2, 2], [3, 3, 2]] as const;
 
 export const isLast = (es: EncSim): boolean => es.enc.enemies.some((e) => WAY[e.enemy] !== undefined);
 const WAY: Readonly<Record<string, Last["way"]>> = { krampus_list: "list", krampus_basket: "basket", krampus_chain: "chain" };
-/** What he brings besides, once his list is seven lines long: never the basket, which is somebody to hit. */
-const SECOND: Readonly<Record<Last["way"], Also["way"]>> = { list: "chain", basket: "list", chain: "list" };
 const links = (round: number): readonly [number, number, number] => LINKS[Math.min(round, LINKS.length - 1)]!;
 const lastIs = <W extends Last["way"]>(es: EncSim, way: W): Extract<Last, { way: W }> | null => { const { last, also } = now(es), it = [last, also].find((x) => x?.way === way); return it === undefined ? null : (it as Extract<Last, { way: W }>); };
 /** What he has with him has changed, whichever of the two it is. */
@@ -67,11 +65,10 @@ export function clockAhead(game: Game, state: GameState): { readonly gives: read
 }
 export const presentAhead = (game: Game, state: GameState): number => presentGives(encSim({ game, state, log: createLog(false) }));
 
-/** As the last fight begins: a bar of health for each of his things; and whoever had to look for his basket is a tenth weaker for it. */
+/** As the last fight begins: one bar and one of his things, or his health in a bar for each of three (levels.ts `TWO`); and whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
   if (!isLast(es)) return;
   const ways = brought(es.game, es.run);
-  for (const e of es.enc.enemies) if (WAY[e.enemy] !== undefined && es.run.difficulty === "hard") e.hp = e.maxHp = inHalves(es.run) ? e.maxHp * ways.length : Math.round(enemyDef(es.game.content, e.enemy).hp * 1.2);
   if (ways.length > 1) set(es, { bars: { of: ways.length, then: ways.slice(1) } });
   if (nightOf(es.run)?.moved !== true) return;
   for (const e of es.enc.enemies.filter((x) => WAY[x.enemy] !== undefined)) {
@@ -81,16 +78,12 @@ export function opens(es: EncSim): void {
   }
 }
 
-/**
- * Whether this run is one of the new kind, with a bar for each thing he brings on Hard. A run that had its first house behind it on 25 December 2026,
- * 21:30 UTC, keeps the Krampus it was begun with. When the owner's run of that day is over, this and what asks it can go, and `also` with it.
- */
-const inHalves = (run: RunState): boolean => { const night = nightOf(run); return night?.halves === true || (run.act === 1 && night?.bested === undefined); };
 /** What he brings to the last fight of this run, from the first map on, in the order he takes it up; nothing in a game without the last house. */
 export function brought(game: Game, run: RunState): readonly Last["way"][] {
   const act = game.content.acts.find((a) => a.road !== undefined), first = act === undefined ? undefined : WAY[game.content.cases[bossCase(game, { ...run, act: act.act })]!.enemies[0]!.enemy];
   if (first === undefined) return [];
-  const n = !inHalves(run) || run.difficulty !== "hard" ? 1 : run.tuning === TWO ? 3 : 2;
+  // The owner, 2026-12-26, after "he had two phases and they were both super tanky": one thing and one bar on Hard too.
+  const n = run.difficulty === "hard" && run.tuning === TWO ? 3 : 1;
   return [first, ...shuffled(run.seed, "santa/brings" as never, Object.values(WAY).filter((w) => w !== first)).slice(0, n - 1)];
 }
 
@@ -176,9 +169,9 @@ function begins(es: EncSim, foe: EnemyState, fresh: boolean): void {
     // (the owner, 2026-12-25: with the presents back at the end it was "*way* too powerful") Whoever got one sends 1 token, once, and the present stays given away.
     const { gave } = nightOf(es.run)!;
     if (gave.length > 0) changeEnergy(es, gave.length);
-    return set(es, { last: brings(es, way), ...(es.run.tuning === TWO && !inHalves(es.run) ? { also: brings(es, SECOND[way]) as Also } : {}) });
+    return set(es, { last: brings(es, way) });
   }
-  if (fresh && inHalves(es.run)) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", angerOf(es, foe));
+  if (fresh) changeStacks(es, { unit: "enemy", uid: foe.uid }, "grit", angerOf(es, foe));
   if (last.way === "basket") put(es, { ...last, out: 0, things: fresh ? [...last.things, ...pieces(LIMIT - gives(resets - 1))] : last.things });
   if (fresh) for (const x of [last, also]) if (x?.way === "list") put(es, { ...x, paid: 0 }); else if (x?.way === "chain") put(es, { ...x, links: links(resets - 1)[0] });
 }
@@ -225,7 +218,7 @@ const him = (way: Last["way"], more: Way = {}): Way => ({
   },
   traits: (es, foe) => {
     const list = lastIs(es, "list"), chain = lastIs(es, "chain");
-    const { last, bars } = now(es), next = bars?.then[0], anger = inHalves(es.run) ? angerOf(es, foe) : 0;
+    const { last, bars } = now(es), next = bars?.then[0], anger = angerOf(es, foe);
     return [clock(es),
       ...(next === undefined || last === undefined ? [] : [{ id: "bars", name: "Not his last bar", says: `When this bar is empty, he ${PUTS_DOWN[last.way]}. For the rest of that turn nothing hurts him, and he makes no move. Then he has ${THINGS[next]} and a new bar.`, n: bars!.then.length }]),
       ...(anger === 0 ? [] : [{ id: "anger", name: "Hits harder and harder", says: `Each time the clock resets, his hits deal ${anger} more damage.`, n: anger }]),

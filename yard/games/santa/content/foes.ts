@@ -44,12 +44,12 @@ export const FOES: readonly EnemyDef[] = [
   aside(byTheClock("legacy", "Legacy Code", "boss", 44, [trait("cords", "Do not remove", "Each drawer has a cord that your first hit each turn pulls. When the clock resets, the cords change places.")], move("creak", "A drawer slides out", "club", strikes(6)), move("topple", "Something else falls over", "club", strikes(11)), move("break", "Breaks in production", "club", strikes(each(11, 3, "reset so far")))), idle("shut", "Shut", "does nothing, but you can hit it")),
 ];
 
-/** Krampus, on Hard with so much health in each of his bars (krampus.ts `opens`), and so much more in every hit after each clock reset, on Regular and on Hard. */
-const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 750, mech: { limit: { clock: true, harder: [3, 3] } } });
+/** Krampus, on Hard with so much health, and so much more in every hit after each clock reset, on Regular and on Hard. */
+const his = (def: EnemyDef): EnemyDef => ({ ...def, hardBaseHp: 1000, mech: { limit: { clock: true, harder: [3, 3] } } });
 /** The last house: one of the three. What each has with him does the work (krampus.ts); his health is for a deck with three acts behind it, 1 token from everybody who got a present, and a present or none kept for him: on Hard 15 of 28 such decks won with one kept and 10 with none, in 10 turns (counted 2026-12-25). What he has with him is what hits: whoever lets the cards, the things or the links be does not live through a third dry turn (somebody who pressed at random won 39 of 40 against the list). */
 export const LAST_FOES: readonly EnemyDef[] = [
-  his(last.byTheClock("krampus_list", "Krampus", "boss", 1000, [], move("read", "Pokes you with the pencil", "club", strikes(6), limit("reads", 2)), move("lick", "Raps your knuckles", "club", strikes(8)), move("roll", "Rolls it up", "club", strikes(each(12, 10, "name on his list")), limit("reads", 2)))),
-  his(last.byTheClock("krampus_basket", "Krampus", "boss", 960, [], move("pack", "Pushes you aside", "club", strikes(8)), move("take", "Reaches over", "club", strikes(6), limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(14, 2, "thing in the basket"))))),
+  his(last.byTheClock("krampus_list", "Krampus", "boss", 550, [], move("read", "Pokes you with the pencil", "club", strikes(6), limit("reads", 2)), move("lick", "Raps your knuckles", "club", strikes(8)), move("roll", "Rolls it up", "club", strikes(each(12, 10, "name on his list")), limit("reads", 2)))),
+  his(last.byTheClock("krampus_basket", "Krampus", "boss", 530, [], move("pack", "Pushes you aside", "club", strikes(8)), move("take", "Reaches over", "club", strikes(6), limit("takes", 1)), move("swing", "Swings the basket", "club", strikes(each(14, 2, "thing in the basket"))))),
   { ...last.foe("basket", "The Basket", "regular", 6, [], idle("glow", "Glows")), hardBaseHp: 6 },
-  his(last.byTheClock("krampus_chain", "Krampus", "boss", 1040, [], move("coil", "Coils it round you", "hook", strikes(6), limit("links", 1)), move("hook", "Hooks it on", "hook", strikes(8), limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(20, 10, "link in the chain"))))),
+  his(last.byTheClock("krampus_chain", "Krampus", "boss", 570, [], move("coil", "Coils it round you", "hook", strikes(6), limit("links", 1)), move("hook", "Hooks it on", "hook", strikes(8), limit("links", 1)), move("pull", "Pulls the chain", "hook", strikes(each(20, 10, "link in the chain"))))),
 ];

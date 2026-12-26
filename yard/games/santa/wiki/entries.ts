@@ -58,7 +58,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
+const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. You see which on the map.";
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -119,9 +119,9 @@ const FOES: Readonly<Record<string, Told>> = {
   car: { sign: "line", looks: "car lane queue brake lights" },
   consensus: { sign: "vote", rule: "When 3 of the 5 are dead, you have won.", looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${TWO_BARS}`, looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: BRINGS, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: BRINGS, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
