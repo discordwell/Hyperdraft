@@ -143,5 +143,5 @@ export default defineGame<Shape>({
   goesOn,
   stood,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
-  cover: { scene: Descent, early: true },
+  cover: { scene: () => <div data-soft="" style={{ position: "absolute", inset: 0 }}><Descent /></div>, early: true },
 });
