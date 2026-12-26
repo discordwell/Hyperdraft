@@ -4,10 +4,9 @@
 // each (the Mac for the owner, 2026-12-25: ten turns are fine, ten turns against the same thing are not). His moves and his health are in foes.ts.
 
 import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, shuffled, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { ahead } from "./ahead.ts";
 import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
-import { TWO } from "./levels.ts";
 import { fullOf, lengthened, refill } from "./things.ts";
 import { inParts } from "./words.ts";
 import { byClock, comesIn, hitOf, tokens, type Way } from "./foe.ts";
@@ -65,11 +64,9 @@ export function clockAhead(game: Game, state: GameState): { readonly gives: read
 }
 export const presentAhead = (game: Game, state: GameState): number => presentGives(encSim({ game, state, log: createLog(false) }));
 
-/** As the last fight begins: one bar and one of his things, or his health in a bar for each of three (levels.ts `TWO`); and whoever had to look for his basket is a tenth weaker for it. */
+/** As the last fight begins: whoever had to look for his basket is a tenth weaker for it. */
 export function opens(es: EncSim): void {
   if (!isLast(es)) return;
-  const ways = brought(es.game, es.run);
-  if (ways.length > 1) set(es, { bars: { of: ways.length, then: ways.slice(1) } });
   if (nightOf(es.run)?.moved !== true) return;
   for (const e of es.enc.enemies.filter((x) => WAY[x.enemy] !== undefined)) {
     const less = Math.floor(e.maxHp / 10);
@@ -78,16 +75,16 @@ export function opens(es: EncSim): void {
   }
 }
 
-/** What he brings to the last fight of this run, from the first map on, in the order he takes it up; nothing in a game without the last house. */
+/**
+ * What he brings to the last fight of this run, from the first map on: one thing, and nothing in a game without the last house. With it he has one bar,
+ * on Hard too (the owner, 2026-12-26: "he had two phases and they were both super tanky").
+ */
 export function brought(game: Game, run: RunState): readonly Last["way"][] {
   const act = game.content.acts.find((a) => a.road !== undefined), first = act === undefined ? undefined : WAY[game.content.cases[bossCase(game, { ...run, act: act.act })]!.enemies[0]!.enemy];
-  if (first === undefined) return [];
-  // The owner, 2026-12-26, after "he had two phases and they were both super tanky": one thing and one bar on Hard too.
-  const n = run.difficulty === "hard" && run.tuning === TWO ? 3 : 1;
-  return [first, ...shuffled(run.seed, "santa/brings" as never, Object.values(WAY).filter((w) => w !== first)).slice(0, n - 1)];
+  return first === undefined ? [] : [first];
 }
 
-// ---- one bar after the other ----
+// ---- one bar after the other: only in a last fight that was begun on Hard on 25 December 2026, which goes on as it was ----
 
 /** The health at which the bar he stands in is empty: 0 in his last one. */
 const floorOf = (es: EncSim, foe: EnemyState): number => { const { bars } = now(es); return bars === undefined ? 0 : Math.ceil((foe.maxHp * bars.then.length) / bars.of); };

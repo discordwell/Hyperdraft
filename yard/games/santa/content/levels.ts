@@ -14,14 +14,13 @@ function hardHouses(c: Content): Record<string, number> {
   return Object.fromEntries(only.flatMap((e) => (["hp", "hardBaseHp"] as const).flatMap((k) => { const was = e[k]; return was === undefined || part(was, 1.25) === was ? [] : [[`enemies.${e.id}.${k}`, part(was, 1.25)]]; })));
 }
 
-/** Krampus brings all three of his things (krampus.ts `brought`): a rule, and no number of the pack. */
-export const TWO = "two-things";
 export const LINES: NonEmpty<Line> = [
   { name: "cookies", line: "4. The cookies.", says: "You get a quarter fewer cookies from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
   { name: "clocks", line: "5. The offices.", says: "A rest gives you back a fifth of your maximum health.", sets: () => ({ "economy.restHeal": 2000 }) },
   { name: "things", line: "6. The things in the house.", says: "Foes in hacker houses have a quarter more health.", sets: hardHouses },
   { name: "sun", line: "7. The sun.", says: "It comes up earlier. You start with 60 health.", sets: () => ({ "economy.maxHp": 60 }) },
-  { name: TWO, line: "8. Krampus again.", says: "He brings all three of his things, one after the other.", sets: () => ({}) },
+  // Named for what it was until 26 December 2026 (all three of his things, a bar for each): runs that began under it keep the name.
+  { name: "two-things", line: "8. Krampus again.", says: "Krampus has a quarter more health.", sets: (c) => Object.fromEntries(Object.values(c.enemies).flatMap((e) => (e.id.startsWith("krampus_") ? [[`enemies.${e.id}.hardBaseHp`, part(e.hardBaseHp!, 1.25)]] : []))) },
 ];
 
 /** The game's own numbers, and a tuning for each line. */
