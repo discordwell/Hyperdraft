@@ -1,14 +1,14 @@
 {
- "commit": "b72ade0b53304170f96ed9d852615365a710c98d",
+ "commit": "4b6991940526cce0b956c5408fb232133d9dce53",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-26T07:19:38Z",
+ "moved": "2026-12-26T13:27:10Z",
  "news": {
-  "said": "Your hand in your own order",
-  "at": "2026-12-26T07:19:38Z"
+  "said": "Lay a Rubble and it's gone",
+  "at": "2026-12-26T13:27:10Z"
  }
 }
