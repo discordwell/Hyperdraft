@@ -4,6 +4,7 @@
 import { ownKey } from "../../keys.ts";
 import type { PageEvent } from "../../engine.ts";
 import type { Observation } from "../../../rules/observe.ts";
+import type { Arrival } from "../../../story/comic/pages/arrival.ts";
 import { EMPTY, type Ledger, type Told, noted, read, turned } from "./ledger.ts";
 
 let ledger: Ledger = EMPTY;
@@ -29,6 +30,8 @@ export function wrote(step: { readonly key: string; readonly before: Observation
   ledger = turned(ledger, null, step.after);
   return { ledger: was, end: step.before, next: step.after };
 }
+/** She has come to the city. */
+export const comesTo = (came: Arrival): void => { ledger = { ...ledger, came }; };
 /** The page of an act, once it is put together: read again it is the same. */
 export const tells = (told: Told): void => { ledger = { ...ledger, told: [...ledger.told.filter((t) => t.act !== told.act), told] }; };
 

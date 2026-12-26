@@ -41,8 +41,6 @@ function round(points: readonly Point[]): string {
 
 /** How full a balloon's sides are: 2 is an ellipse, more is nearer to a box. */
 const FULL = 2.7;
-/** A broad one is nearly a box, so that a tail can hang from it anywhere. */
-const fullOf = (kind: Balloon["kind"]): number => (kind === "broad" ? 6 : FULL);
 export type Laid = { readonly balloon: Balloon; readonly size: number; readonly words: Set; /** Half its width and height. */ readonly a: number; readonly b: number };
 
 /** A balloon that fits its words, with air. */
@@ -69,7 +67,7 @@ function edge({ balloon: { at, kind }, a, b }: Laid, to: Point): Point {
 
 function outline(laid: Laid, seed: string): string {
   const { balloon: { at: [x, y], kind = "say" }, a, b } = laid, r = shaken(seed);
-  const rim = (w: number, more = 0): Point => { const [c, s] = [Math.cos(w), Math.sin(w)], e = 2 / fullOf(kind); return [x + (a + more) * Math.sign(c) * Math.abs(c) ** e, y + (b + more) * Math.sign(s) * Math.abs(s) ** e]; };
+  const rim = (w: number, more = 0): Point => { const [c, s] = [Math.cos(w), Math.sin(w)], e = 2 / FULL; return [x + (a + more) * Math.sign(c) * Math.abs(c) ** e, y + (b + more) * Math.sign(s) * Math.abs(s) ** e]; };
   if (kind === "tell" || kind === "court") return `M${n(x - a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y + b + r())}L${n(x - a + r())} ${n(y + b + r())}Z`;
   if (kind === "radio" || kind === "shout" || kind === "scrawl") {
     // Points round the rim at even distances, every second one out.
@@ -81,18 +79,22 @@ function outline(laid: Laid, seed: string): string {
     });
     return `M${points.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}Z`;
   }
-  const many = kind === "broad" ? 60 : 28;
+  const many = kind === "broad" ? 40 : 28;
   return round(Array.from({ length: many }, (_, i) => rim((i / many) * 2 * Math.PI, 0.9 * r())));
 }
 
 function tail(laid: Laid, to: Point, bend: number, crackles: boolean): string {
-  // Under a broad one each mouth has its own tail, straight down to it.
-  const broad = laid.balloon.kind === "broad", at: Point = broad ? [to[0] + (laid.balloon.at[0] - to[0]) * 0.04, laid.balloon.at[1]] : laid.balloon.at, { a, b } = laid, e: Point = broad ? [at[0], at[1] + b * (1 - Math.abs((at[0] - laid.balloon.at[0]) / a) ** 6) ** (1 / 6)] : edge(laid, to), [dx, dy] = [to[0] - e[0], to[1] - e[1]], long = Math.hypot(dx, dy) || 1, [ux, uy] = [dx / long, dy / long], [nx, ny] = [-uy, ux];
+  const { balloon: { at }, a, b } = laid, e = edge(laid, to), [dx, dy] = [to[0] - e[0], to[1] - e[1]], long = Math.hypot(dx, dy) || 1, [ux, uy] = [dx / long, dy / long], [nx, ny] = [-uy, ux];
   const half = Math.min(17, 9 + Math.min(a, b) * 0.08), from: Point = [e[0] - ux * 9 + (at[0] - e[0]) * 0.04, e[1] - uy * 9 + (at[1] - e[1]) * 0.04];
   const p = (along: number, aside: number): string => `${n(from[0] + ux * along + nx * aside)} ${n(from[1] + uy * along + ny * aside)}`, all = long + 9;
   if (crackles) return `M${p(0, half)}L${p(all * 0.46, half * 0.75)}L${p(all * 0.4, half * 0.05)}L${p(all, 0)}L${p(all * 0.52, -half * 0.9)}L${p(all * 0.56, -half * 0.2)}L${p(0, -half)}Z`;
   const c = bend * all;
   return `M${p(0, half)}Q${p(all * 0.5, half * 0.5 + c)} ${p(all, 0)}Q${p(all * 0.42, -half * 0.5 + c)} ${p(0, -half)}Z`;
+}
+/** One tail for two: down into the gap between them, and there it parts. */
+function fork({ balloon: { at: [x, y] }, a, b }: Laid, [p, q]: readonly [Point, Point]): string {
+  const mid = (p[0] + q[0]) / 2, from = x + Math.max(-0.86 * a, Math.min(0.86 * a, (mid - x) * 0.86)), top = y + b * (1 - Math.abs((from - x) / a) ** FULL) ** (1 / FULL) - 9, low = Math.min(p[1], q[1]), part = top + (low - top) * 0.52, half = 15;
+  return `M${n(from - half)} ${n(top)}Q${n(mid - 13)} ${n((top + part) / 2)} ${n(mid - 9)} ${n(part)}Q${n(mid - 12)} ${n(part + (p[1] - part) * 0.5)} ${n(p[0])} ${n(p[1])}Q${n(mid - 1)} ${n(part + (p[1] - part) * 0.72)} ${n(mid)} ${n(part + 15)}Q${n(mid + 1)} ${n(part + (q[1] - part) * 0.72)} ${n(q[0])} ${n(q[1])}Q${n(mid + 12)} ${n(part + (q[1] - part) * 0.5)} ${n(mid + 9)} ${n(part)}Q${n(mid + 13)} ${n((top + part) / 2)} ${n(from + half)} ${n(top)}Z`;
 }
 /** Nothing that could be read: whoever is in there is beside herself. */
 function scrawl({ balloon: { at: [x, y] }, a, b }: Laid): string {
@@ -124,7 +126,7 @@ function printed({ text, at: [x, y], wide = 300, size = 1, turn = 0 }: Balloon):
 function balloons(says: readonly Balloon[], seed: string): string {
   const all = says.filter((b) => b.kind !== "print").map(lay), shapes: { readonly d: string[]; readonly on: Laid[]; readonly fill: string }[] = [];
   all.forEach((laid, i) => {
-    const { joins, to = [], bend = 0.1, kind = "say" } = laid.balloon, d = [outline(laid, `${seed}${i}`), ...to.map((p) => tail(laid, p, bend, kind === "radio"))], last = shapes.at(-1);
+    const { joins, to = [], forks = [], bend = 0.1, kind = "say" } = laid.balloon, d = [outline(laid, `${seed}${i}`), ...to.map((p) => tail(laid, p, bend, kind === "radio")), ...forks.map((f) => fork(laid, f))], last = shapes.at(-1);
     if (joins === true && last !== undefined) { last.d.push(neck(all[i - 1]!, laid), ...d); last.on.push(laid); }
     else shapes.push({ d, on: [laid], fill: kind === "tell" ? TOLD : WHITE });
   });
@@ -152,10 +154,10 @@ const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)
 /** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
 const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
 /** Something set into a picture that is `w` by `h`. */
-function laid({ put, at = [0.5, 0.5], w: wide = 1, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
+function laid({ put, at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
   const it = art(put);
   if (it === null) return "";
-  const k = (wide * w) / it.w, edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
+  const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h), edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
   const all = `${edge}<g${half === undefined ? "" : ` clip-path="url(#${id})"`}${dark === true ? ' style="filter:brightness(.28) saturate(.6)"' : ""}>${body(it)}</g>`;
   return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
 }

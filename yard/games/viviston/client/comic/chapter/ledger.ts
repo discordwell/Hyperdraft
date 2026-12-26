@@ -7,6 +7,7 @@ import type { Observation } from "../../../rules/observe.ts";
 import type { Rank, Tally } from "../../../rules/types.ts";
 import type { Seen } from "../../../fight/types.ts";
 import type { PageEvent } from "../../engine.ts";
+import type { Arrival } from "../../../story/comic/pages/arrival.ts";
 
 /** What was asked. `wreck`: what is done with one; `part`, `arm`: one of several; `person`: who comes aboard; `goods`: what a dock sells; `lift`: what lies in a graveyard; `further`: which part, and its way; `signal`; `map`: where she goes. */
 export type Asks = "wreck" | "part" | "arm" | "person" | "goods" | "lift" | "further" | "signal" | "map";
@@ -53,6 +54,8 @@ export type Ledger = {
   readonly took: Readonly<Partial<Record<Asks, readonly number[]>>>;
   /** Beats this run has told. */
   readonly told: readonly Told[];
+  /** How she came to the city, where she did. */
+  readonly came?: Arrival;
 };
 export const EMPTY: Ledger = { v: 1, began: null, from: "", steps: [], back: [], took: {}, told: [] };
 
