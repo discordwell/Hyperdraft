@@ -12,7 +12,7 @@ Three acts: **the Approach** (the Melk, clan by clan), **the Cordon** (the Melk 
 
 **Whose a ship is can be felt.** The Melk come in and stay on her: ram, hook, saw, pile on. The Bitaxi will not be held: they slip out of a grip and keep out of reach. The Court ties her hands, and says so: each of its ships shows this turn's act and the next one's (`tells` in its record), and it comes so.
 
-**Whose a weapon was can be felt, too.** The parts off each people's ships have one word before their own rule (`content/parts/peoples.ts`): Melk iron **holds on**, Bitaxi ceramic **comes back**, the Court **gives orders**. A wreck carries the parts of its own people; some Melk one stolen piece besides. A part whose own rule would fight its word has another rule, or none of the word.
+**Whose a weapon was can be felt, too.** The parts off each people's ships have one word before their own rule (`content/parts/peoples.ts`): Melk iron **holds on**, Bitaxi ceramic **comes back**, the Court **gives orders**. Each of the three gives her one more act a turn, in its own way: iron stays on a ship and makes room for a new hand, ceramic is there again beside the new ones, the Court makes another hand act twice. What counts is how many hands act: more grip instead changed nothing (counted 2026-12-26). A wreck carries the parts of its own people; some Melk one stolen piece besides. A part whose own rule would fight its word has another rule, or none of the word.
 
 ## The three things she has
 

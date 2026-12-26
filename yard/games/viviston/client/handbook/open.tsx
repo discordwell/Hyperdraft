@@ -1,5 +1,6 @@
 // The wiki as it lies open over the page (`over.tsx`).
 
+import { counts, fighting } from "../bar.ts";
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -17,7 +18,7 @@ import { INK_SHEET } from "../ink/sheet.ts";
 
 /** The "?" itself opens the signs of the page under it, and the wiki lies one press behind them (asked for so, 2026-12-23). */
 export function Open({ run, over }: { readonly run: (OfRun & OnPage) | null; readonly over: "her" | "map" | null }) {
-  const hers = useMemo(() => (run === null ? null : hersOf(run)), [run]), on: OnPage | null = run === null || over === null ? run : { ...run, page: { at: over === "map" ? "chart" : over } };
+  const hers = useMemo(() => (run === null ? null : hersOf(run)), [run]), is = run === null ? null : fighting(run, counts.now()), on: OnPage | null = is === null || over === null ? is : { ...is, page: { at: over === "map" ? "chart" : over } };
   const [at = null] = way.slice(-1);
   // Its close stands where the sign that opened it stood, so that the same press takes it away again (asked for so by the owner, 2026-12-24).
   const [sign] = useState(() => document.querySelector('[data-region="corner"] [data-control="rules"]')?.getBoundingClientRect() ?? null);

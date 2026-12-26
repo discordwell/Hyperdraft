@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import type { CardOffer } from "../rules/types.ts";
 import { wanted } from "../look/wanted.ts";
+import { counts, fighting } from "./bar.ts";
 import { Bears } from "./bears.ts";
 import { FourSigns } from "./corner.tsx";
 import { boxPart, partsOf } from "./her.ts";
@@ -60,7 +61,7 @@ export function Opened({ children, beside = null, ...props }: Props & { readonly
     return () => { layers.her.style.visibility = "hidden"; el.remove(); };
   }, []);
   const send: Props["send"] = (input) => (input.kind === "local" && input.msg.m === "pair" ? shows(input.msg.pair) : props.send(input));
-  const mine: Props = { box, send, model: { ...model, local: { ...model.local, pair } } }, over = (
+  const now = counts.now(), mine: Props = { box, send, model: { ...model, obs: model.obs === null ? null : fighting(model.obs, now), purse: fighting(model.purse, now), local: { ...model.local, pair } } }, over = (
     <div onClick={(e) => { if (e.target instanceof Element && e.target.closest(ON) === null) (beside === null ? closes(() => props.send({ kind: "drawer", open: null })) : beside)(e); }}>
       <div ref={at} className="hf-opens" style={{ left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale})` }} />
       {children(mine)}

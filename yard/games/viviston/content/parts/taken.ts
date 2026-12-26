@@ -795,7 +795,7 @@ const drags = (c: C, a: Hand): number => { const [turn, n] = String(a.ever["haul
 export const keelhaul = part({
   id: "keelhaul", name: "Keelhaul", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { times: 1, less: 1, hits: 0 },
   // Read by three who had not seen it: "then lose 1 grip" was taken for this hand alone by all three (asked for so, 2026-12-24).
-  text: "Once a turn, drag its ship along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
+  text: "Once a turn, if its ship is caught, drag it along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
   job: "drags a ship along her, and at every bay the hands on it do what they do there",
   seat: {
     // One that stands nowhere yet is set down at an end, for the whole way. Otherwise every bay is one to go to.

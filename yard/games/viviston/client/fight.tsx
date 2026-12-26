@@ -11,7 +11,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Since } from "../rules/fight-door.ts";
 import type { Fought } from "./engine.ts";
 import { FIGHT, fightKeys } from "./engine.ts";
-import { fighting } from "./bar.ts";
+import { counts, fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, stageNow, useLifted } from "./fight/board.tsx";
 import { Swarm } from "./fight/swarm.tsx";
@@ -139,6 +139,7 @@ export function FightPage(props: Props) {
   const last = fight === null || fight.over !== null ? null : rules.ends(fight), bleeds = last?.state.over === "won" ? bledIn(last.events) : 0, line = dims ? WORDS.dims.line : words.line;
   const end = useTip({ ...words, line: bleeds > 0 ? `${line} ${WORDS.bleeds(bleeds)}` : line, key: "Space" });
   const /* between two steps of the lesson she stays where she is, and all of them was fetched before the first (asked for so, 2026-12-23) */ [up, clears] = useState(() => (leads() && (fight?.turn ?? 1) > 1) || (stands() && fight !== null && hasCome(fight))), [live, tell] = useState<{ readonly now: Living; readonly goes: Will } | null>(null);
+  useEffect(() => () => counts.says(null), []);
   const [lifted, lift] = useLifted(), { gone: down } = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box), up), doors = useDoors(fight, up, down.length > 0, live?.now.won ?? null);
   useOnward(model.local.played?.step ?? null, over === null ? fight : null, over === "next", !model.shell.busy && !model.shell.inert, () => send({ kind: "act", key: `${FIGHT}end` as ActionKey }));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
@@ -149,7 +150,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}{bleeds > 0 ? <span className="hf-bleeds"><Icon id="bleeds" size={phone ? 15 : 19} />{bleeds}</span> : null}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={`hf-go${spent ? " hf-next" : ""}${words === WORDS.lost || words === WORDS.falls ? " hf-kills" : ""}`} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}{bleeds > 0 ? <span className="hf-bleeds"><Icon id="bleeds" size={phone ? 15 : 19} />{bleeds}</span> : null}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         // Another ship that comes out of this fight has a board of its own (`Falls`).
         key={page.group}
@@ -165,7 +166,7 @@ export function FightPage(props: Props) {
         under={() => under().her.parentElement as HTMLElement}
         containers={page.at === "fight" ? model.obs?.containers ?? 0 : 0}
         lifted={lift}
-        living={(now, { blood: _, ...goes }) => tell({ now, goes })}
+        living={(now, { blood: _, ...goes }) => { counts.says(now); tell({ now, goes }); }}
       />
       {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
       <Dark of={model.obs} up={up} lift={clears} />

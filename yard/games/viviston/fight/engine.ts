@@ -24,7 +24,8 @@ export const RULES = {
   crate: 7,
   /** Places that no foe can take. */
   least: 2,
-  /** Hands at once, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). */
+  /** Hands at once that hold no ship, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). Those on a ship lie along it and not in her row:
+   * counted with the others they stopped new ones from coming for whoever holds on, and a limit made for the page decided battles (asked for so by the lead, 2026-12-26). */
   hands: 10,
   /** Foes at once. */
   foes: 6,
@@ -1131,7 +1132,7 @@ export class Fight implements C {
 
   /** Fills her places from the deck. */
   private fill(upto: number): void {
-    while (this.taken() < upto && this.s.arms.length < RULES.hands) if (!this.next()) return;
+    while (this.taken() < upto && this.s.arms.filter((a) => !this.s.foes.some((f) => holds(a, f.id))).length < RULES.hands) if (!this.next()) return;
   }
   /** One new hand: from the deck, or as the place it goes to has it. */
   private next(): Arm | undefined {
@@ -1966,7 +1967,7 @@ export class Fight implements C {
     f.release(f.hand(a.id) as Arm, heldBy(a), "drop");
     return f;
   }
-  /** Whether a hand can let go of all it holds and take hold of this, as its one act. A thing that it can throw there it throws, and what it can hold beside the rest it takes as well. A ship it can throw it can also leave: the page tells the two apart by what is pulled, the hand or the ship (reported 2026-12-24: a hand on a caught ship could go to no other, for it threw). */
+  /** Whether a hand can let go of all it holds and take hold of this, as its one act. What it can hold beside the rest it takes as well. Whatever it holds it can leave, also for a ship it could throw that at: the page tells the two apart by what is pulled, the hand or the thing (a ship: reported 2026-12-24; a container, a wreck and a missile: 2026-12-26, a newcomer wanted a hand on another ship, and five times it threw). */
   private canMove(a: Arm, id: string): boolean {
     if (!this.ready(a) || !this.canDrop(a) || this.canHold(a, id)) return false;
     const f = this.opened(a), b = f.hand(a.id);
@@ -1974,9 +1975,7 @@ export class Fight implements C {
   }
   /** That, of a hand that can let go and can't take hold of this as it is. `then`: the fight with it open, and `b` the hand in it. */
   private goesOver(a: Arm, id: string, then: Fight, b: Arm, takes?: Takes): boolean {
-    // Only a ship and a wound can be thrown at.
-    const at = id.charCodeAt(0) === 119 || this.foe(id) !== undefined;
-    return !holds(a, id) && !(at && heldBy(a).some((x) => this.foe(x) === undefined && this.can(`throw:${x}:${id}`))) && then.canHold(b, id, takes);
+    return !holds(a, id) && then.canHold(b, id, takes);
   }
   private usesOf(who: string): readonly string[] {
     if (who[0] === "q") {

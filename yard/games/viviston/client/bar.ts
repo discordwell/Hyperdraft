@@ -5,7 +5,10 @@ import type { Purse } from "./engine.ts";
 import { BAR } from "./words.ts";
 
 /** The bar in a fight goes by the board, at every moment: one screen never shows two numbers for one thing. */
-export const fighting = (purse: Purse, now: Partial<Purse> | null): Purse => (now === null ? purse : { ...purse, ...now });
+export const fighting = <T extends Partial<Purse>>(purse: T, now: Partial<Purse> | null): T => (now === null ? purse : { ...purse, ...now });
+/** What a fight that stands under an open page counts now: the map and the signs had her containers from before it (found by players, 2026-12-26). Null: there is no fight. */
+let counted: Partial<Purse> | null = null;
+export const counts = { says: (now: Partial<Purse> | null): void => { counted = now; }, now: (): Partial<Purse> | null => counted };
 
 /** How much of a face shows beside the next one at the least: with half of each covered, nobody could be told from anybody (asked for so by the lead, 2026-12-23). */
 const SHOWS = 2 / 3;

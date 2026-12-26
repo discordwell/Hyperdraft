@@ -21,9 +21,12 @@ describe("a full hand goes over to something else", () => {
     const next = end(after);
     expect([next.foes[0]?.hull, next.foes[1]?.hull, next.wounds[2]?.n, hand(next, "a0")?.on]).toEqual([30, 30 - 7, 6, "f2"]);
   });
-  it("throws a thing where it can throw it, and goes over where it cannot; from a ship that can be thrown it can do either", () => {
-    const s = board({ ...FULL, on: { a1: "f2" }, things: [{ kind: "crate", in: "a0" }] });
-    expect([allowed(s, `throw:${crate(s)}:f1`), allowed(s, "move:a0:f1"), allowed(s, "move:a0:w1")]).toEqual([true, false, true]);
+  // The lead, 2026-12-26: whatever a hand holds, it may leave it for something else, a ship too, at the price of leaving a ship. A newcomer wanted a hand on another ship, and five times it threw.
+  it("can throw what it holds at a ship and can leave it for that ship: a container, a wreck, a missile, and a ship that can be thrown", () => {
+    for (const kind of ["crate", "wreck", "shell"] as const) {
+      const s = board({ ...FULL, on: { a1: "f2" }, things: [{ kind, n: 5, in: "a0" }] }), id = hand(s, "a0")!.on!; expect([`throw:${id}:f1`, "move:a0:f1", "move:a0:w1"].map((key) => allowed(s, key)), kind).toEqual([true, true, true]);
+      const after = press(s, "move:a0:f1"), left = after.things.find((x) => x.id === id); expect([hand(after, "a0")?.on, hand(after, "a0")?.acted, left?.home, (left?.left ?? -1) >= 0], `${kind}: it holds the ship, has had its act, and the thing drifts`).toEqual(["f1", true, null, true]);
+    }
     // A ship caught this turn cannot fly yet, so the hand can leave it for the other.
     const fresh = holding("f1", { on: {} });
     expect([allowed(fresh, "throw:f1:f2"), allowed(fresh, "move:a0:f2")]).toEqual([false, true]);

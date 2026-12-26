@@ -27,8 +27,8 @@ export type Listed = {
 export const LEAST = { desk: 15.8, phone: 12.5 } as const;
 /** How much larger than its words a name is. */
 export const NAMED = { desk: 1.2, phone: 1.14 } as const;
-/** Under every hand is so much air, and so much of it is between its words and it. */
-export const AIR = { desk: [16, 7], phone: [9, 4] } as const;
+/** Under every hand is so much air, and so much of it is between its words and it. The rest is between two rows, with a line in its middle: the name of the next row stood so close under a hand that it was read as that hand's (found by players, 2026-12-26). */
+export const AIR = { desk: [23, 6], phone: [16, 3] } as const;
 /** The largest letters, how high a hand is (on a desk 120 to 150 pixels in a window of 1728 at least: asked for so, 2026-12-23), how high a round window, how wide a place, and the air at both sides of its words. */
 type Size = { readonly most: number; readonly hand: readonly [least: number, most: number]; readonly round: number; readonly wide: readonly [least: number, most: number]; readonly pad: number };
 const SIZES: Readonly<Record<'desk' | 'phone', Size>> = { desk: { most: 18, hand: [116, 230], round: 96, wide: [132, 330], pad: 8 }, phone: { most: 12.5, hand: [70, 92], round: 56, wide: [92, 190], pad: 5 } };
