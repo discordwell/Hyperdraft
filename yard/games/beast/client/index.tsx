@@ -18,7 +18,7 @@ import { sayStruckOut } from "../../../packages/shell/src/ui/struck-out.tsx";
 import { audio } from "./audio.ts";
 import { numbers } from "./numbers.tsx";
 import { cues } from "./beats.tsx";
-import { UprightCover } from "./cover.tsx";
+import { UprightCover } from "./title-line.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -188,7 +188,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   settleMs: 500,
   // The title's own picture, on a phone held upright: the hall he films in, and him in it, waving.
-  cover: { scene: UprightCover },
+  cover: { scene: UprightCover, early: true },
   // How far a run got and what beat him, as the browser remembers it (ran.tsx).
   runSaid,
   goesOn,
