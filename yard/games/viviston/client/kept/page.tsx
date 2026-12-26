@@ -23,6 +23,7 @@ import { shownOf } from "../../look/parts.ts";
 import { Organ } from "../card.tsx";
 import { faceOf } from "../face.ts";
 import type { Painted } from "../hold-hand.ts";
+import { hangsDown } from "../hold-hand.ts";
 import { Craft } from "../craft.tsx";
 import { Face } from "../marks.tsx";
 import { Node } from "../node.tsx";
@@ -58,7 +59,7 @@ function Pic({ id, way, high }: { readonly id: string; readonly way: Way | null;
   const held = shownOf(id, faceOf({ id, way }).family);
   return held === null ? <Organ card={{ id, way }} /> : <InHand {...held} high={high} />;
 }
-const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h">; readonly src: string; readonly high: number }) => <img src={src} alt="" draggable={false} style={{ width: (high / HANDFUL / hand.h) * hand.w }} />;
+const InHand = ({ hand, src, high }: { readonly hand: Pick<Painted, "w" | "h" | "ink">; readonly src: string; readonly high: number }) => <img src={src} alt="" draggable={false} style={{ width: (high / HANDFUL / hand.h) * hand.w, ...hangsDown(hand, high, high / HANDFUL) }} />;
 /** An arm of a kind of its own: its hand at what it does. */
 function Arm({ story, id, took }: { readonly story: Story; readonly id: string; readonly took?: boolean | undefined }) {
   const phone = useForm() === "phone", name = nameIn(story, id), tip = useTip({ title: name, line: story.names[id]?.line ?? "" });

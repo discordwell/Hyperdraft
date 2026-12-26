@@ -24,5 +24,7 @@ export const inkedIn = (part: string): string | null => { const name = nameOf(pa
 /** The hand of a part she has grown herself, whose picture goes by its id, as the fight knows it; null: it is not painted yet, or it is none of hers. */
 const TAKEN = new Set(Object.values(PICTURE));
 export const grownInk = (part: string | undefined): string | null => (newBody && part !== undefined && !TAKEN.has(part) && all[part] !== undefined ? `ink-${part}` : null);
+/** The name of the picture of the hand that keeps this part or is it: `part-ink-` where it is shown large. */
+export const inkOf = (part: string): string | null => (inkedIn(part) ?? grownInk(part))?.slice('ink-'.length) ?? null;
 /** Every one of them in numbers, by that name. */
 export const INKED: Readonly<Record<string, Held>> = Object.fromEntries(Object.entries(all).map(([name, { end, at }]) => [`ink-${name}`, { wrist: [0, WRIST[1], WRIST[2]], whole: WRIST, heel: [HEEL, 270], tip: [end, at], lean: 0, long: end - HEEL, s: 2 / KNUCKLES, how: 'flat', into: 10, ink: true, ...DOES[name] } satisfies Held]));
