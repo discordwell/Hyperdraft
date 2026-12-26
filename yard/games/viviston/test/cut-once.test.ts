@@ -11,7 +11,7 @@ const laid: { readonly g: unknown; readonly from: number; readonly to: number; /
 /** Each tint that was asked for on any sheet. */
 const tints: string[] = [];
 const canvas = (): object => {
-  const it = { width: 40, height: 60, cloneNode: () => canvas(), getContext: () => g };
+  const it = { width: 40, height: 60, closest: () => null, cloneNode: () => canvas(), getContext: () => g };
   const g: unknown = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : () => ({ addColorStop: () => undefined })), set: (_, k, to) => { if (k === "filter") tints.push(String(to)); return true; } });
   return it;
 };
