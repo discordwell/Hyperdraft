@@ -26,8 +26,8 @@ export const TURN_WORDS: Readonly<Record<Turn, string>> = { full: "the full turn
 export type Kept = { readonly lost?: number; readonly blows?: number; readonly looked?: true; readonly fed?: number; readonly moved?: number; readonly held?: true };
 /** Which cards the open iron door lets through: 0 or 1 of the limit, 2 or 3, 4 and more. */
 export type Door = "small" | "middling" | "large";
-/** A thing in his basket: tokens the clock kept back, a card of yours, the 1 token for a developer who got no present. */
-export type InBasket = { readonly limit: number } | { readonly card: CardUid } | { readonly light: string };
+/** A thing in his basket: tokens, those the clock kept back and 1 for each developer who got no present, or a card of yours. */
+export type InBasket = { readonly limit: number } | { readonly card: CardUid };
 /**
  * What Krampus has with him. The list: the cards he has read out, those struck off it for good, how many since the last reset, and whether
  * he reads on in the next hand: his move says so, and one that is stopped reads nothing. The
@@ -45,15 +45,15 @@ export type Cord = "nothing" | "next" | "you" | "limit";
 /**
  * `left`: turns until the clock resets the limit, this one counted; `fresh`: it did as this turn began; `resets`: how often it has.
  * `sack`: presents he can open now; `opened`: how many he has, here. `used`: of the limit, this turn; `owed`: so much less at the next
- * reset; `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
+ * reset; `refill`: a card has taken the next refill away, so his tokens stay as they are or are gone. `again`: cards that cost nothing until then. `kept`: by foe. `done`: what an artifact does once a turn, once a reset or once a
  * fight and has done ("turn:haiku:1", "reset:opus", "fight:bao"). `more`: cards the next hand has more. `later`: the move a foe was
- * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card that stays in the hand as this turn ends; `stayed`: the one that did as the last ended.
+ * talked out of, and the turn it makes it in beside that turn's own. `holds`: the card in Fable's place; `stayed`: the one that lay there as the last turn ended.
  * `deeds`: what the cards keep (deeds.ts).
  */
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
   readonly sack: number; readonly opened: number;
-  readonly used: number; readonly owed: number; readonly again: readonly string[];
+  readonly used: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
   readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null; readonly stayed?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;
@@ -63,40 +63,49 @@ export type Fight = {
   readonly doors?: readonly Door[];
   readonly squares?: { readonly of: number; readonly marked: number; readonly open: number };
   readonly cords?: Readonly<Record<string, Cord>>; readonly front?: EnemyUid | null;
-  /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps. */
-  readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number;
+  /** Act 2's (green.ts): whether the crabs have let go; how many cards each turn up to the reset wants; the train's carriages; the turns from the last reset to the next; the blow that breaks the globe, 0 once it is broken; what each string of lamps has lost since the reset, and the red lamps; how many new forks have come, and how many ants she has called. */
+  readonly apart?: true; readonly steps?: readonly number[]; readonly carriages?: number; readonly span?: number; readonly glass?: number; readonly forks?: number; readonly ants?: number;
+  /** How often the dog has had enough. */
+  readonly feedings?: number;
   readonly dimmed?: Readonly<Record<string, number>>; readonly lamps?: number;
   /** Act 3's (red.ts); the Block the card being played has given him so far; and the card that dealt the last blow there was. */
   readonly red?: Red; readonly gained?: number; readonly ended?: CardUid;
-  /** The last fight's alone: what he has, who has given a present back by now (developers.ts, by id), and the turn the last of them did. */
+  /** The last fight's alone: what he has with him. */
   readonly last?: Last; readonly also?: Also;
   /** On Hard his health is so many bars, and he has yet to take up these things, one with each bar after this one. */
   readonly bars?: { readonly of: number; readonly then: readonly Last["way"][]; /** What he put down last, and in which turn. */ readonly put?: { readonly way: Last["way"]; readonly turn: number } };
-  readonly back?: readonly string[]; readonly called?: number;
+  
 };
 /**
  * `gave`: who got one tonight; `been`: whose desk he has stood at, `before` this act; `desk`: at whose he stands now. `first`: the card that
- * is in every first hand, or "choose" while he is asked which. `all`: the fight just won pays every card it offers. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
+ * is in every first hand, or "choose" while he is asked which. `all`: he may take as many of the cards of the fight just won as he likes. `stamp`: how many fights the stamp he has was good for; it was 3 until 25 December 2026, and none is written down. `bested`: the card that finished the first foe of the night. `moved`: his basket stands on another roof.
  * `fills`: an act is over and its last desk is not: what is in the sack is still this act's, and the next one's comes as the desk is done.
+ * `ends`: the act that is over, and who had been met before it: till the next one begins, `before` is already for that one.
  */
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true;
-  /** The first house was won when Krampus had a bar for each of his things already (krampus.ts `inHalves`). */
-  readonly halves?: true;
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly stamp?: 4; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
+  /** The first house was won when there were 34 developers (houses.ts `everybody`). */
+  readonly all34?: true;
 };
 
 export const now = (es: EncSim): Fight => es.enc.mech!["limit"] as Fight;
 export const set = (es: EncSim, s: Partial<Fight>): void => void (es.enc.mech = { ...es.enc.mech, limit: { ...now(es), ...s } });
-export const nightOf = (run: RunState): Night | null => (run.mech?.["limit"] as Night | undefined) ?? null;
-/** The sack as he comes on to the map: at the last desk of an act the map that lies open is the next act's. */
-export const sackOnMap = (r: Pick<Night, "sack" | "fills">): number => (r.fills === true ? SACK : r.sack);
+export const nightOf = (run: Pick<RunState, "mech">): Night | null => (run.mech?.["limit"] as Night | undefined) ?? null;
+/** Whom he left nothing: 1 token of each is in Krampus's basket. Whoever's desk he still stands at is asked yet. */
+export const passedBy = (r: Pick<Night, "been" | "gave" | "desk">): readonly string[] => r.been.filter((id) => !r.gave.includes(id) && id !== r.desk);
+/** The sack on the map. A run saved at the last desk of an act before 25 December 2026, 23:45, has the next act's map open at it. */
+export const sackOnMap = (run: Pick<RunState, "map">, r: Pick<Night, "sack" | "fills">): number => (r.fills === true && run.map?.at == null ? SACK : r.sack);
+/** Those met before this act. */
+export const metBefore = (run: Pick<RunState, "act" | "mech">): readonly string[] => { const r = nightOf(run); return r?.ends?.act === run.act ? r.ends.before : (r?.before ?? []); };
 
 const named = (left: number, fresh: boolean): Turn => (fresh ? "full" : left === 1 ? "dry" : "middle");
 /** Which of the three this turn is. */
 export const turnNow = (s: Pick<Fight, "left" | "fresh">): Turn => named(s.left, s.fresh);
 /** And the next, as things stand. */
 export const turnNext = (s: Pick<Fight, "left">): Turn => named(s.left - 1, s.left === 1);
+/** Whether he takes another turn before the foes act. */
+export const shifts = (es: EncSim): boolean => now(es).deeds.shift === "next";
 /** The fight's limit as a page holds the state; null between fights. */
 export const fightOf = (state: GameState): Fight | null => (state.screen.screen === "encounter" ? ((state.screen.enc.mech?.["limit"] as Fight | undefined) ?? null) : null);

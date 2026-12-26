@@ -667,7 +667,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {beasts?.eats === true && choice === null && enemies[0] !== undefined && <Eats at={l.window} her={hero} f={placed(enemyId(enemies[0].uid))} phone={phone} />}
       {/* The ball is still there where the Dor has just gone down. */}
       {beasts?.ball != null && whose !== undefined && <Ball ball={beasts.ball} then={asks.length === 0 ? null : asked.balls?.[asks[0] as string] ?? null} her={hero} foe={whose} who={enemies.find((e) => e.uid === beasts.ball!.foe)?.name.replace(/^The /, "the ").replace(/^Loy .*/, "Loy") ?? ""} floor={l.floor} held={heldUid !== null} rolls={theirs} />}
-      <Worn relics={worn === undefined || won ? [] : o.run.relics.map((r, place) => ({ ...r, place })).filter((r) => beasts!.carried!.relics.includes(r.relic))} f={worn} loy={enc.enemies.some((e) => (e.enemy as string) === "loy_porter")} owes={beasts?.carried?.owes ?? 0} keys={backs} phone={phone} held={heldUid !== null} take={(key) => send({ kind: "act", key })} />
+      <Worn relics={worn === undefined || won ? [] : o.run.relics.map((r, place) => ({ ...r, place })).filter((r) => beasts!.carried!.relics.includes(r.relic))} f={worn} loy={enc.enemies.some((e) => (e.enemy as string) === "loy_porter")} owes={beasts?.carried?.owes ?? 0} keys={backs} phone={phone} under={((x) => (x === undefined ? 0 : ((b) => b.y + b.h)(boxOf(x, heads.get(x.id)!, phone))))(overs.find((x) => x.id === worn?.id))} held={heldUid !== null} take={(key) => send({ kind: "act", key })} />
       <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div
@@ -722,6 +722,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         tight={written.tight}
         until={l.hand.w}
         spots={[...spots, ...filled.map((place) => spotIn(place, l.hand))]}
+        // The Belt Hook keeps the leftmost of several, and her jars stand past the row's end: it lies as the rules have it.
+        ordered={false}
         draw={(card, spot, state) => jarred.has(card.uid) ? choice === null && <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot as EntrySpot} state={state} glued={isGlued(card.uid)} peek={grown.get(card.uid)?.is ?? null} measure={letters} bare={card.uid === dragged} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
         look={large}
         // The page is a book: it has no table for a slip to name (a stranger, 2026-12-23).

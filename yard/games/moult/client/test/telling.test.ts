@@ -10,7 +10,7 @@ import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { HERO } from "../table.tsx";
-import { ROOMS, encOf, fight } from "./page.tsx";
+import { ROOMS, draw, encOf, fight, open, press } from "./page.tsx";
 
 const can = (state: GameState, starts: string) => legalActions(game, state).find((l) => l.key.startsWith(starts));
 /** A step, and what the page is told of it, one cue after another. */
@@ -87,4 +87,16 @@ it("Loy's health is the new shell's from the moment he gets into it, and not bef
   const seen = (from: number, to: number) => new Set(all.filter((c) => c.at >= from && c.at < to).map((c) => (c.view as { encounter: { enemies: { hp: number }[] } }).encounter.enemies[0]!.hp));
   expect(loy!.hp).not.toBe(was);
   expect([gets > 0, seen(0, gets), seen(gets, Infinity)]).toEqual([true, new Set([was]), new Set([loy!.hp])]);
+});
+
+// BRIEF 5.179: it was said only where a relic was pointed at (2026-12-25).
+it.each(["desk", "phone"] as const)("that The Porter owes her one stands on the page until she has taken it: %s", (size) => {
+  const state = fight("a2_porter", { cards: "cut cut cut cut cut", relics: ["stone", "steel", "bud"] });
+  Object.assign(encOf(state).player.statuses, { grit: 40 });
+  const store = open(state), says = () => draw(store, size).includes('data-region="take-back"');
+  expect(says()).toBe(false);
+  press(store, "play");
+  expect(says()).toBe(true);
+  while (store.getSnapshot().legal.some((l) => l.key.startsWith("mech:moult:back"))) press(store, "mech:moult:back");
+  expect(says()).toBe(false);
 });

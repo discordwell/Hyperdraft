@@ -9,7 +9,7 @@ import { WORTH, saysOf } from "./relics.ts";
 export type Developer = {
   readonly id: string; readonly name: string; readonly did: string; readonly gets: string;
   readonly gives: readonly CallerGift[];
-  readonly also?: "cookies" | "first" | "forNow";
+  readonly also?: "cookies" | "first" | "forNow" | "double" | "lower";
 };
 
 /** What a gift is worth is counted in cookies: about six to the health a fight. */
@@ -40,6 +40,18 @@ export const DEVELOPERS: readonly Developer[] = [
   fromNowOn("jorge", "Jorge", "Put it live on Friday at ten to five and switched off his phone."),
   now("freya", "Freya", "Put the password in the code. Then made a second change, called \"removed the password\".", "You get 2 artifacts. You lose all your cookies and get none from your next 2 fights.", [{ relics: 1 }, { relics: 1 }, relic("freya")], "cookies"),
   now("chidi", "Chidi", "The test failed. He took out the test.", "You get Take Out the Test. It costs 0: a foe does nothing this turn, and two moves next turn.", [{ card: cardId("notest") }]),
+  // Ten more (the owner, 2026-12-25: "can we have a few more american and european names in addition to the world ones! Some asian ones as well!").
+  now("darnell", "Darnell", "Got the build down from forty minutes to four. His team misses the coffee breaks.", "Every Quick Fix in your deck is improved.", [{ betters: [cardId("fix")] }]),
+  now("dolores", "Dolores", "Retired in June. Still picks up when payroll stops.", "You get as many cookies as you have, up to 120.", [], "double"),
+  now("camille", "Camille", "Was allowed to write it all again. Repaired the old one instead.", "Take 1 card out of your deck, and improve 1 card.", [{ work: "remove" }, { work: "upgrade" }]),
+  fromNowOn("madison", "Madison", "Broke the site in her second week. Said so before anybody noticed."),
+  fromNowOn("klaus", "Klaus", "Planned the move for a year. It took nine minutes, and nobody noticed."),
+  fromNowOn("priya", "Priya", "Spent six weeks teaching the new ones. Her own work was late. Theirs wasn't."),
+  fromNowOn("wei", "Wei", "Kept the old version running beside the new one. It was needed on the second day."),
+  fromNowOn("yuki", "Yuki", "Made the login page work on her grandmother's old tablet. Complaints fell by half."),
+  // Two of the other list.
+  now("hank", "Hank", "Switched off the alarm that rang every night. It had been right.", "You get all your health back. Your maximum health goes down by 8.", [{ heal: "all" }], "lower"),
+  fromNowOn("luca", "Luca", "Said it was nearly done. That was in February."),
   now("putri", "Putri", "Repaired the temporary solution from 2016. Temporarily.", "Choose 2 rare cards. They can never be improved, and never be taken out of your deck.", [], "forNow"),
   fromNowOn("mateo", "Mateo", "Four hundred files. \"Looks good to me.\" Eleven seconds."),
   fromNowOn("zeynep", "Zeynep", "Asked everybody for help. Then wrote: \"Never mind, fixed it.\""),

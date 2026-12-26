@@ -57,8 +57,8 @@ const GHOST = { w: 60, h: 88, over: 8 } as const;
  * hides none of it. Regression (a player's look by finger, 2026-12-24): it stood over the name's middle, beside the finger.
  */
 export const tabGhost = (press: Point): Rect => ({ x: press.x - GHOST.w / 2, y: press.y - GHOST.over - GHOST.h, w: GHOST.w, h: GHOST.h });
-/** The tabs' places as the hand's row takes them. */
-export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w }));
+/** The tabs' places as the hand's row takes them: each as wide as its card's name, also where the player lays it elsewhere. */
+export const tabSpots = (slots: readonly Rect[]): readonly HandSpot[] => slots.map((r) => ({ ...r, narrow: true, inSight: r.w, fits: true }));
 
 /** How large the sign of what a card does by being in the deck stands on its tab. */
 const DECK_PX = 11;

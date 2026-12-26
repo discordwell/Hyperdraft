@@ -9,7 +9,7 @@ import type { Asked, EarlyPage, EarlyStory, EarlyTitles, Grid, Kept, Row, Told }
 import { ANSWERS, BESIDES, EARLY, GOES, KEPT_PRESS, LATER, SHEET, STILL, WEIGHS, askedName, drawingMark, keptName, madeOf, numberMark, partsOf } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { EarlySounds } from "../src/app/early-sound.ts";
-import type { GameClient, GameShape } from "../src/game.ts";
+import type { GameClient, GameShape, Namespace } from "../src/game.ts";
 import { playable } from "../src/game.ts";
 import { startsHere } from "../src/app/starts.ts";
 import type { Fills, Form } from "../src/layout/screens.ts";
@@ -27,6 +27,7 @@ import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 export const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
 const STAND = join(SHELL, "src/app/early.ts");
+const LIE = join(SHELL, "src/app/sideways.ts");
 
 export type Client = GameClient<GameShape> & ShellClient;
 export type Draw = typeof import("../src/app/early-draw.tsx");
@@ -181,10 +182,20 @@ const NEW_RUN: Asked = { hard: false, save: false, streak: false, notice: false 
 const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, { streak: true }, { save: true, streak: true }];
 
 /**
- * The pages that show between them every picture of a game's title and new-run page. Regression (2026-12-24): the title of
+ * The pages that show between them every picture of a game's title, its new-run page and that of a phone held upright. Regression (2026-12-24): the title of
  * one with a run to go on with was not among them, and the picture on its Continue had no small copy before the script.
  */
-export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])];
+export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)]), () => heldUpright(game, draw) ?? ""];
+
+/** The page of a phone held upright, or null for a game with none, or none that is drawn in Node (`lost`): that one waits for the script. */
+function heldUpright(game: Client, draw: Draw, lost: (why: string) => void = () => {}): string | null {
+  try {
+    return draw.uprightOf(game);
+  } catch (e) {
+    lost(e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
 
 /**
  * How wide a picture's small copy is at most, as a share of how wide the picture is drawn. The picture comes over it soon,
@@ -277,14 +288,9 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     }
     [grid[form], runs[form], drawn[form], rows[form]] = [g, counts, sites, toldOf(lines, g)];
   }
-  let upright: string | null = null;
-  try {
-    const turned = draw.uprightOf(game);
-    const quiet = turned === null ? null : quietMarkup(turned);
-    upright = quiet === null ? null : quiet.text.replace(/\ue001(\d+)\ue002/g, (_, n: string) => drawingMark(drawingAt(quiet.drawings[Number(n)]!)));
-  } catch (e) {
-    console.warn(`${game.id}'s page for a phone held upright waits for the script, for it was not drawn in Node: ${e instanceof Error ? e.message : String(e)}`);
-  }
+  const turned = heldUpright(game, draw, (why) => console.warn(`${game.id}'s page for a phone held upright waits for the script, for it was not drawn in Node: ${why}`));
+  const quiet = turned === null ? null : quietMarkup(turned);
+  const upright = quiet?.text.replace(/\ue001(\d+)\ue002/g, (_, n: string) => drawingMark(drawingAt(quiet.drawings[Number(n)]!))) ?? null;
   draw.keepStills({});
   const left = Object.entries(stills).flatMap(([address, still]) => {
     const [url, n] = [urlOf(address), drawings.indexOf(still)];
@@ -505,12 +511,12 @@ export function withStart(html: string, script: string, next: readonly string[] 
   const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(weighed(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`)), ""));
   const own = bare.replace(new RegExp(`\\s*<link [^>]*${BESIDES}[^>]*>`, "g"), (link) => (links.push(weighed(link.trim())), ""));
   const behind = besides.map(({ url, part }) => weighed(`<link rel=${part ? '"modulepreload" crossorigin' : '"preload" as="script"'} ${BESIDES} href="${url}">`));
-  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
+  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.map(weighed).join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
 }
 
-/** The script that stands them, whole in itself, as an inline script may hold it. Null: a page that waits without a title. */
-export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
-  const id = "virtual:yard-early";
+/** The script that stands them, whole in itself, as an inline script may hold it. A game's name alone: its page waits without a title. */
+export async function scriptOf(of: EarlyTitles | Namespace): Promise<string> {
+  const id = "virtual:yard-early", titles = typeof of === "string" ? null : of, ns = typeof of === "string" ? of : of.ns;
   const built = await build({
     root: SHELL,
     configFile: false,
@@ -521,7 +527,7 @@ export async function scriptOf(titles: EarlyTitles | null): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript } from ${JSON.stringify(STAND)};\nconst root = document.getElementById("root");\n${titles === null ? "" : `try { standEarly(${JSON.stringify(titles)}, root); } finally `}{ startScript(root); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript, uprightUnder } from ${JSON.stringify(STAND)};\nimport { standSideways, standsSideways } from ${JSON.stringify(LIE)};\nconst root = document.getElementById("root"), titles = ${JSON.stringify(titles)};\nif (!standSideways(${JSON.stringify(ns)}, root, () => titles && uprightUnder(titles))) try { if (titles) standEarly(titles, root); } finally { startScript(root); standsSideways(); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },

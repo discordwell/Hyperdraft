@@ -1147,6 +1147,29 @@ export class Store<G extends GameShape> {
     return s !== null && name !== null && this.goes(s, () => s.undo(), `Taken back: ${name}.`);
   }
 
+  /** Where the hand is kept as the player has laid it (ui/hand/order.ts), and the fight it is kept for, by a name no other has; null off a run. */
+  keepsHand(): { readonly fight: string; readonly read: () => string | null; readonly write: (laid: string) => void } | null {
+    const s = this.session, { storage } = this.deps, key = storageKey(this.game.ns, KEY.hand);
+    if (s === null) return null;
+    return {
+      fight: `${s.runId() ?? ""}/${s.stretch()}`,
+      read: () => {
+        try {
+          return storage?.getItem(key) ?? null;
+        } catch {
+          return null;
+        }
+      },
+      write: (laid) => {
+        try {
+          storage?.setItem(key, laid);
+        } catch {
+          // No room for it: the hand is laid so for as long as the page stands.
+        }
+      },
+    };
+  }
+
   /** Whether UNDO takes back what plays now, though the player did not start it: a run that goes back freely has the foes' turn to take back too, and on Hard the last step played is still open where it showed nothing. */
   undoesNow(): boolean {
     return (this.session?.undoDepth() ?? 0) > 0;
