@@ -22,6 +22,7 @@ import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
 import { newBody } from './dress.ts';
+import { momentAt, pace, rolling, rolls } from './rolls.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineOf, machinesOn, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -63,10 +64,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const shaded = F.doors === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   /** The doors over her back, before her hide: while they move nothing else of her is drawn. */
-  const lids = F.doors === undefined ? null : layer(host);
+  const lids = F.doors === undefined && F.moments === undefined ? null : layer(host);
   // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
   const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: Painting[] = Array(6).fill(blank), cuts: Painting[] = [blank, blank];
-  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
+  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, /** her roofs and doors at four moments */ moments: (Painting | null)[] = (F.moments ?? []).map(() => null), /** how much slower they go this time */ slow = 1, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
   /** Her hide without the posts in the middle of her bays, lit like the rest. */ let postless: HTMLCanvasElement | null = null;
   type Plate = NonNullable<typeof F.closed>['all'][number]; let plates = new Map<number, Plate & { readonly cells: { readonly rim: HTMLCanvasElement; readonly plate: HTMLCanvasElement } }>();
   /** What is still on its way into her and will be seen on her, and who waits until she is whole (asked for so, 2026-12-24: on the title a still picture of her stands until then). */
@@ -75,7 +76,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const body = pictureFirst(F.picture), rest = Promise.all([
     ...boxes.map((_, i) => comes(`box-${i}`, (im) => { boxes[i] = F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide); })),
     ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; }, () => [...wounds, ...yet].some((o) => o > 0.01))),
-    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.inside, (im) => { walls = im; }), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
+    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.inside, (im) => { walls = im; }), ...(F.moments ?? []).map((name, i) => comes(name, (im) => { moments[i] = im; })), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
   ]);
   const whale = await body; /* on a quick line all of it is there at once, and nothing is seen to come in */ await Promise.race([rest, new Promise((done) => setTimeout(done, SOON))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(lids === null ? [] : [lids[0]]), ...(shaded === null ? [] : [shaded[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
@@ -265,6 +266,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** The doors over her back as they are now, and what they make of the light in her. */
   function lidded(): void {
+    if (lids !== null && F.moments !== undefined && F.bays !== undefined) {
+      if (moments.some((im) => im === null) || k <= 0) return; const [c, q] = lids, on = onSheet(), t = moves === null ? 99 : performance.now() / 1000 - moves, d = canvas.width / Math.max(1, w); if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+      q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; return rolls(q, moments as Painting[], F.wounds, F.wounds[0]!.x - F.wounds[1]!.x, (i) => momentAt(open, i, t, slow), F.w, F.h);
+    }
     if (lids === null || shaded === null || deep === null || leaves === null || F.doors === undefined || F.bays === undefined || k <= 0) return; const now = doorsNow(), on = onSheet(), { width, height } = canvas;
     for (const [[c, q], fine] of [[lids, 1], [shaded, 0.5]] as const) { const W = Math.round(width * fine), H = Math.round(height * fine), d = W / Math.max(1, w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; }
     doors(lids[1], leaves, F.doors, now, 1 / on.k); shades(shaded[1], deep[0], F.bays.at.toReversed().map(({ storeys: [low, high] }) => [high, low] as const), now);
@@ -275,8 +280,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (still) return void (swings === true && sound.doors(!open, { all: true }));
     // Nothing of hers is carried through a door that falls.
     if (!open) void cargo?.then((it) => it.ends());
-    const from = moves = performance.now() / 1000; if (swings !== 'unheard') sound.doors(!open);
-    const run = (): void => { if (moves !== from) return; if (performance.now() / 1000 > from + lasts(!open) + AFTER) moves = null; lidded(); if (moves !== null) requestAnimationFrame(run); }; run();
+    const from = moves = performance.now() / 1000; if (F.moments !== undefined) slow = pace(); if (swings !== 'unheard') sound.doors(!open);
+    const run = (): void => { if (moves !== from) return; if (performance.now() / 1000 > from + (F.moments === undefined ? lasts(!open) + AFTER : rolling(slow))) moves = null; lidded(); if (moves !== null) requestAnimationFrame(run); }; run();
   }
   /** The leaf over that place is knocked in, and springs back. */
   function knocks(at: Pick<Spot, 'x'>, harm: number, t: number, lead?: number): void {
