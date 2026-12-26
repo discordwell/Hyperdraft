@@ -156,18 +156,11 @@ export const herHand = (grips: string | null = null, fill: string = HUE.her): st
   ...(grips === null ? [[-28, 98], [-10, 108], [10, 106], [27, 94]] : [[-16, 92], [6, 96], [30, 90]]).map(([x, y]) => soft([[x! - 9, 34], [x! - 10, 66], [x! - 5, y!], [x! + 5, y!], [x! + 9, 64], [x! + 9, 34]], fill)),
   grips === null ? soft([[30, 14], [50, 34], [54, 58], [44, 62], [32, 44]], fill) : soft([[28, 16], [54, 40], [62, 74], [50, 78], [36, 50]], fill),
 ].join("");
-/** All of her from the side, her head to the right: 430 long, 130 high, round 0, 0. `arms`: how they stand. */
-export function her({ cargo = CARGO, arms = "hands", awake = false }: { readonly cargo?: readonly (string | null)[]; readonly arms?: "hands" | "none"; /** Her eye is open; it is a long shut seam before 5.2. */ readonly awake?: boolean } = {}): string {
-  const bays = 7, one = (i: number): string => { const x = -112 + i * 30, top = -30 - 8 * Math.sin((i / 6) * Math.PI), c = cargo[i] ?? null; return `${soft([[x, 34], [x, top + 8], [x + 11, top], [x + 23, top + 8], [x + 23, 34], [x + 11, 40]], HUE.bay)}${c === null ? "" : box(x + 2.5, -6, 18, 34, c, 0.8)}`; };
-  const arm = (x: number, tall: number, way: number): string => put(x, -52, 1, () => `${crane([-26 * way, -tall], [34 * way, -tall + 16], 15)}${put(34 * way, -tall + 16, 0.42, () => herHand())}`);
-  return [
-    arms === "none" ? "" : arm(-72, 66, 1), arms === "none" ? "" : arm(-6, 78, 1),
-    soft([[-196, -8], [-222, -30], [-236, -26], [-224, 0], [-238, 22], [-222, 26], [-196, 8]], HUE.herDark),
-    soft([[-200, -8], [-140, -34], [-60, -58], [40, -66], [130, -66], [186, -52], [206, -16], [204, 22], [184, 46], [120, 56], [20, 60], [-80, 44], [-150, 20], [-200, 10]], HUE.her),
-    soft([[-190, 6], [-100, 34], [20, 50], [130, 48], [196, 30], [184, 46], [120, 56], [20, 60], [-80, 44], [-150, 20]], HUE.herDark, 0), Array.from({ length: bays }, (_, i) => one(i)).join(""),
-    soft([[104, 34], [140, 40], [180, 36], [203, 24]], "none", 1, true), ...(awake ? [oval(134, 12, 11, 10, HUE.herLight), oval(135, 12, 7, 7, "#f3e6b8", 0.8), oval(136, 12, 3.4, 5.4, INK, 0)] : [soft([[118, 14], [134, 17], [152, 13]], "none", 1.3, true)]),
-    line([[112, -60], [106, -20], [110, 20]], 0.7), line([[150, -60], [148, -34]], 0.7), line([[178, -48], [176, -30]], 0.7), arms === "none" ? "" : arm(66, 72, 1),
-  ].join("");
+/** Where a drawing shows her, this stands for the address of one of her small cut-outs (`her.py`); art.ts puts it in. */
+export const HER = "her:";
+/** All of her from the side, her bow to the right: 430 long, round 0, 0. `arms`: at work, with her roofs open; none: all of her is shut. */
+export function her({ arms = "hands" }: { readonly arms?: "hands" | "none" } = {}): string {
+  return `<image href="${HER}${arms === "none" ? "her-shut" : "her-work"}" x="-215" y="-78" width="430" height="143.3"/>`;
 }
 /** The same, shut: a long dark seam that one takes for a hatch. */
 export const herSeam = (): string => `${soft([[-104, 4], [-50, 18], [0, 22], [52, 17], [104, 2]], "none", 2.6, true)}${soft([[-84, 24], [-30, 38], [30, 38], [84, 22]], "none", 0.7, true)}${soft([[-80, -10], [-20, -4], [40, -4], [86, -12]], "none", 0.7, true)}`;

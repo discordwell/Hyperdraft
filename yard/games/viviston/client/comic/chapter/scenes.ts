@@ -51,17 +51,17 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   theyMet: (s) => [{ of: "palm-none", lays: [{ put: `ship:${s["other"]}`, at: [0.56, 0.62], w: 0.62, tall: 0.5, turn: 6 }, { put: `ship:${s["kind"]}`, at: [0.38, 0.44], w: 0.54, tall: 0.5, turn: 52 }], keep: [[0.16, 0.3, 0.7, 0.44]] }],
   cargoThrown: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: -4, lies: 0.55 }], ...LEANING }],
   robbed: (s) => [{ of: "whole-none", lays: [{ put: `ship:${s["kind"]}`, at: [0.56, 0.46], w: 0.34, tall: 0.5, turn: -8, flip: true }, { put: "box:1", at: [0.38, 0.52], w: 0.09, turn: 14 }], keep: [[0.3, 0.32, 0.5, 0.3]] }],
-  wentRound: (s) => [{ of: "whole", lays: [{ put: `ship:${s["kind"]}`, at: [0.5, 0.16], w: 0.8, tall: 0.5, dark: true }], mouths: { T: [0.72, 0.62], C: [0.6, 0.64] }, keep: [[0.16, 0.42, 0.7, 0.34]], wants: 1.2 }],
+  wentRound: (s) => [{ of: "whole", lays: [{ put: `ship:${s["kind"]}`, at: [0.5, 0.2], w: 0.8, tall: 0.42, dark: true }], mouths: { T: [0.74, 0.6], C: [0.68, 0.7] }, keep: [[0.08, 0.5, 0.84, 0.26]], wants: 1.2 }],
   freed: (s) => [inDoor("cell", String(s["id"]), [0.5, 0.85], 0.56)],
   bossCrushed: (s) => [{ of: "two-hands", size: { w: 1524, h: 1016 }, lays: [{ put: `ship:${s["kind"]}`, at: [0.33, 0.44], w: 0.72, tall: 0.5, turn: -9, half: "left" }, { put: `ship:${s["kind"]}`, at: [0.72, 0.27], w: 0.72, tall: 0.5, turn: 9, half: "right" }], keep: [[0.0, 0.26, 0.48, 0.38], [0.58, 0.06, 0.42, 0.4]], wants: 1.6 }],
-  bossFair: (s) => [{ of: "head-shut", lays: halves(`ship:${s["kind"]}`, 0.76, 0.34, 0.5, 0.03), mouths: { C: [0.42, 0.62], F: [0.42, 0.62] }, keep: [[0.02, 0.3, 0.5, 0.4], [0.52, 0.18, 0.46, 0.34]] }],
+  bossFair: (s) => [{ of: "head-shut", size: { w: 1524, h: 1016 }, lays: halves(`ship:${s["kind"]}`, 0.79, 0.34, 0.36, 0.03), mouths: { C: [0.42, 0.34], F: [0.42, 0.34] }, keep: [[0.1, 0.3, 0.46, 0.46], [0.6, 0.18, 0.4, 0.34]], wants: 1.5 }],
   bossHard: (s) => [{ of: "two-hands-none", lays: halves(`ship:${s["kind"]}`, 0.5, 0.55, 0.8, 0.05), keep: [[0.1, 0.36, 0.8, 0.4]], lines: 0 }, { of: "table-hurt", ...HURT }],
 
   longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
   justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
   oneThing: () => [{ of: "heap", keep: [[0.4, 0.06, 0.2, 0.34]], spare: [[0.24, 0.4, 0.52, 0.46]], wants: 1 }],
-  ateIt: (s) => [{ of: "head-shut", lays: [{ put: `any:${s["idA"]}`, at: [0.56, 0.68], w: 0.34, turn: -24 }], mouths: { C: [0.4, 0.64] }, keep: [[0.2, 0.3, 0.6, 0.5]] }],
+  ateIt: (s) => [{ of: "head-shut", size: { w: 1524, h: 1016 }, lays: [{ put: `any:${s["idA"]}`, at: [0.605, 0.52], w: 0.26, tall: 0.42, turn: -14 }], mouths: { C: [0.42, 0.72] }, keep: [[0.1, 0.26, 0.46, 0.46], [0.54, 0.36, 0.26, 0.32]] }],
   overTheMap: () => [{ of: "chart", keep: [[0.5, 0.36, 0.24, 0.2]] }],
 
   tookIn: (s) => [inDoor("hatch", String(s["id"]), [0.5, 0.775], 0.5)],
@@ -78,10 +78,10 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   firstGraft: (s) => [{ of: "palm-hide", lays: [{ put: `any:${s["idA"]}`, at: [0.5, 0.54], w: 0.46 }], keep: [[0.26, 0.28, 0.48, 0.5]] }],
   isThatUs: () => [{ of: "eye-mirror", keep: [[0.14, 0.26, 0.72, 0.6]] }],
   allAboard: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: 3, lies: 0.55 }], ...LEANING }],
-  nothingLeft: () => [{ of: "bays" }],
+  nothingLeft: () => [{ of: "bays", keep: [[0, 0.36, 1, 0.42]] }],
 
   stillLit: (s) => [{ of: "city-sky", lays: [{ put: `city:${s["n"]}`, at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
-  slept: () => [{ of: "whole-asleep", mouths: { F: [0.8, 0.6], T: [0.8, 0.6] }, keep: [[0.1, 0.36, 0.8, 0.4]] }],
+  slept: () => [{ of: "whole-asleep", mouths: { F: [0.76, 0.52], T: [0.76, 0.52] }, keep: [[0.06, 0.42, 0.88, 0.28]] }],
   goneDark: () => [{ of: "city-sky", lays: [{ put: "city:0", at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
   lightsBack: (s) => [{ of: "city-sky", lays: [{ put: `city:${Math.max(6, Number(s["n"]))}`, at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
 

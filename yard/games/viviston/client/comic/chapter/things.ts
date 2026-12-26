@@ -59,6 +59,8 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
   if (what === "city" || what === "quarters") return { w: 1000, h: 400, svg: city(Number(id)) };
   if (what === "loot") return { w: 260, h: 130, svg: `${box(20, 60, 70, 60, "#b89468")}${soft([[96, 122], [100, 40], [128, 26], [150, 44], [150, 122]], "#6e6a78")}${oval(186, 92, 34, 30, "#f4efe2")}${line([[186, 92], [186, 70]], 1)}${line([[186, 92], [202, 96]], 1)}${path("M60 60L60 14L104 14L104 60Z", "#8d6aa8")}${oval(92, 38, 4, 4, "#e0b13e", 0.6)}` };
   const all = madeOf(name), first = all[0] === undefined ? null : size(all[0]);
+  // A part that nobody has painted yet: a paper tag with its name, on a string.
+  if (all.length === 0 && (what === "part" || what === "any")) { const says = tongue.name(id) || id; return { w: 260, h: 190, svg: `${line([[130, 34], [150, 12], [128, 2], [112, 14], [130, 34]], 1.2)}${path("M28 24L232 24L254 52L254 184L6 184L6 52Z", "#fbf6ea", 1.4)}${oval(130, 40, 7, 7, "#d9cdb4", 0.9)}${label(says, 130, 122, Math.min(40, 400 / says.length))}` }; }
   if (first === null) return null;
   return { ...first, svg: `<g${what === "ship" && shipInHand(id) !== null ? "" : ' filter="url(#hf-inked)"'}>${all.map((src) => `<image href="${src}" width="${first.w}" height="${first.h}"/>`).join("")}</g>` };
 }

@@ -6,6 +6,7 @@ import type { Art } from "./draw.ts";
 import type { Page } from "./page.ts";
 import { CITY, cityOf } from "./chapter/city.ts";
 import { madeOf, thing } from "./chapter/things.ts";
+import { HER } from "./stand/kit.ts";
 import { STANDS, stand } from "./stand/pictures.ts";
 
 const FILES = import.meta.glob<string>("./art/*.webp", { eager: true, query: "?url", import: "default" });
@@ -17,7 +18,10 @@ const here = new Map<string, { readonly w: number; readonly h: number }>(), comi
 const TOWN = CITY.flatMap((x) => FILES[`./art/${x}.webp`] ?? []);
 function litIn(name: string): number | null { const m = /^(?:city|quarters):(-?\d+)$/.exec(name); return m === null || TOWN.length < CITY.length ? null : Number(m[1]); }
 /** The addresses of all that something is made of: a painting, or what the game sets in (`chapter/things.ts`). */
-const partsOf = (name: string): readonly string[] => { const own = fileOf(name); return litIn(name) !== null ? TOWN : own !== undefined ? [own] : name in STANDS || plainly(name) in STANDS ? [] : madeOf(name); };
+/** A drawing, with her own cut-out in it where it shows her. */
+const HERS = new RegExp(`href="${HER}([\\w-]+)"`, "g"), drawing = (name: string): Art | null => { const it = stand(name) ?? stand(plainly(name)); return it === null ? null : { ...it, svg: it.svg.replace(HERS, (_, x: string) => `href="${FILES[`./art/${x}.webp`] ?? ""}"`) }; };
+const inDrawing = (name: string): readonly string[] => [...(stand(name) ?? stand(plainly(name)))?.svg.matchAll(HERS) ?? []].flatMap((m) => FILES[`./art/${m[1]}.webp`] ?? []);
+const partsOf = (name: string): readonly string[] => { const own = fileOf(name); return litIn(name) !== null ? TOWN : own !== undefined ? [own] : name in STANDS || plainly(name) in STANDS ? inDrawing(name) : madeOf(name); };
 
 function fetched(url: string): Promise<void> {
   if (here.has(url)) return Promise.resolve();
@@ -42,5 +46,5 @@ export function artOf(name: string): Art | null {
   const own = fileOf(name), size = own === undefined ? undefined : here.get(own);
   const lights = litIn(name);
   if (lights !== null && TOWN.every((url) => here.has(url))) return cityOf(lights, TOWN);
-  return own !== undefined && size !== undefined ? { url: own, ...size } : (stand(name) ?? stand(plainly(name)) ?? thing(name, (src) => here.get(src) ?? null));
+  return own !== undefined && size !== undefined ? { url: own, ...size } : (drawing(name) ?? thing(name, (src) => here.get(src) ?? null));
 }
