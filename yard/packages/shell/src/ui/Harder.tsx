@@ -33,7 +33,7 @@ export function HardSteps(props: { readonly style?: CSSProperties | undefined; r
   return (
     <div role="group" aria-label={`How much harder: ${levelName("hard", at)} of ${open}`} data-region="hard-steps" style={{ display: "flex", gap: 8, ...props.style }}>
       {step(-1, "\u2212", at === 0 ? "This is Hard as it is." : `Without: ${ruleSays(last!)}`, at === 0)}
-      {step(1, "+", at < open ? ruleSays(next!) : next === undefined ? "There are no more." : "Win on Hard to open the next one.", at === open)}
+      {step(1, "+", at < open ? ruleSays(next!) : next === undefined ? "There are no more." : `Win on ${levelName("hard", at)} to open the next one.`, at === open)}
     </div>
   );
 }

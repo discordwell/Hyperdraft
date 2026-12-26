@@ -61,6 +61,15 @@ class Knot {
     k.parentNode = null;
     return k;
   }
+  get attributes() { return [...this.attrs].map(([name, value]) => ({ name, value })); }
+  /** It and all under it, off the page. */
+  cloneNode(): Knot {
+    const k = Object.assign(new Knot(this.ownerDocument, this.nodeType, this.nodeName), { nodeValue: this.nodeValue });
+    for (const [name, value] of this.attrs) k.attrs.set(name, value);
+    Object.assign(k.style, Object.fromEntries(Object.entries(this.style).filter(([, v]) => typeof v !== "function")));
+    k.append(...this.childNodes.map((c) => c.cloneNode()));
+    return k;
+  }
   contains(k: Knot | null): boolean { return k !== null && (k === this || this.contains(k.parentNode)); }
   /** Whether it stands on the page: no words open for one that a page took away. */
   get isConnected(): boolean { return (this.ownerDocument as Page).body.contains(this); }
@@ -140,7 +149,7 @@ export async function mounted(node: ReactNode, has: object = {}) {
     },
     removeEventListener: (kind: string, on: (e: unknown) => void) => void hears.get(kind)?.delete(on),
   };
-  Object.assign(doc, { body, images: [], documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
+  Object.assign(doc, { body, images: [], querySelector: (what: string) => body.querySelector(what), documentElement: body, head: new Knot(doc, 1, "head"), held: { by: null }, defaultView: win });
   // What is taken off the page leaves the focus to the body, and nobody is told.
   const focused = (): Knot => ((by) => (by !== null && body.contains(by) ? by : body))((doc as unknown as Page).held.by);
   Object.defineProperty(doc, "activeElement", { get: focused });
@@ -152,6 +161,7 @@ export async function mounted(node: ReactNode, has: object = {}) {
   }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("Element", Knot);
+  vi.stubGlobal("HTMLElement", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
