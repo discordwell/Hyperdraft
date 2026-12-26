@@ -1,4 +1,4 @@
-// The trophies: each does something, and which of them are laid out (KEPT.md, bugs 47 and 48, rulings 15, 27 and 62).
+// The trophies: each does something, and which of them are laid out (KEPT.md, bugs 47, 48 and 64, rulings 15, 27 and 62).
 
 import { describe, expect, it } from "vitest";
 import type { ActionKey, CaseDef, GameState, Json, RelicId, RewardRoll } from "../../../packages/core/src/index.ts";
@@ -12,9 +12,11 @@ import type { PlainUse } from "../content/relics.ts";
 import { LOCKER_SURE, LOCKER_TEN, LOUD_AGAIN, PLAIN } from "../content/relics.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KIND_KEYS, STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { famOf } from "../mechanics/cage/ops/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../mechanics/types.ts";
 import { act, cageEvents, cageIn, edit, endTurn, fightOf, frighten, inHand, play, putIn, thingAt } from "./helpers/cage-fixture.ts";
+import { foeFight, plain, press } from "./helpers/foe-fight.ts";
 
 /** What a fight comes to, or the pay after it. Hype alone is nothing to a deck without a card for it. */
 function comesTo(s: GameState, withHype: boolean): string {
@@ -98,19 +100,34 @@ describe("a trophy", () => {
         }
   });
 
+  /** What a fight starts with, one trophy held and these cells behind him: how many each counts, of how many things. */
+  function starts(trophy: TrophyKey, ...cells: readonly (readonly [heads: number, things: number])[]): { readonly hype: number; readonly block: number } {
+    const board = cloneState(newRun(game, { seed: seed(1), difficulty: "regular" })), { run } = board;
+    run.map!.at = run.map!.stops.find((x) => x.row === 0)!.id;
+    run.day = 2;
+    run.relics.push(trophyId(trophy));
+    run.mech![CAGE] = { cells: cells.map(([heads, things]) => ({ heads, kinds: Array(things).fill("x"), classes: ["safe"], row: 1 })) } as unknown as Json;
+    board.screen = { screen: "board" };
+    const s = legalActions(game, board).flatMap((l) => ((x) => (x.ok && x.state.screen.screen === "encounter" ? [x.state] : []))(step(game, board, l.action)))[0]!;
+    return { hype: cageIn(s, game).hype, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0 };
+  }
+
   it("Studio Audience starts a fight with more, the fuller the run's fullest cell", () => {
-    const start = ([1, 3] as const).map((heads) => {
-      const board = cloneState(newRun(game, { seed: seed(1), difficulty: "regular" })), { run } = board;
-      run.map!.at = run.map!.stops.find((x) => x.row === 0)!.id;
-      run.day = 2;
-      run.relics.push(trophyId("studio_audience"));
-      run.mech![CAGE] = { cells: [{ heads, kinds: Array(heads).fill("x"), classes: ["safe"], row: 1 }, { heads: 1, kinds: ["x"], classes: ["safe"], row: 1 }] } as unknown as Json;
-      board.screen = { screen: "board" };
-      const s = legalActions(game, board).flatMap((l) => ((x) => (x.ok && x.state.screen.screen === "encounter" ? [x.state] : []))(step(game, board, l.action)))[0]!;
-      return { hype: cageIn(s, game).hype, block: s.screen.screen === "encounter" ? s.screen.enc.player.block : 0 };
-    });
-    expect([start[1]!.hype, start[1]!.block]).toEqual([3 * start[0]!.hype, 3 * start[0]!.block]);
-    expect(start[0]!.hype).toBeGreaterThan(0);
+    const [one, three] = ([1, 3] as const).map((n) => starts("studio_audience", [n, n], [1, 1])) as [ReturnType<typeof starts>, ReturnType<typeof starts>];
+    expect([three.hype, three.block]).toEqual([3 * one.hype, 3 * one.block]);
+    expect(one.hype).toBeGreaterThan(0);
+  });
+
+  // 2026-12-25, BRIEF 5.180: each of them counted it once, where its cell, a dare and the plan counted it twice.
+  it("that counts what is shut in counts a thing that counts as 2 twice: The Tally Wall and Catch and Release", () => {
+    expect(starts("tally_wall", [5, 4])).toEqual(starts("tally_wall", [5, 5]));
+    expect(starts("tally_wall", [5, 4]).block).toBeGreaterThan(starts("tally_wall", [4, 4]).block);
+    const health = ([[[], 0], [["catch_release"], 0], [["catch_release"], 1]] as const).map(([trophies, guest]) => {
+      const f = foeFight(["monitor", { key: "guard", in: true }], [], { bars: 99, hp: 40, trophies, before: (es, c) => void (famOf(c, "crowd").guests[String(es.enc.enemies[1]!.uid)] = guest) });
+      return press({ ...f, s: plain(f.s) }).after.s.run.hp;
+    }) as [number, number, number];
+    expect(health[2] - health[0]).toBe(2 * (health[1] - health[0]));
+    expect(health[1]).toBeGreaterThan(health[0]);
   });
 });
 

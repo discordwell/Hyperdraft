@@ -53,9 +53,12 @@ export const stoppedNow = (s: CageState, uid: number): boolean => peek(s)?.edge?
 
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
-/** The things in the cage with no panic, and how many they are. */
+/** The things in the cage with no panic, and how many they are to a card that counts them: each by its heads, as every count of the cage has it. */
 const calmOnes = (s: CageState): readonly number[] => s.inCage.filter((uid) => (s.panic[key(uid)] ?? 0) === 0);
-export const calmIn = (s: CageState): number => calmOnes(s).length;
+function calmHeads({ s, kit }: Pick<PointCtx, "s" | "kit">): number {
+  const calm = calmOnes(s);
+  return kit.inside().reduce((n, th) => n + (calm.includes(th.uid) ? kit.headsOf(th) : 0), 0);
+}
 
 /**
  * There, There: the thing in the cage that pushes hardest is calmed. What had no panic pushes half as hard this turn: that
@@ -82,7 +85,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "barsByClean":
       if (s.inCage.length === 0) kit.idle("emptyCage");
-      kit.addBars(n * calmIn(s));
+      kit.addBars(n * calmHeads(w));
       return;
     case "blockByCalm":
       kit.payByCalm(ev, n);
@@ -112,7 +115,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
  */
 function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
   if (fight === null) return null;
-  if (ev === "barsByClean") return n * calmIn(fight.s);
+  if (ev === "barsByClean") return n * calmHeads(fight);
   return ev === "blockByCalm" ? n * (fight.s.calming?.taken ?? 0) : null;
 }
 

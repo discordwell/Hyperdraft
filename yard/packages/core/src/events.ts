@@ -56,9 +56,9 @@ export type GameEvent =
   | { readonly e: "marked"; readonly card: CardUid; readonly miss: boolean; readonly dead: boolean }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
-  /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
-  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
-  | { readonly e: "cardRemoved"; readonly card: CardUid }
+  /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. `foes`: a foe's thing, no card of the player's (state.ts `CardInstance.foes`). */
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime; readonly foes?: true }
+  | { readonly e: "cardRemoved"; readonly card: CardUid; readonly foes?: true }
   /** Somebody owes you one now, or no longer: he did it, or you let him go for another. */
   | { readonly e: "favor"; readonly favor: FavorId; readonly how: "owed" | "used" | "letGo" }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }

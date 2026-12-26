@@ -3,32 +3,22 @@
 // it comes to with it. The rule in words is under the pointer alone (the owner, 2026-12-23: "an icon with numbers is all you need").
 
 import { useEffect, useSyncExternalStore } from "react";
-import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Bag } from "../mechanics/cage/bag-words.ts";
+import { bagTip } from "../mechanics/cage/bag-words.ts";
+import { bagOf as bagAt, bagOver } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
 
 type RunSeen = Pick<Observation, "run">;
 
-/** The deck as he counts it: its cards, the ones he lets in free, and what the rest put on every hit of his. */
-export type Bag = { readonly cards: number; readonly free: number; readonly over: number };
-
 /** The run's bag, or null in a game where nobody looks into it. */
-function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
-  const free = freeCards(g);
-  return o === null || free === null ? null : { cards: o.run.deck.length, free, over: bagOver(o.run.deck.length, free) };
-}
+const bagOf = (o: RunSeen): Bag | null => bagAt(gameAt(o), o.run.deck.length);
 
 /** The deck's own count: "22/25" while the free ones last, then "28 +3". */
 const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
 
 /** What the count comes to with `by` cards more, or less: "11/25", "26 +1". */
 const countThen = (b: Bag, by: number): string => bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) });
-
-/** The rule in a sentence, with where the deck stands: every bag figure's hover. */
-export function bagTip(b: Bag): { readonly title: string; readonly line: string } {
-  const now = b.over === 0 ? `Each one over makes every hit of his 1 harder.` : `You are ${b.over} over, so every hit of his is ${b.over} harder.`;
-  return { title: b.over === 0 ? `Your deck: ${b.cards} of ${b.free} free` : `Your deck: ${b.cards} cards, ${b.free} free`, line: `The Doorman, your last fight, lets ${b.free} cards in free. ${now}` };
-}
 
 /** What the deck's bar item counts: his count of it between fights, the cards alone in one. */
 export function deckCount(o: RunSeen, fight = false): string {

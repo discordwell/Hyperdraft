@@ -16,6 +16,7 @@ import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf, rowOf } from "../../mechanics/course/row.ts";
 import type { CourseCardData, CourseState } from "../../mechanics/types.ts";
+import type { NoiseFight } from "../../mechanics/noise/index.ts";
 import { COURSE, NOISE } from "../../mechanics/types.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -311,6 +312,34 @@ describe("in every fight on Hard", () => {
 });
 
 // Regression (a first player, 2026-12-22): the tag over the Great Tor's second wolf said 0, and the log that it flees.
+// Regression (2026-12-26): with her cards some levels up for the fight, the note on a Ring Wall went by the level of its card:
+// against The King in His House it said 24 where each wall gave 216.
+it("the note on a Ring Wall and on a Rocking Stone that stand says what each gives in this Work, at the level it has as it gives it", () => {
+  const wall = { stands: { kind: "wall", health: 9 } } as const;
+  /** The note's numbers, on each form of the page, and what the Work gives after each of `by` has activated: the first wall mended, and the hits. */
+  const both = (row: Row, noted: number, by: readonly number[]) => {
+    // Each time the dark has heard her, all her cards go by one level more (the echo stone).
+    const f = foeFight([{ key: "wolf", full: 9000 }], row, { lit: true, len: 6, before: (es) => {
+      es.run.relics.push(keepsakeId("echostone") as RelicId);
+      (es.enc.mech![NOISE] as unknown as NoiseFight).marks = 2;
+    } });
+    const uid = (i: number) => f.uids[i]! as unknown as number, store = storeAt({ inner: f.s, row: [...rowOf(f.payload)!] });
+    const notes = FORMS.map((form) => /data-tip-line="([^"]*)"/.exec(pageOf(store, form).split(`data-scale-of="${uid(noted)}"`)[1] ?? "")?.[1] ?? "");
+    const { work } = told("with the echo stone", f.s, observe(game, f.s), f.payload), of = (e: GameEvent, ev: string) => e.e === "mech" && e.by === COURSE && e.ev === ev;
+    const gives = by.map((i) => {
+      const its = work.slice(work.findIndex((e) => e.e === "mech" && of(e, "fired") && e.about?.card === uid(i)) + 1), next = its.findIndex((e) => of(e, "fired")), own = next < 0 ? its : its.slice(0, next);
+      return { mends: own.flatMap((e) => (e.e === "mech" && of(e, "mended") ? [e.n] : []))[0], hits: own.flatMap((e) => (e.e === "hit" ? [e.amount] : [])) };
+    });
+    return { notes, gives };
+  };
+  // A Brace just left of a wall before the ring has activated, and one just right of the ring after it.
+  const ring = both(["brace", wall, { stands: { kind: "fold", health: 9 } }, "brace", wall, null], 2, [0, 3]), [before, after] = ring.gives;
+  expect([before!.mends! < after!.mends!, after!.hits]).toEqual([true, [after!.mends]]);
+  for (const note of ring.notes) expect(note).toContain(`heals it ${before!.mends} to ${after!.mends}, and one just right of it makes that wall hit for ${before!.mends} to ${after!.mends}.`);
+  const stone = both(["pick", null, { stands: "foot" }, "pick", null, null], 2, [2]);
+  for (const note of stone.notes) expect(note).toContain(`hits every foe for ${stone.gives[0]!.hits[0]}`);
+});
+
 it("whoever flees as the boss falls is said to, with no number, and one who falls beside him is not", () => {
   for (const [hp, how] of [[1000, "fled"], [1, "killed"]] as const) {
     const f = foeFight([{ key: "wolf", hp }, { key: "tor", hp: 1 }], ["sledge"], { lit: true, meadow: true, room: fightId(7) }), wolf = f.foes[0]!, x = told(`a wolf of ${hp}`, f.s, observe(game, f.s), f.payload);

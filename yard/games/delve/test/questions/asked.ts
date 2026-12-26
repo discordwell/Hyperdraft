@@ -208,16 +208,19 @@ export const PROOFS: Proofs = {
   },
   "capstone-where": {
     says: "fact",
-    shows: "a Capstone goes on a Cairn and on no Cairn Wall; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it",
+    shows: "a Capstone goes on a Cairn and on a Cairn Wall, and on no free block; the Cairn lifts the Pick to its right that turn, its block is free after it, and from then on it lifts a Pick on block 1 and Drive Home counts it; a Cairn Wall leaves its block too, counts as before, and stops no hit any more",
     play: () => {
       const f = fight(["cairn", "capstone", "throughstone", "pick", "drive"], LONG).work("cairn@1 throughstone@2"), hit = (tier: 2 | 3) => fight([["pick", tier]], LONG).work("pick@1").hits[0]![1];
-      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, false, false]);
+      expect([f.may("capstone@1"), f.may("capstone@2"), f.may("capstone@3")]).toEqual([true, true, false]);
       expect(f.work("capstone@1 pick@3").hits[0]![1]).toBe(hit(2));
       expect([f.on(1), f.may("pick@1")]).toEqual([null, true]);
       expect(f.work("pick@1").hits[0]![1]).toBe(hit(2));
       // The Cairn there and the wall that counts as one: twice twice.
       const both = f.work("drive@3").hits.length, bare = fight(["throughstone", "drive"], LONG).work("throughstone@2").work("drive@3").hits.length;
       expect(both).toBeGreaterThan(bare);
+      // The wall alone, against a foe who hits: he meets it on its block, and her once it stands beside the blocks.
+      const wall = fight(["throughstone", "capstone", "drive"], { ...LONG, foes: [{ hit: 3 }] }).work("throughstone@2");
+      expect([wall.costs(), wall.work("capstone@2").on(2), wall.costs("drive@2"), wall.hits.length]).toEqual([0, null, 3, bare]);
     },
   },
   "grease-in-hand": {
