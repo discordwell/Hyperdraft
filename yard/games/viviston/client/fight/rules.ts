@@ -59,7 +59,8 @@ const line = (kind: string): string => { const k = KINDS[kind]; return k === und
 /** The same as it is in this fight: on Hard some say more. */
 const lineIn = (f: Fight, foe: Pick<Foe, "kind" | "memo">): string => { const k = kindIn(door.known, state(f), foe.kind, foe.memo?.["blood"]); return k === undefined ? "" : fill(k.text, k.n as Record<string, number>); };
 /** What stands at the two that are no ships of their own, and was written there: what a hand does on the Cable, and which shutter opens next. The open one is seen (asked for so, 2026-12-24). */
-const PARTS_OF: Readonly<Record<string, (foe: Foe) => readonly Sign[]>> = {
+const PARTS_OF: Readonly<Record<string, (foe: Foe, says: string, caught: boolean) => readonly Sign[]>> = {
+  /* nobody could say what it does, for nothing stood at it: the others' blows were twice as many (2026-12-26) */ bosun: (_foe, says, caught) => (caught ? [] : [{ icon: "swells", n: KINDS["bosun"]?.n["times"] as number, says }]),
   cable: () => [{ icon: "hauls", n: KINDS["cable"]?.n["haul"] as number, says: line("cable") }],
   station: (foe) => (foe.acts.some((a) => a.t === "load") ? [{ icon: "block", dots: 1, says: "Opens next turn and strikes, unless a hand or Swarmers hold it shut." }] : []),
 };
@@ -389,7 +390,7 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe) ?? []), ...spared(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...spared(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;
