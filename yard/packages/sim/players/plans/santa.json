@@ -3,97 +3,114 @@
   "game": "santa",
   "plans": [
     {
-      "name": "winner-2000073",
+      "name": "subagents-all",
       "cards": {
-        "stash": 2,
-        "blame": 1,
-        "meeting": 1,
-        "inbox": 1,
-        "merge": 1,
-        "holiday": 2
+        "fan": 3,
+        "allhands": 2,
+        "sync": 2,
+        "standup": 2,
+        "night": 2,
+        "delegate": 2,
+        "review": 2
       },
+      "relics": [
+        "haiku",
+        "opus",
+        "fable",
+        "sonnet"
+      ],
       "out": [
         "fix",
         "check"
       ],
       "better": [
-        "stash",
-        "blame",
-        "meeting",
-        "inbox",
-        "merge",
-        "holiday"
+        "fan",
+        "standup",
+        "allhands",
+        "sync",
+        "night",
+        "delegate",
+        "review"
       ],
-      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
       "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 16,
-      "won": 15,
-      "acts": 5.75
+      "runs": 6,
+      "won": 5,
+      "acts": 5.67
     },
     {
-      "name": "memo-big-think-quit",
+      "name": "all-hands-tokens",
       "cards": {
-        "memoize": 2,
-        "quit": 2,
-        "merge": 1,
-        "launch": 1,
-        "freeze": 1
+        "allhands": 3,
+        "onboard": 1,
+        "borrow": 2,
+        "pool": 1,
+        "trial": 1,
+        "standup": 2,
+        "sync": 1,
+        "plug": 1
       },
+      "relics": [
+        "haiku",
+        "opus",
+        "fable",
+        "sonnet"
+      ],
       "out": [
         "fix",
         "check"
       ],
       "better": [
-        "memoize",
-        "merge",
-        "freeze",
-        "quit"
+        "allhands",
+        "onboard",
+        "borrow",
+        "pool",
+        "trial",
+        "standup",
+        "sync",
+        "plug"
       ],
-      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
       "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 16,
-      "won": 14,
+      "runs": 6,
+      "won": 5,
       "acts": 5.5
     },
     {
-      "name": "far",
+      "name": "onboarding-small",
       "cards": {
-        "merge": 1,
+        "onboard": 2,
+        "sync": 1,
+        "standup": 2,
+        "night": 2,
         "delegate": 2,
-        "samefix": 1,
-        "holiday": 1,
-        "memoize": 1,
-        "useit": 1,
         "review": 2,
-        "squash": 1,
-        "stash": 2,
-        "blame": 2,
-        "pool": 1,
-        "favour": 2
+        "until": 1
       },
+      "relics": [
+        "haiku",
+        "opus",
+        "fable",
+        "sonnet"
+      ],
       "out": [
         "fix",
         "check"
       ],
       "better": [
-        "merge",
+        "onboard",
+        "sync",
+        "standup",
+        "night",
         "delegate",
-        "samefix",
-        "holiday",
-        "memoize",
-        "useit",
         "review",
-        "squash",
-        "stash",
-        "blame",
-        "pool",
-        "favour"
+        "until"
       ],
-      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "build": "7135090c1aa0d4a27c4d3b6659686557109b49c0",
       "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
-      "runs": 16,
-      "won": 13,
-      "acts": 5.38
+      "runs": 6,
+      "won": 5,
+      "acts": 5.5
     }
   ]
 }
