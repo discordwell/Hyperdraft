@@ -9,4 +9,4 @@ for f in sorted(Path(sys.argv[1]).glob('*.png')):
     far = np.where(a.any(0))[0]; edge = int(far[-1]); rows = np.where(a[:, max(0, edge-7):edge+1].any(1))[0]
     out[f.stem] = {'end': edge, 'at': int(round((rows[0]+rows[-1])/2))}
     im.save(LOOK/'art'/f'grip-ink-{f.stem}.webp', quality=88, method=6, alpha_quality=95)
-(LOOK/'body'/'ink-hands.ts').write_text('// Written by hands.py out of the painted hands: how far each reaches, and where across it its working end is.\nexport const AT = {\n'+''.join(f"  {k}: {{ end: {v['end']}, at: {v['at']} }},\n" for k, v in out.items())+'} as const;\n'); print(len(out), 'hands', round(sum((LOOK/'art'/f'grip-ink-{k}.webp').stat().st_size for k in out)/1024), 'KB')
+(LOOK/'body'/'ink-hands.ts').write_text('// Written by hands.py out of the painted hands: how far each reaches, and where across it its working end is.\nexport const AT = {\n'+''.join(f"  '{k}': {{ end: {v['end']}, at: {v['at']} }},\n" for k, v in out.items() if not k.startswith('plain'))+'} as const;\n'); print(len(out), 'hands', round(sum((LOOK/'art'/f'grip-ink-{k}.webp').stat().st_size for k in out)/1024), 'KB')

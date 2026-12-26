@@ -48,6 +48,8 @@ def bare_bones(v, f, hems):
     return f[keep]
 HEMS = {'opendock': [0, 0, 1, 1, 0, 0, 0], 'open0': [0, 0, 0, 0, 0, 0, .35], 'open1': [0, 0, 0, 0, 0, .5, 1], 'open2': [0, 0, 0, .12, .55, 1, 1], 'open3': [0, 0, .3, .75, 1, 1, 1], 'open4': [.4, .7, 1, 1, 1, 1, 1]}
 def body(which, state='fight', arms='stand', crates=9, scale=1.):
+    if which == 'd':                                          # the ship in segments (ship_d.py): state is its json there, or 'shut'
+        import ship_d; how = {'doors': 'shut', 'boxes': []} if isinstance(state, str) else dict(state); return ship_d.ship(arms=[a for a in arms.split(',') if a], asleep=EYE_SHUT, scale=scale, **how)
     P = empty('her'); A = np.load(f'{HERE}/mesh/{which}-body.npz'); J = json.load(open(f'{HERE}/mesh/{which}.json')); M = {k: mat(k, v) for k, v in C.items()}
     if which == 'a':
         tb = lambda x: np.array([hermite(TB, q) for q in x]); TB = [(-52, .3), (-30, .28), (0, .30), (22, .34), (34, .42), (44, .5), (51, .55)]
