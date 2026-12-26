@@ -129,8 +129,8 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
     expect(Math.min(met.won, met.trades)).toBeGreaterThan(0);
   }, 120_000);
 
-  // Promise: --does never says that an act does nothing more when it shows something hidden, catches a ship, lets one loose or changes what
-  // stands before a bay; and whoever passes over the acts that are `alike` loses no choice (found 2026-12-26: taking hold of the Ambush
+  // Promise: --does says of an act that shows something hidden that it can't be taken back, and of none that it does nothing more when it
+  // catches a ship, lets one loose or changes what stands before a bay; and whoever passes over the acts that are `alike` loses no choice (found 2026-12-26: taking hold of the Ambush
   // could not be taken back and nothing said so; containers of a bay that no listed act names were passed over).
   it("says what an act changes, and which acts come to the same", async () => {
     const h = await openHold(), wrong: string[] = [], met = { shows: 0, alike: 0 };
@@ -147,9 +147,12 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       const faceOf = (id: string): string => { if (!faces.has(id)) faces.set(id, face(holdPage(h, after(h, s, id).state))); return faces.get(id)!; };
       for (const { id, says, does = [], ends, alike } of acts) {
         const [, verb, who] = id.split(":"), { state, reveals } = after(h, s, id);
-        if (reveals && ends === undefined) met.shows++;
+        if (reveals && ends === undefined && inFight(state) !== null && state.place.group === s.place.group) {
+          met.shows++;
+          if (!does.some((x) => x.includes("taken back"))) wrong.push(`${says}, which can't be taken back: ${does.join(" ")}`);
+        }
         // Putting something before a bay and taking back what a hand did are those very changes.
-        if (ends === undefined && verb !== "put" && verb !== "back" && does.includes("Nothing more than it says.") && (reveals || stands(state) !== stands(s))) wrong.push(`${says}: ${does.join(" ")}`);
+        if (ends === undefined && verb !== "put" && verb !== "back" && does.includes("Nothing more than it says.") && stands(state) !== stands(s)) wrong.push(`${says}: ${does.join(" ")}`);
         if (alike !== true) continue;
         met.alike++;
         const listed = acts.filter((a) => a.alike !== true && a.id.startsWith(`f:${verb}:`)), near = (a: { readonly id: string }): boolean => a.id.startsWith(`f:${verb}:${who}:`);
