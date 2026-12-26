@@ -10,10 +10,10 @@ import { NUMBERS } from "../content/numbers.ts";
 import { WORTH } from "../fight/players.ts";
 import { HELPS, SAVES } from "../content/worths.ts";
 import { LONG, PROMISES } from "../rules/chart.ts";
-import { SIEGE } from "../rules/siege.ts";
+import { PUTS_OUT, SIEGE } from "../rules/siege.ts";
 import { KNOWN } from "./road.ts";
 
-const TABLES: Readonly<Record<string, unknown>> = { CARDS, GROUPS, HELPS, KINDS, KNOWN, LONG, NUMBERS, PROMISES, SAVES, SIEGE, WORTH };
+const TABLES: Readonly<Record<string, unknown>> = { CARDS, GROUPS, HELPS, KINDS, KNOWN, LONG, NUMBERS, PROMISES, PUTS_OUT, SAVES, SIEGE, WORTH };
 
 export function tryOut(json: string): void {
   for (const [path, value] of Object.entries(JSON.parse(json || "{}") as Record<string, unknown>)) {

@@ -1,5 +1,6 @@
 // A board for a test: these hands, these foes, these things, and keys to press on it. HOOKS.md, "Testing one".
 
+import { againIn } from "../content/foes/appeal.ts";
 import { ARMS } from "../content/arms.ts";
 import { PARTS } from "../content/cards.ts";
 import { KINDS } from "../content/foes.ts";
@@ -16,7 +17,8 @@ const rulesOf = (of: Readonly<Record<string, object>>): Record<string, Rule<any>
   Object.fromEntries(Object.entries(of).flatMap(([id, x]) => ("fight" in x && typeof x.fight === "object" && x.fight !== null && "on" in x.fight ? [[id, x.fight as Rule<any>]] : [])));
 /** Nobody aboard sees the next turn any more; what the ships say of it is still the fight's. */
 const seer = rule({ n: {}, text: "", on: { foresees: () => true } });
-export const BOOK: FightBook = { parts: PARTS, people: { ...rulesOf(PEOPLE), seer }, places: rulesOf(ARMS), foes: { ...KINDS, post }, name: (id) => id };
+
+export const BOOK: FightBook = { parts: PARTS, people: { ...rulesOf(PEOPLE), seer }, places: rulesOf(ARMS), foes: { ...KINDS, post }, again: againIn, name: (id) => id };
 export const K = know(BOOK);
 
 /** `acts`: what a `post` does every turn (any other kind: this turn). `caught`: it stays caught though nobody holds it. */

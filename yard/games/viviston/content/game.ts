@@ -14,6 +14,7 @@ import { FOES, GROUPS, KINDS } from "./foes.ts";
 import { NAMES } from "./names.ts";
 import { NUMBERS } from "./numbers.ts";
 import { keeps } from "./pays.ts";
+import { againIn } from "./foes/appeal.ts";
 import { lies, mayShow, sure } from "./parts/found.ts";
 import { PEOPLE } from "./people.ts";
 import { SALVAGE } from "./salvage.ts";
@@ -32,7 +33,7 @@ const inFights = (of: Readonly<Record<string, Person | Arm>>): Record<string, Ru
 
 export const book: Book = {
   tongue, mayShow, lies, sure, keeps, cards: CARDS, people: PEOPLE, arms: ARMS, foes: FOES, groups: GROUPS, signals: SIGNALS, salvage: SALVAGE, traders: TRADERS, starter: STARTER, starts: STARTS, numbers: NUMBERS,
-  door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, name: tongue.name }),
+  door: door({ parts: PARTS, people: inFights(PEOPLE), places: inFights(ARMS), foes: KINDS, again: againIn, name: tongue.name }),
 };
 
 /** The rules of a run of this game. */

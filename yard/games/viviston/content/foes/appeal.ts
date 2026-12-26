@@ -3,6 +3,7 @@
 // implementation just feels off", the owner, 2026-12-26). Now a case is heard at a time: the next ship comes when one breaks, or when its turns are up. So each is a fight of its
 // own again, and whoever is slow has two at once. Appeal strikes nobody and nothing of ours hurts it: its hull is how many of them there still are.
 
+import { IN_PIECES } from "./common.ts";
 import { type Act, type C, foe, type FoeHooks, type FoeKind, repays, type SeenFoe } from "../../fight/types.ts";
 
 /** Whoever is only sent by another ship: the blood is that one's doing. */
@@ -28,12 +29,18 @@ function eases(c: C, f: SeenFoe): void {
   }));
 }
 
+/**
+ * On Hard each of them comes in pieces. With all its hull as one number a Raider stood there with 337, which looked like a mistake; with less of it, who had built for thirty days broke it in the turn it
+ * came (counted, asked for so by the lead, 2026-12-26).
+ */
+export const againIn = (k: FoeKind): FoeKind => ({ ...k, pieces: PIECES, n: { ...k.n, pieces: PIECES }, text: `${k.text} ${IN_PIECES}` });
+const PIECES = 3;
+
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 22, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, weighs: 20 }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took.",
-  // With 290 more hull a Raider stood there with 337, which looked like a mistake: fewer, and each blow larger (asked for so by the lead, 2026-12-26).
-  hard: { pull: 55, n: { turns: 2, harder: 62, armour: 140 } },
+  hard: { pull: 80, n: { turns: 2, harder: 70, armour: 230 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: n.harder, armour: n.armour }); },
