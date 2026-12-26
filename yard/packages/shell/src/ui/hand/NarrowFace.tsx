@@ -13,7 +13,8 @@ import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
 import { CardAlso, framePath, useFlying } from "../card/Card.tsx";
-import { setCardFace } from "../card/faces.ts";
+import type { Whole } from "../card/faces.ts";
+import { setCardFace, setWhole } from "../card/faces.ts";
 import { titleOf } from "../card/name.ts";
 import { RarityCorner, rarityFrame } from "../card/rarity.tsx";
 
@@ -80,6 +81,8 @@ export function NarrowFace(props: {
   readonly playable: boolean;
   readonly selected?: boolean;
   readonly zone?: string;
+  /** The same card drawn whole: what is seen of it once it leaves the row, where nothing covers it. Absent: it flies as it stands here. */
+  readonly whole?: Whole;
   readonly says?: Says | null | undefined;
   readonly onPointerDown?: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
   readonly style?: CSSProperties;
@@ -92,7 +95,9 @@ export function NarrowFace(props: {
   const el = useRef<HTMLDivElement>(null);
   // Its whole words and its page, for the explanation of the control round it (card/faces.ts).
   useLayoutEffect(() => {
-    if (el.current !== null) setCardFace(el.current, f);
+    if (el.current === null) return;
+    setCardFace(el.current, f);
+    if (props.whole !== undefined) setWhole(el.current, props.whole);
   });
   const own = slots?.whole?.({ face: f, w, h, zone: props.zone ?? null, narrow: true, inSight: props.inSight, playable: props.playable, selected: props.selected === true, tips: false, says: props.says ?? null, readAt: 0, onCut: undefined });
   const radius = Math.min(10, w / 12);
