@@ -15,12 +15,13 @@ const none = (): void => {};
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
-  act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 3, every: 3, first: 2, twice: 2, pieces: 5 },
-  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. He strikes, caught or not. Every {every:nth} turn he calls a Raider, caught or not. His hull is {pieces:word} pieces, and a turn breaks one at most.",
+  act: 3, hull: 265, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 2, every: 3, first: 2, twice: 2, pieces: 5 },
+  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. He strikes {blows:word} bays, caught or not, and one more every {every:nth} turn. As often he calls a Raider. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   hard: { n: { hit: 11 } },
   plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
-    const from = roll(5), blows = Array.from({ length: n.blows }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
+    // Whoever came late and strong had both his blows and their Swarmers on her from the first turn, and was dead by the fourth: so more of them come with the turns (counted 2026-12-26).
+    const from = roll(5), blows = Array.from({ length: Math.min(5, n.blows + Math.floor((turn - 1) / n.every)) }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
     return turn % n.every === n.first % n.every ? [{ t: "call", of: "picket", always: true }, ...blows] : blows;
   },
   // What he is ready for stands over his ship before she does anything, and beside it whether she has got past it.

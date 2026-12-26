@@ -128,7 +128,7 @@ const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.f
  * broken. There are more of them the longer it takes, so one sees the end coming: the wall is down by then, or the city is lit, or he is at all of them.
  */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 155, pieces: 4, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes round.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, pieces: 4 },
+  act: 3, hull: 155, pieces: 4, pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes around.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, pieces: 4 },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The open shutters strike: {lit:word} of them, and one more every {every:nth} turn. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it.",
   hard: {
