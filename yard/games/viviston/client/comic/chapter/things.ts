@@ -12,7 +12,7 @@ import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
 import { somebody } from "../stand/pieces.ts";
 import { painted } from "../../art.ts";
 import { turnOf } from "./city.ts";
-import { FIGURE, INHAND, fitted, isSomebody } from "./figures.ts";
+import { FIGURE, INHAND, fitted, isSomebody, shadow } from "./figures.ts";
 
 const cut = (name: string): readonly [what: string, id: string] => { const i = name.indexOf(":"); return i < 0 ? [name, ""] : [name.slice(0, i), name.slice(i + 1)]; };
 const partSrc = (id: string): string | null => looseOf(id) ?? partIn(id)?.src ?? pieceIn(id);
@@ -48,8 +48,8 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
   if (what === "person" || (what === "any" && isSomebody(id))) {
     const [src] = madeOf(name), own = src === undefined ? null : size(src);
     if (own === null || src === undefined) return { w: 150, h: 190, svg: somebody(id) };
-    const f = fitted(own.w, own.h);
-    return { w: FIGURE.w, h: FIGURE.h, svg: `<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"${INHAND.has(id) ? "" : ' filter="url(#hf-inked)"'}/>` };
+    const f = fitted(id, own.w, own.h);
+    return { w: FIGURE.w, h: FIGURE.h, svg: `${what === "person" ? shadow(id, own.w, own.h) : ""}<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"${INHAND.has(id) ? "" : ' filter="url(#hf-inked)"'}/>` };
   }
   if (what === "paper") { const it = thing(id, size); if (it === null || !("svg" in it)) return null; const k = Math.min(170 / it.w, 150 / it.h); return { w: 210, h: 230, svg: `${box(5, 5, 200, 220, "#fbf6ea")}<g transform="translate(105 96) scale(${k.toFixed(3)}) translate(${-it.w / 2} ${-it.h / 2})">${it.svg}</g>${label(tongue.name(cut(id)[1]), 105, 210, Math.min(25, 330 / tongue.name(cut(id)[1]).length))}` }; }
   if (what === "list") return { w: 210, h: 170, svg: `${box(5, 5, 200, 160, "#fbf6ea")}${times(5, (i) => line([[26, 34 + i * 26], [140 + ((i * 37) % 40), 34 + i * 26]], 0.8))}${times(Math.min(5, Number(id)), (i) => line([[172, 30 + i * 26], [178, 38 + i * 26], [192, 22 + i * 26]], 1.4, "#b5402f"))}` };
