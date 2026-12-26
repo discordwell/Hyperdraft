@@ -99,8 +99,8 @@ function Wide({ cover: { picture, wide, keeps: [from, to] } }: { readonly cover:
   );
 }
 
-/** A way on, at the page's foot. */
-const WAY: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 20px", borderRadius: "var(--radius)", fontSize: 16 };
+/** A way on, at the page's foot. Two stand side by side at 320 px too, their words in one line each. */
+const WAY: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, padding: "0 clamp(12px, 4.6vw, 20px)", whiteSpace: "nowrap", borderRadius: "var(--radius)", fontSize: 16 };
 
 export function Upright(props: { readonly words: string; readonly turn: boolean }) {
   const { game } = useStore();
@@ -127,7 +127,7 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
           {props.turn && <Turning />}
           <span style={{ textWrap: "balance" }}>{props.words}</span>
         </p>
-        <div style={{ display: "flex", justifyContent: "center", gap: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 12 }}>
           {props.turn && canLieSideways() && (
             <button type="button" data-control={SIDEWAYS} data-lit="" className="display" style={WAY} onClick={() => void playSideways(game.ns)}>
               Play sideways
