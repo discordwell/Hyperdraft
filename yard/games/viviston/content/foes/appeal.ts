@@ -32,7 +32,7 @@ function eases(c: C, f: SeenFoe): void {
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 22, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 6, armour: 25, weighs: 20 }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took.",
-  hard: { n: { turns: 2, harder: 20, armour: 80 } },
+  hard: { n: { turns: 2, harder: 24, armour: 110 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: n.harder, armour: n.armour }); },
