@@ -2,6 +2,7 @@
 // a file that leads nowhere. What stands in the file of each game is entries/holds.ts's.
 
 import { expect, it } from "vitest";
+import type { GameState } from "@yard/core";
 import { probe1 } from "../../content-probe/src/index.ts";
 import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
@@ -132,4 +133,15 @@ it("gives no turns to a fight that is told as an event, nor to a foe that is sai
   const alone = (own: FoesFrom["own"]) => foesOf({ ...from, own }, [], m).find((f) => f.id === row.foe)!.alone;
   expect(alone({})!.regular.turns).not.toEqual([]);
   expect(alone({ foes: { [row.foe]: { turns: false } } })).toEqual({ regular: { turns: [] } });
+});
+
+// Regression (2026-12-26): one who comes back into his own fight had his turns told as if he stood alone in another room, so a hit that needs who is there with him was missing.
+it("tells one that comes into a fight by its turns there, from just before it comes", () => {
+  const foes = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies : []);
+  const oneLess = (s: GameState): GameState => (s.screen.screen === "encounter" ? { ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: foes(s).slice(1) } } } : s);
+  // Each here hits once for everybody who stands there: three in this fight as it begins.
+  const read: FoesFrom["read"] = { signs: (s) => [{ glyph: "hit", n: foes(s).length, times: 1, hurts: "you", say: "It hits you." }], unhidden: (s) => s };
+  const own: FoesFrom["own"] = { foes: { m_rat: { comesInto: { fight: "g_rats", from: oneLess } } } };
+  const its = foesOf({ game: probe1, own, read, unsaid: new Set(), comesBack: {} }, [], markerOf([], new Map())).find((f) => f.id === "m_rat")!.alone!;
+  expect(new Set(its.regular.turns.map((x) => x.takes))).toEqual(new Set([2]));
 });

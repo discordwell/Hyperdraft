@@ -5,7 +5,7 @@
 // A line says how it plays, the plain fact.
 
 import type { EnemyId, GameState, Op } from "../../../packages/core/src/index.ts";
-import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
+import type { ComesInto, OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
@@ -213,6 +213,17 @@ function unhidden(s: GameState): GameState {
   return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [CAGE]: found as unknown as NonNullable<typeof enc.mech>[string] } } } };
 }
 
+/** The Doorman's fight as he is about to be shut in the first time, behind more bars than he and whoever he brings can break: he is back as this turn ends. */
+function shutIn(s: GameState): GameState {
+  if (s.screen.screen !== "encounter") return s;
+  const { enc } = s.screen, cage = enc.mech?.[CAGE] as unknown as CageState;
+  const held: CageState = { ...cage, bars: 999, inCage: enc.enemies.map((e) => e.uid as unknown as number) };
+  return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [CAGE]: held as unknown as NonNullable<typeof enc.mech>[string] } } } };
+}
+
+/** Whoever is in the cage stays there: SCP-2317 tears off a second chain where it breaks in, and the locks the Doorman throws are gone too soon. */
+const holdsTheDoor: ComesInto["ends"] = (ways) => ways.find((a) => a.t === "endTurn" && a.payload === "hold");
+
 /** The rooms one hand long, by their fights' ids, each the id of its event too. */
 const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id]));
 
@@ -224,6 +235,8 @@ const NO_TURNS: readonly string[] = ["beast_a3_gate_fire", "beast_a3_celebrant",
 
 /** What the Doorman comes back with in each of the ways he fights (content/act3/ways.ts): his second form has one name and a page for each. */
 const BRINGS: Readonly<Record<GateWay, string>> = { queue: "with everything you walked past", chains: "with SCP-2317", fire: "with SCP-457" };
+/** The Doorman's fights, one for each way he comes, by who he is when he is back. */
+const GATES = Object.values(game.content.cases).flatMap((c) => ((gate) => (gate?.fight === "doorman" ? [{ at: c.id, risen: gate.risen, comes: gate.comes }] : []))(caseDataOf(game, c.id).gate));
 /** Who is met in no fight but his, once he is out again. */
 const WITH_HIM: readonly string[] = ["beast_a3_scp_2317", "beast_a3_celebrant", "beast_a3_scp_457"];
 /** A line of a fight, where the Doorman's second form is named: with a link to the page of the one who stands there. */
@@ -278,7 +291,7 @@ export const entries: OwnEntries = {
   // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages. And the Doorman's second form, on three.
   beside: {
     ...Object.fromEntries(MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`])),
-    ...Object.fromEntries(Object.values(game.content.cases).flatMap((c) => ((gate) => (gate?.fight === "doorman" ? [[`e:${gate.risen}`, BRINGS[gate.comes]]] : []))(caseDataOf(game, c.id).gate))),
+    ...Object.fromEntries(GATES.map((g) => [`e:${g.risen}`, BRINGS[g.comes]])),
     ...Object.fromEntries(WITH_HIM.map((id) => [`e:${id}`, "with the Doorman"])),
   },
   first: FIRST,
@@ -293,8 +306,8 @@ export const entries: OwnEntries = {
   foes: Object.fromEntries(
     MET.flatMap(({ id }) => {
       const rule = firstRule(game, id);
-      const from = FROM_THE_WIKI[id];
-      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
+      const from = FROM_THE_WIKI[id], gate = GATES.find((g) => g.risen === id);
+      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(gate === undefined ? {} : { comesInto: { fight: gate.at, from: shutIn, ends: holdsTheDoor } }), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // The trophies that are SCPs (2026-12-25): the one line said of each, what The Eye Pods are to SCP-173, and its page there.

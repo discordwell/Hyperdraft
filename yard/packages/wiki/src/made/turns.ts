@@ -7,6 +7,7 @@ import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
 import type { Course, FightRow, Turn, TurnSign } from "../entries.ts";
+import type { ComesInto } from "../entries-own.ts";
 import { signOf } from "../meant.ts";
 import type { Meant } from "../registry.ts";
 
@@ -49,12 +50,12 @@ const SITS_OUT = "Just came in";
 /** How many choices a game may put before a turn can be ended. */
 const CHOICES = 6;
 /** The state in which a turn can be ended, and what ends it: a choice the game asks for first is made, whichever stands first. Null where the fight is over. */
-function endable(g: Game, state: GameState): { readonly s: GameState; readonly end: Action } | null {
+function endable(g: Game, state: GameState, ends: ComesInto["ends"]): { readonly s: GameState; readonly end: Action } | null {
   let s = state;
   for (let i = 0; i <= CHOICES && s.screen.screen === "encounter"; i++) {
     const all = legalActions(g, s);
-    const end = all.find((a) => a.action.t === "endTurn");
-    if (end !== undefined) return { s, end: end.action };
+    const ways = all.map((a) => a.action).filter((a) => a.t === "endTurn"), end = ends?.(ways) ?? ways[0];
+    if (end !== undefined) return { s, end };
     const r = all[0] === undefined ? null : step(g, s, all[0].action);
     if (r === null || !r.ok) return null;
     s = r.state;
@@ -62,15 +63,16 @@ function endable(g: Game, state: GameState): { readonly s: GameState; readonly e
   return null;
 }
 
-/** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them. */
-export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS): Played[] {
+/** A fight played for `TURNS` turns, or fewer: each foe in the order they stand, those who come later after them; for one who comes `into` it, from just before. */
+export function playFight(game: Game, caseId: string, difficulty: Difficulty, read: Reader, seed: number, turns = TURNS, into?: ComesInto): Played[] {
   const g = toughened(game);
   const c = g.content.cases[caseId as keyof typeof g.content.cases]!;
   const card = g.content.starterDeck[0]!;
-  let s = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
+  const begun = encounterState(g, { caseId: c.id, difficulty, soured: false, deck: [{ card, upgraded: false }], relics: [], flags: [], hp: TOUGH, act: c.act }, seed);
+  let s = into?.from(begun) ?? begun;
   const met = new Map<number, { foe: string; from: number; turns: Turn[] }>();
   for (let t = 1; t <= turns; t++) {
-    const at = endable(g, s);
+    const at = endable(g, s, into?.ends);
     if (at === null) break;
     const shown = read.unhidden(at.s);
     const o = observe(g, shown);
@@ -193,8 +195,8 @@ function foldAgain(rows: readonly FightRow[]): FightRow[] {
 }
 
 /** A fight's rows on both difficulties, played on these runs of luck. */
-export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly number[] = SEEDS): FightRow[] {
-  const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed));
+export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly number[] = SEEDS, into?: ComesInto): FightRow[] {
+  const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed, TURNS, into));
   const first = on("regular", seeds.slice(0, 2));
   // Two runs of luck that come out the same: nothing in this fight is left to chance.
   const some = first.length === 2 && same(first[0], first[1]) ? seeds.slice(0, 1) : [...new Set([...seeds, ...(seeds.length < SEEDS.length ? [] : OPENINGS)])];
