@@ -35,6 +35,19 @@ it("the Forks run out: six new ones come, and no more", () => {
   expect(forks()).toHaveLength(1);
 });
 
+// Regression (counted by the players, 2026-12-26): she called one more each clock reset for ever, and one fight stood still from turn 6 to turn 69.
+it("the ants run out: she calls sixty, and then the way to her stays clear", () => {
+  let s = into("queen");
+  const ants = (): number => enc(s).enemies.filter((e) => e.enemy === "ant").reduce((n, e) => n + e.hp / 2, 0);
+  const sweep = (): number => { const n = ants(); s = structuredClone(s); enc(s).enemies.splice(0, enc(s).enemies.length, ...enc(s).enemies.filter((e) => e.enemy !== "ant")); return n; };
+  sweep();
+  let came = 0;
+  for (let turn = 0; turn < 20; turn++) { s = after(s, END); came += sweep(); }
+  expect(came).toBe(60);
+  s = after(s, END);
+  expect(ants()).toBe(0);
+});
+
 // The owner, 2026-12-25: "every time you use it it takes another card".
 it("the Watchdog wants one card more each time it is fed, whatever the clock says, and bites as hard on every turn it is not", () => {
   let s = into("yard", Array.from({ length: 30 }, () => "fix"));

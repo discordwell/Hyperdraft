@@ -19,8 +19,8 @@ const FORKS = 6, NEW = 6;
 const DERAILS = 18;
 /** The hit that breaks the globe, how much less it takes with each crack, and what a hit does that does not break it. */
 const GLASS = 30, CRACK = 3, DULL = 5;
-/** An ant's health. */
-const ANT = 2;
+/** An ant's health, and how many more she can call in one fight: without an end to them a slow deck cut the road for sixty turns. */
+const ANT = 2, NEST = 60;
 /** The strings from the plug on, and the health one has to lose before the clock resets to be dark till then. */
 export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT: Readonly<Record<string, number>> = { lights: 45, lights_green: 24, lights_white: 14 };
 const LAMPS = 5;
@@ -50,7 +50,7 @@ export const FOES: readonly EnemyDef[] = [
   ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), idle("dark", "Dark"))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 105, [], move("shield", "Glows green", null, limit("greens", 6))), idle("dark", "Dark")),
   aside(foe("lights_white", "Dependencies, White", "boss", 69, [], move("add", "Glows white", null, limit("lamps", 1))), idle("dark", "Dark")),
-  byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))),
+  aside(byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))), idle("none", "No ants left to call")),
   byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
 ];
 
@@ -101,6 +101,7 @@ const toad: Way = {
 const cracked = (glass: number): number => Math.max(DULL + 1, glass - CRACK);
 /** How many new forks can still come, at the end of this turn and in the whole fight. */
 const forksLeft = (es: EncSim): number => NEW - (now(es).forks ?? 0), forksNow = (es: EncSim): number => Math.min(FORKS - here(es, "fork").length, forksLeft(es));
+const antsLeft = (es: EncSim): number => NEST - (now(es).ants ?? 0);
 const road = (es: EncSim): number => here(es, "ant").reduce((n, e) => n + Math.ceil(e.hp / ANT), 0);
 
 export const WAYS: Readonly<Record<string, Way>> = {
@@ -192,15 +193,16 @@ export const WAYS: Readonly<Record<string, Way>> = {
   lights: string("lights"), lights_green: string("lights_green"), lights_white: string("lights_white"),
   queen: {
     reach: (es) => here(es, "ant").length === 0,
-    traits: (es) => (here(es, "ant").length > 0 ? [{ id: "behind", name: "At the end of the road", says: "You can hit her only while there are no ants on the road." }] : [{ id: "clear", name: "The way is clear", says: "There are no ants on the road, so you can hit her." }]),
+    move: (es, _, its) => (antsLeft(es) === 0 ? "none" : its),
+    traits: (es) => (here(es, "ant").length > 0 ? [{ id: "behind", name: "At the end of the road", says: `You can hit her only while there are no ants on the road. ${antsLeft(es) === 0 ? "No new ants come any more." : `${antsLeft(es)} more can come in this fight.`}` }] : [{ id: "clear", name: "The way is clear", says: "There are no ants on the road, so you can hit her." }]),
   },
   ant: { follows: true, traits: (es) => [{ id: "ants", name: "Ants on the road", says: `Each ant deals ${hitOf(es, "ant", "carry").per} damage a turn, and ${hitOf(es, "ant", "rush").per} on the dry turn. A hit kills 1 ant for every ${ANT} damage it deals.`, n: road(es) }] },
 };
 const wants = (es: EncSim): boolean => turnNow(now(es)) !== "dry";
 const cardIn = (payload: string) => Number(payload.split(":")[1]) as never;
 
-/** How many come this time: one more after each clock reset. */
-const coming = (es: EncSim, n: number): number => n + Math.max(0, now(es).resets - 1);
+/** How many come this time: one more after each clock reset, while she has any. */
+const coming = (es: EncSim, n: number): number => Math.min(n + Math.max(0, now(es).resets - 1), antsLeft(es));
 export const WORDS: Readonly<Record<string, Word>> = {
   passes: { does: (es, n) => loseHp(es, YOU, n, BY), says: (n) => `you lose ${n} health, and Block does not help` },
   // Each does so once they have all made their move (`fork.after`): the word is only for its sign.
@@ -214,7 +216,8 @@ export const WORDS: Readonly<Record<string, Word>> = {
   ants: {
     now: coming,
     does: (es, n) => {
-      const [road] = here(es, "ant"), more = coming(es, n) * ANT;
+      const [road] = here(es, "ant"), come = coming(es, n), more = come * ANT;
+      set(es, { ants: (now(es).ants ?? 0) + come });
       if (road === undefined) return comesIn(es, "ant", 0, { hp: more });
       road.maxHp += more;
       healEnemy(es, road.uid, more);
