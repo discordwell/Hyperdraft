@@ -28,7 +28,7 @@ import { BED, bedShown, useCove } from "../road/cove.tsx";
 import { restSaid } from "../../mechanics/tells.ts";
 import { Line, answerKey, nameOfAnswer, useDark } from "../road/dark.tsx";
 import { Money, Sums } from "../token.tsx";
-import type { Sum } from "../../mechanics/road.ts";
+import type { Sale, Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
 import { DeckPack, Keep, Why, endedWords, lostTo } from "../road/ending.tsx";
@@ -108,20 +108,20 @@ function BurnPage(props: PageProps & { readonly region: string; /** It lies on t
 
 export function PhoneShop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} sold={o.road.sold} /> : null;
+  return o?.screen.view === "fence" ? <Market {...props} act={o.run.act} stop={stopOf(o)} stock={o.screen} gold={o.run.gold} deck={o.run.deck} lights={o.lantern.lit} sale={o.road.sale} sold={o.road.sold} /> : null;
 }
 
 /** How long a card flies into the fire and flares up there (taken.ts), at the plain speed. */
 const BURNS_MS = 950;
 /** The trading boat: her line, and under it her hold. Her words are laid out in her own px, so each is as large on the glass as it says here. */
-function Market(props: PageProps & { readonly act: number; readonly stop: string; readonly lights: number; readonly sold: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
+function Market(props: PageProps & { readonly act: number; readonly stop: string; readonly lights: number; readonly sale: Sale | null; readonly sold: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
   const { box, model, bar, stock, gold, act, stop } = props;
   const { legal } = model, { scale, along, low } = aboard(box), { card } = CLOTHS.phone;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
   const [asked, setAsked] = useState(0);
-  const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
+  const light = lightSale(legal, props.sale, props.lights), selling = light !== null && asked === light.lights;
   const hold = useBelow(40), hers = useTrader(act), goods = goodsOf(stock, gold, props.sold, light !== null);
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice, pace = paceOf(model);
