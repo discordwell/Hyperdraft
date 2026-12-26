@@ -27,7 +27,7 @@ def beam(name, keys, m, n=2.6, seg=28, steps=60, smooth=True):
 def bell(c, r, L, axis=(-1, 0, 0), m=None):
     """a cold engine, cast in one piece: its middle where it leaves the hull, how wide, how long"""
     c = Vector(c); d = Vector(axis).normalized(); m = m or mat('eng', CAST)
-    revolve('eng', c, [(.55*r, -.35*L), (.82*r, -.1*L), (.95*r, .25*L), (1.0*r, .55*L), (.86*r, .68*L), (.92*r, .8*L), (1.08*r, L), (.98*r, L), (.78*r, .72*L), (.7*r, .5*L)], m, d, 26, False)
+    o = revolve('eng', c, [(.55*r, -.35*L), (.82*r, -.1*L), (.95*r, .25*L), (1.0*r, .55*L), (.86*r, .68*L), (.92*r, .8*L), (1.08*r, L), (.98*r, L), (.78*r, .72*L), (.7*r, .5*L)], m, d, 26, False); o['fire'] = [*(c+d*L), 1.0*r]
     revolve('flange', c, [(.95*r, .56*L), (1.07*r, .56*L), (1.07*r, .64*L), (.9*r, .64*L)], dark(), d, 26, False); revolve('hole', c, [(.75*r, .70*L), (.74*r, .71*L)], mat('hole', '#2b2830'), d, 26, False)
 def patch(on, n, size, seed=1, colours=PAINT, where=None, thick=.5, turn=.25):
     """odd plates bolted on to what is there: n of them, size (from, to)"""
@@ -101,10 +101,16 @@ def part(name, before):
     """all that has been built since `before` (a set of names) is this part of the ship: it moves by itself in the game and is painted by itself"""
     for o in bpy.context.scene.collection.objects:
         if o.name not in before: o['part'] = name
+def said(stem, w, h):
+    """where the open end of every engine lies in the picture, and how high it is: stem.json"""
+    import json; s = bpy.context.scene; bpy.context.view_layer.update(); cam = s.camera; F = []; at = lambda v: (lambda p: (p.x*w, (1-p.y)*h))(world_to_camera_view(s, cam, v))
+    for o in s.collection.objects:
+        if 'fire' in o: *c, r = o['fire']; p = at(o.matrix_world @ Vector(c)); q = at(o.matrix_world @ (Vector(c)+Vector((0, 0, r)))); F.append([round(p[0], 1), round(p[1], 1), round(2*math.dist(p, q), 1)])
+    json.dump({'size': [w, h], 'fires': F}, open(stem+'.json', 'w'))
 def there(): return {o.name for o in bpy.context.scene.collection.objects}
 def shoot_parts(stem, w, h, **k):
     """the whole ship, and each of its parts alone in the same place of the same picture"""
-    shoot(f'{stem}.png', w, h, **k); O = [o for o in bpy.context.scene.collection.objects if o.type == 'MESH']; names = sorted({o.get('part', 'hull') for o in O})
+    said(stem, w, h); shoot(f'{stem}.png', w, h, **k); O = [o for o in bpy.context.scene.collection.objects if o.type == 'MESH']; names = sorted({o.get('part', 'hull') for o in O})
     if len(names) > 1:
         for n in names:
             for o in O: o.hide_render = o.get('part', 'hull') != n

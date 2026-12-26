@@ -6,7 +6,7 @@ def iv(): return mat('ivory', '#f2e7cc')
 def spar(pts, r, n=8, flat=1., m=None, seg=14): return tube('spar', smoothline([Vector(p) for p in pts], n), r, m or iv(), seg, flat=flat, up=(0, 1, 0))
 def horn(c, r, L, axis=(-1, 0, 0)):
     """their engine: a pale flared horn, one, small"""
-    revolve('horn', c, [(.5*r, -.3*L), (.62*r, 0), (.7*r, .45*L), (.85*r, .75*L), (1.15*r, L), (1.05*r, L), (.6*r, .6*L)], iv(), axis, 20); revolve('hole', c, [(.6*r, .62*L), (.58*r, .63*L)], mat('hole', '#4a4048'), axis, 20)
+    o = revolve('horn', c, [(.5*r, -.3*L), (.62*r, 0), (.7*r, .45*L), (.85*r, .75*L), (1.15*r, L), (1.05*r, L), (.6*r, .6*L)], iv(), axis, 20); o['fire'] = [*(Vector(c)+Vector(axis).normalized()*L), r]; revolve('hole', c, [(.6*r, .62*L), (.58*r, .63*L)], mat('hole', '#4a4048'), axis, 20)
 def feather(P, Q, w, bend=(0, 0, 0), colour='slate', side=(0, 1, 0), tip=1.5, n=14, shaft=True):
     """a sail like a feather, from its root P to its tip Q, so wide, its middle line bent aside; side: which way it is broad"""
     P, Q, B, S = Vector(P), Vector(Q), Vector(bend), Vector(side).normalized(); V, mid = [], []
@@ -85,19 +85,31 @@ def eider_a(n=(26, 24, 20, 15), loose=16):
     beam('body', [(-50, 1.2, .2, -2.2), (-38, 4.4, 4.0, -6.0), (-24, 6.0, 6.6, -8.4), (-12, 4.6, 5.0, -7.2), (-4, 1.6, 1.4, -3.8)], iv(), 2.1); nest((-25, 0, 4.6), 6.4, .36, 6, 8); horn((-47, 0, -1.4), 2.6, 8); [pod((x, 3.4, -12.6), 1.7, hang=2.6) for x in (-31, -25, -19)]
     for i in range(3): feather((-40, 0, 1+i*1.6), (-72, 0, 8+i*4.6), 6, (0, 0, 1.6), ('sage', 'cream', 'rose')[i], (0, .5, 1))
 # ---- the Heron with the forest in it
+def stair(P, Q, wide=1.1, one=1.6, m=None):
+    """a stair of thin wands from P up to Q, with a rail on ropes"""
+    P, Q = Vector(P), Vector(Q); n = max(3, round((Q-P).length/one)); m = m or mat('wand', '#b8976a')
+    for i in range(n+1): c = P.lerp(Q, i/n); tube('step', [c-Vector((0, wide, 0)), c+Vector((0, wide, 0))], .13, m, 5)
+    for s in (1, -1): tube('string', [P+Vector((0, s*wide, 0)), Q+Vector((0, s*wide, 0))], .13, m, 5); tube('rail', [P+Vector((0, s*wide, 1.4)), Q+Vector((0, s*wide, 1.4))], .08, mat('cord', CORD), 5)
+def washing(P, Q, seed=2, sag=3.):
+    r = random.Random(seed); P, Q = Vector(P), Vector(Q); at = lambda t: P.lerp(Q, t)-Vector((0, 0, 4*sag*t*(1-t))); tube('line', [at(i/20) for i in range(21)], .07, mat('cord', CORD), 5)
+    for i in range(9): t = .08+i*.1; c = r.choice(['cream', 'coral', 'slate', 'ochre', 'cream', 'sage']); a, b = at(t), at(t+.055); h = r.uniform(1.8, 3.4); o = obj('cloth', [a, b, b-Vector((.1, 0, h)), a-Vector((-.1, 0, h*.9))], [(0, 1, 2, 3)], mat('s'+c, SAILS[c])); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .1
 def heron_a():
-    """it stands far off on its long legs: a round clear body full of trees, the neck laid back, and the bill is a lance"""
-    A, B, C = 27, 18, 19; f = lambda u, a: Vector((A*math.cos(u), B*math.sin(u)*math.cos(a), C*math.sin(u)*math.sin(a)))
-    for i in range(10): a = i*2*math.pi/10+.2; tube('rib', [f(.10+(math.pi-.2)*j/24, a) for j in range(25)], [.12, .5, .6, .5, .12], iv(), 7)
-    for u in (.55, 1.2, 1.94, 2.6): tube('hoop', [f(u, 2*math.pi*j/32) for j in range(33)], .22, iv(), 6, cap=False)
-    nest((0, 0, -6.6), 16.5, .3, 7, 9); [tree((x, y, -7), h, i, l) for i, (x, y, h, l) in enumerate(((-13, 2, 19, -.15), (-4, -4, 25, .05), (5, 3, 21, .1), (13, -2, 16, .2), (0, 7, 15, -.1), (-8, 8, 12, -.2), (9, 8, 12, .1)))]
-    for s in (1, -1): spar([(-3+s*6, s*5, -16), (3+s*7, s*5.6, -38), (-6+s*8, s*5.6, -62), (0+s*9, s*6, -88)], [1.5, 1.1, .8, .6]); ball('knee', (2.6+s*7, s*5.6, -39), 1.8, iv(), 14); [spar([(s*9, s*6, -88), (s*9+13*math.cos(a), s*6+6*math.sin(a), -91.6)], [.7, .1]) for a in (0, .8, -.8, 3.1)]
-    spar([(22, 0, 6), (33, 0, 16), (30, 0, 31), (14, 0, 37), (10, 0, 47), (22, 0, 53), (38, 0, 50)], [3.4, 2.6, 2.2, 2.2, 2.2, 2.8, 2.4], 10); spar([(33, 0, 51.6), (58, 0, 45), (98, 0, 32)], [2.7, 1.5, .05]); [bind(p, r_, d) for p, r_, d in (((31.6, 0, 26), 2.3, (-.2, 0, 1)), ((12.4, 0, 40), 2.2, (-.5, 0, 1)), ((46, 0, 48.4), 2.2, (1, 0, -.27)))]
-    for i in range(3): feather((26-i*3, 0, 55+i*.8), (-8-i*6, 0, 62-i*5), 3.2, (0, 0, 2.4), ('ink', 'slate', 'ink')[i], (0, .4, 1))
+    """a ship that is wholly a bird, and people built it and live in it: it stands far off on its long legs, a wood stands open under the sky in its woven body, the neck is laid back, and the bill is a lance"""
+    nest((0, 0, 2), 26, .34, 10, 9); nest((0, 0, 3.4), 24, .30, 6, 4); r = random.Random(4)
+    for i in range(7): t = -1.05+i*.35; spar([(26*math.sin(t)*1.04, -17, 6), (27*math.sin(t), -13, -8), (22*math.sin(t), 0, -16.4), (27*math.sin(t), 13, -8), (26*math.sin(t)*1.04, 17, 6)], [.5, .7, .8, .7, .5])      # the cradle under the nest
+    for i, (x, y, h, l) in enumerate(((-17, -3, 21, -.12), (-8, -8, 28, -.05), (2, -6, 33, .03), (11, -7, 25, .1), (18, -1, 19, .16), (-13, 6, 17, -.16), (-3, 8, 22, .0), (8, 7, 18, .1), (15, 7, 13, .15), (-21, 5, 12, -.2))): tree((x, y, 3), h, i, l)
     for s in (1, -1):
-        for i in range(6): feather((-8-i*3, s*(15-i*1.4), 11-i*3.6), (-58-i*5, s*(9-i), 4-i*6.4), 11-i*.7, (0, s*2, 5), ('slate', 'cream', 'slate', 'dusk', 'slate', 'cream')[i], (0, .5, 1))
-        spar([(8, s*13, 12), (-14, s*17, 13), (-44, s*12, 6), (-70, s*8, -8)], [1.7, 1.6, 1.0, .08])
-    horn((-27, 0, -2), 3.0, 9); [pod((x, 7.0, -23.5), 2.4, hang=3) for x in (-12, -4, 4, 12)]
+        A, B, C, E = (-3+s*6, s*5, -14), (3+s*7, s*5.6, -38), (-6+s*8, s*5.6, -62), (s*9, s*6, -88); spar([A, B, C, E], [1.9, 1.4, 1.1, .9]); ball('knee', (2.6+s*7, s*5.6, -39), 2.1, iv(), 14); [bind(q, 1.6, d) for q, d in (((1.6+s*6.6, s*5.4, -33), (.2, 0, -1)), ((1.4+s*7, s*5.6, -45), (-.3, 0, -1)), ((s*8.6-1.6, s*5.9, -80), (.2, 0, -1)))]
+        [spar([(s*9, s*6, -88), (s*9+13*math.cos(a), s*6+6*math.sin(a), -91.6)], [.8, .1]) for a in (0, .8, -.8, 3.1)]
+    stair((13.6, 7.6, -88), (12.4, 7.2, -41), 1.1, 1.7); stair((11.4, 7.2, -39), (7.4, 9.0, -13.4), 1.1, 1.7); box('landing', (11.6, 7.2, -40), (6, 4.4, .5), mat('wand', '#b8976a'))
+    N = [(20, 0, 2), (32, 0, 12), (31, 0, 29), (15, 0, 37), (10, 0, 48), (21, 0, 55), (38, 0, 52)]; spar(N, [4.0, 3.0, 2.6, 2.5, 2.5, 3.2, 2.8], 10); Q = smoothline([Vector(p) for p in N], 10)
+    for i in range(12, 52, 4): d = (Q[i+1]-Q[i-1]).normalized(); ball('window', Q[i]+Vector((0, 2.35, 0)), .62, mat('hole', '#4a4048'), 10, scale=(.8, .5, 1.25))
+    [bind(p, r_, d, n=5) for p, r_, d in (((32.2, 0, 20), 2.75, (.0, 0, 1)), ((12.0, 0, 42), 2.6, (-.4, 0, 1)))]; spar([(33, 0, 53.6), (58, 0, 46.6), (100, 0, 32)], [3.0, 1.7, .05]); [bind((x, 0, 53.4-(x-34)*.285), 2.5-.035*(x-40), (1, 0, -.285), mat('wrap%d' % (i % 2), ('#c98a5a', CORD)[i % 2]), n=4) for i, x in enumerate((44, 49, 54, 59))]
+    for i in range(3): feather((26-i*3, 0, 57+i*.8), (-8-i*6, 0, 64-i*5), 3.4, (0, 0, 2.4), ('ink', 'slate', 'ink')[i], (0, .4, 1))
+    for s in (1, -1):
+        for i in range(6): feather((-14-i*3, s*(16-i*1.4), 9-i*3.6), (-64-i*5, s*(9-i), 2-i*6.4), 11.4-i*.7, (0, s*2, 5), ('slate', 'cream', 'slate', 'pale', 'slate', 'cream')[i], (0, .5, 1))
+        spar([(6, s*17, 8), (-18, s*18, 12), (-48, s*12, 5), (-76, s*8, -9)], [1.7, 1.6, 1.0, .08])
+    washing((14, 6, 40), (-8, 14, 30), 2, 3.4); washing((28, 6, 6), (8, 12, -13), 5, 2.0); horn((-26, 0, -4), 3.2, 9); [pod((x, 9.6, -20.5), 2.6, hang=4.4) for x in (-16, -8, 0, 17)]
 def lapwing_a():
     """a small stout one: one straight broad edge in front that chops, two round wings, and a thin crest"""
     beam('body', [(-15, .9, 1.0, -.9), (-7, 2.8, 3.2, -3.2), (3, 3.0, 3.6, -3.4), (10, 1.6, 2.0, -1.8), (14, .8, .9, -.9)], iv(), 2.1); E = [Vector((15.2-.030*z*z, 0, z)) for z in range(-11, 12)]; B = [Vector((11.4-.045*z*z+(1.6 if abs(z) < 3 else 0)*0, 0, z*.96)) for z in range(-11, 12)]
