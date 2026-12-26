@@ -9,21 +9,21 @@
 
 import type { Card, Fight, Foe, HandCard, Incoming, Move, Page, Status, Thing } from "./page.ts";
 
-/** One thing that is otherwise. `what`: which thing it is, the same in every way the act could go. The smaller `rank`, the more it weighs. */
-export type Change = { readonly what: string; readonly says: string; readonly rank: number };
+/** One thing that is otherwise. `what`: which thing it is, the same in every way the act could go. The smaller `rank`, the more it weighs. `fresh`: nothing stood in its place before. */
+export type Change = { readonly what: string; readonly says: string; readonly rank: number; readonly fresh?: true };
 
-/** What an act is and what was told of it: the card played, by its number, and the step's narration; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
-export type Told = { readonly card?: number; readonly lines: readonly string[]; readonly over?: boolean };
+/** What an act is and what was told of it: the card played, by its number, and the step's narration; the cards nobody has seen; whether the page after it is the next turn's, whose hand, moves and end are none of its doing. */
+export type Told = { readonly card?: number; readonly lines: readonly string[]; readonly unseen?: readonly number[]; readonly over?: boolean };
 /** What a turn has of its own. */
 const OF_THE_TURN = /^(?:end|hand|asks|goal|pointed|foe \S+ move)/;
-/** Whether it is told of an act that ended the turn. What it laid down or took away the narration has said; a count that it moved, Noise or Heat or a debt, stands nowhere else. */
-const lasts = (c: Change): boolean => !OF_THE_TURN.test(c.what) && (c.rank < RANK.stands || (/\bwas [^)]*\)/.test(c.says) && !/^If you end the turn/.test(c.says)));
+/** Whether it is told of an act that ended the turn. What it laid down or took away the narration has said; a count that it moved, Noise or Heat or a debt, and a line that is new stand nowhere else. */
+const lasts = (c: Change): boolean => !OF_THE_TURN.test(c.what) && (c.rank < RANK.stands || ((c.fresh === true || /\bwas [^)]*\)/.test(c.says)) && !/^If you end the turn/.test(c.says)));
 
 const RANK = { end: 0, move: 1, rule: 2, foe: 3, you: 4, asks: 5, stands: 6, cards: 7, run: 8 } as const;
 
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 const capital = (s: string): string => s.slice(0, 1).toUpperCase() + s.slice(1);
-const stopped = (s: string): string => (/[.!?]”?$/.test(s) ? s : `${s}.`);
+const stopped = (s: string): string => ((x) => (/[.!?]”?$/.test(x) ? x : `${x}.`))(s.replace(/;$/, ""));
 const unstopped = (s: string): string => s.replace(/\.$/, "");
 const plain = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}+-]+/gu, " ").trim();
 /** A text without its numbers: two that differ in nothing else say the same of another moment. */
@@ -40,11 +40,11 @@ function withWas(was: string, is: string): string {
   // A number with what stands at it, "4x2", "+3", "$4", and the words after it up to the next stop.
   const token = /[^\s,;:.()“”]*\d[^\s,;:()“”]*/g, end = (x: string): string => x.replace(/[.]+$/, ""), before = was.match(token) ?? [];
   let k = -1;
-  return is.replace(/[^,;:()]+(?:[,;:]|\)|(?=\()|$)/g, (part) => {
+  return is.replace(/[^,;:()|]+(?:[,;:|]|\)|(?=\()|$)/g, (part) => {
     const here = [...part.matchAll(token)].map((m) => ({ at: m.index + end(m[0]).length, now: end(m[0]), old: end(before[++k] ?? "") })).filter((x) => x.now !== x.old);
     if (here.length === 0) return part;
     const inside = part.endsWith(")"), said = (x: { old: string }): string => (inside ? `; was ${x.old}` : ` (was ${x.old})`);
-    if (here.length === 1) return part.replace(/(?:[.!?]?”?[,;:)]?\s*)$/, (stop) => said(here[0]!) + stop);
+    if (here.length === 1) return part.replace(/(?:[.!?]?”?\s*[,;:)|]?\s*)$/, (stop) => said(here[0]!) + stop);
     return here.reduceRight((s, x) => s.slice(0, x.at) + ` (was ${x.old})` + s.slice(x.at), part);
   });
 }
@@ -56,28 +56,43 @@ function partWithWas(was: string, is: string): string {
   return b.flatMap((x, i) => (x === a[i] ? [] : [withWas(unstopped(a[i]!).replace(/[,:;]$/, ""), unstopped(x).replace(/[,:;]$/, ""))])).join(", ");
 }
 
-/** What a text says now that it did not say before, sentence by sentence; a sentence that only lost its number or its place is none. */
-function sentencesNow(was: string, is: string, say: (was: string, is: string) => string = withWas): readonly string[] {
-  const had = sentencesOf(was), left = had.filter((s) => !sentencesOf(is).includes(s));
-  return sentencesOf(is).filter((s) => !had.includes(s)).map((s) => {
-    const at = left.findIndex((x) => masked(x) === masked(s));
-    return at < 0 ? s : say(left.splice(at, 1)[0]!, s);
+/** Of a list of counts, "Heat 4, Drag 0, 3 of 5 carriages empty", those that moved. */
+const countsWithWas = (was: string, is: string): string => (is.split(/(?<=[,:]) /).slice(1).every((x) => /\d/.test(x) && x.split(" ").length < 9) ? partWithWas(was, is) : withWas(was, is));
+
+/** The clauses of a line, each a thing of its own: "Fright 6 of 14; loose; in the cage it would push 4.", and those of a list in brackets, "Ghost 2, 1/4 (grown 1; strikes)". */
+const clausesOf = (s: string): readonly string[] => sentencesOf(s.replace(/ \(([^()]*;[^()]*)\)(:?)/g, (_, list: string, more: string) => `; ${list}${more === "" ? "" : ";"}`)).flatMap((x) => x.split(/(?<=;) /));
+const same = (a: string, b: string): boolean => a.replace(/[.;]$/, "") === b.replace(/[.;]$/, "");
+const without = (xs: readonly string[], ys: readonly string[]): readonly string[] => xs.filter((x) => !ys.some((y) => same(x, y)));
+
+/** What a text says now that it did not say before, clause by clause. */
+function clausesNow(was: string, is: string, say: (was: string, is: string) => string = withWas): readonly string[] {
+  const left = [...without(clausesOf(was), clausesOf(is))];
+  return without(clausesOf(is), clausesOf(was)).map((s) => {
+    const at = left.findIndex((x) => masked(x).replace(/[.;]$/, "") === masked(s).replace(/[.;]$/, ""));
+    return at < 0 ? s : say(left.splice(at, 1)[0]!.replace(/[.;]$/, ""), s.replace(/[.;]$/, "")) + (/[.;]$/.exec(s)?.[0] ?? "");
   });
 }
 
-/** "Haiku: ..." says of whom a line is, where it begins so. */
-const headOf = (line: string): string => /^[^:.(]{1,40}(?=: )/.exec(line)?.[0] ?? "";
+/** "Haiku: ..." and "SCP-531 (class Safe): ..." say of whom a line is, where it begins so. */
+const headOf = (line: string): string => /^[^:.(]{1,80}(?: \([^)]*\))?(?=: )/.exec(line)?.[0] ?? "";
+/** Whose a line is where no colon says it: "Ghost 2" of "Ghost 2, 1/4 (grown 1; strikes)". */
+const leadOf = (line: string): string => /^[^,.;:(]{1,40}(?=[,;(]| \()/.exec(line)?.[0].trim() ?? "";
+/** What is gone the player has just read: its first sentence brings it back. */
+const goneSaid = (line: string): string => stopped(sentencesOf(line)[0]!);
 
-/** What a line begins with, where that is a thing: "Shell 15 of 30" and "Shell 0 of 35, an old shell lies there" are of one. */
-const subject = (line: string): string => (/^(?!(?:The|You|Your|This|Next|Each|When|With|Win|Its?|At|In|If|To|An?|No)\b)\p{Lu}\p{L}{3,}/u.exec(line)?.[0] ?? "");
+/** What somebody says while he stands there, "Harlan Dunne: “...”": that he has said it is no loss of anybody's. */
+const spoken = (line: string): boolean => /^[^:“]{1,80}: “[^“”]*”$/u.test(line);
+
+/** What a line begins with, where that is a thing: "Shell 15 of 30" and "Shell 0 of 35, an old shell lies there" are of one, "Ghost 2, 1/4" and "Ghost 3, 1/4" of two (`wide`). */
+const subject = (line: string): string => (/^(?!(?:The|You|Your|This|Next|Each|When|With|Win|Its?|At|In|If|To|An?|No)\b)\p{Lu}\p{L}{3,}(?: \p{Lu}[\p{L}+’'-]*)*(?: #?[\uff10-\uff19]+)?/u.exec(line)?.[0] ?? "");
 /** A head without its numbers, and one present as several: "2 presents" and "1 present" are the same thing. */
 const headKey = (line: string): string => masked(headOf(line)).replace(/s\b/g, "");
 
-/** Lines that a page has one under the other: those that are another now, those that are new and those that are gone. */
-function linesNow(before: readonly string[], after: readonly string[]): readonly string[] {
+/** Lines that a page has one under the other: those that are another now, those that are new (`fresh`) and those that are gone. */
+function linesNow(before: readonly string[], after: readonly string[]): readonly Pick<Change, "says" | "fresh">[] {
   // A module's lines are set in under its heading, and here each stands alone.
-  const [was, is] = [before, after].map((ls) => ls.map((l) => l.trim().replace(/:$/, ""))) as [string[], string[]];
-  const gone = was.filter((l) => !is.includes(l)), news = is.filter((l) => !was.includes(l)), out: string[] = [];
+  const [was, is] = [before, after].map((ls) => ls.map((l) => l.trim())) as [string[], string[]], heading = (l: string): boolean => l.endsWith(":");
+  const gone = was.filter((l) => !is.includes(l)), news = is.filter((l) => !was.includes(l)), out: Pick<Change, "says" | "fresh">[] = [];
   const alike = [(a: string, b: string): boolean => masked(a) === masked(b), (a: string, b: string): boolean => headKey(a) !== "" && headKey(a) === headKey(b), (a: string, b: string): boolean => subject(a) !== "" && subject(a) === subject(b)];
   const pairs = new Map<string, string>();
   for (const same of alike) for (const l of news) if (!pairs.has(l)) {
@@ -87,20 +102,26 @@ function linesNow(before: readonly string[], after: readonly string[]): readonly
   for (const l of news) {
     const old = pairs.get(l);
     if (old === undefined) {
-      out.push(stopped(l));
+      if (!heading(l)) out.push({ says: stopped(l), fresh: true });
+      continue;
+    }
+    if (heading(l)) {
+      out.push({ says: stopped(withWas(old.slice(0, -1), l.slice(0, -1))) });
       continue;
     }
     const head = headOf(l), oldHead = headOf(old);
     // Its count alone is another, and what it says of it is known.
-    if (head !== oldHead && l.slice(head.length) === old.slice(oldHead.length)) {
-      out.push(`${masked(head) === masked(oldHead) ? withWas(oldHead, head) : `${head} (was ${oldHead})`}.`);
+    if (head !== oldHead && !head.includes(";") && l.slice(head.length) === old.slice(oldHead.length)) {
+      out.push({ says: `${masked(head) === masked(oldHead) ? withWas(oldHead, head) : `${head} (was ${oldHead})`}.` });
       continue;
     }
-    const now = sentencesNow(old, l), lost = sentencesOf(old).filter((s) => !sentencesOf(l).includes(s));
-    if (now.length > 0) out.push(stopped(`${head === "" || now[0]!.startsWith(head) ? "" : `${head}: `}${now.join(" ")}`));
-    else if (lost.length > 0) out.push(`No longer: ${stopped(`${head === "" || lost[0]!.startsWith(head) ? "" : `${head}: `}${lost.join(" ")}`)}`);
+    const now = clausesNow(old, l, countsWithWas), lost = without(clausesOf(old), clausesOf(l)), who = head.includes("; ") ? "" : head.replace(/ \(.*$/, "");
+    const lead = who === "" && ![...now, ...lost.slice(0, now.length === 0 ? 1 : 0)].some((x) => clausesOf(l)[0] === x || clausesOf(old)[0] === x || l.startsWith(x.slice(0, 8))) ? leadOf(l) : who;
+    const says = (xs: readonly string[]): string => `${lead === "" ? "" : `${lead}: `}${xs.join(" ").replace(head === "" ? "" : `${head}: `, "")}`;
+    if (now.length > 0) out.push({ says: stopped(says(now)) });
+    else if (lost.length > 0) out.push({ says: `No longer: ${goneSaid(says(lost.slice(0, 1)))}` });
   }
-  return [...out, ...gone.map((l) => `No longer: ${stopped(l)}`)];
+  return [...out, ...gone.filter((l) => !heading(l) && !spoken(l)).map((l) => ({ says: `No longer: ${goneSaid(l)}` }))];
 }
 
 /** Whether one line of the narration has every word and number of it; or, where a number alone is another, that number and what it is of: "You gain 7 Shell, to 22." has "Shell 22 of 30 (was 15)". */
@@ -148,7 +169,7 @@ function rulesNow(was: readonly Thing[] | undefined, is: readonly Thing[] | unde
     ...of(is).flatMap((t) => {
       const a = old.get(key(t));
       if (a === undefined) return [`${t.name}: ${unstopped(t.says)}`];
-      const now = sentencesNow(a.says, t.says), name = a.name === t.name ? t.name : masked(a.name) === masked(t.name) ? withWas(a.name, t.name) : `${t.name} (was ${a.name})`;
+      const now = clausesNow(a.says, t.says), name = a.name === t.name ? t.name : masked(a.name) === masked(t.name) ? withWas(a.name, t.name) : `${t.name} (was ${a.name})`;
       // A rule that has its number in its name says no more by saying it again.
       return a.name !== t.name && masked(a.says) === masked(t.says) ? [name] : now.length === 0 && a.name === t.name ? [] : [`${name}${now.length === 0 ? "" : `: ${unstopped(now.join(" "))}`}`];
     }),
@@ -156,10 +177,12 @@ function rulesNow(was: readonly Thing[] | undefined, is: readonly Thing[] | unde
   ];
 }
 
+/** Of one foe, without its name. */
 function foeNow(a: Foe, b: Foe, told: Told): readonly Change[] {
-  const who = b.name, line = (part: string, rank: number, says: readonly string[]): readonly Change[] => (says.length === 0 ? [] : [{ what: `foe ${b.id} ${part}`, rank, says: stopped(`${who}: ${says.join("; ")}`) }]);
+  const who = b.name, line = (part: string, rank: number, says: readonly string[]): readonly Change[] => (says.length === 0 ? [] : [{ what: `foe ${b.id} ${part}`, rank, says: stopped(says.join("; ")) }]);
   const [was, is] = [a, b].map((e) => moveSaid(e.move)) as [string, string], [wasNext, isNext] = [a, b].map((e) => (e.next === undefined ? "" : moveSaid(e.next))) as [string, string];
-  const moved = (x: string, y: string): string => (masked(x) === masked(y) ? withWas(x, y) : `${y} (was ${x})`);
+  // A move that comes to nothing is named with why, and has what it was or will be in it.
+  const moved = (x: string, y: string): string => (masked(x) === masked(y) ? withWas(x, y) : x.startsWith("“") || y.startsWith("“") ? y : `${y} (was ${x})`);
   const about = told.lines.filter((l) => l.includes(who));
   const move = [
     ...(was === is || (b.move.is === "meant" && isTold(about, b.move.says)) || (b.move.is === "lost" && isTold(about, b.move.says)) ? [] : [moved(was, is)]),
@@ -169,7 +192,7 @@ function foeNow(a: Foe, b: Foe, told: Told): readonly Change[] {
   const count = (what: string, x: number | undefined, y: number | undefined): readonly string[] => (x === y || y === undefined || about.some((l) => /\d/.test(l)) ? [] : [`${what} ${y}${x === undefined ? "" : ` (was ${x})`}`]);
   return [
     ...line("move", RANK.move, move),
-    ...line("rules", RANK.rule, [...rulesNow(a.rules, b.rules), ...linesNow(a.now === undefined ? [] : [a.now], b.now === undefined ? [] : [b.now]).map(unstopped), ...linesNow(of(a.notes), of(b.notes)).map(unstopped)]),
+    ...line("rules", RANK.rule, [...rulesNow(a.rules, b.rules), ...[...linesNow(a.now === undefined ? [] : [a.now], b.now === undefined ? [] : [b.now]), ...linesNow(of(a.notes), of(b.notes))].map((x) => unstopped(x.says))]),
     ...line("body", RANK.foe, [...count("health", a.health?.now, b.health?.now), ...(a.health?.most === b.health?.most ? [] : [`its full health is ${b.health?.most ?? "gone"} (was ${a.health?.most ?? "none"})`]), ...(a.body === b.body || b.body === undefined || about.some((l) => /\d/.test(l)) ? [] : [withWas(a.body ?? "", b.body)]), ...count("Block", a.block, b.block), ...statusesNow(who, a.statuses, b.statuses, told)]),
   ];
 }
@@ -177,12 +200,12 @@ function foeNow(a: Foe, b: Foe, told: Told): readonly Change[] {
 /** What the end of the turn would cost after it, where that is another sum: only what moved. */
 function endNow(was: Incoming | undefined, is: Incoming | undefined): string {
   if (is === undefined || was === undefined) return "";
-  const also = linesNow(of(was.also), of(is.also)).map(unstopped).filter((s) => !s.startsWith("No longer: "));
+  const also = linesNow(of(was.also), of(is.also)).map((x) => unstopped(x.says)).filter((s) => !s.startsWith("No longer: "));
   if ("unknown" in is || "unknown" in was) return [...("unknown" in is ? ("unknown" in was ? [] : [`what hits you is unknown, ${is.unknown}`]) : [`${is.damage} would hit you, ${is.past} ${is.after}`]), ...also].join("; ");
   const n = (now: number, before: number): string => (now === before ? "" : ` (was ${before})`), own = of(is.fromHand).map((x) => `${x.damage} from the ${x.card} in your hand`).join(", ");
   const all = is.damage === is.past && was.damage === was.past;
   return [
-    ...(is.damage === was.damage && is.past === was.past ? [] : [`${is.damage === 0 ? "nothing" : is.damage} would hit you${own === "" ? "" : `, ${own}`}${n(is.damage, was.damage)}${all || is.damage === 0 ? "" : `, ${is.past} ${is.after}${n(is.past, was.past)}`}`]),
+    ...(is.damage === was.damage && is.past === was.past ? [] : [`${is.damage === 0 ? "nothing" : is.damage} would hit you${own === "" ? "" : `, ${own}`}${n(is.damage, was.damage)}${all || is.damage === 0 ? "" : `, ${is.past} ${is.after.replace(/ if you end the turn and /, " if you ")}${n(is.past, was.past)}`}`]),
     ...of(is.hidden).filter((x) => !of(was.hidden).includes(x)),
     ...(is.and === undefined || is.and === was.and ? [] : [`and ${is.and}`]),
     ...also,
@@ -192,7 +215,7 @@ function endNow(was: Incoming | undefined, is: Incoming | undefined): string {
 function cardNow(a: HandCard, b: HandCard, energy: number | undefined): readonly string[] {
   // That less is left to pay with is known. What a game counts in its own way says itself that it is short of it.
   const short = (c: HandCard): boolean => c.cannot !== undefined && ((typeof c.cost === "number" && energy !== undefined && c.cost > energy) || /\bshort\b/.test(c.cannot));
-  const says = a.says === undefined || b.says === undefined ? [] : sentencesNow(a.says, b.says, partWithWas).map(unstopped);
+  const says = a.says === undefined || b.says === undefined ? [] : clausesNow(a.says, b.says, partWithWas).map(unstopped);
   return [
     ...(a.cost === b.cost ? [] : [`costs ${b.cost ?? "nothing"} (was ${a.cost ?? "nothing"})`]),
     ...says,
@@ -207,7 +230,7 @@ const named = (c: Card): string => `${c.name}${c.id === undefined ? "" : ` #${c.
 function handNow(was: Fight, is: Fight, told: Told): readonly Change[] {
   const line = (part: string, says: readonly string[], lead: string): readonly Change[] => (says.length === 0 ? [] : [{ what: `hand ${part}`, rank: RANK.cards, says: stopped(`${lead}${says.join("; ")}`) }]);
   const old = new Map(was.hand.map((c) => [c.id, c])), now = new Set(is.hand.map((c) => c.id));
-  const spoken = (c: Card): boolean => told.lines.some((l) => l.includes(c.name));
+  const heard = (c: Card): boolean => told.lines.some((l) => l.includes(c.name));
   // While a question is open every card of the hand is out of reach, and that is the question's.
   const asked = is.asks !== undefined || was.asks !== undefined, bare = (c: HandCard): HandCard => (asked ? { ...c, cannot: undefined as never } : c);
   const same = is.hand.flatMap((c) => ((a) => (a === undefined ? [] : [{ c, now: cardNow(bare(a), bare(c), is.you.energy?.now) }]))(old.get(c.id))).filter((x) => x.now.length > 0);
@@ -216,23 +239,34 @@ function handNow(was: Fight, is: Fight, told: Told): readonly Change[] {
   for (const { c, now: says } of same) groups.set(`${c.name}: ${says.join(", ")}`, [...(groups.get(`${c.name}: ${says.join(", ")}`) ?? []), c]);
   return [
     ...line("numbers", [...groups].map(([says, cards]) => (cards.length === 1 ? `${named(cards[0]!)}${says.slice(cards[0]!.name.length)}` : says)), "In your hand: "),
-    ...line("comes", is.hand.filter((c) => !old.has(c.id) && !spoken(c)).map(named), "Comes to your hand: "),
-    ...line("goes", was.hand.filter((c) => !now.has(c.id) && c.id !== told.card && !spoken(c)).map(named), "Leaves your hand: "),
+    ...line("comes", is.hand.filter((c) => !old.has(c.id) && !of(told.unseen).includes(c.id ?? -1) && !heard(c)).map(named), "Comes to your hand: "),
+    // What was thrown away and shuffled in can be among those drawn, so then nobody knows who left.
+    ...line("goes", is.hand.some((c) => !old.has(c.id)) ? [] : was.hand.filter((c) => !now.has(c.id) && c.id !== told.card && !heard(c)).map(named), "Leaves your hand: "),
   ];
 }
 
 function fightNow(was: Fight, is: Fight, told: Told, energy: string): readonly Change[] {
   const [paid, left] = [was, is].map((f) => f.you.energy?.now), played = was.hand.find((c) => c.id === told.card)?.name;
   // What is left to pay with is known, wherever the page counts it, and so is that what held of the card in the hand is over.
-  const pays = new RegExp(`\\b${energy.replace(/s$/, "")}`, "i"), counts = (l: string): string => (paid !== undefined && left !== undefined && pays.test(l) ? l.replace(new RegExp(`\\b${left}\\b`), String(paid)) : l);
-  const line = (what: string, rank: number, was: readonly string[], is: readonly string[]): readonly Change[] =>
-    linesNow(was, is.map((l) => (was.includes(counts(l)) ? counts(l) : l))).filter((s) => !isTold(told.lines, s) && !(played !== undefined && s.startsWith(`No longer: ${played}: `))).map((s) => ({ what: `${what} ${masked(s).slice(0, 60)}`, rank, says: s }));
+  const word = energy.replace(/s$/, ""), counter = (l: string, n: number | undefined): boolean => n !== undefined && new RegExp(`^${n}(?: of \\d+)? ${word}`, "i").test(l);
+  // A card's price is told with the card (`handNow`), and what holds of one that was drawn is nobody's to know before.
+  const ofCard = (l: string, hand: Fight, other: Fight): boolean => hand.hand.some((c) => l.startsWith(`${c.name}: `) && ((o) => o?.cost !== c.cost && (/\bcosts?\b/.test(l) || (o === undefined && hand === is)))(other.hand.find((x) => x.id === c.id)));
+  const pays = new RegExp(`\\b${word}`, "i"), counts = (l: string): string => (paid !== undefined && left !== undefined && pays.test(l) ? l.replace(new RegExp(`\\b${left}\\b`), String(paid)) : l);
+  // Who sinks or falls the narration has said, and what stood there of him goes with him.
+  const goneKnown = (says: string): boolean => {
+    const thing = /^No longer: (.*)/.exec(says)?.[1], who = thing === undefined ? "" : subject(thing);
+    return thing !== undefined && ((played !== undefined && (thing.startsWith(`${played}: `) || thing.startsWith(`${played} #`))) || (who !== "" && told.lines.some((l) => l.includes(who))));
+  };
+  const line = (what: string, rank: number, old: readonly string[], now: readonly string[]): readonly Change[] =>
+    linesNow(old.filter((l) => now.includes(l) || (!counter(l, paid) && !ofCard(l, was, is))), now.filter((l) => old.includes(l) || (!counter(l, left) && !ofCard(l, is, was))).map((l) => (old.includes(counts(l)) ? counts(l) : l))).filter(({ says }) => !isTold(told.lines, says) && !goneKnown(says)).map((x) => ({ what: `${what} ${masked(x.says).slice(0, 60)}`, rank: /^If you end the turn/.test(x.says) ? RANK.end : rank, ...x }));
   const out: Change[] = [];
   const end = endNow(was.incoming, is.incoming);
   if (end !== "") out.push({ what: "end", rank: RANK.end, says: stopped(`If you then end the turn: ${end}`) });
   for (const b of is.foes) {
     const a = was.foes.find((e) => e.id === b.id);
-    if (a !== undefined) out.push(...foeNow(a, b, told));
+    // With how much health a newcomer stands there and what it is about to do the narration has; its signs are read when it is there.
+    const now = a !== undefined ? foeNow(a, b, told) : of(b.rules).length === 0 ? [] : [{ what: `foe ${b.id} comes`, rank: RANK.foe, says: stopped(of(b.rules).map((t) => t.name).join("; ")) }];
+    out.push(...now.map((c) => ({ ...c, says: `${b.name}: ${c.says}` })));
   }
   const you: string[] = [];
   const [e, f] = [was.you, is.you];
@@ -269,17 +303,37 @@ function fightNow(was: Fight, is: Fight, told: Told, energy: string): readonly C
 const WIDE = 0xff10;
 const wide = (s: string): string => s.replace(/\d/g, (d) => String.fromCharCode(WIDE + Number(d)));
 const narrow = (s: string): string => s.replace(/[\uff10-\uff19]/g, (d) => String(d.charCodeAt(0) - WIDE));
+/** What a module has on the board under a name and a number: "Ghost 2, 1/4" beside "Ghost 3, 1/4", or a carriage. A count has no second one of its name. */
+function numbered(own: Fight["own"]): readonly string[] {
+  const starts = Object.values(own ?? {}).flatMap((ls) => ls.flatMap((l) => /^\s*(\p{Lu}[^\d,.:;(]* \d+)(?=[,:] )/u.exec(l)?.[1] ?? [])), of = (n: string): string => n.replace(/ \d+$/, "");
+  return starts.filter((n) => starts.some((x) => x !== n && of(x) === of(n)));
+}
 function namesAside<T>(xs: T, pages: readonly Page[]): T {
-  const names = new Set(pages.flatMap((p) => (p.at.place === "fight" ? p.at.foes.map((e) => e.name).filter((n) => /\d/.test(n)) : [])));
+  const names = new Set(pages.flatMap((p) => (p.at.place === "fight" ? [...p.at.foes.map((e) => e.name).filter((n) => /\d/.test(n)), ...numbered(p.at.own)] : [])));
   const all = [...names].sort((a, b) => b.length - a.length).map((n) => `${JSON.stringify(n).slice(1, -1).replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?!\\d)`);
   return JSON.parse(JSON.stringify(xs).replace(new RegExp(["#\\d+", ...all].join("|"), "g"), wide)) as T;
+}
+
+/** What is the same of several foes is said once: "Pipe Eel 2 and Pipe Eel 3: ..." */
+export function together(says: readonly string[], page: Page): readonly string[] {
+  const names = page.at.place === "fight" ? page.at.foes.map((e) => e.name) : [];
+  const whose = new Map<string, string[]>();
+  for (const s of says) {
+    const name = names.find((n) => s.startsWith(`${n}: `)), rest = name === undefined ? s : s.slice(name.length);
+    whose.set(rest, [...(whose.get(rest) ?? []), ...(name === undefined ? [] : [name])]);
+  }
+  return [...whose].map(([rest, who]) => `${who.length < 2 ? (who[0] ?? "") : `${who.slice(0, -1).join(", ")} and ${who.at(-1)!}`}${rest}`);
 }
 
 /** Everything that is otherwise on the page after an act, the most weighty first. */
 export function changesOf(before: Page, after: Page, heard: Told): readonly string[] {
   const [was, is, told] = namesAside([before, after, heard] as const, [before, after]);
   const out: Change[] = [];
+  // What a won fight brings the narration has, and the page after it is another place.
+  if (is.at.place !== was.at.place) return [];
   if (was.at.place === "fight" && is.at.place === "fight") out.push(...fightNow(was.at, is.at, told, is.calls.energy));
-  for (const s of linesNow(of(was.run.carried), of(is.run.carried))) if (!isTold(told.lines, s)) out.push({ what: `carried ${masked(s)}`, rank: RANK.run, says: s });
+  for (const x of linesNow(of(was.run.carried), of(is.run.carried))) if (!isTold(told.lines, x.says)) out.push({ what: `carried ${masked(x.says)}`, rank: RANK.run, ...x });
+  // An answer that does nothing more is no act that does nothing: one can go on.
+  if (out.length === 0 && told.lines.length === 0 && was.at.place === "fight" && was.at.asks !== undefined && !(is.at.place === "fight" && is.at.asks !== undefined)) return ["The choice is made, and nothing else changes."];
   return out.filter((c) => told.over !== true || lasts(c)).sort((a, b) => a.rank - b.rank).map((c) => narrow(capital(c.says)));
 }

@@ -9,7 +9,7 @@
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, StepResult } from "@yard/core";
 import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
 import type { Told } from "./changes.ts";
-import { changesOf } from "./changes.ts";
+import { changesOf, together } from "./changes.ts";
 import { actionNames, nameActions, parseCommand, refusedWhy } from "./names.ts";
 import { foundOutLater, narrate } from "./narrate.ts";
 import { pageOf } from "./page-of.ts";
@@ -43,8 +43,8 @@ const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
 /** The fight with everything that is hidden laid in one way, and its own page: what a page has of a thing that nobody can know yet is then the same before an act and after it. And the page that the plainest end of the turn brings. */
 type Copy = { readonly state: GameState; readonly page: () => Page; readonly ended: () => Page | null };
 
-/** One way it could go: its lines, no card named that nobody has seen; what is another on the page after it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, and whether it finds something out. Or why the engine refuses it. */
-type Way = { readonly lines: readonly string[]; readonly changes: readonly string[]; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean };
+/** One way it could go: its lines, no card named that nobody has seen; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, and whether it finds something out. Or why the engine refuses it. */
+type Way = { readonly lines: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean };
 type Refused = { readonly refused: string };
 
 /** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. For several acts of one moment, which are tried on the same copies. */
@@ -93,11 +93,12 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
       next = looks[way % Math.max(1, looks.length)]?.action;
     }
-    const told: Told = { lines: out, over, ...(action.t === "play" ? { card: action.card } : {}) };
+    const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : {}) };
     // Every end of the turn brings the next turn with it. This one's own doing is what the plainest would not have brought.
     const ended = over ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
-    const changes = changesOf(copy.page(), pageAt(at, before), told).filter((c) => !anyway.includes(c));
-    return { lines: out, changes, over, hiddenActs, finds };
+    // A foe that was held back from a move nobody sees would have made this another page.
+    const after = pageAt(at, before), changes = hiddenActs ? [] : changesOf(copy.page(), after, told).filter((c) => !anyway.includes(c));
+    return { lines: out, changes, after, over, hiddenActs, finds };
   };
 
   return (action) => {
@@ -108,10 +109,11 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       all.push(went);
     }
     const told = all.map((w) => w.lines.length + w.changes.length);
-    const sure = [...inCommon(all.map((w) => w.lines)), ...all[0]!.changes.filter((c) => all.every((w) => w.changes.includes(c)))];
+    const lines = inCommon(all.map((w) => w.lines)), changes = all[0]!.changes.filter((c) => all.every((w) => w.changes.includes(c)));
+    const sure = [...lines, ...together(changes, all[0]!.after)], some = told.some((n) => n > lines.length + changes.length);
     return [
       ...(sure.length > 0 ? sure : [told.some((n) => n > 0) ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
-      ...(sure.length > 0 && told.some((n) => n > sure.length) ? ["What else comes turns on cards you have not seen."] : []),
+      ...(sure.length > 0 && some ? ["What else comes turns on cards you have not seen."] : []),
       // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
       ...(all.some((w) => w.finds) ? ["You find out more as you do it, and it can change this."] : []),
       ...(all.some((w) => w.hiddenActs) ? ["A foe whose intent is hidden acts too, and what it does is not told here."] : []),
