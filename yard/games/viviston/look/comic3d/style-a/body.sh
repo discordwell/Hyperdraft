@@ -4,8 +4,9 @@ H=HERE; cd $H/style-a/game
 python3 - <<'P'
 import cut,os,numpy as np; from PIL import Image
 have=lambda n:os.path.exists(f'out/{n}.png'); near={'open':'open','shut':'shut','mid1':'shut','mid2':'open'}
-def finer(im):       # her own line is thin where it is seen: a closed one round all of her, and those inside a trifle stronger
+def finer(im,ship=True):       # her own line is thin where it is seen: a closed one round all of her, and those inside a trifle stronger
     from scipy import ndimage as nd
+    if not ship: return cut.drawn(im,cut.SEEN/.52,'her',inner=.62,room=1.6,thin=1.4)
     o=np.asarray(cut.drawn(im,cut.SEEN/.52,'her',inner=.62,room=1.6,thin=1.4)).copy(); r=np.asarray(im).astype(float).copy(); solid=r[...,3]>127
     # her masts and her railing stay as they are painted, thin as they are: a line round each of them clogged them
     W=r.shape[1]; Y=np.arange(r.shape[0])[:,None]; open7=nd.binary_opening(solid,iterations=7); thin=~nd.binary_dilation(open7,iterations=5); top=np.where(open7.any(0),open7.argmax(0),9999)
@@ -38,6 +39,6 @@ if have('naps'):
     import subprocess
     cut.matted('naps').save('ship/nap-arms-raw.png'); print(subprocess.run(['python3','fit-naps.py'],capture_output=True,text=True).stdout); a=np.asarray(Image.open('ship/nap-arms-cut.png').convert('RGBA')).astype(float).copy(); l=a[...,:3].mean(2); on=(a[...,3]>200)&(l>78); mid=(np.percentile(l[on],15)+np.percentile(l[on],80))/2       # her skin as on her other hands
     for m,c in ((on&(l>=mid),(136,146,169)),(on&(l<mid),(92,100,120))): a[m,:3]=np.array(c)
-    im=finer(Image.fromarray(a.astype(np.uint8),'RGBA')); im.save('ship/nap-arms-cut.png')
+    im=finer(Image.fromarray(a.astype(np.uint8),'RGBA'),False); im.save('ship/nap-arms-cut.png')
 P
 cd $H/look/yard/games/viviston; python3 look/body/ship.py $H/style-a/game/ship $H/look-work/mesh/d-segments.json .a

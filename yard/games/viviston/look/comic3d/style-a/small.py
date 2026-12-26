@@ -181,6 +181,7 @@ def white():
         a=np.asarray(Image.open(CO+n+'.a.webp').convert('RGB')).astype(float); l=a.mean(2); flat=np.abs(a.max(2)-a.min(2))<(36 if n=='last-appeal' else 16)
 
         for m,c in ((flat&(l>125)&(l<205),(203,199,225)),(flat&(l>62)&(l<=125),(43,58,72))):
+            if c[0]==43: m=m.copy(); m[int(.8*a.shape[0]):]=False
             m=nd.binary_opening(m,iterations=3); m=nd.binary_dilation(m,iterations=2)&(l>62); k=nd.gaussian_filter(m.astype(float),.7)[...,None]; a=a*(1-k)+np.array(c)*k
         save(Image.fromarray(a.clip(0,255).astype(np.uint8)),CO+n+'.a.webp')
 if __name__=='__main__':
