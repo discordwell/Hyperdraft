@@ -32,7 +32,7 @@ import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends, type Dent } from "./bends.ts";
 import { Bringing } from "./bringing.ts";
 import { RULES } from "../../fight/engine.ts";
-import { ABREAST, farSize, GREAT, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
+import { farSize, GREAT, isBehind, lands, lateAs, lateFoes, lateSlot, rankSize, ranks } from "./late.ts";
 import { FAR_PER_SPEED, forceOf, pxOf, Tips } from "./hits.ts";
 import { BOX, PLAIN, box, boxSeen, crushed, picture, plate, ship, torn, wreck } from "./foes.ts";
 import { type Metal, metalOf } from "./metal.ts";
@@ -869,8 +869,8 @@ export class Stage {
   /** How far it is from one to the next across a rank. */
   private across(): number { return 46 * this.z; }
   /** Where one of a rank is: the first rank lies over her tail, the others behind it along the way they point, further back and out of the picture. */
-  private inRank(rank: number, file: number): Spot {
-    const { z } = this, turn = 0.24, back = [0, 104, 196, 280][rank] ?? 280 + 80 * (rank - 3), wide = this.across() * (rankSize(rank) / rankSize(0)), side = (file - (ABREAST - 1) / 2) * wide;
+  private inRank(rank: number, file: number, many: number): Spot {
+    const { z } = this, turn = 0.24, back = [0, 104, 196, 280][rank] ?? 280 + 80 * (rank - 3), wide = this.across() * (rankSize(rank) / rankSize(0)), side = (file - (many - 1) / 2) * wide;
     return { x: this.w * 0.835 + z * back * Math.cos(turn) + side * Math.sin(turn), y: this.bar + (this.phone ? 62 : 104) * z - z * back * Math.sin(turn) + side * Math.cos(turn) + (this.o.calm ? 0 : 4 * this.k * Math.sin(this.now * 0.5)) };
   }
   /** How the ships lay in their row last: where the first is, and how far it is from ship to ship where two are closest. */
@@ -1130,7 +1130,7 @@ export class Stage {
     const y = this.bar + (this.trial ? 136 : 122) * this.k, wide = off.map((f) => this.bulk(f) * (this.trial && held(f) ? 1.5 : 1)), /* the room over her tail is theirs */ aside = behind.length > 0 ? 0.12 : 0, room = Math.min(this.w * ((this.trial ? 0.7 : 0.62) - aside), wide.reduce((n, x) => n + 2 * x, 0) + (this.trial ? /* so that the fires of one end before the numbers of the next (asked for so, 2026-12-23) */ (off.length - 1) * 250 : off.length * 150) * this.k), gap = off.length < 2 ? 0 : (room - wide.reduce((n, x) => n + 2 * x, 0)) / (off.length - 1);
     // A phone's ribs are close: of two ships before neighbouring ones, one stands lower, so that both can be read.
     const lower = (f: Foe): number => (this.phone && !this.trial && f.rib !== null && f.rib % 2 === 1 && v.foes.some((g) => moved(g) && Math.abs((g.rib as number) - (f.rib as number)) === 1) ? 38 : 0);
-    for (const { id, rank, file } of behind) at.set(id, this.inRank(rank, file));
+    for (const { id, rank, file, many } of behind) at.set(id, this.inRank(rank, file, many));
     let x = this.w * (0.53 - 0.9 * aside) - room / 2 + (off.length < 2 ? room / 2 - (wide[0] ?? 0) : 0);
     off.forEach((f, i) => {
       const r = wide[i]!, caught = held(f), still = this.hulls?.way?.(f.kind)?.still === true, sway = still ? -14 * this.k : this.o.calm ? 0 : Math.sin(this.now * 0.7 + f.slot * 1.9) * 5 * this.k;
