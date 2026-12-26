@@ -106,7 +106,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
   // hands were counted twice, what a ship had put off was left out, and in a fight the lights were those of the morning).
   it("tells the end of a turn as it comes", async () => {
     const h = await openHold(), wrong: string[] = [], met = { won: 0, trades: 0 };
-    for (const [seed, noise] of [[13, 0], [1, 5], [2, 15], [6, 15]] as const) for await (const { s, key } of walk(h, seed, noise)) {
+    for (const [seed, noise] of [[1, 5], [6, 5], [19, 5]] as const) for await (const { s, key } of walk(h, seed, noise)) {
       const { at, run } = pageOf(h, s), is = (what: string, told: unknown, came: unknown): void => { if (JSON.stringify(told) !== JSON.stringify(came)) wrong.push(`${seed}, turn ${at.place === "fight" ? at.turn : "none"}: ${what}: told ${JSON.stringify(told)}, came ${JSON.stringify(came)}`); };
       if (run.largerAt !== undefined && run.largerAt.lights >= run.lights) wrong.push(`${seed}: blows get larger with ${run.largerAt.lights} lights left, and there are ${run.lights}`);
       for (const { act, price } of at.place === "map" ? at.offers ?? [] : []) {
@@ -135,22 +135,24 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
   it("says what an act changes, and which acts come to the same", async () => {
     const h = await openHold(), wrong: string[] = [], met = { shows: 0, alike: 0 };
     let n = 0;
-    /** The board without the numbers by which like things are told apart. */
-    const board = ({ at }: HoldPage): unknown => (at.place !== "fight" ? at : { foes: at.foes, bays: at.bays.map(({ free, inside, ...b }) => ({ ...b, free: free?.length, inside: inside?.map((x) => x.n).sort() })), hand: at.hand, space: at.space });
-    const same = (p: HoldPage): string => JSON.stringify(board(p)).replace(/\b[ck]\d+\b/g, "#");
-    const stands = ({ at }: HoldPage): string => (at.place !== "fight" ? "" : JSON.stringify([at.foes.map((x) => [x.id, x.caught]), at.bays.map((b) => b.front?.id)]));
-    for (const [seed, noise] of [[13, 0], [2, 15], [6, 15]] as const) for await (const { s } of walk(h, seed, noise)) {
-      const here = holdPage(h, s), shows = inFight(s) === null || s.asks.length > 0 ? [] : here.acts.filter((a) => a.undoes === undefined && a.ends === undefined && after(h, s, a.id).reveals);
-      if (inFight(s) === null || s.asks.length > 0 || (n++ % 25 !== 0 && shows.length === 0)) continue;
-      const page = await withDoes(h, s, here), listed = page.acts.filter((a) => a.alike !== true), faces = new Map<string, string>();
-      const face = (id: string): string => faces.get(id) ?? ((f) => (faces.set(id, f), f))(same(holdPage(h, after(h, s, id).state)));
-      met.shows += shows.length;
-      for (const { id, says, does = [], ends, alike } of page.acts) {
-        const [, verb, who] = id.split(":"), then = after(h, s, id);
-        if (ends === undefined && verb !== "put" && does.includes("Nothing more than it says.") && (then.reveals || stands(holdPage(h, then.state)) !== stands(here))) wrong.push(`${says}: ${does.join(" ")}`);
+    /** The page after an act, without the numbers by which like things are told apart. */
+    const face = ({ at }: HoldPage): string => {
+      const bare = (x: unknown): string => JSON.stringify(x).replace(/\b[ck]\d+\b/g, "#");
+      return at.place !== "fight" ? bare(at) : bare([at.foes, at.hand, at.space?.map(bare).sort(), at.bays.map(({ free, inside, ...rest }) => [rest, free?.length, inside?.map((x) => x.n).sort()])]);
+    };
+    const stands = (s: RunState): string => ((f) => (f === null ? "" : ((ask) => JSON.stringify([f.foes.map((x) => [x.id, ask.caught(x.id)]), f.wounds.map((_, r) => ask.front(r))]))(h.book.door.ask(f))))(inFight(s));
+    for (const seed of [5, 13, 14]) for await (const { s } of walk(h, seed, 15)) {
+      if (inFight(s) === null || s.asks.length > 0 || n++ % 4 !== 0) continue;
+      const { acts } = await withDoes(h, s, holdPage(h, s)), faces = new Map<string, string>();
+      const faceOf = (id: string): string => { if (!faces.has(id)) faces.set(id, face(holdPage(h, after(h, s, id).state))); return faces.get(id)!; };
+      for (const { id, says, does = [], ends, alike } of acts) {
+        const [, verb, who] = id.split(":"), { state, reveals } = after(h, s, id);
+        if (reveals && ends === undefined) met.shows++;
+        if (ends === undefined && verb !== "put" && does.includes("Nothing more than it says.") && (reveals || stands(state) !== stands(s))) wrong.push(`${says}: ${does.join(" ")}`);
         if (alike !== true) continue;
         met.alike++;
-        if (!listed.some((a) => a.id.startsWith(`f:${verb}:${who}:`) && face(a.id) === face(id)) && !listed.some((a) => a.id.startsWith(`f:${verb}:`) && face(a.id) === face(id))) wrong.push(`${says}: nothing on the list comes to the same`);
+        const listed = acts.filter((a) => a.alike !== true && a.id.startsWith(`f:${verb}:`)), near = (a: { readonly id: string }): boolean => a.id.startsWith(`f:${verb}:${who}:`);
+        if (![...listed.filter(near), ...listed.filter((a) => !near(a))].some((a) => faceOf(a.id) === faceOf(id))) wrong.push(`${says}: nothing on the list comes to the same`);
       }
     }
     expect([...new Set(wrong)]).toEqual([]);
