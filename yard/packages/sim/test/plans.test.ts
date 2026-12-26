@@ -54,10 +54,12 @@ it("may have no card at all, and goes by that until the cards of another have co
 });
 
 it("takes the relics a plan wants, and as many of a card it wants three of as come", () => {
-  const [other, its] = Object.keys(stubMap.content.relics), prize = { ...begun, screen: { screen: "reward", queue: [{ choice: "prizeRelic", options: [other, its] }], later: [], followUps: [], bossClosed: false } } as unknown as GameState;
-  const many: Proven = { ...plan("many", { [A]: 3, [B]: 1 }, 10), relics: [its!] };
-  expect(answers(prize, [plan("many", { [A]: 3, [B]: 1 }, 10)])).toBe(`takeRelic:${other}`);
-  expect(answers(prize, [many])).toBe(`takeRelic:${its}`);
+  const one = { name: "A cup", rarity: "common", passives: { triggers: [], statics: [] } }, [other, its] = ["cup", "keys"].map((k) => `scaffold_${k}`) as [string, string];
+  const game = { ...stubMap, content: { ...stubMap.content, relics: { [other]: { ...one, id: other }, [its]: { ...one, id: its } } } } as unknown as Game;
+  const prize = { ...begun, screen: { screen: "reward", queue: [{ choice: "prizeRelic", options: [other, its] }], later: [], followUps: [], bossClosed: false } } as unknown as GameState;
+  const many: Proven = { ...plan("many", { [A]: 3, [B]: 1 }, 10), relics: [its] };
+  expect(answers(prize, [plan("many", { [A]: 3, [B]: 1 }, 10)], { game })).toBe(`takeRelic:${other}`);
+  expect(answers(prize, [many], { game })).toBe(`takeRelic:${its}`);
   expect(answers(offered(holding(A, A, A), E, A), [many])).toBe(`takeCard:${A}`);
 });
 
