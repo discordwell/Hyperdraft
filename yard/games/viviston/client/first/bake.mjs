@@ -2,7 +2,7 @@
 // Writes her.webp, her body with its doors open; work.webp, what is about her there besides, her containers and her hands at work with two of them; load.webp, her containers as they stand on the first page of a run,
 // where she is small; and her.json: where each lies in her painting, in its dots.
 // With `ink` it is she in the ink dress, and all of it goes into ink/ (`look/dress.ts`).
-// In ink the hand that sets a container down is wiped out of work.webp afterwards, all above the upper row of containers: its arm is on another layer, and a hand without one stood there for a moment.
+// In ink the hand that sets a container down is left out of work.webp, with all above the upper row of containers: its arm is on another layer, and a hand without one stood there for a moment.
 // CHROME names the browser. Needs no graphics card.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -49,7 +49,8 @@ for (const [whole, name] of [["all", "work"], ["own", "load"]]) {
 const [A, B] = [0, 16].map((n) => { const { x, y, high } = FLANK.bays.cubicles[n]; return { x, y: y + (high - FLANK.bays.box.high) / 2 }; }), k = (a.x - b.x) / (A.x - B.x), dots = (n) => Math.round((n / k) * 10) / 10;
 const cuts = Object.fromEntries(Object.entries(FILES).map(([name, { wide, bytes }]) => {
   const [w, h, x, y] = convert(at(name), "-alpha", "extract", "-threshold", "1%", "-format", "%@", "info:").trim().split(/[x+]/).map(Number), file = join(here, `${name}.webp`);
-  convert(at(name), "-crop", `${w}x${h}+${x}+${y}`, "+repage", "-resize", `${wide}x>`, "-define", `webp:target-size=${bytes}`, "-define", "webp:pass=6", "-define", "webp:method=6", "-define", "webp:alpha-quality=50", file);
+  const over = ink && name === "work" ? Math.floor(a.y + (Math.min(...FLANK.bays.cubicles.map((q) => q.y + (q.high - FLANK.bays.box.high) / 2)) - A.y) * k - y) - 2 : 0;
+  convert(at(name), "-crop", `${w}x${h}+${x}+${y}`, "+repage", ...(over > 0 ? ["-region", `${w}x${over}+0+0`, "-alpha", "transparent", "+region"] : []), "-resize", `${wide}x>`, "-define", `webp:target-size=${bytes}`, "-define", "webp:pass=6", "-define", "webp:method=6", "-define", "webp:alpha-quality=50", file);
   console.log(`${name}.webp ${statSync(file).size} bytes, ${w} by ${h} on the page`);
   return [name, { x: Math.round((A.x + (x - a.x) / k) * 10) / 10, y: Math.round((A.y + (y - a.y) / k) * 10) / 10, w: dots(w), h: dots(h) }];
 }));
