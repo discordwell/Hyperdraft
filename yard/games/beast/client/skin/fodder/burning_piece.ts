@@ -85,7 +85,7 @@ export const burningPiece: Build = kit => {
     to.lerp(p.set(-12, 42, 45), sleep);
     sleeves[0]!.lay(from, to, 1, out.set(-.55, -1.65, -.84));
     const palm = arms[0]![2];
-    palm.rotation.set(-1.35 - .39 * ready - .15 * pitch + .82 * cage + .85 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
+    palm.rotation.set(-1.42 - .23 * ready - .13 * pitch + .82 * cage + .85 * sleep, -.35 - .42 * pitch, .08, 'YXZ');
     palm.quaternion.slerp(arms[0]![1].quaternion, run);
 
     // The tips follow the draught after the roots. The tie falls back to his shirt in sleep.

@@ -306,10 +306,14 @@ function man(it: Forge, b: Man457, loose = false): void {
   over(COAT, skin(30, 5, (u, v) => { const a = mix(.75, TAU - .75, u), r = 7.4 + 1.5 * sin(v * PI) + 1.6 * v; return [sin(a) * r, 151.5 + 7.4 * v + 1.2 * -cos(a), -1.2 + cos(a) * r * .86]; }, false), .9);
   over(LINEN, skin(30, 4, (u, v) => { const a = mix(.16, TAU - .16, u), r = 5.5 + .25 * v; return [sin(a) * r, 154.6 + 5 * v, -.6 + cos(a) * r * .95]; }, false));
   over(LINEN, skin(12, 6, (u, v) => { const [x, y, z] = body((u - .5) * (.3 + 1.3 * v), .66 + v * .29); return [x * .95, y, z * .95]; }, false));
-  if (loose) over(LINEN, skin(16, 8, (u, v) => {
-    const x = (u - .5) * (12 + 6 * sin(v * PI));
-    return [x, 141 + 13 * v, 8.1 - 2.79 * v - .037 * x * x];
-  }, false));
+  if (loose) {
+    over(LINEN, skin(18, 12, (u, v) => {
+      const x = (u - .5) * (1 + 17 * sin(v * 1.88));
+      return [x, 128 + 27 * v, 10.2 - 4.65 * v * v - .027 * x * x + .23 * cos(x * 2.4)];
+    }, false));
+    for (const s of [-1, 1]) over(LINEN, plate([[-2.2, 2], [3.1, 3.5], [4.1, 1], [.45, -4]], .65, .2)
+      .scale(s, 1, 1).rotateX(-.35).rotateY(.26 * s).translate(3.9 * s, 153, 6.9));
+  }
   for (let k = 0; k < 4; k++) { const [x, y, z] = vest(0, .245 + k * .092); it.put(k < 1 ? hips : chest, BRASS, 0xffffff, set(new THREE.SphereGeometry(1, 10, 7).scale(1, 1, .6), [x + .2, y - (k < 1 ? hips : chest).position.y - (k < 1 ? 0 : hips.position.y), z + .5])); }
   { const [x, y, z] = coat(.21, .42); it.put(hips, BRASS, 0xffffff, set(new THREE.SphereGeometry(1.35, 12, 8).scale(1, 1, .6), [x, y - hips.position.y, z + .6])); }
 
@@ -346,8 +350,8 @@ function man(it: Forge, b: Man457, loose = false): void {
     for (let k = 0; k < 3; k++) { const way = w.clone().sub(e).normalize(), out = V(s, 0, .35).addScaledVector(way, -V(s, 0, .35).dot(way)).normalize(); it.put(fore, BRASS, 0xffffff, set(new THREE.SphereGeometry(.8, 8, 6), at(e, w, .93 - k * .07).addScaledVector(out, 4).sub(fore.position).toArray() as Point)); }
   });
   // The hand he holds on with, in the small of his back.
-  for (const g of hand('rests')) it.put(arms[1]![2], SKIN, 0xffffff, g);
-  for (const g of hand('flat')) it.put(arms[0]![2], SKIN, 0xffffff, g);
+  for (const g of hand('rests', loose)) it.put(arms[1]![2], SKIN, 0xffffff, g);
+  for (const g of hand('flat', loose)) it.put(arms[0]![2], SKIN, 0xffffff, g);
 
   // ---- what falls upwards: his tie, and the tails of his coat, a broad one and a narrow one to each side
   const blows = (v: number): Vec => through(TIED, min(2, Math.floor(v * 3 - 1e-6)), v * 3 - min(2, max(0, Math.floor(v * 3 - 1e-6))));
@@ -376,7 +380,7 @@ function through(line: readonly Vec[], i: number, u: number): Vec {
 type Hand = 'holds' | 'flat' | 'rests';
 /** A long hand, its wrist at 0. `holds`: two fingers up with something between their tips, straight over the wrist at `TIP`. */
 export const TIP = 18;
-export function hand(how: Hand): readonly THREE.BufferGeometry[] {
+export function hand(how: Hand, loose = false): readonly THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], limb = (r: readonly number[], ...at: readonly Point[]): void => {
     const line = new THREE.CatmullRomCurve3(at.map(p => V(...p)), false, 'centripetal'), long = line.getLength(), last = r[r.length - 1]!;
     out.push(skin(10, 16, (u, v) => { const p = line.getPointAt(v), t = line.getTangentAt(v), n = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), side = V().crossVectors(t, n), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU; return [p.x + (n.x * cos(a) + side.x * sin(a)) * w, p.y + (n.y * cos(a) + side.y * sin(a)) * w, p.z + (n.z * cos(a) + side.z * sin(a)) * w]; }));
@@ -393,6 +397,11 @@ export function hand(how: Hand): readonly THREE.BufferGeometry[] {
     limb([2.6, 3.1, 3.3, 2.5], [0, 4, 0], [0, 0, 0], [0, -4.4, .3], [0, -9, .3]);
     for (let k = 0; k < 4; k++) { const x = (k - 1.5) * 1.75, l = [8, 9.2, 8.8, 7][k]!, y = -8 + abs(k - 1.2) * .5, spread = x * (how === 'flat' ? .42 : .06); limb([1.35, 1.2, 1.1, .85], [x, y, .2], [x + spread * .5, y - l * .42, .2 + l * .30 * curl], [x + spread * .8, y - l * (.74 - .42 * curl), l * .62 * curl + .3], [x + spread, y - l * (1 - .92 * curl), l * .58 * curl]); }
     limb([1.7, 1.45, 1.2, .95], [-2.3, -1.6, .8], [-4.6, -4.6, 2], [-5.2 + 2.4 * curl, -8, 2.6 + 2 * curl], [-5.4 + 4.4 * curl, -10.6, 2.6 + 3 * curl]);
+  }
+  // The open hand is seen end on, down to the five hot fingertips.
+  if (loose) for (let k = 1; k <= 5; k++) {
+    const p = out[k]!.getAttribute('position');
+    out.push(new THREE.SphereGeometry(.82, 8, 6).translate(p.getX(p.count - 1), p.getY(p.count - 1), p.getZ(p.count - 1)));
   }
   return out;
 }
@@ -435,6 +444,7 @@ export function splitOff(kit: Kit, heat: Heat): Man457 {
           m.lit *= mix(vec3(.48,.3,.18), vec3(1.47,1.18,.81), smoothstep(.13,.87,curl));
           m.lit += vec3(.30,.033,.002) * fire.z * pow(1. - facing_, 1.6);
         }
+        if (kind == ${LINEN}) m.lit *= vec3(1.6,2.4,3.2);
         if (kind == ${EYE}) m.lit *= 1.65;
         if (kind == ${HAIR}) m.c *= vec3(.67,.25,.11);
         m.rim = min(m.rim, .03);
