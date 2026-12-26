@@ -35,6 +35,7 @@ export const celebrant: Build = kit => {
     const dip = idle * step(2.86, 3.26, lap) * (1 - step(3.6, 4.01, lap));
     const speed = max(run, .67 * walk), swing = sin(phase) * speed;
     const rise = 2.9 * abs(cos(phase)) * speed;
+    const sitting = 4 * sleep * (1 - sleep);
     hips.position.set(1.1 * shift + 2 * ready - 3.4 * blow, mix(51 - 3.5 * hurt - 1.7 * blow - 3 * speed + rise, 9, sleep), 2 * blow - 8 * sleep);
     hips.rotation.set(.075 * run, .16 * swing - .09 * ready + .11 * blow, .012 * sway);
     chest.rotation.set(.023 + .013 * breath + .12 * gather + .26 * run + .25 * blow - .17 * hurt + .24 * sleep,
@@ -63,12 +64,16 @@ export const celebrant: Build = kit => {
       const belt = waist[k]!, knee = knees[k]!, edge = hem[k]!;
       const draw = speed * 12 + 8 * leading + 6 * blow + 6 * hurt;
       belt.position.copy(hips.position).lerp(at.set(0, 12 + 10 * front, -6), sleep);
-      belt.position.z += front * speed * 5;
+      belt.position.y += 4.2 * sitting;
+      belt.position.z += front * (speed * 5 + 10 * sitting);
       belt.scale.set(1 + .33 * sleep, 1 - sleep * .6, 1 + sleep * .38);
       knee.position.set(.55 * shift - 1.4 * blow, mix(30 + 10 * fold + 4 * front * speed - 2 * hurt, 5 + 17 * front, sleep), mix(front * draw - back * speed * 5, 1 + 7 * front, sleep));
+      knee.position.y -= sitting * 3.3;
+      knee.position.z += 7.3 * sitting * front;
       knee.scale.set(1 + .31 * sleep + .11 * speed, 1 - .78 * sleep - .4 * fold, 1 + .21 * sleep);
       edge.position.set(.5 * sin(.84 * t - .5 + s) - 1.7 * fold, mix(7 + 14 * fold + 9 * speed * front + 3 * leading + 6 * speed, 3 + 4 * front, sleep),
         mix(front * (draw + 1) - back * (11 * speed + 4 * blow) - speed * 3 + .53 * sway, 6 + 9 * c, sleep));
+      edge.position.z += 3.7 * sitting * front;
       edge.position.lerp(at.set(-6, 40 + rise, 24 + 4 * swing), fold);
       edge.scale.set(1 + .13 * run + .29 * sleep - .58 * fold, 1 - .59 * sleep - .48 * fold, 1 - .37 * fold);
     }
@@ -80,6 +85,8 @@ export const celebrant: Build = kit => {
     can.position.lerp(at.set(0, 56, 20), hurt);
     can.position.lerp(at.set(23, 46 + 2 * cos(phase), 4 - 8 * swing), run);
     can.position.lerp(at.set(0, 34.8, 21.4), sleep);
+    can.position.z += 6 * sitting;
+    can.position.y += 1.7 * sitting;
     can.rotation.set(.18 + .047 * shift + .13 * hurt + .18 * swing - .09 * sleep, .32 + .82 * gather, .043 * sway + .14 * blow + .32 * hurt + .15 * swing, 'YXZ');
     surface.position.y = -1.48 + .86 * dip + .61 * hurt;
     surface.rotation.set(.029 * sin(t * 6.7) - .14 * swing - .08 * gather, 0, -.16 * swing - .34 * hurt + .046 * sin(t * 7.2) * gather);
