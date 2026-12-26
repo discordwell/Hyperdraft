@@ -151,22 +151,21 @@ function ruled([x, y, w, h]: Box, seed: string): string {
 }
 
 const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)}" width="${it.w}" height="${it.h}"/>` : it.svg);
-/** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
-const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
+/** What is laid in, by the name `art` finds it by: one half of something broken is a thing of its own (`chapter/things.ts`). */
+export const nameOf = ({ put, half }: Lay): string => (half === undefined ? put : `half:${half}:${put}`);
 /** Something set into a picture that is `w` by `h`. */
-function laid({ put, at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
-  const it = art(put);
+function laid(lay: Lay, w: number, h: number, art: Drawn["art"]): string {
+  const { at = [0.5, 0.5], w: wide = 1, tall, turn = 0, flip, dark, lies = 1 } = lay, it = art(nameOf(lay));
   if (it === null) return "";
-  const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h), edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
-  const all = `${edge}<g${half === undefined ? "" : ` clip-path="url(#${id})"`}${dark === true ? ' filter="url(#hf-dark)"' : ""}>${body(it)}</g>`;
-  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
+  const k = Math.min((wide * w) / it.w, tall === undefined ? Infinity : (tall * h) / it.h);
+  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})"><g${dark === true ? ' filter="url(#hf-dark)"' : ""}>${body(it)}</g></g>`;
 }
 /** A picture, or the part of it that is shown, filling a box. */
 function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]: Box, art: Drawn["art"], id: string): string {
   const it = art(of);
   if (it === null) return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#cfc8ba"/>`;
   const view = `${n(shows[0] * it.w)} ${n(shows[1] * it.h)} ${n(shows[2] * it.w)} ${n(shows[3] * it.h)}`;
-  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${body(it)}${lays.map((l, i) => laid(l, it.w, it.h, art, `${id}-l${i}`)).join("")}</svg>`;
+  return `<svg x="${n(x - 2)}" y="${n(y - 2)}" width="${n(w + 4)}" height="${n(h + 4)}" viewBox="${view}" preserveAspectRatio="xMidYMid slice">${body(it)}${lays.map((l) => laid(l, it.w, it.h, art)).join("")}</svg>`;
 }
 
 function panel(p: Panel, uid: string, { art, mute = false }: Drawn): string {

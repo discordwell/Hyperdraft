@@ -1,7 +1,7 @@
 // The battle over the city, from runs that came that far: who wins it, by the lights or by breaking the ship, and in how many turns.
 //
 //   node players/last.ts --gather runs.json [--runs 40] [--seed 1] [--difficulty hard] [--taste looks|known] [--way QUICK] [--day 14]
-//   node players/last.ts --with runs.json [--boss everythingInItsPlace,appeal] [--who TWO] [--lights 25,8,-10] [--times 1] [--turns] [--keep rows.jsonl] [--try '{"KINDS.appeal.shades":3}']
+//   node players/last.ts --with runs.json [--boss everythingInItsPlace,appeal] [--who TWO] [--lights 25,8,-10] [--times 1] [--turns] [--keep rows.jsonl] [--try '{"KINDS.appeal.shades":3}'] [--set '{"appeal.n.armour":150}']
 //
 // Both take [--workers 4] [--seconds 900]. The first plays runs up to the last stop and keeps them there; `--day` is what a day is worth to that player: a high one races for the city with a thin
 // build, a low one comes late with a strong one. The second lets each of them fight every boss named. `--lights` lays the lights she lands with, the containers' among them; left out, they are the
@@ -19,7 +19,7 @@ import { HABITS } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
 import { grafted } from "../rules/reckon.ts";
 import { pilot } from "./run.ts";
-import { tryOut } from "./try.ts";
+import { setShips, tryOut } from "./try.ts";
 
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 type Kept = { readonly seed: number; readonly state: RunState };
@@ -59,6 +59,7 @@ function battle({ seed, state }: Kept, boss: string, who: Fighter, lights: numbe
 type Job = { readonly last: true; readonly step: number; readonly of: number; readonly argv: readonly string[] };
 function work({ step, of }: Job): readonly unknown[] {
   tryOut(flag("try", ""));
+  setShips(flag("set", "{}"), flag("difficulty", "hard") as Difficulty);
   const until = Date.now() + 1000 * Number(flag("seconds", "900")), out: unknown[] = [];
   if (process.argv.includes("--gather")) {
     const runs = Number(flag("runs", "40")), first = Number(flag("seed", "1"));

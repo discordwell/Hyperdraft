@@ -75,7 +75,8 @@ export function placed(box: Box, says: readonly { readonly who: string; readonly
         if (bw > w - 2 * edge || bh > h - 2 * edge) continue;
         for (let gy = 0; gy <= 14; gy++) for (let gx = 0; gx <= 12; gx++) {
           const bx: Box = [x + edge + ((w - 2 * edge - bw) * gx) / 12, y + edge + ((h - 2 * edge - bh) * gy) / 14, bw, bh], cx = bx[0] + bw / 2, cy = bx[1] + bh / 2;
-          if (last !== null && !(bx[1] >= last[1] + last[3] * 0.75 || (bx[0] >= last[0] + last[2] - 8 && bx[1] >= last[1] - 8))) continue;
+          // One reads from the left: what comes second and stands further left has to stand clearly lower.
+          if (last !== null && !(bx[0] >= last[0] + last[2] - 8 ? bx[1] >= last[1] - 8 : bx[1] >= last[1] + (bx[0] + bw < last[0] + last[2] * 0.4 ? last[3] + 0.14 * h : last[3] * 0.75))) continue;
           if (told.some((b) => meet(bx, b) > 0)) continue;
           const over = on.reduce((n, b) => n + meet(bx, b), 0); if (over > (strict ? 60 : 900)) continue;
           const to: Point = mouth === null ? edgeBy(box, bx) : [Math.max(x + 6, Math.min(x + w - 6, mouth[0])), Math.max(y + 6, Math.min(y + h - 6, mouth[1]))], own = keep.find((k) => inside(k, to)), hides = (keep.reduce((n, b) => n + meet(bx, b), 0) + 0.3 * spare.reduce((n, b) => n + meet(bx, b), 0)) / (bw * bh);
@@ -92,7 +93,7 @@ export function placed(box: Box, says: readonly { readonly who: string; readonly
   return [];
 }
 
-const filled = (text: string, slots: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? "")).replace(/\b(the|The|a|A) The /g, "$1 ").replace(/\s+/g, " ");
+const filled = (text: string, slots: Readonly<Record<string, string | number>>): string => text.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? "")).replace(/\b(the|The|a|A|an|An) The /g, "$1 ").replace(/\b(?:the|a|an) (An?) /gi, "$1 ").replace(/\s+/g, " ");
 const SMALL = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"] as const;
 /** A small number that begins what is said is a word. */
 const spoken = (s: string): string => s.replace(/^(\d+)\b/, (n) => SMALL[Number(n)] ?? n);
