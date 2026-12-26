@@ -49,6 +49,8 @@ export type Panel = {
   /** It lies on another panel, with a white edge of so much. */
   readonly inset?: number;
   readonly picture: Picture;
+  /** For a picture that is as large as the page: where a small screen goes closer after it was seen whole. */
+  readonly near?: readonly Box[];
   /** What is seen in it, in a sentence: for whoever has it read out. */
   readonly sees: string;
   readonly says?: readonly Balloon[];
