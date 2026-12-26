@@ -119,7 +119,7 @@ function laidOut(told: Told, waits: Scene | null): readonly Page[] {
   const first = rowsOf(thinned(told.scenes.slice(0, at + 1))), after = told.scenes.slice(at + 1), then = rowsOf(thinned(after));
   // Where her lowest came after the last ship had broken, all of the fight stands before it: that is more than one page, and the second begins where a row does, with the large one on it.
   if (told.scenes[at]!.s === "bleeds" && highOf(first) > H * 1.1) {
-    const rows = [...first, ...then], till = rows.reduce((n, _, i) => (highOf(rows.slice(0, i + 1)) <= H * 1.1 && i < first.length - 1 ? i + 1 : n), 1), a = rows.slice(0, till), b = rows.slice(till), count = a.reduce((n, r) => n + r.scenes.length, 0);
+    const rows = [...first, ...rowsOf(thinned(after.filter((s) => s.s !== "rests" || after.length < 4)))], till = rows.reduce((n, _, i) => (highOf(rows.slice(0, i + 1)) <= H * 1.1 && i < first.length - 1 ? i + 1 : n), 1), a = rows.slice(0, till), b = rows.slice(till), count = a.reduce((n, r) => n + r.scenes.length, 0);
     return [laid(a, told, id, 0), laid(full(b), told, `${id}b`, count, cut)];
   }
   if (then.length === 0) return [laid(full(first), told, id, 0, cut)];
