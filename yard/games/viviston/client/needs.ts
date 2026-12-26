@@ -75,6 +75,6 @@ export function awaits(obs: Observation | null): Promise<unknown> | null { const
 export function atOnce(): void { early = false; until = 0; }
 /** For the tutorial, whose board is under no run. */
 export const lessonComes = (by = fromNow()): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), by); };
-/** She sets out from the chart as soon as what waits there can stand softly: she is seen on her way meanwhile, and what is late grows sharp (asked for so, 2026-12-26: five seconds of standing still before a first fight were too long). */
-const setsOut = (page: string): boolean => page !== "run" && typeof document !== "undefined" && document.querySelector('.hf[data-page="chart"]') !== null;
-export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? (setsOut(page) ? 0 : fromNow()); until = null; return comes(() => needsOf(page, obs), script(page), by); };
+/** Where she comes to from the chart the page is there as soon as it can stand softly, and what is late grows sharp (asked for so, 2026-12-26: five seconds of standing still before a first fight were too long). On a quick line nothing is late after so many ms, and nobody sees anything softly. Under the test hooks the site takes the game's picture, and waits for all of it. */
+const SHARP = 700, setsOut = (page: string): boolean => page !== "run" && !new URLSearchParams(globalThis.location?.search ?? "").has("hooks") && typeof document !== "undefined" && document.querySelector('.hf[data-page="chart"]') !== null;
+export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? (setsOut(page) ? performance.now() + SHARP : fromNow()); until = null; return comes(() => needsOf(page, obs), script(page), by); };

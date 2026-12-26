@@ -23,8 +23,9 @@ export const PAGE_4: Page = {
       { who: WHO.talok, text: SAID["4.5"][1], at: [190, 952], joins: true, wide: 240 },
     ] },
     { id: "4.6", box: [609, 744, 543, 300], picture: { of: "4.6" }, sees: "Three pairs of Melk arms, folded, one behind the other. In the crook of the nearest there is a straight edge of dark metal.", says: [
-      { who: WHO.talok, text: SAID["4.6"][0], at: [709, 804], to: [[600, 762]], bend: 0 },
-      { who: WHO.talok, text: SAID["4.6"][1], at: [908, 808], joins: true },
+      { who: WHO.talok, text: SAID["4.6"][0], at: [684, 784], to: [[600, 758]], bend: 0 },
+      { who: WHO.talok, text: SAID["4.6"][1], at: [822, 806], joins: true },
+      { who: WHO.talok, text: SAID["4.6"][2], at: [1012, 812], joins: true, wide: 220 },
     ] },
     { id: "4.7", box: [48, 1062, 1104, 490], picture: { of: "4.7" }, sees: "The four humans from the front, against plain yellow, their mouths open on the same sound.", says: [
       { who: WHO.all, text: SAID["4.7"], kind: "broad", size: 4.2, wide: 570, at: [600, 1147], forks: [[[306, 1362], [364, 1362]], [[838, 1362], [902, 1362]]] },

@@ -78,4 +78,10 @@ describe("the comic of a run", () => {
     }
     expect(small).toEqual([]);
   });
+
+  // On page 6 the first picture of the strip stood alone on a dark phone, and two first readers thought it had not loaded (2026-12-26).
+  it("no picture of a strip stands alone on a phone, however it is held", () => {
+    const alone = ([[832, 378], [655, 363], [378, 728]] as const).flatMap(([w, h]) => INTRO.flatMap((page) => looks(page, { w, h }).filter((l) => l.on.length < 2 && page.strips?.some((s) => s.includes(l.on[0]!)) === true).map((l) => `${w}x${h}: ${l.on.join()}`)));
+    expect(alone).toEqual([]);
+  });
 });
