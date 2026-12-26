@@ -43,7 +43,7 @@ const TRAINS: Readonly<Record<string, Ride>> = {
   "two carriages": { cars: ["brace", "brace"] },
   "no card to draw": { cars: ["brace", "brace"], draw: [] },
   "a little Heat, a Cinder and Block": { cars: ["brace", "brace"], heat: 1, block: 4, hand: ["cinder"] },
-  "cows, and every carriage alight": { cars: ["brace", "brace"], heat: 9, cows: { 1: 2 }, alight: { 1: 2, 2: 2 }, pan: 2 },
+  "cows, and every carriage alight": { cars: ["brace", "brace"], heat: 9, cows: { 1: 2 }, alight: { 1: 2, 2: 2 }, lying: 2 },
   "a full train": { cars: Array.from({ length: 8 }, (): Named => "brace+"), hand: ["brace"], heat: 9, block: 4 },
 };
 

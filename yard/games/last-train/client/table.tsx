@@ -11,7 +11,6 @@ import { PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { HIRED } from "../content/keys.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
-import { flungAt } from "../mechanics/train/fling.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { keptLine } from "../mechanics/train/foe-words/moon.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
@@ -67,7 +66,8 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const newest = encounterOf(m.obs);
   const v = m.view?.inner.encounter ?? null;
   const faces = new Map<number, Faced>();
-  for (const c of (m.obs ?? pageObs(m))!.inner.run.deck) faces.set(c.uid as unknown as number, c as unknown as Faced);
+  // The deck as the step began too: a Cinder drawn as the fight ends has left the newest one's.
+  for (const o of [pageObs(m), m.obs]) for (const c of o?.inner.run.deck ?? []) faces.set(c.uid as unknown as number, c as unknown as Faced);
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as Faced);
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as Faced);
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
@@ -954,16 +954,11 @@ export function movesOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, Rea
   return out;
 }
 
-/** The Cinder on top of the ash pan, where a card of the hand is named by its uid: picked up, held and thrown as one of those is (fling.tsx). */
-export const PAN_LUMP = -2;
-
-/** The plays of a hand card, or of the pan's Cinder: each key with its target (null: none). */
+/** The plays of a hand card: each key with its target (null: none). */
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => {
     const a = l.action.t === "inner" ? l.action.action : null;
-    if (a?.t === "play" && a.card === uid) return [{ key: l.key, target: a.target as number | null }];
-    const foe = uid === PAN_LUMP && a?.t === "mech" ? flungAt(a.payload) : null;
-    return foe === null ? [] : [{ key: l.key, target: foe }];
+    return a?.t === "play" && a.card === uid ? [{ key: l.key, target: a.target as number | null }] : [];
   });
 }
 

@@ -110,7 +110,6 @@ const WANTS: Readonly<Partial<Record<Listen["hears"] & string | StandingName | A
   boilerEvery: [doing("boiler"), 1],
   lost: [doing("destroy", "light"), 2],
   cinderDrawn: [cinders, 2],
-  cinderHeat: [cinders, 2],
   softCinders: [cinders, 2],
   spareFires: [doing("light"), 2],
   fireproof: [doing("light"), 2],

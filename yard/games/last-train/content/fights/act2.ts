@@ -28,7 +28,7 @@ export const ACT2_FIGHTS = {
   a2_table: { kind: "hard", trouble: "ahead", scene: "a2-table", room: ["turntable"], onHard: [{ foe: "gandy_dancer", hp: 30 }] },
   // Its models stand in your train's way, each worse than the last. Clear them, or let the train grind and go for the Town by hand?
   a2_town: { kind: "boss", trouble: "alongside", scene: "a2-boss", room: ["company_town"] },
-  // Each Cinder in your ash pan makes it hit harder, and with eight in it, it bursts. Do you burn them, or fill the pan until it blows?
+  // Each Cinder in your discard pile makes it hit harder, and with eight there it bursts. Do you burn them, or pile them up until it blows?
   a2_furnace: { kind: "boss", trouble: "alongside", scene: "a2-furnace", room: ["bessemer"] },
   // It casts a copy of your train, and every second turn the copies hit you with half of what your carriages do. On which turn do you let them work twice?
   a2_copies: { kind: "boss", trouble: "alongside", scene: "a2-copies", room: ["copy_works"] },

@@ -38,7 +38,7 @@ type Row = {
 const holds = (a: Act, ...what: readonly StandingName[]): boolean => a.do === "while" && what.includes(a.what);
 const ROWS: Readonly<Record<Need, Row>> = {
   heat: {
-    makes: (a) => (a.do === "heat" && a.back !== true) || holds(a, "blockToHeat", "cinderHeat"),
+    makes: (a) => (a.do === "heat" && a.back !== true) || holds(a, "blockToHeat"),
     tallies: ["heat", "heatRun", "heatTurn"],
     hears: [],
     uses: (a) => a.do === "spend" && a.what === undefined,

@@ -20,7 +20,6 @@ import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
 import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
-import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
 import { giveEnergy, leave, newChain } from "../run.ts";
 import { isBoxcar } from "../side.ts";
@@ -76,11 +75,11 @@ export function drawCards(ctx: TrainCtx, n: number, chain: Chain): number {
 /** The turn's first hand, heard before the pass: a carriage Drag holds hears it, and one a foe stands on does not. */
 export const hearFirstHand = (ctx: TrainCtx, drew: Drew): void => hearDrawn(ctx, drew, false, newChain("start"));
 
-/** The whole hand, or one Cinder, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
+/** The whole hand, or one Cinder of it, goes to the discard pile. The cards laid this turn are out of the hand it counts, so they stay laid. */
 function discards(ctx: TrainCtx, a: ActOf<"discard">, d: Doing): void {
   laysCounted(ctx);
-  const cinder = a.what === "cinder" ? nextCinder(ctx) : null;
-  const going = a.what === "hand" ? ctx.port.hand().map((c) => c.uid) : cinder === null ? [] : [cinder];
+  const hand = a.what === "hand" ? ctx.port.hand() : ctx.port.hand().filter((c) => c.cinder).slice(0, 1);
+  const going = hand.map((c) => c.uid);
   d.took = going.length;
   for (const uid of going) ctx.port.toDiscard(uid);
   if (going.length > 0 && a.then !== undefined) doAll(ctx, a.then, d);
@@ -164,7 +163,8 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   }
   const inHand = (): readonly number[] => port.hand().map((c) => c.uid);
   const there = (card: number): boolean => (a.from === "hand" ? inHand().includes(card) : a.from === "discard" ? port.discarded().includes(card) : inHand().includes(card) || inPile(ctx, card));
-  const all = (a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there)).filter((card) => !isBottle(ctx, card));
+  // A Highball's Cinders lie on top of what she discarded: a card that couples off that pile passes over them.
+  const all = (a.from === "hand" ? inHand() : a.from === "discard" ? port.discarded().filter((uid) => !port.card(uid).cinder).reverse() : [...new Set([...s.fight.gone].reverse())].filter(there)).filter((card) => !isBottle(ctx, card));
   for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there(card) && !one(card)) return;
 }
 
@@ -326,7 +326,7 @@ export const HAND: Family<
       says: (a, w) => {
         const then = a.then === undefined ? "" : inner(a.then, w);
         if (a.what === "hand") return alone("discard your hand", ...(then === "" ? [] : [then]));
-        return then === "" ? clause("discard a Cinder") : alone(`if you have a Cinder, discard it and ${then}`);
+        return then === "" ? clause("discard a Cinder") : alone(`if you hold a Cinder, discard it and ${then}`);
       },
       // A card thrown away costs most of what drawing it is worth; a Cinder is a burn she is spared.
       worth: (a, v) => {

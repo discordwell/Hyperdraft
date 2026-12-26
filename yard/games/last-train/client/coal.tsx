@@ -1,5 +1,4 @@
-// Coal: a lump of it, as it lies in a heap on the lever and in the ash pan (pan.tsx), and in the air between the train, the
-// pan and the draw pile (thrown.tsx).
+// Coal: a lump of it, as it lies in a heap on the lever, and in the air between the train and the discard pile (thrown.tsx).
 //
 // Regression (a player's run, 2026-12-23): the Cinders a highball drops were a digit beside a small sign on the lever, so a
 // pull that threw four read as one that threw one. They are the lumps themselves.
@@ -23,7 +22,7 @@ export const Lump = (props: { readonly x: number; readonly y: number; readonly s
 
 /** How each lump lies, so no two beside each other are the same one. */
 export const TURNS = [0, 140, 250, 60, 190, 310, 100, 20, 220, 170, 290, 80] as const;
-/** The most lumps drawn at once, on a notch or in the air. A train of nine carriages, the longest, drops nine; the pan's number counts them all. */
+/** The most lumps drawn at once, on a notch or in the air. A train of nine carriages, the longest, drops nine; the discard pile's number counts them all. */
 export const MOST = 12;
 
 /** `n` lumps as a heap, `size` each, about `x` on the ground at `foot`: a low, broad pile, each row on the one under it. */

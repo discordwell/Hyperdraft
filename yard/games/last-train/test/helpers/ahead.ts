@@ -140,7 +140,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, met, hits, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, waits, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, met, hits, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, waits, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -209,7 +209,6 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
     // Read on several draws, it may hang on the Cinders that come up, which it does not say: no card of the pack lays Drag for one.
     if (sure && a.gains.on.length === 1) expect(`${where}: drag ${d.drag}`).toBe(`${where}: drag ${a.drag}`);
     if (a.cinders.sure) expect(`${where}: cinders ${d.cinders}`).toBe(`${where}: cinders ${a.cinders.n}`);
-    if (d.pan !== null && a.pan.sure) expect(`${where}: pan ${d.pan}, tips ${d.tips}`).toBe(`${where}: pan ${a.pan.n}, tips ${a.pan.tips}`);
   }
   return sure;
 }

@@ -25,8 +25,7 @@ import { halfOf } from "../../mechanics/train/foe-words/beside.ts";
 import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
-import type { AshState } from "../../mechanics/types.ts";
-import { ASH } from "../../mechanics/types.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import { trainOf } from "../../players/record.ts";
 import { done, encOf as fightOf, flat } from "../../test/helpers/ahead.ts";
 import { inFight, standing as stopAt } from "../../test/helpers/road-stops.ts";
@@ -332,7 +331,7 @@ describe("what the page says of the turn's end", () => {
   it("is the burst, the bet and the way back along her train that one boss each has", async () => {
     type Near = readonly [FightKey, Parameters<typeof changed>[1]];
     for (const [key, near] of [
-      ...[4, 7].map((pan): Near => ["a2_furnace", (es) => void ((es.enc.mech![ASH] as unknown as AshState).pan = pan)]),
+      ...[4, 7].map((n): Near => ["a2_furnace", (es) => dropCinders(es, n)]),
       ...[90, 1].map((more): Near => ["a1_queen", (es, t) => { const e = es.enc.enemies[0]!; t.fight.notes["betMark:1"] = e.hp = changesAt(e.maxHp) + more; }]),
       ["a1_queen", (es, t) => { t.fight.notes["betBlock:1"] = 1; es.enc.enemies[0]!.hp = 90; es.enc.player.block = 50; }],
       ["a3_devil_table", (es) => { const e = es.enc.enemies[0]!; e.hp = halfOf(e.maxHp) + 1; }],
@@ -431,7 +430,7 @@ describe("a foe's moves to come, on its card", () => {
             if (then?.intent == null || move.some(([glyph]) => glyph === "arrive")) continue;
             const came = over(then), at = `${key}, turn ${t + 1}: ${e.name}, ${i + 1} on`;
             expect(move.map(([glyph]) => glyph), at).toEqual(came.map(([glyph]) => glyph));
-            // How much for each of what it counts is no number of the whole; what is in the pan by then, or left in the bottles, nobody knows.
+            // How much for each of what it counts is no number of the whole; what lies in the discard pile by then, or is left in the bottles, nobody knows.
             if (own?.bursts === undefined && !move.some(([glyph]) => glyph === "bottle")) for (const [k, sign] of move.entries()) if (/^[\d×]*$/.test(sign[1])) expect(sign, at).toEqual(came[k]);
             held++;
           }

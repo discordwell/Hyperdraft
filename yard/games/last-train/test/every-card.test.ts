@@ -14,7 +14,7 @@ import { CARD_KEYS, CARDS, card } from "../content/keys.ts";
 import type { CardKey } from "../content/keys.ts";
 import { FLAGGED, RATTLED, STRENGTH } from "../content/foes.ts";
 import { hit, onCar, word } from "../content/foes/rows.ts";
-import { ashIn } from "../mechanics/ash/pan.ts";
+import { cindersLying } from "../mechanics/ash/cinders.ts";
 import { actOf } from "../mechanics/train/cards.ts";
 import { cardWords } from "../mechanics/train/words.ts";
 import type { Held, Scene } from "./helpers/scene.ts";
@@ -44,7 +44,7 @@ const TURN = scene({
 const DRAG = 2;
 
 /** What there is to see of a fight, as a player counts it. */
-type Seen = { heat: number; block: number; energy: number; health: number; money: number; cards: number; cinders: number; pan: number; drag: number; dealt: number[]; flags: number[]; rattles: number[]; strength: number[]; train: string[]; cows: number[]; cab: number; alight: number };
+type Seen = { heat: number; block: number; energy: number; health: number; money: number; cards: number; cinders: number; lying: number; drag: number; dealt: number[]; flags: number[]; rattles: number[]; strength: number[]; train: string[]; cows: number[]; cab: number; alight: number };
 function seen(s: GameState): Seen {
   const { enc, run } = read(s, TURN.game);
   const t = trainIn(s, TURN.game);
@@ -53,7 +53,7 @@ function seen(s: GameState): Seen {
   const status = (k: string): number[] => enc.enemies.map((e) => (e.statuses as Record<string, number>)[k] ?? 0);
   return {
     heat: t.heat, block: enc.player.block, energy: enc.player.energy, health: run.hp, money: run.gold,
-    cards: enc.piles.hand.length - cinders, cinders, pan: ashIn(read(s, TURN.game))!.pan, drag: t.drag,
+    cards: enc.piles.hand.length - cinders, cinders, lying: cindersLying(read(s, TURN.game)).length, drag: t.drag,
     dealt: enc.enemies.map((e) => 900 - e.hp), flags: status(FLAGGED), rattles: status(RATTLED), strength: status(STRENGTH),
     train: cars.map((uid) => `${run.deck[uid as CardUid]!.card}${run.deck[uid as CardUid]!.tier > 0 ? "+" : ""}`), cows: cars.map((uid) => t.cows[String(uid)] ?? 0), cab: t.cab, alight: Object.keys(t.alight).length,
   };
@@ -119,7 +119,7 @@ const COUNTS: Readonly<Record<string, (t: Told, me: Me) => number>> = {
   "cards you've drawn this turn": (t) => t.drawn,
   "card you've played this turn, this one too": (t) => t.played,
   "card in your hand": (t) => t.cards + t.cinders,
-  "Cinder you have": (t) => t.cinders + t.pan,
+  "Cinder you have": (t) => t.cinders + t.lying,
   "Cinder burned this fight": (t) => t.burned,
   // The last carriage: the first foe goes for it all turn.
   "carriage a foe is going for": () => 1,
@@ -214,11 +214,11 @@ const spends = (t: Told, n: number, me: Me): void => {
   t.spent += n;
   if (n > 0) happens(t, "you spend Heat", me);
 };
-/** The hand's go first, and then the pan's. */
+/** The hand's go first, and then the discard pile's. */
 const burns = (t: Told, n: number, me: Me): void => {
   const held = Math.min(n, t.cinders);
   t.cinders -= held;
-  t.pan -= n - held;
+  t.lying -= n - held;
   t.took = n;
   times(n, () => { t.burned++; happens(t, "a Cinder burns", me); });
 };
@@ -275,7 +275,7 @@ function highballs(t: Told, cinders = true): void {
     happens(t, "your train activates twice in a turn", null);
   });
   // A Cinder for each carriage that ran.
-  if (cinders) t.pan += t.ran.size;
+  if (cinders) t.lying += t.ran.size;
 }
 
 function swaps(t: Told, a: number, b: number): void {
@@ -315,9 +315,9 @@ const ROWS: readonly Row[] = [
   [/^spend all your energy$/i, (t) => { t.took = t.energy; t.energy = 0; }],
   [/^if you have (\d+) Heat or more, spend it all and (.+)$/i, (t, m, me) => { if (t.heat >= num(m[1])) { spends(t, t.heat, me); reads(t, m[2]!, me); } }],
   [/^burn a Cinder to (.+?)(?:; without one, (.+))?$/i, (t, m, me) => {
-    if (t.cinders + t.pan > 0) { burns(t, 1, me); reads(t, m[1]!, me); } else if (m[2] !== undefined) reads(t, m[2], me);
+    if (t.cinders + t.lying > 0) { burns(t, 1, me); reads(t, m[1]!, me); } else if (m[2] !== undefined) reads(t, m[2], me);
   }],
-  [/^burn (?:every Cinder|all) you have$/i, (t, _m, me) => burns(t, t.cinders + t.pan, me)],
+  [/^burn (?:every Cinder|all) you have$/i, (t, _m, me) => burns(t, t.cinders + t.lying, me)],
   [/^each(?: deals| for) (\d+) damage to every foe$/i, (t, m, me) => times(t.took, () => deals(t, me, num(m[1]) + (me?.cows ?? 0), true))],
   [/^lose (all|half) your Block$/i, (t, m) => { t.took = m[1] === "all" ? t.block : Math.floor(t.block / 2); t.block -= t.took; }],
   [/^pay (\d+) money to (.+)$/i, (t, m, me) => { t.money -= num(m[1]); reads(t, m[2]!, me); }],
@@ -330,16 +330,16 @@ const ROWS: readonly Row[] = [
   [/^gain (\d+) energy and (\d+) Block for each$/i, (t, m, me) => { t.energy += t.took * num(m[1]); GIVES["Block"]!(t, t.took * num(m[2]), me, false); }],
   [/^(half|two thirds) of it comes back, rounded up$/i, (t, m) => void (t.heat += Math.ceil(t.took * (m[1] === "half" ? 1 / 2 : 2 / 3)))],
   [/^draw until you hold (\d+) cards$/i, (t, m, me) => GIVES["card"]!(t, Math.max(0, num(m[1]) - t.cards - t.cinders), me, false)],
-  [/^discard your hand$/i, (t) => { t.took = t.cards + t.cinders; t.cards = t.cinders = 0; }],
+  [/^discard your hand$/i, (t) => { t.took = t.cards + t.cinders; t.lying += t.cinders; t.cards = t.cinders = 0; }],
   [/^draw that many cards and (\d+) more$/i, (t, m, me) => GIVES["card"]!(t, t.took + num(m[1]), me, false)],
-  [/^if you have a Cinder, discard it and (.+)$/i, (t, m, me) => { if (t.cinders > 0) { t.cinders--; reads(t, m[1]!, me); } }],
+  [/^if you hold a Cinder, discard it and (.+)$/i, (t, m, me) => { if (t.cinders > 0) { t.cinders--; t.lying++; reads(t, m[1]!, me); } }],
   [/^shuffle your discard pile into your draw pile$/i, (t) => happens(t, "you shuffle", null)],
   [/^put (a copy|\d+ copies) of your front carriage's card in your hand$/i, (t, m) => void (t.cards += m[1] === "a copy" ? 1 : num(m[1]!.split(" ")[0]))],
   // Heat, Cinders, cows.
   [/^(double|triple) your (Heat|Block)$/i, (t, m) => { const k = m[2] === "Heat" ? "heat" : "block"; t[k] *= m[1]!.toLowerCase() === "double" ? 2 : 3; }],
   [/^gain back (all|twice) the Heat you've spent this turn$/i, (t, m) => void (t.heat += t.spent * (m[1] === "all" ? 1 : 2))],
   [/^generate (\d+) Heat, plus (twice )?what your train just generated$/i, (t, m, me) => GIVES["Heat"]!(t, num(m[1]) + COUNTS["Heat your train just generated"]!(t, me) * (m[2] === undefined ? 1 : 2), me, false)],
-  [/^(?:put|drop) (\d+) Cinders? (in your hand|into your ash pan)$/i, (t, m) => void (t[m[2] === "in your hand" ? "cinders" : "pan"] += num(m[1]))],
+  [/^put (\d+) Cinders? (in your hand|in your discard pile)$/i, (t, m) => void (t[m[2] === "in your hand" ? "cinders" : "lying"] += num(m[1]))],
   [new RegExp(`^put ${N} cows? aboard (?:each of )?(.+)$`, "i"), (t, m, me) => { for (const c of who(t, me, m[2]!)!) climbs(t, num(m[1]), c); }],
   [new RegExp(`^${N} cows? climbs? aboard(?: (this carriage|it))?$`, "i"), (t, m, me, by) => climbs(t, num(m[1]), m[2] === "it" ? by! : me!)],
   [new RegExp(`^then ${N} cow climbs aboard this carriage$`, "i"), (t, m, me) => climbs(t, num(m[1]), me!)],
@@ -613,11 +613,7 @@ const LATER: readonly (readonly [RegExp, (x: Says) => void, "alone"?])[] = [
     const moved = s.move("headbutt", 3 + (x.side === "coupled" ? 1 : 0));
     expect([s.train.indexOf("headbutt"), moved.train.indexOf("headbutt") > 0, dealt(moved)]).toEqual([0, true, x.side === "coupled" || x.k.endsWith("+") ? HIT : 0]);
   }],
-  [/^(?:This turn )?you can play Cinders for free$/i, (x) => {
-    const s = has(x, { hand: ["cinder"] });
-    expect([s.play("cinder").energy, dealt(s.play("cinder")) > 0]).toEqual([s.energy, true]);
-  }],
-  [/^Each deals (\d+) damage$/, (x) => expect(dealt(has(x, { hand: ["cinder"] }).play("cinder"))).toBe(num(x.m[1]))],
+  [/^Cinders you play (?:this turn )?deal (\d+) more damage$/, (x) => expect(dealt(has(x, { hand: ["cinder"] }).play("cinder"))).toBe(num(x.m[1]))],
   [/^Each dead carriage does what the carriage ahead of it does(, as if upgraded)?$/, (x) => expect(dealt(has(x, { cars: ["headbutt", "cinder"] }).end())).toBe(HIT + (x.m[1] === undefined ? HIT : HIT + 1))],
   [/^Couple (\d+) new Cinders behind your back carriage$|^Each does once what that carriage does$/, ({ k }) => {
     const s = scene({ hand: [k], cars: ["headbutt"], flatcars: 8 }).play(k);

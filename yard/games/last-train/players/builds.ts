@@ -106,7 +106,28 @@ const ENGINES: Record<string, Build> = Object.fromEntries(
   }),
 );
 
+/**
+ * What makes Cinders a weapon, one thing and together, in an Ash deck of Act 3: the Gloves, the Cinder Pan and a Slingshot,
+ * the last in a Smoke Signals' place. Beside it a deck of no kind with the two fittings, and other kinds with two good ones
+ * in their place; and a train made for it alone, all of it better, with a free Highball every turn.
+ */
+const COALS: Record<string, Build> = (() => {
+  const { ash, plain, firebox, works, herd, wreckers } = CORES;
+  const slung = ash.act3.deck.map((k) => (k === "smoke_signals+" ? "slingshot+" : k));
+  const made: Build["deck"] = ["headbutt", "headbutt", "brace", "brace", "slingshot+", "hot_hooves+", "ash_hopper+", "ash_blanket+", "slag_shot+", "slag_shot+", "shake_the_grate+", "blowdown+", "mail_car+", "milk_run+", "cowcatcher+", "bull_bar+"];
+  const on = (deck: Build["deck"], ...fittings: readonly FittingKey[]): Build => ({ deck, flatcars: 7, fittings: [...ACT3_FITTINGS, ...fittings] });
+  const ACT3_FITTINGS = ash.act3.fittings;
+  return {
+    "ash": on(ash.act3.deck), "ash gloves": on(ash.act3.deck, "asbestos_gloves"), "ash pan": on(ash.act3.deck, "ash_pan"), "ash both": on(ash.act3.deck, "asbestos_gloves", "ash_pan"),
+    "sling": on(slung), "sling gloves": on(slung, "asbestos_gloves"), "sling pan": on(slung, "ash_pan"), "sling both": on(slung, "asbestos_gloves", "ash_pan"),
+    "plain": on(plain.act3.deck), "plain gloves": on(plain.act3.deck, "asbestos_gloves"), "plain pan": on(plain.act3.deck, "ash_pan"), "plain both": on(plain.act3.deck, "asbestos_gloves", "ash_pan"),
+    "ash other": on(ash.act3.deck, "salt_lick", "mailbag"), "plain other": on(plain.act3.deck, "salt_lick", "mailbag"), "firebox other": on(firebox.act3.deck, "salt_lick", "mailbag"), "works other": on(works.act3.deck, "salt_lick", "mailbag"), "herd other": on(herd.act3.deck, "salt_lick", "mailbag"), "wreckers other": on(wreckers.act3.deck, "salt_lick", "mailbag"),
+    "made both": on(made, "asbestos_gloves", "ash_pan", "bigger_whistle"), "made other": on(made, "salt_lick", "mailbag", "bigger_whistle"),
+  };
+})();
+
 export const SETS: Readonly<Record<string, BuildSet>> = {
+  coals: { fights: ["a3_ties", "a3_coyotes", "a3_drovers", "a3_devil"], hp: 72, builds: COALS },
   // Each engine as Act 2 ends, in two of its rooms and at the Town.
   engines: { fights: ["a2_repo", "a2_committee", "a2_town"], hp: 72, builds: ENGINES },
   // Which two end a boss by turn 3: `--cap 3 --top 20`.

@@ -17,6 +17,7 @@ import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { UNDER } from "../content/events/wreck.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { FOES, PRESS } from "../content/foes.ts";
+import { EAR_TAG } from "../content/words.ts";
 import { RIDERS, RIDER_KEYS } from "../content/riders.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
@@ -81,6 +82,8 @@ const LIGHTS = foesThat("light:");
 /** What a coupled Buckshot deals, once, and how many times. */
 const SHOT = { n: numberOn("buckshot", "coupled", "hit"), times: actOn("buckshot", "coupled", "hit").times ?? 1 };
 const PUNCH = numberOn("headbutt", "played", "hit");
+/** What a coupled Slingshot adds to a Cinder. */
+const SLUNG = (actOn("slingshot", "coupled", "while") as { readonly n?: number }).n;
 /** A hit on a Flagged foe: half again as much, the odd half lost (core's `takesMore`). */
 const flagged = (n: number): number => Math.floor(n * 1.5);
 /** A Rattled foe's hit: a quarter less, what is over a whole number lost (core's `dealsLess`). */
@@ -339,7 +342,7 @@ export const terms: GameTerms = {
       name: "Highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `Your train activates again as your turn ends, for ${t.highball} energy. It clears Drag, and each carriage that activates drops a Cinder into your ash pan.`,
+      short: `Your train activates again as your turn ends, for ${t.highball} energy. It clears Drag, and puts a Cinder in your discard pile for each carriage that activated.`,
       page: [
         `It costs ${LEVER.highball}.`,
         "It comes after the cards you coupled this turn have activated, and before the foes act.",
@@ -406,63 +409,35 @@ export const terms: GameTerms = {
       name: "Cinder",
       kind: "keyword",
       forms: ["Cinders?"],
-      // 2026-12-23: the second sentence is the owner's own.
-      short: `A dead card: it can't be played. If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone. The Cinders you have are those in your hand and those in your ash pan.`,
+      // 2026-12-23: the first sentence is the owner's own. 26 December 2026: so is the 1 energy.
+      short: `If you still hold it when your turn ends, it burns you for ${ash.burn} and is gone. Play it for ${ash.costs} energy and it's gone too. The Cinders you have are those in your hand and those in your discard pile.`,
       page: [
-        `A Highball drops one into your ash pan for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your ash pan or your hand.`,
-        "Those in your ash pan come back when you shuffle. One you draw then is one of the cards of that draw.",
+        `A Highball puts one in your discard pile for every carriage that activated in it. ${cardsWith("throw")} give you them too: the card says whether they go in your discard pile or your hand.`,
+        "They are shuffled into your draw pile with the rest of your discard pile. One you draw is one of the cards of that draw.",
+        `One you play is gone for the rest of the fight, and it doesn't burn you. It counts as a card you played.`,
+        `By itself a Cinder you play does nothing else. With ${fit("asbestos_gloves")} it deals ${fittingNumber("asbestos_gloves", "playCinders")} damage, and with a coupled ${card("slingshot")} ${SLUNG} more.`,
+        `With ${fit("ash_pan")} Cinders cost nothing to play, and one you still hold burns away without hurting you.`,
         `One still in your hand as your turn ends burns before the foes act, and costs you ${ash.burn} health (${fittingNumber("asbestos_gloves", "softCinders")} with ${fit("asbestos_gloves")}).`,
         `You can couple one for ${t.layFloor}. It becomes a dead carriage and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and you can draw it again.`,
-        `${cardsWith("burn")} burn Cinders for something good, those in your hand first and then those in your ash pan. They cost you no health.`,
+        `${cardsWith("burn")} burn Cinders for something good, those in your hand first and then those in your discard pile. They cost you no health.`,
         `Coupled, ${card("ash_blanket")} gives you Block for every Cinder that burns.`,
+        "A card that couples cards from your discard pile passes over the Cinders in it.",
         "All of them are gone when the fight ends.",
       ],
-      rules: ["ash.throw", "ash.burn", "ash.gone"],
-    }),
-    row({
-      id: T.throwCinder,
-      name: "play Cinders",
-      kind: "term",
-      forms: ["play Cinders"],
-      short: "Drop a Cinder onto a foe to throw it, out of your hand or straight out of your ash pan. It costs no energy.",
-      page: [
-        "A Cinder you throw is gone for the rest of the fight, and it doesn't burn you. It counts as a card you played.",
-        `${card("slingshot")} lets you do it for the turn you play it in, or for as long as it is coupled. ${fit("asbestos_gloves")} let you do it all the time.`,
-      ],
-      rules: ["ash.throw"],
-    }),
-    row({
-      id: T.ashPan,
-      name: "ash pan",
-      kind: "term",
-      forms: ["[Aa]sh pan"],
-      // 2026-12-23, the owner's own words.
-      short: "A Highball drops Cinders into your ash pan. They come back when you shuffle.",
-      page: [
-        "Wide open drops them there too, and so do the cards that say so.",
-        "The Cinders in it are in no pile. You don't draw them, and they don't burn you.",
-        "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
-        "The pan tips when your next hand needs a shuffle.",
-        "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
-        `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
-        `${foe("bessemer")} has 1 Strength for each Cinder in it.`,
-        "It is empty when the fight ends.",
-      ],
-      rules: ["ash.throw", "ash.shuffle", "ash.hand", "ash.gone"],
+      rules: ["ash.throw", "ash.play", "ash.have", "ash.burn", "ash.gone"],
     }),
     row({
       id: T.dead,
       name: "dead carriage",
       kind: "term",
       forms: ["dead carriages?"],
-      short: "A Cinder, or any card that can't be played, riding on your train. It does nothing, but it takes up the place.",
+      short: `A Cinder, an ${EAR_TAG.name} or a boxcar riding on your train. It does nothing, but it takes up the place.`,
       page: [
         `It costs ${t.layFloor} to couple.`,
         "It counts as a carriage for everything done to your train: Drag, the hook, a foe climbing on, and a hit it can soak up.",
         "At the back of the train it stands in for a carriage you want to keep.",
         `While ${card("dead_ringers")} is coupled it does what the carriage ahead of it does.`,
         "A boxcar is one too, but no card of yours: once it's destroyed, it's gone for the fight.",
-        `${fit("ash_pan")} makes ${fittingNumber("ash_pan", "cinderHeat")} Heat each pass from every Cinder riding on your train.`,
       ],
       rules: ["train.cars", "train.sit-out", "train.car-hit"],
     }),
@@ -545,7 +520,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["draw pile", "(?<=your next )draw(?= pile|\\b)", "(?<=you )shuffle"],
       short: "The cards you have still to draw. When it runs out, your discard pile is shuffled and becomes the new one.",
-      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "The Cinders in your ash pan are shuffled in with your discard pile.", "A card riding on your train is not in it."],
+      page: [`You draw ${draws} cards at the start of each turn, one more with ${fit("mailbag")}, and hold ${numberWord(eco.handCap)} at most.`, "A card riding on your train is not in it."],
       rules: ["ash.shuffle", "train.berth", "train.coupled"],
     }),
     row({
@@ -1070,7 +1045,6 @@ export const terms: GameTerms = {
     [`t:${T.alight}`]: ["on fire", "burning", "burn up", "burns up", "burning carriage", "set on fire", "flames", "put out a fire", "burn", "put out fire"],
     [`t:${T.cows}`]: ["cow", "cows", "cow on my carriage", "cows on the train", "in the cab"],
     [`t:${T.cinder}`]: ["ash", "ashes", "junk", "junk card", "junk cards", "curse", "useless card", "unplayable", "clogged", "clogging", "poison", "get rid of cinders"],
-    [`t:${T.ashPan}`]: ["number by my draw pile"],
     [`t:${T.dead}`]: ["decoy"],
     [`t:${T.energy}`]: ["mana", "action points", "energy points"],
     [`t:${T.turnStart}`]: ["hand size", "how many cards", "draw each turn", "beginning of the turn"],

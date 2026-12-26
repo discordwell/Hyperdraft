@@ -34,8 +34,9 @@ export const FITTINGS = {
   },
   asbestos_gloves: {
     name: "Asbestos Gloves", rarity: "common",
+    // 26 December 2026, the owner: "if you get asbestos gloves they'll deal +4 damage"; and they cost 1 all the same.
     rules: [{ do: "on", hears: "fight", then: [{ do: "throw", n: 1, to: "hand" }] }, { do: "while", what: "playCinders", n: 4 }, { do: "while", what: "softCinders", n: 1 }],
-    says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage. One you still hold as your turn ends burns you for only {softCinders}.",
+    says: "Start each fight with a Cinder in your hand. Cinders you play deal {playCinders} more damage. One you still hold as your turn ends burns you for only {softCinders}.",
   },
   // Some of the coal goes over the side every turn, for early in a run no energy is left over; what she does not burn goes
   // after it. One hit with the whole sum, so Block and Exposed meet it once.
@@ -74,8 +75,14 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
     says: "A Highball costs no energy. The {on.nth|nth} time your train activates each turn, it Rattles every foe for {rattle} turn.",
   },
-  // Its picture is a pan heaped with hot ash. Its first name, Ash Pan, is what every train has now (mechanics/ash/pan.ts).
-  ash_pan: { name: "Brazier", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
+  // Its picture is a pan heaped with hot ash. 26 December 2026, the owner: "the coal pan part reduces the cost to play to 0
+  // and not deal damage to you (you still draw them; you can choose to keep or use)". One she keeps burns all the same, for
+  // nothing, so what waits for a Cinder to burn is why she would.
+  ash_pan: {
+    name: "Cinder Pan", rarity: "uncommon",
+    rules: [{ do: "while", what: "freeCinders" }, { do: "while", what: "softCinders", n: 0 }],
+    says: "Cinders cost nothing to play. One you still hold as your turn ends burns away without hurting you.",
+  },
   calf_bell: { name: "Calf Bell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: "rear" }] },
   steam_dome: {
     name: "Steam Dome", rarity: "uncommon",

@@ -1,4 +1,4 @@
-// Ash: Highballs, and the Cinders they drop into the ash pan (mechanics/ash/pan.ts).
+// Ash: Highballs, and the Cinders they put in the discard pile (mechanics/ash/cinders.ts).
 
 import type { CardRows } from "../../mechanics/train/cards.ts";
 
@@ -8,7 +8,7 @@ export const ASH_CARDS = {
     played: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 9 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 3 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 13 }, { do: "draw", n: 1 }], else: [{ do: "hit", n: 4 }] }]],
     coupled: [[{ do: "burn", n: 1, each: [{ do: "hit", n: 7 }, { do: "heat", n: 3 }] }], [{ do: "burn", n: 1, each: [{ do: "hit", n: 10 }, { do: "heat", n: 4 }] }]],
   },
-  // It burns none, so the pan can stand full behind it turn after turn: with three in it 16 Block, with eight 31.
+  // It burns none: with three Cinders 16 Block, with eight 31.
   ash_blanket: { name: "Ash Blanket", rarity: "common", cost: [1, 1], paint: "bone", route: "ash", played: [[{ do: "block", n: 3, per: "cinders", plus: 7 }], [{ do: "block", n: 4, per: "cinders", plus: 9 }]], coupled: [[{ do: "block", n: 2 }, { do: "on", hears: "burned", then: [{ do: "block", n: 6 }] }], [{ do: "block", n: 3 }, { do: "on", hears: "burned", then: [{ do: "block", n: 9 }] }]] },
   open_her_up: { name: "Open Her Up", rarity: "uncommon", cost: [1, 1], paint: "ash", route: "ash", played: [[{ do: "highball" }], [{ do: "highball", clean: true }]], coupled: [[{ do: "activate", who: "behind" }, { do: "throw", n: 1 }], [{ do: "activate", who: "behind", times: 2 }, { do: "throw", n: 1 }]] },
   ash_hopper: {
@@ -34,7 +34,7 @@ export const ASH_CARDS = {
       [{ do: "hit", n: 11 }, { do: "throw", n: 1 }],
     ],
   },
-  // As Ash Blanket, and it costs nothing: with three in the pan 16 damage, with eight 36.
+  // As Ash Blanket, and it costs nothing: with three Cinders 16 damage, with eight 36.
   hot_hooves: {
     name: "Hot Hooves", rarity: "common", cost: [0, 0], paint: "azure",
     played: [
@@ -94,20 +94,18 @@ export const ASH_CARDS = {
       [{ do: "while", what: "burnLate", n: 2 }],
     ],
   },
+  // 26 December 2026, the owner: "maybe the train part also you pay 1 they just do more damage". Coupled it adds to what the
+  // Gloves do. Played, its own two Cinders cost 2 more energy, so for that turn each does twice as much.
   slingshot: {
     name: "Slingshot", rarity: "rare", cost: [1, 1], paint: "ash",
     played: [
-      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 7, till: "turnEnd" }],
-      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 10, till: "turnEnd" }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 14, till: "turnEnd" }],
+      [{ do: "throw", n: 2, to: "hand" }, { do: "while", what: "playCinders", n: 20, till: "turnEnd" }],
     ],
     coupled: [
       [{ do: "while", what: "playCinders", n: 7 }],
       [{ do: "while", what: "playCinders", n: 10 }],
     ],
-    own: {
-      played: "Put {throw} Cinders in your hand. This turn you can play Cinders for free. Each deals {playCinders} damage.",
-      coupled: "You can play Cinders for free. Each deals {playCinders} damage.",
-    },
   },
   ashes_to_ashes: {
     name: "Ashes to Ashes", rarity: "rare", cost: [2, 2], paint: "ash",

@@ -87,22 +87,30 @@ function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cos
   return `${above}Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
 }
 
-/** What a Cinder held as the turn ends burns her for with these relics bolted on. */
-function burnWith(game: Game, relics: readonly string[]): number {
-  const softer = relics.flatMap((id) => relicRules(game.content.relics[id as RelicId]!)).flatMap((r) => (r.do === "while" && r.what === "softCinders" ? [r.n] : []));
-  return Math.min(ashTuning(game).burn, ...softer);
+/** What a Cinder comes to: the health it burns her for as the turn ends, what it deals played, and what playing it and laying it cost. */
+type CinderNow = { readonly burn: number; readonly deals: number; readonly costs: number; readonly lays: number };
+/** The same by what these relics make of it. */
+function cinderWith(game: Game, relics: readonly string[]): CinderNow {
+  const [t, a] = [trainTuning(game), ashTuning(game)];
+  const rules = relics.flatMap((id) => relicRules(game.content.relics[id as RelicId]!)).flatMap((r) => (r.do === "while" ? [r] : []));
+  return {
+    burn: Math.min(a.burn, ...rules.flatMap((r) => (r.what === "softCinders" ? [r.n] : []))),
+    deals: rules.reduce((n, r) => n + (r.what === "playCinders" ? r.n : 0), 0),
+    costs: rules.some((r) => r.what === "freeCinders") ? 0 : a.costs,
+    lays: t.layFloor,
+  };
 }
 
 /**
- * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). What it does
- * held is the owner's own sentence (2026-12-23): "if you still hold it when your turn ends, it burns you for 2 and is gone". `burn`: what
- * it burns her for, less where a fitting she has softens it. `dead`: what has dead carriages work on her train now. `played`: the damage it deals where something lets it be
- * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
- * many words that its picture was a strip. `lays`: what laying it costs now, in the hand.
+ * The Cinder's words (3.6; the ash's numbers and fork F2's arm). What it does held is the owner's own sentence (2026-12-23):
+ * "if you still hold it when your turn ends, it burns you for 2 and is gone". `dead`: what has dead carriages work on her
+ * train now. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so many words
+ * that its picture was a strip.
  */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor, dead: InHand["dead"] = null): string {
-  const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, ${deadDoes(dead)}.`;
+function cinderWords(c: CinderNow, a: AshTuning, dead: InHand["dead"] = null): string {
+  const held = a.cinders !== "burn" ? "goes to your discard pile" : c.burn === 0 ? "burns away and doesn't hurt you" : `burns you for ${c.burn} and is gone`;
+  const play = c.deals === 0 ? "It's gone for this fight." : `Deal ${c.deals} damage, and it's gone for this fight.`;
+  return `If you still hold it when your turn ends, it ${held}. Play: ${play} Couple${c.lays === c.costs ? "" : ` for ${c.lays}`}: I${deadDoes(dead).slice(1)}.`;
 }
 
 /**
@@ -124,8 +132,8 @@ const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does 
 /** A bottle's words: what drinking it gives, and what comes of it either way. */
 const bottleWords = (d: CardData, tier: number, t: TrainTuning, a: AshTuning): string => `Play: ${sideWords(d, "played", tierOf(tier), t, a)} Doctor Sulfur does this turn's act once more. If you don't play it, he drinks it and gains Strength.`;
 
-/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `dead`: what has dead carriages work on her train, or null (side.ts `deadMirror`). `blow`: what a foe who joined deals, on the card he became. */
-export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly dead: { readonly better: boolean } | null; readonly blow?: number };
+/** What a card's words in the hand read of the fight: what a Cinder deals played, how many she has, what playing this card and laying it cost now, and how often it would do its Play line too, laid now. `dead`: what has dead carriages work on her train, or null (side.ts `deadMirror`). `blow`: what a foe who joined deals, on the card he became. */
+export type InHand = { readonly deals: number; readonly cinders: number; readonly costs: number; readonly lays: number; readonly lines: number; readonly dead: { readonly better: boolean } | null; readonly blow?: number };
 
 /** A foe who joined, with his own number on him: his sides say what they deal, and no longer where it came from. */
 function withBlow(d: CardData, blow: number | undefined): CardData {
@@ -137,7 +145,7 @@ function withBlow(d: CardData, blow: number | undefined): CardData {
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null, now?.lays, now?.dead);
+  if (card.id === CINDER) return cinderWords({ ...cinderWith(game, held), ...(now === null ? {} : { deals: now.deals, costs: now.costs, lays: now.lays }) }, ashTuning(game), now?.dead);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays, now?.dead);
   if (card.type === "junk" || !("base" in card)) return null;

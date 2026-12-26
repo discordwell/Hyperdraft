@@ -119,7 +119,7 @@ export const PROOFS: Proofs = {
           now(car(1, "brace"), car(2, "brace"), foeHp("One", healthOf("model_one"))),
           end(),
           // The turn's hand follows them.
-          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
+          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(3)), "#21", "#22", ...labels(spare(5, 4)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
           now(car(1, null), car(2, null), hand("Rail1", "Rail2", ...labels(spare(5, 14)))),
         ],
       },

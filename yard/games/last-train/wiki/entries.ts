@@ -159,7 +159,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "town factory houses hamster wheel bus boss act 2",
   },
   bessemer: {
-    rule: "It drops Cinders into your ash pan on its first turn, and has 1 Strength for each Cinder in there. With enough of them in it, it bursts.",
+    rule: "It puts Cinders in your discard pile on its first turn, and has 1 Strength for each Cinder in there. With enough of them there, it bursts.",
     looks: "furnace crucible melting pot steel fire wagon boss act 2",
   },
   copy_works: {
@@ -281,9 +281,7 @@ const PLAIN: Readonly<Record<TermId, string>> = {
   "wide-open": "Pull the lever all the way for 3 energy. Your train catches fire and does the work of two, now and next turn. Then it is gone.",
   alight: "That card on your train is on fire. When your whole train goes to work it works twice, not once, and at the end of your next turn it is gone.",
   "cows-aboard": "Cows riding on a card of your train. Each one makes every damage and every shield number on it 1 bigger.",
-  cinder: "A piece of burnt coal among your cards. You can't use it, and if it is still in your hand when your turn ends it burns you for 2.",
-  "throw-cinders": "Pick up a piece of burnt coal and throw it at a foe. It costs nothing, and you can take it straight from the pan where burnt coal waits.",
-  "ash-pan": "Where burnt coal waits. When your cards are shuffled it all goes in with them, and you draw it again.",
+  cinder: "A piece of burnt coal among your cards. If it is still in your hand when your turn ends it burns you for 2. For 1 energy you can throw it out.",
   "dead-carriage": "A useless card on a place of your train. It does nothing, but a foe that goes for that place gets it instead of a good one.",
   "knocked-loose": "That card is off your train. You will draw it again and can put it back.",
   uncouple: "Take a card off your train and back into your hand.",
@@ -345,7 +343,7 @@ const FIRST: readonly string[] = ["play", "couple", "carriage", "pass", "block",
 const WORD_GROUPS: OwnEntries["wordGroups"] = [
   { id: "your-turn", name: "Your turn", words: ["play", "couple", "first-coupled", "free-coupled", "first-card", "energy", "block", "deck", "draw-pile", "discard-pile", "extra-card", "next-turn", "start-of-turn", "end-of-turn", "upgraded", "colour"] },
   { id: "your-train", name: "Your train", words: ["train", "carriage", "locomotive", "caboose", "pass", "activate", "repeat", "swap", "move", "loaded", "sit-out", "drag", "cows-aboard", "knocked-loose", "uncouple", "aim"] },
-  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "throw-cinders", "ash-pan", "dead-carriage"] },
+  { id: "fire-and-steam", name: "Fire and steam", words: ["heat", "highball", "wide-open", "alight", "cinder", "dead-carriage"] },
   { id: "which-carriage", name: "Which carriage", words: ["front-carriage", "back-carriage", "third-carriage", "middle-carriage", "carriage-ahead", "coupled-last", "hits-hardest", "carriage-short"] },
   { id: "foes", name: "Foes", words: ["intent", "health", "grit", "exposed", "shaken", "ahead", "alongside", "aboard", "in-the-way", "smoke", "hook", "model"] },
   { id: "the-run", name: "The run", words: ["map", "fight", "hard-fight", "boss", "pick-up", "rider", "wreck", "water", "shop", "unknown", "fitting", "berth", "money", "bill-of-sale", "hard"] },
@@ -373,8 +371,6 @@ const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "wide-open": "fire",
   alight: "light",
   cinder: "cinder",
-  "throw-cinders": "cinder",
-  "ash-pan": "cinder",
   grit: "grit",
   exposed: "exposed",
   shaken: "shaken",
@@ -483,7 +479,7 @@ const HOW: OwnEntries["how"] = {
     { head: "Throw a card", text: "Each turn you have five cards and 3 [[t:energy|energy]], and what you don't use is gone. Pull a card onto a foe and it does its upper line, [[t:play|Play]], once.", shows: ["c:headbutt", "glyph:act"] },
     { head: "Or put it on the train", text: "Put it on an empty [[t:carriage|carriage]]. Now it does its lower line, [[t:couple|Couple]], every turn, for nothing.", shows: ["c:headbutt", "glyph:couple"] },
     { head: "End your turn", text: "What you put on the train works once, straight away. Then the foes move. As your next turn begins the whole [[t:pass|train activates]]: each carriage does its lower line, from the front to the back. So what makes Heat goes ahead of what spends it.", shows: ["glyph:flatcar", "glyph:whistle"] },
-    { head: "Or pull the lever", text: `For ${LEVER.highball} energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It leaves burnt coal in your [[t:ash-pan|ash pan]], a [[t:cinder|Cinder]] for every carriage that worked, and it comes back when you shuffle. Each one still in your hand as your turn ends burns you for ${ASH.burn}.`, shows: ["glyph:highball", "c:cinder"] },
+    { head: "Or pull the lever", text: `For ${LEVER.highball} energy the whole train goes once more before the foes move: a [[t:highball|Highball]]. It leaves burnt coal in your discard pile, a [[t:cinder|Cinder]] for every carriage that worked. Each one you hold as your turn ends burns you for ${ASH.burn}, and ${ASH.costs} energy gets rid of it.`, shows: ["glyph:highball", "c:cinder"] },
     { head: "Or pull it all the way", text: `For ${LEVER.highball + LEVER.wideOpen} energy the whole train catches fire: [[t:wide-open|Wide open]]. Every carriage works twice now and twice as your next turn begins, and when that turn ends the train is gone. The cards come back to your hand, but you pay to couple them again. Pull it when it wins the fight.`, shows: ["glyph:fire"] },
   ],
   hard: [
@@ -547,7 +543,7 @@ const LOOKS: OwnEntries["looks"] = {
   "r:swing_coupling": "hook spanner arm",
   "r:flying_switch": "paper plane arrow wing",
   "r:bigger_whistle": "whistle pipes organ",
-  "r:ash_pan": "grill brazier tray",
+  "r:ash_pan": "coal ash tray brazier",
   "r:calf_bell": "small bell pink bow rattle",
   "r:steam_dome": "lid bell dish cover dome steam valve",
   "r:time_clock": "cuckoo clock cow",
@@ -651,7 +647,7 @@ const WHAT = { relic: ["fitting", "fittings"], upgraded: "Upgraded", money: "mon
 
 /** The thing whose picture says best what a word means. */
 const SHOWS: OwnEntries["shows"] = {
-  alight: "c:powder_car", cinder: "c:cinder", "throw-cinders": "c:slingshot", carriage: "c:coal_shovel", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
+  alight: "c:powder_car", cinder: "c:cinder", carriage: "c:coal_shovel", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
   "c:brace", "knocked-loose": "c:dead_mans_switch", intent: "e:heeler", activate: "c:stokers_pride", "wide-open": "c:runaway_boiler", "cows-aboard": "c:cowhand", aboard: "e:rustler", aim:
   "c:semaphore", hook: "e:hook_car", exposed: "c:cattle_prod", pass: "c:bellows", "sit-out": "c:emergency_brake", "next-turn": "c:handful_of_coal", uncouple: "c:cut_loose", "in-the-way":
   "e:rodeo_clown", grit: "c:raise_the_steaks", "dead-carriage": "c:cinder", energy: "c:well_done", couple: "c:headbutt", boss: "e:hangman", shaken: "c:steam_whistle", swap: "c:coupling_rod", loaded:

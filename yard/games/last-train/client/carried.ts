@@ -3,10 +3,11 @@
 // player can still have a run from before it.
 
 import type { GameState, MapState, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { step } from "../../../packages/core/src/index.ts";
+import { createCard, gainPlace, step } from "../../../packages/core/src/index.ts";
 import type { FittingRow } from "../content/fittings.ts";
 import { FITTINGS } from "../content/fittings.ts";
 import { game } from "../content/index.ts";
+import { CINDER } from "../content/keys.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
 import { freshTrain } from "../mechanics/train/turn.ts";
@@ -116,10 +117,13 @@ export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays
   if (screen.screen === "encounter") {
     const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
     if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };
-    // 2026-12-23, the ash pan: a Cinder a card had thrown and not billed yet drops into it. Those on the draw pile lie where they were.
-    const ash = (screen.enc.mech as Record<string, unknown>)[ASH] as Pick<AshState, "thrown"> & Partial<AshState>;
-    const thrown = (fought.turn as { readonly thrown?: number }).thrown ?? 0;
-    if (ash.pan === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [ASH]: { pan: thrown, thrown: ash.thrown + thrown } as never } } };
+    // 2026-12-26, no ash pan any more: the Cinders in it lie in the discard pile. So do those a card had thrown before 2026-12-23
+    // and not billed yet, for which there was no pan.
+    const { pan, thrown } = (screen.enc.mech as Record<string, unknown>)[ASH] as AshState & { readonly pan?: number };
+    const billed = pan === undefined ? ((fought.turn as { readonly thrown?: number }).thrown ?? 0) : 0;
+    const { discard } = screen.enc.piles;
+    for (let n = (pan ?? 0) + billed; n > 0; n--) discard.push(createCard(run, CINDER, 0, "encounter", gainPlace({ ...was, run, screen })));
+    screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [ASH]: { thrown: thrown + billed } satisfies AshState } } };
   }
   // 2026-12-23: an act has no card of its own, its name being on its chart.
   const seam = page.seam.filter((p) => !p.panel.startsWith("act/"));
