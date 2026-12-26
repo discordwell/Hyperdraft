@@ -6,9 +6,7 @@ import { toPage } from "../orbit.ts";
 import { dealt } from "../shapes.ts";
 import type { Behind } from "../spine-ground.ts";
 import { INKS, mixed } from "./inks.ts";
-import sky1 from "./art/sky1.webp?url&no-inline";
-import sky2 from "./art/sky2.webp?url&no-inline";
-import sky3 from "./art/sky3.webp?url&no-inline";
+import { sky1, sky2, sky3 } from "./skies.ts";
 
 type G = CanvasRenderingContext2D;
 type Key = { readonly sky: string; /** The planet's washes, light and dark by turns. */ readonly bands: readonly string[]; readonly ring: readonly [string, string]; readonly moons: readonly string[]; readonly shade: string; /** What the wash goes over into towards the foot. */ readonly low: string };

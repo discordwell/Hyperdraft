@@ -30,7 +30,7 @@ import { FIRST_CHART } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { url } from "../look/art.ts";
 import { inked } from "../look/dress.ts";
-import sky1 from "./ink/art/sky1.webp?url&no-inline";
+import { sky1 } from "./ink/skies.ts";
 import { staysFor } from "./sound/heard.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf } from "./say.ts";
