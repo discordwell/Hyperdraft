@@ -72,7 +72,7 @@ const TODAY = {
 /**
  * Every kind of the pack (A3 r1): the starter's and each part's file under content/pool/, one an archetype. A kind is
  * here once its part has written it; the decided pool's every card is content/pool/skeleton.ts, and
- * test/pool/contract.test.ts holds each written kind to its skeleton entry.
+ * each written kind is as its skeleton entry says.
  */
 export const KINDS = {
   ...TODAY,

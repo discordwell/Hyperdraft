@@ -16,11 +16,12 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, pictureStands } from "./over.tsx";
 import { mapPlace } from "./map-over.tsx";
-import { Once } from "./once.tsx";
 import { usePageCovered } from "./over-page.ts";
 import { drawerKey } from "./pile.tsx";
+import { usePageCame } from "./pointed.ts";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
 import { DRAWER, offerOf, pageObs } from "./shape.tsx";
+import { standsStill } from "./standing.ts";
 import { stageScene } from "./stood.ts";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
 
@@ -73,6 +74,12 @@ export function route(m: Model): Route {
   }
 }
 
+/** A page of the game: as it comes, nobody points at what lies under the mouse (pointed.ts). */
+function Came(props: { readonly children: ReactNode }): ReactNode {
+  usePageCame();
+  return props.children;
+}
+
 /** A page between two fights by form (LN4011 to LN4014): the desk's, or on a phone box the phone's. */
 function byForm(name: keyof PagesBetween): View<Shape> {
   return function Formed(props: Props) {
@@ -80,7 +87,7 @@ function byForm(name: keyof PagesBetween): View<Shape> {
     const Page = (props.box.form === "phone" ? pages?.PHONE_PAGES : pages?.DESK_PAGES)?.[name] as ComponentType<Props> | undefined;
     return Page === undefined ? null : (
       <Barred.Provider value={pageObs(props.model)?.barred ?? null}>
-        <Once><Page {...props} /></Once>
+        <Came><Page {...props} /></Came>
       </Barred.Provider>
     );
   };
@@ -108,7 +115,7 @@ function MapDrawer(props: Props) {
 
 /** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
 function FormedFight(props: Props) {
-  return <Once>{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Once>;
+  return <Came>{props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />}</Came>;
 }
 function PhoneFight(props: Props) {
   const Page = usePages()?.PhoneFight;
@@ -138,6 +145,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
     // a rest the run went straight on from, over the fight it came to. The corner stays live over both (`bar`).
     over: (m) => (pictureStands(m) ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver, bar: true } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver, bar: true } : null),
+    waits: standsStill,
     stage: stageScene,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };

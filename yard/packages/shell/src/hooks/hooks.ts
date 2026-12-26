@@ -19,6 +19,7 @@ import { isGuarded, isGuarding } from "../ui/click.ts";
 import { designPoint, drags, pointerFor } from "../ui/drag.ts";
 import { handMoving } from "../ui/hand/moves.ts";
 import { numbersMoving } from "../ui/numbers.ts";
+import { isUnderWay } from "../ui/under-way.ts";
 import { allSettled, wouldTake } from "../ui/settle.ts";
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -60,7 +61,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
 
   const idle = (): boolean => {
     const s = store.getSnapshot().shell;
-    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && store.fx.active().length === 0;
+    return !s.busy && !s.inert && store.turning === null && !handMoving() && !numbersMoving() && !isUnderWay() && store.fx.active().length === 0;
   };
   /** Waits for the page to be still: on a frozen clock nothing moves by waiting, so what plays is ended at once. */
   const untilIdle = async (): Promise<void> => {
@@ -157,7 +158,10 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await document.fonts.ready;
       // A fight's stage is made a moment after the page, or once what the fight waits for is here (app/waiting.ts, for
       // seconds on a slow line): wait for it to say it draws, then for its drawings (`StageApi.ready`).
-      for (let i = 0; i < 2500 && pageKind() === "fight" && document.querySelector("[data-region=stage], [data-loading-page]") !== null && store.stageApi === null; i++) await sleep(10);
+      // One the page draws itself (stage/fallback.tsx) has none to say so: until 2026-12-25 every fight opened with
+      // `?nowebgl` was waited for to the end of this, 25 s.
+      const comes = () => document.querySelector("[data-region=stage], [data-loading-page]") !== null && document.querySelector('[data-stage="fallback"]') === null;
+      for (let i = 0; i < 2500 && pageKind() === "fight" && store.stageApi === null && comes(); i++) await sleep(10);
       for (let i = 0; i < 500 && ![...document.images].every((im) => im.complete); i++) await sleep(10);
       await store.stageApi?.ready();
       await frame();

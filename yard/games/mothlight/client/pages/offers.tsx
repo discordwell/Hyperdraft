@@ -80,7 +80,7 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
 }
 
 /** Cards that are the fronts of lanterns on the water, in one row, or null where a window has no room for the floats under them. On a desk the row takes some of the shore's own margin, so that no card is smaller for its lantern. */
-export function floatFit(n: number, room: { readonly w: number; readonly h: number }, u: number, phone: boolean): Fit | null {
+function floatFit(n: number, room: { readonly w: number; readonly h: number }, u: number, phone: boolean): Fit | null {
   const face = phone ? FACE.phone : FACE.desk, most = phone ? 1.25 : DRAWN.most * u, least = phone ? 1 : Math.min(most, DRAWN.least), sits = phone ? SITS.phone : SITS.desk, wide = room.w + (phone ? 0 : 60 * u);
   const size = Math.min(most, wide / (face.w * (n + (n - 1) * APART)), room.h / (face.h * (1 + ABOVE) + face.w * sits));
   return size < least ? null : { face, gap: APART * face.w * size, cols: n, size, scrolls: false };
@@ -346,7 +346,7 @@ const BESIDE_W = 0.325, ASIDE = 56;
  * The pair beside a list of `n`, and the list: the two side by side, or one over the other where only that leaves room for
  * every card of the list at once. Regression (from film, 2026-12-24): the ninth card of an upgrade was cut off at the foot.
  */
-export function studyFit(n: number, room: { readonly w: number; readonly h: number }, wide: number, u: number): { readonly place: PlaceFit; readonly aside: number; readonly fit: Fit } {
+function studyFit(n: number, room: { readonly w: number; readonly h: number }, wide: number, u: number): { readonly place: PlaceFit; readonly aside: number; readonly fit: Fit } {
   const laid = (place: PlaceFit, aside: number) => ({ place, aside, fit: fitCards(Math.max(1, n), { ...room, w: room.w - place.w - aside }, u, false) });
   const beside = laid(placeFit({ w: wide * BESIDE_W, h: room.h }, true), ASIDE * u);
   if (!beside.fit.scrolls) return beside;

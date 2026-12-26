@@ -80,14 +80,14 @@ function Doorway(props: { readonly figure: ReturnType<typeof figureOf>; readonly
 }
 
 /** Who keeps a building and stands at its door (§5): Doc at the morgue, Sorkin at his counter, Rosa at the Bell. */
-export const KEEPER: Readonly<Partial<Record<BuildingId, string>>> = { morgue: "bust/doc", pawnshop: "bust/sorkin", gilded_bell: "bust/rosa" };
+const KEEPER: Readonly<Partial<Record<BuildingId, string>>> = { morgue: "bust/doc", pawnshop: "bust/sorkin", gilded_bell: "bust/rosa" };
 
 function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: number; readonly w: number; readonly tagW: number; readonly act: number; readonly day: number; readonly arrived: boolean; readonly onOpen: (x: number, y: number) => void }) {
   const l = props.pin.lead;
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
   const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
-  const pay = l.pays[0];
+  const pay = l.routePays?.[props.pin.route ?? 0]?.[0] ?? l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
   const figure = figureOf(props.pin.contact);
   return (

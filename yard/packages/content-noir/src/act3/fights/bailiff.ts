@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, also, always, attack, cycle, defeat, fleeAll, heHesitates, onHard, onTheCase, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, also, always, attack, cycle, defeat, fleeAll, halfStopped, heHesitates, onHard, onTheCase, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 
 const CASE = caseId("the_bailiff_calls");
 const LOTT = enemyId("ezra_lott");
@@ -17,7 +17,7 @@ const TAGS = 6;
 /** What he hits for with nothing in writing, and with tags: this, and so much more for each. */
 const HITS = 18;
 const WITH_TAGS = { base: 14, per: 4 };
-const ON_HARD = { base: 24, per: 10 };
+const ON_HARD = { base: 20, per: 8 };
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const tagsAndHits = ({ base, per }: { readonly base: number; readonly per: number }) => [{ op: "tag" as const, of: TAGS }, attack({ base, per, of: { count: "tagged" } })];
@@ -39,7 +39,10 @@ const people: readonly EnemyDef[] = [
 export const bailiff: Fight = {
   kase: {
     id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
-    mech: says("Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", "Six tags, and he's gone", { pic: "tag" }, { rule: { id: "first_tag", who: LOTT, of: TAGS, writ: WRIT } }),
+    mech: halfStopped(LOTT, {
+      says: { line: "As each turn ends, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one.", short: "Six tags, and he's gone", sign: { pic: "tag" } },
+      rule: { id: "first_tag", who: LOTT, of: TAGS, writ: WRIT },
+    }),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
     opening: null,
     people: [],

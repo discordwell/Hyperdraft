@@ -77,6 +77,8 @@ export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPol
 export const ASLEEP_IN: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.assign({}, ...looks.map((l) => l.asleep));
 /** The door somebody who only stands by goes out at when a beat has him leave the picture (`ActLook.goesOutBy`). */
 export const GOES_OUT_BY: Readonly<Record<string, Readonly<Record<string, Mark>>>> = Object.assign({}, ...looks.map((l) => l.goesOutBy));
+/** Where whoever is called to speak in a fight stands while he does (`ActLook.speaksFrom`). */
+export const SPEAKS_FROM: Readonly<Record<string, Mark>> = Object.assign({}, ...looks.map((l) => l.speaksFrom));
 /** What the detective is drawn as in a fight he is dressed otherwise for (`ActLook.dressed`). */
 export const DRESSED_IN: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.dressed));
 export const ON_HIS_BACK_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onHisBack ?? []));

@@ -3,16 +3,12 @@
 // first rest), and at each switch the line that leads on to the stop wanted. Each helper returns the state after its
 // last step and the events of every step it took.
 
-import type { GameEvent, GameState, LogEntry, MapStop, StopId } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState, MapStop, StopId } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, legalAction, observe, step } from "../../../../packages/core/src/index.ts";
+import { flat } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { TrainRun, TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
-
-/** Every event of a step's log, the blocks opened. */
-export function eventsOf(entries: readonly LogEntry[]): GameEvent[] {
-  return entries.flatMap((x) => ("block" in x ? eventsOf(x.children) : [x]));
-}
 
 /** Takes one action by its key: the state after it and its events. Throws when the key is not legal or is refused. */
 export function take(s: GameState, key: string): { readonly state: GameState; readonly events: readonly GameEvent[] } {
@@ -20,7 +16,7 @@ export function take(s: GameState, key: string): { readonly state: GameState; re
   if (l === null) throw new Error(`${key} is not legal on ${s.screen.screen}: ${observe(game, s).legal.map((x) => x.key).join(" ")}`);
   const r = step(game, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${key} was refused: ${r.rejected.reason}`);
-  return { state: r.state, events: eventsOf(r.events) };
+  return { state: r.state, events: flat(r.events) };
 }
 
 /** The train in the run, as it is carried between fights. */

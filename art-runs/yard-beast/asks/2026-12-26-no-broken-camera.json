@@ -1,0 +1,46 @@
+[
+ {
+  "row": "scene/a1-open",
+  "file": "final/gloss/whole.scene.a1-open.webp",
+  "seen": "The opening's second page: \"After you.\" \"No, after you!\" \"Hey! You can't leave! There's one day left! Everybody back in!\"",
+  "was": "A running boot comes down on his video camera, at the lower left.",
+  "instead": "The same boot comes down on the stick of pink chalk he counts his days with: one more mark, and he would have won.",
+  "stays": "Everything else, where it is. The page's film begins low at that boot and goes up to everybody who runs.",
+  "out": "2026-12-26-no-broken-camera/whole.scene.a1-open.png",
+  "key": false,
+  "refs": [
+   "../final/gloss/whole.scene.a1-open.webp",
+   "../final/gloss/whole.panel.intro_1.webp"
+  ],
+  "prompt": "EXACTLY the picture of the first reference once more: the same corridor, the same people and animals, the same poses, the same light, seen from the same spot, the same size, everything line for line, with ONE CHANGE, on the floor in the lower left corner. The black video camera on its little tripod that lies there is gone. In its place the same big black boot, which runs out of the picture at the left, comes down with its heel on a stick of PINK CHALK as thick as a thumb: the stick has just snapped into three pieces under the sole, and a small puff of pink powder comes out from under the heel and lies on the wet floor. It is the same pink as the tally marks on the wall of the open cell at the right, and the same chalk that the monster holds in the second reference; nothing else is taken from the second reference. Nothing else lies on the floor. No camera, no lens, no tripod and no cable anywhere in the picture. The change is painted in the same look and the same ordinary light as all the rest: the chalk is dry and dull, it does not glow. Nothing else is on the monster in the turquoise hoodie: no necklace, no key, no tally marks, no patches, no logo. No keys on anybody. No lettering, no numbers and no brand anywhere in the picture."
+ },
+ {
+  "row": "scene/a1-plan",
+  "file": "final/gloss/whole.scene.a1-plan.webp",
+  "seen": "After the first fight, before the plan of the floor is seen for the first time: \"You put them back.\" \"They quit! On day ninety-nine!\" \"There are about sixty more.\" \"SIXTY people quit?\"",
+  "was": "His broken camera hangs by its strap from his near paw.",
+  "instead": "That paw is empty and open: he holds it out under the plan of the floor that Ruth gives him, to take it.",
+  "stays": "Everything else, where it is, the plan in her hand above all.",
+  "out": "2026-12-26-no-broken-camera/whole.scene.a1-plan.png",
+  "key": false,
+  "refs": [
+   "../final/gloss/whole.scene.a1-plan.webp"
+  ],
+  "prompt": "EXACTLY the picture of the reference once more: the same corridor with the open cells and the flying papers, the same young woman and the same huge furry monster, the same faces, the same poses, the same light, seen from the same spot, the same size, everything line for line, with ONE CHANGE. The broken black camera that hangs by its strap from the monster's near paw, in the middle of the picture, is gone, with its strap and its little feet. The same paw is empty now and OPEN: he holds it out to her low between the two of them, the palm up, its dark pads to be seen, the four thick fingers a little spread, right under the folded sheet with the plan that she holds out, as one does who is about to be given something. The paw stays about where it was; it covers neither the sheet nor her face nor his own face, and there is a hand's breadth of air between it and the sheet. Behind it one sees what the camera hid: the wet floor of the corridor. No camera, no lens, no strap and no cable anywhere in the picture. The change is painted in the same look and the same ordinary light as all the rest. Nothing else is on him: no necklace, no key, no tally marks, no patches, no logo. No lettering, no numbers and no brand anywhere in the picture."
+ },
+ {
+  "row": "scene/a1-camera",
+  "file": "final/gloss/whole.scene.a1-camera.webp",
+  "seen": "On the way to Act 1's middle room Ruth says who she is: \"Say hi to everybody, Ruth!\" \"Ruth, Antimemetics. It's my first day.\" \"No it isn't. Why do you all say that, anyways?\" \"Sorry. Inside joke. Occupational hazard, I guess.\"",
+  "was": "He has torn a security camera out of the wall and holds it in her face; the hole with its wires is behind her, and the ladder.",
+  "instead": "He holds a microphone in her face, for his challenge video. The wall behind her is whole, and there is no ladder.",
+  "stays": "Everything else, where it is: she leans away, squints and holds up her blank card; he winks and laughs.",
+  "out": "2026-12-26-no-broken-camera/whole.scene.a1-camera.png",
+  "key": false,
+  "refs": [
+   "../final/gloss/whole.scene.a1-camera.webp",
+   "../final/gloss/whole.scene.a3-open.webp"
+  ],
+  "prompt": "EXACTLY the picture of the first reference once more: the same corridor, the same young woman and the same huge furry monster, the same faces, the same poses, the same light, seen from the same spot, the same size, everything line for line, with ONE CHANGE in two places. FIRST, what he holds: the small white camera with the lump of concrete and the torn wires is gone from his raised paw. The same paw, in the same place, holds a plain black HAND MICROPHONE with a round foam head, the way a reporter in the street does, and pushes it right in front of the young woman's mouth, much too near: its foam head almost touches her lips, and its short handle ends in his paw. It is the microphone he holds in the second reference; nothing else is taken from the second reference. She still leans away from it, squints and holds up her blank white card; he still winks at her and laughs. SECOND, the wall behind her, at the left: the ragged hole with the torn wires is gone and the wooden ladder is gone. The wall is whole there, bare grey concrete with its two warm lamps, as it goes on further down the corridor. No camera, no lens, no red light, no cable and no ladder anywhere in the picture. The change is painted in the same look and the same ordinary light as all the rest. Nothing else is on him: no necklace, no key, no tally marks, no patches, no logo. No lettering, no numbers and no brand anywhere in the picture; the card is blank."
+ }
+]

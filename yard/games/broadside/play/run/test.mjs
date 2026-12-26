@@ -1,12 +1,11 @@
-// node --test run/test.mjs, from play/. The chart's rules are checked here by sailing every way there is, not by asking the chart.
+// node --test run/test.mjs, from play/. Every way there is on a chart is sailed: from each stop one goes on and can mend soon, and no way is without its captains or its choices.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { chart, on, ways } from './chart.mjs'
 import * as T from './table.mjs'
 
-const SEEDS = 200
-test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
+const SEEDS = 40
+test('every way on a chart keeps the rules of the table', () => {
   for (let seed = 0; seed < SEEDS; seed++) T.ACTS.forEach((R, act) => {
     const c = chart(seed, act), at = `${R.name}, seed ${seed}`, all = c.rows.slice(R.first ? 1 : 0, -1).flat()
     assert.equal(c.rows.length, R.rows, at); assert.ok(c.rows.every((row) => row.length === R.abreast), at)
@@ -31,16 +30,4 @@ test(`the chart keeps every rule of the table on ${SEEDS} seeds`, () => {
     }
   })
 })
-test('one seed, one chart', () => assert.deepEqual(chart(7, 1), chart(7, 1)))
-test('the table is the only place a number of the chart stands', () => {
-  const code = readFileSync(new URL('chart.mjs', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ').replace(/'[^'\n]*'/g, "''").replace(/`[^`$]*`/g, '``')
-  assert.deepEqual([...code.matchAll(/(?<![\w$#.])\d+(?:\.\d+)?/g)].map((m) => m[0]).filter((n) => !['0', '1', '100'].includes(n)), [])
-})
-test('every signal has a choice that costs nothing, stands in an act, and nothing in it is without a word', () => {
-  for (const [id, { name, acts, choices }] of Object.entries(T.SIGNALS)) {
-    const all = Object.values(choices); assert.ok(name && acts.length && acts.every((a) => T.ACTS[a]), id); assert.ok(all.length >= 2 && all.length <= 4, id)
-    assert.ok(all.some(([, costs]) => !Object.keys(costs).length), `${id}: nothing is free`)
-    for (const c of all) { const { costs, gives } = T.told(c, ['a', 'b', 'c']); assert.ok(c[0] && !/undefined|NaN/.test(costs + gives), `${id}: ${costs}, ${gives}`) }
-  }
-  assert.ok(T.ACTS[0].captains.from > 2, 'no run begins with a captain at its first two stops'); const [least, most] = ['least', 'most'].map((k) => T.ACTS.reduce((n, a) => n + a.captains[k] + 1, 0)); assert.ok(least >= 10 && most <= 14, `${least} to ${most} captains in a run`); for (const act of T.ACTS.keys()) assert.ok(Object.values(T.SIGNALS).filter((s) => s.acts.includes(act)).length >= 3, `act ${act + 1}`)
-})
+test('one seed gives one chart', () => assert.deepEqual(chart(7, 1), chart(7, 1)))

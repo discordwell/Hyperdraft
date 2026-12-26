@@ -93,15 +93,19 @@ def stair(P, Q, wide=1.1, one=1.6, m=None):
 def washing(P, Q, seed=2, sag=3.):
     r = random.Random(seed); P, Q = Vector(P), Vector(Q); at = lambda t: P.lerp(Q, t)-Vector((0, 0, 4*sag*t*(1-t))); tube('line', [at(i/20) for i in range(21)], .07, mat('cord', CORD), 5)
     for i in range(9): t = .08+i*.1; c = r.choice(['cream', 'coral', 'slate', 'ochre', 'cream', 'sage']); a, b = at(t), at(t+.055); h = r.uniform(1.8, 3.4); o = obj('cloth', [a, b, b-Vector((.1, 0, h)), a-Vector((-.1, 0, h*.9))], [(0, 1, 2, 3)], mat('s'+c, SAILS[c])); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .1
-def heron_a():
+def heron_a(wades=False):
     """a ship that is wholly a bird, and people built it and live in it: it stands far off on its long legs, a wood stands open under the sky in its woven body, the neck is laid back, and the bill is a lance"""
     nest((0, 0, 2), 26, .34, 10, 9); nest((0, 0, 3.4), 24, .30, 6, 4); r = random.Random(4)
     for i in range(7): t = -1.05+i*.35; spar([(26*math.sin(t)*1.04, -17, 6), (27*math.sin(t), -13, -8), (22*math.sin(t), 0, -16.4), (27*math.sin(t), 13, -8), (26*math.sin(t)*1.04, 17, 6)], [.5, .7, .8, .7, .5])      # the cradle under the nest
     for i, (x, y, h, l) in enumerate(((-17, -3, 21, -.12), (-8, -8, 28, -.05), (2, -6, 33, .03), (11, -7, 25, .1), (18, -1, 19, .16), (-13, 6, 17, -.16), (-3, 8, 22, .0), (8, 7, 18, .1), (15, 7, 13, .15), (-21, 5, 12, -.2))): tree((x, y, 3), h, i, l)
-    for s in (1, -1):
+    if wades:                                                                                   # one foot closed round a rope that runs along x at -88, the other lifted out as if out of water, its toes hanging
+        spar([(-9, -5, -14), (-4, -5.6, -38), (-14, -5.6, -62), (-9, -6, -87)], [1.9, 1.4, 1.1, 1.0]); ball('knee', (-4.4, -5.6, -39), 2.1, iv(), 14); [tube('toe', [Vector((-9+x, -6+2.6*math.cos(a), -89.4+2.6*math.sin(a))) for a in [math.pi*.5+q*math.pi*1.7/14 for q in range(15)]], [1.0]*14+[.2], iv(), 8) for x in (-2.6, 0, 2.6)]
+        spar([(3, 5, -14), (-1, 5.4, -27), (-7, 5.6, -40)], [1.9, 1.5, 1.4]); ball('knee', (-7, 5.6, -40), 2.1, iv(), 14); spar([(-7, 5.6, -40), (5, 5.8, -46), (17, 6, -53)], [1.3, 1.1, .9]); [spar([(17, 6, -53), (20+2*k, 6+1.6*k, -58), (19+3.4*k, 6+2.2*k, -65)], [.8, .6, .1]) for k in (-1.4, 0, 1.4)]
+        [bind(q, 1.6, d) for q, d in (((-6.4, -5.4, -32), (.2, 0, -1)), ((-12, -5.7, -70), (-.2, 0, -1)), ((1, 5.8, -44), (1, 0, -.4)))]
+    for s in () if wades else (1, -1):
         A, B, C, E = (-3+s*6, s*5, -14), (3+s*7, s*5.6, -38), (-6+s*8, s*5.6, -62), (s*9, s*6, -88); spar([A, B, C, E], [1.9, 1.4, 1.1, .9]); ball('knee', (2.6+s*7, s*5.6, -39), 2.1, iv(), 14); [bind(q, 1.6, d) for q, d in (((1.6+s*6.6, s*5.4, -33), (.2, 0, -1)), ((1.4+s*7, s*5.6, -45), (-.3, 0, -1)), ((s*8.6-1.6, s*5.9, -80), (.2, 0, -1)))]
         [spar([(s*9, s*6, -88), (s*9+13*math.cos(a), s*6+6*math.sin(a), -91.6)], [.8, .1]) for a in (0, .8, -.8, 3.1)]
-    stair((13.6, 7.6, -88), (12.4, 7.2, -41), 1.1, 1.7); stair((11.4, 7.2, -39), (7.4, 9.0, -13.4), 1.1, 1.7); box('landing', (11.6, 7.2, -40), (6, 4.4, .5), mat('wand', '#b8976a'))
+    if not wades: stair((13.6, 7.6, -88), (12.4, 7.2, -41), 1.1, 1.7); stair((11.4, 7.2, -39), (7.4, 9.0, -13.4), 1.1, 1.7); box('landing', (11.6, 7.2, -40), (6, 4.4, .5), mat('wand', '#b8976a'))
     N = [(20, 0, 2), (32, 0, 12), (31, 0, 29), (15, 0, 37), (10, 0, 48), (21, 0, 55), (38, 0, 52)]; spar(N, [4.0, 3.0, 2.6, 2.5, 2.5, 3.2, 2.8], 10); Q = smoothline([Vector(p) for p in N], 10)
     for i in range(12, 52, 4): d = (Q[i+1]-Q[i-1]).normalized(); ball('window', Q[i]+Vector((0, 2.35, 0)), .62, mat('hole', '#4a4048'), 10, scale=(.8, .5, 1.25))
     [bind(p, r_, d, n=5) for p, r_, d in (((32.2, 0, 20), 2.75, (.0, 0, 1)), ((12.0, 0, 42), 2.6, (-.4, 0, 1)))]; spar([(33, 0, 53.6), (58, 0, 46.6), (100, 0, 32)], [3.0, 1.7, .05]); [bind((x, 0, 53.4-(x-34)*.285), 2.5-.035*(x-40), (1, 0, -.285), mat('wrap%d' % (i % 2), ('#c98a5a', CORD)[i % 2]), n=4) for i, x in enumerate((44, 49, 54, 59))]

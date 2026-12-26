@@ -5,7 +5,8 @@ import { dusk } from "./strokes.ts";
 
 // The Drains (2026-12-23): the lowest place on the block, where all its pipes come down and stand in what they brought. The
 // Site Security sleeps here, for nobody looks for him: his bed is up on crates out of the wet, his boots are hung up by their
-// laces, and his lantern is still lit, for he only meant to shut his eyes.
+// laces, and his lantern is still lit, for he only meant to shut his eyes. What he fished out of the grating stands at the
+// bed's foot: coins, and something has bitten into the largest (2026-12-24).
 
 const { deep, light, signal } = ROOM_INKS.drains;
 
@@ -67,9 +68,17 @@ function camp(b: Brush, pen: Pen): void {
     b.rect(-25, 70, 76, 8, "#c9935a");
     pen.restore();
   }
-  // A flask and its cup at the bed's foot.
-  b.round(x1 - 34, bed - 96, 32, 78, 7, b.across(x1 - 34, x1 - 2, "#fff0c4", "#3f8f7c", "#14403a"));
-  b.round(x1 - 30, bed - 112, 24, 20, 5, "#d8d2c0");
+  // Coins at the bed's foot: five in a pile, and one on its edge against it, with a bite out of it.
+  for (let k = 0; k < 5; k++) { const x = x1 - 30 + (k % 2) * 5; b.round(x - 33, bed - 22 - k * 13, 66, 14, 5, "#4a2a0c"); b.round(x - 31, bed - 21 - k * 13, 62, 11, 4, b.across(x - 31, x + 31, "#fff0b0", "#e8b040", "#8a5a1c")); }
+  pen.save();
+  pen.translate(x1 - 106, bed - 56);
+  pen.rotate(-0.12);
+  const bitten = "M-12 -47A48 48 0 1 0 47 -8Q36 -4 32 -14Q20 -12 20 -24Q6 -24 8 -36Q-6 -36 -12 -47Z";
+  b.form("#4a2a0c", bitten, 7, 5, 1);
+  b.form(b.shade(-48, 48, "#fff4bc", "#f0bc48", "#a86c20"), bitten, 0, 0, 1, ["#4a2a0c", 5]);
+  b.form("#0000", "M-14 -34A35 35 0 1 0 34 4", 0, 0, 1, ["#a86c20", 4]);
+  b.text("5", -9, 22, 44, "#a86c20");
+  pen.restore();
 }
 
 /** The lantern, and the valve it hangs from. */

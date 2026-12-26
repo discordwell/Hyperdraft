@@ -48,7 +48,7 @@ export const art: GameArt = {
       name: "Tansy",
       kind: "Tansy, a tall woman, a trader on the road",
       noun: "woman",
-      look: "Tall and lean, brown skin, a wide-brimmed hat of pale lilac straw, a long azure coat to her boots with a rose sash, a tall peddler's pack hung with pots and a rolled blanket, a lampstone lantern on a pole",
+      look: "Tall and lean, brown skin, a wide-brimmed hat of pale lilac straw, a long azure coat to her boots with a rose sash, a tall peddler's pack with a rolled blanket on it, a lampstone lantern on a pole",
       facing: "left",
       poses: { idle: `standing upright, the lantern's pole held at her side, ${LEFT}` },
     },

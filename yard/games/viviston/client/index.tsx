@@ -17,7 +17,7 @@ import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
 import { kept, mayAct, readKept, wrote } from "./comic/chapter/keep.ts";
-import { Album, actIsOver, hasLanded, introComes, toRead } from "./comic/open.tsx";
+import { Album, actIsOver, hasLanded, introAhead, toRead } from "./comic/open.tsx";
 import { READER, introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
@@ -29,6 +29,8 @@ import { cameBy, sails, turns } from "./move/pace.ts";
 import { FIRST_CHART } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { url } from "../look/art.ts";
+import { inked } from "../look/dress.ts";
+import sky1 from "./ink/art/sky1.webp?url&no-inline";
 import { staysFor } from "./sound/heard.ts";
 import { NARROWEST, isPhone, laidIn } from "./parts.tsx";
 import { behindOf } from "./say.ts";
@@ -67,8 +69,10 @@ function dress(): void {
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
+  // Who has not read the intro sees it after the first press: it is asked for with what the title itself is still waiting for, and nothing else before it is here (asked for so, 2026-12-26).
+  const told = introRead() ? Promise.resolve() : introAhead();
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void (introRead() ? Promise.resolve() : introComes()).then(fightsCome).then(() => quiet()).then(restComes).then(() => READER.want()).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void told.then(fightsCome).then(() => quiet()).then(restComes).then(() => READER.want()).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -79,7 +83,8 @@ const behind = <T,>(use: () => T | null, come: () => Promise<unknown>) => (page:
   return Of === null ? <i data-loading-page="bare" /> : <Of {...props} />;
 };
 const inFight = behind<Fights>(useFights, fightsCome), late = behind<Rest>(useRest, restComes);
-const styled = (page: View<Shape>): View<Shape> => {
+/** `before`: the page a run is begun on. */
+const styled = (page: View<Shape>, before = false): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
@@ -89,7 +94,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album on={lies || !before} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
@@ -116,8 +121,8 @@ export default defineGame<Shape>({
   // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
   goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
-  // What a phone held upright shows until it is turned: she herself, small and quiet in the dark (asked for so, 2026-12-24).
-  cover: { scene: () => <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} /> },
+  // What a phone held upright shows until it is turned: she herself, small and quiet (asked for so, 2026-12-24), in ink with her roofs shut in the first act's sky.
+  cover: { scene: () => (inked ? <><img alt="" src={sky1} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />{["ship-her", "ship-doors-0"].map((part) => <img key={part} alt="" src={url(part)} style={{ position: "absolute", left: "5%", width: "90%", top: "41%" }} />)}</> : <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} />) },
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
@@ -171,8 +176,8 @@ export default defineGame<Shape>({
   nextPictures: (obs) => { upTo = obs ?? goesOnWith(); return wanted ? (rest()?.comesNext(upTo) ?? FIRST_CHART) : []; },
   views: {
     part: FIGHTS,
-    title: styled(Title),
-    newRun: styled(Title),
+    title: styled(Title, true),
+    newRun: styled(Title, true),
     run: styled(ChartPage),
     fight: styled(inFight((from) => from.FightPage)),
     reward: styled(late((from) => from.Reward)),

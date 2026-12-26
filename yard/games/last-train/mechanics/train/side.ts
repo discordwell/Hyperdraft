@@ -103,7 +103,7 @@ export const worksAtNow = (ctx: TrainCtx, card: number): 0 | 1 => worksAt(ctx, c
 export const sideOf = (ctx: TrainCtx, card: number): readonly Act[] | null => sideAt(ctx, card, (uid, printed) => worksAt(ctx, uid, printed));
 
 /** What is heard only in the pass a turn starts with, which is the one Drag holds. */
-const IN_THE_PASS: ReadonlySet<Hears> = new Set(["turnStart", "pass"]);
+export const IN_THE_PASS: ReadonlySet<Hears> = new Set(["turnStart", "pass"]);
 
 /**
  * Whether an act of a carriage that sits out goes on all the same (language.ts "What holds", "A listener"): `on`, as if it did

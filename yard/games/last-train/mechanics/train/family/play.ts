@@ -7,26 +7,33 @@
 // - It uses up one `cheaper`, whatever it cost: "the next card you play" is this one.
 // - One that cost energy uses up one `comesBack`, and is back in the hand once it is done. Energy she was short of and paid
 //   in health (`oweHealth`) counts: the card cost it.
-// - A Cinder played is a card played: counted, heard, its hits on its target. It does not burn.
+// - A Cinder played is a card played: counted, heard, its hit on its target. It does not burn. It has no face of its own:
+//   what it costs is the ash's `costs`, and it does nothing but be gone where nothing makes it hit. It never comes back, so
+//   it takes no use of a `comesBack` from the card after it.
 // - A lay is no play. What makes a card cheaper to play leaves its lay as it is, and laying uses up neither.
 
 import type { Act, ActOf, CardData, Hold, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, flatActs } from "../../types.ts";
 import { isBottle } from "../foe-words/bottles.ts";
 import type { Doing, Lines } from "../acts.ts";
-import { doesPlayLine } from "../acts.ts";
-import { holding, holdsNow, useUp } from "../holds.ts";
+import { byOf, doesPlayLine } from "../acts.ts";
+import { held, holding, holdsNow, useUp } from "../holds.ts";
 import { isBack, isPlayed } from "../lays.ts";
 import type { Family } from "../rows.ts";
 import { aCarriage, alone, clause, numberWord, often, ordinal, times } from "../say.ts";
 import { dataOfCard, sideOf } from "../side.ts";
 import { MEANS, ONE_MORE, PRICE } from "../worth.ts";
 
+/** What a Cinder costs to play, before what makes any card cheaper. */
+export const cinderCost = (ctx: TrainCtx): number => (holdsNow(ctx, "freeCinders") ? 0 : ctx.ash.costs);
+
+const printedCost = (ctx: TrainCtx, card: number): number => (ctx.port.card(card).cinder ? cinderCost(ctx) : ctx.port.cost(card));
+
 /** How much less a card in the hand costs to play now: all of it for one that came back free to play. */
-export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0) + (ctx.s.turn.free?.[String(card)] === "both" ? ctx.port.cost(card) : 0);
+export const costsLess = (ctx: TrainCtx, card: number): number => holding(ctx, "cheaper", 0) + (ctx.s.turn.less[String(card)] ?? 0) + (ctx.s.turn.free?.[String(card)] === "both" ? printedCost(ctx, card) : 0);
 
 /** What playing a card in the hand costs now. */
-export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
+export const playCost = (ctx: TrainCtx, card: number): number => Math.max(0, printedCost(ctx, card) - costsLess(ctx, card));
 
 /** A card's play begins: it has been paid for, and left the hand. */
 export function startsPlay(ctx: TrainCtx, card: number): void {
@@ -36,22 +43,30 @@ export function startsPlay(ctx: TrainCtx, card: number): void {
   useUp(ctx, "cheaper");
   turn.back = null;
   isPlayed(ctx, card);
-  if (paid === 0 || !holdsNow(ctx, "comesBack")) return;
+  if (paid === 0 || ctx.port.card(card).cinder || !holdsNow(ctx, "comesBack")) return;
   turn.back = card;
   isBack(ctx, card);
   turn.less[String(card)] = less + holding(ctx, "comesBack", 0);
   useUp(ctx, "comesBack");
 }
 
-/** What a Cinder deals played now, or null where nothing lets one be. */
-export const cinderHit = (ctx: TrainCtx): number | null => (holdsNow(ctx, "playCinders") ? holding(ctx, "playCinders", 0) : null);
+/** What a Cinder deals played now: 0 where nothing makes it hit. */
+export const cinderHit = (ctx: TrainCtx): number => holding(ctx, "playCinders", 0);
 
-/** What a card does as it is played: its Play side at its tier, or a Cinder's one hit. */
+/** The carriage that throws a Cinder played: the first whose rule makes it hit. Null for any other card, and where only a card played or what is bolted on does. */
+export function thrownFrom(ctx: TrainCtx, card: number): { readonly card: number; readonly flatcar: number } | null {
+  if (!ctx.port.card(card).cinder) return null;
+  const by = held(ctx, "playCinders").find((h) => h.card !== null);
+  return by === undefined ? null : { card: by.card!, flatcar: by.flatcar! };
+}
+
+/** What a card does as it is played: its Play side at its tier, or a Cinder's one hit, if it has one. */
 export function playedActs(ctx: TrainCtx, card: number): readonly Act[] {
   if (ctx.port.card(card).cinder) {
-    const n = cinderHit(ctx) ?? 0;
-    useUp(ctx, "playCinders");
-    return [{ do: "hit", n }];
+    const n = cinderHit(ctx);
+    if (n > 0) return [{ do: "hit", n }];
+    ctx.port.emit("rid", 0, { card });
+    return [];
   }
   const c = dataOfCard(ctx, card);
   return c === null ? [] : c.data.played[c.tier];
@@ -110,8 +125,7 @@ function linesOf(ctx: TrainCtx, a: ActOf<"playLine">, d: Doing): readonly Lines[
 /** Whether a card has a carriage's do its Play line now: once in your turn, and once in the foes'. Without it a train that comes back to the hand as it goes is laid, and goes, without end. */
 function firstLine(ctx: TrainCtx, d: Doing, card: number): boolean {
   const { used, lineup } = ctx.s.turn;
-  const by = d.at.face === "bolted" ? d.at.key : d.at.card;
-  const key = `line:${lineup === null ? "yours" : "theirs"}:${by}>${card}`;
+  const key = `line:${lineup === null ? "yours" : "theirs"}:${byOf(d)}>${card}`;
   if (used[key] !== undefined) return false;
   used[key] = 1;
   return true;
@@ -141,7 +155,7 @@ function whichCards(a: Hold, verb: "play" | "couple"): { readonly cards: string;
 /** How many cards of a turn a rule is worth: those of its limit, or `most`. */
 const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? most, most);
 
-export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
+export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
   acts: {
     playLine: {
       does: playLine,
@@ -217,11 +231,12 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       worth: (a) => Math.max(1, 2 * PRICE.energy - a.n * PRICE.health),
     },
     playCinders: {
-      stack: "most",
-      says: (a) => alone(`${a.till === undefined ? "" : "this turn "}you can play Cinders: each costs 0 and deals ${a.n} damage`),
+      stack: "add",
+      says: (a) => alone(`Cinders you play ${a.till === undefined ? "" : "this turn "}deal ${a.n} more damage`),
       worth: (a) => a.n * MEANS.cinders,
       grows: SCALE_COUNTS.cinders,
     },
+    freeCinders: { stack: "any", says: () => alone("Cinders cost nothing to play"), worth: () => PRICE.energy * MEANS.cinders },
     freeLays: {
       stack: "any",
       says: (a) => {

@@ -19,7 +19,7 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
+import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -30,19 +30,29 @@ import { WAYS } from "./ways.made.ts";
 type WayId = keyof typeof WAYS;
 export const CONTROL = START_CONTROL;
 
+/** A phone less high than this has no room for the sentence beside CONTINUE. */
+const SHORT = 345;
 const SHADE = `text-shadow: 0 1px 6px ${p.ink};`;
 export const DRESS = `
 [data-region="title"] { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 [data-front="desk"] { padding-top: 112px; }
 [data-front="desk"]:has([data-region="gives-up"]) { padding-top: 72px; }
+/* In a low window it all stands higher, his last runs with it: at 1280 by 640 they stood under the edge (2026-12-25). */
+@media (max-height: 680px) { [data-front="desk"] { padding-top: 72px; } [data-front="desk"]:has([data-region="gives-up"]) { padding-top: 30px; } }
 [data-front="phone"] { padding: 8px 10px 0 0; gap: 7px; justify-content: center; }
 [data-region="title"] > * { flex: none; }
 [data-region="title"] h1 { flex: none; margin: 0; max-width: 100%; aspect-ratio: ${NAME_BOX.w} / ${NAME_BOX.h}; color: transparent; background: var(--name) center / contain no-repeat; }
 [data-region="title"] p { margin: 0; text-wrap: balance; ${SHADE} }
 [data-front="desk"] [data-words="story"] { max-width: 520px; font-size: var(--fs-lg); }
 [data-front="phone"] [data-words="story"] { font-size: ${asText(16)}; line-height: 1.15; }
-[data-region="title"] [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
-[data-front="phone"] [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
+/* On the shortest phone the sentence gives way to a run to go on with: at 712 by 300 the name was cut at the top (2026-12-25). What REGULAR asks there takes two lines. */
+@media (max-height: ${SHORT - 1}px) {
+  [data-front="phone"]:has(> [data-control="continue"]) { gap: 5px; }
+  [data-front="phone"]:has(> [data-control="continue"]) [data-words="story"] { display: none; }
+  [data-front="phone"]:has(> [data-control="continue"]) [data-region="gives-up"] { min-height: 2.5em; }
+}
+[data-region="title"] > [data-control="continue"] { min-width: 340px; font-size: 30px; padding-block: 10px; }
+[data-front="phone"] > [data-control="continue"] { min-width: 300px; min-height: 48px; font-size: 20px; padding-block: 3px; }
 [data-region="ways"] { display: grid; grid-template-columns: repeat(3, var(--way)); gap: 0 14px; }
 [data-way] { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
 [data-front="phone"] [data-way] { font-size: 17px; }
@@ -56,7 +66,7 @@ export const DRESS = `
 [data-way] > small { margin-top: 4px; font-size: ${asText(17)}; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
 [data-front="phone"] [data-way] > small { font-size: ${asText(15)}; line-height: 1.1; margin-top: 0; }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
-[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
+[data-way]:is([data-lit], [data-asking], [data-kept-press]) > b, [data-region="title"] > [data-control="continue"] { background: var(--hot); color: var(--on-hot); border-color: var(--hot); text-shadow: none; }
 /* A press made before the script is the one that is lit, and breathes until its run comes. */
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > b { background: none; color: inherit; border-color: transparent; ${SHADE} }
 [data-region="ways"]:has([data-kept-press]) [data-lit]:not([data-kept-press]) > span::before { content: none; }
@@ -69,12 +79,9 @@ export const DRESS = `
 [data-front="phone"] [data-region="beside"] { flex-wrap: nowrap; gap: 8px; }
 [data-front="phone"] [data-region="beside"] button { min-height: 44px; padding-inline: 8px; font-size: 15px; white-space: nowrap; }
 [data-front="phone"] header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-[data-region="runs-told"] { margin: 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: ${asText(18)}; line-height: 1.3; text-align: left; ${SHADE} }
-[data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: ${asText(16)}; opacity: .85; }
-[data-region="runs-told"] dd { margin: 0; display: contents; }
-[data-region="runs-told"] b { text-align: right; font-variant-numeric: tabular-nums; }
-[data-front="phone"] [data-region="runs-told"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: ${asText(15)}; line-height: 1.2; white-space: nowrap; }
-[data-front="phone"] [data-region="runs-told"] dt { font-size: ${asText(15)}; }
+[data-region="runs-told"] { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 26px; font-size: ${asText(18)}; line-height: 1.2; white-space: nowrap; ${SHADE} }
+[data-region="runs-told"]:empty { display: none; }
+[data-front="phone"] [data-region="runs-told"] { gap: 7px; font-size: ${asText(15)}; }
 [data-region="record-notice"] { max-width: 460px; }
 /* Before the script a press on any of them is kept and made as it comes: none of them is dim. */
 [data-early] [data-front] button { opacity: 1; cursor: pointer; }
@@ -126,8 +133,8 @@ const Picture = ({ id }: { readonly id: WayId }) => (
 /** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
 function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
   if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
-  const across = size.w * 0.59 - 10, high = ((size.h - (waits ? 298 : 184)) * 4) / 3;
-  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(72, Math.min(152, high, (across - 28) / 3))) };
+  const across = size.w * 0.59 - 10, high = ((size.h - (!waits ? 184 : size.h < SHORT ? 254 : 298)) * 4) / 3;
+  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(88, Math.min(152, high, (across - 28) / 3))) };
 }
 
 export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number } }) {
@@ -143,7 +150,8 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
 
   const beside = (
     <div data-region="beside">
-      {ending !== null && <button {...ending.button}>{ending.word}</button>}
+      {/* A phone has room for one word of it beside the others. */}
+      {ending !== null && <button {...ending.button}>{phone ? "ENDING" : ending.word}</button>}
       {store.story && !(phone && ending !== null) && (
         <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
           THE STORY
@@ -184,30 +192,27 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       )}
       {!phone && beside}
       {!phone && <StreakLine style={{ fontSize: 18 }} />}
-      {!waits && <LastRuns phone={phone} />}
+      {!(waits && phone) && <Runs />}
       {shell.save.kind === "stale" && <SaveRefused save={shell.save} />}
       <RecordNotice style={{ fontSize: 16 }} />
     </div>
   );
 }
 
-/** How many of the last runs are told, and what the ones that nothing ended are said to have come to. */
-const TOLD = { desk: 3, phone: 1 } as const;
 /**
- * What the last runs came to, the newest first: how deep, and who ended it. The shell's marks for them, a lone cross under
- * the starts, said it only to one who pointed at them (the owner's Mac, 2026-12-23), and are not drawn here.
+ * His last runs, and in words how deep the last of them came and who ended it: a lone cross under the starts said it only
+ * to one who pointed at it (the owner's Mac, 2026-12-23).
  */
-function LastRuns({ phone }: { readonly phone: boolean }) {
-  const runs = useStore().past.last.filter((r) => r.where !== null).slice(0, TOLD[phone ? "phone" : "desk"]);
-  if (runs.length === 0) return null;
+function Runs() {
+  const last = useStore().past.last[0];
   return (
-    <dl data-region="runs-told">
-      <dt>{runs.length === 1 ? "Last run" : "Last runs"}</dt>
-      {runs.map((r, i) => (
-        <dd key={i}>
-          <b>{r.where!.replace(/^(at|in) /, "")}</b> {r.won ? "won" : r.left === true ? "given up" : (r.by ?? "lost")}
-        </dd>
-      ))}
-    </dl>
+    <div data-region="runs-told">
+      <LastRuns named />
+      {last != null && last.where !== null && (
+        <span>
+          <b>{last.where.replace(/^(at|in) /, "")}</b> {last.won ? "won" : last.left === true ? "given up" : (last.by ?? "lost")}
+        </span>
+      )}
+    </div>
   );
 }

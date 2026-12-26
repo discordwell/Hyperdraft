@@ -1,9 +1,10 @@
 // A tab left open while a newer build goes live (src/app/newest.ts), as a player has it: one press that begins a run, and it is
 // the newer build's. Regression (the owner's evening, 2026-12-23): he had asked for a rule, had it on the site thirty-five
-// minutes later, began a run in the tab he had open, and played the game without it.
+// minutes later, began a run in the tab he had open, and played the game without it. Where it stays with the older build (no
+// line, a run to go on with) is in test/newest.test.ts.
 //
-// The build served is the newer one. The older is the same page with its files in a folder of their own, so its first
-// script has another address, as one built from other sources has.
+// The build served is the newer one. The older is the same page with its files in a folder of their own and its first script by
+// another name, as one built from other sources has: a page knows its build by that name.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -22,45 +23,41 @@ const NEWER = "bbbbbbbb";
 type Site = {
   /** The build that stands at the page's address. */
   live: "older" | "newer";
-  /** The file that names it does not answer. */
-  down?: true;
-  /** Nor does the page itself. */
-  stalled?: true;
+  /** How often a page has asked which build that is. */
+  asks: number;
   /** Scripts wait for this. */
   held?: Promise<void>;
 };
 
 /** Opens the older build, and gives what stands there from then on. */
 async function opened(page: Page): Promise<Site> {
-  const site: Site = { live: "older" };
+  const site: Site = { live: "older", asks: 0 };
   const script = /<(?:script type="module"[^>]* src|link [^>]*data-early-script href)="\.\/([^"]+)"/.exec(await (await page.request.get("index.html")).text())![1]!;
+  const name = script.replace("assets/", ""), was = (text: string): string => text.replaceAll(name, `was-${name}`);
   await page.route(/\/index\.html$/, async (r) => {
-    if (site.stalled === true) return;
     const body = await (await page.request.get("index.html")).text();
-    await r.fulfill({ contentType: "text/html; charset=utf-8", body: site.live === "older" ? body.replaceAll("./assets/", "./older/") : body });
+    await r.fulfill({ contentType: "text/html; charset=utf-8", body: site.live === "older" ? was(body.replaceAll("./assets/", "./older/")) : body });
   });
   await page.route(/\/older\//, async (r) => {
-    const response = await page.request.get(r.request().url().replace("/older/", "/assets/"));
-    await r.fulfill({ response });
+    const response = await page.request.get(r.request().url().replace("/older/", "/assets/").replace("/was-", "/"));
+    await r.fulfill(r.request().url().endsWith(".js") ? { response, body: was(await response.text()) } : { response });
   });
   await page.route(/\/assets\/[^/]+\.js$/, async (r) => {
     await site.held;
     await r.continue();
   });
-  let asks = 0;
   await page.route("**/build.json", async (r) => {
-    asks++;
-    if (site.down === true) return r.abort();
-    await r.fulfill({ json: site.live === "older" ? { commit: OLDER, page: script.replace("assets/", "older/") } : { commit: NEWER, page: script } });
+    await r.fulfill({ json: site.live === "older" ? { commit: OLDER, page: `older/was-${name}` } : { commit: NEWER, page: script } });
+    site.asks++;
   });
   await page.goto("index.html");
   await expect(page.locator(TITLE).first()).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(OLDER));
   // It asks again as it is shown. On a slow machine the test's newer build was up by then, and the title went for it under the first press.
   const quiet = async (): Promise<boolean> => {
-    const was = asks;
+    const was = site.asks;
     await page.waitForTimeout(1500);
-    return was === asks;
+    return was === site.asks;
   };
   await expect.poll(quiet, { timeout: 20_000 }).toBe(true);
   await page.evaluate(() => Object.assign(globalThis, { was: true }));
@@ -91,27 +88,15 @@ async function press(page: Page, ...controls: readonly string[]): Promise<void> 
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served");
 
-test("a run begun in a tab left open on the build that is live now, as he asked for it", async ({ page }) => {
-  const site = await opened(page);
-  site.live = "newer";
-  await press(page, ...(await waysTo(page, "hard")));
-  await expect.poll(() => begun(page)).toEqual({ hard: true, commit: NEWER });
-  expect(await same(page)).toBe(false);
-  // He stands in the run, and a reload of his own asks for no other.
-  await expect(page.locator('[data-control="start"]')).toHaveCount(0);
-  await expect(page.locator(TITLE)).toHaveCount(0);
-  await page.reload();
-  await expect(page.locator(TITLE).first()).toBeVisible();
-});
-
-test("the page that comes stands with his choice pressed until its script is here", async ({ page }) => {
-  const site = await opened(page);
-  site.live = "newer";
+test("a run begun in a tab left open is on the build that is live now, as he asked for it: that page stands with his choice pressed until its script is here", async ({ page }) => {
+  const site = await opened(page), asked = site.asks;
   let come = (): void => {};
   const ways = await waysTo(page, "hard"), last = ways.at(-1)!;
-  await press(page, ...ways.slice(0, -1));
   site.held = new Promise<void>((on) => (come = on));
-  await press(page, last);
+  site.live = "newer";
+  await back(page);
+  await expect.poll(() => site.asks).toBeGreaterThan(asked);
+  await press(page, ...ways);
   await expect.poll(() => same(page)).toBe(false);
   if ((await page.locator("[data-early]").count()) > 0) {
     await expect(page.locator(last)).toHaveAttribute("data-kept-press", "");
@@ -119,44 +104,22 @@ test("the page that comes stands with his choice pressed until its script is her
   }
   come();
   await expect.poll(() => begun(page)).toEqual({ hard: true, commit: NEWER });
+  // He stands in the run, and a reload of his own asks for no other.
+  await expect(page.locator(TITLE)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(TITLE).first()).toBeVisible();
 });
 
-test("the title left open is the newer build's as he comes back to it, but not where it has a run to go on with", async ({ page }) => {
+test("the title left open is the newer build's as he comes back to it", async ({ page }) => {
+  // It has the newer build whole before it goes: eight files, a second each where the processor draws the page.
+  test.setTimeout(90_000);
   const site = await opened(page);
   await back(page);
   await page.waitForTimeout(500);
   expect(await same(page)).toBe(true);
   site.live = "newer";
   await back(page);
-  await expect.poll(() => same(page), { timeout: 15_000 }).toBe(false);
+  await expect.poll(() => same(page), { timeout: 45_000 }).toBe(false);
   await expect(page).toHaveTitle(new RegExp(NEWER));
   await expect(page.locator(TITLE).first()).toBeVisible();
-
-  const other = await page.context().newPage();
-  const there = await opened(other);
-  await press(other, ...(await waysTo(other, "regular")));
-  await expect.poll(() => begun(other)).toEqual({ hard: false, commit: OLDER });
-  await other.reload();
-  await expect(other.locator('[data-control="continue"]')).toBeVisible();
-  await other.evaluate(() => Object.assign(globalThis, { was: true }));
-  there.live = "newer";
-  await back(other);
-  await other.waitForTimeout(1000);
-  expect(await same(other)).toBe(true);
-});
-
-test("the run begins where he is with no line to ask on, and where the newer page does not answer", async ({ page }) => {
-  const site = await opened(page);
-  site.down = true;
-  await press(page, ...(await waysTo(page, "regular")));
-  await expect.poll(() => begun(page)).toEqual({ hard: false, commit: OLDER });
-  expect(await same(page)).toBe(true);
-
-  const other = await page.context().newPage();
-  const there = await opened(other);
-  there.live = "newer";
-  there.stalled = true;
-  await press(other, ...(await waysTo(other, "hard")));
-  await expect.poll(() => begun(other), { timeout: 8000 }).toEqual({ hard: true, commit: OLDER });
-  expect(await same(other)).toBe(true);
 });

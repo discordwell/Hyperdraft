@@ -4,6 +4,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung } from './call.ts';
 
 /** In dots of the ship, that is seen the other way round, for they go her way: its middle, its engine, and how large it is drawn. */
@@ -17,7 +18,7 @@ const ONE = 7, AMONG = [-330, 150] as const;
 const high = (x: number, y: number, w: number) => (box: DesignBox) => ({ ...lies(box), x: box.size.w * x, y: box.size.h * y, w: box.size.w * w });
 export const directions: Call = {
   pictures: () => ['rook', 'fire-blue'],
-  desk: { mid: [1030, 646], unit: 1, her: high(0.63, 0.29, 0.62), words: 500, answers: { tow: { at: [96, 268, 380], thing: [680, 520, 620, 80, 0] }, swap: { at: [96, 398, 380], thing: [610, 740, 160, 90, 0] }, one: { at: [1404, 700, 250], thing: [1330, 600, 170, 90, 0] } } },
+  desk: { mid: [1030, 646], unit: 1, her: high(0.63, 0.29, 0.62), words: 500, answers: { tow: { at: [96, 268, 380], thing: [680, 520, 620, 80, 0] }, swap: { at: [96, 398, 380], thing: [610, 740, 160, 90, 0] }, one: { at: [1346, 698, 310], thing: [1330, 600, 170, 90, 0] } } },
   phone: { mid: [500, 268], unit: 0.36, her: high(0.63, 0.29, 0.56), words: 292, answers: { tow: { at: [16, 127, 200], thing: [380, 216, 230, 40, 0] }, swap: { at: [16, 190, 200], thing: [340, 298, 66, 40, 0] }, one: { at: [704, 252, 136], thing: [608, 246, 58, 46, 0] } } },
   at({ mid, unit, now, of }, t, moved) {
     const covers = moved?.id === 'tow' ? soft(0, 520, moved.done) : 0, taken = moved?.id === 'one' ? moved : null, ahead = Math.max(covers, moved?.id === 'tow' ? 0.6 * moved.came : 0);
@@ -41,7 +42,7 @@ export const directions: Call = {
           const s = seats[i]!, is = i === ONE && taken !== null ? { x: taken.at.x, y: taken.at.y + 34 * k * s.near } : s.at, turn = i === ONE && taken !== null ? s.turn * (1 - taken.go) : mix(s.turn, -0.02, 0.45 * all), burns = (0.7 + 0.2 * Math.sin(now * 21 + i * 3) + 0.5 * (1 - s.q)) * (1 - (i === ONE ? (taken?.go ?? 0) : 0));
           hung(g, is, turn, k * s.near, ROOK.mid as P, () => {
             g.translate(2 * ROOK.mid[0], 0); g.scale(-1, 1); const [fx, fy] = ROOK.fire, long = 92 * burns; g.globalAlpha = Math.min(1, 1.2 * s.q); if (burns > 0.02) g.drawImage(fire, fx - 4, fy - 24, long, 48);
-            g.filter = `brightness(${(mix(0.2, mix(0.72, 1, (s.near - 0.8) / 0.32), s.q) * (1 + 0.22 * Math.max(all, i === ONE ? near('one') : 0))).toFixed(2)})`; g.drawImage(rook, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+            g.filter = `brightness(${((inked ? 1 : mix(0.2, mix(0.72, 1, (s.near - 0.8) / 0.32), s.q)) * (1 + 0.22 * Math.max(all, i === ONE ? near('one') : 0))).toFixed(2)})`; g.drawImage(rook, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
           });
         });
       },

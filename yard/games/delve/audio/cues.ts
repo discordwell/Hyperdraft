@@ -35,7 +35,7 @@ export const SOUNDS = [
   "noise.heard", "noise.stirs", "noise.mark", "noise.tell",
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "hero.breath.in", "hero.breath.out", "hero.lamp", "status.rise", "status.ravenous", "status.other",
-  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.fall", "foe.flee",
+  "foe.arrive", "foe.arrive.boss", "foe.climbs", "foe.lands", "foe.paw", "foe.boot", "foe.chalk", "foe.fall", "foe.flee",
   // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
   "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
   "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
@@ -60,9 +60,6 @@ export const SOUNDS = [
   "ui.full", "ui.no", "ui.purse", "ui.press", "ui.over", "ui.over.big",
 ] as const;
 export type DelveSound = (typeof SOUNDS)[number];
-
-/** The sounds the page times itself, by a beat of their own: the noise as it runs, and who it wakes (client/heard.ts); Wren near death, as she is seen to breathe (client/skin/hurt.ts); and what knocks on the title (client/skin/quiet.ts); what lives at the stall (client/stall-life.tsx); and the wind over a lost run (client/climb.tsx). */
-export const TIMED = ["gate.knock", "stall.sways", "stall.cloth", "dog.tag", "dog.tail", "climb.wind", "hero.breath.in", "hero.breath.out", "hero.lamp", "noise.heard", "noise.stirs", "noise.mark", "foe.climbs", "foe.lands"] as const satisfies readonly DelveSound[];
 
 export type Bus = "effects" | "ui";
 export const busOf = (id: DelveSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
@@ -105,7 +102,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   // A morning is heard where it is seen to come, after a night at the bunk (client/nights.ts). Any other stop left is heard
   // as its page goes, and a fight that a day opens on as the fight.
   day: "silent",
-  actStarted: ["act.deeper"],
+  // Heard as the act's first page comes (client/beats.tsx, at its day).
+  actStarted: "silent",
   // The act's closing picture plays over its bed, and the next act's start is heard.
   actEnded: "silent",
   // The ending's own bed plays.
@@ -160,6 +158,15 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   loosed: "course.loosed",
   packed: "course.quiet",
   burnt: null,
+  putBack: "course.mended",
+  bridged: null,
+  // Heard as the hit it is.
+  turnsOn: null,
+  gone: null,
+  // Heard as the foe goes.
+  dropped: null,
+  rolled: null,
+  rolledOff: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
@@ -192,10 +199,14 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   stripped: null,
   kept: null,
   honed: null,
-  edgesUp: null,
+  toolsMarked: null,
+  froze: null,
+  wentOut: null,
   sanded: null,
+  drilled: null,
   stayed: null,
   gapped: null,
+  tilts: null,
   rebuilt: null,
   thrown: "course.toppled",
   seamed: null,
@@ -214,8 +225,14 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // A foe that lies down as a wall is heard as one built, and one that gets up as a wall that breaks.
   landed: "course.built",
   rose: "course.broke",
-  // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
+  // 2026-12-24: a Counting Stones that sends its block once more is heard as a stone set upright, and a foe a Swinging Gate
+  // sends back as one that shies. A card that gives Guard in place of its fire is heard by that Guard.
   counted: "course.stood",
+  hunkered: null,
+  // 2026-12-24: a card laid on a heap is heard as a stone set on it, and a tool on the Anvil as the forge.
+  heaped: "course.stood",
+  reworked: "forge.raise",
+  sentBack: "course.shied",
   // The events that are dug: a swing, and what comes of it, is heard as it is seen (client/dig-times.ts `swingSounds`).
   swung: null,
   stirred: null,
@@ -236,11 +253,13 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   arrived: null,
   neverCame: null,
   forward: null,
+  bone: "noise.stirs",
+  below: null,
   waits: "noise.tell",
 };
 
 /** A block fires in its card's material: wood (tier 0) knocks, stone (the starter's tier) clacks, metal rings. */
-export const fireSound = (tier: number): DelveSound => (tier <= 0 ? "fire.wood" : tier === 1 ? "fire.stone" : "fire.metal");
+const fireSound = (tier: number): DelveSound => (tier <= 0 ? "fire.wood" : tier === 1 ? "fire.stone" : "fire.metal");
 
 const isBoss = (def: string): boolean => game.content.enemies[def as keyof typeof game.content.enemies]?.role === "boss";
 
@@ -269,7 +288,7 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "mech":
       const sign = signIn(e);
       if (sign !== null) return SIGN_SOUND[sign.kind] ?? null;
-      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === COURSE) return startsFire(e.ev) && e.ev !== "hunkered" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":
@@ -357,18 +376,6 @@ export function minersFor(page: PageKind, at: BedAt): MinersId | null {
   if (page !== "fight" || at.boss) return null;
   return at.hard === true ? "miners.near" : "miners.far";
 }
-
-/**
- * The beds the shell's table can say today: by the kind of page alone. A run's pages (its map, its fights, its rewards
- * and services) play their act's bed, or the boss's, which the table's shape cannot say until the shell hands a bed
- * the run's act (ask G5-shell-audio-shape): they are left out, not given one act's bed in every act.
- */
-export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
-  title: bedFor("title", { act: null, boss: false }),
-  newRun: bedFor("newRun", { act: null, boss: false }),
-  rest: bedFor("rest", { act: null, boss: false }),
-  ending: bedFor("ending", { act: null, boss: false }),
-};
 
 /**
  * The sound of one page turning into the next (2026-12-23, as asked: "every sound that is missing or late"): she steps into

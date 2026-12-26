@@ -31,6 +31,7 @@ import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { listArrows, useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
@@ -45,7 +46,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
-import { Card, OFFERS } from "./card.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
+import { Card, OFFERS, Together } from "./card.tsx";
 import { useDragged, useDropUnder } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -149,7 +151,7 @@ export function stallOf(o: DelveObs, legal: readonly Legal<Shape>[]): Stall | nu
 }
 
 /** What the crusher's tooltip says, by what it is now. */
-export function removalLine(stock: RemovalStock, price: number, gold: number): string {
+function removalLine(stock: RemovalStock, price: number, gold: number): string {
   if (stock === "used") return "One card a visit.";
   if (stock === "short") return `It costs ${price} gold, and you have ${gold}.`;
   if (stock === "none") return "No card of your deck can come out.";
@@ -159,7 +161,7 @@ export function removalLine(stock: RemovalStock, price: number, gold: number): s
 // ---- the card held -----------------------------------------------------------------------------------------------------
 
 /** What a card let go on `target` sends: its trade, or the deck opened with it picked where it may be taken out. Null: it goes back. */
-export function letGoAt(s: Stall, uid: number, target: string | null): Parameters<Props["send"]>[0] | null {
+function letGoAt(s: Stall, uid: number, target: string | null): Parameters<Props["send"]>[0] | null {
   if (target === DROP.takeOut) return s.takeOut(uid) === null ? null : { kind: "local", msg: { t: "removing", open: true, card: uid } };
   const key = target !== null && target.startsWith(DROP.trade("")) ? s.trade(uid, target.slice(DROP.trade("").length)) : null;
   return key === null ? null : { kind: "act", key };
@@ -283,7 +285,7 @@ function whyNone(s: Stall, { slot: { card } }: Ware): string {
 }
 
 /** Why the crusher takes a card of the pack not now. */
-export const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
+const staysIn = (s: Stall, c: PackCard, o: Observation): string => (s.removal === "open" ? staysWhy(c.card, playedGame(o)) : removalLine(s.removal, s.fence.removalPrice, s.gold));
 
 /**
  * What the crusher never takes, in words, for one of the pack; null for a card it takes. As asked, 2026-12-24: "What the
@@ -357,7 +359,7 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
 }
 
 /** The uids her first shelf's cards are drawn under. */
-export const WARE_UID = 3000;
+const WARE_UID = 3000;
 /** What her own two for gold are drawn by. */
 export const OWN_UID = 3100;
 
@@ -395,18 +397,18 @@ const EASE = "box-shadow var(--t-fast), filter var(--t-fast)";
 export const lightOf = (as: Lit["as"], over: boolean): CSSProperties => ({ transition: EASE, borderRadius: "var(--radius-card)", ...(as === "lit" ? (over ? LIGHT_OVER : LIGHT) : as === "dark" ? DARK : {}) });
 
 /** What one of hers says when pointed at: what pays for it. `starter`: the gold a starting card takes on top (content `FenceDef.trade`). */
-export function tradeLine(c: FenceView["cards"][number], starter: number): string {
+function tradeLine(c: FenceView["cards"][number], starter: number): string {
   if (c.sold) return "You traded for it. It's in your deck now.";
   if (c.card.rarity === "common") return `A common card of yours pays for it. So does a starting card, and you add ${starter} gold.`;
   return `${c.card.rarity === "uncommon" ? "An uncommon" : "A rare"} card of yours pays for it.`;
 }
 
 /** What a card of the pack says it pays for. */
-export const worthLine = (w: TradeWorth | null): string =>
+const worthLine = (w: TradeWorth | null): string =>
   w === null ? "It pays for nothing here." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card here${w.gold > 0 ? `, and you add ${w.gold} gold` : ""}.`;
 
 /** What of the pack pays for a card of hers: one of its own rarity, a starting card with gold on top (0, none does), or either. */
-export function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
+function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
   const of = s.pack.flatMap((c) => (c.worth?.rarity === rarity ? [c.worth.gold] : []));
   const gold = Math.max(0, ...of);
   return { card: gold === 0 || of.includes(0), gold };
@@ -596,7 +598,7 @@ export function TakeOutPress(props: { readonly s: Stall; readonly tip: ReturnTyp
 }
 
 export const OPEN_REMOVAL: Msg = { t: "removing", open: true };
-export const SHUT_REMOVAL: Msg = { t: "removing", open: false };
+const SHUT_REMOVAL: Msg = { t: "removing", open: false };
 
 /** What the price on the tile claims: each card that may leave costs that much gold. */
 export const takeOutCosts = (s: Stall): Readonly<Record<string, string>> => removalCosts(s.pack.flatMap((c) => s.takeOut(c.uid) ?? []), s.fence.removalPrice);
@@ -636,7 +638,7 @@ export function PackStrip(props: { readonly line: string; readonly fixed: boolea
           },
         }}
         attrs={{ "data-tip-through": "", "data-pack-card": uids.join(" "), ...(props.lit ? { "data-lit": "lit" } : {}), ...(props.came ? { "data-came": "" } : {}), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
-        style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
+        style={{ ...CARD_BUTTON, display: "block", width: "100%", height: "100%", touchAction: PAN_Y, opacity: props.held ? 0.3 : 1, ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), borderRadius: 8, ...(ring > 0 ? { outline: `${ring}px solid var(--game-lit)`, outlineOffset: -ring } : {}) }}
       >
         <Strip card={card} o={props.o} rarity dim={props.fixed} narrow={narrow} alike={uids.length} aside={gold > 0 ? <AddsGold n={gold} goes style={{ padding: 0, background: "none", clipPath: "none", gap: 2 }} /> : null} />
       </UiButton>
@@ -751,6 +753,10 @@ export const shelvesOf = (s: Stall): Shelves => {
   return { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length, takes: { first: takes(s.first), own: takes(s.own) } };
 };
 
+/** The faces of a stall's cards, at the `sizes` they are laid out at there: those traded for, then those sold for gold. */
+export const waresOn = (s: Stall, o: Observation, sizes: readonly Size[]): readonly FaceAhead[] =>
+  [...s.first.map((c) => [c.slot.card, WARE_UID + c.index] as const), ...s.own.map((c) => [c.slot.card, OWN_UID + c.index] as const)].map(([card, uid], i) => wareFace(faceOf(card, uid, o).face, sizes[i]!));
+
 /** What stands over a group of the stall, as a sign on its tag: the two sold for gold, and the pack, whose cards trade. */
 export const CAPTIONS = {
   own: { glyph: "stall", title: "Only at a stall", line: "No fight gives you these cards. Any deck can use them." },
@@ -846,6 +852,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
       <HandedOver paid={props.model.paid ?? null} o={props.o} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <UnderCart cart={l.cart} h={page.h} />
+        <Together faces={waresOn(s, o, [...l.first, ...l.own].map((r) => laidAs(r, CARD)))}>
         <div data-zone="shop" {...OFFERS}>
           {s.first.map((c, i) => (
             <div key={c.slot.card.card} {...point(WARE_UID + c.index)} {...leave} style={placed(l.first[i]!)}>
@@ -865,6 +872,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
             ))}
           </div>
         )}
+        </Together>
         {s.fence.relics.length > 0 && (
           <div data-zone="keepsakes" style={unlit}>
             {s.fence.relics.map((r, i) => {

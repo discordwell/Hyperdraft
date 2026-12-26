@@ -44,7 +44,7 @@ export const draw = (n = 1, ms = 40): void => { for (let i = 0; i < n; i++) { co
 const nothing: unknown = new Proxy(() => undefined, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === "width" ? 10 : nothing), set: () => true, apply: () => nothing });
 type Sheet = { className: string; getContext(kind?: string): object | null };
 function sheet(): Sheet {
-  let own: object | undefined; const it: Sheet = { ...{ width: 60, height: 40, dataset: {}, style: {}, remove: () => undefined, after: () => undefined, append: () => undefined, addEventListener: () => undefined, cloneNode: () => sheet() }, className: "", getContext: (kind = "2d") => (kind === "2d" ? (own ??= pen(it)) : null) };
+  let own: object | undefined; const it: Sheet = { ...{ width: 60, height: 40, dataset: {}, style: {}, closest: () => null, remove: () => undefined, after: () => undefined, append: () => undefined, addEventListener: () => undefined, cloneNode: () => sheet() }, className: "", getContext: (kind = "2d") => (kind === "2d" ? (own ??= pen(it)) : null) };
   return it;
 }
 /** It knows how the canvas is moved and scaled, and how large its letters are. */
@@ -57,14 +57,26 @@ function pen(canvas: Sheet): object {
     getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }),
     fillText: (s: string, x: number, y: number) => { if (canvas.className !== "hff-top" || Number(own["globalAlpha"]) <= 0.3) return; const w = wide(String(s)), left = own["textAlign"] === "left" ? 0 : own["textAlign"] === "right" ? w : w / 2; written.push({ s: String(s), x: at.x + (x - left) * at.k, y: at.y + (y - 0.36 * px()) * at.k, w: w * at.k, h: 0.72 * px() * at.k }); },
   };
-  return new Proxy({}, { get: (_, k) => does[k as string] ?? own[k as string] ?? nothing, set: (_, k, to) => { own[k as string] = to; return true; } });
+  // What the inked pen (client/ink/pen.ts) puts in the place of a canvas' own is kept beside it, as a browser does.
+  const over = new Map<PropertyKey, PropertyDescriptor>(), g = new Proxy({}, {
+    get: (_, k) => { const is = over.get(k); return is !== undefined ? (is.get === undefined ? is.value : is.get.call(g)) : (does[k as string] ?? own[k as string] ?? nothing); },
+    set: (_, k, to) => { const is = over.get(k); if (is?.set !== undefined) is.set.call(g, to); else own[k as string] = to; return true; },
+    defineProperty: (_, k, is) => { over.set(k, is); return true; },
+  });
+  canvases.set(g, { is: (k) => own[k], put: (k, to) => { own[k] = to; }, does });
+  return g;
 }
-/** The pictures of the new look: all are there, and nothing is on them. */
+/** Of each canvas what it does by itself: that is what a browser has on `CanvasRenderingContext2D`. */
+const canvases = new WeakMap<object, { readonly is: (k: string) => unknown; readonly put: (k: string, to: unknown) => void; readonly does: Record<string, unknown> }>();
+class Canvas2D {}
+for (const k of ["fillStyle", "strokeStyle", "font"]) Object.defineProperty(Canvas2D.prototype, k, { get(this: object) { return canvases.get(this)!.is(k); }, set(this: object, to: unknown) { canvases.get(this)!.put(k, to); } });
+Object.assign(Canvas2D.prototype, { fillText(this: object, ...a: readonly unknown[]) { (canvases.get(this)!.does["fillText"] as (...a: readonly unknown[]) => void)(...a); }, strokeText: () => undefined });
+/** The pictures of the new look: all are there, and nothing is on them. A hand in ink is as large as it is: where one is pressed is read from its picture, and a small one was all beside its own palm (2026-12-26). */
 export const pictures = (own: object): object => {
-  const picture = async (name: string): Promise<object> => ({ width: 60, height: 40, naturalWidth: 60, naturalHeight: 40, name });
+  const picture = async (name: string): Promise<object> => { const [width, height] = name.startsWith("grip-ink-") ? [520, 540] : [60, 40]; return { width, height, naturalWidth: width, naturalHeight: height, name }; };
   return { ...own, picture, pictureFirst: picture, layer: () => { const c = sheet(); return [c, c.getContext()]; } };
 };
-const host = (): HTMLElement => ({ dataset: {}, style: {}, append: () => undefined, prepend: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [], lastElementChild: null }) as unknown as HTMLElement;
+const host = (): HTMLElement => ({ dataset: {}, style: {}, closest: () => null, append: () => undefined, prepend: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [], lastElementChild: null }) as unknown as HTMLElement;
 
 /** To be called once in the file: a browser that has only what the board asks for. */
 export function browser(): void {
@@ -72,7 +84,7 @@ export function browser(): void {
     const none = (): null => null, no = (): undefined => undefined;
     for (const [name, is] of Object.entries({
       document: { hidden: false, images: [], documentElement: { dataset: {} }, head: { append: no, appendChild: no }, body: { dataset: {}, querySelector: none }, addEventListener: no, querySelector: none, querySelectorAll: () => [], createElement: sheet },
-      Image: class { complete = false; decode(): Promise<void> { return new Promise(no); } }, Path2D: function () { return nothing; }, DOMMatrix: function () { return nothing; }, devicePixelRatio: 1, location: { search: "" }, addEventListener: no, getComputedStyle: () => ({ opacity: "1" }),
+      Image: class { complete = false; decode(): Promise<void> { return new Promise(no); } }, CanvasRenderingContext2D: Canvas2D, Path2D: function () { return nothing; }, DOMMatrix: function () { return nothing; }, devicePixelRatio: 1, location: { search: "" }, addEventListener: no, getComputedStyle: () => ({ opacity: "1" }),
       requestAnimationFrame: (f: (t: number) => void) => frames.push(f), cancelAnimationFrame: no,
     })) vi.stubGlobal(name, is);
     vi.spyOn(console, "warn").mockImplementation(no);

@@ -4,10 +4,11 @@
 
 import { useSyncExternalStore } from "react";
 import { useStore } from "../../shared/app/context.tsx";
+import { Art } from "../../shared/ui/Art.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
 import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { DISC, LOSS, SHUT, ease, fxOf, lossGoing, poseAt, shieldAt, tokenAt, POP_MS } from "./fx.ts";
+import { DISC, LOSS, RELIC_SIZE, SHUT, ease, fxOf, lossGoing, poseAt, relicAt, shieldAt, tokenAt, POP_MS } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
 import type { Size } from "../../shared/layout/screens.ts";
 import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
@@ -89,6 +90,16 @@ function Shield(props: { readonly it: Extract<Item, { kind: "shield" }>; readonl
   );
 }
 
+/** A relic on its way to his others. */
+function Relic(props: { readonly it: Extract<Item, { kind: "relic" }>; readonly t: number; readonly act: number; readonly size: number }) {
+  const r = relicAt(props.it, props.t, props.size);
+  return (
+    <span data-fx="relic" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h, transform: `translate(${r.x}px, ${r.y}px)` }}>
+      <Art assetKey={`relic/${props.it.relic}`} act={props.act} fit="contain" />
+    </span>
+  );
+}
+
 /** A coin tossed over into the purse. */
 function Coin(props: { readonly it: Extract<Item, { kind: "coin" }>; readonly t: number }) {
   const { from, to, t0, until } = props.it;
@@ -136,6 +147,7 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
+        if (it.kind === "relic") return <Relic key={it.id} it={it} t={t} act={props.act} size={RELIC_SIZE * Math.max(0.6, props.size.w / 1440)} />;
         if (it.kind === "trade") return <Trade key={it.id} it={it} t={t} />;
         if (it.kind === "shield") return <Shield key={it.id} it={it} t={t} />;
         if (it.kind === "loss") return <Loss key={it.id} it={it} t={t - it.from} still={fx.stands()} />;
@@ -177,10 +189,10 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         // It comes up in its own time and then stands, however long it is to be read or counted up.
         const up = ease(Math.min(1, (t - it.from) / POP_MS));
-        const dy = it.dir === "down" ? -46 + 40 * up : -36 * up;
+        const dy = it.dir === "under" ? 20 - 5 * (1 - up) : it.dir === "down" ? -46 + 40 * up : -36 * up;
         return (
           <div key={it.id} data-fx="pop" style={{ position: "absolute", left: it.at.x - 100, width: 200, top: it.at.y + dy - 20, textAlign: "center" }}>
-            <span className="display" style={{ fontSize: it.text.length > 6 ? "var(--fs-xl)" : "var(--fs-num)", lineHeight: 1, color: "var(--paper)", background: "var(--ink)", padding: "0 8px", border: "var(--stroke-hair) solid var(--paper)", whiteSpace: "nowrap" }}>
+            <span className="display" style={{ fontSize: it.dir === "under" ? "var(--fs-lg)" : it.text.length > 6 ? "var(--fs-xl)" : "var(--fs-num)", lineHeight: 1, color: "var(--paper)", background: "var(--ink)", padding: "0 8px", border: "var(--stroke-hair) solid var(--paper)", whiteSpace: "nowrap" }}>
               {it.text}
             </span>
           </div>

@@ -16,11 +16,12 @@
 // `fires-twice-on-the-face` (LN447).
 
 import { DEALS_OFFERED, RULE_FACTORS, drawnBossesOf, starterTier } from "../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { KING, MINERS_PICK } from "../content/act3/foes.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { ENEMIES, foeId } from "../content/foes.ts";
-import { ELITE_BOSS_HP } from "../content/hard.ts";
+import { ELITE_BOSS_HP, onHardToo } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { shareWords } from "../content/statuses.ts";
 import { SHOCK } from "../mechanics/course/foes/eel.ts";
@@ -88,6 +89,8 @@ const LESS = shareWords(1 - RULE_FACTORS.shaken / 10000);
 
 /** What of each blow comes from behind her on Hard. */
 const HALF = shareWords(t.behindPart[1]!);
+/** What the boss of Act 2 gives back on Hard of the health she is missing. */
+const INTO_THREE = shareWords(healsBetween(game).find((x) => x.into === 3)!.share.hard / 10000);
 /** A count that opens an answer. */
 const count = (k: number): string => said(k).replace(/^./, (x) => x.toUpperCase());
 
@@ -138,7 +141,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back can I undo?",
-      a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
+      a: "On Regular to where the fight began, over whole turns, and between fights to where you came to this stop. On Hard to your last Work, and between fights to where you came to this stop, but a choice there that showed you something new stands.",
       also: ["Can I undo after I press Work?", "Can I take back a turn?", "How far back does undo go?", "Why can't I press Undo?", "Is undo different on Hard?", "Do I get fewer undos on Hard?", "How many undos do I have?", "Does undo run out?"],
     },
     {
@@ -275,8 +278,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "drive-is-no-tool",
       q: "Is Drive Home a tool?",
-      a: `No. ${card("drive")}, ${card("hail")} and ${card("topple")} hit, but they are no tools. ${card("temper")}, the ${card("anvil")} and ${card("bar")} give them nothing.`,
-      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Does the Anvil work on Hail of Stones?"],
+      a: `No. ${card("drive")}, ${card("landslide")} and ${card("topple")} hit, but they are no tools. ${card("temper")} and ${card("bar")} give them nothing, and the ${card("anvil")} does not take them.`,
+      also: ["Does Temper lift Drive Home?", "Does Rock Breaker work with Drive Home?", "Is every card that hits a tool?", "Can I lay Landslide on the Anvil?"],
     },
     {
       id: "two-tempers",
@@ -289,18 +292,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Does a second Temper do anything?",
         "Can I use two Tempers at once?",
         "What happens if I have two Tempers?",
-      ],
-    },
-    {
-      id: "drawn-edge",
-      q: "Does Temper lift a card I sharpen?",
-      a: "Yes. In that Work it is a tool for every card that counts or lifts tools, a Temper to its left too, and it counts as more than one. The next time you lay it, it is no tool unless you sharpen it again.",
-      also: [
-        "Does Sharpen work with Temper?",
-        "Does Sharpen make a Cairn a tool?",
-        "Is a card after Sharpen a tool?",
-        "Does Anvil lift a card I sharpen?",
-        "How long does Sharpen last?",
       ],
     },
     {
@@ -364,7 +355,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "choose-foe",
       q: "Can I choose which foe I hit?",
-      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and Hail of Stones hits every foe.",
+      a: "No. A card hits the front foe unless it says otherwise. A Chisel hits the last foe, and a Sledgehammer hits every foe.",
       also: ["Can I aim my Pick?", "Can I target the foe at the back with any card?", "How do I target the one at the back?", "Which foe do my cards hit?"],
     },
     {
@@ -442,14 +433,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Ring Walls add up?",
-      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your other walls, and no Ring Wall.",
+      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Each counts the other as one of your other walls, and never itself.",
       also: [
         "Does Ring Wall stack?",
         "Do Ring Walls stack?",
         "Which walls does Ring Wall count?",
         "Is a second Ring Wall worth it?",
-        "Why does my Ring Wall count too few walls?",
-        "Why does it say one other wall stands when I have three walls?",
+        "Does a Ring Wall count another Ring Wall?",
       ],
     },
   ],
@@ -464,7 +454,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "snap-once-a-hit",
       q: "Does a wolf snap back at every hit of one card?",
       a: "Yes. It snaps once for each hit it lives through, so when Drive Home hits it 4 times, it snaps at you 4 times. With a wall standing it doesn't snap at all.",
-      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does Hail of Stones make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
+      also: ["If my card hits twice, do I get bitten twice?", "Does Drive Home get me bitten four times?", "Does a Hammer make a wolf snap twice?", "If my card hits many times, does the wolf snap each time?", "How often does it snap back, once a card or once a hit?", "Do I get hurt for every hit of my card?"],
     },
     {
       id: "cracks-snap",
@@ -750,9 +740,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "muffled-loose-ore",
       q: "Does a Muffle quiet ore I shake loose?",
-      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Burst the Vein and Struck Lode are heard after a Muffle as they are without one.",
       also: [
-        "Does Muffle work on Shake Loose?",
+        "Does Muffle work on Burst the Vein?",
         "Does Muffle quiet Struck Lode?",
         "Is loose ore quiet after a Muffle?",
         "Can I shake ore loose without noise?",
@@ -846,8 +836,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "rubble-stays",
       q: "How do I get rid of the Rubble?",
-      a: "You can't get it out of your deck: no stall takes it, and the fire at a Rest won't burn it. Clear the Rubble throws it out for the fight, and it is back in the next one.",
-      also: ["What is Rubble for?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
+      a: "Lay it: it takes a block, does nothing, and is gone until the next fight. Clear the Rubble throws out all of it in your hand at once. It never leaves your deck: no stall takes it, and the fire at a Rest won't burn it.",
+      also: ["What is Rubble for?", "Can I lay Rubble?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
     },
   ],
   "c:delve_temper": [
@@ -908,16 +898,22 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "foot-again",
       q: "If Rocking Stone falls and I lay it again, do I get another block?",
-      a: "Yes. Each time you lay it you gain a block, and with it a card a turn. You keep both for the fight when the stone falls.",
+      a: "No. Each Rocking Stone brings its block and its card once a fight, the first time you lay it. You keep both when the stone falls.",
       also: ["Do I keep the block when Rocking Stone is gone?", "Does Rocking Stone give a block every time I lay it?", "Can I get more and more blocks with Rocking Stone and Landslide?"],
+    },
+    {
+      id: "foot-sides",
+      q: "When is Rocking Stone the middle card?",
+      a: "With as many cards on its left as on its right. Every card you lay and everything that stands counts as one, however wide it is, and empty blocks count for nothing. With nothing on either side it is the middle card too, and hits.",
+      also: ["Which cards does Rocking Stone count on its left and right?", "Do walls and Cairns count for Rocking Stone?", "Does a wide card count twice for Rocking Stone?", "Does Rocking Stone hit when it stands alone?"],
     },
   ],
   "c:delve_counting": [
     {
-      id: "counting-goes-on",
-      q: "Does Counting Stones start over each turn?",
-      a: `No. It goes on counting from turn to turn. Every ${NTH[opOf("counting", "countLaid").every]!} card laid to its right activates ${timesWord(at(opOf("counting", "countLaid").times))}, whichever turn you lay it in.`,
-      also: ["Does Counting Stones forget its count when the turn ends?", "Do I have to lay four cards in one turn for Counting Stones?", "Does the count go back to zero every turn?"],
+      id: "counting-block",
+      q: "Where do I put Counting Stones?",
+      a: `On any block but ${opOf("counting", "blockTimes").block}. What lies on block ${opOf("counting", "blockTimes").block} activates ${timesWord(at(opOf("counting", "blockTimes").times))}, a card you lay there or a thing that stands there, whether the stones are left or right of it. Raised once, they lift it a level as well. With two Counting Stones it activates ${timesWord(2 * at(opOf("counting", "blockTimes").times) - 1)}.`,
+      also: ["Does Counting Stones have to be left of block 4?", "Does Counting Stones work on a wall?", "What if Counting Stones stands on block 4?", "Do two Counting Stones add up?"],
     },
   ],
   "c:delve_mirror": [
@@ -936,14 +932,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What does Light the Room lift after it leaves its blocks?", "Which card gets the level from Light the Room on later turns?", "Where do I put the card I want Light the Room to raise?"],
     },
   ],
-  "c:delve_eyes": [
-    {
-      id: "eyes-no-light",
-      q: "Does Night Eyes count as a light?",
-      a: `No. It shows you every foe's next move and lights nobody. ${card("dazzle")} still misses a foe in the dark, and ${card("ineyes")} has no light to count.`,
-      also: ["Does Night Eyes light the foes?", "Can Dazzle hit a foe in the dark after Night Eyes?", "Does Night Eyes work for Lamp in the Eyes?", "Is Night Eyes the same as a Lampstone?"],
-    },
-  ],
   "c:delve_echo": [
     {
       id: "echo-same-turn",
@@ -956,8 +944,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hand-takes-no-levels",
       q: "Do cards that activate from my hand get my Cairn's level?",
-      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")}, ${card("temper")} or ${card("anvil")} lifts it, but your Rise still adds to its hits.`,
-      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?", "Does the Anvil work on tools left in my hand?"],
+      a: `No. A card that activates from your hand lies on no block, so it is to the right of nothing. No ${card("cairn")} or ${card("temper")} lifts it, but your Rise still adds to its hits.`,
+      also: ["Does Temper lift the tools that Tool on Tool uses from my hand?", "Does Bright as Day get stronger with a Cairn?"],
     },
   ],
   "c:delve_barrow": [
@@ -1000,6 +988,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Can I lay One Last Job on an empty block?", "Can One Last Job go on a card I just laid?", "Does what One Last Job lies on stay?"],
     },
   ],
+  "c:delve_heaped": [
+    {
+      id: "heaped-what",
+      q: "What can I lay on a Heaped Cairn?",
+      a: "Any card but one whose own words lay it on something else, one each turn. That card does nothing and is gone for the fight. The Cairn counts as one more from that activation on.",
+      also: ["Does the card I lay on a Heaped Cairn still activate?", "Do I get the card on a Heaped Cairn back?", "Can I lay two cards on a Heaped Cairn in one turn?", "Which card should go on a Heaped Cairn?"],
+    },
+  ],
+  "c:delve_anvil": [
+    {
+      id: "anvil-again",
+      q: "Can I lay the same tool on the Anvil again?",
+      a: "Yes, one tool each turn. It does nothing that turn and is back in your hand the next. The levels add up and stay for the fight.",
+      also: ["Do the Anvil's levels add up?", "Does a tool on the Anvil hit?", "How long does a tool from the Anvil stay higher?", "Can a card that is no tool lie on the Anvil?"],
+    },
+  ],
+  "c:delve_capstone": [
+    {
+      id: "capstone-where",
+      q: "What does a Cairn do under a Capstone?",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall takes a Capstone only if it is also a Cairn, and beside the blocks it is no wall any more.",
+      also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
+    },
+  ],
   "c:delve_grease": [
     {
       id: "grease-in-hand",
@@ -1034,10 +1046,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_hurdle": [
     {
-      id: "hurdle-first-blow",
-      q: "Does Swinging Gate weaken the hit it stops?",
-      a: `No. The blow that strikes it lands whole, and only then is the foe Blinded. What that foe strikes after it does ${LESS} less.`,
-      also: ["Is the foe blinded before it hits Swinging Gate?", "Does Blinded from Swinging Gate work right away?"],
+      id: "hurdle-line",
+      q: "What does Swinging Gate do against a foe that hits several times?",
+      a: "The first hit that reaches it sends the foe to the end of the line. Its other hits this turn still land. Then the next foe stands in front, and your cards that hit the front foe hit that one.",
+      also: ["Does Swinging Gate stop the rest of a foe's hits?", "What does it mean that a foe goes to the end of the line?", "Does Swinging Gate do anything against a single foe?"],
     },
   ],
   "c:delve_buttress": [
@@ -1045,7 +1057,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "buttress-behind-guard",
       q: "Does Bounce Back hit back if my Guard stops the whole hit?",
       a: `No. Guard takes a blow before your walls do, and a wall the blow never reaches is not hit. ${card("shalewall")} and ${card("hurdle")} do nothing then, either.`,
-      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate blind a foe that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
+      also: ["Does Shale Wall give Cracks when my Guard takes the hit?", "Does Swinging Gate send a foe back that only hits my Guard?", "Does Bounce Back work if the wall is not touched?"],
     },
   ],
   "c:delve_standing": [
@@ -1058,10 +1070,34 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:delve_digin": [
     {
-      id: "digin-what-is-there",
-      q: "Does Hunker Down double Guard from the cards after it?",
-      a: `No. It doubles the Guard you have when it activates, its own ${at(opOf("digin", "guard").size)} included. Guard from cards to its right comes after that and is not doubled.`,
-      also: ["Does Hunker Down double all my Guard this turn?", "Does Hunker Down work if I lay it first?", "Does Hunker Down count the Brace to its right?"],
+      id: "digin-cards",
+      q: "What happens to the cards I lay to the right of Hunker Down?",
+      a: "Each gives its Guard and does nothing else. A wall or a Cairn laid there isn't built. What already stands there activates as always. All of them go to your discard pile, and you can draw them again.",
+      also: ["Do the cards after Hunker Down still hit?", "Can I build a wall to the right of Hunker Down?", "Does Hunker Down use up my other cards?", "Do my walls still work to the right of Hunker Down?"],
+    },
+  ],
+  "c:delve_counterweight": [
+    {
+      id: "guard-i-have",
+      q: "Does Drop Your Guard use the Guard I already have?",
+      a: "No, you keep that. It turns only the Guard that cards to its right give you this turn. Each of them hits the front foe for as much as it would have given.",
+      also: ["Do cards to the left of Drop Your Guard still give me Guard?", "Do I lose my Guard with Drop Your Guard?", "How hard does a card hit after Drop Your Guard?"],
+    },
+  ],
+  "c:delve_weakspot": [
+    {
+      id: "weakspot-what-counts",
+      q: "What does Every Weak Spot count as health lost this turn?",
+      a: "All the front foe has lost since you pressed WORK, to your cards, your walls and things and to Cracks. It does not count its own hit, or what Guard stopped, so lay it last.",
+      also: ["Does Every Weak Spot count damage from walls?", "Where do I lay Every Weak Spot?", "Does Every Weak Spot count what the foe lost last turn?"],
+    },
+  ],
+  "c:delve_drawedge": [
+    {
+      id: "sharpen-level",
+      q: "Does Sharpen count the levels a card gets this turn?",
+      a: "Yes. It takes the level the card on its left has just activated at, with all that raised it this turn. The card on its right gets that level for this turn, and one that is higher already stays as it is.",
+      also: ["Does Sharpen work with Temper?", "How long does Sharpen last?", "Can Sharpen lower a card?", "Does Sharpen work on a Cairn?"],
     },
   ],
   "c:delve_turf": [
@@ -1069,7 +1105,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "turf-and-many-hits",
       q: "Does a Turf Wall hit once for every hit of Drive Home?",
       a: "No. It hits once each time the card beside it activates, however many hits that card makes. Then it loses half its health.",
-      also: ["Does Swinging Gate hit for each hit of the card beside it?", "Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
+      also: ["Does my wall hit four times if the card hits four times?", "Does a card with many hits make the wall hit more?"],
     },
   ],
   "c:delve_fold": [
@@ -1085,7 +1121,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "topple-three-walls",
       q: "How much does Topple hit for with three walls?",
       a: `It hits for ${at(opOf("topple", "hit").size)}, then once for each wall it throws, each time for the health of all of them together. Three walls of ${WALL.health} make 3 hits of ${3 * WALL.health}.`,
-      also: ["Does Topple hit once or once for each wall?", "What does their total health mean on Topple?", "How is Topple's damage worked out?"],
+      also: ["Does Topple hit once or once for each wall?", "What does their total mean on Topple?", "How is Topple's damage worked out?"],
     },
   ],
   "c:delve_crust": [
@@ -1100,7 +1136,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tailings-once",
       q: "Does Dirt Heap grow when I dig more ore later?",
-      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug this fight up to then. Ore you dig later adds nothing.`,
+      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug or shaken loose this fight up to then. Ore you get later adds nothing.`,
       also: ["Does Dirt Heap get more health when I keep digging?", "Does Dirt Heap heal?", "Should I lay Dirt Heap before I dig?"],
     },
   ],
@@ -1109,7 +1145,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "lode-and-loose-ore",
       q: "Does Struck Lode hit for ore I shake loose?",
       a: "No. Only ore that a card digs makes it hit. Ore shaken loose is no dig, not even what it shakes loose itself each turn.",
-      also: ["Does Shake Loose set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
+      also: ["Does Burst the Vein set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
     },
   ],
 
@@ -1185,7 +1221,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "stone-and-every-foe",
       q: "If a card that hits every foe sticks in the stone, do the others still get hit?",
       a: "Yes. It sticks in the Risen Stone, which takes nothing from it, and hits every other foe as it always does.",
-      also: ["Does Hail of Stones stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does Hail of Stones still hit the wolves beside the Risen Stone?"],
+      also: ["Does a Sledgehammer stick in the Risen Stone?", "Can a card that hits everyone get stuck?", "Does a Sledgehammer still hit the wolves beside the Risen Stone?"],
     },
   ],
   "e:delve_noonman": [
@@ -1258,7 +1294,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "eel-walls",
       q: "Do my walls make the Lake Eel's Shock worse?",
-      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch, more on Hard, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
+      a: `Yes. The Shock hits for ${SHOCK[0]} a block along your longest unbroken stretch${onHardToo(SHOCK, ", more on Hard")}, and a wall or a Cairn that stands counts like a card you lay. An empty block breaks the stretch.`,
       also: ["Why does the shock hurt more when I have walls?", "Does a Cairn that stands there count for the shock?", "What counts for the eel's shock?"],
     },
   ],
@@ -1306,7 +1342,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "toad-left-alone",
       q: "What if I never set off the toad's gas?",
-      a: `Its breath hits you harder for every block the gas lies over, though your walls stop it. With no block left to spread to, all the gas goes off by itself on the next turn. That hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
+      a: `Its breath hits you harder for every block the gas lies over. Your walls stop it, but not on Hard. With no block left to spread to, all the gas goes off by itself. That is on turn five, or on turn three on Hard, where it spreads over two blocks a turn. It hits you past your walls for ${blastOf(false, CAVES)}, ${blastOf(true, CAVES)} on Hard, and the toad for ${timesWord(TIMES)} as much.`,
       also: ["What happens when the gas is on every block?", "Does the gas go away by itself?", "How long can I leave the gas alone?"],
     },
   ],
@@ -1314,7 +1350,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it never strikes for more than ${MINERS_PICK.most[0]} in one turn.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${onHardToo(MINERS_PICK.tier, `${MINERS_PICK.tier[1]} on Hard, `)}but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],
@@ -1352,7 +1388,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "house-kicks",
       q: "Which block does the King's house kick while it lies on the ground?",
-      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. A wall there with more health than the kick strikes for takes all of it.",
+      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. After turn one on Hard, when only the left foot comes down, it is block 3. A wall there with more health than the kick strikes for takes all of it.",
       also: ["Why does the King's house hit me after it fell over?", "How do I stop the kick of the King's house?", "Can I trip the house again while it lies?"],
     },
   ],
@@ -1362,13 +1398,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "on-hard",
       q: "What is different on Hard?",
-      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      a: `From Act 2 on every fight's foes have far more health, and some hit harder. In most of those fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}, and the boss of Act 2 gives back ${INTO_THREE} of the health you are missing, not all of it. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
       also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
     },
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?", "Can I skip a fight?"],
     },
     {
@@ -1465,7 +1501,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-bought",
       q: "Can I undo a card I picked or bought?",
-      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Regular you can go back even after that. On Hard a choice that showed you something new, such as how a gamble went, stands.",
+      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Hard a choice that showed you something new, such as how a gamble went, stands.",
       also: ["I took the wrong card after the fight", "Can I take back a trade at the stall?", "Can I give back a keepsake?"],
     },
   ],
@@ -1559,7 +1595,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {

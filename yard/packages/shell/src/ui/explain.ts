@@ -26,7 +26,7 @@ export const IN_GRACE_MS = 400;
  * The key that holds the explanation of the thing the keyboard is on, as a right click does (`isHoldKey`): the
  * keyboard's own right click, Shift+F10 (the menu key does the same). Not a letter: letters are a game's, its actions'
  * keys, and a letter that held an explanation under the run's introduction left Escape to close it rather than skip
- * the introduction (gfx/input/layers.spec.ts, on the stub, 2026-12-20).
+ * the introduction (2026-12-20).
  */
 export const HOLD_KEY = "Shift+F10";
 

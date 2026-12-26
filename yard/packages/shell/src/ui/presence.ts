@@ -81,19 +81,19 @@ function wayOf(part: HTMLElement, was: DOMRect | undefined, away: Away): Way {
  * With one who steps out of its place to strike goes only what a game marks so (page.ts `stepsWith`), across alone: the
  * rest of its parts wait where it comes home to.
  */
-export function carryParts(away: ReadonlyMap<FigureId, Away>, page: ParentNode = document): void {
+export function carryParts(away: ReadonlyMap<FigureId, Away>): void {
   const before = stood, was = new Map(carried);
   stood = null;
   carried.clear();
   for (const [who, how] of away) {
     if (how.steps === true) {
-      for (const part of page.querySelectorAll<HTMLElement>(attrIs(ATTR.stepsWith, who))) {
+      for (const part of document.querySelectorAll<HTMLElement>(attrIs(ATTR.stepsWith, who))) {
         carried.set(part, how);
         part.style.translate = `${how.x}px`;
       }
       continue;
     }
-    for (const part of page.querySelectorAll<HTMLElement>(PARTS.map((of) => attrIs(of, who)).join(","))) {
+    for (const part of document.querySelectorAll<HTMLElement>(PARTS.map((of) => attrIs(of, who)).join(","))) {
       // One inside another goes with that; one in the run's bar stands there, wherever its figure goes.
       if (part.parentElement?.closest(PART) != null || part.closest('[data-region="run-bar"]') !== null) continue;
       const way = (before === null ? was.get(part) : undefined) ?? wayOf(part, before?.get(part), how);

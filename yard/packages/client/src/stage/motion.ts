@@ -45,6 +45,20 @@ export function strides(n: number): Ease {
   };
 }
 
+/** How much of each pull of one who hauls himself along goes by with his arm on its way forward, before the rest of him comes after. */
+export const REACHES = 0.4;
+
+/** Along the floor by his arms, in `n` pulls: he lies still while his arm goes out, then the hand holds and he comes up to it. */
+export function pulls(n: number): Ease {
+  const k = Math.max(1, Math.round(n));
+  return (u) => {
+    if (u >= 1) return 1;
+    const x = Math.max(0, u) * k;
+    const i = Math.floor(x);
+    return (i + ease.smooth(Math.max(0, (x - i - REACHES) / (1 - REACHES)))) / k;
+  };
+}
+
 type Seg = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly ease: Ease };
 
 export class Channel {

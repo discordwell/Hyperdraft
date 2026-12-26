@@ -11,29 +11,30 @@
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
-import type { ActKey, Bar, CardLine, Clause, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
+import type { ActKey, Bar, CardLine, Clause, Do, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, idleIn, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countsFirst, fire, firePlay, heldNow, idleIn, laidNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
 import { isChip } from "./chipper.ts";
-import { costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
-import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
+import { WAITED, costsNothing, eats, lineStarts, playedOnce, waited } from "./company.ts";
+import { crowdCount, ofTheCall } from "./crowd.ts";
+import { answerFirst } from "./tolls.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainst, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
-import { KIND_WORD } from "./say.ts";
-import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
+import { KIND_WORD, medalSaid } from "./say.ts";
+import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotSkips, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
+import { playOnCopy } from "./tried.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
-import { handAsks } from "./hand.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -69,6 +70,34 @@ function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { read
   return { stale: (kind !== null && kind === staleKind(es, s)) || hushedNow(es, s), no: barSize(symbolsHere(es, s, d, tier)) > 0 && saysNo(s, kind) };
 }
 
+/** The points a card joins the line with, `n` its own, before it is asked whether it lies there for nothing: what her parts and its own cuts add to them, at this share of itself, and what a reader reads now. */
+function pointsLaid(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, { d, tier }: { readonly d: CardLine; readonly tier: number }): { readonly points: number; readonly read: number; readonly nose: number; readonly cracked: number; readonly heavy: number; readonly local: number } {
+  const t = lineTuning(es.game), trick = barSize(wornBar(printOf(es, s, d, tier), share)) > 0, isTrick = barSize(symbolsHere(es, s, d, tier)) > 0, kind = kindHere(es, s, d, tier);
+  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
+  const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
+  const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
+  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
+  const own = Math.max(0, n) + nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
+  return { points: worn(own * countsTimes(es.game, isTrick), share), read: d.reader === undefined || d.reader.pays === "block" ? 0 : readerPays(es, s, uid, d.reader, tier, share), nose, cracked, heavy, local };
+}
+
+/**
+ * The cards of her hand that would be none of the tricks this place counts, laid now, by uid, and why, in a sentence: a plain
+ * one, one done so often that no symbol of it is left, or one that is worth too little for it. The place's own row says which
+ * (`spot-verbs.ts` `skips`). Regression (somebody new to it, 2026-12-24): "While both stand, land four tricks, each worth
+ * more", and an Ollie laid among them was counted for one.
+ */
+export function handSkipped(es: EncSim, s: LineState): LineView["skipped"] {
+  return Object.fromEntries(es.enc.piles.hand.flatMap(({ uid }) => {
+    const at = dataOf(es, uid);
+    if (at === null) return [];
+    const share = shareNext(es, s, uid), put = wornBar(printOf(es, s, at.d, at.tier), share), { points, read } = pointsLaid(es, s, uid, pointsAt(at.d, at.tier), share, at), { stale, no } = forNothing(es, s, at.d, at.tier);
+    const plain = barSize(symbolsHere(es, s, at.d, at.tier)) === 0;
+    const why = spotSkips(es, s, { uid: uid as number, key: at.d.key, tier: at.tier, points: no || (stale && barSize(put) > 0) ? 0 : points + read, plain, put, nth: s.tricksThisTurn + 1 });
+    return why === null ? [] : [[String(uid), why]];
+  }));
+}
+
 /** Every third trick of a turn is heard. */
 export const THIRD = 3;
 /** How far a turn with so many tricks is to the next one that a card or a Style waits for; null where it waits for none, or for no more this turn. */
@@ -84,7 +113,7 @@ export function toThird(fx: readonly Clause[], tricks: number): { readonly has: 
  * (`boards.ts`) lies in the line for nothing: no points, no symbols, and none of the turn's tricks. The same card again counts for its
  * `share` (`stale.ts`), and at none of it is no trick either.
  */
-function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true): void {
+function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, now = true, waited = false): void {
   const at = dataOf(es, uid);
   if (at === null) throw new Error(`card ${uid} joins the line but carries no line data (line.check refuses it)`);
   const { d, tier } = at;
@@ -96,26 +125,18 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
   const none = forNothing(es, s, d, tier), { no } = none;
   const stale = trick && none.stale;
-  let points = Math.max(0, n);
-  const { nose, cracked } = trick ? partsBring(es, s, uid) : { nose: 0, cracked: 0 };
-  const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
-  const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
-  // What the Notched Deck has cut into it, or The Same Ten put on it, is its own by now.
-  points += nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
-  let read = 0;
-  if (d.reader !== undefined) {
-    const pays = readerPays(es, s, uid, d.reader, tier, share);
-    if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
-    else read = pays;
-  }
-  points = worn(points * countsTimes(es.game, isTrick), share);
+  const laid = pointsLaid(es, s, uid, n, share, at), { nose, cracked, heavy, local } = laid;
+  let { points, read } = laid;
+  const guard = d.reader?.pays === "block" ? readerPays(es, s, uid, d.reader, tier, share) : null;
+  if (guard !== null) addBlock(es, PLAYER, guard);
   if (stale || no) points = read = 0;
   if (isTrick) s.trickPoints += points + read;
   else {
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, ...(!isTrick && read > 0 ? { into: read } : {}), put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}), ...(share < 1 ? { share } : {}), ...(waited ? { waited } : {}) });
+  laidNow(s.cards.at(-1)!, points, d.reader === undefined ? null : guard !== null ? { pays: "block", n: guard } : { pays: "points", n: read });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
@@ -133,7 +154,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainst(es, kind);
   if (trick) trickTooMany(es, s);
-  if (trick) spotJoined(es, s);
+  if (trick) spotJoined(es, s, now);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });
@@ -194,7 +215,7 @@ export const lineCardOp: {
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
 } = {
   apply: (es, s, ev, n, at) => {
-    if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
+    if (ev === "trick" || ev === WAITED) return join(es, s, at.card, n, shareNow(es, s, at.card), true, ev === WAITED);
     if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);
@@ -310,7 +331,8 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
-  if (crowdAsks(es, s)) return ANSWER_FIRST;
+  const first = answerFirst(es, s);
+  if (first !== null) return first;
   const called = bailiffsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
@@ -373,35 +395,23 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
-/** What a card's own clause counts to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it). */
-const playedFor = (es: EncSim, card: CardUid): number => countedAs(card, playsOnCopy(es, card));
 /** What of the words of a card in hand would not happen, were it played now: each sentence, and why. */
-export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[] => idleIn(es, s, card, playsOnCopy(es, card));
-const playsOnCopy = (es: EncSim, card: CardUid) => (): void => {
-  const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
-  const copy = encSim({ game: es.game, state, log: createLog(false) });
-  // Whatever she is being asked just now waits, and the card that asks it.
-  copy.enc.pending = copy.enc.piles.resolving = null;
-  playCard(copy, card, null);
-};
-
-/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's, as many times over as the place counts them (`brings.ts`); null for a card that counts nothing. */
+export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[] => idleIn(es, s, card, () => void playOnCopy(es, card));
+/**
+ * What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): what its reader or the first thing it counts brings as it
+ * is played, all its times together (`tried.ts`); null for a card that counts nothing.
+ */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
   // Regression (2026-12-24): what comes before a card's own clause as it is played is all in its number. Quick Feet draws two on the third trick
   // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
-  const at = dataOf(es, card);
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
-  const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier), brings = bringsNow(es, s, card);
-  const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && ((none.stale && brings.bare !== true) || none.no) ? 0 : n() * brings.times);
-  // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
-  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
-  const reader = at?.d.reader;
-  if (at !== null && reader !== undefined) return { n: counted(reader.pays, () => readerPays(es, s, card, reader, at.tier, shareNext(es, s, card))), after: countSaid(reader.count) };
+  const reader = dataOf(es, card)?.d.reader, brings = bringsNow(es, s, card), n = brings.now?.count ?? 0;
+  if (reader !== undefined) return { n, after: countSaid(reader.count) };
+  // Regression (dealt, 2026-12-25): under the Best Trick Medal the words are others, and no number stood after them: a Bluntslide said 5 Block for 101.
+  const after = (d: Do, c: Clause): string => (holds(es, "best_trick_medal") ? medalSaid(perSaid(d, c.purse)) : perSaid(d, c.purse));
   const lies = closingNow(es, s, card);
-  if (lies !== null) return { n: lies.n, after: perSaid(lies.d, lies.c.purse) };
+  if (lies !== null) return { n: lies.n * brings.goes, after: after(lies.d, lies.c) };
   const first = countsFirst(clausesOf(es, card));
-  if (first === null) return null;
   // A move of theirs that is hidden is not told by a card that counts what is coming.
-  return { n: first.d.per === "coming" && comesHidden(es) ? null : counted(first.d.act, () => playedFor(es, card)), after: perSaid(first.d, first.c.purse) };
+  return first === null ? null : { n: first.d.per === "coming" && comesHidden(es) ? null : n, after: after(first.d, first.c) };
 }

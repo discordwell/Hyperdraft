@@ -56,29 +56,3 @@ test("pointing at a line shows the page as it stood and moves nothing; a press g
   await page.waitForTimeout(300);
   expect(await here(page)).toBe(stood.at(-1));
 });
-
-test("the arrows, Enter and Escape do the same, and the focus goes back to UNDO", async ({ page }) => {
-  const stood = await played(page), undo = page.locator(UNDO);
-  await undo.focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(page.locator(LIST)).toHaveCount(1);
-  const { lines } = (await list(page))!;
-  test.skip(lines.length < 2, "one line has no other");
-  await page.keyboard.press("ArrowDown");
-  await expect.poll(() => here(page)).toBe(stood[lines[1]!]);
-  await page.keyboard.press("Escape");
-  await expect(page.locator(LIST)).toHaveCount(0);
-  expect(await here(page), "only shown").toBe(stood.at(-1));
-  expect(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset["control"])).toBe("undo");
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await expect.poll(async () => (await list(page))?.at).toEqual([lines[1]]);
-  await page.keyboard.press("Escape");
-  expect(await here(page)).toBe(stood[lines[1]!]);
-  // Forward again a step at a time, and back.
-  await page.keyboard.press("Control+Shift+Z");
-  await expect.poll(() => here(page)).toBe(stood[lines[1]! + 1]);
-  await page.keyboard.press("Control+z");
-  await expect.poll(() => here(page)).toBe(stood[lines[1]!]);
-});

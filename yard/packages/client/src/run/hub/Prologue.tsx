@@ -75,8 +75,12 @@ export function Prologue(props: { readonly p: PrologueState }) {
         <div className="panel-lines" data-region="hook">
           {run !== undefined && (
             <h2 className="hook-run" data-region="hook-run">
-              {DIFFICULTY_NAME[run.difficulty]}
-              {teller !== null && `, as ${teller.name} tells it`}
+              {/* Whose telling it is, by their photograph: the line under it is Augie's own (2026-12-25: one new to it took the teller for the witness who signed). */}
+              {teller !== null && <Face art={teller.face} act={1} className="hook-teller" />}
+              <span>
+                {DIFFICULTY_NAME[run.difficulty]}
+                {teller !== null && `, as ${teller.name} tells it`}
+              </span>
             </h2>
           )}
           <PanelSaid by={noirStory.opening.by} line={noirStory.opening.line} />

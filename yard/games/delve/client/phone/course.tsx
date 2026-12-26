@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { PAN_X } from "../../../../packages/shell/src/theme/touch.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -82,13 +83,8 @@ export const marksSide = (at: number, len: number): MarksSide => (at === len - 1
 export const anchorOf = (side: MarksSide): { readonly justifyContent: string; readonly transformOrigin: string } =>
   side === "right" ? { justifyContent: "flex-end", transformOrigin: "right center" } : side === "left" ? { justifyContent: "flex-start", transformOrigin: "left center" } : { justifyContent: "center", transformOrigin: "center center" };
 
-/** `anchorOf` the side a row over block `at` of `len` takes before `phoneMarksScales` moves it. */
-export function marksAnchor(at: number, len: number): { readonly justifyContent: string; readonly transformOrigin: string } {
-  return anchorOf(marksSide(at, len));
-}
-
 /** A phone's row of marks as `phoneMarksScales` stands it: its scale and the side it stands from. */
-export type MarksRow = { readonly scale: number; readonly side: MarksSide };
+type MarksRow = { readonly scale: number; readonly side: MarksSide };
 
 /**
  * The scale of each row of marks over the course on a phone, by its block (`at`) and its width unscaled (`w`): whole
@@ -100,12 +96,12 @@ export type MarksRow = { readonly scale: number; readonly side: MarksSide };
  * stand from its block's right edge clear of the row before, stands from its left edge instead, on into that room, where
  * it ends inside it at the floor or larger (example-2's last row, a fire twice and the face's take, had no room left of it and drew its numbers at 8.65 px).
  */
-export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number, tail = 0): ReadonlyMap<number, MarksRow> {
+export function phoneMarksScales(rows: readonly { readonly at: number; readonly w: number; /** What lies on the block has its sign first in it, whose place is the block's left end (on-block.tsx), where the row fits the block. */ readonly left?: true }[], c: { readonly block: number; readonly gap: number }, len: number, least: number, floor: number, gap: number, tail = 0): ReadonlyMap<number, MarksRow> {
   const room = c.block + c.gap;
   const down = (k: number): number => Math.floor(k * 100) / 100;
   const sorted = [...rows].sort((a, b) => a.at - b.at);
   const scale = new Map(sorted.map((r) => [r.at, r.w <= room ? 1 : Math.max(least, down(room / r.w))]));
-  const sides = new Map(sorted.map((r) => [r.at, marksSide(r.at, len)]));
+  const sides = new Map(sorted.map((r) => [r.at, r.left === true && r.w <= c.block ? "left" as const : marksSide(r.at, len)]));
   const extent = (r: { readonly at: number; readonly w: number }): { readonly l: number; readonly r: number } => {
     const x = r.at * room;
     const d = r.w * scale.get(r.at)!;
@@ -142,7 +138,7 @@ export function CourseWindow(props: { readonly l: FightLayout; readonly children
   const v = l.phone.courseView;
   const span = l.phone.blocks * (l.course.block + l.course.gap) + l.den.w;
   return (
-    <div data-course-window="" style={{ position: "absolute", left: v.x, top: v.y, width: v.w, height: v.h, overflowX: "auto", overflowY: "hidden", touchAction: "pan-x", zIndex: 1 }}>
+    <div data-course-window="" style={{ position: "absolute", left: v.x, top: v.y, width: v.w, height: v.h, overflowX: "auto", overflowY: "hidden", touchAction: PAN_X, zIndex: 1 }}>
       <div style={{ position: "relative", left: -v.x, top: -v.y, width: v.x + span, height: v.y + v.h }}>{props.children}</div>
     </div>
   );

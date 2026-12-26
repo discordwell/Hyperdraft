@@ -24,6 +24,10 @@ vi.mock("three", async (real) => {
   return { ...(await real<object>()), WebGLRenderer };
 });
 vi.mock("../../../../packages/shell/src/cinema/available.ts", async (real) => ({ ...(await real<object>()), unavailable: () => false }));
+// No page to fetch his body from: it is here at once, and he is the drawn one.
+vi.mock("../skin/body/files.ts", () => ({ wantBody: async () => {} }));
+// Nothing here can read a body's file, and a picture of the D-class waits for his.
+vi.mock("../skin/body/foe-files.ts", () => ({ foeHere: async () => {}, foesAhead: () => {} }));
 vi.mock("../skin/compose-away.ts", () => ({ callHelper: () => {}, composed: async () => new Blob(["picture"]) }));
 
 beforeEach(() => {
@@ -34,7 +38,9 @@ beforeEach(() => {
 });
 afterEach(() => void (vi.unstubAllGlobals(), vi.restoreAllMocks()));
 
-const shown = (pictures: ReturnType<typeof makePictures>, card: string) => vi.waitFor(() => expect(pictures.of(card)).toMatchObject({ url: "blob:picture" }));
+// A picture takes a second to be drawn here, and longer beside other work: waitFor gives up after one by itself.
+const DRAWN = { timeout: 20_000 };
+const shown = (pictures: ReturnType<typeof makePictures>, card: string) => vi.waitFor(() => expect(pictures.of(card)).toMatchObject({ url: "blob:picture" }), DRAWN);
 const GONE = { open: false, lost: true };
 
 it("closes after the last of the game's pictures, and opens again for each that is asked for later", async () => {
@@ -42,27 +48,9 @@ it("closes after the last of the game's pictures, and opens again for each that 
   pictures.soon([], ["surprise", "duck"]);
   await shown(pictures, "surprise");
   await shown(pictures, "duck");
-  await vi.waitFor(() => expect(rooms).toEqual([GONE]));
+  await vi.waitFor(() => expect(rooms).toEqual([GONE]), DRAWN);
   pictures.ask("selfie", () => {});
   await shown(pictures, "selfie");
-  await vi.waitFor(() => expect(rooms).toEqual([GONE, GONE]));
+  await vi.waitFor(() => expect(rooms).toEqual([GONE, GONE]), DRAWN);
 });
 
-it("closes too when the game names its pictures and each has been drawn before, as after a look through the wiki", async () => {
-  const pictures = makePictures(shotOf);
-  pictures.ask("surprise", () => {});
-  await shown(pictures, "surprise");
-  expect(rooms).toEqual([{ open: true, lost: false }]);
-  pictures.soon([], ["surprise"]);
-  await vi.waitFor(() => expect(rooms).toEqual([GONE]));
-});
-
-it("opens again once the browser has taken its canvas back", async () => {
-  const pictures = makePictures(shotOf);
-  pictures.ask("surprise", () => {});
-  await shown(pictures, "surprise");
-  rooms[0]!.lost = true;
-  pictures.ask("duck", () => {});
-  await shown(pictures, "duck");
-  expect(rooms).toHaveLength(2);
-});

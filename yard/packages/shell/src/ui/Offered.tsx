@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import { CORNER_CONTROL } from "../app/corner.ts";
-import type { CardFace, DesignBox, Size } from "../game.ts";
+import type { CardFace, DesignBox, Size, Skin } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { Card } from "./card/Card.tsx";
 import { cardFaceOf } from "./card/faces.ts";
@@ -58,17 +58,20 @@ const SMALL = {
   desk: { w: 124, least: 84, pad: 12, gap: 10 },
   phone: { w: 88, least: 48, pad: 6, gap: 5 },
 } as const;
-const TALL = 1.4;
+/** How tall a small card is for its width: as a card is where the game draws its cards whole itself; the shell's (Brief.tsx) as its picture, its name and its foot need. */
+const TALL = { whole: 1.4, brief: 1.15 } as const;
+/** Which of them a game's small cards are, by its skin. */
+export const tallOf = (skin: Skin): number => TALL[skin.card?.whole === undefined ? "brief" : "whole"];
 /** A card as small as one is still read by its picture, its cost and its name. */
-export const smallCard = (phone: boolean): Size => (({ w }) => ({ w, h: Math.round(w * TALL) }))(SMALL[phone ? "phone" : "desk"]);
+export const smallCard = (phone: boolean, tall: number): Size => (({ w }) => ({ w, h: Math.round(w * tall) }))(SMALL[phone ? "phone" : "desk"]);
 
 export type OfferedLay = { readonly card: Size; readonly rows: number; readonly pad: number; readonly gap: number; /** How wide they stand, with the room round them. */ readonly w: number };
 
 /** How `n` cards stand in a column `high`: as tall as a card is where they have the room, lower where they are more, and in two columns or three where they would be too low to be read. */
-export function offeredLay(n: number, high: number, phone: boolean): OfferedLay {
+export function offeredLay(n: number, high: number, phone: boolean, tall: number = TALL.whole): OfferedLay {
   const { w, least, pad, gap } = SMALL[phone ? "phone" : "desk"];
   for (let cols = 1; ; cols++) {
-    const rows = Math.ceil(n / cols), h = Math.min(Math.round(w * TALL), Math.floor((high - 2 * pad - (rows - 1) * gap) / rows));
+    const rows = Math.ceil(n / cols), h = Math.min(Math.round(w * tall), Math.floor((high - 2 * pad - (rows - 1) * gap) / rows));
     if (h >= least || rows === 1) return { card: { w, h }, rows, pad, gap, w: 2 * pad + cols * w + (cols - 1) * gap };
   }
 }
@@ -104,9 +107,9 @@ function boxBeside(box: DesignBox, w: number): DesignBox {
  * ordinary drawer the column has its room as it is, and stands there where the drawer covers one of the page's own cards.
  */
 export function useCardsBeside(name: string, box: DesignBox): { readonly box: DesignBox; readonly column: { readonly w: number; readonly drawn: ReactNode } | null } {
-  const { views } = useStore().game, { model } = useSnap(), phone = box.form === "phone", full = fullOf(views.full, name, box);
+  const { game: { views }, skin } = useStore(), { model } = useSnap(), phone = box.form === "phone", full = fullOf(views.full, name, box);
   const faces = useOffered(name === CORNER_CONTROL.map && views.keepsOffers?.(model, box) !== true, full === null ? `[data-region="drawer-${name}"]` : null);
-  const at = faces.length === 0 ? null : besideDrawer(full, box.size, phone), lay = at === null ? null : offeredLay(faces.length, at.h, phone);
+  const at = faces.length === 0 ? null : besideDrawer(full, box.size, phone), lay = at === null ? null : offeredLay(faces.length, at.h, phone, tallOf(skin));
   const w = lay?.w ?? 0, left = useMemo(() => (w === 0 || full === null ? box : boxBeside(box, w)), [box, w, full === null]);
   if (at === null || lay === null) return { box, column: null };
   return {

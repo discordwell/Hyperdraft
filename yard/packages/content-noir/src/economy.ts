@@ -14,12 +14,14 @@ export const economy: Economy = {
   // 2026-12-06, the owner (BRIEF 5.11), asked why the economy step had cut healing: "heal after a case was strong
   // because the rest power was kind of weak in comparison." The cuts are withdrawn to what the owner played (5 and 75%,
   // Hard 3 and 50%); healing is then set on Hard, and if Rest is too weak beside it, Rest is what grows.
+  // Since 2026-12-25 these are Act 1's: from Act 2 on a closed case heals nothing (act2/act.ts, act3/act.ts).
   healAfterCase: { regular: 5, hard: 3 },
   // 2026-12-06, BRIEF 5.14 (the owner: "instead of going from a force battle to a force battle, you heal and you should
   // just heal fully or near-fully in between acts"): all of it on Regular, 90% on Hard, so HP carried into the next act is
   // no lever and an act's boss can take a built deck close to the edge. Hard's 10% is near-full; Act 2 decides it.
   bossHealMissing: { regular: 10000, hard: 9000 },
-  restHeal: 3000,
+  // 45 of 100 on both settings since 2026-12-25: nothing else heals from Act 2 on. How it goes back to 30 on Regular: level.md, Between the fights.
+  restHeal: 4500,
   // A range, so no two cases pay alike; Act 1's, and an act that pays its own says so (ActDef.gold).
   gold: { normal: { min: 12, max: 20 }, elite: { min: 28, max: 40 }, boss: { min: 90, max: 110 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },

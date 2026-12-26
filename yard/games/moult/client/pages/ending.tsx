@@ -58,7 +58,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
   const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), side, low);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
-  const keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
+  const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
@@ -66,7 +66,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
         <section className="m-end-how">
           <div className="m-end-top">
             {phone && <Undo />}
-            {!phone && keeps}
+            {!byRun && keeps}
             <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>
           </div>
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
@@ -93,8 +93,8 @@ export function Ending(props: Props & { readonly under: boolean }) {
           {lost !== null && phone && (asked ? <ShowMe lost={lost} /> : <AskWhy lost={lost} />)}
         </nav>
       </div>
-      {/* On a phone that row has no room for it, and it stands at the end of the run itself. */}
-      {phone && <div className="m-end-keep">{keeps}</div>}
+      {/* On a phone that row has no room for it, and it stands at the end of the run itself, where one is drawn. */}
+      {byRun && <div className="m-end-keep">{keeps}</div>}
       {run !== null && tally !== null && <Run run={run} draws={!props.under} hardest={hardestOf(tally.blow, featsOf(props.model))} />}
     </div>
   );

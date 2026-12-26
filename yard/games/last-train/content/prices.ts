@@ -48,11 +48,13 @@ export const PAIR_PRICES: Readonly<Record<Stuff, number>> = { heat: 1, cinders: 
 /** A fitting. */
 export const FITTING_PRICES: Readonly<Record<FittingKey, number>> = {
   herd_bull: 16.6, long_siding: 13.8, company_time: 13, open_gate: 12.9, gravity_yard: 10.1, devils_own_coal: 9.6, straight_through_firebox: 8.8, express_ticket: 7.6,
-  clinkers_cap: 7.5, asbestos_gloves: 7.5, superheater: 7.2, salt_lick: 7.1, ash_pan: 7, bigger_whistle: 6.2, spark_arrestor: 6.1, brass_bell: 5.9,
+  clinkers_cap: 7.5, superheater: 7.2, salt_lick: 7.1, bigger_whistle: 6.2, spark_arrestor: 6.1, brass_bell: 5.9,
   time_clock: 5.7, iron_couplings: 5.6, dinner_triangle: 5.4, swing_coupling: 5, calf_bell: 4.9, nose_ring: 4.7, big_stack: 4.4, mailbag: 4.4,
   steam_dome: 4.3, loose_screw: 4, first_class_berth: 4, salvage_hook: 4, brass_boiler: 3.9, fireproof_paint: 3.7, sand_dome: 3.6, fire_bucket: 3.5,
   coal_scuttle: 3.3, horn_caps: 3.3, cow_magnet: 3, crash_helmet: 2.8, pressure_gauge: 2.6, shock_absorber: 2.2, old_flatcar: 2, cab_lantern: 1.8,
   fourth_stomach: 1.6, hay_bale: 0.6, ticket_roll: 0.4, flying_switch: 0.3, turnstile: 0.2, grease_gun: -0.1,
   // Read again with those cards.
   breakfast_shovel: 5.1, knuckle_coupler: 4.6,
+  // Read again on 26 December 2026, when Cinders came to cost energy: an Ash deck and one of no kind with them and without.
+  asbestos_gloves: 5.2, ash_pan: 5.6,
 };

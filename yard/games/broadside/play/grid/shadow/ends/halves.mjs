@@ -1,5 +1,5 @@
 // THE HALVES: at half health he breaks in two and both halves go on fighting. The front shoots, the back tries to ram you. (The owner's side, 24 December 2026, in these words.)
-// The blow that takes him to half his hull ends there. When everybody has gone he breaks, each half has as much hull as he had left, and Bulkheads: a turn takes at most so much of the one and so much of the other. The front is he, with his cards and four of his bays, and it goes one space a turn, for his engines are in the back.
+// The blow that takes him to half his hull ends there. When everybody has gone he breaks, each half has as much hull as he had left, and Bulkheads: a turn takes at most so much of the one and so much of the other. The front is he, with his cards and four of his bays, and it goes one space a turn, for his engines are in the back (on Hard it has one of its own and goes two).
 // The back is a small foe, three by three (foes.mjs, `half`), that only this file moves. As a turn begins it has a way: when that turn ends it lies down before it, when the next one ends it runs along it, straight on, until it meets a great ship. So one knows two turns before where it comes.
 // It rams whom it meets, his own front too, and on her bow it hurts itself. When the front is gone first, the back is he.
 import { B, CARDS, D, H, IN, PARTS, RULES, W, breaks, cell, course, gripped, her, inMass, loses, lying, reach, say, sunk } from '../core.mjs'
@@ -7,8 +7,8 @@ import { budge, dodge, lose, partOf, rel, restand, sid, trail } from '../ships.m
 import { bodyOf, cellsOf, fid, foe, midOf, outline } from '../foes.mjs'
 import { them } from '../duel.mjs'
 
-/** hits: what its ram takes, past any armor. far: so many spaces it runs. shifts: so many it goes to lie down before its way. */
-export const RULE = { hits: 4, far: 14, shifts: 5 }
+/** hits: what its ram takes, past any armor. far: so many spaces it runs. shifts: so many it goes to lie down before its way. front: so many spaces his front goes a turn, by his form: 2 on Hard. */
+export const RULE = { hits: 4, far: 14, shifts: 5, front: { 1: 1, 2: 2 } }
 const AROUND = [-1, 0, 1], body = (x, y) => AROUND.flatMap((b) => AROUND.map((a) => [x + a, y + b])), n1 = ([x, y]) => y * W + x, set = (cells) => new Set(cells.map(n1))
 /** The back, with her in the chair, whoever it is by now: { f: the small foe, or null when it is he; x, y: its middle; face }. null: there is none. */
 export function backOf(s) {
@@ -71,7 +71,7 @@ const lane = (x, y, face) => { const [dx, dy] = D[face], out = []; for (let k = 
 /** He breaks at the wall behind his second bays: the front lies where he lay, and the back a space behind where it was in him. Where that space is not free, the front goes one ahead instead. Whoever of hers was at his stern is at the back from now on. */
 function parts(s) {
   const h = s.him, each = h.lights, back = D[(h.face + 2) % 4], own = set(B.cells(her(h))), hers = set(B.cells(her(s))), room = (l) => l.every(([x, y]) => own.has(y * W + x) || (IN(x, y) && !inMass(s, x, y) && !hers.has(y * W + x) && !s.foes.some((q) => cellsOf(q).some((c) => n1(c) === y * W + x))))
-  h.lights = h.lightsMax = each; h.bound = { half: 'front', go: 1, way: null }; h.parts = [...h.parts.filter((id) => id !== 'bulkheads'), 'bulkheads']; h.took.hull = 0
+  h.lights = h.lightsMax = each; h.bound = { half: 'front', go: RULE.front[s.captain.form], way: null }; h.parts = [...h.parts.filter((id) => id !== 'bulkheads'), 'bulkheads']; h.took.hull = 0
   for (const b of [2, 5]) { if (h.bays[b] && !h.bays[b].part) h.pile.push(h.bays[b].card); if (h.guns[b]) h.pile.push(h.guns[b]); h.bays[b] = h.guns[b] = null; h.shut[b] = h.shuts[b] = 'taken' }
   const clear = room(body(...cell(h, -3, 0))) || !them(s, () => budge(s, D[h.face], 'way')), [x, y] = cell(h, -3, 0), f = Object.assign(foe(s, 'half', x - 1, y - 1, h.face), { count: 0, hull: each, whole: each })
   if (clear && body(x, y).some((c) => hers.has(n1(c)))) budge(s, back, 'him') // neither has room: she gives way

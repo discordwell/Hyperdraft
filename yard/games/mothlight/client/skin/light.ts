@@ -60,7 +60,7 @@ export type Mood = {
 };
 
 /** How near the beacon is from where a run stands on its chart, a stop nearer each time; with no run, at its foot. */
-export function nearOf(o: Observation | null): number {
+function nearOf(o: Observation | null): number {
   const map = o?.run.map;
   if (map === undefined) return 1;
   // The keeper's own row comes after the last of them.

@@ -1,6 +1,7 @@
 // A signal in the new look: who or what has come is over her, and each answer stands at the thing it is done to. What is a deed of hers is done with her hand on that thing: pulled there, or pressed (asked for so, 2026-12-23).
+import { apart, GAP, RIM } from './apart.ts';
 import type { CSSProperties, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Backs } from '../client/back.tsx';
 import { Does, Grip } from '../client/card.tsx';
 import type { Observation } from '../rules/observe.ts';
@@ -117,9 +118,19 @@ const NOWHERE = { current: { x: 0, y: 0 } }, never = (): boolean => false;
 export function CallPage(props: Props) {
   const page = placeOf(props, 'signal'); return page !== null && page.id in CALLS ? <Called {...props} /> : <SignalPage {...props} />;
 }
+/** Each slip that would lie on another, or on the foot of the page, is laid clear of it. */
+function useApart(page: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const root = page.current; if (root === null) return; const all = [...root.querySelectorAll<HTMLElement>(':scope > .hf-choice')], k = root.offsetWidth === 0 ? 1 : root.getBoundingClientRect().width / root.offsetWidth, top = root.getBoundingClientRect().top;
+    for (const el of all) el.style.removeProperty('--down');
+    const words = root.querySelector<HTMLElement>(':scope > header'), foot = document.querySelector('.hf [data-control="undo"]')?.getBoundingClientRect();
+    const downs = apart(all.map((el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight })), words === null ? 0 : words.offsetTop + words.offsetHeight + RIM, foot === undefined || foot.height === 0 ? Infinity : (foot.top - top) / k - GAP);
+    all.forEach((el, i) => { if (Math.abs(downs[i]!) > 0.5) el.style.setProperty('--down', `${downs[i]!.toFixed(1)}px`); });
+  });
+}
 function Called(props: Props) {
   const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
-  const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); if (page === null || obs === null || lay === undefined || scene === null) return null;
+  const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); useApart(root); if (page === null || obs === null || lay === undefined || scene === null) return null;
   const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0], aside = footAt(box, lay, scene) - box.size.w / 2;
   return (
     <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <span style={{ translate: `${aside}px` }}><Go k="leave" quiet>{SIGNAL.none}</Go></span> : undefined}>

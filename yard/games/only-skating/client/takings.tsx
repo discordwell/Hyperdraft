@@ -7,6 +7,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { hisPress } from "../../../packages/shell/src/app/his-press.ts";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
@@ -14,7 +15,9 @@ import { CURVE, PACE, paceOf } from "./pace.ts";
 import { RAISES, laidDown } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
+import { comeOf, standing } from "./standing.ts";
 import { DEALS_MS, DEALT_AFTER, HOLDS } from "./turns.ts";
+import { givesHer } from "./ways.ts";
 
 /** The copy of a thing, and where it stood; `begins`: how large it is there, of its own size. */
 type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly begins?: number; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
@@ -113,7 +116,14 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   }, []);
 
   // A step gives her a thing: while the page she pressed it on still stands, it flies.
-  const gives = givesHer(m);
+  // On a slow line it lies there until the next page's pictures are here, and what she pressed fills as they come.
+  const stands = standing(m), gives = stands === null ? givesHer(m.shown, m.obs) : null;
+  useLayoutEffect(() => {
+    if (stands?.what !== "page") return;
+    const press = hisPress();
+    press.waits(true, () => comeOf(stands));
+    return () => (press.waits(false), press.ends());
+  }, [stands]);
   useLayoutEffect(() => {
     const thing = gives !== null && laidDown.at !== null ? liftLaid(laidDown.at) : pressed.current, over = layer.current;
     if (gives === null || thing === null || over === null || pace === 0) return;
@@ -250,12 +260,4 @@ function deal(pace: number, after: number): () => void {
   addEventListener("keydown", all, true);
   const over = window.setTimeout(end, (after + DEALS_MS) * pace);
   return end;
-}
-
-/** What the step that is told now gives her for her press, or null: read from the two pages it lies between. */
-function givesHer(m: Model): "card" | "part" | null {
-  const was: SkateObs | null = m.shown, is: SkateObs | null = m.obs;
-  if (was === null || is === null || was === is || was.screen.view === "encounter") return null;
-  if (is.run.relics.length > was.run.relics.length) return "part";
-  return is.run.deck.length > was.run.deck.length ? "card" : null;
 }

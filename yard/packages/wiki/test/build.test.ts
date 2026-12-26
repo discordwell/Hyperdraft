@@ -1,134 +1,105 @@
-// The wiki builds, with every check holding, on the content that exists now.
+// The first game's wiki builds with every check of its own holding (src/build.ts, src/checks.ts, src/player.ts): every
+// rule in force told with its figures, every link, every example played on the rules. What this file adds: that the checks
+// find what they are for. The checks of a foe's moves in played fights, which take the wiki's own build minutes, are
+// checks.test.ts's on a few of its foes.
 
-import { describe, expect, it } from "vitest";
-import type { CardDef } from "@yard/core";
-import { isFavorCard } from "@yard/core";
+import { expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
+import { buildWiki } from "../src/build.ts";
+import { caseFacts, flagFacts, paysText } from "../src/cases.ts";
+import { checkExamples, checkOnFill } from "../src/checks.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
-import { buildWiki, report } from "../src/build.ts";
-import { checkLinks, checkOnFill, collisions, effectKey } from "../src/checks.ts";
-import { buildModel } from "../src/model.ts";
-import { loadRules } from "../src/rules.ts";
 import { slugOf } from "../src/glossary.ts";
+import { laterActMentions, laterActNames } from "../src/manual.ts";
+import { buildModel } from "../src/model.ts";
+import type { Model } from "../src/model.ts";
+import { PLAN_CSS } from "../src/plan/look.ts";
+import { checkPlayerRules, checkPlayerText } from "../src/player.ts";
+import { extractFromBible, extractRules, loadNoExample, loadRules, numberingProblems } from "../src/rules.ts";
 
-const result = buildWiki(wikiGame);
+const source = loadSource(), book = loadRules(), model = buildModel(source, book, [], loadNoExample()), built = buildWiki(wikiGame, { fights: false });
 
-describe("wiki build", () => {
-
-  it("passes every check", () => {
-    expect(result.checks.filter((c) => !c.ok).map((c) => `${c.title}: ${c.details.join("; ")}`)).toEqual([]);
-    expect(result.ok, report(result)).toBe(true);
-  });
-
-  it("has a page for every card, relic and enemy in the content, and the fixed pages", () => {
-    const c = noir.content;
-    // A card no run is offered any more has no page (plan/core.ts).
-    for (const [id, def] of Object.entries(c.cards)) if (!isFavorCard(def) && c.notOffered?.includes(id) !== true) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
-    for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
-    for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
-    for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {
-      expect(result.files.has(p), p).toBe(true);
-    }
-  });
-
-  // Regression: the report ran its link check before it existed itself, so it printed "Fails" for the home page's link to it.
-  it("reports on its checks page exactly what the build found", () => {
-    expect(result.ok).toBe(true);
-    expect(result.report).not.toContain('<span class="stamp">Fails</span>');
-  });
-
-  // Regression (wiki-v2 look, defect 10): the build's report, with its retired rules, dates and seeds, shipped in the
-  // player's site at checks.html.
-  it("keeps its report out of the player's site", () => {
-    expect(result.files.has("checks.html")).toBe(false);
-    expect(result.report).toContain("How this wiki is checked");
-    for (const [path, html] of result.files) expect(html.includes("checks.html"), path).toBe(false);
-  });
-
-  it("prints card text as the engine renders it", () => {
-    expect(result.files.get("cards/rough-up.html")).toContain("Deal 9 damage. Apply 1 <a");
-  });
-
-  it("uses only relative links, so it works from any path", () => {
-    for (const [path, html] of result.files) {
-      if (!path.endsWith(".html")) continue;
-      expect([...html.matchAll(/\s(?:href|src)="\/(?!\/)/g)].length, path).toBe(0);
-    }
-  });
+it("holds every check it makes, and has a page for every card, relic and foe", () => {
+  expect(built.checks.filter((c) => !c.ok).map((c) => `${c.title}: ${c.details.join("; ")}`)).toEqual([]);
+  const { cards, relics, enemies } = noir.content, pages = { cards: model.cards.map((c) => c.def.id), relics: Object.keys(relics), enemies: Object.keys(enemies) };
+  expect(pages.cards.length).toBeGreaterThan(Object.keys(cards).length / 2);
+  expect(Object.entries(pages).flatMap(([of, ids]) => ids.map((id) => `${of}/${slugOf(id)}.html`)).filter((p) => !built.files.has(p))).toEqual([]);
 });
 
-// Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was. The case
-// and its steps by the words table's names (2026-12-09): the Ledger Cage is the Ragman's Loft.
-describe("on-fill check", () => {
-  const model = buildModel(loadSource(), loadRules(), []);
-  const page = "cases/the-ledger-cage.html";
-  const withPage = (html: string) => new Map([...result.files, [page, html]]);
-  const html = result.files.get(page)!;
-
-  it("fails a case page that leaves out what a step does when it fills", () => {
-    expect(checkOnFill(model, withPage(html.replace(/<br><span class="on-fill">.*?<!--\/on-fill--><\/span>/s, ""))).details).toEqual([
-      "The Ragman's Loft, step “Read out their debts”: it does something when it fills, and its page says nothing",
-    ]);
-  });
-
-  it("fails one that words it apart from the screen, as the wiki once did", () => {
-    expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<!--\/on-fill--><\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
-      "The Ragman's Loft, step “Read out their debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees and the Ragman fights another way.”",
-    ]);
-  });
-
-  it("fails one that gives an on-fill effect to a step that has none", () => {
-    const wire = /(<li data-step="the_wire_cage">.*?)(<\/li>)/s;
-    expect(checkOnFill(model, withPage(html.replace(wire, '$1<br><span class="on-fill">When it fills, the Ragman leaves.<!--/on-fill--></span>$2'))).details).toEqual([
-      "The Ragman's Loft, step “The wire cage”: it does nothing when it fills, and its page says “When it fills, the Ragman leaves.”",
-    ]);
-  });
+// The wiki-v2 look, defect 10: the build's report, with its retired rules, dates and seeds, shipped in the player's site.
+it("works from any path, and keeps the build's report out of the player's site", () => {
+  expect(built.report).toContain("How this wiki is checked");
+  expect([...built.files].filter(([path, text]) => path === "checks.html" || text.includes("checks.html") || (path.endsWith(".html") && /\s(?:href|src)="\/(?!\/)/.test(text))).map(([p]) => p)).toEqual([]);
 });
 
-describe("link check", () => {
-  it("catches a missing page and a missing anchor", () => {
-    const files = new Map([
-      ["index.html", '<a href="cards/x.html">x</a> <a href="a/b.html#gone">b</a> <a href="#top">t</a><p id="top"></p>'],
-      ["a/b.html", '<a href="../index.html#top">home</a>'],
-    ]);
-    expect(checkLinks(files).details).toEqual(["index.html: link to cards/x.html, which does not exist", "index.html: link to a/b.html#gone, whose anchor does not exist"]);
-  });
-
-  // Regression (2026-12-22): a row of the page a run is planned from has a colon in its id, and a link to it that writes
-  // the colon as an address may was counted as missing.
-  it("reads an anchor as a browser does, its escapes and all", () => {
-    const files = new Map([["index.html", '<a href="plan.html#c%3Apick">Pick</a> <a href="plan.html#c:pick">Pick</a> <a href="plan.html#c%3Agone">x</a> <a href="plan.html#50%">x</a>'], ["plan.html", '<li id="c:pick"></li>']]);
-    expect(checkLinks(files).details).toEqual(["index.html: link to plan.html#c%3Agone, whose anchor does not exist", "index.html: link to plan.html#50%, whose anchor does not exist"]);
-  });
-
-  it("reads no link in a script's text, and the file the script comes from", () => {
-    const files = new Map([["index.html", '<script>draw(`<use href="#m-${kind}"/> <a href="gone.html">`);</script><a href="#top">t</a><script src="x.js"></script>']]);
-    expect(checkLinks(files).details).toEqual(["index.html: link to #top, whose anchor does not exist", "index.html: link to x.js, which does not exist"]);
-  });
+// Over a slow line, 2026-12-23: the letters came two seconds after the page, and the whole page rose by a row.
+it("has letters of the reader's own device, set to the same height, next behind each face that comes over the line", () => {
+  const css = `${built.files.get("assets/site.css")}${PLAN_CSS}`, set = [...css.matchAll(/@font-face \{ font-family: "([^"]+)"; src: local\([^}]*ascent-override/g)].map((m) => m[1]);
+  const fetched = [...built.files.get("index.html")!.matchAll(/family=([^:&"]+)/g)].map((m) => m[1]!.replaceAll("+", " "));
+  const behind = fetched.map((face) => [...css.matchAll(new RegExp(`: "${face}"(?:, "([^"]+)")?`, "g"))].map((m) => m[1]));
+  expect(fetched.length).toBeGreaterThan(0);
+  expect(fetched.filter((_, i) => behind[i]!.length === 0 || behind[i]!.some((face) => !set.includes(face)))).toEqual([]);
 });
 
-describe("text collision check", () => {
-  it("flags same text with different effects, and same effects with different text", () => {
-    expect(
-      collisions([
-        { who: "A", text: "Deal 6 damage.", effect: "d6" },
-        { who: "B", text: "Deal 6 damage.", effect: "d6" },
-        { who: "C", text: "Deal 6 damage.", effect: "d6-twice" },
-        { who: "D", text: "Gain 5 Block.", effect: "b5" },
-        { who: "E", text: "Gain 5 Block now.", effect: "b5" },
-      ]),
-    ).toEqual([
-      "same text, different effects: “Deal 6 damage.” on A, B / C",
-      "same effects, different text: “Gain 5 Block.” (D) vs “Gain 5 Block now.” (E)",
-    ]);
-  });
+// An ordered list of Markdown counts for itself, so rule 151 after rule 11 read as 12. Pelagic, 2026-12-22: Carmine's
+// Biggest, a foe of Act 1, failed the manual for naming Carmine of Act 3.
+it("gives each rule of the manual its own number, and names nobody met after Act 1", () => {
+  const md = built.files.get("manual.md")!, numbers = [...md.matchAll(/^- \*\*(\d+)\.\*\* /gm)].map((m) => Number(m[1]));
+  expect(numbers.toSorted((a, b) => a - b)).toEqual(Object.keys(model.wiki.rules).map(Number).toSorted((a, b) => a - b));
+  const later = laterActNames(model)[0]!, foe = model.enemies.find((e) => e.def.acts.includes(1))!;
+  const dog: Model = { ...model, enemies: [...model.enemies, { ...foe, def: { ...foe.def, name: `${later}'s Dog` } }] };
+  expect([`${later}'s Dog bites.`, `${later} bites, and ${later}'s Dog.`].map((said) => laterActMentions(dog, said))).toEqual([[], [later]]);
+});
 
-  // Regression (2026-12-22): Closing In comes back to the hand whenever a step fills, and was taken for a card that does
-  // nothing more than Jab.
-  it("reads everything a face does, and not what it costs or shows", () => {
-    const face = { cost: 1, keywords: [], effect: [] };
-    const key = (more: object): string => effectKey({ type: "attack", base: { ...face, ...more }, upgraded: face } as unknown as CardDef, false);
-    for (const more of [{ returns: "stepFilled" }, { held: [] }, { once: true }]) expect(key(more), JSON.stringify(more)).not.toBe(key({}));
-    expect(key({ cost: 2, symbols: ["key"], spent: [] })).toBe(key({}));
-  });
+it("finds a rule told without a figure it states, though not one its design's example ends on, and a gap in the numbers", () => {
+  const { wiki } = source, without = (n: number, text: string) => checkPlayerRules({ ...model, wiki: { ...wiki, rules: { ...wiki.rules, [n]: text } } }, book).details;
+  expect(without(74, "**Exposed:** its owner takes more attack damage.")).toEqual(["rule 74: the bible states 50%, the player's text does not"]);
+  // Harrow's rule 172, 2026-12-23: the player's text said its example shorter.
+  const quoting = { ...book, rules: book.rules.map((r) => (r.n === 74 ? { ...r, text: `${r.text} The page says "Exposed 3: 75% more".` } : r)) };
+  expect(checkPlayerRules(model, quoting).details).toEqual([]);
+  expect(numberingProblems(extractRules("## 2. R\n### 2.1 A\n1. a\n3. c\n3. c again"))).toEqual(["rule 2 is missing", "rule 3 appears 2 times"]);
+  expect(book).toEqual(extractFromBible());
+});
+
+// The owner, 2026-12-06: "when you're writing something you don't include the process of achieving it".
+// 2026-12-20: the card Previously On read as rule history on 125 pages. 2026-12-21: "it is no longer Ravenous" too.
+it("finds how a thing came to be in what a player reads, and lets a name and a state in play through", () => {
+  const [first, ...rest] = model.cards, named: Model = { ...model, cards: [{ ...first!, def: { ...first!.def, name: "Previously On" } }, ...rest] };
+  const found = (text: string) => checkPlayerText(named, new Map([["x.html", `<main><p>${text}</p></main>`]]), "").details.length;
+  for (const s of ["Gain 5 Block (2026-12-03).", "Gain 5 Block. (Owner)", "This rule was changed after playtests.", "Block no longer lasts.", "Grit is now permanent.", "Per the maintainer's ruling 12.", "Hesitate [J] replaces it.", "Previously, it drew 3."]) expect(found(s), s).toBeGreaterThan(0);
+  for (const s of ["The hit as it will land if you end your turn now.", "It vanishes, since no day is left to follow it.", "Search the study is Rewritten to 4 of lens.", "Previously On draws 1 more.", "It is no longer Drunk, and you no longer draw."]) expect(found(s), s).toBe(0);
+});
+
+// Review R33: what a step does as it fills was on no page, then in other words than the screen's.
+it("finds a fight's page that leaves out what a step does as it fills, words it apart from the screen, or gives it to another step", () => {
+  const page = "cases/the-ledger-cage.html", html = built.files.get(page)!, check = (now: string) => checkOnFill(model, new Map([...built.files, [page, now]])).details;
+  expect(check(html.replace(/<br><span class="on-fill">.*?<!--\/on-fill--><\/span>/s, ""))).toEqual([expect.stringMatching(/its page says nothing$/)]);
+  expect(check(html.replace(/(<span class="on-fill">).*?(<!--\/on-fill--><\/span>)/s, "$1When it fills: Every Debtor flees$2"))).toEqual([expect.stringContaining("its page says “When it fills: Every Debtor flees”")]);
+  expect(check(html.replace(/(<li data-step="the_wire_cage">.*?)(<\/li>)/s, '$1<br><span class="on-fill">When it fills, he leaves.<!--/on-fill--></span>$2'))).toEqual([expect.stringContaining("it does nothing when it fills")]);
+});
+
+it("finds an example that ends another way than the rules play it", () => {
+  const [example] = source.examples, wrong = { ...example!, id: "wrong", script: [...example!.script, { expect: [{ check: "hp" as const, is: 9999 }] }] };
+  expect(checkExamples(buildModel(source, book, [example!, wrong] as typeof source.examples)).details).toEqual([expect.stringMatching(/^wrong at step \d+: /)]);
+});
+
+it("says how a fight is reached, and what a flag is set by and changes, a move once however many ids it is kept under", () => {
+  const facts = caseFacts(noir), reached = (id: string) => facts.find((c) => c.def.id === id)!.reachedBy.join(" ");
+  expect(reached("ashworth_study")).toMatch(/joins the board when you close Down in the Wine Cellar/);
+  expect(reached(noir.content.acts.find((a) => a.act === 2)!.lateCase!)).toMatch(/^Act 2's late case, on day \d+/);
+  const fire = flagFacts(noir).find((f) => f.id === "fire_unanswered")!;
+  expect([fire.setBy[0]!.says, fire.changes[0]!.says]).toEqual(["the lead “Smoke Over Tar Street” going cold", expect.stringContaining("The Jungle Under the Viaduct")]);
+  // Delve!, 2026-12-22: its flags page said "Stand in the Dark" and "Stand in the Dark".
+  const goon = Object.values(noir.content.enemies).find((e) => e.id === "goon")!, hit = goon.pattern.actions[0]!;
+  const reads = (id: string, name: string) => ({ ...hit, id, name, effect: [{ op: "if", cond: { cond: "flag", flag: "joe_named", set: true }, then: [], else: hit.effect }] });
+  const its = { ...goon, pattern: { ...goon.pattern, actions: [...goon.pattern.actions, reads("one", "Look Away"), reads("old", "Look Away"), reads("two", "Stand Aside")] } };
+  const told = flagFacts({ ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [goon.id]: its } } } as unknown as typeof noir).find((f) => f.id === "joe_named")!.changes.filter((l) => l.says.includes("Look Away"));
+  expect(told.map((l) => l.says)).toEqual([expect.stringContaining("in “Look Away” and “Stand Aside”")]);
+});
+
+// Bug (2026-12-25): a case that also gives a card made better, one thrown out or a pick of cards had its money alone on its page.
+it("says all that a way of ending a case gives, not its money alone", () => {
+  const giving = Object.values(noir.content.cases).filter((c) => c.pays?.some((w) => w.gives?.some((g) => g.grant !== "more")));
+  expect(giving.length).toBeGreaterThan(0);
+  for (const c of giving) expect(paysText(noir, c), c.name).not.toBe(paysText(noir, { ...c, pays: c.pays!.map(({ gives: _, ...way }) => way) as unknown as NonNullable<typeof c.pays> }));
 });

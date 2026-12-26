@@ -1,10 +1,10 @@
-# Delve!: Shell and Climber ride together (live since 18:04, 72ffd56002), read by 18:59 UTC on 24 December 2026
+# Delve!: Hard and Regular (live 4b69919405 since 13:27 on 26 December), read by 13:40 UTC on 26 December 2026
 
-- **A strong human should win a little more than half of the runs on Hard.** Two test players won 12 of 20 each: one that tries every offered card out in fights before it takes it, and one that chooses as people do. A beginner won none of 40.
-- **Act 1 lets everybody through who thinks a turn ahead,** and the first fight of Act 2 is the step up. The Crawlers standing there took 44 health of 70 from the strongest player and 50 from the beginner, and ended 8 of the 14 beginners who met them.
-- **Shell and Climber ask more of a good pack now and less of a poor one.** Riding together they cost the strongest 18 health where they cost 16, and the beginner 31 where it was 33. They ended 8 of 26 beginners' packs, before it was 14.
-- **The Mender on turn two changes nothing** in the fight with the Miner and the Hound. It costs a good pack 12 health, as before.
-- **The King in His House still falls too fast.** Half of the packs that pay him nothing have him down by turn 3, before he has struck twice.
-- **Bad Air and the Adder ask for Guard,** and walls do not help against them. The Geode asks for digging cards.
-- **What to change first:** let another fight than the Crawlers stand first in Act 2.
-- How: forty whole runs on Hard by the two strong players (1be741fbcc and 826ff2068e) and forty by the beginner. The rooms that changed were fought twice by 13 to 16 packs, on this build and on the one before. The players see only what a player sees.
+- **On Hard a first run still ends in Act 2.** Since three plain rooms of Act 2 were made kinder, somebody who knows such games and has never seen this one won 0 of 40: four ended in Act 1, 31 in Act 2, five in Act 3. Before, it was 1 of 40, with 34 in Act 2.
+- **On Hard the Rubble can now be laid, and is gone for the fight.** It changes little: on the same forty starts a first run won 0 with it and 0 without, and Act 2 ended 31 each time. It is worth more than its words say. Laid just right of a Ring Wall, it makes the wall hit, as any card there does.
+- **For a good player Hard is about right.** The strongest won 4 of 20 on the live build, and 4 of 20 on the one before from the same starts. Before the three rooms were changed it had won 15 of 40.
+- **What still costs the strongest most in Act 2:** Watch on the Shelf, 47 of 100 health, then Shell and Climber 37, The Foreman 33, Bad Air 31, The Thing in the Lake 28.
+- **Buying every keepsake in the shop does not help here.** On the same twenty starts it won the same five runs, with 15 keepsakes bought in place of 3.
+- **On Regular** the first run won 24 of 40 on the morning of 25 December. The foes of Acts 2 and 3 hit harder there since, and its lead then counted 16 of 40. About 30 of 100 is the aim.
+- **What to change first:** for a first run Act 2 of Hard, Watch on the Shelf before the others. Regular rests until the owner has spoken.
+- How: whole runs, the players see only what a player sees. First run and strongest on Hard: counted on 4b69919405 and on b72ade0b53 from the same starts. What the rooms cost and the keepsakes: 7a3a0af7d. Regular: 9aa85a4b8; the Rubble is in no deck there. You lay your hand in your own order, so Deep Pocket and Set Aside keep the cards you choose. Our players leave the hand as it came.

@@ -92,6 +92,12 @@ export type BoxResult = { readonly ok: true; readonly box: DesignBox } | { reado
 /** The parts of the window a device covers or keeps for itself (a notch, the home bar), in CSS px: `env(safe-area-inset-*)`. */
 export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
 
+/**
+ * How much of a phone's length its browser's bars take from a window held upright, about, which one on its side has as its
+ * width: an iPhone SE's window is 553 high in Safari, 530 or so in another app's browser, and 667 wide.
+ */
+const BARS = 130;
+
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
@@ -103,7 +109,7 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * move on sometimes was clipped."): a viewport wider than 1440 and shorter than 768 (1920 by 720) took its height as the
  * box's, shorter than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than
  * 700 (a laptop's browser, or one at 125%) showed only the landscape ask. The desk box is what it always was, to the
- * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
+ * bit.
  *
  * `fills` is a game's that asks for its window whole (game.ts `GameClient.fillsWindow`): where a window is wider than the
  * desk box's shape, the box is widened to it, up to `WIDEST` (or the width it names, `Fills`), its height and scale as they were, so nothing but the
@@ -114,7 +120,9 @@ export function boxFor(viewport: Size, form: Form = "desk", fills: Fills = false
   const { narrow, wide, minScale } = FORMS[form];
   const held = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
   const scale = Math.min(viewport.w / held.w, viewport.h / held.h);
-  const size = fills !== false && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(fills === true ? WIDEST : fills, viewport.w / scale), h: held.h } : held;
+  // Regression (2026-12-26): on a phone narrower than its box (640 by 360, 667 by 375) the page is drawn smaller, and a plain band stood over and
+  // under it while its own rows had no room. It is as high as the window is, as it is where the page lies sideways (app/sideways.ts).
+  const size = form === "phone" ? { w: clamp(viewport.w / scale, narrow.w, wide.w), h: clamp(viewport.h / scale, narrow.h, wide.h) } : fills !== false && held.w * scale < viewport.w ? { w: Math.min(fills === true ? WIDEST : fills, viewport.w / scale), h: held.h } : held;
   if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
@@ -160,9 +168,19 @@ export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = N
   // Regression (the YARD kit, 2026-12-20; the hosted King Below at 844 by 390 and 932 by 430): a desk-only game asked a
   // phone already held on its side to "turn the device to landscape". An ask to turn is given only to a window held
   // upright that would fit turned; every other window that fits no form is `small`.
-  const turned = { w: room.h, h: room.w };
-  if (!(room.h > room.w && list.some((f) => boxFor(turned, f).ok))) return { ok: false, reason: "small" };
+  // Regression (2026-12-25): an iPhone SE held upright was told that the game needs a bigger screen, and turned it fits.
+  if (!(room.h > room.w && list.some((f) => boxFor({ w: room.h + (f === "phone" ? BARS : 0), h: room.w }, f).ok))) return { ok: false, reason: "small" };
   return { ok: false, reason: list.includes("phone") ? "turn" : "landscape" };
+}
+
+/**
+ * The box of a game whose stage is drawn out to the window's sides (StageTable.bleeds): how far the window reaches past
+ * it on each, in design px.
+ */
+export function withBleed(box: DesignBox, window: number): DesignBox {
+  const left = Math.max(0, box.offset.x / box.scale);
+  const right = Math.max(0, (window - box.offset.x) / box.scale - box.size.w);
+  return left === 0 && right === 0 ? box : { ...box, bleed: { ...box.bleed, left, right } };
 }
 
 /**

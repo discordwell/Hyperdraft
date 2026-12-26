@@ -541,6 +541,8 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
+  /** Whether one that is aimed goes with the pointer all the same where that is now (`at`; `start`: where it came down), along the row it is laid anew in; `was`: whether it did at the last move. */
+  readonly along?: (at: Point, start: Point, was: boolean) => boolean;
   /**
    * It is in the air from here on, at this move: the one by which a finger that read the hand left the row. Regression
    * (2026-12-24): it was drawn there at the finger's next move only, and one that had gone to its foe in a single move and
@@ -567,16 +569,19 @@ export function startDrag(opts: {
   const { measure, inHand, over: landsOn } = landing(opts.from, opts.away, opts);
   /** Whether it is still where it was (`CLICK`). */
   const near = (p: Point): boolean => Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
+  /** Whether it is aimed with the pointer at `p`, and does not go along its row. */
+  let along = false;
+  const aimed = (p: Point): boolean => opts.aims === true && !(along = opts.along?.(p, start, along) ?? false);
   /** The head of the arrow a finger aims by stands over it. */
   const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
   /** It, held with the pointer at `p`: from its lifting on by its own middle; or its arrow there. */
   const heldBy = (p: Point): Held => {
     const { w, h, taken } = grip;
-    if (opts.aims === true) return { x: p.x, y: p.y - up, grab: taken, w, h, aims: true, at: p };
+    if (aimed(p)) return { x: p.x, y: p.y - up, grab: taken, w, h, aims: true, at: p };
     return { x: p.x - taken.x + w / 2, y: Math.max(HELD_TOP, p.y - taken.y) + h / 2, grab: { x: w / 2, y: h / 2 }, w, h, at: p };
   };
   const on = (held: Held): Landed => {
-    const reach = opts.aims === true ? (opts.from === "hand" ? SEAM : SLOP) : reachOf(held), low = clear ? held.at.y : null;
+    const reach = held.aims === true ? (opts.from === "hand" ? SEAM : SLOP) : reachOf(held), low = clear ? held.at.y : null;
     return opts.over === undefined ? landsOn(held, reach, low) : { over: opts.over(held.x, held.y, low, reach, held.at), on: null };
   };
   /**
@@ -589,7 +594,7 @@ export function startDrag(opts: {
   const lands = (p: Point): Held & Landed => {
     const held = heldBy(p);
     if (outside(client) || ((opts.from === "hand" || opts.away !== true) && near(p)) || ((clear || up > 0) && inHand(p))) return { ...held, ...NOWHERE };
-    if (up === 0) return { ...held, ...on(held) };
+    if (up === 0 || held.aims !== true) return { ...held, ...on(held) };
     const finger = on({ ...held, ...p });
     if (finger.over === null) return { ...held, ...on(held) };
     const place = finger.on ?? opts.stands?.(finger.over) ?? null;

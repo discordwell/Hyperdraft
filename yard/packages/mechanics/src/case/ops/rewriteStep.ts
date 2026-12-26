@@ -4,17 +4,17 @@
 // from the mirror" (4 of book)
 
 import type { EnemyUid, OpModule, RewriteStepOp, StepDef, StepGrowth, StepKey, TextCtx } from "@yard/core";
-import { EVERYTHING, asked, goesByName, caseSteps, enemyByUid, enemyDef, midSentence, progressSteps, stepAt, wordsOf } from "@yard/core";
+import { asked, empties, goesByName, caseSteps, enemyByUid, enemyDef, midSentence, progressSteps, stepAt, wordsOf } from "@yard/core";
 import { rewriteStep as rewrite } from "../progress.ts";
 import { describeStep } from "../text.ts";
 
 /** "1 more", "1 fewer". */
 const moreBy = (n: number): string => (n < 0 ? `${-n} fewer` : `${n} more`);
 
-/** What a growth does to a step, by whatever name it goes: "takes 2 off X", "X asks 2 more", "X takes the other symbols". */
+/** What a growth does to a step, by whatever name it goes: "empties 2 circles on X", "X asks 2 more", "X takes the other symbols". */
 function growthSaid(which: string, to: StepGrowth, who: string): string {
   const parts = [
-    ...(to.back === undefined ? [] : [`takes ${to.back >= EVERYTHING ? "everything" : to.back} off ${which}`]),
+    ...(to.back === undefined ? [] : [empties(to.back, which)]),
     ...(to.turned === true ? [`${which} takes the other symbols`] : []),
     ...(to.grow === 0 ? [] : [`${which} asks ${moreBy(to.grow)}`]),
   ];

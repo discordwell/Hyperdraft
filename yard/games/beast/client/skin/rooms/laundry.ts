@@ -1,10 +1,10 @@
-import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
 import { light as shines, shown, spell, steam, turn, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
-import { TAU, ball, disc } from "./strokes.ts";
+import { TAU, ball, disc, placed } from "./strokes.ts";
 
-// The laundry (2026-12-23): two rows of dryers from wall to wall, and one of them lit and going round with a moth in it.
-// "Every dryer in the laundry is still going round, and the prisoners who fill them would like to leave."
+// The laundry (2026-12-24, asked for so): two rows of dryers from wall to wall, and one of them lit, an orange overall going
+// round in it.
 
 const { deep, steel, light, signal } = ROOM_INKS.laundry;
 
@@ -32,37 +32,37 @@ function washing(pen: Pen, a: number, far: number, size: number, color: string, 
   pen.restore();
 }
 
-/** What goes round in the one that is on, about its middle, `r` wide: the washing, and a moth dark against the light. */
+/** An empty overall, about its middle, its arms and legs thrown out as the drum turns it. */
+function overall(b: Brush, pen: Pen): void {
+  const seam = "#a2431f", dark = "#5a2414", cloth = b.shade(-90, 96, "#ff9b45", "#f2772a", "#cf5a22");
+  // Its shadow in the drum, then the far arm and leg, then the near ones and the body.
+  b.form("#6b521f66", "M-40 -30L-92 -34L-70 8L-30 10L-52 92L-8 94L16 40L62 84L88 50L36 6L84 -58L52 -76L24 -34Z", 7, 9, 1);
+  b.form(b.across(24, 88, "#dd651f", "#b94e1f"), "M22 -46C40 -58 50 -70 58 -88L86 -66C78 -42 60 -20 36 -10Z", 0, 0, 1);
+  b.form(b.shade(20, 88, "#dd651f", "#b94e1f"), "M4 18C22 14 38 22 50 36C62 44 74 46 88 44L84 80C60 84 42 78 26 62C14 54 4 40 4 18Z", 0, 0, 1);
+  b.form(cloth, "M-34 -52C-20 -60 20 -60 32 -48C40 -34 34 -12 30 6C32 20 28 32 18 38C6 54 -2 68 -6 92L-46 84C-44 60 -38 42 -30 26C-30 14 -28 4 -30 -10C-44 -8 -58 0 -68 14L-94 -12C-80 -32 -58 -46 -34 -52Z", 0, 0, 1);
+  // Nobody in it: dark at the cuffs and in the collar.
+  for (const [x, y, w, h, a] of [[-81, 1, 18, 7, 0.8], [72, -78, 18, 7, 0.65], [86, 62, 7, 18, 0.1], [-26, 88, 20, 7, 0.2]] as const) placed(pen, x, y, a, 1, () => b.oval(0, 0, w, h, dark));
+  b.form(dark, "M-20 -57C-10 -44 10 -44 19 -56C8 -61 -8 -62 -20 -57Z", 0, 0, 1);
+  b.form("#ffb870", "M-24 -58C-20 -46 -10 -40 -2 -42L-12 -26C-26 -32 -32 -46 -24 -58ZM22 -57C18 -46 8 -40 0 -42L10 -26C22 -32 30 -44 22 -57Z", 0, 0, 1);
+  // Its belt, its buttons and a pocket.
+  b.form(dark, "M-31 2C-12 9 12 10 31 4L30 13C10 19 -12 18 -30 11Z", 0, 0, 1);
+  b.stroke(seam, 3, [-1, -34], [0, 4]);
+  for (const y of [-26, -14, -3]) b.oval(5, y, 3, 3, "#ffe2b8");
+  b.form(seam, "M12 -30L28 -28L27 -21L11 -23Z", 0, 0, 1);
+  b.stroke(seam, 3, [-52, -34], [-40, -26], [-34, -14]);
+  b.stroke(seam, 3, [-22, 30], [-30, 52], [-34, 70]);
+}
+
+/** What goes round in the one that is on, about its middle, `r` wide: the overall, and a sock. */
 function drum(pen: Pen, r: number): void {
-  const fire = pen.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
-  for (const [at, c] of [[0, "#fff0b8"], [0.38, "#ffc65e"], [0.74, "#e9842f"], [1, "#8d3f1c"]] as const) fire.addColorStop(at, c);
-  disc(pen, 0, 0, r, fire);
-  pen.fillStyle = "#7d3516aa";
+  const b = brush(pen, ROOM_INKS.laundry), lamp = pen.createRadialGradient(0, 0, r * 0.08, 0, 0, r);
+  for (const [at, c] of [[0, "#fffbe0"], [0.5, "#fbe9a6"], [0.8, "#d9b45e"], [1, "#7d5c26"]] as const) lamp.addColorStop(at, c);
+  disc(pen, 0, 0, r, lamp);
+  pen.fillStyle = "#6b4a1caa";
   for (let k = 0; k < 24; k++) for (const far of [0.93, 0.83]) { const a = (k + (far < 0.9 ? 0.5 : 0)) * TAU / 24; pen.beginPath(); pen.arc(Math.cos(a) * r * far, Math.sin(a) * r * far, r * 0.026, 0, TAU); pen.fill(); }
   const k = r / 110;
-  washing(pen, 0.5, 66 * k, 36 * k, "#f7f3df", "#7c451f");
-  washing(pen, -0.5, 70 * k, 33 * k, "#4d8f86", "#5a2f18");
-  washing(pen, 1.5, 72 * k, 28 * k, "#c9543a", "#5a2010");
-  washing(pen, 3.9, 76 * k, 25 * k, "#f7f3df", "#8a4c22");
-  // The moth: four wings and a body, as it stands in the fight.
-  pen.save();
-  pen.translate(-6 * k, -30 * k);
-  pen.rotate(-0.35);
-  pen.fillStyle = "#4a1f10";
-  for (const side of [-1, 1]) {
-    pen.beginPath();
-    pen.moveTo(0, 6 * k);
-    pen.bezierCurveTo(side * 10 * k, -44 * k, side * 48 * k, -52 * k, side * 47 * k, -20 * k);
-    pen.bezierCurveTo(side * 46 * k, 0, side * 22 * k, 10 * k, 0, 8 * k);
-    pen.fill();
-    pen.beginPath();
-    pen.ellipse(side * 23 * k, 18 * k, 21 * k, 13 * k, side * 0.45, 0, TAU);
-    pen.fill();
-  }
-  pen.beginPath();
-  pen.ellipse(0, 7 * k, 8 * k, 25 * k, 0, 0, TAU);
-  pen.fill();
-  pen.restore();
+  washing(pen, 1.45, 78 * k, 19 * k, "#ffffff", "#8a6a34");
+  b.within(new Path2D(`M${-r} 0A${r} ${r} 0 1 1 ${r} 0A${r} ${r} 0 1 1 ${-r} 0Z`), () => placed(pen, 0, 0, 0, k * 0.96, () => overall(b, pen)));
 }
 
 /** One dryer about its door's middle. `on`: its light is on. */
@@ -148,7 +148,7 @@ function wall(pen: Pen): void {
   // The one that is on, and what its light does to those beside it.
   pen.save();
   pen.translate(ON.x, ON.y);
-  drum(pen, DOOR - 27);
+  drum(pen, DOOR - 31);
   pen.restore();
   glass(pen, ON.x, ON.y, DOOR - 27);
   b.glow(ON.x, ON.y, 560, 430, "#ff9a3c5c");

@@ -13,7 +13,7 @@
 import type { Bot, BotSpec } from "../../../packages/sim/src/index.ts";
 import type { Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RunState } from "../../../packages/core/src/index.ts";
 import { caseDef, cardUid, cloneState, createCard, createLog, encSim, gainPlace, legalAction, newRun, observe, seed, starterTier, step } from "../../../packages/core/src/index.ts";
-import { flat, hpAfterFight, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
+import { flat, hpAfterFight, publicModel } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { startsFire } from "../mechanics/course/forecast.ts";
@@ -50,12 +50,6 @@ export const STRONG_ORE = 3;
 
 /** Who plays a run: `game` is the rules it is stepped under, `botGame` what the player searches, `bot` built on it. */
 export type RunSeat = { readonly game: Game; readonly botGame: Game; readonly bot: Bot };
-
-/** A seat for whole runs: the strong player unless another is named, its ore priced at `oreShare` of the leaf's price. */
-export function runSeat(game: Game, player: BotSpec = STRONG, oreShare = STRONG_ORE): RunSeat {
-  const botGame = oreAt(game, oreShare);
-  return { game, botGame, bot: makeBot(botGame, player) };
-}
 
 // ---- the plan ---------------------------------------------------------------------------------------------------------
 
@@ -95,7 +89,7 @@ export type WorkRecord = {
 };
 
 /** One fight of a run. */
-export type RunFight = {
+type RunFight = {
   /** The case, its name and its act. */
   readonly fight: string;
   readonly name: string;
@@ -182,7 +176,7 @@ function namesOf(game: Game): readonly (readonly [string, string])[] {
 }
 
 /** The kind of the card a `fired` line is about: its `about.card` where the course names it, else the card name its words say. */
-export function firedKind(game: Game, run: RunState, x: MechLine): string {
+function firedKind(game: Game, run: RunState, x: MechLine): string {
   const uid = x.about?.card;
   const card = uid === undefined ? undefined : run.deck[uid]?.card;
   if (card !== undefined) return kindOf(card);
@@ -313,7 +307,7 @@ function countedCopy(run: RunState, card: string): number | null {
  * that counts, as a person would: 2026-12-12, A2 (ask T5-forge-fold; LN90, LN111): the forks' mason with a second Fold
  * raised the two in turn (204 of 890 raises to the Fold that does not count).
  */
-export function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
+function forgeChoice(game: Game, run: RunState, plan: RunPlan, offered: readonly LegalAction[]): LegalAction | null {
   const base = starterTier(game);
   const edge = (card: string): boolean => courseData(game, card)?.kind === "edge";
   const raised = Object.values(run.deck).filter((c) => c.lifetime === "run" && edge(c.card) && c.tier > base).length;
@@ -348,7 +342,7 @@ function granted(game: Game, state: GameState, plan: RunPlan, won: number, log: 
  * lead board was a fight, so the roads are read on the fights and the ore they meet, and the plan's grants stand in for
  * Keld's bench. With no fight a way on (the bunk's row, the boss), every way on. Every other action is kept.
  */
-export function fightsFirst(game: Game, state: GameState, legal: readonly LegalAction[]): LegalAction[] {
+function fightsFirst(game: Game, state: GameState, legal: readonly LegalAction[]): LegalAction[] {
   const map = state.run.map;
   const rules = game.content.map;
   const kindOfStop = (a: LegalAction): string | undefined => (a.action.t === "travel" ? map?.stops.find((x) => x.id === (a.action as { readonly stop: string }).stop)?.kind : undefined);

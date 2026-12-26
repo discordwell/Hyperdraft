@@ -17,8 +17,6 @@ export type Plan = {
   readonly offDuty: readonly OffDuty[];
 };
 
-export const GREEDY: Plan = { offDuty: [] };
-
 export class Player {
   private readonly bot: SearchBot;
   private readonly game: Game;

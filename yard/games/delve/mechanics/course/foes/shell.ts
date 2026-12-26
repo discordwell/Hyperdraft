@@ -19,8 +19,10 @@ const open = (x: FoeCtx): void => {
   x.me.own = { turn: x.es.enc.turn };
 };
 
+/** No card's uid: it was shut before any was laid. */
+const NOBODY = -9;
 /** The card that shut it, by its uid; undefined while it is open, as it is in the foes' turn and as her next turn starts. */
-const shutBy = ({ es, me }: FoeCtx) => (es.enc.phase === "player" && me.own?.["turn"] === es.enc.turn ? me.own["first"] : undefined);
+const shutBy = ({ es, me }: FoeCtx) => (es.enc.phase !== "player" ? undefined : me.closed === true ? NOBODY : me.own?.["turn"] === es.enc.turn ? me.own["first"] : undefined);
 
 export const shell: Foe = {
   says: (hard) => `Only the first card laid to strike it each Work gets in. Every other breaks a ring: ${RING[hard ? 1 : 0]} off its blow.`,
@@ -30,6 +32,7 @@ export const shell: Foe = {
     "A thing that stands from an earlier Work strikes it freely until the shell is shut, and never shuts it. So does a card that strikes from your hand.",
     "Once it is shut every other hit on it is stopped: it takes no health and no Guard, and what comes with the hit is lost. The card still counts as laid. Burst the Vein strikes after the Work, so any laid striker before it shuts it out.",
     `As its move is made it grows ${GROWS === 2 ? "two" : GROWS} rings, up to ${MOST === 6 ? "six" : MOST}. Each card or thing the shut shell stops breaks one, once each Work.`,
+    "Alone in its room on Hard, it is shut from the start in each turn it makes its Spines: no card gets in, and what stands doesn't either.",
     "Cracks bite through the shell. It is open when the foes act, for every Bounce Back that hits back.",
   ],
   enters: open,

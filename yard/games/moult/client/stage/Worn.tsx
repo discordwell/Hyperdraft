@@ -1,6 +1,6 @@
 // Her relics on the Porter's back (mechanics/beasts/hasp.ts `carries`): each hangs there in its own picture and says what it does when it
-// is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin, as all
-// that are left do as he falls and when Perkin Loy's shell of him breaks.
+// is pointed at. While he owes her one they come up larger with a word under them that says so, and a press on one takes it back: it goes
+// to its place in the margin, as all that are left do as he falls and when Perkin Loy's shell of him breaks.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -46,9 +46,9 @@ function rowsOf(n: number): number[] {
   return Array.from({ length: high }, (_, r) => Math.floor(n / high) + (r < n % high ? 1 : 0));
 }
 
-type Props = { readonly relics: readonly Hers[]; /** Who has them on; undefined once nobody has. */ readonly f: Placed | undefined; readonly loy: boolean; readonly owes: number; readonly keys: ReadonlyMap<string, ActionKey>; readonly phone: boolean; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean; readonly take: (key: ActionKey) => void };
+type Props = { readonly relics: readonly Hers[]; /** Who has them on; undefined once nobody has. */ readonly f: Placed | undefined; readonly loy: boolean; readonly owes: number; readonly keys: ReadonlyMap<string, ActionKey>; readonly phone: boolean; /** The foot of the sign over his head: no heap comes over it. */ readonly under: number; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean; readonly take: (key: ActionKey) => void };
 
-export function Worn({ relics, f: now, loy, owes, keys, phone, held, take }: Props) {
+export function Worn({ relics, f: now, loy, owes, keys, phone, under, held, take }: Props) {
   const back = loy ? PACK : BACK, stood = useRef(now);
   if (now !== undefined) stood.current = now;
   const f = stood.current;
@@ -61,13 +61,16 @@ export function Worn({ relics, f: now, loy, owes, keys, phone, held, take }: Pro
   // Each on a hook of his, but on a phone, while she may press one, in a heap wide enough for a finger; and so on Loy, who has no hooks.
   const heaped = loy || (open && phone), rows = heaped ? hangs(relics.length, 2 * back.w * f.height, 2 * back.h * f.height, open ? PRESSED[phone ? "phone" : "desk"] : 0) : [];
   const spots = heaped ? rows : relics.map((r) => ((at) => (open ? { ...at, size: Math.max(at.size, PRESSED.desk) } : at))(onHook(r.place, f.height)));
-  const mid = { x: f.feet.x + back.x * f.height, y: f.feet.y - back.y * f.height };
-  const reach = (of: (s: Spot) => number): number => Math.max(0, ...spots.map((s) => Math.abs(of(s)) + s.size / 2)), rx = reach((s) => s.x), ry = reach((s) => s.y);
+  const reach = (of: (s: Spot) => number): number => Math.max(0, ...spots.map((s) => Math.abs(of(s)) + s.size / 2)), rx = reach((s) => s.x), ry = reach((s) => s.y), foot = Math.max(...spots.map((s) => s.y + s.size / 2));
+  // A heap of eleven and more on a phone came up over what he means to do (2026-12-25).
+  const mid = { x: f.feet.x + back.x * f.height, y: Math.max(f.feet.y - back.y * f.height, heaped && phone ? under + 2 + ry : 0) };
   return (
     <div ref={(el) => { hung.on = el === null ? null : { el, who: f.id }; }} data-region="worn" data-owes={owes > 0 ? "" : undefined} style={{ position: "absolute", left: mid.x, top: mid.y, width: 0, height: 0, isolation: "isolate", transformOrigin: `${f.feet.x - mid.x}px ${f.feet.y - mid.y}px`, zIndex: open ? "var(--z-live)" : undefined }}>
       <style>{CSS}</style>
       <span ref={heap} aria-hidden="true" style={{ position: "absolute", left: -rx, top: -ry, width: 2 * rx, height: 2 * ry, pointerEvents: "none" }} />
       {shown.map((r) => <One key={r.relic} of={r} at={spots[relics.findIndex((x) => x.relic === r.relic)] ?? null} actionKey={keys.get(r.relic)} heap={() => heap.current} held={held} take={take} gone={() => show((all) => all.filter((x) => x.relic !== r.relic))} />)}
+      {/* BRIEF 5.179, 2026-12-25: that one of them is hers to choose was said only where one was pointed at. */}
+      {open && <p data-region="take-back" role="status" style={{ position: "absolute", left: 0, top: foot + (phone ? 4 : 9), translate: "-50% 0", width: "max-content", margin: 0, padding: phone ? "1px 8px 2px" : "3px 11px 4px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", pointerEvents: "none" }}>Take {owes === 1 ? "one" : owes} back</p>}
     </div>
   );
 }

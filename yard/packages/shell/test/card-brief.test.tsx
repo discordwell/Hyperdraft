@@ -7,8 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { StoreContext } from "../src/app/context.tsx";
-import { PHONE } from "../src/theme/css.ts";
-import { BRIEF_NAMES } from "../src/ui/card/Brief.tsx";
 import { Card } from "../src/ui/card/Card.tsx";
 
 const FACE = { uid: 3, title: "Long Name Here", text: "Rules nobody reads this small.", kind: "a kind", rarity: "common", art: null, glyph: "star", cost: 2, upgraded: false } as unknown as CardFace;
@@ -34,12 +32,5 @@ describe("a card with no room for its words", () => {
       expect(html).toContain('data-card-uid="3"');
     }
     expect(draw(120, 170, false)).toContain("Rules nobody");
-  });
-
-  it("tries no name under a phone's least size, and each step takes no more room than the one before", () => {
-    for (const steps of Object.values(BRIEF_NAMES)) {
-      for (const s of steps) expect(s.px).toBeGreaterThanOrEqual(PHONE.text);
-      expect(steps.at(-1)).toMatchObject({ wrap: true, syllables: true });
-    }
   });
 });

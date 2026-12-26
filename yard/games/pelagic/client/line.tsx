@@ -24,6 +24,7 @@ import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
 import { DEED_ROW, Deeds } from "./deeds.tsx";
 import { LINE_W } from "./frame.ts";
 import { depthName, depthNow } from "./run-said.ts";
+import { withMore } from "../content/more.ts";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
@@ -116,7 +117,7 @@ function Net(props: { readonly n: number }) {
  */
 export function Keepsake(props: { readonly held: Observation["run"]["relics"][number]; readonly i: number; readonly spent: boolean; readonly heals?: number | undefined; readonly room?: { readonly w: number; readonly h: number } }) {
   const { held, i, spent, heals = 0, room = { w: AT.picture, h: AT.picture } } = props;
-  const tip = useTip({ title: held.name, line: held.text }, { page: THING.relic(held.relic) });
+  const tip = useTip({ title: held.name, line: withMore(THING.relic(held.relic), held.text) }, { page: THING.relic(held.relic) });
   const art = ART.relic(held.relic);
   return (
     // What it does in a hunt comes out of here, and it jumps (board/live.ts).

@@ -45,7 +45,7 @@ const lineOf = (t: Takes, phone: boolean): { readonly ink: string; readonly px: 
 const HAIR = "0 0 0 1px var(--game-ink), inset 0 0 0 1px var(--game-ink)";
 
 /** The edge of the mark. */
-export function takesEdge(t: Takes, phone = false): CSSProperties {
+function takesEdge(t: Takes, phone = false): CSSProperties {
   const { ink, px } = lineOf(t, phone);
   return { border: `${px}px solid ${ink}`, boxShadow: HAIR };
 }

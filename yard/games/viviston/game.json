@@ -5,5 +5,5 @@
   "pack": { "module": "yard/games/viviston/content/index.ts", "export": "game" },
   "rules": "own",
   "client": "yard/games/viviston/client/index.tsx",
-  "icon": { "picture": "yard/games/viviston/client/icon.webp", "crop": [121, 121, 512], "ground": "#2b56b0" }
+  "icon": { "picture": "yard/games/viviston/client/icon.webp", "crop": [0, 0, 754], "ground": "#f1c1ba" }
 }

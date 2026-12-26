@@ -4,8 +4,8 @@
 //
 // To add one: write `<id>.ts` with its `name`, its `face` (the gift and the catch, 35 words at most; every page reads it
 // from there), what it `sets` in the pack and what it `leaves` out of every offer, and list it here. Where a deal is a
-// rule and not a number, mechanics/deals.ts asks `playsDeal(game, "<id>")`. test/deals.test.ts holds the folder, the list
-// and the rules to it.
+// rule and not a number, mechanics/deals.ts asks `playsDeal(game, "<id>")`. test/runs.test.ts plays a run
+// under each deal listed here.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import { ALL_TO_ASH } from "./all-to-ash.ts";

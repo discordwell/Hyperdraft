@@ -1,5 +1,5 @@
 // The short fights between the matches, act by act: ../../../foes.md. What a run takes from here: ../../run/README.md.
-// foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
+// foes: [the turn at whose end it comes, 0 for there from the start; kind; ahead of her; to her starboard; face against hers: 2 toward her bow and the usual, 0 her way; 1 if it has a shell (`shell` below)]. She lies from -3 to 3 along her way and from -1 to 1 across it, and a large one stands on two spaces each way from the place that is told.
 // rubble, drift, mass: the ground, ground.mjs. The seed turns port and starboard about. Who comes is told two turns before, and nobody fires on turn one.
 // Each lasts five to eight turns. What they cost stands in foes.md; count it with `node grid/shadow/count.mjs fights`.
 import { AGAIN as GROWN, CAPTAINS, HARDER as SHARPER } from './captains.mjs'
@@ -7,6 +7,8 @@ import { groundOf, rock } from './ground.mjs'
 
 const F = 'flight', L = 'torpedoBoat', G = 'gunboat', C = 'chaser', R = 'monitor', M = 'minelayer', S = 'screen', B = 'boarder', K = 'breaker'
 
+/** A foe with a shell: until the turn in which it strikes, twice its size breaks it (foes.mjs, `sizeOf`). On Hard the short fights of Acts 2 and 3 are made with it, 24 December: whoever broke everything in the turn it came lost nothing in nine of ten, and now what breaks them has to be there in the turn they strike. */
+const shell = (turn, kind, ahead, starboard, face = 2) => [turn, kind, ahead, starboard, face, 1]
 const act1 = {
   // ------------------------------------------------ the first stop, one of each kind
   first: {
@@ -39,21 +41,28 @@ const act1 = {
 // Acts 2 and 3, 23 December: each asks one thing that no captain asks, and its ground is part of the answer. There were nine, all of them Gunships to be shot as they came: six cost nothing. What each costs with one of her answers taken away stands in foes.md.
 const act2 = {
   kinds: [{ // small craft
-    raid: { foes: [[0, B, 6, 5], [0, B, -5, 5], [0, B, 8, -5], [1, B, -5, -6], [2, B, 6, 6], [2, G, 9, -4], [3, B, 6, -6], [3, B, -5, 6]], rubble: [...rock(5, 5), ...rock(-2, 6)], drift: 'port' }, // how many ships can she send at once? A Boarder at every bay; the rubble holds up two of them for a turn
+    raid: { foes: [[0, B, 6, 5], [0, B, -5, 5], [0, B, 8, -5], [1, B, -5, -6], [2, B, 6, 6], [2, G, 9, -4], [3, B, 6, -6], [3, B, -5, 6]], rubble: [...rock(5, 5), ...rock(-2, 6)], drift: 'port', // how many ships can she send at once? A Boarder at every bay; the rubble holds up two of them for a turn
+      hard: { foes: [[0, F, 9, -6], shell(0, C, -8, 2, 0), ...[7, 4, 1].flatMap((ahead) => [[2, B, ahead, -2], [2, B, ahead, 2]]), shell(2, C, -6, -2, 0), [5, B, 7, -2], [5, B, 1, 2], shell(5, C, -3, 0, 0)] } }, // a Boarder for each bay at once, and Chasers that are open only in the turn they fire: which bays does she give up for those?
   }, { // escorts
-    grip: { foes: [[0, K, 10, 2], [1, C, -8, 2, 0], [3, C, -8, -2, 0]], rubble: [...rock(5, -5), ...rock(9, -6)], drift: 'starboard' }, // eight at once, while Chasers sit behind her: the Breaker cannot be crushed. The rubble comes across between them
-    column: { foes: [[0, F, 9, -6], [0, F, 9, 6], [3, G, 6, -5], [3, G, 6, 4], [3, G, 1, -6], [3, G, 1, 5], [3, G, 9, 0]], rubble: [...rock(6, -7), ...rock(10, 4)], drift: 'starboard' }, // they all come in turn 3, and the places are told in turn 1: what does she lay before anybody is there?
+    grip: { foes: [[0, K, 10, 2], [1, C, -8, 2, 0], [3, C, -8, -2, 0]], rubble: [...rock(5, -5), ...rock(9, -6)], drift: 'starboard', // eight at once, while Chasers sit behind her: the Breaker cannot be crushed. The rubble comes across between them
+      hard: { foes: [shell(0, K, 10, 2), shell(0, C, -8, -3, 0), shell(2, C, -8, 2, 0), shell(4, C, -4, 0, 0)] } }, // eight has to lie beside her in the turn the Breaker strikes, and the Chasers behind her ask for the same ships
+    column: { foes: [[0, F, 9, -6], [0, F, 9, 6], [3, G, 6, -5], [3, G, 6, 4], [3, G, 1, -6], [3, G, 1, 5], [3, G, 9, 0]], rubble: [...rock(6, -7), ...rock(10, 4)], drift: 'starboard', // they all come in turn 3, and the places are told in turn 1: what does she lay before anybody is there?
+      hard: { foes: [[0, S, 9, 0], shell(1, G, 8, 4), shell(1, G, 4, 5), shell(1, G, 0, 5), shell(2, G, 8, -5), shell(2, G, 4, -6), shell(2, G, 0, -6)] } }, // three of one side open together, a turn later three of the other: which, and does she still lie where the others aim?
   }, { // ordnance
-    barrage: { foes: [[0, R, 9, -8], [0, F, 9, 6], [1, R, 9, 7], [3, G, 9, 4]], rubble: [...rock(2, -6), ...rock(6, -5), ...rock(9, 5)], drift: 'along' }, // a line is told in turn 1 and another in turn 2: where is she when they fire? The rubble goes the way she goes, at half her pace, and stops them
+    barrage: { foes: [[0, R, 9, -8], [0, F, 9, 6], [1, R, 9, 7], [3, G, 9, 4]], rubble: [...rock(2, -6), ...rock(6, -5), ...rock(9, 5)], drift: 'along', // a line is told in turn 1 and another in turn 2: where is she when they fire? The rubble goes the way she goes, at half her pace, and stops them
+      hard: { foes: [shell(0, R, 9, -8), [0, S, 7, -5], shell(1, G, 8, 5), shell(1, G, 2, 5), shell(2, R, 9, -7), shell(3, C, -4, 0, 0)] } }, // the Gunships on the far side open while a line falls: out of the line and into their guns, or stay and break them?
   }],
 }
 const act3 = {
   kinds: [{
-    storm: { foes: [[0, B, 6, -5], [0, B, 6, 5], [0, B, -5, -5], [0, B, -5, 5], [1, K, 10, 4], [3, B, 6, 6], [3, B, 6, -6]], mass: [6, -6] }, // both at once: a Boarder at four bays, and the Breaker comes behind them
+    storm: { foes: [[0, B, 6, -5], [0, B, 6, 5], [0, B, -5, -5], [0, B, -5, 5], [1, K, 10, 4], [3, B, 6, 6], [3, B, 6, -6]], mass: [6, -6], // both at once: a Boarder at four bays, and the Breaker comes behind them
+      hard: { foes: [shell(0, K, 8, 4), shell(0, K, 8, -5), ...[7, 4, 1].flatMap((ahead) => [[2, B, ahead, -2], [2, B, ahead, 2]])] } }, // what is out before the Boarders hold the bays is all there is when the Breakers open, one on each side
   }, {
-    vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6] }, // a second Breaker comes behind the first: round the mass she swings at once and is away from both
+    vice: { foes: [[0, K, 10, 4], [2, K, 10, 4]], mass: [6, -6], // a second Breaker comes behind the first: round the mass she swings at once and is away from both
+      hard: { foes: [shell(0, K, 6, 6), shell(0, K, 6, -7), shell(3, K, 9, 4), shell(3, K, 9, -5)], mass: [9, 0] } }, // one on each side strikes in the same turn, twice, and the mass shuts the way ahead: one can be broken, and she turns from the other
   }, {
-    curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1] }, // her way ahead is shut and two lines are told across it: which way round?
+    curtain: { foes: [[0, R, 9, -8], [1, R, 9, 7], [2, S, 9, 5]], mass: [8, 1], // her way ahead is shut and two lines are told across it: which way round?
+      hard: { foes: [shell(0, R, 9, -8), [0, S, 7, -5], shell(1, R, 9, 7), shell(2, K, 9, 4), shell(4, C, -4, 0, 0)] } }, // and a Breaker, then a Chaser, wait on the way round
   }],
 }
 /** The three kinds of short fight. A short fight has no other name: what the map calls it is what the last page calls it (the lead, 23 December: it was Escorts here and Vanguard there). */

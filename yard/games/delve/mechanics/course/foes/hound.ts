@@ -10,6 +10,7 @@
 // bites harder there, so of the two it is the one to fell first where she cannot stand clear of them.
 
 import type { Foe, FoeCtx } from "./foe.ts";
+import { struckInWork } from "./foe.ts";
 import { go, ready } from "./place.ts";
 
 /** The blocks the fight's own Hounds stand over, in the line's order; one the noise brings takes the first of `BROUGHT` that is free. From 0. */
@@ -32,8 +33,6 @@ function holeOf({ c, me }: FoeCtx): { readonly at: number; readonly mines: numbe
     if (ask === "household" && at !== undefined && typeof mines === "number" && !all.some((m) => m !== me && m.ask === me.ask && m.at === at)) return { at, mines };
   return undefined;
 }
-
-const bitten = (x: FoeCtx): boolean => x.me.own?.["bit"] === x.es.enc.turn;
 
 export const hound: Foe = {
   says: () => "It bites as your Work comes to its block, past any wall right of it. Then it runs a block nearer.",
@@ -64,17 +63,15 @@ export const hound: Foe = {
   },
   before: (x, at) => {
     if (at.block !== x.me.at || x.move === GROWLS) return;
-    x.me.own = { bit: x.es.enc.turn, rise: x.rise };
     x.sign("bite", { block: at.block }, x.lands());
     const over = x.c.built.find((b) => b.uid === x.me.mines);
     if (over !== undefined) x.sign("past", { card: over.uid });
     x.make(undefined, x.c.built.flatMap((b) => (b.at > at.block || b === over ? [b.uid] : [])));
   },
   past: (x) => x.me.at !== undefined,
-  acts: bitten,
+  acts: (x) => struckInWork(x) !== undefined,
   after: (x) => {
     if (x.me.at !== undefined) x.sign("nears", { block: go(x) });
   },
-  // Its head goes on saying what it bit for, though Bay raised it as it bit.
-  blow: (x, as) => ({ amount: as.amount + (x.me.mines === undefined ? 0 : FROM_UNDER / as.times) - (bitten(x) ? x.rise - Number(x.me.own!["rise"]) : 0), times: as.times }),
+  blow: (x, as) => ({ amount: as.amount + (x.me.mines === undefined ? 0 : FROM_UNDER / as.times), times: as.times }),
 };

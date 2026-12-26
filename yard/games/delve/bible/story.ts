@@ -7,8 +7,7 @@
 // Every key here names a role, never the title or the hook (LN12, the owner, 2026-12-08: "no identifier in code or
 // content carries the title or the hook, so changing either later is cheap"). People are roles (`player`, `villain`,
 // `boss-1`), facts are the part they play (`hook.night`, `villain.harm`), scenes are act and slot, and the kit's kinds
-// are what each takes off the last boss (`mend`, `call`, `dark`, `blow`). `test/story.test.ts` reads the title from the
-// manifest and fails on any key that carries one of its words.
+// are what each takes off the last boss (`mend`, `call`, `dark`, `blow`). No key carries a word of the title.
 //
 // The narration says "you" from the first picture to the last. Every line is held to docs/yard/harness/WORDS.md: what a
 // person would say, in whole sentences, and no line written so that a fact is in it.
@@ -51,7 +50,7 @@ const HOUSE = { objects: ["obj.hook"] } as const;
 // The owner, 2026-12-20 (LN671): "The mountain can be named "Slop Mountain"". The high ground the house is dug into the
 // foot of, with the Great Tor on its top, is that mountain (the story called it the hill). A line a player reads names
 // it by this name wherever it may be the first to speak of it; a line after one that named it, in the same fight, may
-// say "the mountain". No other name for it stands. test/mountain.test.ts holds it.
+// say "the mountain". No other name for it stands.
 /** The mountain's name. */
 export const MOUNTAIN = "Slop Mountain";
 
@@ -234,10 +233,11 @@ export const story: Bible = {
   scenes: [...act1, ...ACT_TWO_SCENES, ...ACT3_SCENES],
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
-  // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard.
+  // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard,
+  // and into Act 3 for half on Hard (2026-12-24, as asked; content/index.ts `HARD_BOSS_HEALS`).
   seams: [
     { from: 1, to: 2, steps: [{ kind: "boss-close", scene: "a1.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a1.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Two: The King's Stair" }, { kind: "opening", scene: "a2.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a2.open.crawlers" }] },
-    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.9 }, { kind: "act-card", words: "Act Three: The Old Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
+    { from: 2, to: 3, steps: [{ kind: "boss-close", scene: "a2.boss" }, { kind: "rewards" }, { kind: "closing", scene: "a2.close" }, { kind: "heal", regular: 1, hard: 0.5 }, { kind: "act-card", words: "Act Three: The Old Country" }, { kind: "opening", scene: "a3.open" }, { kind: "safe", place: "the house" }, { kind: "case", scene: "a3.open.folk" }] },
   ],
   // 1 and 8: the house carries the hook from the second picture to the last block on its roof. No other building is
   // called a house: Keld's is a cottage and the King's is a hall.

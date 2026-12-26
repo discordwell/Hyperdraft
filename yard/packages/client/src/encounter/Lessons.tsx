@@ -10,11 +10,13 @@ import type { ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { HUNCH_SHOWN, WINDOW_SHOWN, lessonOwed, notesWanted } from "../run/hub/teaching.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Snapshot, Store } from "../shared/app/store.ts";
 import { CARD_SYMBOL } from "../shared/theme/symbols.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { hunchPair, kindsOf } from "./hunch.ts";
 import type { EncounterModel } from "./model.ts";
+import { dragOf } from "./drag.ts";
 import { Ghost, GLOW, boxesIn, lerpBox, playersNow, span } from "./showing.tsx";
 import type { Box } from "./showing.tsx";
 
@@ -49,6 +51,14 @@ function speaker(root: HTMLElement, m: EncounterModel, relics: Relics, word: Reg
   return relic === undefined ? null : { at: box(root.querySelector(`[data-relic-id="${relic.relic}"]`)) };
 }
 
+/**
+ * Whether a showing may begin: the fight waits for him, and he has begun nothing with a card. Regression (a stranger with a
+ * phone, 2026-12-24): he drew a card sideways along his hand, and the window's showing came up under his finger, over his
+ * health, his piles and his first cards.
+ */
+export const mayShow = (store: Store, snap: Snapshot, m: EncounterModel): boolean =>
+  playersNow(snap, m) && m.enc.pending === null && snap.staging.spend.length === 0 && snap.selected === null && !dragOf(store).busy();
+
 /** A showing on the store's clock, from when the fight is the player's until its last beat or a press. `on` is the showing now up: there is one at a time. */
 function useShowing<P>(o: { readonly id: string; readonly on: RefObject<string | null>; readonly m: EncounterModel; readonly reduced: boolean; readonly named: number; readonly end: number; readonly plan: (root: HTMLElement, relics: Relics) => P | null }) {
   const store = useStore();
@@ -59,9 +69,8 @@ function useShowing<P>(o: { readonly id: string; readonly on: RefObject<string |
   // The turn a press put it off on.
   const [off, setOff] = useState<number | null>(null);
   const owed = lessonOwed(snap, o.id) && notesWanted() && off !== o.m.enc.turn;
-  const ready = owed && playersNow(snap, o.m) && o.m.enc.pending === null && snap.staging.spend.length === 0;
   useLayoutEffect(() => {
-    if (!ready || plan !== null || o.on.current !== null) return;
+    if (!owed || !mayShow(store, snap, o.m) || plan !== null || o.on.current !== null) return;
     const root = ref.current?.closest<HTMLElement>('[data-region="encounter"]') ?? null;
     const found = root === null ? null : o.plan(root, snap.obs?.run.relics ?? []);
     if (found === null) return;

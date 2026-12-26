@@ -492,26 +492,6 @@ export const ACT_CASES: Readonly<Record<string, ActCase>> = {
   under_crown_hill: { act: 3, plate: P("under_crown_hill"), enemies: ["hale", "hales_shadow", "usher", "pale_crawler", "guest_from_below"], people: [{ id: "dot_league", x: 0.5, lift: 0.1 }] },
 };
 
-/** The plates each act's street and reused cases stand on (act2-staged §8, act3-staged §3.11, run-whole §7.2), every enemy of the act on each. */
-export const ACT_REUSED_PLATES: Readonly<Record<ActId, readonly string[]>> = {
-  2: ["bg/district/narrows", "bg/district/cut", "bg/district/lantern_row", "bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/dips_on_the_trolley_act1", "bg/case/closing_time_at_the_anchor", "bg/act/2"],
-  3: [
-    "bg/case/shell_game_act1",
-    "bg/case/rats_in_the_coal_cellar_act1",
-    "bg/case/a_truck_off_pier_nine_act1",
-    "bg/case/two_drunks_swinging_act1",
-    "bg/case/the_paddy_wagon_act1",
-    "bg/case/the_ragmans_cart_act1",
-    "bg/case/coffee_in_the_jungle_act1",
-    "bg/case/dips_on_the_trolley_act1",
-    "bg/case/the_jungle_under_the_viaduct",
-    "bg/case/chalk_on_the_water_tower",
-    "bg/case/ashworth_study",
-    "bg/district/crown_hill",
-    "bg/act/3",
-  ],
-};
-
 // -------------------------------------------------------------------------------------------- overlays and panels
 
 /**

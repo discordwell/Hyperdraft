@@ -1,4 +1,5 @@
 // The School Ship: a long low ship of the Court lies across the page, near to us, and she looks over it from behind. Its six blinds go up one after another; in each window two or three children of the Court stand dark against the gold light, and all of them look up to where her hand is (asked for so, 2026-12-24).
+import { inked } from '../dress.ts';
 import type { DesignBox } from '../../../../packages/shell/src/game.ts';
 import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
@@ -14,7 +15,7 @@ const THEM = [[[1, -76, 0.7, 0.3], [0, 78, 0.62, 1.7]], [[2, -78, 0.66, 2.2], [0
 /** The hands they wave with, on the glass, each where it covers no face: how far from the middle, how high, and how it moves. Two are up before she has waved. */
 const HANDS = [[[18, 0, 0.3], [134, 34, 1.7]], [[74, 0, 3.3], [-130, 52, 2.2]], [[92, 0, 0.5, true], [-134, 44, 1.1]], [[16, 0, 2.6], [136, 60, 1.3]], [[-72, 0, 2.5], [134, 56, 1.9]], [[-128, 14, 3.4, true], [-8, 0, 0.1]]] as const;
 /** How dark they are, who stand before a light, and in dots of the row: over which of it her hand is, to where they all look. */
-const DARK = 'brightness(.78) contrast(1.12)', UNDER = 1308;
+const DARK = /* drawn in ink they are pale already, and stand before the window as they are */ inked ? 'brightness(1)' : 'brightness(.78) contrast(1.12)', UNDER = 1308;
 const higher = (by: number, on: number) => (box: DesignBox) => { const at = lies(box); return { ...at, x: at.x + on, y: at.y - by }; };
 const opening = (g: G): void => { const [x, y, w, h] = SIDE.window, c = SIDE.corner; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + c); g.lineTo(x + c, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.closePath(); };
 export const school: Call = {
@@ -31,13 +32,13 @@ export const school: Call = {
         all: { takes: 'hand', to: { x: end.x - 14 * unit, y: end.y }, ms: 760, rests: 860 },
       },
       draw(g, art, _web, near) {
-        const plain = art('sentence-blocks'), side = dyed(plain, 'brightness(.8)'), them = dyed(art('court-child'), DARK), [x, y, w, h] = SIDE.window, foot = y + h;
+        const plain = art('sentence-blocks'), side = inked ? plain : dyed(plain, 'brightness(.8)'), them = inked ? art('court-child') : dyed(art('court-child'), DARK), [x, y, w, h] = SIDE.window, foot = y + h;
         g.globalAlpha = soft(0, 500, t); hung(g, at, turn, k, [SIDE.w / 2, SIDE.h / 2], () => {
           if (side.width === 0 || them.width === 0) return;
           for (let i = 0; i < THEM.length; i++) {
             const left = i * SIDE.each, lit = soft(AT.wakes[i]!, AT.wakes[i]! + 180, t), rises = soft(AT.wakes[i]! + 60, AT.wakes[i]! + 420, t), more = near('wave'); g.save(); g.translate(left, 0);
             g.drawImage(near('all') > 0.5 ? plain : side, left, 0, SIDE.each, SIDE.h, 0, 0, SIDE.each, SIDE.h);
-            g.save(); opening(g); g.clip(); const room = g.createLinearGradient(0, y, 0, foot); room.addColorStop(0, '#8a6428'); room.addColorStop(0.5, '#e0b25a'); room.addColorStop(1, '#fbe0a0'); g.fillStyle = '#0c0912'; g.fillRect(x, y, w, h); g.save(); g.globalAlpha *= lit; g.fillStyle = room; g.fillRect(x, y, w, h); g.restore();
+            g.save(); opening(g); g.clip(); const room = g.createLinearGradient(0, y, 0, foot); room.addColorStop(0, '#8a6428'); room.addColorStop(0.5, '#e0b25a'); room.addColorStop(1, '#fbe0a0'); g.fillStyle = inked ? '#66758c' : '#0c0912'; g.fillRect(x, y, w, h); g.save(); g.globalAlpha *= lit; g.fillStyle = inked ? '#f3d488' : room; g.fillRect(x, y, w, h); g.restore();
             for (const [who, dx, large, own] of THEM[i]!) {
               const [from, wide] = PAINTED.who[who], stands = x + w / 2 + dx;
               g.save(); g.translate(stands + 3 * Math.sin(now * 0.9 + own), foot + 12 + (1 - rises) * PAINTED.h * large + 3 * Math.sin(now * 1.3 + 2 * own) - 7 * more * Math.abs(Math.sin(now * 4 + own))); g.scale(left + stands < UNDER ? -large : large, large); g.drawImage(them, from, 0, wide, PAINTED.h, -wide / 2, -PAINTED.h, wide, PAINTED.h); g.restore();
@@ -49,8 +50,8 @@ export const school: Call = {
               g.drawImage(them, from, PAINTED.h - 8, wide, 4, -wx, PAINTED.h - 8 - wy, wide, 130); g.restore();
             }
             g.restore();
-            g.strokeStyle = `rgba(255,220,150,${(0.12 + 0.75 * lit).toFixed(2)})`; g.lineWidth = 4; opening(g); g.stroke();
-            if (lit > 0.01) { g.globalCompositeOperation = 'lighter'; const glow = g.createLinearGradient(0, y, 0, y - 150); glow.addColorStop(0, `rgba(255,206,120,${(0.2 * lit).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = glow; g.beginPath(); g.moveTo(x + 20, y); g.lineTo(x + w - 20, y); g.lineTo(x + w + 26, y - 150); g.lineTo(x - 26, y - 150); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
+            g.strokeStyle = inked ? '#2b2630' : `rgba(255,220,150,${(0.12 + 0.75 * lit).toFixed(2)})`; g.lineWidth = 4; opening(g); g.stroke();
+            if (!inked && lit > 0.01) { g.globalCompositeOperation = 'lighter'; const glow = g.createLinearGradient(0, y, 0, y - 150); glow.addColorStop(0, `rgba(255,206,120,${(0.2 * lit).toFixed(3)})`); glow.addColorStop(1, 'rgba(255,190,110,0)'); g.fillStyle = glow; g.beginPath(); g.moveTo(x + 20, y); g.lineTo(x + w - 20, y); g.lineTo(x + w + 26, y - 150); g.lineTo(x - 26, y - 150); g.closePath(); g.fill(); g.globalCompositeOperation = 'source-over'; }
             g.restore();
           }
           // One hairline goes round all of it (WORLD.md).

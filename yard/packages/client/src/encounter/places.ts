@@ -8,6 +8,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CardUid, EncounterView, EndTurnPlan, EnemyUid, Observation, SentTo, StepKey } from "@yard/core";
+import { takesMore } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Store } from "../shared/app/store.ts";
 import type { Session } from "../shared/session/session.ts";
@@ -32,7 +33,7 @@ export const stopsHim = (zone: Zone | null | undefined): zone is "answer" | "ahe
 
 export type Goes = { readonly zone: Zone; readonly target: number | null; readonly step?: StepKey };
 export const NOWHERE = { zone: null, target: null } as const;
-/** Over a step that has no use for it: let go there it goes home, and the step says no. */
+/** Over a step, or the slots, that have no use for it: let go there it goes home, and they say no. */
 export type Refused = typeof NOWHERE & { readonly no: string };
 
 /** A place that takes it. `strong`: it does more than another there: it fells the man, stops a blow, fills the step or closes the case. */
@@ -141,7 +142,7 @@ function* spends(store: Store, m: EncounterModel, uid: CardUid): Generator<reado
   const s = store.currentSession();
   const { staging } = store.getSnapshot();
   const inSlot = staging.spend.includes(uid);
-  if (s === null || (!inSlot && (!store.spendable().has(uid) || staging.spend.length >= m.enc.spendLimit))) return;
+  if (s === null || (!inSlot && (!store.spendable().has(uid) || !takesMore(m.enc, staging.spend.length)))) return;
   const rest = without(staging, uid);
   const before = planOf(s, rest);
   const spent = planOf(s, having(rest, uid, null));

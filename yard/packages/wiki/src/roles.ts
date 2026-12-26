@@ -228,22 +228,3 @@ export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref
   if (yours.length > 0) out.push(`${listed(yours, "and")} ${yours.length === 1 ? "gives" : "give"} you ${name}.`);
   return out;
 }
-
-const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * A line of a status's page that opens as `makerLines`' do ("To give a foe Cracks, lay Wedge."): whom and how it says
- * the things it names give the status, and the words after its head. The foe may be called anything ("a thing", "an
- * enemy"). Null for any other line. `wiki.term-makers` holds such a line, written by hand or not, to the reading.
- */
-export function makerLineOf(line: string, name: string): { readonly on: Side; readonly way: Way; readonly head: string; readonly rest: string } | null {
-  const ONE = "\u0001";
-  const MANY = "\u0002";
-  const anyFoe = "[\\w'’ -]+?";
-  for (const h of HEADS) {
-    const src = escapeRe(h.head(name, ONE, MANY)).replace(`a ${ONE}`, `an? ${anyFoe}`).replace(MANY, anyFoe);
-    const m = new RegExp(`^(${src}), (.+)$`).exec(line);
-    if (m !== null) return { on: h.on, way: h.way, head: m[1]!, rest: m[2]! };
-  }
-  return null;
-}

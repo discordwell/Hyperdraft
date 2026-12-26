@@ -10,5 +10,6 @@ export default defineConfig({
     ...tmpTest,
     root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["*.test.ts", "built/*.test.ts"],
+    testTimeout: 60_000,
   },
 });

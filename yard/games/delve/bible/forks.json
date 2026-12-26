@@ -212,7 +212,7 @@
       "measure": "By place, for the reference player on the Salt's seven and the Noon Hall's six fights: the share of turns a sequenced budget turn could stand in for; the share where the chosen order beats an order taken at random by 5 of Wren's health; the cards drawn a turn; the share of turns the reference player's row is within 5 of Wren's health of the best row a beam four times as wide finds.",
       "direction": "Lower on the first, higher on the second, with no more cards a turn than the screen holds (ask T3-course-screen-r2) and the beam's share not falling.",
       "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds the modules' value",
-      "population": "the Salt's 7 and the Hall's 6 fights x the 4 decks of their place x 10 dev seeds; arm four-four-five plays the Salt's and the Hall's foes at draft-1's size, as sim.ts foeScale does on four and five blocks (its sets beside the lengths are those sizes: content/foes.ts sizeSets([4, 4, 5])), so the arm changes the length and what was sized for it, as the decision it stands for would",
+      "population": "the Salt's 7 and the Hall's 6 fights x the 4 decks of their place x 10 dev seeds; arm four-four-five plays the Salt's and the Hall's foes at draft-1's size, as sim.ts foeScale does on four and five blocks (its sets beside the lengths are those sizes: content/foes.ts sizedFor at [4, 4, 5]), so the arm changes the length and what was sized for it, as the decision it stands for would",
       "arms": [
         {
           "name": "as-decided",

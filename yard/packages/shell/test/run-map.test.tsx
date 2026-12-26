@@ -5,16 +5,21 @@
 // last.
 
 import { createElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { waysThrough } from "../gfx/page-reads.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import type { Store } from "../src/app/store.ts";
+import type { GameShape } from "../src/game.ts";
 import { noEntries, type Entries } from "../../wiki/src/entries.ts";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
-import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
-import { entryPages, forgetPages, stopPage, thingPageNamed } from "../src/wiki/pages.ts";
+import { PLOT_LINE, RunMap, mapGeometry, useCourse } from "../src/ui/RunMap.tsx";
+import { entryPages, forgetPages, stopPage } from "../src/wiki/pages.ts";
 import { newRun } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { entriesRead, render, tagsWith, testStore } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
+import { mounted } from "./mounted.ts";
 
 const MAP: MapFacts = {
   stops: [
@@ -39,15 +44,6 @@ function opened(): { readonly store: ReturnType<typeof testStore>["store"]; read
 const tip = (word: string, says?: string) => (says === undefined ? word : `${word}: ${says}`);
 
 describe("the map of branching paths", () => {
-  it("on a way that is only looked back at lays no stop over the next, however many rows an act has", () => {
-    const rows = 14, stops = Array.from({ length: rows }, (_, i) => ({ id: `s${i}`, kind: "fight", row: i }));
-    const map: MapFacts = { stops, paths: stops.slice(1).map((s, i) => [stops[i]!.id, s.id]), kinds: MAP.kinds, at: null };
-    const geo = (walked: boolean) => mapGeometry(map, { w: 345, h: 240 }, { legend: false, direction: "across", walked });
-    const apart = (g: ReturnType<typeof geo>) => g.at("s1").x - g.at("s0").x;
-    expect(geo(true).stop).toBeLessThanOrEqual(apart(geo(true)));
-    expect(geo(false).stop, "where a stop is pressed it is a finger's").toBeGreaterThanOrEqual(44);
-  });
-
   it("draws every stop with its kind's word, every path, and the stops open now as the page's actions", () => {
     const { store, keys } = opened();
     const open = { a: keys[0]!, b: keys[1]! };
@@ -66,6 +62,48 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop": "c" })[0]).not.toContain("data-action-key");
     // The key to the kinds, each glyph with its word.
     for (const word of Object.values(MAP.kinds)) expect(html).toContain(`<span>${word}</span>`);
+  });
+
+  // BRIEF 5.178 (the owner, 2026-12-25): "I really have to mouse over to see where I can reach (this is a good feature and should
+  // be in the overall harness)". Held against every way of the act, walked out one by one.
+  it("shows at a stop pointed at the ways there and all that can still be reached from it, and nothing beside them", async () => {
+    const wide: MapFacts = {
+      stops: ["a", "b", "c", "d", "e", "f", "g", "h", "boss"].map((id) => ({ id, kind: id === "boss" ? "boss" : "fight", ...(id === "a" ? { been: "taken" as const } : id === "b" ? { been: "passed" as const } : id === "f" ? { lifted: { says: "Gone." } } : {}) })),
+      paths: [["a", "c"], ["a", "d"], ["b", "d"], ["b", "e"], ["c", "f"], ["c", "g"], ["d", "f"], ["d", "g"], ["d", "h"], ["e", "h"], ["g", "boss"], ["h", "boss"]],
+      kinds: MAP.kinds, at: "a", next: ["c", "d"], shut: [{ from: "d", to: "h", mark: "X", says: "Shut." }],
+    };
+    // Where nothing leads through the stop that was lifted, the ways are those of the map without it.
+    const free = { ...wide, paths: wide.paths.filter((p) => !p.includes("f")) };
+    const { store } = opened();
+    let lit = 0;
+    for (const [map, ways] of [[MAP, MAP], [wide, free], [{ ...wide, shut: [] }, { ...free, shut: [] }]] as const) {
+      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(RunMap, { map, open: {}, w: 800, h: 600 })));
+      const roads = (how: string) => page.of("line").filter((l) => l["data-lit"] === how).map((l) => l["data-path"]).sort();
+      for (const { id } of map.stops) {
+        await page.point("data-stop", id);
+        const { there, on } = waysThrough(ways, id);
+        expect([roads("there"), roads("on")], id).toEqual([there, on]);
+        lit += there.length + on.length;
+        await page.point("nowhere");
+      }
+      await page.away();
+    }
+    expect(lit).toBeGreaterThan(20);
+  });
+
+  // BRIEF 5.178 (the owner, 2026-12-25): "marking a house clicks it".
+  it("marks a stop one could go to now at a right click and goes nowhere, takes the mark off at a second, and still goes at a click", async () => {
+    const { store, keys: [key] } = opened(), sent = vi.spyOn(store, "send");
+    let marked: readonly string[] = [];
+    const Page = () => ((marked = useCourse(MAP)[0]), createElement(RunMap, { map: MAP, open: { a: key! }, w: 800, h: 600 }));
+    const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page)));
+    for (const then of [["a"], []]) {
+      await page.rightClick("data-stop", "a");
+      expect([marked, sent.mock.calls]).toEqual([then, []]);
+    }
+    await page.point("data-stop", "a");
+    await page.click();
+    expect([marked, sent.mock.calls]).toEqual([[], [[{ kind: "act", key }]]]);
   });
 
   // Regression (last-train, 2026-12-22): "Find" and "Pick-up" in the key said nothing to a player who pointed at them.
@@ -109,35 +147,6 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop": "1.0", "data-action-key": keys[0]! })).toHaveLength(1);
     expect(html).toContain(">You</span>");
     expect(html).toContain('data-under-of="2.1"');
-  });
-
-  // Regression (last-train, 2026-12-21): on an act of twelve rows a fight's mark hung under its stop stood over the stop
-  // of the row below, and read as that one's.
-  it("hangs a game's own mark clear of the stop under it: under its stop where there is room, else on its corner", () => {
-    const line = (rows: number): MapFacts => ({ stops: Array.from({ length: rows }, (_, r) => ({ id: `${r}`, kind: "fight", row: r })), paths: Array.from({ length: rows - 1 }, (_, r) => [`${r}`, `${r + 1}`] as const), kinds: MAP.kinds, at: null });
-    const { store } = opened();
-    for (const rows of [4, 12]) {
-      const map = line(rows);
-      const box = { w: 800, h: 700 };
-      const geo = mapGeometry(map, box);
-      const html = render(store, createElement(RunMap, { map, open: {}, ...box, under: { "1": createElement("i", {}) } }));
-      const [mark] = tagsWith(html, { "data-under-of": "1" });
-      const top = Number(/top:([\d.]+)px/.exec(mark!)![1]);
-      const [own, below] = [geo.at("1").y, geo.at("0").y];
-      expect(top, `${rows} rows`).toBeGreaterThan(own);
-      if (rows === 4) expect(top + 22, `${rows} rows`).toBeLessThanOrEqual(below - geo.stop / 2);
-      else expect(top, `${rows} rows`).toBeLessThan(own + geo.stop / 2);
-    }
-  });
-
-  it("marks the stop the player stands on, and fades the ones it walked past", () => {
-    const { store, keys } = opened();
-    const map: MapFacts = { ...MAP, at: "a", stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, been: "taken" as const } : s.id === "b" ? { ...s, been: "passed" as const } : s)), next: ["c", "d"] };
-    const html = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600, here: "You" }));
-    expect(tagsWith(html, { "data-stop": "a", "aria-current": "location" })).toHaveLength(1);
-    expect(html).toContain(">You</span>");
-    expect(tagsWith(html, { "data-stop": "b", "data-stop-been": "passed" })[0]).toMatch(/opacity:0.45/);
-    expect(tagsWith(html, { "data-stop": "c", "data-stop-been": "next" })[0]).toMatch(/^<button/);
   });
 
   // HP's "Not built", 2026-12-10: a stop walked past that left something a later fight reads was drawn faded like any
@@ -193,33 +202,6 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-path": "b&gt;d" })[0]).toMatch(/stroke-dasharray="3 6"/);
   });
 
-  // Regression (ask beast T7-plan-inks, 2026-12-11): every part was drawn in the skin's shared tokens, so a plan could
-  // not be drawn as its packet draws it.
-  it("draws each part of the map in the game's ink for it, and in the shared tokens where it gives none", () => {
-    const { store, keys } = opened();
-    const map: MapFacts = { ...MAP, at: "a", next: ["c", "d"], stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, been: "taken" as const } : s)) };
-    const html = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600, inks: { open: "var(--game-highlighter)", ahead: "var(--game-slate)" } }));
-    const stroke = (path: string) => /stroke="([^"]+)"/.exec(tagsWith(html, { "data-path": path.replace(">", "&gt;") })[0] ?? "")?.[1];
-    expect(stroke("a>c")).toBe("var(--game-highlighter)");
-    const ahead = map.paths.find(([x]) => x === "c")!;
-    expect(stroke(`${ahead[0]}>${ahead[1]}`)).toBe("var(--game-slate)");
-    const plain = render(store, createElement(RunMap, { map, open: { c: keys[0]!, d: keys[1]! }, w: 800, h: 600 }));
-    expect(/stroke="([^"]+)"/.exec(tagsWith(plain, { "data-path": "a&gt;c" })[0] ?? "")?.[1]).toBe("var(--focus)");
-  });
-
-  // Regression (ask beast T7-stop-line, 2026-12-11): a stop's name ran into what it left behind in its tooltip line.
-  it("says a stop's name and what it left behind as sentences of their own", () => {
-    expect(stopLine({ name: "The Hall Monitor", been: "passed", left: { says: "Walked past. What was in it is loose up ahead now." } })).toBe("The Hall Monitor. Walked past. What was in it is loose up ahead now.");
-    // Ask beast T4-zero-pay (2026-12-13): a fight that pays no money said "0 prize money and a card".
-    const pays = (gold: number) => ({ gold, relic: false, card: true, takes: [] });
-    expect(stopSays({ says: "0 prize money and a card", pays: pays(0) })).toBe("a card");
-    expect(stopSays({ says: "0 prize money, a trophy and a card", pays: pays(0) })).toBe("a trophy and a card");
-    expect(stopSays({ says: "40 prize money and a card", pays: pays(40) })).toBe("40 prize money and a card");
-    expect(stopSays({ says: "a card" })).toBe("a card");
-    expect(stopLine({ name: "Big Sal", been: "passed", left: { says: "Walked past: it waits at the last fight" } })).toBe("Big Sal. Walked past: it waits at the last fight.");
-    expect(stopLine({ been: "taken" })).toBe("Done.");
-  });
-
   // Regression (the HR-B build, 2026-12-10, the map fixture's settled plan at 1440 by 900): the key under the map read
   // "Fight, Unknown, Fight, Stores, Unknown, Rest, Hard fight, Shop, Fight, Fight, Boss": a plan words its spine's rooms
   // "Fight" as kinds of their own, and the key listed a kind, not a word.
@@ -236,94 +218,6 @@ describe("the map of branching paths", () => {
     const k2 = keyed.slice(keyed.indexOf('data-region="map-key"'));
     expect(k2.match(/>Unknown</g)).toHaveLength(1);
     expect(k2).toContain('data-glyph="unknown"');
-  });
-
-  // Regression (HR check, 2026-12-10, the map fixture's settled plan at 1440 by 900, `run-map-1-11`): with no stop
-  // hidden on purpose ahead, the key drew "Unknown" by the Unknown room the player took, shown as the fight it was, so
-  // the key read the fight's glyph twice, for "Fight" and for "Unknown", while the Unknown rooms walked past still showed
-  // their own. A stop walked past keeps the look it had ahead; the one taken shows what it turned out to be.
-  it("draws a shared word by a stop as it looked ahead, before one shown as it turned out", () => {
-    const { store } = opened();
-    const behind: MapFacts = { ...MAP, stops: [{ id: "o", kind: "odd", been: "taken" }, { id: "u", kind: "unknown", been: "passed" }, ...MAP.stops], kinds: { ...MAP.kinds, odd: "Unknown", unknown: "Unknown" } };
-    const keyed = render(store, createElement(RunMap, { map: behind, open: {}, w: 800, h: 600, glyphs: { odd: "hit", unknown: "unknown" } }));
-    const key = keyed.slice(keyed.indexOf('data-region="map-key"'));
-    expect(key.match(/>Unknown</g)).toHaveLength(1);
-    expect(key).toContain('data-glyph="unknown"');
-  });
-
-  it("lays the act out from its first stops at the foot to its last at the head, by the rows the game gives", () => {
-    const at = mapLayout(MAP);
-    expect(["a", "b", "c", "d", "boss"].map((id) => at.get(id)!.row)).toEqual([0, 0, 1, 1, 2]);
-    expect(at.get("a")!.y).toBe(1);
-    expect(at.get("boss")!.y).toBe(0);
-    expect(at.get("a")!.x).toBeLessThan(at.get("b")!.x);
-    // A row and a place the game gives win over what the paths would lay out.
-    const given = mapLayout({ ...MAP, stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, row: 0, col: 1 } : s.id === "b" ? { ...s, row: 0, col: 0 } : s)) });
-    expect(given.get("b")!.x).toBeLessThan(given.get("a")!.x);
-  });
-});
-
-describe("the map's key, direction, plot and a game's own marks (asks G2-map-key-order, G2-map-key, G2-map-down, G2-plot-tip, A1-map-marks)", () => {
-  it("keeps the content's order of its kinds on every page of a run, whatever is passed", () => {
-    expect(keyKinds(MAP)).toEqual(["fight", "elite", "shop", "boss"]);
-    // Day 5: the fights and the elite walked past, as the second game's key reordered them to the end.
-    const later: MapFacts = { ...MAP, stops: MAP.stops.map((s) => (s.id === "a" || s.id === "c" ? { ...s, been: s.id === "a" ? "taken" : "passed" } : s)), at: "a" };
-    expect(keyKinds(later)).toEqual(["fight", "elite", "shop", "boss"]);
-  });
-
-  it("draws no key where the game asks none, each stop still saying its kind", () => {
-    const { store } = testStore();
-    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, legend: false }));
-    expect(html).not.toContain('data-region="map-key"');
-    expect(tagsWith(html, { "data-stop": "d", "data-tip": "Shop" })).toHaveLength(1);
-  });
-
-  it("lays an act out downward, its first row at the top, where the game digs down", () => {
-    expect(mapLayout(MAP, "down").get("a")!.y).toBe(0);
-    expect(mapLayout(MAP, "down").get("boss")!.y).toBe(1);
-    expect(mapLayout(MAP).get("a")!.y).toBe(1);
-  });
-
-  it("draws who waits at a stop in place of its kind's glyph, his name first in the tooltip and then its kind and pay", () => {
-    const { store } = opened();
-    const who = { c: { name: "The Ogre", head: (size: number) => createElement("i", { "data-ogre": size }) } };
-    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, who }));
-    const [stop] = tagsWith(html, { "data-stop": "c", "data-tip": "The Ogre" });
-    expect(stop).toContain(`data-tip-line="Elite fight: 30 gold and a card. ${PLOT_LINE.mark}"`);
-    expect(stop).toContain('aria-label="The Ogre, Elite fight"');
-    expect(html.match(/data-ogre=/g)).toHaveLength(1);
-  });
-
-  it("lays each stop's sign where a game that draws its own map has it, in the game's look, and leaves the roads to it", () => {
-    const { store, keys } = opened();
-    const spots: Record<string, { x: number; y: number }> = { a: { x: 100, y: 40 }, b: { x: 300, y: 40 }, c: { x: 100, y: 200 }, d: { x: 300, y: 200 }, boss: { x: 200, y: 500 } };
-    const who = { c: { name: "The Ogre", head: (size: number) => createElement("i", { "data-ogre": size }) } };
-    const drawn = { at: (id: string) => spots[id]!, size: 50, glyph: 0.5, look: (_s: unknown, how: { readonly open: boolean }) => ({ borderRadius: 0, opacity: how.open ? 1 : 0.5 }) };
-    const html = render(store, createElement(RunMap, { map: MAP, open: { a: keys[0]! }, w: 800, h: 600, who, drawn }));
-    for (const s of MAP.stops) {
-      const [tag] = tagsWith(html, { "data-stop": s.id }), size = s.id === "a" ? 50 * 1.12 : 50, p = spots[s.id]!;
-      for (const has of [`left:${p.x - size / 2}px`, `top:${p.y - size / 2}px`, `width:${size}px`, "border-radius:0", `opacity:${s.id === "a" ? 1 : 0.5}`]) expect(tag, s.id).toContain(has);
-    }
-    // Every road is still in the page for what reads it, and unseen; who waits is named, and stands in the game's own picture.
-    for (const [a, b] of MAP.paths) expect(tagsWith(html, { "data-path": `${a}&gt;${b}`, stroke: "transparent" })).toHaveLength(1);
-    expect(tagsWith(html, { "data-stop": "c", "data-tip": "The Ogre" })).toHaveLength(1);
-    expect(html).not.toContain("data-ogre=");
-  });
-
-  it("says on a stop ahead that a press marks it on the way planned", () => {
-    const { store } = testStore();
-    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
-    expect(tagsWith(html, { "data-stop": "c" })[0]).toContain(`data-tip-line="${PLOT_LINE.mark}"`);
-  });
-
-  it("draws a game's own mark under a stop, where mapGeometry says the stop stands", () => {
-    const { store } = testStore();
-    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, under: { c: createElement("span", null, "Harder: 3 ore") } }));
-    const g = mapGeometry(MAP, { w: 800, h: 600 });
-    const at = g.at("c");
-    const mark = tagsWith(html, { "data-under-of": "c" })[0]!;
-    expect(mark).toContain(`left:${at.x - g.stop}px`);
-    expect(html).toContain("Harder: 3 ore");
   });
 });
 
@@ -360,14 +254,5 @@ describe("the way from the map to the wiki", () => {
     // One that says nothing leads to all that can stand there; and nobody is told of one the wiki says nothing of yet.
     expect(to({ kind: "unknown" }, "Unknown")).toBe("s:unknown");
     expect(to({ kind: "last", name: "Nobody", case: "a3_ghost" }, "Boss")).toBeNull();
-  });
-
-  it("has the way on the map's stops and on whatever else says such a name", async () => {
-    await entriesRead(E);
-    const map: MapFacts = { ...MAP, stops: [...MAP.stops.slice(0, 2), { id: "c", kind: "elite", been: "passed", name: "The Dry Well" }, { id: "d", kind: "unknown", lifted: { says: "Gone." } }, { id: "boss", kind: "boss", name: "Town Hall", case: "a1_mayor" }], kinds: { ...MAP.kinds, unknown: "Unknown" } };
-    const { store, keys } = opened();
-    const html = render(store, createElement(RunMap, { map, open: { a: keys[0]! }, w: 800, h: 600 }));
-    expect(Object.fromEntries(map.stops.map((s) => [s.id, /data-thing="([^"]*)"/.exec(tagsWith(html, { "data-stop": s.id })[0]!)?.[1]]))).toEqual({ a: "s:fight", b: "s:fight", c: "v:well", d: "s:unknown", boss: "e:mayor" });
-    expect(["Old Spade", "the dry well", "Rats", "The Mayor", "Go on"].map(thingPageNamed)).toEqual(["r:spade", "v:well", "e:rat", null, null]);
   });
 });

@@ -45,6 +45,7 @@ import { CityOnMap } from "../look/city/map.tsx";
 import { Icon } from "../look/icon.tsx";
 import { theShips } from "../look/late.ts";
 import { partIn } from "../look/parts.ts";
+import { hangsDown } from "./hold-hand.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
@@ -101,13 +102,13 @@ function Carried({ id, w, h, size }: { readonly id: string; readonly w: number; 
   const card = { id, level: 0, way: null } as const, face = faceOf(card), held = partIn(id);
   return (
     <span className="hf-stamp pl-carried" style={{ width: w, fontSize: size }}>
-      <span style={{ width: w, height: h }}>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w }} /> : <Organ card={card} w={w} h={h} />}<Grip face={face} size={Math.min(20, h * 0.44)} /></span>
+      <span style={{ width: w, height: h }}>{held !== null ? <img src={held.src} alt="" draggable={false} style={{ width: (h / HANDFUL / held.hand.h) * held.hand.w, ...hangsDown(held.hand, h, h / HANDFUL) }} /> : <Organ card={card} w={w} h={h} />}<Grip face={face} size={Math.min(20, h * 0.44)} /></span>
       <b>{face.name}</b>
     </span>
   );
 }
 /** So much of a painted hand, from the top, is the thing and the fingers on it. */
-const HANDFUL = 0.66;
+const HANDFUL = inked ? 0.76 : 0.66;
 
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
@@ -447,7 +448,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
   // A few stand as cards; more of them in two rows, small, their names whole under them.
   const few = !phone && parts.length < 5 && (locked === null || tile >= 62);
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
-  const stamp = few ? tile : phone ? Math.floor(442 / cols) - 8 : partWide(room, cols);
+  const stamp = few ? tile : phone ? Math.floor((inked ? 428 : 442) / cols) - 8 : partWide(room, cols);
   return (
     <aside className="pl-told" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
       <section className="pl-there" data-full={full}>

@@ -96,3 +96,11 @@ test.each(phones)("nothing that is read on the board lies on anything else that 
   }
   expect([...wrong]).toEqual([]);
 });
+
+// Regression (reported 2026-12-26): what the bar says of her blood lay on the first digit of a Barrier's 176, and it read 76.
+test("the place that the words of the page keep off has every digit of a ship's number in it", async () => {
+  for (const hull of [8, 64, 176]) {
+    const { stage, written } = await page(board({ hand: ["palm:2"], foes: [{ kind: "picket", hull, pull: 9 }] })), at = stage.hullNumbers()[0]!, n = written().find((q) => q.s === String(hull))!;
+    expect([at.x <= n.x, at.y <= n.y + 1, at.x + at.w >= n.x + n.w, at.y + at.h >= n.y + n.h - 1], `${hull}: ${JSON.stringify([at, n])}`).toEqual([true, true, true, true]);
+  }
+});

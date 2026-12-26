@@ -20,43 +20,41 @@ export type View = { readonly x: number; readonly y: number; readonly w: number;
 /** The room left round what must stay, in a painting's measure (1672 wide). */
 export const AIR = 30;
 
-const HIM_ON_HIS_BED: Kept = { "his head": [845, 132, 1240, 468], "his hand with the chalk": [1293, 256, 1440, 450], "the lens he talks to, on the wall": [1433, 30, 1482, 98] };
-const RUTH_AT_THE_DOOR: Kept = { "Ruth's head": [165, 252, 320, 380], "his breakfast": [235, 520, 447, 600] };
-const DOORMAN_ON_THE_BED: Kept = { "the Doorman under his cap": [420, 146, 586, 340], "his hand on the door": [125, 104, 195, 175] };
-
-/**
- * What each page over a painting or a plate keeps, by its picture's key, in that painting's measure. A page painted whole
- * (whole.ts) has it as it is in its painting (2026-12-23): he is wider there than the old one was, and at the gate he bows.
- */
+/** What each page keeps, by its picture's key, measured on its painting (whole.ts; 2026-12-24, the furry Beast's). */
 export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
-  "panel/intro_1": { ...HIM_ON_HIS_BED, ...RUTH_AT_THE_DOOR },
-  "panel/intro_2": { "the Doorman under his hat": [420, 205, 560, 370], "the Beast's hand": [808, 384, 995, 551], "the Beast's head": [1060, 178, 1400, 459] },
-  "panel/intro_3": { "the raised hand with the camera": [592, 35, 1160, 412], "his face": [185, 297, 565, 630], "the Doorman's head": [1176, 486, 1230, 545], "the Grey Man's head": [1376, 505, 1460, 550] },
-  "scene/a1-close": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "the Grey Man's head": [440, 414, 540, 482], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
-  "scene/a1-close-939": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "SCP-939's head and ears": [205, 340, 595, 705], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
-  "scene/a1-close-2006": { "Ruth's head": [30, 505, 218, 660], "her book": [110, 710, 352, 860], "SCP-2006's eyes": [440, 515, 542, 572], "his head": [778, 300, 1068, 544], "his hand with the chalk": [650, 355, 778, 534], "his camera": [332, 212, 490, 278] },
-  "panel/loss": { "his head": [600, 273, 925, 500], "the lock": [1000, 420, 1200, 680], "his camera": [222, 822, 392, 912] },
-  "scene/a2-close": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "O-5's face": [1340, 258, 1452, 442] },
-  "scene/a2-close-1471": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "SCP-1471's skull": [1292, 270, 1460, 440] },
-  "scene/a2-close-1471-lens": { "his head": [235, 318, 512, 572], "the camera in his hand": [525, 345, 690, 498], "his open hand": [52, 532, 235, 668], "Ruth's head": [788, 328, 950, 535], "her waving hand": [716, 404, 778, 488], "SCP-1471's skull": [1292, 270, 1460, 440] },
-  "scene/a2-close-3199": { "his hand with the camera": [80, 230, 303, 365], "his head": [180, 345, 430, 580], "his hand on the door": [515, 425, 632, 605], "Ruth's head": [835, 280, 970, 440], "the largest of SCP-3199": [1250, 480, 1420, 790] },
-  "scene/a2-close-book": { "Ruth's head": [178, 180, 506, 480], "her book": [283, 575, 756, 880], "O-5's face": [1080, 116, 1298, 466], "her hands on the bars": [872, 548, 1505, 686] },
-  "scene/a3-open": { "his head": [100, 264, 400, 539], "his finger on his tooth": [115, 439, 215, 580], "the camera he looks at himself in": [355, 252, 525, 455], "the first of them, down the road": [945, 418, 1165, 546], "the Doorman under his hat": [1388, 222, 1545, 400], "the hand that shows them out": [1182, 534, 1278, 594] },
-  "scene/a3-home": { "the Grey Man at his bars": [450, 262, 656, 470], "his head": [905, 183, 1300, 478], "his hand with the chalk": [728, 325, 885, 483], "the next door, shut": [114, 240, 240, 600] },
-  "scene/a3-end": { "his hand with the camera": [90, 205, 325, 335], "his head": [180, 340, 445, 580], "what is in the cage": [745, 440, 1090, 800], "the screens it is on": [1060, 75, 1412, 240] },
-  "scene/a3-end-loose": { "his hand with the camera": [90, 205, 325, 335], "his head": [180, 340, 445, 580], "the open cage and its gate": [706, 400, 1270, 846], "the screens it is on": [1060, 75, 1412, 240] },
-  "scene/a3-end-room-open": { "his hand with the camera": [186, 199, 359, 379], "his head": [370, 214, 655, 472], "his thumb": [500, 452, 602, 620], "the fingers round the door": [1018, 305, 1134, 543], "the door's sign": [1319, 277, 1505, 423] },
-  "scene/a3-end-room-shut": { "his head": [395, 212, 660, 448], "his hand with the camera": [672, 195, 845, 395], "his thumb": [398, 468, 545, 655], "the door's sign": [1107, 262, 1287, 382], "the mark on the door": [1150, 418, 1181, 519] },
-  "scene/a3-end-kept": { "his raised hand": [260, 278, 413, 430], "his head": [395, 234, 690, 480], "his hand held out to it": [745, 418, 870, 535], "what is in the cage": [873, 438, 1219, 790], "the door's sign": [1107, 262, 1287, 382] },
-  "scene/a3-end-gate": { "the camera behind his back": [85, 172, 272, 370], "his head, at the Doorman's belt": [410, 342, 635, 630], "the hand of his bow": [575, 600, 715, 705], "the Doorman under his hat": [786, 138, 930, 313], "his hand on the bolt": [1004, 316, 1078, 415], "the bolt with its mark": [1086, 316, 1320, 420] },
-  "scene/a3-end-after-you": { "his raised hand": [288, 185, 495, 393], "his head": [490, 180, 845, 490], "his open hand": [914, 428, 1072, 593], "the Doorman under his cap": [1300, 186, 1448, 370], "the Doorman's hand": [1100, 493, 1192, 554] },
-  "scene/a3-end-inside": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
-  "scene/a3-end-waiting": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED },
-  "scene/a3-end-morning": { ...HIM_ON_HIS_BED, ...DOORMAN_ON_THE_BED, ...RUTH_AT_THE_DOOR },
-  "scene/a3-end-page": { "his picture": [255, 188, 716, 697], "what the page calls him": [890, 193, 1405, 487], "her pencil": [1158, 602, 1522, 712] },
-  "panel/end_card": { "his face, winking": [765, 85, 1310, 560], "his hand at the lens": [30, 105, 862, 838] },
-  "panel/together": { "his head, against the bars": [500, 340, 890, 730], "his hand with the camera": [1178, 75, 1468, 350], "the two in the cage": [935, 595, 1440, 862], "the cage's upper rail": [850, 385, 1525, 430] },
-  "panel/reading": { "his raised hand": [383, 393, 522, 545], "his head": [495, 325, 800, 565], "the book, upside down": [796, 470, 998, 650] },
+  "panel/intro_1": { "Ruth's head": [210, 105, 375, 330], "his head": [765, 115, 1085, 440], "his count in chalk": [1118, 32, 1164, 300] },
+  "scene/a1-open": { "Ruth's head": [105, 312, 185, 395], "the chalk under the boot": [145, 868, 358, 922], "a prisoner's head": [208, 297, 300, 400], "his head": [892, 120, 1115, 344], "the Doorman under his cap": [1160, 170, 1310, 325] },
+  "scene/a1-plan": { "Ruth's head": [374, 143, 540, 330], "the plan of the floor": [583, 319, 737, 484], "his head": [748, 99, 1023, 440], "his open paw": [716, 478, 960, 612] },
+  "scene/a1-camera": { "Ruth's head": [352, 187, 550, 385], "her card": [539, 330, 616, 429], "his microphone": [557, 276, 720, 386], "his head": [781, 88, 1078, 451] },
+  "panel/together": { "his thumb": [484, 288, 600, 556], "his head": [602, 68, 890, 440], "his hand with the camera": [994, 46, 1240, 262], "the two in the cage": [896, 458, 1392, 640], "the cage's upper rail": [805, 348, 1490, 392] },
+  "scene/a1-close": { "the Grey Man's head": [228, 262, 345, 352], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
+  "scene/a1-close-939": { "SCP-939's ears": [228, 275, 346, 520], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
+  "scene/a1-close-2006": { "SCP-2006's eyes": [228, 360, 275, 400], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
+  "panel/loss": { "his head": [598, 125, 902, 430], "the lock": [1118, 214, 1336, 564] },
+  "panel/reading": { "his head": [668, 32, 972, 350], "his raised finger": [1100, 66, 1190, 150], "the book, upside down": [536, 338, 1128, 616] },
+  "scene/a2-close": { "his hand on the door": [312, 30, 440, 160], "Ruth's head": [448, 168, 612, 412], "his head": [645, 30, 904, 342], "O5's face": [1278, 142, 1396, 284] },
+  "scene/a2-close-1471": { "his hand on the door": [312, 30, 440, 160], "Ruth's head": [448, 168, 612, 412], "his head": [645, 30, 904, 342], "SCP-1471's skull": [1266, 140, 1352, 276] },
+  "scene/a2-close-1471-lens": { "his face": [575, 150, 900, 540], "Ruth's head": [890, 272, 1142, 532], "her waving hand": [858, 518, 978, 640], "SCP-1471's skull": [1380, 182, 1442, 286] },
+  "scene/a2-close-3199": { "his hand on the door": [312, 30, 440, 160], "Ruth's head": [448, 168, 612, 412], "his head": [645, 30, 904, 342], "the largest of SCP-3199": [1226, 120, 1400, 300] },
+  "scene/a2-close-book": { "Ruth's head": [318, 68, 568, 306], "her book": [430, 338, 776, 606], "O5's face": [1052, 128, 1216, 440], "her hands on the bars": [734, 506, 1140, 640] },
+  "scene/a3-open": { "his head": [712, 30, 872, 188], "his microphone": [495, 66, 572, 200], "his camera": [966, 32, 1056, 190], "the first of them": [520, 410, 628, 522], "the Doorman under his cap": [1266, 268, 1352, 372], "the hand that shows them out": [1198, 500, 1272, 550] },
+  "scene/a3-front-door": { "his head": [490, 125, 710, 345], "his paws": [650, 110, 825, 400], "the night outside": [858, 60, 1067, 640], "Ruth's head": [1200, 250, 1390, 440] },
+  "scene/a3-not-this-one": { "Ruth's head": [262, 185, 450, 420], "her hand": [500, 160, 540, 260], "his paw": [545, 115, 650, 300], "his head": [800, 25, 1130, 315], "the one red lamp": [1520, 445, 1545, 475] },
+  "scene/a3-cell-3125": { "the outer hatch, torn open": [160, 60, 1560, 800], "the inner hatch, shut": [695, 360, 980, 630], "its number": [955, 385, 1045, 435] },
+  "scene/a3-the-log": { "his head": [410, 20, 740, 330], "his camera": [560, 285, 655, 345], "Ruth's head": [745, 125, 905, 325], "the log": [875, 250, 1035, 430], "her hand on the wheel": [1130, 370, 1400, 610] },
+  "scene/a3-roof": { "his head": [530, 95, 740, 330], "the popcorn between them": [845, 385, 990, 555], "Ruth's head": [1035, 235, 1200, 465], "the lights of the town": [1200, 320, 1540, 390] },
+  "scene/a3-hatch": { "Ruth's face": [545, 330, 625, 450], "his head": [735, 80, 1090, 395], "his camera": [1235, 150, 1445, 420] },
+  "scene/a3-all-of-it": { "what looks at him": [840, 40, 1060, 240], "the hand in the cage": [480, 420, 900, 760], "his head": [960, 510, 1050, 600], "Ruth's head": [1190, 645, 1240, 690] },
+  "scene/a3-end-w": { "the two of them": [470, 395, 700, 680], "the five dents": [1160, 110, 1580, 760], "the lamp over it": [1085, 0, 1200, 155] },
+  "scene/a3-end-grass": { "the Doorman under his cap": [375, 25, 480, 190], "his head": [770, 60, 1035, 390], "the daisy on his sole": [820, 380, 1125, 590] },
+  "scene/a3-end": { "his head": [408, 128, 662, 372], "his hand with the camera": [880, 268, 992, 430], "what is in the cage": [1160, 378, 1478, 640] },
+  "scene/a3-end-loose": { "his head": [408, 128, 662, 372], "his hand with the camera": [880, 268, 992, 430], "the open cage and its gate": [988, 322, 1490, 640] },
+  "scene/a3-end-kept": { "his hand with the camera": [272, 110, 464, 390], "his head": [608, 70, 876, 390], "its hand on his": [914, 338, 1086, 558], "what is in the cage": [1262, 476, 1398, 614] },
+  "scene/a3-end-inside": { "the Doorman under his cap": [384, 42, 514, 206], "his hand on the door": [114, 158, 162, 236], "the hand that shows the way out": [448, 338, 550, 396], "his head": [860, 138, 1074, 396] },
+  "scene/a3-end-page": { "his picture": [344, 184, 746, 562], "what the page calls him": [870, 248, 1276, 572], "her pencil": [1234, 514, 1452, 642] },
+  "scene/a3-end-morning": { "Ruth's head": [145, 70, 402, 330], "his head": [655, 64, 892, 322], "the chalk behind his back": [1012, 418, 1056, 458], "the wiped wall": [1010, 160, 1190, 332], "the Doorman under his cap": [1248, 32, 1384, 172] },
+  "panel/day_one": { "the Doorman under his cap": [280, 88, 386, 222], "his hand on the door": [138, 290, 168, 368], "Ruth's head": [432, 230, 556, 372], "his breakfast": [576, 462, 700, 530], "his first mark": [782, 174, 800, 294], "his head": [866, 138, 1120, 396], "his hand with the chalk": [1190, 152, 1302, 302], "the lens he talks to, on the wall": [1415, 42, 1508, 118] },
+  "panel/end_card": { "his face, winking": [840, 60, 1390, 620], "his paw at the lens": [160, 150, 860, 640] },
 };
 
 const between = (at: number, from: number, to: number): number => Math.max(from, Math.min(to, at));
@@ -87,7 +85,8 @@ export function layIn(picture: Size, frame: Size, kept: Kept): View {
 
 /**
  * A page's drawing with what its frame shows past the painting's edge: the ceiling over it, the floor under it and the
- * walls beside it, each carried on from the painting's own last line.
+ * walls beside it, each the painting's own last piece once more, mirrored in its edge (2026-12-24: drawn out from its last
+ * line, a ceiling painted with its lamps and pipes ended in streaks).
  */
 export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size): string {
   const left = Math.max(0, -view.x);
@@ -95,7 +94,6 @@ export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size)
   const right = Math.max(0, view.x + view.w - w);
   const under = Math.max(0, view.y + view.h - h);
   if (left + over + right + under < 0.5) return page;
-  const EDGE = 2;
   // Each strip ends on a whole pixel of the frame, one past the pixel the painting's edge falls in. Ended inside a pixel, it
   // let what is painted under its top coat through there, a thin line down the lost run's ending (2026-12-23).
   const px = { w: view.w / frame.w, h: view.h / frame.h };
@@ -103,17 +101,18 @@ export function carriedOn(page: string, { w, h }: Size, view: View, frame: Size)
   const rightFrom = view.x + (Math.floor((w - view.x) / px.w) - 1) * px.w;
   const overTo = view.y + (Math.ceil(over / px.h) + 1) * px.h;
   const underFrom = view.y + (Math.floor((h - view.y) / px.h) - 1) * px.h;
-  // `at`: where the strip lies; `of`: the edge of `what` it carries on.
-  const strip = (side: string, what: string, at: View, of: View): string =>
-    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${fine(at.x)}" y="${fine(at.y)}" width="${fine(at.w)}" height="${fine(at.h)}" viewBox="${fine(of.x)} ${fine(of.y)} ${fine(of.w)} ${fine(of.h)}" preserveAspectRatio="none"><use href="#${what}"/></svg>`;
+  // `at`: where the strip lies; `mirror`: how what it shows of `what` is turned over, the edge between the strip's own end and the painting's.
+  const strip = (side: string, what: string, at: View, mirror: string): string =>
+    at.w <= 0 || at.h <= 0 ? "" : `<svg data-carried-on="${side}" x="${fine(at.x)}" y="${fine(at.y)}" width="${fine(at.w)}" height="${fine(at.h)}" viewBox="${fine(at.x)} ${fine(at.y)} ${fine(at.w)} ${fine(at.h)}"><use href="#${what}" transform="${mirror}"/></svg>`;
+  const sideways = (from: number, to: number): string => `matrix(-1 0 0 1 ${fine(from + to)} 0)`, upsideDown = (from: number, to: number): string => `matrix(1 0 0 -1 0 ${fine(from + to)})`;
   // Its sides first, then its head and its foot as wide as it is with them, so that no corner is left bare.
   const across = { x: -left, w: left + w + right };
   return (
     `<g id="the-page-wide"><g id="the-page">${page}</g>` +
-    strip("left", "the-page", { x: -left, y: 0, w: left && left + leftTo, h }, { x: 1, y: 0, w: EDGE, h }) +
-    strip("right", "the-page", { x: rightFrom, y: 0, w: right && w + right - rightFrom, h }, { x: w - EDGE - 1, y: 0, w: EDGE, h }) +
+    strip("left", "the-page", { x: -left, y: 0, w: left && left + leftTo, h }, sideways(0, leftTo)) +
+    strip("right", "the-page", { x: rightFrom, y: 0, w: right && w + right - rightFrom, h }, sideways(rightFrom, w)) +
     "</g>" +
-    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + overTo }, { ...across, y: 1, h: EDGE }) +
-    strip("under", "the-page-wide", { ...across, y: underFrom, h: under && h + under - underFrom }, { ...across, y: h - EDGE - 1, h: EDGE })
+    strip("over", "the-page-wide", { ...across, y: -over, h: over && over + overTo }, upsideDown(0, overTo)) +
+    strip("under", "the-page-wide", { ...across, y: underFrom, h: under && h + under - underFrom }, upsideDown(underFrom, h))
   );
 }

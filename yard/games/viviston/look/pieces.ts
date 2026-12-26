@@ -1,4 +1,5 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
+import { newBody } from './dress.ts';
 import { type Maker, makerOf } from '../content/parts/peoples.ts';
 import { BAYS, cubiclesOf, IN_BAY, isMachine } from '../rules/cubicles.ts';
 import { has, hash, type Painting, url } from './art.ts';
@@ -58,7 +59,7 @@ export const pieceOf = (find: string): string => pieceFile(find) ?? knot();
 /** The file of it, for whoever sends for it; null: it is a knot. */
 export const pieceFile = (find: string): string | null => (has(`seat-${find}`) ? url(`seat-${find}`) : looseOf(find));
 /** The lowest part of a piece is its foot: it goes into her hide. */
-export const FOOT = 0.2;
+export const FOOT = /* her new ones stand on her whole, with their rim: sunk in, half of a low one was gone on a phone */ newBody ? 0.02 : 0.2;
 export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, picture: im, hide, lit, faint, in: set, shut, twin }: Piece): void {
   const open = 1 - shut, foot = y + high / 2, gum = foot - FOOT * high, a = wide * (0.4 + 0.09 * open), b = high * (0.05 + 0.05 * open), s = high / im.height, w = im.width * s, near = 1 + 0.5 * (1 - set);
   g.save(); if (faint) g.globalAlpha = 0.5;

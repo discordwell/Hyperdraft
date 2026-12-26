@@ -19,6 +19,12 @@ export function cardLine(f: CardFaceView): string {
   return ways === "" ? what : `${what} ${ways[0]!.toUpperCase()}${ways.slice(1)}.`;
 }
 
+/** Its cost as its corner has it, money with its sign, in letters of `px`; null for a card with none. */
+export function costOn(f: Pick<CardFaceView, "cost" | "paysGold">, px: number): { readonly text: string; readonly px: number } | null {
+  if (f.cost === null) return null;
+  return f.paysGold === true && f.cost !== 0 ? { text: `$${f.cost}`, px: Math.round(px * (f.cost < 10 ? 0.85 : 0.7)) } : { text: `${f.cost}`, px };
+}
+
 /** A card's upgrades as they stand behind its name: "+", and one more for each further one; nothing on a card as it came. */
 export const plusOf = (f: Pick<CardFaceView, "tierMark">): string => "+".repeat(f.tierMark.plus);
 
@@ -38,10 +44,10 @@ export type CardNow = { readonly miss: boolean; readonly dead: boolean; readonly
 /** How a hand card's counted number is worked out (core `HandCardView.rule`): its face has the number alone, and this is said to whoever points at it. */
 export const ruleOf = (f: CardFaceView | HandCardView): string => ("rule" in f && f.rule !== undefined ? f.rule : "");
 
-/** A card's explanation (the words of a tooltip, ui/Tip.tsx `TipWords`): held, its upgrade stands in it. `now`: the marks on it are explained first. */
-export function cardWords(f: CardFaceView, now?: CardNow) {
+/** A card's explanation (the words of a tooltip, ui/Tip.tsx `TipWords`): held, its upgrade stands in it. `now`: the marks on it are explained first, and before them `mark`, the one its room has put on it. */
+export function cardWords(f: CardFaceView, now?: CardNow, mark?: { readonly title: string; readonly line: string }) {
   const marks = now === undefined ? [] : [...(now.miss ? ["miss"] : []), ...(now.dead ? ["dead-symbols"] : []), ...(now.refused ? ["drink"] : []), ...(now.paired ? ["paired"] : [])];
-  return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
+  return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }), ...(mark === undefined ? {} : { mark }) };
 }
 
 /** Whether its mark is a miss to be explained: one that hits the whole room instead says so itself (Drunk and Disorderly). */

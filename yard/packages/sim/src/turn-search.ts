@@ -70,6 +70,13 @@ export type T2Params = {
    */
   readonly distinct?: boolean;
   /**
+   * Look once more for a turn that wins the fight (`winningTurn`) where the best line found leaves the foes this share of their health
+   * or less. A strong player asks it first, and the beam missed such turns (Mothlight, act 2: 227 health between two foes, found by a
+   * language model and by a beam of 200, not by one of 40; 2026-12-25). Seldom: with the decks the strongest test player had in acts 2 and 3
+   * of Mothlight it changed 5 fights of 173 and no health on the mean (0.0 give or take 0.2). Absent: not asked.
+   */
+  readonly finish?: number;
+  /**
    * Engine steps (`SearchCounter.steps`: plays, choices and ends of turn) one decision's search may make; past them it
    * expands no node and grows no payload and returns its best plan so far (harness unit ID, item 4; LIMITS
    * `search.decision-steps`). A bound in work, never in wall time, so a measure reads the same on any machine and under
@@ -284,7 +291,7 @@ export function resolvePending(es: EncSim, counter: SearchCounter): void {
 // The end of the turn at the leaf
 
 /** The best end of the turn: its value, its payload (core mechanic.ts), and the outcomeKey of where it leaves the encounter. */
-export type Leaf = { readonly value: number; readonly payload: string; readonly kind: string };
+export type Leaf = { readonly value: number; readonly payload: string; readonly kind: string; /** What it leaves of the foes, as `LeafRead`; 0 where it wins. */ readonly foes: number };
 
 /**
  * The best end of the turn from a player-phase sample (ask T3-contract 2): each payload the defining module offers
@@ -351,7 +358,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   const stop = (): boolean => spent(counter);
   const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
   // A turn that cannot end yet (Pelagic's stones wait for their colours): worth less than anything that goes on.
-  if (ranked === null) return { value: 10 * w.loss, payload: payloadsOf(game).none(es), kind: "unended" };
+  if (ranked === null) return { value: 10 * w.loss, payload: payloadsOf(game).none(es), kind: "unended", foes: Infinity };
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
   // guard's on the leaf, so the beam dropped it (on the second game, the largest turns a search five times as wide found
@@ -376,7 +383,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   // lives above both.
   const leafLoses = (leaf: LeafRead): boolean => leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0);
   const shortBy = probes && leafLoses(scored.get(best.payload)!) ? short(best.payload) : 0;
-  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
+  const at = scored.get(best.payload)!;
+  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)), foes: at.outcome === "victory" ? 0 : at.foes };
 }
 
 /**
@@ -735,6 +743,43 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
   return dfs(root, []);
 }
 
+/**
+ * The turn's tree once more, each depth's beam kept by what a line leaves of the foes once the turn has ended, for a fight that this turn
+ * can end (T2Params.finish); the best of the turns that win, or null. The first beam goes by a line's worth, so the plays that set such a
+ * turn up fall out of it, and `closingLine` sees no win that comes as the turn ends. `known`: the leaves already reckoned.
+ */
+function winningTurn(game: Game, root: Node, params: T2Params, counter: SearchCounter, ctx: LeafContext, known: ReadonlyMap<string, Leaf>): Plan | null {
+  const seen = new Set<string>();
+  let level: Node[] = [root], best: Plan | null = null;
+  for (let expanded = 0; level.length > 0 && best === null; ) {
+    const next: Node[] = [];
+    for (const node of level) {
+      if (expanded++ >= params.maxNodes || spent(counter)) return best;
+      for (const play of turnMoves(simIn(game, node.state))) {
+        const state = cloneState(node.state, game), es = simIn(game, state), mark = chanceMark(es);
+        applyInPlace(es, play);
+        counter.steps++;
+        if (metChance(mark, es)) continue;
+        resolvePending(es, counter);
+        const plays = [...node.plays, play];
+        if (es.enc.outcome !== null) {
+          const plan: Plan = { plays, end: null, value: evaluate(es, params.weights), chance: false, kind: outcomeKey(es) };
+          if (es.enc.outcome === "victory" && (best === null || plan.value > best.value)) best = plan;
+          continue;
+        }
+        const key = nodeKey(es);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const child: Node = { state, plays, leaf: known.get(key) ?? leafValue(game, state, params.weights, counter, params.fullSpends === true, ctx, params.beam, params.probes === true), bestChild: null, bestChildValue: -Infinity };
+        if (child.leaf.foes === 0 && (best === null || child.leaf.value > best.value)) best = endPlan(child);
+        next.push(child);
+      }
+    }
+    level = next.sort((a, b) => a.leaf.foes - b.leaf.foes).slice(0, params.beam);
+  }
+  return best;
+}
+
 /** The best `beam` nodes of a depth, sorted best first, one of each outcome (T2Params.distinct): the first of equals stays. */
 function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
   const kept: Node[] = [];
@@ -763,7 +808,8 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
   const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true, leafCtx, params.beam, params.probes === true), bestChild: null, bestChildValue: -Infinity };
-  const plans: Plan[] = [endPlan(rootNode)];
+  const plans: Plan[] = [endPlan(rootNode)], known = new Map<string, Leaf>();
+  let nearest = rootNode.leaf.foes;
   let level: Node[] = [rootNode];
   let expanded = 0;
   let capHit = false;
@@ -805,6 +851,8 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
           seen.add(key);
           const leaf = leafValue(game, child, w, counter, params.fullSpends === true, leafCtx, params.beam, params.probes === true);
           const childNode: Node = { state: child, plays, leaf, bestChild: null, bestChildValue: -Infinity };
+          if (params.finish !== undefined) known.set(key, leaf);
+          nearest = Math.min(nearest, leaf.foes);
           plans.push(endPlan(childNode));
           next.push(childNode);
           value = leaf.value;
@@ -837,6 +885,10 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   if (!won && params.maxNodes > 1) {
     const line = closingLine(game, root, params.maxNodes * 4, counter);
     if (line !== null) plans.push({ plays: line.plays, end: null, value: evaluate(simIn(game, line.state), w), chance: false, kind: outcomeKey(simIn(game, line.state)) });
+  }
+  if (params.finish !== undefined && !won && nearest > 0 && params.maxNodes > 1 && nearest <= params.finish * rootEs.enc.enemies.reduce((n, e) => n + w.enemyHp * healthLeft(rootEs.enc.progress, e), 0)) {
+    const plan = winningTurn(game, rootNode, params, counter, leafCtx, known);
+    if (plan !== null) plans.push(plan);
   }
   plans.sort((a, b) => b.value - a.value);
   // A module whose plays' order matters past the beam (core `search.reorder`): the best line played again in other

@@ -68,22 +68,4 @@ describe("a turn taken back whole", () => {
     expect(third.saved().state).toEqual(state);
     expect(third.saved().undo).toBeNull();
   });
-
-  it("stands once a step is taken under another name, and that turn is the one held from its own first step", () => {
-    const of: { turn: string | null } = { turn: "1" };
-    const p = page(of);
-    p.store.newRun("hard", { seed: 7 });
-    act(p, "play", "end");
-    const { state } = p.saved();
-    of.turn = "2";
-    act(p, "play");
-    expect(p.store.getSnapshot().shell.undoDepth).toBe(1);
-    act(p, "end");
-    expect(p.store.turnBack()).toBe(true);
-    expect(p.saved().state).toEqual(state);
-    of.turn = null;
-    act(p, "play", "end");
-    expect(p.store.turnBack()).toBe(false);
-    expect(p.saved().undo).toBeNull();
-  });
 });

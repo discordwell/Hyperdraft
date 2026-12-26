@@ -38,21 +38,23 @@ function gravy(pen: Pen, r: number, line: number): void {
   pen.dot(-3.8 * r, 0.6 * r, 0.34 * r, DRAW.patch, line).dot(-2.6 * r, -1.35 * r, 0.28 * r, DRAW.patch, line).dot(1.9 * r, -0.9 * r, 0.24 * r, DRAW.patch, line);
 }
 
-/** A splash of milk, as out of a bucket: fat fingers of it before, and its drops. */
-function milk(pen: Pen, r: number, line: number): void {
-  pen.poly([-3.4 * r, 0.1 * r, -2 * r, -0.5 * r, -0.7 * r, -0.7 * r, 0.2 * r, -1.75 * r, 1 * r, -1.95 * r, 0.75 * r, -1.2 * r, 0.35 * r, -0.5 * r, 1.9 * r, -0.65 * r, 2.2 * r, -0.15 * r, 1.5 * r, 0.1 * r, 0.5 * r, 0.2 * r, 1.35 * r, 1.05 * r, 1.2 * r, 1.6 * r, 0.6 * r, 1.45 * r, -0.4 * r, 0.75 * r, -1.9 * r, 0.6 * r], DRAW.white, line);
-  pen.poly([-2.6 * r, 0.22 * r, -1.2 * r, 0.12 * r, 0.1 * r, 0.3 * r, -0.5 * r, 0.5 * r, -1.8 * r, 0.42 * r], DRAW.wash);
-  pen.dot(1.75 * r, -1.75 * r, 0.32 * r, DRAW.white, line).dot(2.7 * r, 0.55 * r, 0.28 * r, DRAW.white, line).dot(-3 * r, -0.85 * r, 0.24 * r, DRAW.white, line);
+/** A splash of milk on its way, fat fingers of it before and a string of drops behind: no streak, for a line through it made an arrow of it. */
+function milk(pen: Pen, r: number, line: number, k: number): void {
+  const rounds = (of: readonly (readonly [number, number, number])[]) => of.map(([x, y, d]) => [x * r, y * r, d * r] as const);
+  pen.puff(rounds([[-3.5, 0.05, 0.24], [-2.8, -0.08, 0.38], [-1.9, 0.08, 0.58], [-0.9, -0.06, 0.82], [0.1, 0, 0.95], [0.8, -0.8, 0.5], [1.35, -1.3, 0.32], [1.1, 0.02, 0.6], [1.95, 0.05, 0.42], [2.6, 0, 0.26], [0.7, 0.85, 0.46], [1.2, 1.35, 0.3]]), DRAW.white, line / k);
+  pen.poly([-2.4 * r, 0.26 * r, -1 * r, 0.3 * r, 0.3 * r, 0.42 * r, -0.4 * r, 0.62 * r, -1.6 * r, 0.44 * r], DRAW.wash);
+  for (const [x, y, d] of rounds([[2, -1.75, 0.24], [3.4, 0.5, 0.24], [-2.7, -0.95, 0.2], [-4.4, 0.35, 0.28], [-5.4, -0.2, 0.18]])) pen.dot(x, y, d, DRAW.white, line / k);
 }
 
-/** Steam out of a nozzle: long flat blades from one point, spread before it, lemon at the root. */
-function fan(pen: Pen, r: number, line: number): void {
-  const blade = (turn: number, long: number, wide: number, from: number): number[] => {
-    const [c, s] = [Math.cos(turn), Math.sin(turn)];
-    return [[from, 0], [0.55 * long, -wide], [long, 0], [0.55 * long, wide]].flatMap(([x, y]) => [(x! * c - y! * s - 2.6) * r, (x! * s + y! * c) * r]);
-  };
-  for (const [turn, long] of [[-0.42, 3.5], [0.42, 3.5], [-0.21, 4.1], [0.21, 4.1], [0, 4.5]] as const) pen.poly(blade(turn, long, 0.36, 0), DRAW.white, line);
-  for (const turn of [-0.21, 0, 0.21]) pen.poly(blade(turn, 2.1, 0.17, 0.2), DRAW.lamp);
+/**
+ * Steam out of a nozzle, `long` from its point behind to its front, `wide` across there: flat blades from one point, lemon at
+ * the root, breaking up in puffs. It is all that is seen of the jet, so it has no streak.
+ */
+function fan(pen: Pen, long: number, wide: number, line: number, k: number): void {
+  const blade = (to: number, share: number, fat: number): number[] => [-long, 0, -0.4 * long, 0.5 * to * wide - fat * wide, (share - 1) * long, share * to * wide, -0.4 * long, 0.5 * to * wide + fat * wide];
+  for (const [to, share] of [[-1, 0.86], [1, 0.86], [-0.5, 0.95], [0.5, 0.95], [0, 1]] as const) pen.poly(blade(to, share, 0.2), DRAW.white, line);
+  for (const to of [-0.3, 0, 0.3]) pen.poly(blade(to, 0.3, 0.05), DRAW.lamp);
+  pen.puff([[-0.9, -1, 0.3], [-0.4, -0.72, 0.42], [0.1, -0.25, 0.46], [0.05, 0.3, 0.44], [-0.45, 0.74, 0.4], [-0.95, 1.02, 0.28]].map(([x, y, r]) => [x! * wide, y! * wide, r! * wide] as const), DRAW.white, line / k);
 }
 
 /** A block of ice out of a pair of tongs, its near face, its top and one side. */
@@ -126,13 +128,14 @@ function bone(pen: Pen, r: number, line: number, k: number): void {
 
 /**
  * How large each is by its blow's size, px at scale 1: iron's half length and half height, how round a puff, an ember, a
- * lump of slag, a block of ice, a ball and a bottle are, a parcel, half a letter's length, a bell's first ring, a plank's bow and a quarter of a bone's length, how far apart a handful flies, and how thick the streak behind them is. A
+ * lump of slag, a splash of milk, a block of ice, a ball and a bottle are, a parcel, half a letter's length, a bell's first ring, a plank's bow and a quarter of a bone's length, how far apart a handful flies, and how thick the streak behind them is. A
  * heavy one is half as large again as a hit, and a crushing one twice that: 17 and 60 are told apart before they land
  * (2026-12-24).
  */
 const IRON = [[17, 6], [24, 8.4], [38, 13], [72, 24]] as const;
 const STEAM = [10, 14, 19, 28] as const;
 const EMBER = [9, 12, 16, 25] as const;
+const MILK = [14, 18, 24, 36] as const;
 const ICE = [11, 14, 19, 29] as const;
 const BALL = [3.6, 4.6, 6.5, 9] as const;
 const CHIP = [13, 15, 18, 24] as const;
@@ -162,8 +165,7 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   } else if (kind === "steam") {
     const r = STEAM[n];
     pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
-  } else if (kind === "fan") fan(pen, STEAM[n], line);
-  else if (kind === "milk") milk(pen, EMBER[n], line);
+  } else if (kind === "milk") milk(pen, MILK[n], line, k);
   else if (kind === "slag") slag(pen, EMBER[n], line);
   else if (kind === "gravy") gravy(pen, EMBER[n], line);
   else if (kind === "ice") ice(pen, ICE[n], line);
@@ -187,8 +189,8 @@ function thing(pen: Pen, kind: Missile, n: Size, k: number, chips: string): void
   }
 }
 
-/** The ink of the streak behind it, or none behind steam, a bell's peal and a plank's bow, which are their own, and white letters, which it would hide. */
-const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, fan: null, milk: DRAW.white, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch, plate: DRAW.lamp, parcels: DRAW.white, letters: DRAW.lamp, mail: null, peal: null, sweep: null, bone: DRAW.white };
+/** The ink of the streak behind it, or none behind steam, milk, a bell's peal and a plank's bow, which are their own, and white letters, which it would hide. */
+const STREAK: Readonly<Record<Missile, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, slag: DRAW.lamp, ice: DRAW.white, steam: null, fan: null, milk: null, chips: DRAW.white, bottle: DRAW.white, weight: DRAW.white, gravy: DRAW.patch, plate: DRAW.lamp, parcels: DRAW.white, letters: DRAW.lamp, mail: null, peal: null, sweep: null, bone: DRAW.white };
 /** The inks of the scraps it knocks out, by turns, where they are not of the iron it struck. */
 const SCRAPS: Readonly<Partial<Record<Missile, readonly [string, string]>>> = { milk: [DRAW.white, DRAW.white], slag: [DRAW.white, DRAW.lamp], ice: [DRAW.white, DRAW.white], bottle: [DRAW.moon, DRAW.moon], gravy: [DRAW.patch, DRAW.patch], plate: [DRAW.lamp, DRAW.white], parcels: [DRAW.paper, DRAW.devil], letters: [DRAW.paper, DRAW.lamp], mail: [DRAW.paper, DRAW.white], bone: [DRAW.paper, DRAW.lamp] };
 
@@ -243,7 +245,8 @@ export function shoot(marks: Marks, o: { readonly kind: Missile; readonly size: 
     }
     if (t < lands) {
       pen.at(a.x + Math.cos(turn) * head, a.y + Math.sin(turn) * head, turn, k);
-      thing(pen, kind, size, k, chips);
+      if (kind === "fan") fan(pen, (head - tail) / k, 2 * STEAM[size], line, k);
+      else thing(pen, kind, size, k, chips);
     }
   });
   const [a, b] = [o.from(), o.to()];

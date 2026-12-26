@@ -1,0 +1,50 @@
+[
+ {
+  "prompt": "An old notebook lies open, seen a little from above. A large grey moth is stuck flat on its right page with one strip of sticky tape. The pages are blank.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a butterfly in flight, a bow tie, a book of spells.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/moth.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ },
+ {
+  "prompt": "A thick bundle of folded papers, held together by one big black clip at the top; a ring with two iron keys hangs from the clip. The papers are blank.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a letter, a wallet, a calendar.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/handover.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ },
+ {
+  "prompt": "A steel tuning fork, upright, with two long prongs and a short round stem. Beside each prong there are two thin curved lines: it has just been struck.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a fork to eat with, a slingshot, a magnet.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/tuningfork.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ },
+ {
+  "prompt": "One stiff cream-coloured card, wider than it is high, with its upper left corner cut off, and with four rows of small upright holes punched in it, irregularly. Through the holes one sees the ground.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a slice of cheese, a ticket, a domino.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/punchcard.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ },
+ {
+  "prompt": "One old boxing glove, dark red, worn, seen from the side, the thumb clearly to be seen; its lace hangs loose from the wrist.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a mitten, a heart, an oven glove.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/glove.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ },
+ {
+  "prompt": "A black extension cable, neatly coiled three times and tied in the middle; at one end a plug with two pins, at the other a grey block with three sockets. Both ends point outward.\n\nNothing in it is red unless it is named so; nothing in it is yellow.\n\nNot to be taken for: a snake, a rope, a whip.\n\nOrdinary light of a winter night: the moon, or a room as it is. Nothing glows, shines or throws a beam, and nothing is lit because it matters.\n\nDrawn in the very hand of the reference pictures: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture.\n\nSquare picture. One object alone, seen as small as a button: a thick black outline, few lines inside it. It stands whole, with a narrow margin round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, nothing else; nothing in the object itself is magenta or pink. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../things/cord.png",
+  "key": false,
+  "refs": [
+   "../cards/plug.webp"
+  ]
+ }
+]

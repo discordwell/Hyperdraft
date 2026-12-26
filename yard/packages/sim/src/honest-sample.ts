@@ -25,20 +25,35 @@ const REDEAL = "sim/honest-sample/redeal" as RngKey;
 const DEALS = 64;
 
 /**
- * Core's publicSample, with the map's unnamed cases dealt again from `sampleSeed` between fights. A fight's sample keeps
- * the map as it stands: a fight's search ends with the fight, and it samples at every play, where the deal tripled a
- * sample's cost (the beast, 2026-12-21: 70 us to 192 us).
+ * Seeds tried before a sample keeps the run's own. A module may work out from the seed what stands at a stop: Last Train
+ * offers two riders of three, in an order, or two of the Devil's offers.
+ */
+const SEEDS = 256;
+
+/**
+ * Core's publicSample, with the map's unnamed cases dealt again from `sampleSeed` between fights, and looking to the
+ * player as the page does: what a module works out from the run's seed and shows is the same in every sample, for the
+ * player chooses among just that. A fight's sample keeps the map as it stands: a fight's search ends with the fight, and
+ * it samples at every play, where the deal tripled a sample's cost (the beast, 2026-12-21: 70 us to 192 us).
  */
 export function honestSample(game: Game, state: GameState, sampleSeed: Seed): GameState {
-  const s = publicSample(game, state, sampleSeed);
+  if (state.screen.screen === "encounter") return publicSample(game, state, sampleSeed);
+  const page = JSON.stringify(observe(game, state));
+  const looks = (s: GameState): boolean => JSON.stringify(observe(game, s)) === page;
+  const at = (t: number): Seed => (t === 0 ? sampleSeed : seed(hash32(sampleSeed, REDEAL, t)));
+  let s = publicSample(game, state, sampleSeed);
+  for (let t = 1; !looks(s); t++) {
+    if (t === SEEDS) s = { ...s, run: { ...s.run, seed: state.run.seed } };
+    if (t >= SEEDS) break;
+    s = publicSample(game, state, at(t));
+  }
   const rules = mapRulesOf(game);
   const map = s.run.map;
-  const hidden = new Set(s.screen.screen === "encounter" ? [] : unnamedStops(game, s.run).map((x) => x.id));
+  const hidden = new Set(unnamedStops(game, s.run).map((x) => x.id));
   if (rules === null || map === undefined || hidden.size === 0) return s;
-  const shown = JSON.stringify(observe(game, s));
   for (let t = 0; t < DEALS; t++) {
-    const dealt: GameState = { ...s, run: { ...s.run, map: redealt(game, rules, s.run, map, hidden, t === 0 ? sampleSeed : seed(hash32(sampleSeed, REDEAL, t))) } };
-    if (JSON.stringify(observe(game, dealt)) === shown) return dealt;
+    const dealt: GameState = { ...s, run: { ...s.run, map: redealt(game, rules, s.run, map, hidden, at(t)) } };
+    if (looks(dealt)) return dealt;
   }
   return s;
 }

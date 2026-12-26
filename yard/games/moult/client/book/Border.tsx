@@ -1,6 +1,7 @@
 // The painted border of a miniature: a bar with small stops on it, between two fillets of gold, each with its line of ink:
 // blue with crosses in the wood, green with lozenges in Hasp, dark with bone at the King's. It is drawn whole at the size it is shown at, so that its crosses stand evenly and its corners close.
 
+import type { CSSProperties } from "react";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { INK } from "../inks.ts";
@@ -53,6 +54,15 @@ const SMALL = 157, CORNER = 65;
 export const unmeasured = (of: FieldOf, k: number): string =>
   `url("${svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${SMALL + 2 * OUT}" height="${SMALL + 2 * OUT}"><g transform="translate(${OUT} ${OUT})">${drawn(of, SMALL, SMALL, TRIMS[of].gold, k > 0.8)}</g></svg>`)}") ${CORNER} / ${CORNER * k}px / ${OUT * k}px round`;
 
+/** The stripes stop short of the corners, or the end of one looks out past the side of the next. */
+const SHORT = "calc(100% - var(--bar))";
+/** The same bar in plain stripes, under `unmeasured`: at most sizes its slices meet inside a pixel, and a hair of the paper stood between them. */
+const beneath = (of: FieldOf): string => {
+  const paint = { ink: INK.iron, gold: TRIMS[of].gold, bar: TRIMS[of].bar }, share = (px: number): string => `${((100 * px) / BORDER).toFixed(2)}%`;
+  const lines = LINES.map(([line, px], i) => { const from = LINES.slice(0, i).reduce((n, l) => n + l[1], 0); return `${paint[line]} ${share(from)} ${share(from + px)}`; }).join(", ");
+  return [["bottom", `top / ${SHORT} var(--bar)`], ["top", `bottom / ${SHORT} var(--bar)`], ["right", `left / var(--bar) ${SHORT}`], ["left", `right / var(--bar) ${SHORT}`]].map(([to, at]) => `linear-gradient(to ${to}, ${lines}) ${at} no-repeat`).join(", ");
+};
+
 /** `k`: how large it is painted; 1 round the miniature of a whole page. `of`: the field it is round. */
 export function Border({ k = 1, of = "gold" }: { readonly k?: number; readonly of?: FieldOf }) {
   const light = useLight(true), id = useId(), ref = useRef<SVGSVGElement>(null), [size, setSize] = useState<readonly [w: number, h: number]>([0, 0]);
@@ -65,7 +75,7 @@ export function Border({ k = 1, of = "gold" }: { readonly k?: number; readonly o
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
-  if (typeof document === "undefined") return <i className="b-border" aria-hidden="true" style={{ borderImage: unmeasured(of, k) }} />;
+  if (typeof document === "undefined") return <i className="b-border" aria-hidden="true" style={{ "--bar": `${BORDER * k}px`, background: beneath(of), borderImage: unmeasured(of, k) } as CSSProperties} />;
   const [w, h] = [size[0] / k, size[1] / k], trim = TRIMS[of];
   return <>
     <svg ref={ref} className="b-border" aria-hidden="true" viewBox={w === 0 ? undefined : `0 0 ${w} ${h}`}>

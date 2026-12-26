@@ -16,11 +16,11 @@ describe("on-fill effects on the case track (rule 138)", () => {
     ["shell_game_act1", "Watch the shells", "When it fills, the shell man flees."],
     // Encounter v2 6.6 (batch B3, 2026-12-04): talked out, the boy walks, and the other dips stay.
     ["the_school_on_cable_street", "Talk Stanley out", "When it fills, Stanley Kowalczyk flees and the Professor's Class Is in Session becomes Rap the Knuckles."],
-    ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
+    ["the_ledger_cage", "Read out their debts", "When it fills, every Debtor flees and the Ragman swings his hook instead of calling more."],
     // Batch B3 (2026-12-04): in Sorkin's Vault he is in the loft until the tickets bring him down, and the read's swaps
     // of his pattern are told all the same, since they hold from the moment it fills.
-    ["sorkins_vault", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
-    ["the_roofs", "Read out their debts", "When it fills, every Debtor flees and the Ragman fights another way."],
+    ["sorkins_vault", "Read out their debts", "When it fills, every Debtor flees and the Ragman swings his hook instead of calling more."],
+    ["the_roofs", "Read out their debts", "When it fills, every Debtor flees and the Ragman swings his hook instead of calling more."],
   ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
     const s = encounterOf(noir, starter(noir, caseId(id)), 5);
     const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === stepName);
@@ -32,7 +32,9 @@ describe("on-fill effects on the case track (rule 138)", () => {
   // Regression (a player's report, 2026-12-23): on Hard it said what the roof does on Regular.
   it("says it as hard as the run is", () => {
     const s = encounterOf(noir, { ...starter(noir, caseId("section_four")), difficulty: "hard" }, 5);
-    expect(screen(noir, s).beats[0]!.steps[0]!.onFill).toBe("When it fills, the Roof does “Loose Stones: 7 damage to you” instead of “Rockfall: 12 damage to you”.");
+    const { actions } = noir.content.cases[caseId("section_four")]!.scene.pattern!;
+    const onHard = (name: string): unknown => { const [op] = actions.find((a) => a.name === name)!.hardEffect!; return op?.op === "damage" ? op.amount : null; };
+    expect(screen(noir, s).beats[0]!.steps[0]!.onFill).toBe(`When it fills, the Roof does “Loose Stones: ${onHard("Loose Stones")} damage to you” instead of “Rockfall: ${onHard("Rockfall")} damage to you”.`);
   });
 
   // Regression (tune-midcheck T1, 2026-12-06): the Roofs is met only warned (rule 107), and the warned Ragman swings

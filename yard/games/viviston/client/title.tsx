@@ -35,9 +35,10 @@ import { Mark } from "./marks.tsx";
 import { HER } from "../look/cranes.ts";
 import { FLANK } from "../look/flank.ts";
 import { newBody } from "../look/dress.ts";
+import { Asleep } from "./asleep.tsx";
 import { wanted } from "../look/wanted.ts";
 import { inPainting } from "../look/work.ts";
-import { awaits, lessonComes, willGoOn } from "./needs.ts";
+import { atOnce, awaits, lessonComes, willGoOn } from "./needs.ts";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
@@ -107,7 +108,7 @@ export function Title({ box, model, send }: Props) {
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { pressed, leaves, go } = useLeaves(shown !== null);
-  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => (introRead() ? awaits(null) : introComes()), () => tellsFirst(() => send({ kind: "newRun", difficulty, variant: way })));
+  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => (introRead() ? awaits(null) : introComes()), () => tellsFirst((after) => { if (after) atOnce(); send({ kind: "newRun", difficulty, variant: way }); }));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).
   const goesOn = saved || runs !== null, asks = (difficulty: Difficulty | null): void => send({ kind: "local", msg: { m: "sure", difficulty } });
   const press = (difficulty: Difficulty, e: MouseEvent<HTMLElement>): void => {
@@ -130,7 +131,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? /* the cranes of her new body are not painted yet */ !newBody && <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {shown !== null ? newBody ? <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
@@ -140,7 +141,7 @@ export function Title({ box, model, send }: Props) {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={pressed === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, () => (introRead() ? lessonComes() : introComes()), () => tellsFirst(() => withFights(begin)))} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, () => (introRead() ? lessonComes() : introComes()), () => tellsFirst((after) => withFights(() => { const its = after ? lessonComes(0) : null; if (its === null) begin(); else void its.then(begin); })))} />
           {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go("lost", e.currentTarget, () => null, () => withFights(() => { send({ kind: "continue" }); send({ kind: "undo" }); }))} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}

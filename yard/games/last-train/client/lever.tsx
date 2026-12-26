@@ -22,7 +22,8 @@
 //   presses on and on where he ended the turn hurries, and leaves nothing.
 //
 // - A card of the hand pointed at or held that would leave too little energy for a notch dims it as if it were played
-//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it.
+//   already, its price with it, and no strap comes (ahead.tsx `shutBy`). It asks nothing, and nothing waits for it. One a
+//   finger's tap picked up dims none: no hand is on it, and a tap on the notch pulls it (fight.tsx `lets`).
 //
 // What a notch says without being pointed at: what its pull gives in all, never less than nothing, in the signs a card in the
 // hand has for the same (ahead.tsx `givesInAll`); what it costs; on its rim, who falls by it, in the mark that stands on the foe
@@ -59,7 +60,7 @@ import { LEVER_HEARD, takesNone } from "./touch.ts";
 import { LEVER_GRIP } from "./words.tsx";
 
 /** The notches, in the order the arm meets them. */
-export const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
+const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
 
 /** Where the arm can be pulled to: a notch, or the one face over them all. */
 export type Stop = Notch | "on";
@@ -165,7 +166,7 @@ const TAKES: Readonly<Record<Notch, number>> = { end: 15, highball: 43, wide: 68
 /** The furthest a hand brings the arm: short of the last stop, which it goes over to by itself; before a strap, to the strap. */
 const REACH = 86;
 /** The notch an arm let go at `a` degrees goes to; null where it falls home. */
-export const notchAt = (a: number): Notch | null => [...NOTCHES].reverse().find((n) => a >= TAKES[n]) ?? null;
+const notchAt = (a: number): Notch | null => [...NOTCHES].reverse().find((n) => a >= TAKES[n]) ?? null;
 
 /** How far off the rim, in px, a hand still has hold of the grip. */
 const LOSES = 70;
@@ -183,7 +184,7 @@ const strapAt = (before: Exclude<Notch, "end">): number => ENDS[before === "high
  * could not be paid stopped at the strap and, let go, pulled the one before it, two energy and two Cinders for a highball
  * nobody asked for. `one`: a single face lies over the notches, and any of them is it. Pure.
  */
-export function handAt(a: number, away: number, k: number, strapped: Exclude<Notch, "end"> | null, one = false): { readonly stands: number; readonly notch: Stop | null; readonly barred: Exclude<Notch, "end"> | null } | null {
+function handAt(a: number, away: number, k: number, strapped: Exclude<Notch, "end"> | null, one = false): { readonly stands: number; readonly notch: Stop | null; readonly barred: Exclude<Notch, "end"> | null } | null {
   if (away > LEVER.press * k + LOSES || a > PAST) return null;
   const stands = Math.max(0, Math.min(strapped === null ? REACH : strapAt(strapped) - 7, a));
   const barred = strapped !== null && a >= TAKES[strapped] ? strapped : null;
@@ -284,7 +285,7 @@ const FALL: Move = [[0, 1], [FALLS_HOME_MS, 0, inn], [360, 0.05, out], [420, 0, 
 const knock = (from: number, strap: number): Move => [[0, from], [90, strap, inn], [140, strap - 7, out], [180, strap - 2, inn], [320, 0, both]];
 
 /** Where a move has the arm at `t`. */
-export function angleAt(move: Move, t: number): number {
+function angleAt(move: Move, t: number): number {
   for (let i = 1; i < move.length; i++) {
     const [t1, b, ease = both] = move[i]!;
     if (t > t1) continue;
@@ -467,10 +468,10 @@ function Burns(props: { readonly notch: Notch; readonly n: number }) {
 
 /** Where the middle of a notch's marks stands on its rim, in degrees: Highball's clear of UNDO, whose corner is at 42. */
 const FELLS_AT = { end: 25, highball: 53, wide: 76 } as const;
-/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on; where they are more than there is room for, one of a kind and how many. */
+/** Who falls by a pull, stamped on the notch's rim: the mark that stands on the foe himself, one for each, and its own for one who fights on and for one with the next in its place; where they are more than there is room for, one of a kind and how many. */
 function Fells(props: { readonly notch: Notch; readonly fells: readonly Fell[]; readonly poor: boolean; readonly phone: boolean }) {
   const { notch, phone } = props;
-  const fells = props.fells.map((how) => (how === "then" ? "then" : "falls"));
+  const fells = props.fells.map((how) => (how === "then" ? "then" : how === "next" ? "behind" : "falls"));
   const half = phone ? 15 : 11.5;
   // On a phone nothing of it reaches past the lever's press room.
   const r = phone ? LEVER.press - half : RIM[notch] + 6 - half;

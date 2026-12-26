@@ -34,7 +34,7 @@ export function behindAt(cage: CageView | null, preview: PlayPreview | null, tol
   return out;
 }
 
-const SKIN = "#3d3554", FOLD = "#7d7396", NAIL = "#cfc6e2";
+const SKIN = "#a89c96", FOLD = "#6b605c", NAIL = "#d6cbc0";
 
 /** The edge of a patch of rot `out` px past a box: a closed line that swells and sinks, the same for the same `turn`. */
 function rim(w: number, h: number, out: number, turn: number): string {
@@ -122,13 +122,13 @@ const goes = (px: number) => ({ "--plus": PALETTE.chalkLight, display: "inline-f
 /** A card's name in such a sign, `w` px wide at the most: whole on its one line, with what the picture and the sides leave it. */
 const Goes = (props: { readonly name: string; readonly px: number; readonly icon: number; readonly w: number }) => <span><RowName set={nameIn(props.name, props.w - props.icon - Math.ceil(props.px * 1.45), props.px)} /></span>;
 
-/** Under END TURN, whose column is `w` px wide: the card he takes with him if the turn ends now, by name. */
-export function SinksUnder(props: { readonly name: string; readonly w: number }) {
+/** Under END TURN, whose column is `w` px wide: the card he takes with him if the turn ends now, by name; `narrow`: with no row left for its name. */
+export function SinksUnder(props: { readonly name: string; readonly w: number; readonly narrow: boolean }) {
   const tip = useTip({ title: `He takes ${props.name}`, line: `${sinksSaid(props.name)} Play it, or play another card so that he moves on.` });
   return (
-    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={goes(READ)}>
+    <span {...tip} data-sinks-under={props.name} role="img" aria-label={sinksSaid(props.name)} className="display" style={props.narrow ? { ...goes(READ), padding: "2px 3px" } : goes(READ)}>
       <Going size={16} />
-      <Goes name={props.name} px={READ} icon={16} w={props.w} />
+      {!props.narrow && <Goes name={props.name} px={READ} icon={16} w={props.w} />}
     </span>
   );
 }

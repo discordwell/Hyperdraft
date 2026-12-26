@@ -3,7 +3,7 @@
 
 import type { TellView, Tuning } from "@yard/core";
 import type { Snapshot } from "../../shared/app/store.ts";
-import { HUNCH_SHOWN, WINDOW_SHOWN, demoOwed, knows, slipTells } from "./teaching.ts";
+import { HUNCH_SHOWN, RELICS_FIRST, WINDOW_SHOWN, demoOwed, knows, relicsOwed, slipTells } from "./teaching.ts";
 
 export type Note = {
   readonly id: string;
@@ -21,6 +21,8 @@ const inFight = (s: Snapshot) => s.screen === "encounter" && !s.busy && !demoOwe
 
 /** What the steps are for: the first thing a fight says. */
 export const STEP_LINE = "Fill the steps to close the case.";
+/** Where his relics' symbols go as a case opens. */
+export const RELICS_LINE = "Press a step and your relics' symbols go there first.";
 
 const afterShowing = (id: string) => (s: Snapshot) => inFight(s) && knows(s, id);
 /** Whoever the sign at the door says comes in next turn, or null. */
@@ -28,7 +30,7 @@ const told = (s: Snapshot) => s.encounter?.scene.tell ?? null;
 const count = (n: number): string => ["no", "one", "two", "three", "four", "five"][n] ?? String(n);
 
 /** How many the sign tells, in words: "Two more come in next turn." `sooner`: and at once into an empty room. */
-export function comeNext(tell: TellView | null, sooner = false): string {
+function comeNext(tell: TellView | null, sooner = false): string {
   const n = tell?.arrivals.reduce((sum, a) => sum + a.count, 0) ?? 1;
   const when = sooner ? "next turn, or as soon as nobody is left standing." : "next turn.";
   if (n === 1) return `Another one comes in ${when}`;
@@ -62,6 +64,8 @@ export const NOTES: readonly Note[] = [
   { id: "wave", line: (_, s) => comeNext(told(s), told(s) !== null && s.encounter?.ifCleared?.wave?.i === told(s)!.wave), on: (s) => inFight(s) && told(s) !== null, at: "[data-tell]" },
   { id: "rival", line: "Close the case before this fills.", on: inFight, at: '[data-region="rival"]' },
   { id: "optional", line: "Extra pay, if you fill it. Press it and it goes first.", on: inFight, at: '[data-optional-beat="true"]:not([data-done])' },
+  // Where the case has an odd rule, the slip that says it says this too (encounter/Says.tsx).
+  { id: RELICS_FIRST, line: RELICS_LINE, on: (s) => inFight(s) && relicsOwed(s), at: '[data-beat-state="open"] [data-step-key]:has([data-tile-relic])' },
   // Each after its showing (encounter/Lessons.tsx), and says what it showed.
   { id: "hunch", line: ({ hunch }) => `Spend ${count(hunch.threshold)} different symbols in one turn and you get ${hunch.wilds === 1 ? "a wild, which fits" : `${count(hunch.wilds)} wilds, which fit`} any step.`, on: afterShowing(HUNCH_SHOWN), at: '[data-region="clip"]' },
   { id: "window", line: "Your window is the cards you have seen on top of your draw pile.", on: afterShowing(WINDOW_SHOWN), at: '[data-region="window"], [data-pile="draw"]' },

@@ -78,8 +78,8 @@ function Told(props: { /** The window. */ readonly box: Props["box"]; /** It lie
 const Dots = (props: { readonly at: number; readonly of: number }): ReactNode => <span className="m-dots" aria-hidden="true">{Array.from({ length: props.of }, (_, i) => <i key={i} data-on={i === props.at ? "" : undefined} />)}</span>;
 
 /** The opening: the shell's own controls (app/Intro.tsx), on our page. */
-export const drawOpening = (one: boolean, pictures: readonly (string | null)[]) => ({ screen, box, skip, dots, go }: IntroDrawn): ReactNode => (
-  <Told box={box} stands={STANDS_MS} picture={screen.picture} lines={screen.lines} next={pictures[pictures.indexOf(screen.picture) + 1]}>
+export const drawOpening = (one: boolean, pictures: readonly (string | null)[]) => ({ screen, box, skip, dots, go, stood }: IntroDrawn): ReactNode => (
+  <Told box={box} stands={stood === true ? 0 : STANDS_MS} picture={screen.picture} lines={screen.lines} next={pictures[pictures.indexOf(screen.picture) + 1]}>
     {!one && skip}
     {!one && dots}
     {go}

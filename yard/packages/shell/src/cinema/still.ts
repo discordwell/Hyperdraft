@@ -32,12 +32,19 @@ function studio(style: Cinema, canvas: OffscreenCanvas | HTMLCanvasElement) {
   const scene = new THREE.Scene();
   light(scene, style);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
+  /** Those that were waited for once: what is not here by then is drawn without. */
+  const waited = new Set<string>();
   return {
     /** Whether the browser has taken its graphics away, and all that was drawn with them. */
     lost: () => renderer.getContext().isContextLost(),
-    /** Puts a figure before the camera, and has its shaders linked. */
-    stand(key: string): THREE.Object3D {
+    /** Puts a figure before the camera, and has its shaders linked; or says what it still waits for (scene.tsx `Cast.comes`). */
+    stand(key: string): THREE.Object3D | Promise<unknown> {
       const figure = style.makeCast(key);
+      if (figure.comes !== undefined && !waited.has(key)) {
+        release(figure.root);
+        waited.add(key);
+        return figure.comes;
+      }
       figure.animate(AT, 0, 0);
       scene.add(figure.root);
       figure.root.updateMatrixWorld(true);
@@ -150,7 +157,16 @@ export function makeStills(style: Cinema): Stills {
   function step(key: string): void {
     if (open?.lost() === true) shut();
     open ??= begin();
-    stands ??= { key, root: open.stand(key) };
+    if (stands === null) {
+      const root = open.stand(key);
+      if (root instanceof Promise) {
+        // The others are drawn meanwhile.
+        away.add(key);
+        const again = (): void => { away.delete(key); if (waiting.has(key)) ask(); };
+        return void root.then(again, again);
+      }
+      stands = { key, root };
+    }
     if (!open.ready()) return;
     const picture = open.draw();
     // Taken away while it was drawn: it is drawn again, on the next one.

@@ -14,6 +14,7 @@ import { IDLE, TitleWords, useFlying } from "../../../packages/shell/src/ui/card
 import { SOFT_HYPHEN, plusesOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { useFontsIn } from "../../../packages/shell/src/ui/fonts.ts";
+import { growths } from "../../../packages/shell/src/ui/largest.ts";
 import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { EDGES, cardTop, standsAt } from "./hand-face.tsx";
 import { cardMiddle } from "./middles.ts";
@@ -25,10 +26,11 @@ import { oneLine } from "./stickers.ts";
  * The sizes its name, its signs and what it takes are tried at, the largest first. `strip`: how high its name's strip is at
  * the most, and `gives` the most room its signs have under that, on a card `h` high in its form. Of these it takes so many
  * whole lines as its own have, with `air` round them, and its picture has the rest (the owner's sheet, 2026-12-24).
+ * `leaves`: how high a picture holds the wheel of its cost and, over that, what it brings to the multiplier (brings.tsx).
  */
 const FORM = {
-  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, takes: [18, 16, 14], strip: 46, gives: () => 62, air: { name: 8, signs: 12 } },
-  phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28), air: { name: 5, signs: 9 } },
+  desk: { name: [18, 17, 16, 15, 14, 13, 12], signs: [22, 20, 18, 16, 14], disc: 28, leaves: 52, takes: [18, 16, 14], strip: 46, gives: () => 62, air: { name: 8, signs: 12 } },
+  phone: { name: [14, 13, 12, 11, 10], signs: [18, 16, 14, 13], disc: 22, leaves: 42, takes: [15, 13, 11], strip: 34, gives: (h: number) => Math.round(h * 0.28), air: { name: 5, signs: 9 } },
 } as const;
 /** The same with TEXT at so many times the normal: larger ones are tried before those, in as much more room, which its picture gives. */
 function formAt(form: keyof typeof FORM, text: number) {
@@ -55,7 +57,7 @@ const joined = (title: string): string => title.replace(/-(?=\p{L}(?!\p{L}))/gu,
  * Where a card's picture lies on one `w` wide with `seen` of that in sight from its left: its middle (middles.ts) is that
  * of what is in sight, and what the next card covers is the picture's still. A share of what is cut off is one of it all, less its own of what is covered.
  */
-export function middleIn(art: string, w: number, seen: number): string {
+function middleIn(art: string, w: number, seen: number): string {
   const [across, down] = cardMiddle(art);
   return `max(100%, calc(${Math.round(across * 100)}% - ${Math.round(across * (w - seen))}px)) ${Math.round(down * 100)}%`;
 }
@@ -70,7 +72,7 @@ export function HandSlim(props: Slim) {
 
 export function SlimFace(props: Slim) {
   const { face: f, w, h } = props;
-  const text = useTextFactor(), at = formAt(useForm(), text);
+  const text = useTextFactor(), form = useForm(), at = formAt(form, text);
   const flying = useFlying(f.uid);
   const fonts = useFontsIn();
   const sight = Math.min(w, props.inSight), side = sight < NARROW.under ? NARROW.side : SIDE;
@@ -92,38 +94,51 @@ export function SlimFace(props: Slim) {
   useLayoutEffect(() => {
     const [card, n, g, q] = [el.current, name.current, gives.current, price.current];
     if (card === null || n === null || g === null || n.offsetHeight === 0) return;
-    let px = 0;
-    const named = (size: number): boolean => {
-      n.style.fontSize = `${(px = size)}px`;
-      return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= at.strip;
-    };
-    if (!at.name.some(named)) {
-      if (!broken) return setBreaks({ id, on: true });
-      CLOSE.name.some(named);
-    }
-    const strip = Math.min(line.strip, Math.round(Math.max(1, Math.round(n.offsetHeight / (px * LINE))) * at.name[0]! * LINE + at.air.name));
-    const signs = g.firstElementChild as HTMLElement | null;
-    let lines = 1;
-    if (signs !== null) {
-      const given = (gap: string, air: number) => (size: number): boolean => {
-        signs.style.gap = gap;
-        g.style.fontSize = `${(px = size)}px`;
-        return signs.offsetHeight + air <= line.words - (f.upgraded ? 0.024 * w : 0) && g.scrollWidth <= Math.ceil(seen);
+    /** Its name and its signs with TEXT at so many times the normal, and how high a picture they leave; null where its name is to be broken first. */
+    const fit = (at: ReturnType<typeof formAt>): number | null => {
+      let px = 0;
+      const most = at.gives(h);
+      const named = (size: number): boolean => {
+        n.style.fontSize = `${(px = size)}px`;
+        return n.scrollWidth <= Math.ceil(room) && n.offsetHeight <= at.strip;
       };
-      // Where there is no room for all its signs, the last are left out: what it lays and adds stands first.
-      const each = [...signs.children] as HTMLElement[];
-      for (let n = each.length; n > 0; n--) {
-        each.forEach((m, i) => (m.style.display = i < n ? "inline-flex" : "none"));
-        if (at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1))) break;
+      if (!at.name.some(named)) {
+        if (!broken) return null;
+        CLOSE.name.some(named);
       }
-      lines = Math.max(1, Math.round(signs.offsetHeight / (px * SIGN + ROWS)));
+      const strip = Math.min(at.strip, Math.round(Math.max(1, Math.round(n.offsetHeight / (px * LINE))) * at.name[0]! * LINE + at.air.name));
+      const signs = g.firstElementChild as HTMLElement | null;
+      let lines = 1;
+      if (signs !== null) {
+        const given = (gap: string, air: number) => (size: number): boolean => {
+          signs.style.gap = gap;
+          g.style.fontSize = `${(px = size)}px`;
+          return signs.offsetHeight + air <= most - (f.upgraded ? 0.024 * w : 0) && g.scrollWidth <= Math.ceil(seen);
+        };
+        // Where there is no room for all its signs, the last are left out: what it lays and adds stands first.
+        const each = [...signs.children] as HTMLElement[];
+        for (let n = each.length; n > 0; n--) {
+          each.forEach((m, i) => (m.style.display = i < n ? "inline-flex" : "none"));
+          if (at.signs.some(given(GAP, 4)) || CLOSE.signs.some(given("1px 2px", 1))) break;
+        }
+        lines = Math.max(1, Math.round(signs.offsetHeight / (px * SIGN + ROWS)));
+      }
+      const least = Math.min(most, Math.round(lines * (at.signs[0]! * SIGN + ROWS) + at.air.signs));
+      const words = Math.min(most, Math.max(least, Math.round(h - strip - EDGES * w - seen * STANDS)));
+      card.style.setProperty("--own-strip", `${strip}px`);
+      card.style.setProperty("--own", `${words}px`);
+      return h - strip - words - EDGES * w;
+    };
+    // As large as TEXT asks, or as much less as leaves room for the wheel under what the card brings. Regression (a hand of
+    // ten on a phone, 2026-12-25): at the largest TEXT that lay on the wheel, and nobody could read what the card costs.
+    let picture = 0;
+    for (const k of growths(text)) {
+      const left = fit(formAt(form, k));
+      if (left === null) return setBreaks({ id, on: true });
+      if ((picture = left) >= at.leaves) break;
     }
-    const least = Math.min(line.words, Math.round(lines * (at.signs[0]! * SIGN + ROWS) + at.air.signs));
-    const words = Math.min(line.words, Math.max(least, Math.round(h - strip - EDGES * w - seen * STANDS)));
-    card.style.setProperty("--own-strip", `${strip}px`);
-    card.style.setProperty("--own", `${words}px`);
     if (q === null) return;
-    const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")], picture = h - strip - words - EDGES * w;
+    const marks = [...q.querySelectorAll<HTMLElement>("[data-takes]")];
     const holds = (size: number): boolean => {
       q.style.fontSize = `${size}px`;
       return q.offsetHeight < picture && marks.every((m) => m.offsetWidth <= sight - side);
@@ -159,6 +174,7 @@ export function SlimFace(props: Slim) {
       data-upgraded={f.upgraded ? "true" : undefined}
       data-tier={f.tier}
       data-selected={props.selected === true ? "true" : undefined}
+      data-flying={flying ? "" : undefined}
       onPointerDown={props.onPointerDown}
       {...oneLine(line, { position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : { touchAction: "none" }), ...props.style, ...(flying ? { visibility: "hidden" } : {}) })}
     >

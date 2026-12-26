@@ -103,7 +103,7 @@ export function installHand(store: Store, doc: Document, ask: Ask): () => void {
 type Hands = Pick<Snapshot, "staging" | "revision" | "status" | "selected">;
 
 /** What was done to the hand between two snapshots: a card picked with a key (`keyed`; a pointer is heard as it presses), clipped in, taken back out, sent back. */
-export function handSounds(was: Hands, now: Hands, keyed: boolean): readonly Heard[] {
+function handSounds(was: Hands, now: Hands, keyed: boolean): readonly Heard[] {
   const out: Heard[] = [], more = now.staging.spend.length - was.staging.spend.length;
   if (keyed && now.selected !== null && now.selected !== was.selected) out.push({ sound: "card.lift" });
   // Staging is the client's own (SPEC §6.3): a card clipped in snaps under a paper clip as it lands, one taken out slides from it, one

@@ -829,5 +829,5 @@ export const BITE = "moth_1_clam_0";
 /** Whose Block is planks: heard going on, and coming off. */
 export const PLANKED = "moth_1_wright";
 
-/** What foe `def` sounds like; null for one nobody gave a voice, which test/audio.test.tsx does not let by. */
+/** What foe `def` sounds like; null for one nobody gave a voice. */
 export const voiceOf = (def: string): Call | null => VOICE_OF[def] ?? null;

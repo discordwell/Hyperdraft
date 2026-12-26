@@ -2,7 +2,7 @@
 // stage paints it as a strip (backdrop.ts), the DOM fallback as a gradient. Its colour is the skin's `stage.shade`.
 
 /** The shade's strength just below the band's top (0 to 1); it deepens to solid at the stage's bottom edge. */
-export const SHADE_ALPHA = 0.6;
+const SHADE_ALPHA = 0.6;
 
 /**
  * The shade's rows, in the stage's pixels: clear a little above the band, `SHADE_ALPHA` just below the band's top, then

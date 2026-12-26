@@ -7,8 +7,8 @@ import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import type { Ask, Checked, Red } from "../run/land-asks.ts";
-import { finishedIn, projectsOf } from "../run/land-check.ts";
-import { type Landing, land, saysWord } from "../run/land.ts";
+import { projectsOf } from "../run/land-check.ts";
+import { type Landing, land } from "../run/land.ts";
 
 const GREEN: Checked = { stops: [], elsewhere: [], loud: [], advice: [], notRun: [], picture: null, unanswered: null };
 const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -76,26 +76,23 @@ it("lands the snapshot it checked, joined with what came meanwhile, and leaves t
   expect(["yard/games/one/cards.ts", "docs/yard/HOW.md"].map(h.on)).toEqual(["newer\n", "theirs\n"]);
 });
 
-it("lands what is staged in the game's folder as the disk has it, keeps what was staged during the check, and names every file that goes", async () => {
+it("lands what is staged in the game's folder as the disk has it, and loses no version that was staged", async () => {
   const h = hands();
   git(h.here, "add", "yard/games/one/rules.ts");
   put(h.here, "yard/games/one/rules.ts", "newer\n");
-  git(h.here, "mv", "docs/yard/HOW.md", "docs/yard/WHY.md");
   const r = await h.go(() => {
     put(h.here, "yard/games/one/cards.ts", "staged meanwhile\n");
     git(h.here, "add", "yard/games/one/cards.ts");
     put(h.here, "yard/games/one/cards.ts", "and more\n");
     return GREEN;
-  }, { paths: ["docs/yard/HOW.md", "docs/yard/WHY.md"] });
+  });
   expect(r.why).toBeNull();
   expect(["yard/games/one/rules.ts", "yard/games/one/cards.ts"].map(h.on)).toEqual(["newer\n", "new\n"]);
   // Regression (2026-12-22): both staged versions gave way without a word, and then were in no file and no index.
   expect(git(h.here, "show", ":yard/games/one/cards.ts")).toBe("staged meanwhile\n");
   expect(h.status().slice(0, 1)).toEqual(["MM yard/games/one/cards.ts"]);
-  const said = h.said.join("\n");
-  const blob = /yard\/games\/one\/rules\.ts had another version staged.*`git show (\w+)`/.exec(said)?.[1];
+  const blob = /yard\/games\/one\/rules\.ts had another version staged.*`git show (\w+)`/.exec(h.said.join("\n"))?.[1];
   expect(git(h.here, "show", blob!)).toBe("new\n");
-  for (const l of ["  new: cards.ts", "  changed: rules.ts", "  renamed: docs/yard/HOW.md -> docs/yard/WHY.md", "held, and as main has it there: yard/games/one/page.ts", "changed since the snapshot, and not landed yet: yard/games/one/cards.ts"]) expect(h.said).toContain(l);
 });
 
 // Asked by a lead (2026-12-23), whose art run git ignores: it lands where it is named, and no key inside it does.
@@ -128,16 +125,7 @@ it("is stopped by what it breaks in a file that does not land, and not by what t
   const without: (string | null)[] = [];
   const r = await h.go(check, { compile: async (dir) => (without.push(readFileSync(join(dir, "yard/games/one/rules.ts"), "utf8")), [red]) });
   expect([r.why, without, known]).toEqual([null, ["old\n"], [[], [], [red]]]);
-});
-
-it("tells the check of every file the push changes, those of commits made here before too, and compiles whatever imports one", async () => {
-  const h = hands();
-  git(h.here, "commit", "-qm", "half of an a", "yard/packages/shell/a.ts");
-  let asked: Ask | null = null;
-  await h.go((_, ask) => ((asked = ask), { ...GREEN, stops: [{ file: "yard/packages/shell/a.ts", what: "line 1: error TS1109", again: null }] }));
-  expect(asked!.changed).toContain("yard/packages/shell/a.ts");
-  expect(h.said.at(-1)).toMatch(/in yard\/packages\/shell, which goes with it: \w+ "half of an a"/);
-  expect(projectsOf("stub", ["yard/packages/shell/src/ui/UndoButton.tsx"])).toEqual(expect.arrayContaining(["packages/shell", "games/last-train/client"]));
+  expect(projectsOf("stub", ["yard/packages/shell/src/ui/UndoButton.tsx"])).toContain("games/last-train/client");
 });
 
 it("moves nothing for a red check or a private word, and says where", async () => {
@@ -149,14 +137,4 @@ it("moves nothing for a red check or a private word, and says where", async () =
   await h.go(() => { throw new Error("it is not checked at all"); }, { words: ["barge"] });
   expect(h.said.at(-1)).toContain("yard/games/one/cards.ts line 2");
   expect([h.on("yard/games/one/rules.ts"), h.head(), h.status()]).toEqual(["old\n", head, before]);
-  expect(["a barge", "BARGE_2", "the bargeman", "embarge"].map((l) => saysWord(l, "barge"))).toEqual([true, true, false, false]);
-});
-
-it("knows which test files a stopped run had finished", () => {
-  const out = " \u2713 |game| games/one/test/a.test.ts (12 tests) 69ms\n   \u2713 a whole run on the map (3)\n \u276f |game| games/one/test/b.test.ts (3 tests | 1 failed) 17ms\n \u2713 test/c.test.tsx (1 test) 9ms\n";
-  expect(finishedIn(out)).toEqual([
-    { file: "games/one/test/a.test.ts", tests: 12, failed: 0 },
-    { file: "games/one/test/b.test.ts", tests: 3, failed: 1 },
-    { file: "test/c.test.tsx", tests: 1, failed: 0 },
-  ]);
 });

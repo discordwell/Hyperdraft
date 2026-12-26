@@ -18,7 +18,7 @@ import { type FightLayout, hisStep, stood } from "./table.tsx";
 const HELD = { across: -0.52, up: 0.645, long: 0.26 } as const;
 
 /** Where the card is `ms` in: `goes` from the hand to his palm, `grey`, and how far it is `wiped` out, each 0 to 1. Pure. */
-export const takenAt = (ms: number) => ({ grey: ease(ms, 0, PALM.grey), goes: ease(ms, PALM.grey, PALM.there), wiped: ease(ms, PALM.wipes, PALM.gone) });
+const takenAt = (ms: number) => ({ grey: ease(ms, 0, PALM.grey), goes: ease(ms, PALM.grey, PALM.there), wiped: ease(ms, PALM.wipes, PALM.gone) });
 
 /** The shell's copy of a card on its way, or null before it is there. */
 const flying = (card: number): HTMLElement | null => document.querySelector<HTMLElement>(`[data-fx="card"][data-fx-uid="${card}"]`);

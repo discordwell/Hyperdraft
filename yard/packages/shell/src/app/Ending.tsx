@@ -6,6 +6,7 @@
 import { PHONE } from "../theme/css.ts";
 import { AgainButton, OtherButton, QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
+import { OpenedLine } from "../ui/Harder.tsx";
 import { BeatBy, EndLine, LastRuns } from "../ui/Past.tsx";
 import { KeepRun } from "../kept/Keep.tsx";
 import { WhyLost } from "../lookback/WhyLost.tsx";
@@ -29,6 +30,7 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
       <h1 style={{ fontSize: phone ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, textWrap: "balance" }}>{props.title ?? OVER[won === null ? "over" : won ? "won" : "lost"]}</h1>
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
+      <OpenedLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
       <LastRuns />
       <KeepRun />
       <WhyLost />

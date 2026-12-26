@@ -4,10 +4,11 @@
 import { expect } from "vitest";
 import type { Effect, GameState, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, SCHEMA, contentHash, initialRun, legalActions, makeMap, opsIn, rollFenceStock, seed } from "../../../../packages/core/src/index.ts";
+import { healsBetween } from "../../../../packages/wiki/src/heals.ts";
 import { gods } from "../../bible/story.ts";
 import { PEBBLE, game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
+import { STARTER, fight, foe, part } from "../../content/keys.ts";
 import { PARTS } from "../../content/parts.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import { fitOf, heldBy, lineSuits } from "../../mechanics/line/fit.ts";
@@ -114,9 +115,7 @@ export const PROOFS: Proofs = {
       const hits = all.flatMap((e) => e.pattern.actions.flatMap((x) => (x.hardEffect === undefined || dealt(x.effect) === 0 ? [] : [dealt(x.hardEffect) / dealt(x.effect)])));
       expect(middle(hits)).toBeGreaterThan(1.7);
       expect(middle(hits)).toBeLessThan(2.3);
-      const { regular, hard } = game.content.economy.bossHealMissing;
-      expect(hard).toBeLessThan(regular);
-      expect(hard).toBeGreaterThan(regular * 0.8);
+      for (const { into, share } of healsBetween(game)) expect(share.hard, `into Act ${into}`).toBeLessThan(share.regular);
     },
   },
   "how-long-is-a-run": {
@@ -225,7 +224,7 @@ export const PROOFS: Proofs = {
   // ---- health and coin ----------------------------------------------------------------------------------------------------
   heal: {
     says: "fact",
-    shows: "a Rest's health as the run starts, a plain and a hard fight's none, and a boss's, more than a Rest's",
+    shows: "a Rest's health as the run starts, a plain and a hard fight's none, and that every act's boss gives some back on both settings (client/test/given-back.test.tsx: as much as stands under him on the map)",
     run: (a) => {
       const s = at("rest", 3, (r) => void (r.hp = 20));
       const rest = hp(act(game, s, legal(s).find((k) => k === "offDuty:rest")!).state) - 20;
@@ -233,8 +232,7 @@ export const PROOFS: Proofs = {
       expect(rest).toBe(Math.floor(s.run.maxHp * 0.3));
       const healed = (key: Parameters<typeof fight>[0]): number => pays(won(key, { hp: 20 })).after.run.hp - 20;
       expect([healed("a1-bridge"), healed("a1-orders")]).toEqual([0, 0]);
-      const eco = game.content.economy;
-      for (const x of game.content.acts.slice(1)) for (const share of Object.values(x.healsIn ?? eco.bossHealMissing)) expect(Math.floor(((70 - 5) * share) / 10000)).toBeGreaterThan(rest);
+      for (const { into, share } of healsBetween(game)) for (const on of ["regular", "hard"] as const) expect(share[on], `into Act ${into} on ${on}`).toBeGreaterThan(0);
     },
   },
   "more-coin": {

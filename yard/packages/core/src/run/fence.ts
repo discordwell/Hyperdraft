@@ -160,7 +160,9 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
   const removal = { removalPrice: off(removalPrice(game, run)), removalUsed: eco.fence.removal === "none" };
   const trays = eco.fence.trays;
-  const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
+  const { sure } = eco.fence;
+  const surely = (pool: readonly RewardCard[]): readonly RewardCard[] => { const those = sure === undefined || run.act < sure.from ? [] : pool.filter((c) => sure.cards.includes(c.id)); return those.length > 0 ? those : pool; };
+  const alone = (): FenceCard[] => firstShelf((i, pool) => (i === 0 ? surely(pool) : pool), eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
   if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
   // One of the first shelf's beside each relic, then beside each of the shop's own, never one of that card's kind.
   const hers = secondShelf ?? [];
@@ -171,6 +173,13 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   }, Math.min(eco.fence.cards, relics.length + hers.length));
   const laid = halved([...relics, ...hers].map((lead, i) => (beside[i] === undefined ? lead : { ...lead, price: Math.max(lead.price, beside[i].price), with: beside[i].offer })));
   return { cards: [], secondShelf: laid.filter((t) => "offer" in t), relics: laid.filter((t) => "relic" in t), ...removal };
+}
+
+/** What a price on the shelf is now: less by so many hundredths (`Economy` "fenceFirst") for as long as nothing was bought on this visit. */
+export function askedNow(game: Game, run: RunState, stock: FenceStock, price: number): number {
+  const less = economyValue(game, run, "fenceFirst");
+  if (less <= 0 || stock.removalUsed !== (game.content.economy.fence.removal === "none") || [...cardsForSale(stock).map((c) => c.slot), ...stock.relics].some((s) => s.sold)) return price;
+  return price - idiv(price * Math.min(100, less), 100);
 }
 
 /** Spends an off-duty action and shows the Fence. */
@@ -296,9 +305,9 @@ export function fenceActions(game: Game, state: GameState): Action[] {
   const run = state.run;
   const out: Action[] = [];
   out.push(...trades(game, run, screen.stock));
-  for (const { slot } of cardsForMoney(game, screen.stock)) if (!slot.sold && slot.price <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
-  for (const r of screen.stock.relics) if (!r.sold && r.price <= run.gold) out.push({ t: "buyRelic", relic: r.relic });
-  if (!screen.stock.removalUsed && screen.stock.removalPrice <= run.gold) {
+  for (const { slot } of cardsForMoney(game, screen.stock)) if (!slot.sold && askedNow(game, run, screen.stock, slot.price) <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
+  for (const r of screen.stock.relics) if (!r.sold && askedNow(game, run, screen.stock, r.price) <= run.gold) out.push({ t: "buyRelic", relic: r.relic });
+  if (!screen.stock.removalUsed && askedNow(game, run, screen.stock, screen.stock.removalPrice) <= run.gold) {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
   }
   out.push({ t: "leaveFence" });
@@ -361,7 +370,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       const at = shelves.findIndex((c) => !c.slot.sold && c.slot.offer.card === action.card);
       const slot = shelves[at]?.slot;
       if (slot === undefined || (shelves[at]!.shelf === "first" && game.content.economy.fence.trade !== undefined)) throw new Error(`card ${action.card} is not for sale`);
-      pay(slot.price);
+      pay(askedNow(game, run, stock, slot.price));
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.tier, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, tier: slot.offer.tier, lifetime: "run" });
@@ -373,7 +382,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       const at = stock.relics.findIndex((r) => !r.sold && r.relic === action.relic);
       const slot = stock.relics[at];
       if (slot === undefined) throw new Error(`relic ${action.relic} is not for sale`);
-      pay(slot.price);
+      pay(askedNow(game, run, stock, slot.price));
       slot.sold = true;
       giveRelic(sim, slot.relic);
       if (slot.with !== undefined) {
@@ -386,7 +395,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       if (stock.removalUsed) throw new Error("the removal is already used");
       const card = cardOf(run, action.card);
       if (!removable(game, run).includes(card)) throw new Error(`card ${action.card} cannot be removed`);
-      pay(stock.removalPrice);
+      pay(askedNow(game, run, stock, stock.removalPrice));
       dropFromRun(sim, card.uid);
       run.removals += 1;
       stock.removalUsed = true;

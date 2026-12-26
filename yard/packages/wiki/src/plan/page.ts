@@ -19,6 +19,7 @@ import { Odds, alike, isWare, laidAt } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Act, Aim, Draw, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
+import { struckOut } from "../site/html.ts";
 import { esc, firstPick, got, passedSays, sent, shortOf, stripHtml } from "./strip.ts";
 import type { Usual } from "./strip.ts";
 import { PLAN_WORDS as W, actWord, actsWord, besideLike, cap, count, foesSaid, ledeOf, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
@@ -414,7 +415,7 @@ ${views.slice(first.length).map(part).join("\n")}
 /** A whole page, for a game whose wiki is made elsewhere. `back`: the way to it. */
 export function planPage(plan: RunPlan, frame: PlanFrame & { readonly look?: PlanLook; readonly back?: { readonly href: string; readonly name: string }; readonly css?: string } = {}): string {
   const look = Object.entries(frame.look ?? {}).map(([k, v]) => `--pl-${k}:${v}`).join(";");
-  return `<!doctype html>
+  return struckOut(`<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${W.title} · ${esc(plan.title)}</title><link rel="icon" href="data:,">
 <style>${PLAN_CSS}\n:root{${look}}\n${frame.css ?? ""}</style>
@@ -424,5 +425,5 @@ export function planPage(plan: RunPlan, frame: PlanFrame & { readonly look?: Pla
 ${planBody(plan, frame)}
 </main></body>
 </html>
-`;
+`);
 }

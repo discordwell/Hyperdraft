@@ -88,7 +88,7 @@ export function Shop(props: Props) {
           box={box}
           cards={pilesOf(o.run.deck as unknown as Parameters<typeof pilesOf>[0]).map(({ card: c, n }) => ({ uid: c.uid, face: changed(faceOf(c), relics), n, key: keyOf(legal, (a) => a.t === "removeCard" && (a.card as unknown) === c.uid), note: staysWhy(c.card, o.run.deck) }))}
           relics={relics}
-          line={!ends ? "It costs more each time." : phone ? "After this you have to leave." : "Nothing else here is in your reach, so you leave."}
+          line={!ends ? "A shop takes out only one, and the next shop asks more." : phone ? "After this you have to leave." : "Nothing else here is in your reach, so you leave."}
           price={<Price n={shop.removalPrice} sold={false} short={0} />}
           cut={cut}
           onBack={() => taking(false)}
@@ -149,7 +149,7 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
 
 /** Opens the deck to take a card out of: its price, and whether the visit ends with it. */
 function OpenDeck(props: { readonly price: number; readonly short: number; readonly can: boolean; readonly ends: boolean; readonly onOpen: () => void }) {
-  const line = !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. It costs more each time.";
+  const line = !props.can ? "You can't pay for it." : props.ends ? "After that you can pay for nothing else here, so you leave." : "Look through your deck and pick one. Looking is free. A shop takes out only one, and the next shop asks more.";
   const tip = useTip({ title: `Take a card out: ${pearls(props.price)}`, line });
   return (
     <UiButton control={TAKE_OUT.open} tip={tip} label={`Take a card out of your deck for ${pearls(props.price)}`} disabled={!props.can} onClick={props.onOpen} {...(props.ends ? { attrs: { "data-removal-ends": "true" } } : {})}>

@@ -9,8 +9,8 @@ import type { DebtRun, DebtState } from "../types.ts";
 import { DEBT } from "../types.ts";
 import { debtAfterDraw, debtBeforeBlock, debtCardOp, debtCheck, debtComing, debtCostLess, debtDraw, debtEnemyOp, debtHears, debtInit, debtKeepsBlock, debtTurnEnd, debtTurnStart } from "./fight.ts";
 import { debtHub } from "./hub.ts";
-import { debtCounts, debtHitWords, debtNarrate, debtObserve, debtRules, debtTell } from "./observe.ts";
-import { debtCarried, debtRunClose, debtRunInit } from "./run.ts";
+import { debtCounts, debtHitWords, debtNarrate, debtObserve, debtRules, debtTell, debtThings } from "./observe.ts";
+import { blessingsHeld, debtCarried, debtRunClose, debtRunInit } from "./run.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 import { debtCardWorth, debtRelicWorth, debtValue } from "./value.ts";
 
@@ -29,7 +29,7 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   rulesAt: (game) => debtRules(debtTuning(game)),
   check: debtCheck,
   init: (es) => debtInit(es),
-  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried },
+  run: { init: debtRunInit, close: debtRunClose, carried: debtCarried, holds: blessingsHeld },
   hub: debtHub,
   hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd, cardHeard: debtHears },
   relicWorth: debtRelicWorth,
@@ -50,5 +50,6 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   cause: "the gods",
   observe: debtObserve,
   narrate: debtNarrate,
+  things: debtThings,
   tell: debtTell,
 };

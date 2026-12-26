@@ -8,7 +8,7 @@ import type { Spot, Weather } from "./show.ts";
 import { C, fade, out, rnd } from "./strikes.ts";
 
 /** How long it is wound, hums after a blow, tears, and comes loose once the Block is gone, in ms. */
-export const SILK = { wound: 460, hums: 620, tears: 640, loose: 520 } as const;
+const SILK = { wound: 460, hums: 620, tears: 640, loose: 520 } as const;
 /** Blows seen in it at once. */
 const MOST = 4;
 const NEVER = -1e9;
@@ -28,7 +28,7 @@ export type Silk = {
 };
 
 /** How much thread there is for so much Block: 5 is a few turns, 30 nearly hides Pip. */
-export const thickOf = (block: number): number => (block <= 0 ? 0 : 0.2 + 0.8 * (1 - Math.exp(-block / 16)));
+const thickOf = (block: number): number => (block <= 0 ? 0 : 0.2 + 0.8 * (1 - Math.exp(-block / 16)));
 
 export function makeSilk() {
   let said = 0, thick = 0, was = 0, thickAt = NEVER, woundAt = NEVER, looseAt = NEVER, tornAt = NEVER, k = 0;

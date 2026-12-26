@@ -27,8 +27,8 @@ export function needsOf(page: string, obs: Observation | null): readonly Need[] 
   const meets = page === "fight" && obs !== null && "at" in obs.page && obs.page.at === "fight" && obs.page.rank === "boss" && rest() === null;
   return [...(its === null ? [] : [its()]), ...(meets ? [restComes()] : []), ...lettersWanted(), ...pictures];
 }
-/** What stands on the second sheet of small copies: that is asked for before any large picture, as the first is with the page. */
-const FIGHTS = handNames().map(url);
+/** What stands on two more sheets of small copies, her hands and the ships of the first act: they are asked for before any large picture, as the first sheet is with the page. */
+const FIGHTS = [...handNames(), "snatcher-ink"].map(url);
 /** All of these, sharp. */
 const large = (all: readonly Need[]): Promise<unknown> => Promise.allSettled(all.map((n) => (typeof n === "string" ? fetched(n, "now") : n)));
 /** The least that this can be shown by: the small copy of each, and what has none itself. All ships of a fight, her cargo and her hands are in the time of two or three large pictures. */
@@ -56,8 +56,11 @@ function sharpOrSoft(all: readonly Need[], until: number): Promise<unknown> | nu
   for (const n of all) if (typeof n !== "string") n.then(() => settled.add(n), () => settled.add(n));
   const wanting = all.filter((n) => !isMet(n)); if (wanting.length === 0) { clear(); return null; }
   // The script and the small copies have the line before any large picture: without them nothing of the page is seen (measured 2026-12-24: beside 900 KB of pictures the script of a fight came after ten seconds instead of two).
-  const least = small(wanting), sharp = least.then(() => large(wanting));
-  return Promise.race([sharp, Promise.all([least, after(Math.max(0, until - performance.now()))]), after(LONGEST_MS)]).then(() => { void small(FIGHTS); soften(inOrder(wanting.filter((n) => typeof n === "string"))); clear(); });
+  const least = small(wanting), time = until - performance.now(), /* where there is none it comes softly, and the large ones have the line when their turn comes */ here = time <= 0 ? least : Promise.race([least.then(() => large(wanting)), Promise.all([least, after(time)])]);
+  return Promise.race([here, after(LONGEST_MS)]).then(() => { void small(FIGHTS); clear();
+    // What stands there softly can be pressed, and what that leads to is the script of a fight: beside the large pictures of a first chart it came four seconds after the press (measured 2026-12-26).
+    const script = fights() === null ? Promise.race([fightsCome(), after(LONGEST_MS)]) : null; if (script !== null) keepsClear(script);
+    soften(inOrder(wanting.filter((n) => typeof n === "string")), script); });
 }
 /** The same for a page: what it needs besides may be known only when its script is here (`its`), and without that it does not come at all (`behind` in `index.tsx`). */
 function comes(all: () => readonly Need[], its: (() => Promise<unknown>) | null, until: number): Promise<unknown> | null {
@@ -68,6 +71,10 @@ const fromNow = (): number => { const past = early; early = false; return past ?
 let until: number | null = null;
 /** For the page that a press on the title brings: she stands there as she did for so long, and the button is lit. The page has what is left of its time then. A run that is yet to begin has half of it, for what every first chart shows; then that chart is there with her, and what else is on it stands there softly. */
 export function awaits(obs: Observation | null): Promise<unknown> | null { const page = pageName(routeOf(obs)); until = fromNow(); return comes(() => needsOf(page, obs), script(page), obs === null ? until - LONGEST_MS / 2 : until); }
+/** After the comic the first chart comes as soon as it can stand softly, and what is late grows sharp there (asked for so, 2026-12-26: the title stood for ten seconds more after Skip). */
+export function atOnce(): void { early = false; until = 0; }
 /** For the tutorial, whose board is under no run. */
-export const lessonComes = (): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), fromNow()); };
-export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? fromNow(); until = null; return comes(() => needsOf(page, obs), script(page), by); };
+export const lessonComes = (by = fromNow()): Promise<unknown> | null => { void small(FIGHTS); return comes(() => [...lettersWanted(), ...(fights()?.lessonNeeds() ?? [])], script("fight"), by); };
+/** Where she comes to from the chart the page is there as soon as it can stand softly, and what is late grows sharp (asked for so, 2026-12-26: five seconds of standing still before a first fight were too long). On a quick line nothing is late after so many ms, and nobody sees anything softly. Under the test hooks the site takes the game's picture, and waits for all of it. */
+const SHARP = 700, setsOut = (page: string): boolean => page !== "run" && !new URLSearchParams(globalThis.location?.search ?? "").has("hooks") && typeof document !== "undefined" && document.querySelector('.hf[data-page="chart"]') !== null;
+export const needs = (page: string, obs: Observation | null): Promise<unknown> | null => { const by = until ?? (setsOut(page) ? performance.now() + SHARP : fromNow()); until = null; return comes(() => needsOf(page, obs), script(page), by); };

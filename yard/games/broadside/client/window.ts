@@ -50,7 +50,7 @@ type At = readonly [x: number, y: number];
 /** What a hand does next: a press, or a drag. */
 type Hand = { readonly press: At } | { readonly drag: readonly [from: At, to: At] };
 /** What the shell asks of the page. `goesOn`: from the first page into the run; it is there once the first page is drawn. */
-export type Table = { readonly road: { back(): boolean; /** the run was taken back from outside the page: it is there at once */ shows(): void } | null; hand(key: string): Promise<Hand | null>; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
+export type Table = { readonly road: { back(): boolean; /** the run was taken back from outside the page: it is there at once */ shows(): void } | null; /** a picture of its own by the shell's name for it: `card/<id>`, a part's too, or `enemy/<kind>` */ pic?(key: string): string | null; hand(key: string): Promise<Hand | null>; hear(on: boolean): void; tune(is: Tuned): void; pressed(): void; /** a press beside the page that met no button: she may be heard from now on */ wakes(): void; /** the pointer has come onto a button beside the page */ pointed(): void; how(): void; lesson: (() => void) | null; goesOn?: () => void };
 /** steel: the address of the script that makes its sound beside it (play/grid/her/steel.worker.js). */
 export type PageWindow = Window & { host?: Host & { readonly steel: string }; table?: Table };
 

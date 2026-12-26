@@ -112,8 +112,6 @@ export function hangs(p, dt, clock, still) {
   const n = left(p), to = p.leans ? p.leans * [0.21, 0.19, 0.155, 0.12][n] : 0; p.lean = p.lean == null || still ? to : p.lean + (to - p.lean) * (1 - Math.exp(-dt * 1.7)); return p.lean
 }
 /** One picture: the lamps, and the bulkheads that shut just now. stall: when its last mark went */
-/** How many lamps there were in the last picture, on all of them together: for ../board/road.check.mjs. */
-export const lit = () => lamps.count
 export function frame(ships, clock, light) {
   lamps.count = 0
   for (const p of ships) {

@@ -4,14 +4,14 @@
 // The gods say one thing, the owner's line, built as given (LN264). As a blessing is offered, taken or walked past they
 // say nothing.
 
-import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
+import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, ThingsNow, Words } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { asked, askWords } from "../feats.ts";
 import { barCounted, withFirst } from "../line/bar.ts";
 import { bailiffsStanding, featsInput, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
-import { sendOff, waitsFor } from "./bailiff.ts";
+import { sendOff, turnSaid, waitsFor } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { PUMP_ACT, moreEach } from "./price.ts";
@@ -62,6 +62,9 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   };
   return view as unknown as Json;
 }
+
+/** A Bailiff who waits for more than the one turn everybody just in does: the turn he hits on. */
+export const debtThings = (view: Json): ThingsNow => ({ foes: Object.fromEntries((view as unknown as DebtView).waits.filter((w) => w.n > 1).map((w) => [String(w.uid), { turn: { n: w.turn, says: turnSaid(w.turn) } }])) });
 
 export function debtNarrate(view: Json, _words: Words): readonly string[] {
   const v = view as unknown as DebtView;
@@ -185,7 +188,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}, the Carver's half again. Knock him out and he's gone for that fight, and his turn goes by.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not, up to ${each(t.bailiff.most)}. Knock him out and he's gone for that fight, and his turn goes by.`,
     },
     {
       id: "debt.pay",

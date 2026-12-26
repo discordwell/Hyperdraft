@@ -125,6 +125,13 @@ export function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
+/** The box round a polygon. */
+export function boundsOf(poly: readonly Point[]): Rect {
+  const xs = poly.map((p) => p.x);
+  const ys = poly.map((p) => p.y);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
 export function bottom(r: Rect): number {
   return r.y + r.h;
 }

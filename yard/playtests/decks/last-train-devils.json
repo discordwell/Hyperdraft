@@ -1,0 +1,3122 @@
+[
+{
+"id": "strongest 2000038 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"brace+",
+"brace+",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"bull_bar",
+"loose_coupling",
+"cattle_car+",
+"crankshaft+",
+"clinkers_rake",
+"look_no_hooves+",
+"steam_hammer+",
+"shake_the_grate+",
+"milk_run+",
+"ash_blanket+",
+"moove_over+"
+],
+"relics": [
+"pressure_gauge",
+"dinner_triangle",
+"steam_dome",
+"iron_couplings",
+"long_siding",
+"sand_dome",
+"clinkers_cap",
+"first_class_berth",
+"big_stack",
+"open_gate",
+"breakfast_shovel",
+"mailbag",
+"brass_boiler"
+],
+"hp": 55,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {
+"berth_1": 27
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 4,
+"2": 13,
+"3": 8,
+"4": 17,
+"5": 3,
+"6": 18,
+"7": 14,
+"8": 17,
+"10": 9,
+"12": 34,
+"13": 1,
+"18": 22,
+"20": 41,
+"24": 5,
+"27": 15,
+"33": 10,
+"39": 9
+},
+"stood": {
+"1": [
+1,
+2
+],
+"2": [
+2,
+4
+],
+"3": [
+2,
+8
+],
+"4": [
+3,
+9
+],
+"6": [
+3,
+7
+],
+"7": [
+2,
+4
+],
+"8": [
+3,
+4
+],
+"10": [
+2,
+3
+],
+"12": [
+4,
+9
+],
+"18": [
+3,
+7
+],
+"20": [
+5,
+9
+],
+"24": [
+1,
+3
+],
+"27": [
+1,
+1
+],
+"33": [
+2,
+6
+],
+"39": [
+1,
+4
+]
+},
+"act": 3,
+"met": [
+"a1-points/rob",
+"a1-sorry/hat",
+"a2-wages/shovel",
+"a2-store/tab",
+"a2-grill/burn",
+"deal/on",
+"a3-wreck/boiler"
+],
+"deals": 1,
+"stands": {
+"4b": "a3-wreck",
+"5a": "a3-wait",
+"7c": "a3-moon"
+},
+"answered": "3:10a",
+"sold": "3:5b",
+"left": [
+"top_pen"
+]
+},
+"heat": true,
+"owed": {
+"shovel_in_the_window": {
+"run": true
+},
+"loose_boiler": {
+"run": true
+}
+},
+"riders": [
+"lamplighter"
+]
+}
+}
+},
+{
+"id": "strongest 2000017 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"brace+",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"kitchen_car+",
+"ratchet",
+"dining_car+",
+"well_done",
+"hay_wagon",
+"blast_pipe+",
+"cow_pie+",
+"slow_roast",
+"slow_roast+",
+"blast_pipe+",
+"shake_the_grate+",
+"look_no_hooves"
+],
+"relics": [
+"sand_dome",
+"steam_dome",
+"devils_own_coal",
+"spark_arrestor",
+"open_gate",
+"coal_scuttle",
+"knuckle_coupler",
+"bigger_whistle",
+"first_class_berth",
+"mailbag",
+"superheater",
+"clinkers_cap"
+],
+"hp": 63,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {
+"berth_1": 13
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 3,
+"2": 5,
+"3": 15,
+"4": 10,
+"5": 21,
+"6": 23,
+"7": 18,
+"8": 8,
+"9": 21,
+"10": 11,
+"12": 29,
+"13": 32,
+"14": 4,
+"19": 11,
+"24": 11,
+"26": 10,
+"27": 13,
+"28": 13,
+"30": 10,
+"31": 5
+},
+"stood": {
+"1": [
+1,
+4
+],
+"2": [
+1,
+1
+],
+"3": [
+4,
+13
+],
+"4": [
+2,
+5
+],
+"5": [
+5,
+15
+],
+"6": [
+2,
+6
+],
+"7": [
+3,
+4
+],
+"8": [
+2,
+2
+],
+"9": [
+2,
+6
+],
+"10": [
+1,
+3
+],
+"11": [
+1,
+4
+],
+"12": [
+4,
+11
+],
+"13": [
+5,
+9
+],
+"14": [
+1,
+1
+],
+"19": [
+4,
+10
+],
+"24": [
+4,
+14
+],
+"26": [
+3,
+7
+],
+"27": [
+3,
+9
+],
+"28": [
+3,
+10
+],
+"30": [
+1,
+2
+],
+"31": [
+1,
+2
+]
+},
+"act": 3,
+"left": [
+"mabel",
+"top_pen"
+],
+"met": [
+"a2-grill/burn",
+"a3-wait/favour"
+],
+"sold": "3:5b",
+"stands": {
+"2c": "a3-camp",
+"3b": "a3-moon",
+"8a": "a3-wreck",
+"10a": "a3-wait"
+},
+"answered": "3:10a"
+},
+"heat": true,
+"riders": [
+"old_milkers",
+"lamplighter"
+],
+"owed": {
+"deaths_favour": {
+"run": true
+}
+}
+}
+}
+},
+{
+"id": "strongest 2000003 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt",
+"headbutt",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"trip_hammer",
+"well_done",
+"flywheel+",
+"well_done",
+"ratchet",
+"steam_hammer",
+"blast_pipe",
+"moove_over",
+"steam_hammer+",
+"cowcatcher",
+"whistle_stop",
+"meltdown",
+"udder_destruction+",
+"hay_wagon+",
+"well_done",
+"udder_destruction",
+"slow_roast+",
+"buffer_stop+",
+"ash_hopper"
+],
+"relics": [
+"dinner_triangle",
+"mailbag",
+"asbestos_gloves",
+"horn_caps",
+"straight_through_firebox",
+"big_stack",
+"pressure_gauge",
+"bigger_whistle",
+"cow_magnet",
+"breakfast_shovel",
+"fire_bucket",
+"devils_own_coal",
+"superheater",
+"clinkers_cap",
+"nose_ring",
+"crash_helmet"
+],
+"hp": 41,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 16,
+"2": 2,
+"3": 5,
+"4": 5,
+"6": 10,
+"7": 17,
+"8": 38,
+"9": 25,
+"10": 30,
+"12": 45,
+"13": 19,
+"14": 38,
+"15": 6,
+"20": 13,
+"21": 17,
+"22": 5,
+"55": 30,
+"70": 15,
+"74": 13,
+"115": 9,
+"129": 3
+},
+"stood": {
+"1": [
+2,
+6
+],
+"3": [
+2,
+5
+],
+"4": [
+2,
+8
+],
+"6": [
+2,
+7
+],
+"7": [
+2,
+7
+],
+"8": [
+4,
+6
+],
+"9": [
+3,
+7
+],
+"10": [
+3,
+8
+],
+"11": [
+2,
+6
+],
+"12": [
+6,
+13
+],
+"13": [
+4,
+14
+],
+"14": [
+4,
+7
+],
+"15": [
+1,
+4
+],
+"20": [
+3,
+4
+],
+"21": [
+4,
+14
+],
+"22": [
+1,
+2
+],
+"55": [
+6,
+11
+],
+"70": [
+3,
+9
+],
+"74": [
+1,
+3
+],
+"115": [
+2,
+5
+],
+"129": [
+1,
+4
+]
+},
+"act": 3,
+"sold": "3:10d",
+"met": [
+"a2-store/tab",
+"a3-camp/coffee"
+],
+"stands": {
+"2a": "a3-camp",
+"4b": "a3-tent",
+"5a": "a3-wait"
+},
+"answered": "3:8b",
+"left": [
+"lookout"
+]
+},
+"heat": true,
+"owed": {},
+"riders": [
+"lamplighter"
+]
+}
+}
+},
+{
+"id": "strongest 2000010 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt",
+"headbutt",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand",
+"barbed_wire+",
+"emergency_brake+",
+"wrecking_crane+",
+"shake_the_grate+",
+"cowcatcher+",
+"semaphore+",
+"friction",
+"udder_destruction+",
+"shake_the_grate+",
+"twice_cooked+",
+"cowcatcher+"
+],
+"relics": [
+"dinner_triangle",
+"mailbag",
+"clinkers_cap",
+"calf_bell",
+"pressure_gauge",
+"first_class_berth",
+"spark_arrestor",
+"superheater",
+"fireproof_paint",
+"open_gate",
+"company_time",
+"ash_pan",
+"brass_bell"
+],
+"hp": 36,
+"mech": {
+"train": {
+"flatcars": 8,
+"backCar": "home",
+"berths": {
+"berth_2": 18
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 39,
+"2": 23,
+"3": 13,
+"4": 19,
+"5": 18,
+"6": 8,
+"7": 3,
+"8": 17,
+"9": 8,
+"10": 2,
+"12": 78,
+"16": 1,
+"17": 63,
+"18": 53,
+"23": 11,
+"27": 11,
+"30": 10,
+"31": 6,
+"32": 4,
+"37": 2
+},
+"stood": {
+"1": [
+4,
+15
+],
+"2": [
+4,
+11
+],
+"3": [
+2,
+5
+],
+"4": [
+3,
+7
+],
+"5": [
+4,
+11
+],
+"6": [
+1,
+5
+],
+"8": [
+2,
+8
+],
+"9": [
+1,
+4
+],
+"11": [
+3,
+15
+],
+"12": [
+9,
+26
+],
+"17": [
+6,
+25
+],
+"18": [
+6,
+12
+],
+"23": [
+2,
+6
+],
+"30": [
+1,
+4
+]
+},
+"act": 3,
+"met": [
+"a1-points/rob",
+"a1-sorry/right",
+"a2-wages/shovel",
+"a3-auction/on"
+],
+"left": [
+"mabel",
+"ezra",
+"lookout"
+],
+"stands": {
+"2d": "a3-camp",
+"3a": "a3-tent",
+"4b": "a3-wait",
+"10b": "a3-auction"
+},
+"answered": "3:10b",
+"sold": "3:8a"
+},
+"riders": [
+"old_milkers",
+"nell",
+"night_shift",
+"top_pen",
+"lamplighter"
+],
+"owed": {
+"shovel_in_the_window": {
+"run": true
+}
+},
+"heat": true
+}
+}
+},
+{
+"id": "strongest 2000024 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace+",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"trip_hammer",
+"well_done",
+"cowpower",
+"firebox_blast",
+"cattle_car+",
+"cowhand+",
+"meltdown+",
+"cattle_car+",
+"semaphore+",
+"hay_wagon+",
+"twice_cooked+",
+"cattle_car+"
+],
+"relics": [
+"mailbag",
+"dinner_triangle",
+"swing_coupling",
+"breakfast_shovel",
+"ash_pan",
+"company_time",
+"iron_couplings",
+"brass_bell",
+"horn_caps",
+"herd_bull",
+"spark_arrestor",
+"nose_ring",
+"open_gate",
+"superheater",
+"loose_screw"
+],
+"hp": 68,
+"mech": {
+"train": {
+"flatcars": 8,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 12,
+"2": 4,
+"3": 2,
+"4": 13,
+"5": 16,
+"6": 25,
+"7": 17,
+"8": 16,
+"9": 24,
+"10": 3,
+"12": 46,
+"13": 8,
+"14": 42,
+"15": 4,
+"16": 5,
+"21": 7,
+"30": 45,
+"43": 2,
+"50": 14
+},
+"stood": {
+"1": [
+3,
+9
+],
+"2": [
+1,
+5
+],
+"3": [
+1,
+3
+],
+"4": [
+3,
+9
+],
+"5": [
+3,
+10
+],
+"6": [
+2,
+5
+],
+"7": [
+1,
+2
+],
+"9": [
+2,
+6
+],
+"11": [
+2,
+6
+],
+"12": [
+7,
+21
+],
+"13": [
+2,
+3
+],
+"14": [
+8,
+28
+],
+"15": [
+2,
+11
+],
+"16": [
+1,
+7
+],
+"21": [
+1,
+4
+],
+"30": [
+3,
+10
+],
+"50": [
+1,
+2
+]
+},
+"act": 3,
+"met": [
+"a1-points/rob",
+"a1-sorry/right",
+"a3-wreck/boiler",
+"a3-tent/on"
+],
+"left": [
+"mabel",
+"night_shift",
+"top_pen"
+],
+"stands": {
+"2b": "a3-camp",
+"4c": "a3-wreck",
+"7b": "a3-wait",
+"7c": "a3-tent",
+"8c": "a3-auction",
+"10c": "a3-camp"
+},
+"sold": "3:2a",
+"answered": "3:10b"
+},
+"riders": [
+"cow_on_the_line",
+"old_milkers",
+"nell",
+"ezra",
+"lookout"
+],
+"heat": true,
+"owed": {
+"loose_boiler": {
+"run": true
+}
+}
+}
+}
+},
+{
+"id": "strongest 2000059 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt",
+"headbutt",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand",
+"trip_hammer+",
+"double_shift+",
+"trip_hammer",
+"coupling_rod+",
+"ratchet",
+"circle_the_wagons+",
+"barn_dance+",
+"twice_cooked+",
+"all_change",
+"look_no_hooves+",
+"twice_cooked+",
+"ear_tag",
+"stock_pen+"
+],
+"relics": [
+"swing_coupling",
+"crash_helmet",
+"dinner_triangle",
+"company_time",
+"time_clock",
+"open_gate",
+"nose_ring",
+"herd_bull",
+"knuckle_coupler",
+"loose_screw",
+"spark_arrestor",
+"coal_scuttle",
+"breakfast_shovel"
+],
+"hp": 65,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 5,
+"2": 1,
+"3": 1,
+"4": 8,
+"5": 26,
+"6": 13,
+"7": 7,
+"8": 3,
+"9": 14,
+"10": 10,
+"12": 22,
+"13": 42,
+"14": 23,
+"15": 44,
+"16": 58,
+"17": 18,
+"18": 27,
+"20": 5,
+"21": 14,
+"25": 2,
+"27": 1,
+"28": 1
+},
+"stood": {
+"1": [
+1,
+4
+],
+"2": [
+1,
+3
+],
+"4": [
+1,
+2
+],
+"5": [
+2,
+5
+],
+"6": [
+1,
+1
+],
+"7": [
+1,
+4
+],
+"11": [
+1,
+2
+],
+"12": [
+3,
+4
+],
+"13": [
+5,
+10
+],
+"14": [
+3,
+11
+],
+"15": [
+8,
+22
+],
+"16": [
+5,
+13
+],
+"17": [
+4,
+10
+],
+"18": [
+4,
+9
+],
+"20": [
+1,
+4
+],
+"21": [
+3,
+7
+]
+},
+"act": 3,
+"met": [
+"a1-form/on",
+"a1-desk/claim",
+"deal/siding",
+"a2-bar/bottle",
+"a3-tent/plate",
+"a3-auction/sell"
+],
+"bills": [],
+"deals": 1,
+"left": [
+"ezra",
+"top_pen"
+],
+"stands": {
+"2a": "a3-camp",
+"4b": "a3-tent",
+"7b": "a3-wait",
+"9b": "a3-auction"
+},
+"answered": "3:9b",
+"sold": "3:10c"
+},
+"heat": true,
+"riders": [
+"night_shift",
+"lookout"
+],
+"owed": {}
+}
+}
+},
+{
+"id": "strongest 2000031 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand+",
+"milk_run",
+"carry_on",
+"emergency_brake+",
+"mad_cow",
+"circle_the_wagons+",
+"graze+",
+"buffalo_gun",
+"ash_blanket+",
+"coupling_rod+",
+"all_aboard",
+"hay_wagon",
+"milk_it+",
+"cattle_car+"
+],
+"relics": [
+"dinner_triangle",
+"calf_bell",
+"fireproof_paint",
+"company_time",
+"asbestos_gloves",
+"salvage_hook",
+"herd_bull",
+"superheater",
+"pressure_gauge"
+],
+"hp": 30,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"2": 14,
+"3": 24,
+"4": 5,
+"5": 1,
+"6": 9,
+"8": 23,
+"9": 8,
+"10": 7,
+"12": 96,
+"14": 9,
+"18": 28,
+"19": 100,
+"20": 39,
+"21": 12,
+"25": 7,
+"26": 23,
+"32": 21,
+"42": 30
+},
+"stood": {
+"2": [
+1,
+1
+],
+"3": [
+4,
+7
+],
+"4": [
+1,
+2
+],
+"6": [
+1,
+2
+],
+"8": [
+2,
+2
+],
+"9": [
+1,
+1
+],
+"10": [
+1,
+3
+],
+"12": [
+7,
+21
+],
+"14": [
+1,
+3
+],
+"18": [
+3,
+5
+],
+"19": [
+10,
+22
+],
+"20": [
+3,
+11
+],
+"21": [
+1,
+1
+],
+"25": [
+1,
+4
+],
+"26": [
+1,
+2
+],
+"32": [
+2,
+3
+],
+"42": [
+2,
+7
+]
+},
+"act": 3,
+"met": [
+"a1-points/rob",
+"a2-wages/shovel",
+"a2-union/borrow",
+"deal/on",
+"a2-bar/short",
+"a3-auction/on"
+],
+"deals": 1,
+"stands": {
+"3b": "a3-tent",
+"5c": "a3-camp",
+"6b": "a3-wait",
+"8b": "a3-wreck",
+"10b": "a3-auction"
+},
+"answered": "3:10b",
+"left": [
+"top_pen"
+],
+"sold": "3:7b"
+},
+"owed": {
+"shovel_in_the_window": {
+"run": true
+}
+},
+"heat": true,
+"riders": [
+"lamplighter",
+"lookout"
+]
+}
+}
+},
+{
+"id": "strongest 2000052 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"full_freight",
+"ash_blanket",
+"trip_hammer",
+"twice_cooked+",
+"crankshaft+",
+"coupling_rod+",
+"moove_over",
+"ash_hopper",
+"circle_the_wagons+",
+"cowcatcher+",
+"asleep_at_the_switch",
+"cow_tipping+",
+"whistle_stop+",
+"coupling_rod+",
+"cow_pie+",
+"graze+"
+],
+"relics": [
+"swing_coupling",
+"time_clock",
+"breakfast_shovel",
+"asbestos_gloves",
+"gravity_yard",
+"hay_bale",
+"loose_screw",
+"horn_caps",
+"fire_bucket",
+"bigger_whistle",
+"spark_arrestor",
+"first_class_berth",
+"brass_boiler",
+"nose_ring",
+"knuckle_coupler",
+"clinkers_cap",
+"big_stack"
+],
+"hp": 80,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {
+"berth_1": 24
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 3,
+"2": 35,
+"3": 15,
+"4": 13,
+"5": 14,
+"6": 32,
+"7": 58,
+"8": 2,
+"9": 56,
+"10": 40,
+"12": 72,
+"17": 68,
+"22": 16,
+"23": 6,
+"24": 74,
+"25": 5,
+"27": 33,
+"31": 31,
+"33": 9,
+"35": 5,
+"37": 17,
+"40": 16,
+"42": 8,
+"45": 26,
+"48": 3,
+"56": 7
+},
+"stood": {
+"2": [
+1,
+2
+],
+"3": [
+3,
+9
+],
+"4": [
+2,
+4
+],
+"5": [
+1,
+2
+],
+"6": [
+2,
+7
+],
+"7": [
+3,
+8
+],
+"9": [
+3,
+10
+],
+"10": [
+4,
+9
+],
+"11": [
+2,
+9
+],
+"12": [
+7,
+21
+],
+"17": [
+7,
+13
+],
+"22": [
+2,
+5
+],
+"24": [
+4,
+5
+],
+"27": [
+6,
+19
+],
+"31": [
+5,
+13
+],
+"33": [
+1,
+1
+],
+"35": [
+2,
+4
+],
+"42": [
+1,
+5
+],
+"45": [
+3,
+8
+],
+"56": [
+1,
+1
+]
+},
+"act": 3,
+"left": [
+"mabel",
+"top_pen"
+],
+"sold": "3:5a",
+"met": [
+"a2-store/tab"
+],
+"stands": {
+"3b": "a3-wait",
+"5c": "a3-auction",
+"8a": "a3-camp"
+},
+"answered": "3:10b"
+},
+"riders": [
+"cow_on_the_line",
+"lamplighter"
+],
+"heat": true,
+"cows": 2
+}
+}
+},
+{
+"id": "strongest 2000066 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt",
+"headbutt",
+"headbutt",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"sand_the_rails+",
+"shake_the_grate+",
+"emergency_brake+",
+"look_no_hooves+",
+"cowhand+",
+"shake_the_grate+",
+"stock_pen",
+"go_down_swinging+",
+"hot_hooves",
+"steam_hammer",
+"calving_season+",
+"all_aboard",
+"well_done",
+"clinkers_rake+",
+"shake_the_grate+",
+"all_aboard"
+],
+"relics": [
+"nose_ring",
+"pressure_gauge",
+"calf_bell",
+"company_time",
+"horn_caps",
+"open_gate",
+"salt_lick",
+"old_flatcar",
+"fireproof_paint",
+"first_class_berth",
+"spark_arrestor",
+"superheater",
+"knuckle_coupler"
+],
+"hp": 50,
+"mech": {
+"train": {
+"flatcars": 7,
+"backCar": "home",
+"berths": {
+"berth_1": 52
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 7,
+"2": 25,
+"3": 51,
+"4": 26,
+"5": 39,
+"6": 22,
+"7": 1,
+"8": 18,
+"9": 8,
+"10": 6,
+"12": 75,
+"13": 82,
+"14": 3,
+"20": 73,
+"24": 41,
+"52": 73,
+"62": 54,
+"70": 6,
+"75": 29,
+"88": 46,
+"97": 9,
+"99": 14
+},
+"stood": {
+"1": [
+1,
+4
+],
+"2": [
+3,
+11
+],
+"3": [
+6,
+21
+],
+"4": [
+2,
+5
+],
+"5": [
+3,
+9
+],
+"6": [
+2,
+6
+],
+"8": [
+1,
+2
+],
+"11": [
+5,
+22
+],
+"12": [
+6,
+23
+],
+"13": [
+7,
+10
+],
+"14": [
+1,
+4
+],
+"20": [
+5,
+18
+],
+"24": [
+4,
+12
+],
+"52": [
+4,
+7
+],
+"62": [
+6,
+21
+],
+"75": [
+2,
+5
+],
+"88": [
+4,
+15
+],
+"97": [
+1,
+2
+],
+"99": [
+1,
+5
+]
+},
+"act": 3,
+"met": [
+"a1-form/on",
+"a1-yard/strip",
+"a2-store/tab",
+"a3-moon/on"
+],
+"left": [
+"mabel",
+"top_pen"
+],
+"stands": {
+"2b": "a3-camp",
+"3d": "a3-auction",
+"4a": "a3-tent",
+"6b": "a3-moon",
+"8a": "a3-wait",
+"10b": "a3-wreck"
+},
+"sold": "3:8b",
+"answered": "3:10a"
+},
+"owed": {},
+"riders": [
+"cow_on_the_line",
+"old_milkers",
+"lookout"
+],
+"heat": true
+}
+}
+},
+{
+"id": "strongest 2000094 a3_devil_table d12",
+"case": "a3_devil_table",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand+",
+"moove_over",
+"milk_it",
+"wrecking_crane+",
+"carry_on",
+"cowcatcher",
+"well_done",
+"well_done+",
+"hay_wagon",
+"all_aboard",
+"coal_shovel+",
+"firebox_blast",
+"wrecking_crane+"
+],
+"relics": [
+"mailbag",
+"iron_couplings",
+"first_class_berth",
+"dinner_triangle",
+"spark_arrestor",
+"salt_lick",
+"herd_bull",
+"big_stack",
+"crash_helmet",
+"knuckle_coupler",
+"open_gate",
+"clinkers_cap"
+],
+"hp": 40,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {
+"berth_2": 31
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 29,
+"2": 39,
+"3": 4,
+"4": 9,
+"5": 6,
+"6": 8,
+"7": 11,
+"8": 22,
+"9": 12,
+"10": 16,
+"12": 28,
+"14": 15,
+"15": 40,
+"16": 3,
+"27": 13,
+"31": 61,
+"35": 46,
+"36": 6,
+"37": 24,
+"45": 23,
+"54": 5
+},
+"stood": {
+"1": [
+3,
+6
+],
+"2": [
+3,
+5
+],
+"4": [
+2,
+4
+],
+"7": [
+1,
+2
+],
+"8": [
+1,
+2
+],
+"10": [
+1,
+1
+],
+"12": [
+2,
+2
+],
+"14": [
+3,
+9
+],
+"15": [
+3,
+6
+],
+"27": [
+2,
+5
+],
+"31": [
+9,
+24
+],
+"35": [
+4,
+12
+],
+"37": [
+2,
+8
+],
+"45": [
+3,
+12
+]
+},
+"act": 3,
+"met": [
+"a1-form/on",
+"a1-desk/claim",
+"deal/fire",
+"a3-auction/sell",
+"a3-wreck/boiler"
+],
+"sold": "3:10b",
+"bills": [],
+"deals": 1,
+"left": [
+"night_shift",
+"top_pen"
+],
+"stands": {
+"4c": "a3-auction",
+"5c": "a3-wait",
+"6b": "a3-moon",
+"7b": "a3-camp",
+"9b": "a3-wreck"
+},
+"answered": "3:9b"
+},
+"heat": true,
+"owed": {
+"devils_energy": {
+"run": true
+},
+"loose_boiler": {
+"run": true
+}
+},
+"riders": [
+"ezra",
+"lookout"
+]
+}
+}
+},
+{
+"id": "strongest 2000073 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt",
+"headbutt",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cattle_car+",
+"hot_hooves",
+"well_done",
+"barn_dance+",
+"udder_destruction+",
+"shake_the_grate+",
+"ash_hopper+",
+"slow_roast",
+"calving_season+",
+"blowdown+",
+"slow_roast",
+"milk_it+",
+"coal_shovel+",
+"cow_pie+"
+],
+"relics": [
+"nose_ring",
+"spark_arrestor",
+"gravity_yard",
+"clinkers_cap",
+"pressure_gauge",
+"brass_bell",
+"open_gate",
+"long_siding",
+"sand_dome",
+"superheater",
+"salt_lick"
+],
+"hp": 80,
+"mech": {
+"train": {
+"flatcars": 7,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 18,
+"2": 27,
+"3": 37,
+"4": 31,
+"5": 40,
+"6": 6,
+"7": 21,
+"8": 38,
+"9": 43,
+"10": 18,
+"12": 36,
+"16": 14,
+"17": 15,
+"18": 60,
+"20": 10,
+"22": 19,
+"27": 9,
+"32": 20,
+"35": 24,
+"43": 5
+},
+"stood": {
+"1": [
+2,
+5
+],
+"3": [
+2,
+9
+],
+"4": [
+3,
+10
+],
+"5": [
+5,
+11
+],
+"7": [
+1,
+3
+],
+"8": [
+1,
+2
+],
+"9": [
+3,
+4
+],
+"10": [
+2,
+7
+],
+"11": [
+1,
+1
+],
+"12": [
+4,
+9
+],
+"16": [
+1,
+2
+],
+"17": [
+2,
+8
+],
+"18": [
+5,
+26
+],
+"22": [
+1,
+4
+],
+"27": [
+2,
+9
+],
+"32": [
+1,
+4
+],
+"43": [
+1,
+6
+]
+},
+"act": 3,
+"left": [
+"mabel",
+"ezra"
+],
+"bills": [],
+"deals": 2,
+"met": [
+"deal/carriages",
+"a1-trough/kick",
+"deal/on",
+"a3-wreck/boiler",
+"a3-wait/favour"
+],
+"stands": {
+"2b": "a3-camp",
+"4b": "a3-auction",
+"5b": "a3-wreck",
+"8b": "a3-tent",
+"9a": "a3-wait",
+"10b": "a3-wait"
+},
+"sold": "3:3c",
+"answered": "3:10b"
+},
+"riders": [
+"cow_on_the_line",
+"old_milkers",
+"nell"
+],
+"heat": true,
+"owed": {
+"loose_boiler": {
+"run": true
+},
+"deaths_favour": {
+"run": true
+}
+}
+}
+}
+},
+{
+"id": "strongest 2000080 a3_devil_table d12",
+"case": "a3_devil_table",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand",
+"milk_it",
+"steam_hammer+",
+"well_done",
+"milk_it",
+"coal_shovel+",
+"cow_tipping+",
+"slow_roast",
+"emergency_brake+",
+"asleep_at_the_switch",
+"hay_wagon+",
+"moove_over+",
+"moove_over+",
+"cattle_car+"
+],
+"relics": [
+"spark_arrestor",
+"clinkers_cap",
+"company_time",
+"open_gate",
+"asbestos_gloves",
+"breakfast_shovel",
+"gravity_yard",
+"knuckle_coupler",
+"salt_lick",
+"sand_dome",
+"bigger_whistle"
+],
+"hp": 80,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"2": 38,
+"3": 14,
+"4": 14,
+"5": 21,
+"6": 29,
+"7": 18,
+"8": 25,
+"9": 20,
+"10": 2,
+"12": 32,
+"13": 1,
+"14": 15,
+"15": 28,
+"16": 35,
+"17": 1,
+"18": 9,
+"19": 25,
+"26": 20,
+"27": 38,
+"31": 15,
+"34": 10,
+"36": 7
+},
+"stood": {
+"2": [
+8,
+21
+],
+"3": [
+3,
+7
+],
+"4": [
+1,
+3
+],
+"5": [
+5,
+13
+],
+"6": [
+2,
+3
+],
+"7": [
+1,
+2
+],
+"8": [
+2,
+2
+],
+"9": [
+1,
+1
+],
+"10": [
+1,
+5
+],
+"11": [
+3,
+13
+],
+"12": [
+5,
+9
+],
+"13": [
+1,
+3
+],
+"14": [
+2,
+8
+],
+"15": [
+4,
+11
+],
+"16": [
+5,
+12
+],
+"18": [
+2,
+7
+],
+"19": [
+2,
+6
+],
+"26": [
+1,
+5
+],
+"27": [
+5,
+7
+],
+"31": [
+1,
+3
+],
+"34": [
+2,
+8
+]
+},
+"act": 3,
+"left": [
+"mabel"
+],
+"met": [
+"a1-points/rob",
+"a2-wages/shovel"
+],
+"sold": "3:10b",
+"stands": {
+"4a": "a3-wreck",
+"7a": "a3-wait",
+"8d": "a3-auction",
+"10a": "a3-camp"
+},
+"answered": "3:8c"
+},
+"riders": [
+"cow_on_the_line"
+],
+"heat": true,
+"owed": {
+"shovel_in_the_window": {
+"run": true
+}
+},
+"cows": 2
+}
+}
+},
+{
+"id": "strongest 2000108 a3_devil d12",
+"case": "a3_devil",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace+",
+"brace+",
+"brace",
+"brace",
+"ear_tag",
+"rivet_gun",
+"moove_over+",
+"clinkers_rake",
+"carry_on",
+"trip_hammer",
+"coupling_rod+",
+"well_done",
+"well_done+",
+"well_done",
+"cow_pie+",
+"trip_hammer+",
+"steam_hammer+",
+"moove_over",
+"ear_tag"
+],
+"relics": [
+"nose_ring",
+"asbestos_gloves",
+"clinkers_cap",
+"dinner_triangle",
+"long_siding",
+"superheater",
+"open_gate",
+"cab_lantern",
+"gravity_yard",
+"bigger_whistle",
+"big_stack",
+"calf_bell",
+"knuckle_coupler",
+"brass_boiler"
+],
+"hp": 49,
+"mech": {
+"train": {
+"flatcars": 4,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 22,
+"2": 58,
+"3": 13,
+"5": 5,
+"7": 19,
+"8": 30,
+"12": 47,
+"16": 35,
+"17": 2,
+"19": 12,
+"23": 122,
+"31": 37,
+"42": 45,
+"49": 6,
+"53": 12,
+"93": 19,
+"101": 7
+},
+"stood": {
+"1": [
+3,
+9
+],
+"2": [
+4,
+6
+],
+"3": [
+2,
+4
+],
+"12": [
+3,
+6
+],
+"16": [
+3,
+7
+],
+"19": [
+1,
+3
+],
+"23": [
+2,
+4
+],
+"31": [
+2,
+2
+],
+"42": [
+5,
+9
+],
+"49": [
+1,
+4
+],
+"53": [
+1,
+2
+],
+"93": [
+1,
+1
+]
+},
+"act": 3,
+"met": [
+"a1-desk/claim",
+"a1-trough/kick",
+"a1-form/strike",
+"deal/fire",
+"a3-camp/horses",
+"a3-tent/plate"
+],
+"bills": [],
+"deals": 1,
+"stands": {
+"2b": "a3-camp",
+"5d": "a3-wait",
+"6a": "a3-wreck",
+"7b": "a3-tent"
+},
+"answered": "3:10b",
+"left": [
+"top_pen"
+],
+"sold": "3:8b"
+},
+"heat": true,
+"owed": {
+"devils_energy": {
+"run": true
+}
+},
+"riders": [
+"lookout"
+]
+}
+}
+},
+{
+"id": "strongest 2000122 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand",
+"cowcatcher",
+"well_done",
+"steam_hammer",
+"buffer_stop",
+"clinkers_rake",
+"meltdown+",
+"coal_shovel+",
+"carry_on",
+"well_done",
+"twice_cooked+",
+"milk_it+",
+"cowcatcher+",
+"shake_the_grate+"
+],
+"relics": [
+"calf_bell",
+"spark_arrestor",
+"salt_lick",
+"asbestos_gloves",
+"steam_dome",
+"company_time",
+"open_gate",
+"fire_bucket",
+"cab_lantern",
+"iron_couplings",
+"clinkers_cap",
+"herd_bull",
+"ash_pan",
+"fourth_stomach",
+"pressure_gauge"
+],
+"hp": 66,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"2": 32,
+"4": 34,
+"5": 20,
+"6": 12,
+"7": 10,
+"8": 7,
+"9": 39,
+"10": 24,
+"12": 43,
+"14": 46,
+"18": 48,
+"19": 39,
+"22": 12,
+"26": 38,
+"34": 15,
+"38": 3,
+"42": 14,
+"55": 49,
+"64": 5,
+"70": 9
+},
+"stood": {
+"2": [
+3,
+12
+],
+"4": [
+3,
+10
+],
+"5": [
+3,
+7
+],
+"6": [
+2,
+2
+],
+"7": [
+1,
+2
+],
+"8": [
+1,
+1
+],
+"9": [
+4,
+6
+],
+"10": [
+4,
+7
+],
+"11": [
+2,
+7
+],
+"12": [
+4,
+9
+],
+"14": [
+5,
+16
+],
+"18": [
+6,
+13
+],
+"19": [
+5,
+12
+],
+"22": [
+2,
+7
+],
+"26": [
+5,
+14
+],
+"34": [
+2,
+5
+],
+"42": [
+1,
+3
+],
+"55": [
+5,
+10
+],
+"64": [
+1,
+1
+],
+"70": [
+1,
+1
+]
+},
+"act": 3,
+"met": [
+"a1-points/rob",
+"a1-sorry/right",
+"a2-bar/bottle",
+"a2-store/tab",
+"a3-camp/horses"
+],
+"sold": "3:10c",
+"stands": {
+"2b": "a3-camp",
+"4b": "a3-wait",
+"7b": "a3-tent",
+"10a": "a3-wreck"
+},
+"answered": "3:8c",
+"left": [
+"top_pen"
+]
+},
+"heat": true,
+"owed": {},
+"cows": 2,
+"riders": [
+"lamplighter",
+"lookout"
+]
+}
+}
+},
+{
+"id": "strongest 2000115 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"ratchet",
+"ratchet",
+"carry_on",
+"carry_on",
+"shake_the_grate+",
+"spark_shower",
+"sacred_cow+",
+"cowhand+",
+"moove_over",
+"look_no_hooves+",
+"beef_up+",
+"twice_cooked+",
+"ghost_car",
+"ghost_car",
+"cattle_car+",
+"cattle_car+"
+],
+"relics": [
+"big_stack",
+"salt_lick",
+"loose_screw",
+"company_time",
+"asbestos_gloves",
+"mailbag",
+"open_gate",
+"brass_bell",
+"herd_bull",
+"iron_couplings",
+"breakfast_shovel",
+"nose_ring",
+"time_clock"
+],
+"hp": 80,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 33,
+"2": 10,
+"3": 6,
+"4": 16,
+"5": 29,
+"6": 18,
+"7": 32,
+"8": 11,
+"9": 21,
+"10": 7,
+"12": 58,
+"16": 12,
+"17": 5,
+"22": 36,
+"23": 108,
+"30": 93,
+"31": 19,
+"33": 28,
+"39": 33,
+"41": 51,
+"43": 8,
+"61": 19,
+"77": 10
+},
+"stood": {
+"1": [
+4,
+18
+],
+"2": [
+2,
+8
+],
+"3": [
+1,
+5
+],
+"4": [
+2,
+8
+],
+"5": [
+5,
+18
+],
+"6": [
+2,
+6
+],
+"7": [
+4,
+13
+],
+"8": [
+2,
+6
+],
+"9": [
+4,
+9
+],
+"10": [
+1,
+1
+],
+"11": [
+6,
+18
+],
+"12": [
+6,
+23
+],
+"16": [
+1,
+3
+],
+"17": [
+1,
+1
+],
+"22": [
+8,
+34
+],
+"23": [
+12,
+28
+],
+"30": [
+10,
+38
+],
+"31": [
+3,
+9
+],
+"33": [
+2,
+6
+],
+"39": [
+2,
+6
+],
+"41": [
+5,
+16
+],
+"61": [
+2,
+8
+],
+"77": [
+1,
+6
+]
+},
+"act": 3,
+"left": [
+"mabel",
+"top_pen"
+],
+"bills": [],
+"deals": 1,
+"met": [
+"deal/fire"
+],
+"stands": {
+"5a": "a3-tent",
+"7a": "a3-auction",
+"8b": "a3-wreck",
+"9a": "a3-wait",
+"9d": "a3-camp",
+"10c": "a3-wait"
+},
+"answered": "3:5b",
+"sold": "3:4c"
+},
+"riders": [
+"cow_on_the_line",
+"old_milkers",
+"lamplighter"
+],
+"owed": {
+"devils_energy": {
+"run": true
+}
+},
+"heat": true,
+"cows": 2
+}
+}
+},
+{
+"id": "strongest 2000129 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"cowhand",
+"shake_the_grate+",
+"steam_hammer+",
+"shake_the_grate+",
+"coal_shovel+",
+"hot_hooves",
+"carry_on",
+"coal_shovel+",
+"ash_blanket+",
+"shake_the_grate+",
+"slow_roast+",
+"meltdown+",
+"dead_ringers+",
+"clinkers_rake+",
+"shake_the_grate+",
+"stock_pen",
+"cut_loose+"
+],
+"relics": [
+"dinner_triangle",
+"pressure_gauge",
+"iron_couplings",
+"first_class_berth",
+"loose_screw",
+"clinkers_cap",
+"asbestos_gloves",
+"company_time",
+"steam_dome",
+"brass_bell",
+"salvage_hook"
+],
+"hp": 54,
+"mech": {
+"train": {
+"flatcars": 6,
+"backCar": "home",
+"berths": {
+"berth_1": 21
+},
+"byFive": true,
+"road": {
+"worked": {
+"1": 4,
+"2": 4,
+"3": 11,
+"4": 7,
+"5": 13,
+"8": 12,
+"9": 13,
+"10": 13,
+"12": 31,
+"13": 16,
+"14": 49,
+"17": 3,
+"20": 28,
+"21": 90,
+"24": 72,
+"25": 36,
+"26": 23,
+"40": 19,
+"56": 18,
+"62": 13,
+"83": 7
+},
+"stood": {
+"1": [
+1,
+2
+],
+"2": [
+1,
+3
+],
+"3": [
+2,
+5
+],
+"4": [
+1,
+5
+],
+"5": [
+2,
+7
+],
+"8": [
+1,
+5
+],
+"9": [
+1,
+3
+],
+"10": [
+1,
+2
+],
+"11": [
+3,
+8
+],
+"12": [
+5,
+14
+],
+"13": [
+2,
+8
+],
+"14": [
+6,
+18
+],
+"17": [
+1,
+5
+],
+"20": [
+4,
+11
+],
+"21": [
+4,
+6
+],
+"24": [
+4,
+12
+],
+"25": [
+2,
+8
+],
+"26": [
+1,
+2
+],
+"40": [
+2,
+8
+],
+"62": [
+2,
+2
+]
+},
+"act": 3,
+"left": [
+"mabel",
+"ezra"
+],
+"met": [
+"a2-wages/shovel",
+"a2-bar/bottle"
+],
+"stands": {
+"2a": "a3-camp",
+"6b": "a3-auction",
+"9a": "a3-tent"
+},
+"answered": "3:4a"
+},
+"heat": true,
+"riders": [
+"cow_on_the_line",
+"nell"
+],
+"owed": {
+"shovel_in_the_window": {
+"run": true
+}
+}
+}
+}
+},
+{
+"id": "strongest 2000136 a3_devil_moon d12",
+"case": "a3_devil_moon",
+"act": 3,
+"day": 12,
+"deck": [
+"headbutt+",
+"headbutt+",
+"headbutt+",
+"brace+",
+"brace",
+"brace",
+"brace",
+"brace",
+"ear_tag",
+"clinkers_rake",
+"circle_the_wagons+",
+"semaphore+",
+"ratchet",
+"all_change",
+"cowhand+",
+"full_freight+",
+"ratchet",
+"all_change",
+"shake_the_grate+",
+"coal_shovel+",
+"slow_roast+"
+],
+"relics": [
+"spark_arrestor",
+"asbestos_gloves",
+"express_ticket",
+"iron_couplings",
+"nose_ring",
+"ash_pan",
+"company_time",
+"coal_scuttle",
+"horn_caps",
+"crash_helmet",
+"bigger_whistle",
+"fireproof_paint"
+],
+"hp": 59,
+"mech": {
+"train": {
+"flatcars": 5,
+"backCar": "home",
+"berths": {},
+"byFive": true,
+"road": {
+"worked": {
+"1": 40,
+"3": 13,
+"4": 34,
+"5": 21,
+"6": 22,
+"7": 43,
+"8": 50,
+"9": 39,
+"10": 33,
+"12": 44,
+"17": 9,
+"20": 6,
+"24": 42,
+"25": 15,
+"26": 38,
+"53": 4,
+"59": 16,
+"65": 11,
+"72": 16,
+"78": 20,
+"86": 5
+},
+"stood": {
+"1": [
+5,
+18
+],
+"3": [
+2,
+6
+],
+"4": [
+4,
+8
+],
+"5": [
+4,
+11
+],
+"6": [
+1,
+1
+],
+"7": [
+3,
+9
+],
+"8": [
+3,
+11
+],
+"9": [
+3,
+10
+],
+"10": [
+4,
+14
+],
+"12": [
+4,
+10
+],
+"24": [
+3,
+8
+],
+"25": [
+1,
+4
+],
+"26": [
+3,
+11
+],
+"53": [
+1,
+5
+],
+"59": [
+1,
+2
+],
+"65": [
+2,
+6
+],
+"78": [
+2,
+6
+],
+"86": [
+1,
+1
+]
+},
+"act": 3,
+"left": [
+"old_milkers",
+"ezra"
+],
+"bills": [],
+"deals": 1,
+"met": [
+"deal/siding",
+"a3-wait/favour",
+"a3-tent/on"
+],
+"stands": {
+"2b": "a3-camp",
+"4c": "a3-wreck",
+"6a": "a3-moon",
+"7b": "a3-wait",
+"9a": "a3-auction",
+"10b": "a3-tent"
+},
+"sold": "3:2c",
+"answered": "3:10b"
+},
+"heat": true,
+"riders": [
+"cow_on_the_line",
+"nell"
+],
+"owed": {
+"deaths_favour": {
+"run": true
+}
+}
+}
+}
+}
+]

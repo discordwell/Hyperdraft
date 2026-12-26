@@ -484,7 +484,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.cannibal:
       return `the hunter eats ${who}, and strikes once more each turn`;
     case FALL_EV.fattens:
-      return "the hunter sleeps on, and puts on fat";
+      return "the hunter sleeps on, gets fatter and will strike harder";
     case FALL_EV.curls:
       return "the hunter curls up, and nothing hurts it in your next turn";
     case FALL_EV.hushes:
@@ -603,7 +603,7 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
 export function deedSaid(game: Game, deed: FightDeed): string {
   switch (deed) {
     case "together":
-      return `neither ${TOGETHER.map((key) => creatureName(game, key)).join(" nor ")} has sunk in this fight`;
+      return `${TOGETHER.map((key) => creatureName(game, key)).join(" and ")} are both in your deck and neither has sunk in this fight`;
     case "untouched":
       return "you have lost no health this fight";
   }

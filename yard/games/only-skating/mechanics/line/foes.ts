@@ -3,11 +3,10 @@
 // 4, 2026-12-20). Round 2's table is refit to a line that is never lost (LN501): no word of a foe bails the line.
 //
 // As built:
-// - A line rides in their turn when she ended her turn on a ride with a card in the line (`riding`). Polish, the net,
+// - A line rides in their turn when she ended her turn on a ride with a card in the line (`riding`). Polish,
 //   the fee and the cue act only on a riding line. An empty line that stays on is no riding line.
 // - Polish takes the last trick (a card that prints a symbol) off a riding line: its points, and its print at its tier
 //   off the bar (each kind no lower than 0). A plain card is no trick and stays. Under Four Under nothing comes off.
-// - The net takes 1 Grip off a riding line of `n` points or more. It is no bail (round 2's net lost the line).
 // - The rope and the whistle are for her next turn, and end with it (payload.ts `lineTurnEnd`). The grab lasts while
 //   its grabber stands (11.4): she cannot ride with a card in the line, and she lands on him (payload.ts).
 // - The Teeming eat the spot's bonus by a move their intent shows (LN651): `eat` here, never a count of turns.
@@ -22,10 +21,10 @@
 //   Mummers whose move that turn is a cue, and taken off at her next turn's start.
 // - Loot takes as much coin as a hit passes her Block. It is read in the line's step before Block (`foesBeforeBlock`).
 // - The Huntsman's aim is a turn's question: hurt him enough before he strikes and the move is lost (`breakAims`, as her
-//   turn ends). A line held over his net and landed on the knife's turn answers it, and so does Block.
+//   turn ends). A line held over and landed on the knife's turn answers it, and so does Block.
 
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseForRun, loseHp, loseTier, momentOf, removable, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
@@ -76,7 +75,6 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   sand: ["keepers"],
   grab: ["brutes"],
   whistle: ["officers"],
-  net: ["hunter"],
   fee: ["privateers"],
   eat: ["swarm"],
   seize: ["priests"],
@@ -113,8 +111,6 @@ export const FOE_EV = {
   torn: "torn",
   /** Whistled: no riding next turn; n: 1. */
   whistled: "whistled",
-  /** The net took a Grip; n: Grip left. */
-  netted: "netted",
   /** The spot's bonus eaten; n: 1. */
   eaten: "eaten",
   /** Sand on her next landing; n: what it takes now. */
@@ -147,13 +143,12 @@ export const FOE_EV = {
   kept: "kept",
   /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
   thrown: "thrown",
-  /** One of them threw a trick of hers out of the deck for good, or its Fix (`about.card`); n: 1. */
-  tossed: "tossed",
-  unfixed: "unfixed",
   /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
+  /** She has given the Receiver one of the four things it takes; n: the health. */
+  given: "given",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);
@@ -191,9 +186,6 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "whistle":
         s.whistled = true;
         emitMech(es, LINE, FOE_EV.whistled, 1, () => `${foeName(es, by)} blows the whistle: no riding next turn.`);
-        return;
-      case "net":
-        net(es, s, k, by);
         return;
       case "fee":
         if (riding(s) && holdsMark(s, "licence") === 0) charges(es, s, k, by, (took) => `${foeName(es, by)} charges ${took} coin for the ride.`);
@@ -250,11 +242,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
       case "rope":
         return "stops you playing grinds next turn";
       case "grab":
-        return "holds you: you can land on no other foe, and to ride on you tear loose";
+        return "holds you, whatever Block you have: you can land on no other foe, and to ride on you tear loose";
       case "whistle":
         return "stops you riding next turn";
-      case "net":
-        return `takes 1 Grip if you ride with ${n} points or more`;
       case "fee":
         return `charges ${n} coin if you ride, or ${inHealth(n)} health if you can't pay`;
       case "sand":
@@ -358,7 +348,7 @@ export function breakAims(es: EncSim, s: LineState): void {
 
 /**
  * As a ride is taken (ride.ts `rideOn`): each Mummer whose move this turn is a cue hits doubled on a riding line, so it
- * wears its cue's size for their turn. The fee, polish and the net are said in their turn and read `riding`.
+ * wears its cue's size for their turn. The fee and polish are said in their turn and read `riding`.
  */
 export function foesAtRide(es: EncSim, s: LineState): void {
   if (s.cards.length === 0) return;
@@ -469,29 +459,8 @@ export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void 
   emitMech(es, LINE, FOE_EV.seized, uid, () => `${foeName(es, by)} hangs ${cardName(es, uid)} on the wall until he falls.`, { foe: by });
 }
 
-/** What of a trick of hers goes for good where it is thrown out: its Fix, where it has one, else the card, but never one a shop would not take out; null for nothing. */
-export function goesOut(es: EncSim, uid: number): "fix" | "card" | null {
-  const card = es.run.deck[uid as CardUid];
-  if (card === undefined) return null;
-  if (card.tier > 0) return "fix";
-  return card.lifetime !== "run" || removable(es.game, es.run).some((c) => (c.uid as number) === uid) ? "card" : null;
-}
-/** It goes: the card out of the deck, and off the line where it stayed there; or its Fix, and she keeps the card. */
-export function throwsOut(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
-  const what = goesOut(es, uid);
-  if (what === null) return;
-  const { card, tier, lifetime } = es.run.deck[uid as CardUid]!, name = cardName(es, uid);
-  if (lifetime === "run") s.lost = [...(s.lost ?? []), { card, upgraded: tier > 0, ...(what === "fix" ? { stays: true as const } : {}) }];
-  if (what === "fix") loseTier(es, uid as CardUid);
-  else {
-    for (const c of s.cards.filter((x) => x.uid === uid)) offLine(s, c);
-    loseForRun(es, uid as CardUid);
-  }
-  emitMech(es, LINE, what === "fix" ? FOE_EV.unfixed : FOE_EV.tossed, 1, () => (what === "fix" ? `${foeName(es, by)} takes the Fix off ${name}, for good.` : `${foeName(es, by)} throws ${name} out of your deck, for good.`), { foe: by, card: uid as CardUid });
-}
-
 /** One trick off the line, with its points and what it put on the bar. */
-function offLine(s: LineState, c: LineCard): void {
+export function offLine(s: LineState, c: LineCard): void {
   s.cards.splice(s.cards.indexOf(c), 1);
   s.trickPoints = Math.max(0, s.trickPoints - c.points);
   for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
@@ -549,13 +518,6 @@ function frame(es: EncSim, s: LineState, by: EnemyUid): void {
   if (best === undefined) return;
   best.framed = by as number;
   emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`, { own: { by: by as number } satisfies Hung });
-}
-
-/** The net: a riding line of `k` points or more loses 1 Grip. */
-function net(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void {
-  if (k === 0 || !riding(s) || linePoints(s) < k || s.grip <= 0) return;
-  s.grip -= 1;
-  emitMech(es, LINE, FOE_EV.netted, s.grip, () => `${foeName(es, by)}'s net takes 1 Grip.`);
 }
 
 /** A Wright's seize: the `k` tricks nearest the top of her discard pile, held on the exhausted pile until he falls. */

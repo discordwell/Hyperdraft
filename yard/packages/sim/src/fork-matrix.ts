@@ -31,7 +31,7 @@ export type Arm = {
 export type ForkPolicy = { readonly id: string; readonly label: string; readonly spec: Partial<BotSpec> };
 
 /** The players a fork is read by. */
-export const POLICIES: readonly ForkPolicy[] = [{ id: "t2", label: "T2", spec: {} }];
+const POLICIES: readonly ForkPolicy[] = [{ id: "t2", label: "T2", spec: {} }];
 
 const t = (path: string, value: unknown): Override => ({ path: path.split("."), value });
 

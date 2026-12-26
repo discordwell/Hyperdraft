@@ -2,21 +2,21 @@
 // something and what each would give, all of it, were its card played now; a family's words are its own (ops/family.ts
 // `Family.now`). A card's Fright is not counted here: the engine plays it (lands.ts). words.ts says the numbers on the
 // face and hands them to the page for a narrow face's chips (`CageView.now`). Each reads the fight as its word starts
-// (core `partsNow`), through the rules' kit, as its act reads it (rules.ts `applyCardEv`); test/now.test.ts holds every
+// (core `partsNow`), through the rules' kit, as its act reads it (rules.ts `applyCardEv`); test/cards.test.ts holds every
 // card's number to what playing it gives.
 
 import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
 import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { mayUse } from "./box.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
 import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
+import { aimedIn } from "./lands.ts";
 import { pointOf } from "./point.ts";
 import { beforeItsLoud } from "./ops/show.ts";
 import { isSavedUp } from "./ops/volume.ts";
-import { loudOf, ownLoud, panicIn, shareFloor } from "./rules.ts";
+import { loudOf, ownLoud, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
@@ -26,14 +26,10 @@ export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, spent) : spent;
 };
 
-/** What each of the cage's own words that counts something would give now; a word whose count is on its target is not here. */
+/** What each of the cage's own words that counts something would give now. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
-  barsByHype: (n, { kit }) => n * kit.hype(),
-  drawByHype: (n, { kit }) => (n > 0 ? Math.floor(kit.hype() / n) : 0),
   cooldown: (n, f) => n * wouldSpend(f),
   doubleHype: (_n, { s }) => s.hype,
-  hypeByPanic: (n, { s }) => pct(panicIn(s), n),
-  barsByNoise: (n, { s }) => n * s.noise,
   double: (_n, { s }) => s.bars,
   blockByBars: (n, { s }) => Math.floor(s.bars / n),
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
@@ -53,24 +49,24 @@ function loudNow(n: number, { s, ctx, port }: PointCtx): { readonly n: number; r
 /** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."), and what it is: their number is said only past it. */
 const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = { drawByCells: () => 1 };
 
-/** The words that put up bars by a count, and their floor: a card's bars are lifted as they stand (rules.ts `addBars`: Deluxe Cage). */
-export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
+/** The words that put up bars, by a count or with none (Hard Hat asks a card for one of them). */
+export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "double", "blockToBars", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
-const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByHeads", "hypeByLoose"]);
+const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByNoise", "hypeByHeads", "hypeByLoose", "hypeByMarks", "trend"]);
 
 /** The words whose number is Fright of the card's own. */
 export const FRIGHTENS: ReadonlySet<string> = new Set([
   "scare", "scareLoose", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright", "rattle", "scareByNoise", "scareByStar",
-  "scareByAims", "scareByLost", "scareByStars", "scareByHeads", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
-  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "aimByNoise", "scareByCreep",
+  "scareByAims", "scareByLost", "scareByStars", "scareByBlow", "scareClass", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut",
+  "scareByUsed", "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "premiere", "mosh", "scareByCreep",
 ]);
 
-/** What a word that gives `n` gives with what is down: a card's bars (Deluxe Cage), a card's first Hype (Superfan). */
+/** What a word that gives `n` gives with what is down: a card's bars (Deluxe Cage, Duct Tape), all but those a doubling adds (rules.ts `double`), and a card's first Hype (Superfan). */
 function putBy(op: Op | undefined, n: number, p: PointCtx | null): number {
   if (p === null || n <= 0 || op?.op !== "mech") return n;
   const q = { s: p.s, ctx: p.ctx, card: p.port.card() };
-  if (PUTS_BARS.has(op.ev) && acts("barsPut")) return at.barsPut(q, n);
+  if (PUTS_BARS.has(op.ev) && op.ev !== "double" && acts("barsPut")) return at.barsPut(q, n);
   return GIVES_HYPE.has(op.ev) && acts("hypeGiven") ? at.hypeGiven(q, n) : n;
 }
 
@@ -93,15 +89,22 @@ function halfOf({ run, fight, inHand }: CardNow, on: EnemyUid | null): (fright: 
 
 /**
  * Reads each clause of a face for the number its count makes now, the card read in `now` and played on `on` where a thing
- * is named: null where it counts nothing known now, or adds nothing to the floor printed. Bars and Hype with no count
- * are read too, for what lifts them as they are given.
+ * is named (lands.ts `aimedIn`, with none named): null where it counts nothing known now, or adds nothing to the floor
+ * printed. Bars and Hype with no count are read too, for what lifts them as they are given.
  */
 export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = null): (c: ClauseAt) => AmountNow | null {
   const { run, fight, inHand } = now;
-  let parts: ((part: number) => EncSim) | null = null;
+  let play: { readonly at: (part: number) => EncSim; readonly aim: EnemyUid | null } | null = null;
   const here = fight === null ? [] : (stateOf(fight)?.cells ?? []);
   const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...here];
-  const simAt = (op: number): EncSim | null => (fight === null || inHand === null ? null : (parts ??= partsNow(fight, inHand))(op));
+  const simAt = (op: number): EncSim | null => {
+    if (fight === null || inHand === null) return null;
+    if (play === null) {
+      const { es, aim } = aimedIn(fight, inHand, on);
+      play = { at: partsNow(es, inHand, aim), aim };
+    }
+    return play.at(op);
+  };
   const fightAt = (op: number): PointCtx | null => {
     const es = simAt(op), s = es === null ? null : stateOf(es);
     return s === null ? null : pointOf(es!, s, inHand);
@@ -119,8 +122,8 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
-    const es = simAt(i);
-    const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i), may: es === null ? 0 : mayUse(es) };
+    const f = fightAt(i);
+    const p: WordNow = { run, cells, shut: here.length, fight: f, aim: f?.port.things().find((th) => th.uid === (play?.aim as number | null | undefined)) ?? null };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
     if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
     return { op: i, floor, n: putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor))) };

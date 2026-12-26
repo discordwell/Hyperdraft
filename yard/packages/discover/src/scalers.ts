@@ -195,7 +195,7 @@ function scalerOf(id: string, kind: Scaler["kind"], f: Found, by: Scaler["by"]):
 }
 
 /** A card's scaler record, from its faces (both: an upgrade can add the reading) and, for a module's card, the module's statement. */
-export function cardScaler(game: Game, def: CardDef, scales: ModuleScales | null): Scaler | null {
+function cardScaler(game: Game, def: CardDef, scales: ModuleScales | null): Scaler | null {
   if (def.type === "junk") return null;
   const table = game.statuses ?? [];
   const f = found();

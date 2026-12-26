@@ -1,10 +1,8 @@
-// The train's fixture game (T4 unit module): the scaffold's chassis with the train and the ash, the 30 card kinds of
-// `mechanics/train/cards.ts` and the Cinder, the 15 fittings as relics, and two foes of its own: a gang Ahead that hits
-// and lays Drag, and a heeler Alongside that snaps at the rear car. It does not import the pack, so the module's
-// examples hold whatever the pack's numbers become, and they run before the pack is whole. Its cases keep the scaffold's
-// ids, so the scaffold's act and leads deal them; each is won by clearing the room.
+// The train's fixture game: the scaffold's chassis with the game's own train, ash, cards and fittings, and two foes of its
+// own: a gang Ahead that hits and lays Drag, and a heeler Alongside that snaps at the rear car. What is read against it holds
+// whatever the foes of the game become. Its cases keep the scaffold's ids, so the scaffold's act and leads deal them.
 
-import type { ActionDef, CardUid, CaseDef, Content, EncSim, EnemyDef, EventBlock, Game, GameEvent, GameState, Json, LogEntry, Mechanic, Op, RelicDef, RunState } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseDef, Content, EncSim, EnemyDef, EventBlock, Game, GameState, Json, Mechanic, Op, RelicDef, RunState } from "../../../../packages/core/src/index.ts";
 import {
   SCHEMA,
   actionId,
@@ -32,7 +30,7 @@ import { train } from "../../mechanics/train/index.ts";
 import { ash } from "../../mechanics/ash/index.ts";
 import { TRAIN_TUNING } from "../../mechanics/train/tuning.ts";
 import { ASH_TUNING } from "../../mechanics/ash/tuning.ts";
-import type { AshTuning, CaseData, FoeData, TrainGameTuning, TrainRun, TrainState, TrainTuning } from "../../mechanics/types.ts";
+import type { CaseData, FoeData, TrainGameTuning, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
@@ -57,9 +55,9 @@ function foeDef(key: string, name: string, hp: number, data: FoeData, moves: rea
 }
 
 /** The gang Ahead: it hits for 9, then lays 1 Drag and hits for 6, and again. */
-export const GANG = enemyId("fx_gang");
+const GANG = enemyId("fx_gang");
 /** The heeler Alongside: it snaps at the rear car for 5, then bites for 7, and again. */
-export const HEELER = enemyId("fx_heeler");
+const HEELER = enemyId("fx_heeler");
 
 const FOES: readonly EnemyDef[] = [
   foeDef(GANG, "Fixture Gang", 75, { at: "ahead" }, [move("Hit", [hit(9)]), move("Lay Drag", [toTrain("drag", 1), hit(6)])]),
@@ -68,28 +66,21 @@ const FOES: readonly EnemyDef[] = [
 
 // ---- fights: the scaffold's cases on the fixture's foes, no step ---------------------------------------------------
 
-/** The fixture's fights by the scaffold's keys: the foes on each, its trouble mark, and whether its close brings the back car home. */
-export const FIGHTS = {
-  first: { foes: [GANG], trouble: "ahead", tier: "normal" },
-  pair: { foes: [GANG, HEELER], trouble: "ahead", tier: "elite" },
-  last: { foes: [HEELER], trouble: "alongside", tier: "boss", bringsBackCar: true },
-  second: { foes: [HEELER], trouble: "alongside", tier: "normal" },
-  third: { foes: [GANG], trouble: "ahead", tier: "normal" },
-} as const satisfies Record<string, { readonly foes: readonly string[]; readonly trouble: CaseData["trouble"]; readonly tier: CaseDef["tier"]; readonly bringsBackCar?: true }>;
+/** The fixture's fights by the scaffold's keys: the foe on each and its trouble mark. */
+export const FIGHTS = { first: { foe: GANG, trouble: "ahead" }, second: { foe: HEELER, trouble: "alongside" } } as const;
 export type FightKey = keyof typeof FIGHTS;
 
 const base = scaffold.content;
 
 function caseOf(key: FightKey): CaseDef {
-  const f: (typeof FIGHTS)[FightKey] = FIGHTS[key];
-  const data: CaseData = "bringsBackCar" in f ? { trouble: f.trouble, bringsBackCar: true } : { trouble: f.trouble };
+  const { foe, trouble } = FIGHTS[key];
   return {
     ...base.cases[caseId(id(key))]!,
-    tier: f.tier,
-    enemies: f.foes.map((enemy) => ({ enemy, cast: null, ownStep: null })),
+    tier: "normal",
+    enemies: [{ enemy: foe, cast: null, ownStep: null }],
     waves: [],
     beats: [],
-    mech: { [TRAIN]: data as unknown as Json },
+    mech: { [TRAIN]: { trouble } satisfies CaseData as unknown as Json },
   };
 }
 
@@ -118,29 +109,13 @@ const content: Content = {
 /** The fixture game: the train as the defining module and the ash as the risk module. */
 export const fixture: Game = { ...scaffold, content, rules: { ...scaffold.rules, mechanics: { defining: train, risk: ash as unknown as Mechanic } } };
 
-/** The game with the train swapped for another module (a planted copy). */
-export const withTrain = (m: Mechanic, game: Game = fixture): Game => ({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining: m } } });
-
-/** The game with some of the train's numbers and switches set. */
-export function withTuning(change: Partial<TrainTuning>, game: Game = fixture, ashChange: Partial<AshTuning> = {}): Game {
-  const t = game.content.tuning as TrainGameTuning;
-  return { ...game, content: { ...game.content, tuning: { ...t, mech: { train: { ...t.mech.train, ...change }, ash: { ...t.mech.ash, ...ashChange } } } as TrainGameTuning } };
-}
-
 /** The game with its content changed (a planted definition). */
 export const withContent = (change: (c: Content) => Content, game: Game = fixture): Game => ({ ...game, content: change(game.content) });
 
 // ---- states ------------------------------------------------------------------------------------------------------
 
 /** Section 9's deck (synthesis 9): the starter and the owner's three, thirteen cards. */
-export const SECTION_9: readonly CardKey[] = [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"];
-
-/** The uids of a kind's cards in the run's deck, in uid order. */
-export const uidsOf = (run: RunState, key: CardKey): CardUid[] =>
-  Object.values(run.deck)
-    .filter((c) => c.card === card(key))
-    .map((c) => c.uid)
-    .sort((a, b) => a - b);
+const SECTION_9: readonly CardKey[] = [...STARTER, "coal_shovel", "steam_hammer", "salvage_crew"];
 
 /**
  * A fresh fight of the fixture: the case by key, the deck, on a seed, with fittings, and the run's train set by `run`
@@ -149,12 +124,12 @@ export const uidsOf = (run: RunState, key: CardKey): CardUid[] =>
 export function fightOf(
   key: FightKey,
   deck: readonly CardKey[] = SECTION_9,
-  opts: { readonly seed?: number; readonly game?: Game; readonly fittings?: readonly FittingKey[]; readonly hp?: number; readonly run?: (r: TrainRun, run: RunState) => TrainRun; readonly log?: ReturnType<typeof createLog> } = {},
+  opts: { readonly game?: Game; readonly fittings?: readonly FittingKey[]; readonly hp?: number; readonly run?: (r: TrainRun, run: RunState) => TrainRun } = {},
 ): GameState {
   const game = opts.game ?? fixture;
-  const log = opts.log ?? createLog(false);
+  const log = createLog(false);
   const run = initialRun(game, {
-    seed: seed(opts.seed ?? 1),
+    seed: seed(1),
     difficulty: "regular",
     forced: {},
     deck: deck.map((k) => ({ card: card(k), upgraded: false, tier: 0 })),
@@ -168,14 +143,6 @@ export function fightOf(
   const sim = { game, state, log };
   startEncounter(sim, { caseId: caseId(id(key)), soured: false, street: null });
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
-  return state;
-}
-
-/** The next fight of the same run: the run as the last fight left it, the case by key. */
-export function nextFight(s: GameState, key: FightKey, game: Game = fixture): GameState {
-  const state = cloneState(s);
-  state.screen = { screen: "board" };
-  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId(id(key)), soured: false, street: null });
   return state;
 }
 
@@ -205,16 +172,11 @@ export function act(s: GameState, k: string, game: Game = fixture): { readonly s
   return { state: r.state, events: r.events };
 }
 
-/** Ends the turn on a payload: "" is the plain end; "12@1,17@3" lays cards; ":hb" highballs. */
-export const endTurn = (s: GameState, payload = "", game: Game = fixture) => act(s, `endTurn:${payload}`, game);
-
 /** Plays a card from the hand, at a foe when given. */
 export const play = (s: GameState, uid: number, at: number | null = null, game: Game = fixture) => act(s, at === null ? `play:${uid}` : `play:${uid}:e${at}`, game);
 
 /** Every event of a step, the blocks opened. */
-export function flat(entries: readonly LogEntry[]): GameEvent[] {
-  return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
-}
+export { flat } from "../../../../packages/sim/src/index.ts";
 
 /** The ash's state in the state's fight. */
 export const ashIn = (s: GameState, game: Game = fixture): Json => read(s, game).enc.mech?.[ASH] ?? null;

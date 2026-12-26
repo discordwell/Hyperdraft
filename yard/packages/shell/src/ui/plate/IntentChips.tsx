@@ -49,6 +49,15 @@ const chipSaid = (c: IntentChip, title: string): string =>
 /** A chip's number as it is drawn, for what measures it; nothing for a chip with none. */
 export const chipNumber = (c: Pick<IntentChip, "n" | "times" | "of">): string => (c.n === null ? "" : `${c.times > 1 ? `${c.times}×` : ""}${c.n}${c.of === undefined ? "" : `/${c.of}`}`);
 
+/** How many turns off a blow is (`IntentChip.turns`): an arrow for each, as small as the "×". */
+function TurnsOff(props: { readonly n: number }) {
+  return (
+    <svg data-chip-turns={props.n} viewBox={`0 0 ${7 * props.n + 1} 10`} aria-hidden="true" style={{ height: "0.55em", width: "auto", marginLeft: "0.2em", fill: "currentColor" }}>
+      {Array.from({ length: props.n }, (_, k) => <path key={k} d={`M${7 * k + 1} 0.5l6 4.5l-6 4.5z`} />)}
+    </svg>
+  );
+}
+
 /** A chip's number, "2×" small before it for several hits; what is counted up as you play stands after it, its glyph and its count. */
 function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
@@ -69,6 +78,7 @@ function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
       {c.plus === true && "+"}
       {c.n}
       {c.of !== undefined && `/${c.of}`}
+      {c.turns !== undefined && <TurnsOff n={c.turns} />}
     </span>
   );
 }

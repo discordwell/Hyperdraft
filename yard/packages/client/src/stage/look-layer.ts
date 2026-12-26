@@ -4,6 +4,7 @@
 
 import { BlurFilter, ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { Point } from "../shared/layout/screens.ts";
+import { boundsOf } from "../shared/layout/screens.ts";
 import type { StageLook } from "./look.ts";
 import { gradeMatrix, mixGrade } from "./look.ts";
 import { loadPlate } from "./plate.ts";
@@ -14,12 +15,6 @@ const L = skin.stage.later;
 const LEVEL = { water: { fill: pixiColor(L.water), alpha: 0.5, edge: pixiColor(L.waterEdge) }, concrete: { fill: pixiColor(L.concrete), alpha: 0.88, edge: pixiColor(L.concreteEdge) } } as const;
 const LAMP = pixiColor(L.lamp);
 const DARK_GLASS = pixiColor(L.glassOut);
-
-const bounds = (poly: readonly Point[]) => {
-  const xs = poly.map((p) => p.x);
-  const ys = poly.map((p) => p.y);
-  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-};
 
 /** How far down its height an overlay has its lit window (fx.mirror_door). */
 const OVERLAY_WINDOW = 0.33;
@@ -35,7 +30,7 @@ class Clipped {
     this.sprite.mask = this.mask;
   }
   place(poly: readonly Point[], scale: number, anchorBottom: boolean): void {
-    const b = bounds(poly);
+    const b = boundsOf(poly);
     this.mask.clear().poly(poly.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
     const t = this.sprite.texture;
     if (t === Texture.EMPTY || t.height === 0) return;
@@ -234,8 +229,8 @@ export class LookLayer {
     c.sprite.texture = Texture.EMPTY;
     void this.track(loadPlate(key, act)).then((p) => {
       // A picture that loads after the stage was torn down (Esc out of the ending onto the account) draws nothing: its
-      // graphics are gone, and drawing them threw "Cannot read properties of null (reading 'clear')" (gfx:input,
-      // cutscene.spec.ts, about one run in two, 2026-12-13).
+      // graphics are gone, and drawing them threw "Cannot read properties of null (reading 'clear')" (about
+      // one run in two of a browser test, 2026-12-13).
       if (p === null || c.key !== key || p.status !== "real" || this.back.destroyed) return;
       c.sprite.texture = p.texture;
       if (this.look !== null) this.draw(this.look, act);

@@ -1,5 +1,5 @@
 // The numbers over the water: how large each is, how it goes up, and how those there make room for one that comes, so that
-// none ever lies over another, however fast blow follows on blow (client/test/numbers.test.tsx).
+// none ever lies over another, however fast blow follows on blow.
 
 import { clamp, lerp, letter } from "./measure.ts";
 import { marksOf, tagOf, tagged } from "./pins.ts";

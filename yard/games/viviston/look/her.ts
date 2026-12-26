@@ -11,7 +11,7 @@ import { MAYBE } from '../client/her.ts';
 import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY, isMachine, SEATS } from '../rules/cubicles.ts';
 import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
-import { clamp, has, hash, herBack, layer, type Painting, picture, pictureFirst, url } from './art.ts';
+import { backOf, clamp, has, hash, herBack, layer, type Painting, picture, pictureFirst, url } from './art.ts';
 import { painting as asThere, whenSharp } from './softly.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { LIFTS, plateOver } from './closed.ts';
@@ -22,7 +22,7 @@ import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
 import { newBody } from './dress.ts';
-import { momentAt, pace, rolling, rolls } from './rolls.ts';
+import { momentAt, NAPS, pace, rolling, rolls } from './rolls.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineOf, machinesOn, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -58,6 +58,7 @@ const SOON = 120;
 type Place = { readonly x: number; readonly y: number; readonly r: number; /** Of a container and of a piece on her strip: half as wide and half as high as it is. */ readonly half?: readonly [number, number] };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
+  const mine = backOf(host);
   // With her hold open what is in it is on a layer of its own, and what reaches into it on the next: her walls and the rim are before both.
   const deep = F.bays === undefined ? null : layer(host);
   /** The shade and the light in her that her doors make: soft, so it is drawn small. */
@@ -67,7 +68,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const lids = F.doors === undefined && F.moments === undefined ? null : layer(host);
   // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
   const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: Painting[] = Array(6).fill(blank), cuts: Painting[] = [blank, blank];
-  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, /** her roofs and doors at four moments */ moments: (Painting | null)[] = (F.moments ?? []).map(() => null), /** how much slower they go this time */ slow = 1, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
+  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, /** her roofs and doors at four moments */ moments: (Painting | null)[] = (F.moments ?? []).map(() => null), /** how much slower they go this time */ slow = 1, /** three of her arms sleep on her */ naps = false, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
   /** Her hide without the posts in the middle of her bays, lit like the rest. */ let postless: HTMLCanvasElement | null = null;
   type Plate = NonNullable<typeof F.closed>['all'][number]; let plates = new Map<number, Plate & { readonly cells: { readonly rim: HTMLCanvasElement; readonly plate: HTMLCanvasElement } }>();
   /** What is still on its way into her and will be seen on her, and who waits until she is whole (asked for so, 2026-12-24: on the title a still picture of her stands until then). */
@@ -103,10 +104,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const dots = onBright.getImageData(0, 0, F.w, F.h).data;
   // Her outline is that of the small copy as well: only what she is painted with is made anew.
   whenSharp(whale, () => { onBright.globalCompositeOperation = 'source-over'; onBright.clearRect(0, 0, F.w, F.h); light(onBright, whale); rims = edges(whale); dots.set(onBright.getImageData(0, 0, F.w, F.h).data); void anew(); });
-  skin.at = (x, y) => { if (k <= 0) return F.skin; const X = Math.round(clamp((x - ox) / k, 0, F.w - 1)); let Y = Math.round(clamp((y - oy) / k, 0, F.h - 1)); while (Y < F.h * 0.4 && dots[(Y * F.w + X) * 4 + 3]! < 250) Y += 2; const i = ((Y + 6) * F.w + X) * 4; return dots[i + 3]! < 250 ? F.skin : [dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255]; };
+  if (mine === herBack) skin.at = (x, y) => { if (k <= 0) return F.skin; const X = Math.round(clamp((x - ox) / k, 0, F.w - 1)); let Y = Math.round(clamp((y - oy) / k, 0, F.h - 1)); while (Y < F.h * 0.4 && dots[(Y * F.w + X) * 4 + 3]! < 250) Y += 2; const i = ((Y + 6) * F.w + X) * 4; return dots[i + 3]! < 250 ? F.skin : [dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255]; };
 
   // The arms grow out of the line of her back as it is painted.
-  const bare = Array.from({ length: F.w }, (_, X) => { const over = back(X / F.w)[1]; for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return /* over an open bay it goes on from wall to wall */ F.bays !== undefined && X > F.back[0]![0] && X < F.back.at(-1)![0] && Y > over + 12 ? over : Y; return null; });
+  const bare = Array.from({ length: F.w }, (_, X) => { const over = back(X / F.w)[1]; for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return /* over an open bay it goes on from wall to wall */ F.bays !== undefined && X > F.back[0]![0] && X < F.back.at(-1)![0] && (Y > over + 12 || /* a radio mast is no back of hers */ (F.moments !== undefined && Y < over)) ? over : Y; return null; });
   /** Her outline from her back to her belly, her openings with it. */
   const low = bare.map((top, X) => { if (top === null) return null; /* her doors are no part of this picture, and hang down farther */ if (F.moments !== undefined) return along(BELLY, X); for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), outline = new Path2D(); { const on = bare.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, bare[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
   /** Astern of her bays: the longest stretch in each column that is no part of her, between her flukes and what they grow from. */
@@ -115,18 +116,18 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const lies = F.doors?.flat.map((q) => q.at[0] + q.cut[2] / 2) ?? [], armoured = bare.map((top, X) => { const l = F.armour; if (top === null || l === undefined || X < l[0]![0] || X > l.at(-1)![0]) return top; return Math.min(top, along(l, X)); });
   const lidAt = (X: number, shut = doorsNow().shut): number => clamp(shut[lies.reduce((a, x, i) => (Math.abs(x - X) < Math.abs(lies[a]! - X) ? i : a), 0)] ?? 0);
   const line = (X: number): number | null => { const top = bare[X], over = armoured[X]; return top == null || over == null ? null : moves === null ? (open ? top : over) : top + (over - top) * lidAt(X); };
-  /* the stem of her tail: over her engines there is no hide for a foot */ herBack.from = () => (seen() ? ox + (F.bays === undefined ? F.back[0]![0] : FEET.back.from * F.w) * k + shift().x : -Infinity);
-  herBack.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line(Math.round(X)); return Y == null ? null : oy + Y * k + o.y; };
+  /* the stem of her tail: over her engines there is no hide for a foot */ mine.from = () => (seen() ? ox + (F.bays === undefined ? F.back[0]![0] : FEET.back.from * F.w) * k + shift().x : -Infinity);
+  mine.at = (x) => { if (!seen()) return null; const o = shift(), X = (x - ox - o.x) / k, Y = line(Math.round(X)); return Y == null ? null : oy + Y * k + o.y; };
 
-  if (F.bays !== undefined) herBack.stands = true;
+  if (F.bays !== undefined) mine.stands = true;
   const roots = F.bays === undefined ? [] : [...F.bays.roots.above.map((q, i) => ({ ...q, id: `above:${i}`, out: { x: 0, y: -1 } })), ...F.bays.roots.below.map((q, i) => ({ ...q, id: `below:${i}`, out: { x: 0, y: 1 } }))];
-  herBack.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => /* two may share one */ Math.abs(q.x - X) < SHARE / 2 + 6) || /* on its way from one to the next it is as slender: broad, it ended in a ragged edge over her doors (2026-12-24) */ (F.bays?.at ?? []).some(({ storeys: [up] }) => Math.abs(up.x - X) < up.wide / 2); };
-  herBack.posts = (part) => (seen() && open ? (F.bays?.roots.above ?? []).map((q) => ox + (q.x + part * SHARE) * k + shift().x) : []);
-  herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
-  herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
+  mine.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => /* two may share one */ Math.abs(q.x - X) < SHARE / 2 + 6) || /* on its way from one to the next it is as slender: broad, it ended in a ragged edge over her doors (2026-12-24) */ (F.bays?.at ?? []).some(({ storeys: [up] }) => Math.abs(up.x - X) < up.wide / 2); };
+  mine.posts = (part) => (seen() && open ? (F.bays?.roots.above ?? []).map((q) => ox + (q.x + part * SHARE) * k + shift().x) : []);
+  mine.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
+  mine.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };
 
   let stood = '', silhouette: Path2D | null = null;
-  herBack.outline = () => {
+  mine.outline = () => {
     if (!seen()) return null; const o = shift(), shut = moves === null ? null : doorsNow().shut, key = shut === null ? `${open}` : shut.join(); if (silhouette !== null && key === stood) return { path: silhouette, x: ox + o.x, y: oy + o.y, k };
     const path = new Path2D(), under: (readonly [number, number])[] = []; let had = 0;
     bare.forEach((top, X) => {
@@ -268,7 +269,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   function lidded(): void {
     if (lids !== null && F.moments !== undefined && F.bays !== undefined) {
       if (moments.some((im) => im === null) || k <= 0) return; const [c, q] = lids, on = onSheet(), t = moves === null ? 99 : performance.now() / 1000 - moves, d = canvas.width / Math.max(1, w); if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
-      q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; return rolls(q, moments as Painting[], F.wounds, F.wounds[0]!.x - F.wounds[1]!.x, (i) => momentAt(open, i, t, slow), F.w, F.h);
+      q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; rolls(q, moments as Painting[], F.wounds, F.wounds[0]!.x - F.wounds[1]!.x, (i, low) => (naps && !low && NAPS.includes(i) ? 0 : momentAt(open, i, t, slow)), F.wounds[0]!.y, F.bays.roots.above.map((r) => r.y).toReversed(), F.w, F.h);
+      if (naps) { const im = F.naps === undefined ? null : drawn(url(F.naps)); if (im !== null) q.drawImage(im, 0, 0, F.w, F.h); } return;
     }
     if (lids === null || shaded === null || deep === null || leaves === null || F.doors === undefined || F.bays === undefined || k <= 0) return; const now = doorsNow(), on = onSheet(), { width, height } = canvas;
     for (const [[c, q], fine] of [[lids, 1], [shaded, 0.5]] as const) { const W = Math.round(width * fine), H = Math.round(height * fine), d = W / Math.max(1, w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; }
@@ -411,7 +413,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
     async tell(what: Told) {
       if (what.lights !== undefined) { want = what.lights; if (still) kindle(1); if (Object.keys(what).length === 1) return; }
-      if (what.stands !== undefined) elsewhere = what.stands; if (what.open === false) elsewhere = {};
+      if (what.naps !== undefined) naps = what.naps && F.naps !== undefined; if (what.stands !== undefined) elsewhere = what.stands; if (what.open === false) elsewhere = {};
       if (what.open !== undefined) goes(what.open, what.swings); if (what.hold !== undefined) { opens(hold, what.hold); hold = what.hold; }
       if (what.pulled !== undefined) { pulled = what.pulled; if (Object.keys(what).length === 1) return; }
       if (what.sees !== undefined) { eye?.sees(what.sees?.all ?? what.sees?.near ?? what.sees?.ships?.[0]?.at ?? null); eyes?.sees(what.sees); if (still) eye?.step(performance.now() / 1000); if (Object.keys(what).length === 1) return; }

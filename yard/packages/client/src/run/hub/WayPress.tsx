@@ -11,6 +11,7 @@ import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { CasePicture, FOLLOW_SAYS } from "../LeadCard.tsx";
+import { aheadSentence } from "../rule-ahead.ts";
 import type { WayOn } from "./way-on.ts";
 
 /** What the day's one way on says: GO OUT to walk the beat, else its case's name, wherever it is pressed. */
@@ -23,7 +24,7 @@ export function WayPress(props: { readonly way: WayOn; readonly className: strin
   const store = useStore();
   const { way, className, style, children } = props;
   const who = way.to === "own" && way.case !== null ? whoItIsAbout(store.game, way.case) : null;
-  const tip = useTip(way.to === "walk" ? { page: "t:street-case", title: "Go out", line: "No lead is open, so you walk the streets until you meet a case. It takes the day.", only: null } : { page: who === null ? "t:lead" : `e:${who.enemy}`, title: way.name, line: FOLLOW_SAYS, only: null });
+  const tip = useTip(way.to === "walk" ? { page: "t:street-case", title: "Go out", line: "No lead is open, so you walk the streets until you meet a case. It takes the day.", only: null } : { page: who === null ? "t:lead" : `e:${who.enemy}`, title: way.name, line: `${FOLLOW_SAYS}${way.to === "own" ? aheadSentence(store.game.content, way.case, store.getSnapshot().obs?.run.difficulty) : ""}`, only: null });
   if (way.to === "own")
     return (
       <button type="button" {...tip} className={className} style={style} data-control="day-case" data-move-on="follow" onClick={() => store.toDayCase()}>

@@ -58,7 +58,7 @@ const OVERS = '[data-region="run-bar"], [data-region="boat"]';
 const NAMES = ["data-region", "data-zone", "data-control", "data-setting", "data-action-key", "data-action-name", "data-action-label", "data-move-on", "data-opens", "data-offer", "data-card-uid", "data-card-zone", "data-drop", "data-value-of", "data-stop", "data-words", "id", "role", "aria-label", "tabindex"];
 
 /** What a copy of `x` is no longer known by. A picture's own parts find each other by their ids: without, the posts of a cove's boards went out as its page left (filmed 2026-12-23). */
-export const unnamed = (x: Element): readonly string[] => (x.closest("svg") === null ? NAMES : NAMES.filter((name) => name !== "id"));
+const unnamed = (x: Element): readonly string[] => (x.closest("svg") === null ? NAMES : NAMES.filter((name) => name !== "id"));
 
 const moves = (el: Element | null): el is HTMLElement => el instanceof HTMLElement && typeof el.animate === "function";
 

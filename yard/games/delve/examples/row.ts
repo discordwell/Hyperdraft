@@ -2,7 +2,7 @@
 // work-order, width, next-empty, tier-stacks (played twice: two lifts on one card, then the next Work back at its own
 // tier), stands, beside, full-course, wall-falls, fold-flat, guard-first, behind, face-dig, face-too-soft, face-covered, draw,
 // found-draw (A3 r1, B12), draw-shuffle (the draw across a shuffle), first-hand, first-hand-shuffle (the first hand from
-// a second shuffle's order), used-up, hand-stays, hand-fires, sand, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
+// a second shuffle's order), used-up, hand-stays, hand-fires, sand, on-thing, on-block, stone, frozen, snap, snap-walled. Which rule each plays is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
@@ -298,22 +298,22 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Slip In (a blow of 8), then Snatch (a reach of 8, once for each of the three lights in his sack) and Cosh (a batter of 22).
+    // The Lamp-thief: Slip In (a blow of 12), then Snatch (a reach of 12, once for each of the three lights in his sack) and Cosh (a batter of 33).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // The blow of 8 as he slips in: Guard 6, then 2 on WallB, the nearer the foes.
+      // The blow of 12 as he slips in: Guard 6, then 6 on WallB, the nearer the foes.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
-      // The walls mend to 15 and 13. The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls.
+      { expect: [{ check: "hp", is: 70 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 4)] },
+      // The walls mend to 15 and 9. The Snatch's three reaches of 12: Guard 6 meets the first, and all pass the walls.
       work("{BraceA}@2"),
-      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 13)] },
-      // The walls mend to 20 and 18. The Cosh of 22, and no Guard: it batters WallB's 18 down at twice the strike (9 of
-      // it) and WallA's 20 (10 of it), and 3 land on Wren.
+      { expect: [{ check: "hp", is: 40 }, seen("blocks.0.stands.health", 15), seen("blocks.1.stands.health", 9)] },
+      // The walls mend to 20 and 14. The Cosh of 33, and no Guard: it batters WallB's 14 down at twice the strike (7 of
+      // it) and WallA's 20 (10 of it), and 16 land on Wren.
       work(""),
       {
         expect: [
-          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:18@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 49 },
+          events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:14@1/WallB", "broke:1@1/WallB", "walled:20@0/WallA", "broke:1@0/WallA"),
+          { check: "hp", is: 24 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
@@ -454,20 +454,20 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.first-hand (a pile) ---------------------------------------------------------------------------------
   {
     id: "first-hand",
-    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, and the rest come in the shuffle's order",
+    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, Keld's Favour is there from the bottom of the pile, and the rest come in the shuffle's order",
     teaches: [],
     setup: fight(
       4,
-      [card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Hone", "hone"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold")],
+      [card("PickA", "pick"), card("PickB", "pick"), card("PickC", "pick"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Hone", "hone"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Favour", "commission")],
       {
-        shuffles: [["PickA", "Hone", "BraceA", "PickB", "Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Cairn", "WallA", "Fold"]],
+        shuffles: [["PickA", "Hone", "BraceA", "PickB", "Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Cairn", "WallA", "Fold", "Favour"]],
         enemies: { Bear: 1 },
       },
     ),
     script: [
       {
         expect: [
-          { check: "hand", is: ["Cairn", "WallA", "PickA", "Hone", "BraceA", "PickB"] },
+          { check: "hand", is: ["Cairn", "WallA", "Favour", "PickA", "Hone", "BraceA", "PickB"] },
           { check: "pile", pile: "draw", is: ["Lamp", "Mattock", "BraceB", "Chisel", "PickC", "Fold"] },
         ],
       },
@@ -564,6 +564,38 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     ],
   },
   {
+    id: "on-thing",
+    title: "A Brace laid on a Heaped Cairn and a Pick laid on the Anvil do nothing themselves: the Cairn counts as two for Drive Home, and next turn the Pick is back 2 levels higher",
+    teaches: [],
+    setup: fight(7, [card("Heaped", "heaped"), card("Anvil", "anvil"), card("BraceA", "brace"), card("PickA", "pick"), card("Drive", "drive")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Heaped}@0,{Anvil}@1"),
+      { expect: [refused("{BraceA}@0,{PickA}@0", "Brace is already on block 1"), refused("{BraceA}@1", "Anvil is on block 2, so lay Brace on block 1, 3 or 4")] },
+      work("{BraceA}@0,{PickA}@1,{Drive}@2"),
+      {
+        expect: [
+          events("fired:1@0/Heaped", "heaped:1@0/BraceA", "fired:1@1/Anvil", "kept:2@1/PickA", "reworked:2@1/PickA", "fired:1@2/Drive", "snapped:6", "snapped:6", "snapped:6", "snapped:6"),
+          { check: "pile", pile: "exhausted", is: ["Heaped", "Anvil", "BraceA"] },
+          { check: "hand", is: ["PickA", "Drive"] },
+        ],
+      },
+      work("{PickA}@2"),
+      { expect: [events("fired:1@0/Heaped", "fired:1@1/Anvil", "fired:3@2/PickA", "snapped:6")] },
+    ],
+  },
+  {
+    id: "on-block",
+    title: "A Pick marks its block for Keld's Mark and the next one is drilled: next turn a Mattock over both gains a level and gives 3 Cracks",
+    teaches: [],
+    setup: fight(7, [card("Mark", "mark"), card("PickA", "pick"), card("Line", "drillline"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
+    script: [
+      work("{Mark}@0,{PickA}@1,{Line}@2"),
+      { expect: [events("fired:1@0/Mark", "built:1@0/Mark", "fired:1@1/PickA", "snapped:6", "fired:1@2/Line", "drilled:3@2/Line", "acted:1@0/Mark", "toolsMarked:1/Mark", "beside:1@0/Mark"), seen("blocks.1.marks", 1), seen("blocks.2.hole", 3)] },
+      work("{Mattock}@1"),
+      { expect: [events("fired:1@-1/Mark", "fired:2@1/Mattock", "snapped:6", "acted:1@-1/Mark", "toolsMarked:1/Mark"), seen("blocks.1.marks", 2), seen("blocks.2.marks", 1)] },
+    ],
+  },
+  {
     id: "sand",
     title: "Salt the Ice sands its own block and the two left empty: next turn a Mattock over those two gains 2 levels once, and a Pick where the Brace lay none",
     teaches: [],
@@ -586,8 +618,8 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       { expect: [seen("blocks.1.stone", true), seen("blocks.4.stone", true)] },
       work("{BraceA}@1,{Mattock}@3"),
-      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 8.
-      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:8/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
+      // The Mattock digs in the Stair Watch's lamplight and draws his spear of 12.
+      { expect: [events("sign:1@1", "sign:1/BraceA", "sign:1@3", "sign:1@4", "fired:2@3/Mattock", "dug:6@3/Mattock", "sign:12/Mattock", "sign:1@2", "sign:1@0"), seen("blocks.0.stone", true), seen("blocks.2.stone", true)] },
     ],
   },
 

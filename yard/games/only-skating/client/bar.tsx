@@ -74,7 +74,7 @@ export function useBarStands(): void {
   usePaceVars();
   useLayoutEffect(() => {
     const kerb = document.querySelector('[data-region="kerb"]')?.getBoundingClientRect();
-    if (kerb !== undefined) document.documentElement.style.setProperty("--kerb-h", `${innerHeight - kerb.top}px`);
+    if (kerb !== undefined) document.documentElement.style.setProperty("--kerb-h", `${window.innerHeight - kerb.top}px`);
   });
 }
 

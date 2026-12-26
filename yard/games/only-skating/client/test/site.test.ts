@@ -100,21 +100,9 @@ it("waits for them behind the city, where the fight is pressed before that is he
   await vi.waitFor(() => expect(over).toBe(true));
 });
 
-it("waits five seconds for them and no longer, whatever of them is here", async () => {
-  // Regression: a fight whose bodies were on the line did not wait for them at all, and a new player's first was played by the figures drawn in code.
-  vi.useFakeTimers();
-  const { fightNeeds, Theatre } = await import("../skin/site.tsx");
-  await Theatre.part.want();
-  let over = false;
-  void fightNeeds(null, ["trooper"])!.then(() => (over = true));
-  await vi.advanceTimersByTimeAsync(4500);
-  expect(over, "hers is on its way").toBe(false);
-  await vi.advanceTimersByTimeAsync(600);
-  expect(over, "it opens").toBe(true);
-});
-
-it("waits them from the press on, however long the stage has stood under the story", async () => {
-  // Regression: that time went by while she read, and the first fight opened with nobody's body here (measured at 75 KB a second, 2026-12-24).
+it("waits five seconds for them and no longer, from the press on, however long the stage has stood under the story", async () => {
+  // Regressions: a fight whose bodies were on the line did not wait for them at all, and a new player's first was played by the figures drawn in code;
+  // then that time went by while she read, and the first fight opened with nobody's body here (measured at 75 KB a second, 2026-12-24).
   vi.useFakeTimers();
   const { fightNeeds, Theatre } = await import("../skin/site.tsx");
   await Theatre.part.want();

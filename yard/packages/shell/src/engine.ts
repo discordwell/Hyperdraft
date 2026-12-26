@@ -11,6 +11,9 @@ import type { ClientInfo, RunMark } from "@yard/protocol";
 /** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
 export type ActionKey = string & { readonly __actionKey: true };
 
+/** The key a pressed one is offered by: the end of a turn may say more, past a "~" the hand as the player has laid it (core actions.ts `hand`, BRIEF 5.182). */
+export const offeredAs = (key: string): string => key.split("~", 1)[0]!;
+
 /**
  * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
  * For "Why did I lose?" (packages/lookback) also `not`: what one did by leaving it out, where "did not" and all of the step would
@@ -116,7 +119,7 @@ export type Engine<G extends GameShape> = {
    * log of all that opens. The page plays it where the run waited under the first lesson (app/store.ts `endCoached`), so its
    * foes and cards come in as in any later fight. Absent: they stand there.
    */
-  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>> };
+  begins?(setup: RunSetup, profile: ProfileOf<G>): { readonly before: StateOf<G>; readonly log: Log<EventOf<G>>; readonly rate?: number };
   /**
    * What the game opens by itself, by name (the page's address, `?start=<name>`, or a control the game's title draws):
    * each its whole state for a seed. It is no run of the player's: nothing of it is saved, counted or recorded, and the
@@ -173,9 +176,9 @@ export type Engine<G extends GameShape> = {
   /**
    * What a step means to the reader of people's runs (`pnpm yard runs`, @yard/protocol RunMark): the fight it opens,
    * each card played, the fight's end, with the hero's health. Read when a run is replayed in Node, and on the page: by a
-   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the last
-   * fight of an act won (`act`). A game that leaves it out has its runs counted with no table per fight, and the reader says
-   * so; UNDO goes back to its run's start.
+   * game that can look back at a lost fight (game.ts `GameClient.lookback`), and for where UNDO ends on Regular, the
+   * start of a fight. A game that leaves it out has its runs counted with no table per fight, and the reader says so; UNDO
+   * then goes back to the last stop, or to its run's start.
    */
   marks?(log: Log<EventOf<G>>, before: ObsOf<G>, after: ObsOf<G>): readonly RunMark[];
   /**

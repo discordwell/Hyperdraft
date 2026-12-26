@@ -21,11 +21,15 @@ export type Painted = {
   readonly like?: number;
   /** Down to here it is her hand, and below it only forearm. */
   readonly heel?: number;
+  /** It is drawn in ink, from its wrist on, and stays as it is. */
+  readonly ink?: true;
   /** Its forearm is cut there, and nothing is painted below (`look/slim.ts`). */
   readonly ends?: number;
 };
 /** How high a picture is by which the size of its hand is reckoned. */
 export const highOf = (hand: Painted): number => hand.like ?? hand.h;
+/** Where a part is shown small and by itself, a hand in ink hangs from above as it does from her in a fight: `high` is how much of it is seen, `all` how high its picture is (asked for so, 2026-12-26). The rest of its picture is over that, and its arm goes out of sight there: cut off straight, the weapons had lost their tops (reported 2026-12-26). */
+export const hangsDown = (hand: Pick<Painted, "ink">, high: number, all: number): { readonly rotate?: string; readonly marginTop?: number; readonly maskImage?: string } => (hand.ink === true ? { rotate: "180deg", marginTop: high - all, maskImage: `linear-gradient(#000 ${((71 * high) / all).toFixed(1)}%, transparent ${((99 * high) / all).toFixed(1)}%)` } : {});
 const OLD = {
   /** Its fingers up. */
   up: { w: 280, h: 389, wrist: { x: 47, y: 374 }, half: 40, pinch: { x: 214, y: 122 } },

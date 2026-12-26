@@ -141,13 +141,12 @@ export async function page() {
   // It keeps the fight a run was lost in as the page does: for a game that can look back at one (game.ts `lookback`).
   const own = { id: client.id, ns: client.ns, engine: client.engine, lookback: (client as { readonly lookback?: unknown }).lookback }, { fresh } = client.engine.profiles;
   return {
-    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `first`: its first page, `took`: what undo had to take back once the card was taken. */
+    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. */
     begun(difficulty: Difficulty) {
       const store = also!.memoryStore();
       const run = other.Session.newRun(own, { seed: 3, difficulty, variant: null }, { mode: "run", store, profile: fresh });
-      const first = run.obs();
       press(run, run.legal().find((l) => l.key.startsWith("takeCard:"))!.key);
-      return { run, store, first, took: run.undoDepth() };
+      return { run, store };
     },
     /** The run another page opens on what the browser kept. */
     opened(store: object): PageRun {
@@ -335,7 +334,7 @@ export const PROOFS: Proofs = {
         return f.signs("stretch")[0]?.n;
       };
       expect([shocks({}, "", "pick@2"), shocks({}, "cairn@1", "pick@2"), shocks({}, "wall@1", "pick@2"), shocks({}, "cairn@1", "pick@3"), shocks({}, "wall@1 cairn@2", "pick@3")]).toEqual([1, 2, 2, 1, 3].map((n) => n * SHOCK[0]));
-      expect(shocks({ hard: true }, "cairn@1", "pick@2")).toBeGreaterThan(2 * SHOCK[0]);
+      expect(shocks({ hard: true }, "cairn@1", "pick@2")).toBe(2 * SHOCK[1]);
       // And the Shock is what she loses.
       expect(fight(["pick", "cairn"], { ...LONG, foes: [{ is: "eel", only: ["Shock"], hp: 900 }] }).work("cairn@1").costs("pick@2")).toBe(2 * SHOCK[0]);
     },
@@ -404,18 +403,18 @@ export const PROOFS: Proofs = {
       const mason: Setup = { ...LONG, place: "salt", foes: [{ is: "maren", hp: 9000 }] };
       const big = fight(["wall", ...Array.from({ length: 13 }, (): Card => "brace")], mason).work("wall@5");
       expect([big.on(5), big.discard.includes("wall"), Object.keys(big.s.run.deck).length]).toEqual([null, true, 14]);
-      const f = fight(["wall", "brace"], mason);
+      const f = fight([["wall", 2], "brace"], mason);
       f.work("wall@4");
       const grown = f.still().work().on(5)!.health;
       expect(f.work().on(5)).toBeNull();
       expect(f.hand).toContain("wall");
       const again = f.still().work("wall@3").on(3)!.health;
-      expect([again, grown > 0]).toEqual([wallHealth(1), true]);
+      expect([again, grown > 0]).toEqual([wallHealth(2), true]);
     },
   },
   "toad-left-alone": {
     says: "fact",
-    shows: "left alone for five turns on both difficulties: its breath costs more each turn, and nothing while a wall stands; on the turn after the gas has the fifth block all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
+    shows: "left alone on both difficulties: its breath costs more each turn, and nothing while a wall stands, but on Hard as much as with none; on the turn after the gas has the fifth block, turn five and on Hard turn three, all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
     play: () => {
       for (const hard of [false, true]) {
         const meets = (deck: readonly Card[]) => fight(deck, { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
@@ -426,12 +425,12 @@ export const PROOFS: Proofs = {
           expect(bare.next()).toBe("Breathe Out");
           breaths.push(bare.costs());
         }
-        expect(breaths.length).toBeGreaterThan(1);
+        expect(bare.s.screen.screen === "encounter" && bare.s.screen.enc.turn, "the turn it goes off").toBe(hard ? 3 : 5);
         expect([...breaths].sort((a, b) => a - b), "harder each turn").toEqual(breaths);
         expect(new Set(breaths).size).toBe(breaths.length);
         const walled = meets([["wall", 4]]);
         walled.work("wall@1");
-        expect([walled.next(), walled.costs()], "a wall stops its breath").toEqual(["Breathe Out", 0]);
+        expect([walled.next(), walled.costs()], "a wall stops its breath, but not on Hard").toEqual(["Breathe Out", hard ? breaths[0] : 0]);
         const late = meets([["wall", 4]]);
         while (gas(late) < len) late.work();
         for (const [f, row] of [[bare, ""], [late, "wall@1"]] as const) {
@@ -491,16 +490,16 @@ export const PROOFS: Proofs = {
     shows: `with nothing on the broken block the blow costs all of it, behind a wall elsewhere and behind more Guard than it is; a Cairn there holds off ${KING.held}, a small wall its health and a tall one all of it`,
     play: () => {
       const deck: Card[] = ["cairn", ["wall", 2], ["wall", 4], ["brace", 4], ["brace", 4]];
-      const second = (row: string) => {
+      const second = (row: string, deep = 2) => {
         const f = fight(deck, { ...LONG, room: act3FightId(20) }).work();
         const king = f.own(f.foe("stowe")), at = king.at! + 1;
-        // As in a long fight: he has set his staff three times more.
-        king.own = { ...king.own, deep: 3 };
+        // As in a long fight: he has set his staff twice more.
+        king.own = { ...king.own, deep };
         for (const e of f.foes) if (e.enemy !== "delve_stowe") e.intent = null;
         return f.costs(row.replace("staff", String(at)));
       };
       const all = second("");
-      expect(all).toBe(10 + 3 * KING.deeper[0]);
+      expect(all - second("", 0)).toBe(2 * KING.deeper[0]);
       const [small, tall] = [wallHealth(2), wallHealth(4)];
       expect([KING.held < small, small < all, all < tall]).toEqual([true, true, true]);
       expect(fight(deck, { ...LONG, foes: [{ hit: all }] }).costs("brace@1 brace2@2"), "the Guard would take a plain blow").toBe(0);
@@ -670,43 +669,43 @@ export const PROOFS: Proofs = {
   },
   "undo-how-far": {
     says: "fact",
-    shows: "on the page: cards laid go back one by one, thirty of them too; past a Work that is pressed Hard goes back no further and Regular to the run's first page; a fight won goes back on Regular, and an act's boss beaten does not",
+    shows: "on the page: cards laid go back one by one, eight of them too, to where the fight began; past a Work that is pressed Hard goes back no further and Regular does; a fight won goes back on Regular to its start, an act's boss too",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
-        const { run, first, took } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
-        expect(took > 0, difficulty).toBe(!hard);
-        for (let i = 0; i < 30; i++) expect(layOne(run)).toBe(true);
-        expect(run.undoDepth(), difficulty).toBe(took + 30);
-        for (let i = 0; i < 30; i++) expect(run.undo()).toBe(true);
+        const { run } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
+        expect(run.undoDepth(), difficulty).toBe(0);
+        for (let i = 0; i < 8; i++) expect(layOne(run)).toBe(true);
+        expect(run.undoDepth(), difficulty).toBe(8);
+        for (let i = 0; i < 8; i++) expect(run.undo()).toBe(true);
         expect(run.obs()).toEqual(before);
         layOne(run);
         press(run, "work");
         const after = run.obs();
-        expect(run.undoDepth() > 0, difficulty).toBe(!hard);
         while (run.undo());
-        expect(run.obs(), difficulty).toEqual(hard ? after : first);
+        expect(run.obs(), difficulty).toEqual(hard ? after : before);
       }
-      /** How far a run goes back once the fight at this stop is won with one Pick. */
-      const beaten = (kind: "boss" | "fight"): number => {
+      // The fight at this stop is won with one Pick after another.
+      for (const kind of ["boss", "fight"] as const) {
         let s = onMap(1, (stops) => stops.find((x) => x.row === (kind === "boss" ? 5 : 2)), { deck: Array.from({ length: 6 }, () => "pick" as const) })!;
         endDay(quiet(s));
         s = take(s, keysOf(s).find((k) => k.startsWith("travel:"))!);
         if (s.screen.screen !== "encounter") throw new Error("no fight here");
         for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
-        const run = at.at(s);
+        const run = at.at(s), before = run.obs();
         for (let i = 0; i < 9 && run.legal().some((l) => l.action.t === "work"); i++) {
           layOne(run);
           press(run, "work");
         }
-        return run.undoDepth();
-      };
-      expect([beaten("boss"), beaten("fight") > 0]).toEqual([0, true]);
+        expect(run.legal().some((l) => l.action.t === "work"), kind).toBe(false);
+        while (run.undo());
+        expect(run.obs(), kind).toEqual(before);
+      }
     },
   },
   "undo-bought": {
     says: "yes",
-    shows: "on the page, on Regular and on Hard: at a stall a keepsake bought, a card bought and a card traded for go back, all as it stood; once she has set out they stand on Hard, and on Regular go back still; a swing at an Event that tells what lay in a block stands on Hard and goes back on Regular",
+    shows: "on the page, on Regular and on Hard: at a stall a keepsake bought, a card bought and a card traded for go back, all as it stood, until she sets out; a swing at an Event that tells what lay in a block stands on Hard and goes back on Regular",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
@@ -730,7 +729,7 @@ export const PROOFS: Proofs = {
           go("leaveFence");
           expect(run.undoDepth(), kind).toBe(2);
           go("travel:");
-          expect([kind, difficulty, run.undoDepth() > 0]).toEqual([kind, difficulty, difficulty === "regular"]);
+          expect([kind, difficulty, run.undoDepth()]).toEqual([kind, difficulty, 0]);
         }
       }
       const swung = (difficulty: Difficulty): number[] =>

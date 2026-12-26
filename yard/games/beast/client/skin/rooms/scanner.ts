@@ -17,12 +17,12 @@ function seen(b: Brush, pen: Pen, w: number, h: number): void {
   // The case: its shell, its corners, its handle, its two locks.
   b.round(28, 34, w - 56, h - 50, 18, "#4cc09a48"); pen.strokeStyle = "#1c8a78"; pen.lineWidth = 6; pen.beginPath(); pen.roundRect(28, 34, w - 56, h - 50, 18); pen.stroke(); pen.lineWidth = 7; pen.beginPath(); pen.roundRect(w / 2 - 34, 14, 68, 24, 9); pen.stroke(); for (const x of [92, w - 92]) b.rect(x - 9, 30, 18, 12, "#0c5a6a");
   pen.save(); pen.globalCompositeOperation = "multiply";
-  // A hand with all its bones, waving; a trombone; a duck; an egg, and what is in the egg; a key as long as an arm.
+  // A hand with all its bones, waving; a trombone; a duck; an egg, and what is in the egg; a fork as long as an arm.
   for (const [x0, y0, x1, y1] of [[84, 150, 84, 112], [98, 150, 100, 112], [72, 108, 58, 80], [84, 104, 80, 66], [96, 104, 100, 64], [106, 108, 120, 74], [70, 122, 46, 110]] as const) { b.stroke("#2a9ad0", 8, [x0, y0], [x1, y1]); b.oval(x0, y0, 6, 6, "#1c6ab0"); b.oval(x1, y1, 6, 6, "#1c6ab0"); b.stroke("#2a9ad0", 6, [x1, y1], [x1 + (x1 - x0) * 0.44, y1 + (y1 - y0) * 0.44]); }
   pen.strokeStyle = "#e88a30"; pen.lineWidth = 8; pen.beginPath(); pen.moveTo(142, 72); pen.lineTo(268, 72); pen.arc(268, 85, 13, -Math.PI / 2, Math.PI / 2); pen.lineTo(170, 98); pen.stroke(); b.shape("#e88a30", [146, 66], [120, 48], [112, 96], [146, 78]);
   b.form("#f0a83c", "M0 0C-24 0 -34 -18 -24 -32C-14 -42 4 -38 14 -30C12 -48 24 -58 36 -52C44 -48 46 -40 42 -34L56 -30L42 -24C44 -8 28 0 0 0Z", 190, 156, 1); b.oval(222, 113, 3.5, 3.5, "#7a3c10");
   b.oval(300, 138, 27, 34, "#7ad0a090"); pen.strokeStyle = "#1c6ab0"; pen.lineWidth = 5; pen.beginPath(); pen.arc(300, 142, 15, -2.4, 2.6); pen.stroke(); for (let k = 0; k < 6; k++) { const a = -2 + k * 0.75; b.stroke("#1c6ab0", 3, [300 + Math.cos(a) * 15, 142 + Math.sin(a) * 15], [300 + Math.cos(a) * 8, 142 + Math.sin(a) * 8]); }
-  b.stroke("#1c4a8a", 8, [236, 166], [330, 166]); for (const x of [312, 326]) b.stroke("#1c4a8a", 7, [x, 166], [x, 178]); pen.strokeStyle = "#1c4a8a"; pen.lineWidth = 7; pen.beginPath(); pen.arc(226, 166, 11, 0, TAU); pen.stroke();
+  b.stroke("#1c4a8a", 8, [214, 166], [300, 166]); b.stroke("#1c4a8a", 7, [300, 155], [300, 177]); for (const y of [155, 162.3, 169.6, 177]) b.stroke("#1c4a8a", 4.4, [300, y], [334, y]);
   pen.restore();
 }
 /** The belt from wall to wall on its rollers; trays on it, and in each what it was that beeped. */
@@ -37,7 +37,7 @@ function belt(b: Brush): void {
   b.form("#4c8a5c", "M-24 0V-88C-24 -120 24 -120 24 -88V0ZM-24 -34H-46C-58 -34 -58 -70 -46 -70M24 -48H44C56 -48 56 -84 44 -84", -1160, BELT - 40, 1, [ink, 8]); tray(-1160);
   b.form("#d8a04c", "M-70 0C-60 -40 -20 -44 -16 -84C-14 -112 -44 -120 -54 -130H60C48 -118 22 -110 22 -84C22 -44 64 -40 66 0Z", -700, BELT - 40, 1, [ink, 8]); tray(-700);
   b.form("#5c6ab0", "M0 -128L56 -70L0 0L-46 -70Z", -250, BELT - 38, 1, [ink, 7]); b.stroke(ink, 4, [-250, BELT - 166], [-250, BELT - 40]); tray(-250);
-  tray(180); b.form("#c86a8a", "M-52 0C-60 -40 -30 -64 -14 -66V-84H14V-66C30 -64 60 -40 52 0Z", 1160, BELT - 40, 1, [ink, 8]); tray(1160);
+  tray(180); b.form("#c86a8a", "M-34 0C-40 -30 -10 -34 -8 -60V-84H8V-60C10 -34 40 -30 34 0Z", 1160, BELT - 40, 1, [ink, 8]); b.form("#e8d8b0", "M-62 -80L-36 -150H36L62 -80Z", 1160, BELT - 40, 1, [ink, 8]); tray(1160);
   b.round(1480, BELT - 118, 190, 122, 14, ink); b.round(1487, BELT - 111, 176, 108, 9, "#7a5438"); for (const x of [1524, 1612]) b.rect(x, BELT - 111, 13, 108, "#d8a860"); b.round(1540, BELT - 136, 70, 24, 9, ink);
 }
 /** The machine: a grey tunnel on the belt, with strips of rubber over its mouth, a lamp that is on; the glass on its arm. */

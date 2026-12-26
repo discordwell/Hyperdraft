@@ -1,20 +1,21 @@
 // What a blessing costs, before she takes it: the feat its god asks in this act, the Bailiff who comes to every fight until
-// she lands it, and what he hits for once he is hers. Nothing of a later act: its price is that act's to say, and the
-// wiki's (the lead, 2026-12-23: an offer says what is asked now and what the Bailiff does now). The offer draws it (client/offer.tsx) and the hub
+// she lands it, and what he hits for once he is hers; and what the same debt comes to if she still owes it in the next act
+// (`laterWords`; the lead, 2026-12-25: whoever had never played took one for its price of the day, and he came with 20
+// health, then 180). The offer draws it (client/offer.tsx) and the hub
 // says it (hub.ts), both from here, and here it is read off the rules themselves: `feats.ts` for the feat, `bailiff.ts` for
 // his size. At the pump room the gods may want health there and then in place of a debt (`healthFor`).
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { Way } from "../feats.ts";
-import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
+import { askWords, wayWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
 import { bailiffFor } from "./bailiff.ts";
 import { MANNER } from "./manner.ts";
 import { debtTuning } from "./tuning.ts";
 
 /** A debt's price in the act it is taken in. */
-export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number } };
+export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number; readonly most: number }; /** What it comes to if she still owes it as the next act begins; null in the last. */ readonly later: { readonly asks: string | null; readonly hp: number } | null };
 
 /** The act whose one Rest is the pump room, with the last fight after it (2.10, LN614). */
 export const PUMP_ACT = 4;
@@ -42,7 +43,9 @@ export function giftPrice(game: Game, god: Kind, act: number, held: readonly { r
 
 /** The price of one more debt to `god` in `act`, for a skater holding `held` blessings whose feats the gods have `seen`. */
 export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
-  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held) };
+  const next = act + 1, ways = (a: number): string => waysToPay(god, a).map((w) => wayWords(w, god)).join(", or ");
+  const later = act >= PUMP_ACT ? null : { asks: ways(next) === ways(act) ? null : ways(next), hp: bailiffFor(game, god, next, held).hp };
+  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held), later };
 }
 
 /** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
@@ -51,12 +54,16 @@ export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 
 /** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
 export const hisWords = ({ god, bailiff }: Pick<DebtPrice, "god" | "bailiff">): string => (god === "spin" ? `His hit is half as hard again as another god's, and doubles every turn, up to ${bailiff.most}.` : `His hit doubles every turn, up to ${bailiff.most}. ${MANNER[god]}`);
 
+/** What he wants and has if she still owes him in the next act, as a sentence; "" in the last. */
+export const laterWords = ({ act, later }: Pick<DebtPrice, "act" | "later">): string =>
+  later === null ? "" : `If you still owe him ${act + 1 === PUMP_ACT ? "at the Last Park" : `in Act ${act + 1}`}, he ${later.asks === null ? "" : `wants ${later.asks}, and he `}has ${later.hp} health.`;
+
 /** That a blessing paid in health is paid. */
 export const PAID_NOW = "No Bailiff comes for it.";
 /** What a blessing costs, as words. */
 export const giftWords = (p: GiftPrice): string => ("hp" in p ? `${p.hp} health, now. ${PAID_NOW}` : priceWords(p));
 
-/** A debt's price as words: what pays it, who comes until then, whose he is, and in what manner. */
+/** A debt's price as words: what pays it, who comes until then, whose he is, in what manner, and what it comes to in the next act. */
 export function priceWords(p: DebtPrice): string {
-  return `${p.asks} Until then ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p)}`;
+  return `${p.asks} Until you pay, ${gods[p.god].name}'s Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${[hisWords(p), laterWords(p)].filter((x) => x !== "").join(" ")}`;
 }

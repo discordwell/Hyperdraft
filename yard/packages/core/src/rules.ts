@@ -9,6 +9,7 @@ import type { DeckKind } from "./deck-kinds.ts";
 import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, EnemyState, Frame, GameState, RunState } from "./state.ts";
+import type { ActWatch } from "./engine/enemy-turn.ts";
 import type { InForce } from "./engine/in-force.ts";
 import type { CardUid, EnemyUid } from "./ids.ts";
 import type { Op, OpKind, OpOf } from "./ops.ts";
@@ -28,7 +29,8 @@ export interface EventLog {
    * come, for a preview, may leave it out.
    */
   retract?(event: GameEvent): void;
-  open(block: BlockKind, label: string): void;
+  /** `actor`: whose act an `enemyAct` is. */
+  open(block: BlockKind, label: string, actor?: EnemyUid): void;
   close(): void;
   /** The finished top-level blocks. Throws if a block is still open. */
   take(): EventBlock[];
@@ -62,6 +64,8 @@ export type EncSim = Sim & {
   still?: Still | undefined;
   /** The card taken from a list before the card that asks was played, and what was laid out there, until its word asks (engine/pick.ts). */
   picked?: { readonly card: CardUid; readonly laid: readonly CardUid[] } | undefined;
+  /** Who is told as each of them acts, on a copy whose turn is ended to see what comes of it (engine/enemy-turn.ts). */
+  watch?: ActWatch | undefined;
 };
 
 /** What is kept of a fight while it is only asked about: what is in force (engine/in-force.ts), and whom a hand can reach (engine/lookup.ts). */

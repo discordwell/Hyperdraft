@@ -1,0 +1,170 @@
+// The title: Santa Claude comes over a roof and holds out a present, and the sky beside him is free for the words. Then the first page of a
+// night: a row of houses at midnight and Krampus on the ridge with his arm down a chimney. Three windows go out, one after the other, and the naughty
+// list unrolls down the roof: that is the whole story.
+
+import type { CSSProperties, MouseEvent, ReactElement, ReactNode } from "react";
+import { cloneElement, useEffect, useState } from "react";
+import type { DesignBox, IntroDrawn } from "../../../packages/shell/src/game.ts";
+import { introLine } from "../../../packages/shell/src/game.ts";
+import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { HardSteps } from "../../../packages/shell/src/ui/Harder.tsx";
+import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
+import type { HardNow } from "../../../packages/shell/src/session/harder.ts";
+import { levelName } from "../../../packages/shell/src/session/past.ts";
+import { SETTINGS_TIP, rulesWord, useRulesTip } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { game } from "../content/index.ts";
+import { LINES } from "../content/levels.ts";
+import { useFits } from "./fits.ts";
+import { Page, Snow, moves } from "./ink.tsx";
+import { painted } from "./painted.ts";
+
+/** The picture's own size, and the panes of the windows at its right in it: they go out in this order. */
+const PICTURE = { w: 1672, h: 941 } as const;
+const PANES: readonly (readonly string[])[] = [
+  ["1553 623H1578V650H1553Z", "1583 623H1608V649H1583Z", "1553 654H1578V686H1553Z", "1583 653H1608V686H1583Z"],
+  ["1412.5 625H1435.5V651H1412.5Z", "1440 625H1464.5V651H1440Z", "1412.5 655H1435.5V689H1412.5Z", "1440 655H1464.5V689H1440Z", "1364.5 808.5H1390V838H1364.5Z", "1394.5 807.5H1419V838H1394.5Z", "1364.5 844H1390V880.5H1364.5Z", "1394.5 843.5H1419V865L1394.5 878Z"],
+  ["1235 634H1256.5V662.5H1235Z", "1262.5 632.5H1287V662H1262.5Z", "1235 668.5H1256.5V697H1235Z", "1262.5 667.5H1287V697H1262.5Z"],
+];
+/** When each goes out, and when the list comes, in ms from the page's coming. */
+const OUT = [700, 1400, 2100] as const, LIST = 2700, THERE = 3800;
+
+const CSS = `
+@keyframes r-out { 0% { opacity: 1; } 30% { opacity: .15; } 45% { opacity: .9; } 70%, 100% { opacity: 0; } }
+@keyframes r-list { from { clip-path: inset(0 -30px 100% -30px); } to { clip-path: inset(0 -30px -40px -30px); } }
+@keyframes r-roll { from { top: 0; } to { top: 100%; } }
+@keyframes r-in { from { opacity: 0; } to { opacity: 1; } }
+.r-name { font-family: var(--font-display); text-transform: none; letter-spacing: -.01em; line-height: .88; color: var(--sheet); margin: 0; text-shadow: 3px 3px 0 var(--k), -2px -2px 0 var(--k), 2px -2px 0 var(--k), -2px 2px 0 var(--k), 7px 8px 0 var(--k); }
+.i-page .r-starts button { background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-radius: 3px; box-shadow: 4px 5px 0 var(--k); text-transform: none; letter-spacing: .01em; font-size: var(--fs-xl); min-width: min-content; padding: 7px 16px 8px; text-align: left; transition: transform 90ms, box-shadow 90ms; }
+.i-page .r-starts button[data-lit] { background: var(--coat); color: var(--sheet); }
+.i-page .r-starts button:hover:not(:disabled) { transform: translate(-1px, -2px); box-shadow: 6px 8px 0 var(--k); }
+.r-small { position: absolute; inset: auto 0 0; display: flex; align-items: center; background: var(--k); }
+.r-small [data-region="past"] { display: flex; align-items: center; gap: 12px; }
+.i-page .r-small p, .i-page .r-small [data-region="past"] { color: var(--sheet-2); }
+.i-page .r-starts button.r-low { padding: 4px 12px 6px; }
+.r-low [data-start-line] { font-size: 13px; }
+.i-page .r-starts [data-region="hard-steps"] button { text-align: center; padding: 0; }
+.i-page .r-starts [data-region="hard-steps"] button:disabled { opacity: 1; background: var(--snow-2); color: var(--dark-3); }
+.i-page .r-small button { background: none; border: none; box-shadow: none; color: var(--sheet); text-transform: none; letter-spacing: .02em; font-size: var(--fs-lg); padding: 6px 12px; min-width: 0; text-decoration: underline; text-decoration-color: var(--snow-1); text-underline-offset: 5px; }
+.r-list { position: relative; background: var(--sheet); color: var(--letters); border: 3px solid var(--k); border-top-width: 5px; box-shadow: 6px 0 0 var(--k); }
+.r-list .r-roll { position: absolute; left: -9px; right: -9px; top: 100%; height: 22px; margin-top: -4px; background: linear-gradient(var(--sheet) 0 55%, var(--sheet-2) 55% 100%); border: 3px solid var(--k); border-radius: 11px; box-shadow: 5px 6px 0 var(--k); }
+.r-list p { margin: 0; font-family: var(--font-body); line-height: 1.25; }
+`;
+
+/** The picture over the whole page, and the windows that are lit in it still. */
+function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going" | "off")[] }) {
+  const { w, h } = props.box.size, url = painted("ridge"), k = Math.max(w / PICTURE.w, h / PICTURE.h), at = { left: (w - PICTURE.w * k) * 0.5, top: (h - PICTURE.h * k) * (props.box.form === "phone" ? 0.04 : 0.42), width: PICTURE.w * k, height: PICTURE.h * k };
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", ...at }}>
+      {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
+      <svg viewBox={`0 0 ${PICTURE.w} ${PICTURE.h}`} width={at.width} height={at.height} style={{ position: "absolute", inset: 0 }}>
+        {PANES.map((panes, i) => props.lit[i] !== "off" && <path key={i} d={panes.map((p) => `M${p}`).join("")} fill="var(--glow)" style={{ animation: `r-out 420ms ${OUT[i]}ms linear both` }} />)}
+      </svg>
+    </div>
+  );
+}
+
+const COVER = { w: 1586, h: 992 } as const;
+/** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. Before the picture is here its small copy stands there: until 2026-12-25 the title was a bare blue page till the script came. */
+function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const k = Math.max(w / COVER.w, h / COVER.h);
+  return <div aria-hidden="true" style={{ position: "absolute", left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12, width: COVER.w * k, height: COVER.h * k }}><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></div>;
+}
+
+export function TitlePage(props: { readonly box: DesignBox; readonly level: string }) {
+  const store = useStore(), { box } = props, { w, h } = box.size, phone = box.form === "phone", words = store.game.words, hard = store.hard(), starts = useStarts(), rules = useRulesTip(store.game), save = useSnap().shell.save;
+  // With a night to go on with the four stand two by two: what Regular and Hard ask before they give it up needs its room. Regular and Hard are as large as each other always, though only Hard has a line.
+  const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
+  const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
+  return (
+    <Page act={1} region="title">
+      <style>{CSS}</style>
+      <Cover w={w} h={h} phone={phone} />
+      <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
+      <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36), ...(phone ? { bottom: foot + 8 } : {}) }} ref={fits}><div>
+        <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
+        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? 372 : 330) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
+        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? 372 : Math.min(w * 0.36, 520) } : { display: "grid", gridTemplateColumns: phone ? "1fr 1fr" : "1fr 1fr auto", width: phone ? 372 : Math.min(w * 0.36, 540) }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}
+          {/* Under the button of Hard, how much harder it is; the list at the right says what by. */}
+          <HardSteps style={{ gridColumn: 2, marginTop: phone ? -2 : -4 }} each={{ minWidth: 0 }} />
+        </div>
+      </div></div>
+      {/* What is no part of the picture lies in a strip under it, as the run bar lies over the other pages. */}
+      <div className="r-small" style={{ padding: `0 18px 0 ${w * 0.045 - 12}px`, minHeight: foot, gap: 4 }}>
+        {starts.ending !== null && <StartButton way={starts.ending} />}
+        <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>Settings</TipButton>
+        {words.terms !== undefined && <TipButton words={rules} data-control="rules" onClick={() => openWiki()}>{sentence(rulesWord(store.game))}</TipButton>}
+        {(words.credits ?? []).length > 0 && <TipButton words={CREDITS_TIP} data-control="credits" onClick={() => store.send({ kind: "drawer", open: CREDITS_DRAWER })}>Credits</TipButton>}
+        <span style={{ flex: 1 }} />
+        {store.past.last.length > 0 && <span data-region="past" style={phone ? { maxWidth: 210, fontSize: 13, lineHeight: 1.2 } : undefined}><StreakLine />{!phone && <LastRuns />}</span>}
+        {save.kind === "stale" && <SaveRefused save={save} />}
+        <span style={{ maxWidth: phone ? 270 : undefined }}><RecordNotice holds /></span>
+      </div>
+      {hard !== null && <List lines={game.content.intro?.lines ?? []} hard={hard} runs={false} phone={phone} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: phone ? 414 : 348 }} />}
+    </Page>
+  );
+}
+const sentence = (x: ReactNode): ReactNode => (typeof x === "string" ? x.charAt(0) + x.slice(1).toLowerCase() : x);
+
+/** The sizes of his list: on the first page over the roof, and on the title, where it hangs from the chimney; on a desk and on a phone. */
+const SIZES = {
+  roof: { desk: { head: 52, line: 24, says: 17, gap: 11, pad: "20px 32px 34px" }, phone: { head: 28, line: 17, says: 13, gap: 5, pad: "10px 18px 18px" } },
+  title: { desk: { head: 36, line: 18, says: 15, gap: 5, pad: "12px 18px 24px" }, phone: { head: 21, line: 14, says: 13, gap: 1, pad: "5px 10px 14px" } },
+} as const;
+
+/**
+ * His list: the three lines, always first; and under them what this night on Hard is harder by, since nights were won on it (the owner,
+ * 2026-12-26: "it needs to be revealed to the player that they're doing ascension runs!", "it can show on the naughty list"): under their own
+ * small heading, the numbers going on, each line saying itself what it does.
+ */
+function List(props: { readonly lines: readonly string[]; readonly hard?: HardNow | null; readonly runs: boolean; readonly phone: boolean; readonly title?: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
+  const [head, ...rest] = props.lines, { runs, phone, title = false, hard = null } = props, rules = LINES.slice(0, hard?.at ?? 0), z = SIZES[title ? "title" : "roof"][phone ? "phone" : "desk"];
+  // On a phone what was added stands beside the three: one under the other they would hide him whole.
+  const beside = phone && rules.length > 0;
+  return (
+    <div style={{ position: "absolute", transform: "rotate(-1.6deg)", ...props.style, ...(runs ? { animation: `r-list ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : {}) }}>
+      <div className="r-list" data-region="list" style={{ padding: z.pad, ...(beside ? { display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: 14 } : {}) }}>
+        <div>
+          <p className="display" data-words="story" style={{ fontSize: z.head, lineHeight: 0.95, fontFamily: "var(--font-display)", letterSpacing: ".03em" }}>{head}</p>
+          {rest.map((l) => <p key={l} data-words="story" style={{ marginTop: z.gap, fontSize: z.line, lineHeight: 1.2, paddingLeft: "1.25em", textIndent: "-1.25em" }}>{l}</p>)}
+        </div>
+        {rules.length > 0 && (
+          <div data-region="added" style={beside ? {} : { marginTop: z.gap * 2, paddingTop: z.gap, borderTop: "2.5px solid var(--k)" }}>
+            <p className="display" style={{ fontSize: z.line * 1.15, lineHeight: 1.1, fontFamily: "var(--font-display)", letterSpacing: ".02em", textTransform: "none" }}>{levelName("hard", rules.length)}</p>
+            {rules.map((r, i) => <p key={r.name} style={{ marginTop: z.gap, fontSize: z.says, lineHeight: 1.18, paddingLeft: "1.35em", textIndent: "-1.35em" }}><b style={{ fontSize: z.line }}>{r.line}</b> {r.says}{hard!.fresh && i === rules.length - 1 && <b data-region="hard-new" style={{ color: "var(--coat)" }}> New.</b>}</p>)}
+          </div>
+        )}
+        {props.children !== undefined && <div style={{ marginTop: phone ? 9 : 20, ...(beside ? { gridColumn: "1 / -1" } : {}) }}>{props.children}</div>}
+        <span aria-hidden="true" className="r-roll" style={runs ? { animation: `r-roll ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : undefined} />
+      </div>
+    </div>
+  );
+}
+function FirstPage({ screen, box, level, go }: IntroDrawn) {
+  const [there, setThere] = useState(!moves(level)), { w, h } = box.size, phone = box.form === "phone";
+  useEffect(() => { if (there) return; const t = setTimeout(() => setThere(true), THERE + 100); return () => clearTimeout(t); }, [there]);
+  // A press while it still moves shows the page as it ends; the next goes on.
+  const hurry = (e: MouseEvent): void => { if (there) return; e.preventDefault(); e.stopPropagation(); setThere(true); };
+  const button = go as ReactElement<{ readonly className?: string; readonly words?: unknown; readonly children?: ReactNode }>;
+  return (
+    <div onClickCapture={hurry} style={{ position: "absolute", inset: 0 }}>
+      <Page act={1}>
+        <style>{CSS}</style>
+        <Ridge box={box} lit={there ? ["off", "off", "off"] : ["going", "going", "going"]} />
+        <Snow size={box.size} n={phone ? 40 : 90} falls={moves(level)} />
+        <List lines={screen.lines.map((l) => introLine(l).text)} runs={!there} phone={phone} style={{ left: w * (phone ? 0.3 : 0.385), top: h * (phone ? 0.36 : 0.535), width: phone ? 330 : 470 }}>
+          {cloneElement(button, { className: "i-press", words: { title: "Set off", line: "The night begins." }, children: "Set off" })}
+        </List>
+      </Page>
+    </div>
+  );
+}
+export const drawFirstPage = (drawn: IntroDrawn): ReactNode => <FirstPage {...drawn} />;

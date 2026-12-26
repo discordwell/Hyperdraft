@@ -21,7 +21,7 @@
 // it says. How often comes straight behind the number ("Deal 9 damage twice", "(24, twice)", "(3 hits)"), whatever makes it
 // so: relics, what is in play, a jar. Where all of the card happens again, what else it does is said with it (", the rest
 // too"). `blowSaid` reads the two back, for a face too small for the words and for the test that plays every attack
-// (test/truth.test.ts). Once she has Might and it counts more than once, " (Might ×3)" says how often it is in the number.
+// (test/cards.test.ts). Once she has Might and it counts more than once, " (Might ×3)" says how often it is in the number.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyUid, Game, GameState, Op } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, defOf, encSim, enemyByUid, evalAmount, evalCount, legalActions, mechHitBonus, observe, partsNow, step, touchable } from "../../../packages/core/src/index.ts";
@@ -101,7 +101,7 @@ function behind(words: string, effect: Effect, blow: number, { happens, hits }: 
   if (blow >= 0 && n > 1) {
     const counts = out.search(HITS) >= 0, all = counts || ITSELF.test(out);
     if (!all) out = out.replace(NUMBER, (_all, first: string | undefined, bracket: string | undefined) => (first !== undefined ? `${first} ${times(n)}` : `${bracket}, ${times(n)})`));
-    if (happens > 1 && effect.some((_op, j) => j !== blow && !adds(effect, blow, j))) out = inBlow(out, (sentence) => `${sentence.slice(0, -1)}, the rest ${hits === 1 && !counts ? "too" : times(happens)}.`);
+    if (happens > 1 && effect.some((_op, j) => j !== blow && !adds(effect, blow, j))) out = inBlow(out, (sentence) => `${sentence.slice(0, -1)}, and the rest of this card ${hits === 1 && !counts ? "too" : times(happens)}.`);
   }
   const might = blow < 0 ? 1 : mightIn(effect[blow]!, at(blow)!);
   if (might > 1) out = inBlow(out, (sentence) => `${sentence} (Might${NB}×${might})`);
@@ -111,8 +111,6 @@ function behind(words: string, effect: Effect, blow: number, { happens, hits }: 
 const NUMBER = /(\b[Dd]eal \d+ damage)|(\bdamage\b[^.(]*\(\d+)\)/, HITS = /\((\d+)\shits?\)/, ITSELF = /\bdamage (?:twice|\d+\stimes)|\bfor \d+, (?:once|twice|\d+\stimes) for each/;
 const inBlow = (words: string, say: (sentence: string) => string): string => words.replace(/[^.]*\b(?:damage|hit it for)\b[^.]*\./, say);
 
-/** Where the words of a card in the hand name its blow: "Deal 9 damage", "damage equal to your Shell (18)", "hit it for 12". */
-export const BLOW = /\b(?:deal|for) \d+ damage|\bdamage\b[^.(]*\(\d+|\bhit it for \d+/i;
 /** What a blow of these words comes to on a foe with no Shell and no rule of its own: each hit, and how many. Null where they deal none. */
 export function blowSaid(words: string): { readonly n: number; readonly times: number } | null {
   const cracked = /Cracked (\d+)\. Then hit it for (\d+), (once|twice|(\d+)\stimes) for each/.exec(words);
@@ -132,7 +130,7 @@ function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
   const on = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = fightOf(on)!;
   // A step that is no blow is there once for each time the card happens.
   const step: Op = { op: "draw", n: 0 }, hit: Op = { op: "damage", amount: 0, times: 1, target: { sel: "chosen" } }, op = effect[blow];
-  const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step, hit]);
+  const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step, hit], false);
   const of = (x: Op): number => played.filter((y) => y === x).length;
   // A cast falls once, on each foe as often as an attack hits.
   if (op?.op === "mech" && op.ev === "topple") return { happens: 1, hits: s.swings };

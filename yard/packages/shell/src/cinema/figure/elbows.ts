@@ -6,8 +6,9 @@
 import * as THREE from "three";
 import type { Stands } from "./limbs.ts";
 
-/** How thick she is, as shares of her height. */
-const THICK = { trunk: 0.118, thigh: 0.088, arm: 0.045 } as const;
+/** How thick a body is, as shares of its height: hers, where nobody says. */
+export type Thick = { readonly trunk: number; readonly thigh: number; readonly arm: number };
+const THICK: Thick = { trunk: 0.118, thigh: 0.088, arm: 0.045 };
 /** Where along the arm it is asked whether it is clear: from the shoulder to the elbow, then from that to the hand; and how much each place counts. */
 const UPPER = [[0.65, 1], [1, 1.3]] as const, LOWER = [[0.3, 1.2], [0.6, 1], [0.85, 0.7]] as const;
 /** How many places on the circle are asked. */
@@ -28,8 +29,8 @@ function off(point: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3): number {
   return Math.hypot(point.x - a.x - x * part, point.y - a.y - y * part, point.z - a.z - z * part);
 }
 
-export function elbows(now: ReadonlyMap<string, Stands>, tall: number): Elbows {
-  const [trunk, thigh, arm] = [THICK.trunk * tall, THICK.thigh * tall, THICK.arm * tall];
+export function elbows(now: ReadonlyMap<string, Stands>, tall: number, thick: Thick = THICK): Elbows {
+  const [trunk, thigh, arm] = [thick.trunk * tall, thick.thigh * tall, thick.arm * tall];
   /** How deep the arm lies in her with its elbow at `elbow`. */
   function deep(from: THREE.Vector3, elbow: THREE.Vector3, hand: THREE.Vector3): number {
     const hips = now.get("body")!.at, neck = now.get("crown")!.at, legs = ["-1", "1"].flatMap((s) => {

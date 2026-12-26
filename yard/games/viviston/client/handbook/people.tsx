@@ -29,7 +29,7 @@ const armsOf = (act: number): string => PEOPLE_SAY.armsOf(ACT_NAMES[act - 1] ?? 
 const forOne = (id: string): boolean => /\bhand in it\b/.test(tongue.personWords(id));
 const open = (id: string): boolean => entryAt(`r:${id}`)?.later === false;
 
-export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><ArmPic id={id} /></span>;
+export const ArmArt = ({ id }: { readonly id: string }) => <span className="hb-art"><ArmPic id={id} size={82} /></span>;
 
 /** What they give, and what they ask for it. */
 function Lines({ id, linked = false }: { readonly id: string; readonly linked?: boolean }) {

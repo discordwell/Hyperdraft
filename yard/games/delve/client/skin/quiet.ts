@@ -2,7 +2,7 @@
 // the last foe of any other fight, and with the one that fells her. What falls is heard alone, and the next page's music
 // begins as that page comes. The track played on, fast drums and all, over the fall and after it.
 
-import type { BedHand } from "../../../../packages/shell/src/game.ts";
+import type { BedHand, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import type { DelveSound } from "../../audio/cues.ts";
 import { NEARS } from "../foe-looks.ts";
 
@@ -55,6 +55,8 @@ export function bossComes(): void {
 }
 /** One of the sounds of Wren near death (skin/hurt.ts `heardAt`). */
 export const nearDeath = (sound: DelveSound): void => hand?.play({ sound });
+/** What a foe is heard by at a moment that the stage has and no beat (stage.ts `homeward`, `boardOn`). */
+export const hearFoe = (ask: SoundAsk): void => hand?.play(ask);
 /** What lives at the stall, as it is seen to stir (stall-life.tsx). */
 export const stirs = (ask: { readonly sound: DelveSound; readonly rate?: number; readonly gain?: number }): void => hand?.play(ask);
 /** The time (ms) of the fight's stage, by which she is seen to breathe (skin/theatre.tsx gives it). */

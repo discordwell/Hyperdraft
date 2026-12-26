@@ -1,0 +1,77 @@
+[
+ {
+  "prompt": "Krampus as in the first reference picture, the same in every part: long dirty white goat's hair with ice at the tips, carved wooden mask painted dull dark red with its mouth shut, two tall horns bent back, one bare foot and one hoof. He sits, large, on a round station clock as big as a cart wheel, white face, two black hands, plain strokes, no numbers, lying on its side under him like a stool; his glowing basket on his back, in his left hand an endless strip of paper that runs over his knee and off to the left, covered with short grey strokes, each like a line of writing one cannot read. Turned three quarters to the left, waiting, in no hurry.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/list-rest.png",
+  "key": false,
+  "refs": [
+   "key/krampus.webp",
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "Krampus as in the first reference picture, the same in every part: long dirty white goat's hair with ice at the tips, carved wooden mask painted dull dark red with its mouth shut, two tall horns bent back, one bare foot and one hoof. He sits, large, on a round station clock as big as a cart wheel, white face, two black hands, plain strokes, no numbers, lying on its side under him like a stool; the tall wicker basket stands before him between his knees, wide, brim-full of yellow light, both his long arms round it. Turned three quarters to the left, waiting, in no hurry.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/basket-rest.png",
+  "key": false,
+  "refs": [
+   "key/krampus.webp",
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "Krampus as in the first reference picture, the same in every part: long dirty white goat's hair with ice at the tips, carved wooden mask painted dull dark red with its mouth shut, two tall horns bent back, one bare foot and one hoof. He sits, large, on a round station clock as big as a cart wheel, white face, two black hands, plain strokes, no numbers, lying on its side under him like a stool; he has chained himself to the clock: a long iron chain with thick links goes round and round the clock and his own waist, its free end hangs in his hand to the left. Turned three quarters to the left, waiting, in no hurry.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/chain-rest.png",
+  "key": false,
+  "refs": [
+   "key/krampus.webp",
+   "key/scene-ink.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: he has risen, one arm stretched out to the left, a long finger pointing, the strip of paper cracking forward like a whip.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/list-blow.png",
+  "key": false,
+  "refs": [
+   "../krampus/list-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: he rocks back on the clock to the right, the strip of paper torn in two and flying up, one hand at his horn.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/list-hit.png",
+  "key": false,
+  "refs": [
+   "../krampus/list-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: he swings the heavy basket round to the left with both hands, light spilling out over its rim.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/basket-blow.png",
+  "key": false,
+  "refs": [
+   "../krampus/basket-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: he is knocked back to the right, the basket tips and pieces of yellow light like small window panes roll out of it.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/basket-hit.png",
+  "key": false,
+  "refs": [
+   "../krampus/basket-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: he pulls the whole chain to the left with both hands, it stands straight in the air like a bar.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/chain-blow.png",
+  "key": false,
+  "refs": [
+   "../krampus/chain-rest.webp"
+  ]
+ },
+ {
+  "prompt": "The very same figure on the very same clock as in the reference picture, every part the same, at the same size, a moment later: a link has burst, the chain whips back round him to the right, one of his knees off the clock.\n\nIn the same hand as the reference: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, no gradients, no speed lines.\n\nWide picture, 3 by 2. Alone, whole, with some room round it, on a perfectly plain flat pure magenta ground (#ff00ff) that touches its outline all round; no shadow on the ground, no floor, nothing else in it; nothing in it is magenta or pink. Nothing written: no words, letters or numbers.",
+  "out": "../krampus/chain-hit.png",
+  "key": false,
+  "refs": [
+   "../krampus/chain-rest.webp"
+  ]
+ }
+]

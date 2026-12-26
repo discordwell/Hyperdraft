@@ -1,6 +1,7 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
 import { newBody } from "../look/dress.ts";
+import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -109,6 +110,21 @@ function useOnward(step: Fought | null, fight: Fight | null, /** The next ship i
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
 
+/** The numbers of the ships are painted, and what opens on the page by itself, the words of the bar and of a button, knows of none of them: Blood said what it is on the first digit of 176 (reported 2026-12-26). A mark that such words keep off stands on each, laid anew whenever something is pointed at. */
+function Numbers(): ReactNode {
+  const at = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const lays = (): void => {
+      const el = at.current; if (el === null) return; const all = stageNow()?.hullNumbers() ?? [], { left, top, width } = el.getBoundingClientRect(), k = el.offsetWidth === 0 ? 1 : width / el.offsetWidth;
+      while (el.childElementCount < all.length) { const mark = document.createElement("i"); mark.dataset["tipClear"] = ""; mark.style.position = "absolute"; el.append(mark); }
+      while (el.childElementCount > all.length) el.lastElementChild!.remove();
+      all.forEach((q, i) => Object.assign((el.children[i] as HTMLElement).style, { left: `${(q.x - left) / k}px`, top: `${(q.y - top) / k}px`, width: `${q.w / k}px`, height: `${q.h / k}px` }));
+    };
+    for (const by of ["pointerover", "focusin"] as const) addEventListener(by, lays, true); return () => { for (const by of ["pointerover", "focusin"] as const) removeEventListener(by, lays, true); };
+  }, []);
+  return <span ref={at} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />;
+}
+
 export function FightPage(props: Props) {
   const { box, model, send } = props;
   const store = useStore();
@@ -153,6 +169,7 @@ export function FightPage(props: Props) {
       />
       {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
       <Dark of={model.obs} up={up} lift={clears} />
+      <Numbers />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
       <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
     </Page>

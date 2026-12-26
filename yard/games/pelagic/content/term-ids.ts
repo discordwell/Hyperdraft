@@ -29,6 +29,7 @@ export const TERM = {
   drop: "drop",
   eat: "eat",
   gulp: "gulp",
+  gulps: "gulps",
   vent: "vent",
   // orders
   strike: "strike",

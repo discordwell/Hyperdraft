@@ -5,6 +5,7 @@
 
 import type { EarlyTitles } from "../../src/app/early.ts";
 import { giveOver, standEarly, takeEarly } from "../../src/app/early.ts";
+import { HIS_PRESS_CSS } from "../../src/app/his-press.ts";
 import { installTurns } from "../../src/app/turn.ts";
 import { LOOKS } from "../../src/app/whole.ts";
 import { watchPressed } from "../../src/ui/pressed.ts";
@@ -24,6 +25,7 @@ const PAGES: Readonly<Record<string, readonly [ground: string, draws: string]>> 
 const SHEET = `body { margin: 0 } [data-region="app"] { position: relative; width: 100vw; height: 100vh } [data-region="app"] div, img { position: absolute; inset: 0; width: 100%; height: 100% }
   .lies::before { content: ""; position: absolute; inset: 0; background: url("${PICTURES}/lies.svg") 0 0 / 100% 100% }
   button { position: absolute; left: 20px; top: 20px; width: 400px; height: 60px; border: 0; background: rgb(250, 250, 250); z-index: 1 } @keyframes comes { from { opacity: 0 } }
+  button[data-control="other"] { left: 460px; width: 200px } ${HIS_PRESS_CSS}
   html { background: rgb(20, 20, 20) } body .shore { position: absolute; inset: 0; background: rgb(200, 0, 0) }
   body:has([data-region="intro"]) .shore { visibility: hidden }`;
 /** The title before the script. Its shore is a thing the game's sheet hides on the page of its story. */
@@ -46,20 +48,21 @@ let snap = at();
 
 function draw(): void {
   const [ground, draws] = PAGES[store.page.getSnapshot().model.page]!;
-  document.querySelector('[data-region="app"]')!.innerHTML = `<div style="background: ${ground}">${draws}</div><button data-control="on">On</button>`;
+  document.querySelector('[data-region="app"]')!.innerHTML = `<div style="background: ${ground}">${draws}</div><button data-control="on">On</button><button data-control="other">Other</button>`;
   turned++;
 }
 
-const turns = (slow: boolean) => installTurns(store as never, { frozen: () => false, stand: () => () => {} }, undefined, undefined, { ...LOOKS, slow: () => slow, makes: () => 0 });
+/** Over a slow line. */
+const turns = () => installTurns(store as never, { frozen: () => false, stand: () => () => {} }, undefined, undefined, { ...LOOKS, slow: () => true, makes: () => 0 });
 
 /** Where the page's button leads, or null where a press is only counted. */
 let leads: string | null = null;
 export const leadsTo = (to: string): void => void (leads = to);
 
-/** Puts the page up on its title. `slow`: the line it came over is a slow one. */
-export function putUp(slow: boolean): void {
+/** Puts the page up on its title. */
+export function putUp(): void {
   document.body.innerHTML = `<style>${SHEET}</style><div data-region="app"></div>`;
-  turns(slow);
+  turns();
   store.page.subscribe(draw);
   draw();
   watchPressed(() => store.waits || store.turning !== null);
@@ -78,7 +81,7 @@ export function putUpEarly(): void {
 }
 /** The script stands, and takes the page over as the shell does (../../src/main.tsx): what was pressed there leads to `to`. */
 export function takesOver(to: string): void {
-  const atOnce = turns(true);
+  const atOnce = turns();
   void giveOver(root(), atOnce.first, () => false, (page) => {
     const { presses: left } = takeEarly(root(), page);
     root().innerHTML = `<div data-region="app"></div>`;

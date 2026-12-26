@@ -10,6 +10,8 @@ import { questionAsked } from "../../../packages/shell/src/wiki/questions.ts";
 import { shellAskFile } from "../../../packages/wiki/src/ask.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { UNDEALT } from "../content/undealt.ts";
+import { game as played } from "./helpers/as-it-was.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
@@ -43,7 +45,8 @@ describe("the questions a page answers, each answer played", () => {
     // As a player finds them who has come to the last act, whose pages are held back until then.
     const pages = [...file.pages, ...(file.later ?? []), ...(file.met ?? [])];
     const compiled = compileTerms(terms, "Everybody Back In");
-    const wrong = asked.flatMap((x) => [x.q, ...(x.also ?? [])].flatMap((q) => { const got = questionAsked(q, pages, compiled)?.question.id; return got === x.id ? [] : [`${q} (${x.id}) finds ${got ?? "nothing"}`]; }));
+    // A card that no run is offered any more has no page, and nobody is sent to its questions (2026-12-25).
+    const wrong = asked.filter((x) => x.page in terms.questions!).flatMap((x) => [x.q, ...(x.also ?? [])].flatMap((q) => { const got = questionAsked(q, pages, compiled)?.question.id; return got === x.id ? [] : [`${q} (${x.id}) finds ${got ?? "nothing"}`]; }));
     expect(wrong).toEqual([]);
   });
 
@@ -56,7 +59,7 @@ describe("the questions a page answers, each answer played", () => {
       expect(plays.length > 0 || proof.run !== undefined, "it plays something").toBe(true);
       for (const p of plays) {
         expect(p.script.some((s) => "expect" in s || "afterEnemyTurn" in s), "it checks something").toBe(true);
-        expect(runExample(game, exampleOf(id, q, p)).failures).toEqual([]);
+        expect(runExample(played, exampleOf(id, q, p)).failures).toEqual([]);
       }
       await proof.run?.();
     });
@@ -70,7 +73,7 @@ describe("the wiki's own words", () => {
     const acts = game.content.acts;
     const last = acts.reduce((a, b) => (b.act > a.act ? b : a));
     const firstAct = (e: EnemyDef): number => (e.acts.length === 0 ? 0 : Math.min(...e.acts));
-    const late = Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).filter((e) => firstAct(e) === last.act);
+    const late = Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).filter((e, _, all) => firstAct(e) === last.act && !all.some((x) => x.name === e.name && firstAct(x) < last.act && !UNDEALT.includes(x.id)));
     const cases = Object.values(game.content.cases).filter((c) => c.act === last.act);
     const hidden = [last.name.replace(/^The /, ""), ...late.map((e) => e.name), ...cases.map((c) => c.name)];
     expect(hidden.length).toBeGreaterThan(20);

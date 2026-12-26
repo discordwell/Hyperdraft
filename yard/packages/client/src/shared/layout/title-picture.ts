@@ -7,7 +7,7 @@ import { NARROW } from "./screens.ts";
 /** The cover's width, the panel a phone's words stand on and at a desk the ground the picture leaves them: a share of the page's, held between two sizes. */
 const COVER = { least: 400, share: 0.36, most: 520 } as const;
 export const COVER_WIDE = `clamp(${COVER.least}px, ${COVER.share * 100}%, ${COVER.most}px)`;
-export const coverWide = (w: number): number => Math.min(COVER.most, Math.max(COVER.least, COVER.share * w));
+const coverWide = (w: number): number => Math.min(COVER.most, Math.max(COVER.least, COVER.share * w));
 
 /** The painting's width by its height; Augie in it: his feet across and down, and how tall he is, as shares of it. */
 export const TITLE_SHAPE = 1672 / 941;

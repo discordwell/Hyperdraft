@@ -28,7 +28,7 @@ const table: Partial<Record<Act, Cuts>> = CUTS;
  * it. Regression (2026-12-22): a checkout that leaves the art out builds with none, and its page asked for a picture named
  * "undefined"; there the act's painted place stands alone, as it does while the land is on its way.
  */
-export function landFiles(act: Act, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
+function landFiles(act: Act, from: Readonly<Record<string, string>> = urls): Readonly<Record<string, string>> | null {
   const cuts = table[act];
   if (cuts === undefined) return null;
   const out: Record<string, string> = {};
@@ -541,13 +541,13 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 }
 
 /** The row of the track that those who roll beside the train run on, infinity where nobody does. It lies on the ground, whatever lifts one of them off it. */
-export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
+const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
   Math.min(...g.standing.flatMap((f) => {
     return f.row === undefined || f.row <= g.rail + 40 || !railUnder(f.art) ? [] : [f.row];
   }));
 
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
-export function sideTrack(track: ReturnType<typeof strip>) {
+function sideTrack(track: ReturnType<typeof strip>) {
   let alpha = 0;
   let y = 0;
   /** The land's way as somebody last rolled on it. */

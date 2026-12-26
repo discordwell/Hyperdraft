@@ -10,6 +10,7 @@
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { keepPainted } from "../../../packages/shell/src/stage/graphics.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -20,8 +21,9 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
 import type { Find } from "../content/digs.ts";
+import { DIG_TO_IT, MARK_LINE, goesWords, noiseLine, sleeperWords } from "../mechanics/course/road.ts";
 import type { CardView } from "../../../packages/core/src/index.ts";
-import type { DigBlock, DigSleeper, DigView, EventPage, Gave } from "./event.ts";
+import type { DigBlock, DigView, EventPage, Gave } from "./event.ts";
 import { type Swung, swungNow } from "./dig-times.ts";
 import { gaveWords } from "./gave.tsx";
 import { placeOfAct } from "./grid.tsx";
@@ -43,10 +45,10 @@ import { rimOf } from "./skin/paint.ts";
 import { INK, LIGHT } from "./skin.tsx";
 import { LOOK, PlaceName } from "./places.tsx";
 import { faceOf, pageObs } from "./table.tsx";
-import { foePage, keepsakePage } from "./things.tsx";
+import { keepsakePage } from "./things.tsx";
 import { CARD_BUTTON, Gain, Leftover, leftOver, pageLegal } from "./views.tsx";
 import { useSignPx } from "./sign-px.ts";
-import { CHIP, WaitFigure, nextWords } from "./waits.tsx";
+import { CHIP, WaitFigure, WaitMarks } from "./waits.tsx";
 import { enamel } from "./enamel.ts";
 import { BlockSigns, ChoiceKey, ChoiceSigns, ROAD, SIGNS, keyAt, roadWide } from "./choice-signs.tsx";
 import { edgeOf } from "./answers.ts";
@@ -62,7 +64,7 @@ const DESK = { hers: 380, edge: 36, way: 136, post: 10, most: 5, step: 1, sky: 1
 const PHONE_AT = { hers: 214, edge: 8, way: 56, post: 5, most: 4, step: 0.5, sky: 0 } as const;
 
 /** `under`: the site lies under the ground, with rock over it to the top of the picture; else the grass is a little above it, or it is a shaft that opens there. */
-export function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
+function digLayout(size: Size, phone: boolean, site: { readonly w: number; readonly h: number }, under: boolean): DigLayout {
   const k = phone ? PHONE_AT : DESK;
   const form = phone ? "phone" : "desk", room = overBelt(size, form), low = LIP[form];
   const to = size.w - (phone ? STONE.phone.w : WALL.desk), x = 2 * k.edge + k.hers, free = { x, w: to - k.way - x };
@@ -82,7 +84,7 @@ export function digLayout(size: Size, phone: boolean, site: { readonly w: number
 export const blockRect = (l: DigLayout, w: number, at: number): Rect => ({ x: l.face.x + (at % w) * l.block, y: l.face.y + Math.floor(at / w) * l.block, w: l.block, h: l.block });
 
 /** Its button: the block, and on a phone a finger's size where the block is smaller (a shaft has one block in reach). */
-export function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
+function pressRect(l: DigLayout, w: number, at: number, phone: boolean): Rect {
   const r = blockRect(l, w, at);
   const more = phone ? Math.max(0, TAP - r.w) : 0;
   return { x: r.x - more / 2, y: r.y - more / 2, w: r.w + more, h: r.h + more };
@@ -96,7 +98,7 @@ const BY_HER = { desk: { gap: 18, noise: 92, found: 56 }, phone: { gap: 6, noise
  * on the desk and in a row on a phone. Regression (2026-12-24): a thing found or one gone on to the next fight stood over her
  * plate on a phone, where there is no room for it, and lay under the plate.
  */
-export function byHer(l: DigLayout, her: Rect, form: keyof typeof BY_HER): { readonly noise: Rect; readonly found: Rect } {
+function byHer(l: DigLayout, her: Rect, form: keyof typeof BY_HER): { readonly noise: Rect; readonly found: Rect } {
   const k = BY_HER[form], w = l.hers.x + l.hers.w - her.x, noise = Math.min(k.noise, her.y - k.gap), y = her.y + her.h + k.gap;
   return { noise: { x: her.x, y: her.y - k.gap - noise, w, h: noise }, found: { x: her.x, y, w, h: form === "phone" ? k.found : l.room.h - LIP.desk - y } };
 }
@@ -124,17 +126,16 @@ function findWords(b: DigBlock): { readonly title: string; readonly is: readonly
 }
 
 /** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
-export function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
+function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
   const find = findWords(b);
-  return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
+  return find === null ? null : { title: find.title, line: [...find.is, DIG_TO_IT].join(" ") };
 }
 
 /** What a swing at a block does, in words. */
-export function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
+function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
   const s = b.swing!;
   const name = v.woken.k === "waits" ? v.woken.who.name : null;
-  // Who goes on to the next fight, and how heavy he is there.
-  const goes = v.woken.k !== "waits" ? "" : v.next === null ? `stands in your next fight from its first turn, with ${v.woken.who.hp} health` : `makes the ${v.next.name} in your next fight heavier: ${v.woken.who.hp} health, not ${v.next.hp}`;
+  const goes = v.woken.k !== "waits" ? "" : goesWords(v.woken.who, v.next);
   const heard = `The swing makes ${s.noise} noise.`;
   if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
   if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };
@@ -142,20 +143,13 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
   const title = find?.title ?? (b.kind === "loose" ? "A loose stone" : "Stone");
   const where = v.hears === "touching" ? "beside it" : "in the wall";
   const lines = [
-    ...(find !== null ? find.is : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
+    ...(find !== null ? find.is : b.kind === "mark" && v.arrow?.drew === null ? [MARK_LINE] : ["Nothing is in it."]),
     ...(s.falls.length === 0 ? [] : [`${many(s.falls.length, "A loose stone falls", "loose stones fall")} on you: ${s.hp} health.`]),
     heard,
     ...(s.stirs === 0 || v.hears === "turns" ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
     ...(s.wakes === 0 ? [] : v.woken.k === "bites" ? [`One in the wall wakes, and bites for ${v.woken.hp} as you climb past.`] : [`${v.hears === "all" || v.hears === "turns" ? `The ${v.hears === "turns" ? "next " : ""}${name}` : `The one ${where}`} wakes, and ${goes}.`]),
   ];
   return { title, line: lines.join(" ") };
-}
-
-export function sleeperWords(v: DigView, s: DigSleeper): { readonly title: string; readonly line: string } {
-  const left = s.of - s.heard;
-  const more = left === 1 ? "one more swing" : `${left} more swings`;
-  if (v.woken.k === "waits") return { title: v.woken.who.name, line: `It sleeps. It wakes after ${more}${v.hears === "touching" ? " beside it" : ""}, and goes on to your next fight.` };
-  return s.awake ? { title: "Awake", line: `It bites for ${v.woken.hp} as you climb past.` } : { title: "Asleep", line: `It wakes after ${more} below it, and bites for ${v.woken.hp} as you climb past.` };
 }
 
 /** What stands past the arrow, or in a stone she looked in: words for what she can only look at. */
@@ -165,10 +159,6 @@ function markWords(v: DigView, at: number): { readonly title: string; readonly l
   if (v.blocks[at]!.kind === "mark" && drew.at === at) return drew.is === "true" ? { title: "A miner's mark", line: "A miner drew the arrow." } : { title: "Claw marks", line: "No miner drew the arrow." };
   if (v.blocks[at]!.kind === "past" && drew.is === "den" && v.blocks[at]!.swing === null && !v.blocks[at]!.open) return { title: "A den", line: `${cap(v.blocks[at]!.words ?? "nothing")} lies at the back of it.` };
   return null;
-}
-
-export function noiseLine({ heard, of, now, then }: DigView["noise"]): string {
-  return `This act has heard ${heard} of ${of} noise. At ${of}, the first thing each later fight wakes has ${then.hp} health, not ${now.hp}.`;
 }
 
 // ---- its parts -------------------------------------------------------------------------------------------------------------
@@ -218,7 +208,21 @@ function LiftedOut(props: { readonly rock: RefObject<HTMLCanvasElement | null>; 
     if (from === null || from.width === 0) return;
     const kx = from.width / room.w, ky = from.height / room.h;
     Object.assign(to, { width: Math.round(at.w * kx), height: Math.round(at.h * ky) });
-    to.getContext("2d")?.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    const lifts = () => {
+      const pen = to.getContext("2d");
+      if (pen === null) return;
+      pen.imageSmoothingEnabled = false;
+      pen.drawImage(from, Math.round(at.x * kx), Math.round(at.y * ky), to.width, to.height, 0, 0, to.width, to.height);
+    };
+    let frame = 0;
+    // Given back empty, it is copied again once the rock it comes from has been painted again.
+    const again = () => void (frame = requestAnimationFrame(lifts));
+    lifts();
+    for (const el of [from, to]) el.addEventListener("contextrestored", again);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const el of [from, to]) el.removeEventListener("contextrestored", again);
+    };
   }, []);
   return (
     <span aria-hidden="true" data-lifted="" style={{ position: "absolute", left: "50%", top: "50%", width: at.w, height: at.h, translate: "-50% -50%", background: INK.coal }}>
@@ -303,17 +307,12 @@ function WayOut(props: { readonly v: DigView["out"]; readonly l: DigLayout; read
 }
 
 /** Who has gone on to the next fight. */
-function InNext(props: { readonly who: NonNullable<DigView["next"]>; readonly h: number }) {
-  const { who } = props;
-  const words = nextWords(who);
-  const tip = useTip(words, { focusable: false, page: foePage(who.kind) });
-  return (
-    <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} data-next-wait="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <Glyph name="fight" size={Math.round(props.h * 0.5)} />
-      <WaitFigure who={who} h={props.h} />
-    </span>
-  );
-}
+const InNext = ({ who, h }: { readonly who: readonly NonNullable<DigView["next"]>[]; readonly h: number }) => (
+  <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+    <Glyph name="fight" size={Math.round(h * 0.5)} />
+    <WaitMarks who={who} h={h} />
+  </span>
+);
 
 /** How large a thing found stands by her plate, and `bare`, as on a phone, without its name beside it. */
 type FoundLook = { readonly size: number; readonly bare: boolean };
@@ -394,8 +393,14 @@ function Rock(props: { readonly canvas: RefObject<HTMLCanvasElement | null>; rea
       ctx.setTransform(width / w, 0, 0, height / h, 0, 0);
       if (stage.draw(ctx, w, h, performance.now())) frame = requestAnimationFrame(draw);
     };
-    draw();
-    return () => cancelAnimationFrame(frame);
+    const over = keepPainted(el, () => {
+      cancelAnimationFrame(frame);
+      draw();
+    });
+    return () => {
+      over();
+      cancelAnimationFrame(frame);
+    };
   });
   return <canvas ref={canvas} data-cinema="dig" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", imageRendering: "pixelated", fontFamily: "var(--font-display)" }} />;
 }
@@ -439,7 +444,12 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
   const form = phone ? "phone" : "desk", { gap, found: large } = BY_HER[form], by = byHer(l, hersIn(props.box).plate, form);
   // Who woke is seen going before it stands among those who wait. Its place is there from the press on, since what is found stands beside it and flies from there (gave.tsx).
   const early = come === 2 ? null : swung, waits = early === null ? v.next : early.was.next ?? v.next;
-  const next = waits === null ? null : <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={waits} h={large} /></span>, found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
+  const next = waits === null && v.down.length === 0 ? null : (
+    <>
+      {waits !== null && <span style={{ display: "inline-flex", ...(early?.was.next === null ? UNSEEN : {}) }}><InNext who={[waits]} h={large} /></span>}
+      {v.down.length > 0 && <InNext who={v.down} h={large} />}
+    </>
+  ), found = o === null ? null : <FoundHere gave={ev.gave} comes={comes} o={o} size={large} bare={phone} />;
   return (
     <div data-region="dig" data-dig={v.key} style={{ position: "absolute", left: 0, top: 0, width: l.room.w, height: l.room.h, overflow: "hidden" }}>
       <style>{CSS}</style>

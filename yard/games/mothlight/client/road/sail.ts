@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { setsOff } from "../../../../packages/shell/src/ui/under-way.ts";
 import { play } from "../audio/hand.ts";
 import type { Point } from "./skin/chart.ts";
 import { paceOf } from "../pace.ts";
@@ -43,6 +44,7 @@ export function useSail(moving: boolean, wayTo: (id: string) => string, aside: (
     const pace = moving && byHand ? paceOf(store.getSnapshot()) : 0, put = pace === 0 || chart.current === null ? null : underWay(chart.current, wayTo(id), aside(id), under);
     if (put === null) { play("sail.there"); return go(); }
     sent.current = true;
+    const done = setsOff();
     play("sail.out", { rate: 1 / Math.max(0.7, pace) });
     const arrives = (): void => {
       play("sail.there");
@@ -51,7 +53,7 @@ export function useSail(moving: boolean, wayTo: (id: string) => string, aside: (
       flushSync(() => setThere(id));
       for (const el of chart.current?.querySelectorAll<HTMLElement>("[data-sails]") ?? []) el.style.translate = el.style.rotate = "";
       chart.current?.querySelector("[data-arrives]")?.animate([{ opacity: 1, scale: 0.35 }, { opacity: 0, scale: 1.5 }], { duration: RING_MS * pace, easing: "cubic-bezier(0.1, 0.6, 0.4, 1)" });
-      setTimeout(go, THERE_MS * pace);
+      setTimeout(() => { done(); go(); }, THERE_MS * pace);
     };
     const began = performance.now();
     const goes = (): void => { const t = Math.min(1, (performance.now() - began) / (SAIL_MS * pace)); put(t); if (t < 1) requestAnimationFrame(goes); else arrives(); };

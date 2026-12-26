@@ -1,5 +1,6 @@
 // The page's own picture over the course while the King stands in his walking house: the stage's ends above the blocks, and
-// his feet come down on them (skin/king-house.ts draws them there, skin/theatre.tsx gives it the picture).
+// his feet come down on them (skin/king-house.ts draws them there, skin/theatre.tsx gives it the picture). The Gas Toad's gas
+// burns on it as well (skin/gas-fire.ts).
 
 import type { FightLayout } from "./table.tsx";
 import { blockAt } from "./table.tsx";

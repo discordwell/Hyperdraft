@@ -5,6 +5,7 @@ import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, type G, hung, placed } from './call.ts';
 
 /** In dots of the ship: how large one is; the end it stands on, where a hand pushes it, half as thick as it is there, and its two engines. The row: from one to the next, and how many. */
@@ -20,15 +21,15 @@ export const blanketBack: Call = {
     const pushed = moved?.id === 'dark' ? moved : null, buys = moved?.id === 'coat' ? moved : null, k = SHIP.k * unit;
     // They stand there already, and put their engines down one after another; his own rocks on its tail.
     const own = placed(mid, UP + 0.006 * Math.sin(now * 0.7), k, SHIP.foot), push = own(...SHIP.push), long = Math.hypot(push.x - mid.x, push.y - mid.y), leans = pushed === null ? 0 : Math.max(-0.05, Math.min(SHIP.lean, (pushed.at.x - push.x) / long)), turn = UP + leans + 0.006 * Math.sin(now * 0.7) + 0.02 * rings(1, 900, pushed?.done ?? 0, 1.5), r = SHIP.thick * k;
-    const ship = (g: G, art: (name: string) => CanvasImageSource, at: Spot, way: number, lit: number, burns: number): void => hung(g, at, way, k, SHIP.foot, () => {
-      g.filter = 'none'; SHIP.fires.forEach(([x, y], i) => { const l = 210 * burns * (1 + 0.1 * Math.sin(now * 19 + 2 * i) + 0.07 * Math.sin(now * 37 + i)); g.globalAlpha = Math.min(1, 0.35 + burns); g.drawImage(art('fire'), x, y - 27, l, 54); }); g.globalAlpha = 1;
-      g.filter = `brightness(${lit.toFixed(2)})`; g.drawImage(art('sentry'), 0, 0); g.filter = 'none';
+    const ship = (g: G, art: (name: string) => CanvasImageSource, at: Spot, way: number, lit: number, burns: number, seen = 1): void => hung(g, at, way, k, SHIP.foot, () => {
+      g.filter = 'none'; SHIP.fires.forEach(([x, y], i) => { const l = 210 * burns * (1 + 0.1 * Math.sin(now * 19 + 2 * i) + 0.07 * Math.sin(now * 37 + i)); g.globalAlpha = seen * Math.min(1, 0.35 + burns); g.drawImage(art('fire'), x, y - 27, l, 54); }); g.globalAlpha = seen;
+      g.filter = `brightness(${lit.toFixed(2)})`; g.drawImage(art('sentry'), 0, 0); g.filter = 'none'; g.globalAlpha = 1;
     });
-    const low = (i: number): number => mix(1, 0.2, soft(AT.stands + 110 * i, AT.stands + 110 * i + 420, t)), dark = mix(0.12, 1, soft(0, 620, t)), tip = own(SHIP.foot[0], 0).x - mid.x;
+    const low = (i: number): number => mix(1, 0.2, soft(AT.stands + 110 * i, AT.stands + 110 * i + 420, t)), dark = inked ? 1 : mix(0.12, 1, soft(0, 620, t)), tip = own(SHIP.foot[0], 0).x - mid.x;
     return {
       hands: [], beside: true,
       deeds: { dark: { takes: 'thing', from: push, r, faces: 0, to: { x: push.x + Math.sin(SHIP.lean) * long, y: push.y + (1 - Math.cos(SHIP.lean)) * long }, ms: 900, rests: 360, heavy: 170, heard: 'iron' }, coat: { takes: 'box', to: { x: mid.x - tip - 116 * unit, y: mid.y - (unit < 0.6 ? 244 : 268) * unit }, turn: 0.04, wide: 128 * unit, ms: 540, rests: 460 } },
-      behind(g, art) { for (let i = ROW.many - 1; i > 0; i--) ship(g, art, { x: mid.x + ROW.next * i * unit, y: mid.y + (14 * (i % 2) - 6) * unit }, UP + 0.004 * Math.sin(now * 0.5 + i), 0.34 * dark, 0.7 * low(i)); },
+      behind(g, art) { for (let i = ROW.many - 1; i > 0; i--) ship(g, art, { x: mid.x + ROW.next * i * unit, y: mid.y + (14 * (i % 2) - 6) * unit }, UP + 0.004 * Math.sin(now * 0.5 + i), inked ? 1 : 0.34 * dark, 0.7 * low(i), inked ? 0.55 : 1); },
       draw(g, art, _web, near) {
         ship(g, art, mid, turn, dark * (1 + 0.16 * near('dark')), low(0));
         const come = comes(300, 900, t), at = { x: mid.x + (LANCE.at[0] + 5 * Math.sin(now * 0.4)) * unit, y: mid.y + (LANCE.at[1] + 40 * (1 - come)) * unit }, middle: P = [...LANCE.mid]; g.globalAlpha = come;

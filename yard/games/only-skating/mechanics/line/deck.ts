@@ -11,7 +11,7 @@
 // and what each card does beside what this file reads in it (`OWN`; a card no fight was played with has none).
 
 import type { CardDef, CardId, CaseId, DeckCard, EnemyDef, Game } from "../../../../packages/core/src/index.ts";
-import { opsIn } from "../../../../packages/core/src/index.ts";
+import { onDifficulty, opsIn } from "../../../../packages/core/src/index.ts";
 import type { ActKey, Bar, BarRead, CardLine, Clause, CountKey, Do, Kind, LineTuning, Moment } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
 import { spinTimes } from "./bar.ts";
@@ -285,7 +285,7 @@ function hitsOf(game: Game, kase: CaseId, e: EnemyDef): number {
   const first = [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])].slice(0, 4);
   const each = first.map((id) => {
     const a = e.pattern.actions.find((x) => x.id === id);
-    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id, "hard") * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
+    return a === undefined ? 0 : evenShare(game, kase, e.id, a.id) * [...opsIn(a.hardEffect ?? a.effect)].reduce((n, op) => n + (op.op !== "attack" ? 0 : (typeof op.amount === "number" ? op.amount : ((op.amount as { readonly base?: number }).base ?? 0) + 1) * (typeof op.times === "number" ? op.times : 1)), 0);
   });
   return each.reduce((a, b) => a + b, 0) / Math.max(1, each.length);
 }
@@ -298,7 +298,7 @@ export function standsOf(game: Game): readonly Stands[] {
     const act = /^a([1234])_/.exec(c.id as string)?.[1];
     if (act === undefined) return [];
     const last = act === "4" ? receiverOf(game) : null;
-    const waves = [c.enemies, ...c.waves.map((w) => w.enemies)].map((w) => w.map((s) => s.enemy));
+    const waves = [c.enemies, ...onDifficulty(c, "hard").waves.map((w) => w.enemies)].map((w) => w.map((s) => s.enemy));
     if (last !== null) waves.push([last]);
     const read = waves.map((w) => w.flatMap((id) => game.content.enemies[id] ?? [])).map((w) => ({ hp: w.reduce((n, e) => n + (e.hardBaseHp ?? e.hp) + secondPart(game, Number(act), e.id, e.hardBaseHp ?? e.hp) + partsAfter(game, e.id, "hard"), 0), hits: w.reduce((n, e) => n + hitsOf(game, c.id, e), 0) }));
     const hp = read.reduce((n, w) => n + w.hp, 0);

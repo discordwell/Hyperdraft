@@ -2,7 +2,7 @@
 // as docs/yard/harness/X4-contract.md says, from the game's own rules and never fitted to a win rate: the ore dug
 // at what the forge turns it into, and what stands at what it yields past the leaf, less the blocks it holds. Nothing
 // the leaf already counts: a wall's health against the coming hit is in the leaf's HP after the foes' turn. Checked by
-// behaviour (test/value.test.ts), never by a win rate. Owned by the T4 unit "player" (round 4).
+// behaviour (test/players.test.ts), never by a win rate. Owned by the T4 unit "player" (round 4).
 //
 // Sizes of the player, not rules (synthesis 6.1, 16.0 item 8, 16.1 item 5; LN64, LN89, LN90, LN92 (5)). Each is a
 // field of `Leaf`, so a break's test can plant a leaf with one of them off:
@@ -23,19 +23,22 @@ import { caseHere, enemyMaxHp, starterTier } from "../../../../packages/core/src
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
-import { arrivalCost } from "../noise/index.ts";
+import { arrivalCost, turnedTimes } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { moveHit } from "./foes/hits.ts";
+import { closedUp } from "./foes/gaps.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { cairnStands, countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, heapOn, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
 import { revealed } from "./ops/lights.ts";
+import { rollOf, rollsLeft } from "./ops/roll.ts";
 import { behindHits, handStays } from "./ops/row.ts";
+import { thawGives } from "./ops/blocks.ts";
 import { statusAtLeaf } from "./ops/status.ts";
 import { STATUS_ID } from "../../content/statuses.ts";
 import { courseTuning } from "./tuning.ts";
@@ -82,7 +85,7 @@ export const DRIVE_TERM = 0.25;
 export const FOLD_TERM = 0.25;
 
 /** The share of the free blocks next to walls a Work lays a card on (2026-12-22): the rest go to a wide card, or to none. */
-export const FOLD_LAID = 0.75;
+const FOLD_LAID = 0.75;
 
 /**
  * Round 5's term for Temper (`synthesis/r5/probe.patch`, `4 * routeTerm` under "chisels"): a Temper standing beside the
@@ -98,7 +101,7 @@ export const TEMPER_TERM = 1;
  * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none). A4 r1
  * (the integrator, 2026-12-18): the pack states the chassis's `roomWaves` too, which prices the same wave at the
  * chassis's leaf; with this term alone the strongest player still held the last crawler of Crawlers' first wave for 100
- * turns on Hard run seed 1000773 (test/room-waves.test.ts).
+ * turns on Hard run seed 1000773.
  */
 export const WAVE_TERM = 1;
 
@@ -142,10 +145,10 @@ export const WALL_HOLD = 0.01;
  * lost, a raise Keld owes and the pack's ore their price in ore; the ore put in the pack beside the dig (P-lode); and a
  * tier a card keeps for the fight (Hone; P-edge).
  */
-export const LODE_TERM = 0.25;
+const LODE_TERM = 0.25;
 
 /** A block the course gained in the fight (Set a Prop) is worth a card's hit for this many turns (P-neutral's probe). */
-export const WIDER_TURNS = 3;
+const WIDER_TURNS = 3;
 
 /**
  * The cards round (2026-12-22; LN90): what this turn leaves for the next, which the leaf priced at nothing. A card that
@@ -155,6 +158,9 @@ export const WIDER_TURNS = 3;
  */
 export const STAY_TERM = 0.2;
 export const SAND_TERM = 0.6;
+
+/** What lies on the blocks for the turns to come (2026-12-24, ops/blocks.ts) is worth at most this share of the foes' health, so no row that leaves something there is ever worth more than the hits. */
+export const LIES_CAP = 0.25;
 
 /**
  * The foes' round (2026-12-22; LN90): what a foe's own question holds against her past the leaf, at this weight. Each is
@@ -201,7 +207,7 @@ const placeTier = (place: Place): number => placeIndex(place) + 1;
  * step at the place's metal to the card's hit each time it is drawn over the fights the act has left (half an act on
  * average), at the leaf's price of a foe's health.
  */
-export function orePrice(game: Game, run: RunState, place: Place, t: CourseTuning = courseTuning(game)): number {
+function orePrice(game: Game, run: RunState, place: Place, t: CourseTuning = courseTuning(game)): number {
   const pi = placeIndex(place);
   const metal = t.seamMetal[pi]!;
   const step = magnitudeAt(t, metal) - magnitudeAt(t, metal - 1);
@@ -229,11 +235,11 @@ export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number;
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
-export function orePaid(c: CourseState, t: CourseTuning): number {
+function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
   // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
-  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0);
+  const extra = (c.extra ?? 0) + oreCarried(c.foes) - (c.burnt ?? 0) - (c.putBack ?? 0);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
@@ -334,12 +340,12 @@ function givenAt(r: Reading): { readonly mends: number; readonly hits: number } 
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const { mends, hits } = givenAt(r);
-  const each = foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
+  const each = foldGives(op, r.c, r.data, r.t, fold) * magnitudeAt(r.t, fold.tier);
   return (op.who === null ? 0 : FOE_HP * hits * each * targets(op.who, r.b)) + Math.min(mends * each, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
-const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && onCourse(thing));
+const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && cairnStands(thing));
 
 /** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
 function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
@@ -406,8 +412,8 @@ function workYield(r: Reading, thing: Built, n: number): number {
   let y = 0;
   for (const op of data.ops) y += opYield(op, n, thing, r);
   // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
-  // only up to the hits that come.
-  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
+  // only up to the hits that come. Beside the blocks it is no wall (ops/counts.ts `besideBlocks`).
+  if (data.wall !== undefined && thing.at >= 0) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 
@@ -463,7 +469,7 @@ const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<Co
 const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWalls", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitLost", "balance", "topple", "robWalls", "stone", "oreHits", "cairnfall", "roll"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {
@@ -523,13 +529,14 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   const kept = Object.entries(c.kept ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const honed = Object.entries(c.honed ?? {}).reduce((a, [uid, k]) => (hitsAFoe(es, uid, data) ? a + k : a), 0);
   const up = c.edgeUp ?? 0;
-  if (kept > 0 || honed > 0 || up > 0) {
+  const marks = Object.values(c.marks ?? {}).sort((a, b) => b - a);
+  if (kept > 0 || honed > 0 || up > 0 || marks.length > 0) {
     const cycling = Math.max(1, Object.keys(es.run.deck).length - c.built.length);
-    // 2026-12-22: a honed card's fires each a tier over the one before, so half the square of the fires left; and what the
-    // Mark gave every edge, on the edges a turn's hand holds.
+    // 2026-12-22: a honed card's fires each a tier over the one before, so half the square of the fires left; and what every
+    // edge keeps, and the marks on the blocks, on the edges a turn's hand holds, laid where the most marks are.
     const fires = horizon * share;
     const edges = Math.min(c.len, (handSize(c, t) * Object.values(es.run.deck).filter((x) => data(x.card).kind === "edge").length) / cycling);
-    v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + up * horizon * edges);
+    v += step * FOE_HP * (kept * fires + (honed * fires * fires) / 2 + (up * edges + marks.reduce((a, n, i) => a + n * Math.min(1, Math.max(0, edges - i)), 0)) * horizon);
   }
   // Get Behind the Wall (2026-12-22): the Guard left hits the front foe before Wren's next Work.
   let front = es.enc.enemies[0]!.hp + es.enc.enemies[0]!.block;
@@ -540,6 +547,12 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
+  // A drilled hole gives its Cracks to one hit a turn, and those take health in every turn after it.
+  const drilled = Object.values(c.holes ?? {}).reduce((a, n) => a + n, 0);
+  const holes = drilled === 0 ? 0 : ((drilled * horizon * (horizon + 1)) / 2) * drawShare(es, c, t, (d) => d.ops.some((o) => HITS.has(o.op)));
+  // The ice of next turn gives its Cracks as it thaws, where something that stands has it do so.
+  const ice = c.rime.n === 0 ? 0 : c.rime.n * thawGives(c, data, t) * es.enc.enemies.length * horizon;
+  v += FOE_HP * Math.min(LIES_CAP * foeHp, holes + ice);
   return v;
 }
 
@@ -594,7 +607,9 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   return v;
 }
 
-export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+  // A block that has burnt is there until her next turn starts, and is worth nothing now (Burn That Bridge).
+  const now = closedUp(was);
   // What lies under a foe's shield works again once he turns it or falls, so it is priced as it stands without him, less
   // the next Work, in which it does nothing.
   const under = new Set(now.built.filter((x) => !isWorking(x)).map((x) => x.uid));
@@ -609,6 +624,8 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
+    // One she has thrown a bone (2026-12-24) neither hits her nor has to fall.
+    if (turnedTimes(es, e.uid) > 0) continue;
     const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;
@@ -624,7 +641,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
     cracks: (es.enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0,
   };
   // The one Fold that counts: the largest standing on the course, not flat (2.4; work.ts `foldNow`).
-  const folds = c.built.filter((x) => onCourse(x) && foldOf(data(x.card)) !== undefined);
+  const folds = c.built.filter((x) => cairnStands(x) && foldOf(data(x.card)) !== undefined);
   const fold = folds.reduce<Built | null>((best, x) => (best === null || x.tier > best.tier ? x : best), null);
   const r: Reading = { c, t, b, data, fold };
   const horizon = turnsLeft(c, t, foeHp, m);
@@ -633,7 +650,9 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   if (c.built.length === 0) return paid;
   // A thing a foe will have down has the Works until then (2026-12-22).
   const down = worksLeft(es, c);
-  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(HORIZON, down(x)) : HORIZON);
+  // And one that rolls has those until it is off the end (Runaway Cart).
+  const rolls = (x: Built): number => (rollOf(data(x.card)) === undefined ? HORIZON : Math.min(HORIZON, rollsLeft(c, x.at)));
+  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(rolls(x), down(x)) : rolls(x));
   const works = (...of: readonly Built[]): number => Math.min(horizon, Math.max(...of.map(left)));
   let stands = 0;
   for (const thing of c.built) {
@@ -676,7 +695,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
         const { mends, hits } = givenAt(r);
-        const add = (mends + hits) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
+        const add = (mends + hits) * foldGives(op, c, data, t, null) * magnitudeAt(t, best.tier);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
         stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
@@ -726,10 +745,10 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
     for (const kind of ["cairn", "wall"] as const) {
       // 2026-12-22: a wall with no free block beside it takes nothing from the hand, so a course filled with them is no road.
       const counts = kind === "wall" ? isOtherWall(d) && freeBeside(c, thing) > 0 : feedWeight(c, d, kind, thing.tier) > 0;
-      if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)];
+      if (counts && (kind === "wall" ? onCourse(thing) : cairnStands(thing)) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)] * (kind === "wall" ? 1 : 1 + heapOn(d, thing));
     }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
+    if (fed !== undefined && !foldPaid && cairnStands(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

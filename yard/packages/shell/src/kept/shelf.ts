@@ -9,6 +9,8 @@
 // 24,000 characters and its story 42,000 to 55,000, its save up to 205,000. So a run is kept only while the save of the next one still fits beside it
 // (`SAVE_ROOM`), and one that finds no room is not kept: no other run goes for it.
 
+import type { RunLogLine } from "@yard/protocol";
+import type { PastRun } from "../session/past.ts";
 import type { RecordLine } from "../session/record.ts";
 import type { KeyValueStore } from "../session/save.ts";
 import type { Namespace } from "../game.ts";
@@ -20,7 +22,7 @@ import { storyOf } from "./story.ts";
 export const SAVE_ROOM = 300_000;
 
 /** The name of the drawer that is a kept run's page (app/App.tsx `DrawerLayer`), and the run a drawer's name says, or null. */
-export const keptDrawer = (runId: string): string => `kept:${runId}`;
+export const keptDrawer = (runId: string): `kept:${string}` => `kept:${runId}`;
 export const keptIn = (drawer: string): string | null => (drawer.startsWith("kept:") ? drawer.slice("kept:".length) : null);
 
 /** A kept run, as its header and footer tell it. */
@@ -31,16 +33,29 @@ export type KeptRun = {
   readonly result: "won" | "lost" | "abandoned" | "unfinished";
   readonly difficulty: string;
   readonly actions: number;
+  /** The tuning it was played under, where it names one: how much harder than Hard it was (session/harder.ts). */
+  readonly tuning?: string;
 };
+
+/** How far apart, in ms, the two clocks may stand that a run's mark and its log were dated by, of a run from before a mark named its run. */
+const SAME_MS = 5000;
+/** The run he kept that a mark of his last runs stands for, or null. */
+export function keptOf(run: PastRun, kept: readonly KeptRun[]): KeptRun | null {
+  const of = run.run === undefined ? kept.find((k) => run.at !== null && k.endedAt !== null && k.difficulty === run.difficulty && k.result === (run.won ? "won" : "lost") && Math.abs(Date.parse(k.endedAt) - Date.parse(run.at)) < SAME_MS) : kept.find((k) => k.runId === run.run);
+  return of ?? null;
+}
+
+/** A line of a run to be kept: as the shell's own record writes it, or as @yard/protocol's recorder does for a client of a game's own. */
+export type KeptLine = RecordLine | RunLogLine;
 
 /** What became of a run to be kept: `full`, the store has no room for it; `shut`, this browser stores nothing for the page. */
 export type Keeping = "kept" | "full" | "shut";
 
 /** A run's lines as the text they are stored and saved as. */
-export const textOfRun = (lines: readonly RecordLine[]): string => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
+export const textOfRun = (lines: readonly KeptLine[]): string => lines.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
 /** What the index says of a run by its lines; null for lines that begin with no header. */
-export function keptRunOf(lines: readonly RecordLine[]): KeptRun | null {
+export function keptRunOf(lines: readonly KeptLine[]): KeptRun | null {
   const head = lines[0], end = lines.at(-1);
   if (head?.t !== "head") return null;
   return {
@@ -50,6 +65,7 @@ export function keptRunOf(lines: readonly RecordLine[]): KeptRun | null {
     result: end?.t === "end" ? end.summary.result : "unfinished",
     difficulty: head.setup.difficulty,
     actions: lines.filter((l) => l.t === "act").length,
+    ...(head.setup.tuning == null ? {} : { tuning: head.setup.tuning }),
   };
 }
 
@@ -69,7 +85,7 @@ function indexOf(raw: string | null): readonly KeptRun[] {
     : v.flatMap((x: Readonly<Record<string, unknown>> | null) =>
         typeof x?.["runId"] !== "string"
           ? []
-          : [{ runId: x["runId"], startedAt: textIn(x["startedAt"]), endedAt: textIn(x["endedAt"]), result: RESULTS.find((r) => r === x["result"]) ?? "unfinished", difficulty: textIn(x["difficulty"]) ?? "", actions: typeof x["actions"] === "number" ? x["actions"] : 0 }],
+          : [{ runId: x["runId"], startedAt: textIn(x["startedAt"]), endedAt: textIn(x["endedAt"]), result: RESULTS.find((r) => r === x["result"]) ?? "unfinished", difficulty: textIn(x["difficulty"]) ?? "", actions: typeof x["actions"] === "number" ? x["actions"] : 0, ...(typeof x["tuning"] === "string" ? { tuning: x["tuning"] } : {}) }],
       );
 }
 
@@ -117,7 +133,7 @@ export class Shelf {
   }
 
   /** Keeps a run whole, in place of the same run kept at an earlier end of it. */
-  keep(lines: readonly RecordLine[]): Keeping {
+  keep(lines: readonly KeptLine[]): Keeping {
     const { storage, keys } = this, run = keptRunOf(lines);
     if (storage === null || run === null) return "shut";
     const key = keys.run + run.runId, was = this.get(key);

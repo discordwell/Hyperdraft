@@ -2,8 +2,9 @@
 
 The Ditch, More Attendants, Next in Line and Private View (Act 3) and Scouts (Act 2) had turns that asked a strong deck
 nothing. Here is one change for each: the rule to the letter, what its signs show and say, the decision it makes, and
-the test that holds it. All five are built, and "From now on" is how they are. Where the design changed on the way, it
-stands under [What changed in the building](#what-changed-in-the-building).
+the test that holds it. All five were built, and "From now on" is how they are, but for More Attendants, whose rule has
+changed again since ([hard-asks.md](hard-asks.md)). Where the design changed on the way, it stands under
+[What changed in the building](#what-changed-in-the-building).
 
 Each room was played by hand on the engine as it stands, with a deck that clears a room a turn and with a middling one.
 Then each idea was laid over the rules in a throwaway script and played by hand with both again. An idea that made no
@@ -15,10 +16,9 @@ deck's first turns in the Ditch and in Private View asked the same there as on H
 
 | Room | From now on | Asks | Its sign |
 |---|---|---|---|
-| The Ditch | all she lands runs into the ditch; at 500 it floods, hits her for 20 and takes whoever is up | how much | `water` 168/500, `out`, health −20 |
-| More Attendants | whoever steps in throws out the last trick of the landing that let him in, for good; a Fixed one only loses its Fix | which card, and where in the line | `rope` 2 and that trick, `thrown` −1 (or `unfixed` −1) |
+| The Ditch | all she lands runs into the ditch; at 500 it floods, costs her 15 health and takes whoever is up | how much | `water` 168/500, `out`, health −15 |
 | Next in Line | two stand in line until the last: as one falls the next takes his place at the back | one, or two for 8 health | `number` 2, `harder`, health −8 |
-| Private View | the landing that empties a room is paid for by the head: 8 health; mostly hand tricks 25 coin, mostly flips a card | with which kind, and one head or two | `cloth` with the kind ahead and by how many, health −16 (or `coin` 50, or `short` 2) |
+| Private View | the landing that empties a room is paid for by the head: 8 health; mostly hand tricks 25 coin, mostly flips a card | with which kind, and one head or two | `cloth` with its three prices on tags, the one this line would pay lit |
 | Scouts | the man she drags bites her for a tenth of the health he loses, past Block | land or ride, and how large | `furrow` 8, `strikes` 88, health −5 |
 
 ## What holds for all five
@@ -46,12 +46,13 @@ a deck that can't fell plays the ditch at all.
 
 1. A landing goes no further than the one she lands on (`stopsAtOne`, as it is).
 2. All of it runs into the ditch: the number on LAND, whatever he had left. 168 on a Trooper with 161 is 168 more.
-3. Once the ditch has **500** (325), it floods as that landing ends, after the blow and before their turn: **20** damage
-   to her (14), which Block stops, and whoever stood in the room when she landed and still stands is out of the fight.
+3. Once the ditch has **500** (325), it floods as that landing ends, after the blow and before their turn: it costs her
+   **15** health (8), which Block doesn't stop, and whoever stood in the room when she landed and still stands is out of
+   the fight. (It hit her for 20 at first, and Block stopped that: [hard-asks.md](hard-asks.md).)
    The ditch is empty again. What was over 500 is gone.
 4. Those who step in on that landing are dry. A landing that fells the last one of a room and floods the ditch has paid
-   20 for nobody.
-5. If the blow or the flood wins the fight, she isn't hit.
+   15 for nobody.
+5. If the blow or the flood wins the fight, it costs her nothing.
 
 An Ultimate and a Double Set's first landing fill it like any other.
 
@@ -59,120 +60,57 @@ An Ultimate and a Double Set's first landing fill it like any other.
 
 | Where | Picture and number | Words |
 |---|---|---|
-| The sentence | | "Your damage fills the ditch. At 500 a flood takes them and hits you for 20." |
-| Under it | | "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry." |
-| The sign | `water` 168/500: what the ditch holds once the line on the bar is landed. 0/500 as the fight opens, 500/500 at the most, and awake there. `out`, `costs` −20 | "out of the fight", "−20 of your health" |
-| LAND, it floods | `water`, `out` 1; health − what gets through her Block | "The ditch floods and takes Gallery Attendant. The flood hits you for 20." |
-| LAND, it floods for nobody | `water`; health − what gets through her Block | "The ditch floods with nobody left to take. The flood hits you for 20." |
+| The sentence | | "Your damage fills the ditch. At 500 a flood takes them and costs 15 health." |
+| Under it | | "A landing hits only the one you land on, and all of its damage goes in. Block doesn't stop the flood, and whoever steps in on that landing stays dry." |
+| The sign | `water` 168/500: what the ditch holds once the line on the bar is landed. 0/500 as the fight opens, 500/500 at the most, and awake there. `out`, `costs` −15 | "out of the fight", "−15 of your health" |
+| LAND, it floods | `water`, `out` 1; health −15 | "The ditch floods and takes Gallery Attendant. The flood costs you 15 health." |
+| LAND, it floods for nobody | `water`; health −15 | "The ditch floods with nobody left to take. The flood costs you 15 health." |
 | LAND, the flood wins | `water`, `out` 1 | "The ditch floods and takes Footsore Trooper." |
 | LAND that leaves it dry, RIDE ON, a man, NEXT IN | nothing of the place | |
 
 In the wiki: "The place does this by itself, all fight. With the ditch between them a landing goes no further than the
 one you land on, and all of it runs into the ditch, whatever he had left. Once 500 is in it, it floods as that landing
-ends, before they act. The water hits you for 20, which Block stops, and everyone who stood there as you landed and
-still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing
+ends, before they act. The flood costs you 15 health, which Block doesn't stop, and everyone who stood there as you
+landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing
 or a flood that wins the fight costs nothing."
 
 **The question.** How large, on every turn, and on whom first. The first room holds 372. Whoever fells both men with
 less than 500 in all has a ditch so full that the next landing floods it, takes two fresh Troopers and wins for nothing.
-Whoever lands past 500 on the way pays 20 for one man or for none. Played with a strong deck: 177 on turn 1 felled the
+Whoever lands past 500 on the way pays 15 for one man or for none. Played with a strong deck: 177 on turn 1 felled the
 Trooper. On turn 2 it had 225, 280 and 291, which fell the Attendant and stay dry, and a dozen larger lines, which pay
-20 for nobody. On turn 3 anything won.
+15 for nobody. On turn 3 anything won.
 
 **More than one answer is right.**
 
 - *Small, small, anything*: three turns, no health to the flood, one or two of their own hits to meet.
-- *500 at once, twice*: two turns. The first flood takes one man and costs 20, the second wins. Right for a deck that
-  has 20 Block up, or one that must not be there on turn 3.
+- *500 at once, twice*: two turns. The first flood takes one man and costs 15, the second wins. Right for a deck that
+  must not be there on turn 3.
 - *A middling deck* lands 60 to 290 here. It is through after 500 in all, where the four men hold 694, if it wastes
-  little on the first two. If it can't, it chooses the turn the 20 comes in, and has its Block up for it.
+  little on the first two. If it can't, it chooses the turn the 15 comes in.
 
-**What can go wrong.** *500 on turn 1* costs 20 less her Block, for the whole first room: a price she chose. *Endless
-Block* floods for nothing and is through in two turns, which is what the Block is for. *A deck that never lands 500 at
-once* loses nothing by it, since it all counts together. *A ditch at 490* floods on whatever she lands next, so she
+**What can go wrong.** *500 on turn 1* costs 15, for the whole first room: a price she chose. *Endless Block* pays it
+like any other deck. *A deck that never lands 500 at once* loses nothing by it, since it all counts together. *A ditch at 490* floods on whatever she lands next, so she
 lands while two are up. *Foes made to hesitate* go with the water like the others.
 
 **The test** (`test/spots3.test.ts`, "The Ditch"). 499 on the Trooper: the sign says 499/500 before it, he falls, the
 Attendant stands, and the place has cost her nothing. Then 1 on the Attendant: the sign says 500/500 and is awake, he is
-out, she is hit for 20, two Troopers stand unhurt and the sign says 0/500. With 20 Block she loses no health. 161 on the
-Trooper and 339 on the Attendant, whom it fells: 20 for nobody. In the last room 500 on one Trooper wins, and she isn't
-hit. Riding on takes nobody and adds nothing. Each time LAND's number is what she then loses.
+out, she has lost 15, two Troopers stand unhurt and the sign says 0/500. With 80 Block she loses 15 all the same, and
+the Block stands. 161 on the Trooper and 339 on the Attendant, whom it fells: 15 for nobody. In the last room 500 on one
+Trooper wins, and it costs her nothing. Riding on takes nobody and adds nothing. Each time LAND's number is what she then loses.
 
 ## More Attendants (`a3-seen`)
 
-**Before.** Two Attendants of 211, then two more at once behind the rope. Each hand trick in a landing costs 2 health,
-and a man left standing is roped off. One landing clears the first room. On turn 2 no landing reaches anybody, so there
-is nothing to decide. On turn 3 the line that still stood won without a card played.
+**Before.** Two Attendants of 211, then two more at once behind the rope. Each hand trick in a landing cost 2 health,
+and a man left standing was roped off. One landing cleared the first room. On turn 2 no landing reached anybody, so
+there was nothing to decide. On turn 3 the line that still stood won without a card played.
 
-**From now on.** Two Attendants, then one, then one (`WAVES3`: `[["deep_attendant"], ["deep_attendant"]]`): the same
-four. Both of the old rules go, the 2 health a hand trick and the rope.
+**Of this change the rooms stand**: two Attendants, then one, then one (`WAVES3`: `[["deep_attendant"],
+["deep_attendant"]]`), and whoever steps in does nothing else that turn.
 
-1. When a landing empties the room, the next Attendant steps in, does nothing else that turn, and can be landed on in
-   the next.
-2. He throws out **the last trick of that landing**: the card leaves the deck for the rest of the run. If it is Fixed,
-   **the Fix goes and the card stays**.
-3. It happens with the other arrivals, after their turn (`arrives`, a new word `throw` in `arrives.ts`), so the landing
-   has counted the trick in full.
-4. The last trick is the last card of the line that isn't a plain one. A trick that lies there twice is one card.
-5. A landing that leaves somebody up, a ride, and the landing that wins cost nothing. Where no landing let him in, he
-   finds nothing to throw out.
-6. A copy made for this fight goes like any other card, and is the cheapest answer there is.
-7. He throws out only what the shop would take (`removable`): never the last card that adds to a line.
-
-The same on Regular.
-
-**What it says.**
-
-| Where | Picture and number | Words |
-|---|---|---|
-| The sentence | | "Clear the room, and the next one throws your last trick out of your deck." |
-| Under it | | "That card is gone for the rest of the run. If it is Fixed, it stays in your deck and only loses its Fix." |
-| The sign | `rope` 2: those still to step in; at 0 it rests. Beside it the picture of the trick that lies last now (`card`), and one mark, what would happen to it: `thrown` −1 or `unfixed` −1, and `thrown` while nothing lies there. In the colour of a loss while this line would empty the room | "−1 card, for good" or "−1 Fix, for good" |
-| LAND, it empties the room | the same mark | "Blindside is the last trick: it goes out of your deck for good." or "Switch Up is the last trick: it loses its Fix for good." |
-| The last trick on the line | the same mark, while this line would empty the room | the same words |
-| NEXT IN | his face and the same mark | "He throws out the last trick you landed, for good. A Fixed one only loses its Fix." |
-| RIDE ON, a man | nothing of the place | |
-
-In the wiki: "The place does this by itself, all fight. When a landing of yours leaves nobody up, the next Attendant
-steps in, and as he comes he throws out the last trick of that landing: the card leaves your deck for the rest of the
-run. If it is Fixed, it stays and loses its Fix instead. Plain cards don't count, and he takes nothing the shop wouldn't
-take. He does nothing else that turn. A landing that leaves somebody up costs nothing. Nor does a ride, nor the landing
-that wins the fight."
-
-**The question.** Which card pays, and so what lies last. It is asked twice, and there are always many answers. A strong
-deck had 33 lines that clear the first room, from 426 to 2,426. They end on six tricks: Blindside, Broken Record and a
-plain Pop Shove-It would be thrown out, Switch Up, Showboat and a Fixed Pop Shove-It would lose their Fix. On turn 2
-there were seven endings. A middling deck had 146 lines and nine endings on turn 1. A strong deck of eleven cards had
-three: the Fix of its best trick, or one of two others for good.
-
-**More than one answer is right.**
-
-- *A poor trick last.* The room has then cleaned the deck. It asks for a poor trick in hand, and for a line that is
-  enough with it.
-- *A Fixed trick last*, for a deck that can't spare a card. It keeps them all and gives up a Fix.
-- *End on the card that makes the line*, when the turn is worth it.
-- *Fell one and leave one*, or ride, until the hand has something to give up. The one left hits for 14, or polishes two
-  tricks off the line.
-- *End on a copy*, for a deck that makes them.
-
-**What it is worth.** By the test players' own reckoning of a deck (`lineDeckWorth`, 22 decks). After the two losses
-that suit it best a strong deck of 15 cards and more is 2 health a fight better off, a middling one is where it was, and
-one of six to twelve cards is 1 worse. After two losses at random all of them are 2 to 4 worse. So what lies last is
-worth 2 to 4 health a fight, for the rest of the run.
-
-**What can go wrong.** *A deck with much junk* is glad of the room: twice it loses what it wanted to lose. That is
-meant. *A deck of seven to nine* has no poor trick left, and pays with a Fix. *One card that fells both by itself*,
-which is how the strongest decks clear a room, is the last trick as well: it takes a second, poorer one behind it. *Turn
-1 clears the room*: that is when it is asked first. *No hit for all*: it fells them one after the other, and only the
-second landing lets anybody in. *Endless Block* and *foes made to hesitate* change nothing: nobody hits. *An Ultimate*
-counts with its last trick, whichever that is. *A line of plain cards* gives him nothing. *A deck in debt*: while a
-Bailiff stands the room isn't empty, so nobody steps in and nothing goes.
-
-**The test** (`test/arrives.test.ts`, "More Attendants"). A landing that fells both, spin then flip, played from the
-hand: one Attendant stands, the flip's card is in no pile and no longer in the deck, the spin's is. With the flip Fixed
-it is still in the deck, without its Fix. The same with a plain card laid after the flip. A landing that fells one of
-two, a ride, and the landing that fells the fourth change no card. The sign and LAND name what then goes. A line with
-three hand tricks costs no health, and whoever stepped in can be landed on in the next turn.
+**What went again.** The next one in threw the last trick of the landing out of her deck, or its Fix. By the test
+players' own reckoning of a deck (`lineDeckWorth`, 22 decks) two such losses, chosen well, left a strong deck 2 health a
+fight better off, and at random 2 to 4 worse. So the room was worth whatever card lay last, and it paid to wait a turn
+for the right one. Its rule now is the one Attendants had ([hard-asks.md](hard-asks.md)).
 
 ## Next in Line (`a3-next`)
 
@@ -266,8 +204,8 @@ as they step in (`onIn`).
 | The sentence, on the map and with most spins or grinds or none on the bar | | "The landing that clears a room costs you 8 health for each one it fells." |
 | With most hand tricks | | "The landing that clears a room costs you 25 coin for each one it fells." Where her coin goes only so far: "The landing that clears this room costs you 25 coin and 8 health." |
 | With most flips | | "Clearing a room takes a card off your next hand for each one that falls." |
-| Under it, what the other kinds would cost | | "With most hand tricks on the bar it's 25 coin each, if you can pay; with most flips you draw one card fewer next turn for each. The landing that wins is free." (or "with most spins or grinds it's 8 health each") |
-| The sign | `cloth` 2 and a kind: the one the bar has most of, and how many more than of the next. No number while two are level, nor on the map. One mark, what emptying the room would cost with the line as it is, for those who still stand: `costs` −16, or `coin` 50, or `short` 2, and half of that with one left standing; two marks where she can pay for only one of them, `coin` 25 and `costs` −8. In the colour of a loss while this line would empty the room. In the last room it rests | "−16 of your health", "50 of your coin" or "2 off your next hand" |
+| Under it | | "It goes by the kind your bar has most of. Coin you can't pay costs health instead, and the landing that wins is free." |
+| The sign | `cloth`, and beside it the three prices on tags, each for one she fells: the signs of spins and grinds with `costs` −8, hand tricks with `coin` 25, flips with `short` 1. The one this line would pay is lit and the others are pale: two kinds level light the health, and with nothing on the bar none is lit. Without the coin for one, the hand tricks' tag says −8 health too. The cloth is in the colour of a loss while this line would empty the room. In the last room it rests | "Mostly spins or grinds: 8 health for each of them.", "Mostly hand tricks: 25 coin for each of them.", "Mostly flips: one card less in your next hand for each of them." |
 | LAND, it empties the room | health −16, or under the button `cloth` with `coin` 50 or `short` 2; nothing while it leaves somebody up | "It clears the room: you lose 16 health." or "It clears the room: they take 50 coin as they step in." or "Who steps in cuts two cards from your next hand." With 30 coin: "It clears the room: you lose 8 health for the one you can't pay. They take 25 coin as they step in." With none: "It clears the room and you can't pay the coin: you lose 16 health." |
 | NEXT IN | their faces; while hand tricks or flips are ahead `fee` 50 or `shorthanded` 2, for both of them together | "Most of your bar is hand tricks: they take 25 coin for each one that landing fells." (", and you lose 8 health for the one you can't pay") or "Most of your bar is flips: you draw one card fewer next turn for each one that landing fells." |
 | RIDE ON | nothing of the place | |
@@ -381,7 +319,6 @@ line: no drag, no bite. A line of 500 landed on him costs her 5, and nobody hits
 | | Stands near it | What is different |
 |---|---|---|
 | The Ditch | First Night counts how large the first landing is. Gravy, in Act 2, has a pot that boils over | Every landing counts here, and the sum has an end that costs something and brings something. The pot counts cards, whatever they land for |
-| More Attendants | The Attendants take the last trick on a ride, One for the Wall hangs up a landing's best | There she gets it back. Here it is gone, and since it is the last one and not the best, she chooses it |
 | Next in Line | Two Bidders asks on whom | No other room of the act asks how many fall by one landing |
 | Private View | The Plaza ropes off the kind a line has most of. Next in Line charges for two at once | At the Plaza it is what she can play next turn, here what this landing is paid with. In the line one or two is all there is to ask, here it comes second |
 | Scouts | Boots on the Stair, The Long Trench and others ask whether to ride | Nowhere else does a ride cost more the larger the line is |
@@ -403,7 +340,7 @@ the door of Act 2, two fights each. Health, then turns:
 Middling decks lost two fights in the Ditch, two in Next in Line and one in Private View before, and none, none and one
 after. No strong deck lost any.
 
-Two prices are not in the table. More Attendants is paid for in cards. Private View took 35 coin more than before from
+Two prices are not in the table. More Attendants was paid for in cards. Private View took 35 coin more than before from
 strong decks and 17 from middling ones, and cards off the next hand. So it costs the health it cost, and something else
 on top.
 
@@ -430,8 +367,8 @@ To make a room dearer or cheaper, turn its own number and not their health: the 
 - **What a landing pays goes once for all who step in** (`paid` on a `SpotArrival`): NEXT IN reckoned coin and cards for
   each of them, and a place where no landing let them in still took them.
 - **In Private View LAND names coin and cards too.** The design had only the health on the button, and coin or cards in the
-  sign and in NEXT IN. With five standing, 125 coin read on the button as 0. So the mark hangs under LAND, as it does at
-  More Attendants, by the number that falls, and it is gone while the landing leaves somebody up.
+  sign and in NEXT IN. With five standing, 125 coin read on the button as 0. So the mark hangs under LAND, by the number
+  that falls, and it is gone while the landing leaves somebody up.
 - **A landing on all of them is priced before its blow** (`landingOnAll` in `landing.ts`). A card that lands on everybody
   asked the place for its price after the blow, when those who had stepped in stood there already, so it would have paid
   nothing at Next in Line and in Private View.
@@ -444,11 +381,8 @@ To make a room dearer or cheaper, turn its own number and not their health: the 
 - The rows are `a3-ditch`, `a3-seen` and `a3-next` in `mechanics/line/spots3.ts`, `a2-first-scouts` in `spots2.ts` and
   `a3-private` in `spots-hard.ts`. Rooms and blows on stepping in are in `content/act3.ts` (`WAVES3`, `LATER3`,
   `PLACE_SAYS`).
-- What whoever steps in does is a word of `arrives.ts`; `throw` is the new one. It is settled before the blow, so NEXT IN,
-  LAND and the trick itself on the line can name the card. A trick thrown out, or its Fix, goes on `s.lost`: from that the
-  test players know what it was worth to the deck (`value.ts`, `takenOut`), a gain or a loss.
-- Four marks are beyond the twelve the signs began with (`coin`, `short`, `thrown`, `unfixed`, in [signs.md](signs.md)).
-  `takes` would be wrong once it is known: everywhere else she gets that trick back.
+- What whoever steps in does is a word of `arrives.ts`. It is settled before the blow, so NEXT IN and LAND can name it.
+- Two marks are beyond the twelve the signs began with (`coin`, `short`, in [signs.md](signs.md)).
 - On the stage the water stands as high as its number, a rope falls as an Attendant steps in, the queue's number goes on
   by one with each who falls, and the cloth is off the mirror while the line would clear the room.
 

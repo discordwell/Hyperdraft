@@ -2,7 +2,7 @@
 import type { Painting } from './softly.ts';
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { skin } from '../painted/skin.ts';
-import { clamp, herBack, picture } from './art.ts';
+import { backOf, clamp, picture } from './art.ts';
 import { gripIn, gripOf, type Held, HOLDS } from './grips.ts';
 import { type Here, limbsOn, type Shade, wayOf } from './limb.ts';
 
@@ -53,6 +53,7 @@ const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 /** All that an arm of hers is painted with, asked for at once. */
 export const brings = (): Promise<unknown> => Promise.all(['arm', 'thumb', 'hold-thumb', ...Object.keys(HANDS)].map(picture));
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
+  /** Of her that they grow from. */ const herBack = backOf(behind);
   await brings();
   const arm = await picture('arm'), hands: Record<Hand, Painting> = { 'hand-grip': await picture('hand-grip'), 'hand-hold': await picture('hand-hold'), 'hand-open': await picture('hand-open'), 'hand-fist': await picture('hand-fist'), 'hand-flat': await picture('hand-flat') };
   const /* on a hull her whole hand is seen, thumb and all; round a container the thumb goes behind it (asked for so, 2026-12-23) */ before: Readonly<Record<Hand, Painting | undefined>> = { 'hand-grip': await picture('thumb') }, thumbs: Readonly<Record<Hand, Painting | undefined>> = { 'hand-hold': await picture('hold-thumb') }, limbs = limbsOn(arm, { mid: ARM.mid, half: ARM.wrist }), back = behind.getContext('2d')!, fore = front.getContext('2d')!, was = new Map<string, { side: number; aim: number; t: number; slid: number; flip: number }>(), webs = new Map<string, Spot & { readonly turn: number }>(), heels = new Map<string, Spot>(); let w = 0, h = 0, d = 1, drawn = '', held = false;

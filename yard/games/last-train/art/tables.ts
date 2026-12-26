@@ -27,6 +27,7 @@ import { tablesFromData } from "../../../tools/art/catalog.ts";
 import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
 import { SIZE, cap, cardPicture, isSkip, relicPicture, sentence } from "../../../tools/art/jobs.ts";
 import { personBust } from "../../../tools/art/people.ts";
+import { COLOUR } from "../mechanics/types.ts";
 import type { GrownCard, GrownFigure, Like } from "./grown.ts";
 import { readGrown } from "./grown.ts";
 
@@ -82,9 +83,6 @@ const PAINT = {
   // #F7A6C8 (client/skin.tsx).
   pink: "a soft candy pink, the colour of the cars that carry cows",
 } as const;
-
-/** A paint's colour in one word, for "no other part of the car is painted <colour>". */
-const COLOUR = { lemon: "yellow", azure: "blue", jade: "green", bone: "white", ash: "lilac", pink: "pink" } as const satisfies Record<keyof typeof PAINT, string>;
 
 type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
 

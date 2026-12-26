@@ -15,6 +15,7 @@ import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { lookCss } from "./site/look.ts";
+import type { BasedOn } from "./site/pages.ts";
 import { buildPages, checksPage, tipsJs } from "./site/pages.ts";
 import type { RunPlan } from "./plan/plan.ts";
 import type { Draw, DrawSmall, Finals } from "./pictures.ts";
@@ -37,8 +38,8 @@ export type WikiGame = {
   readonly credits?: Credits;
   /** The line at the foot of every page, linking the credits page: the licence the wiki is shared under. Shown only with `credits`. */
   readonly licence?: string;
-  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page. */
-  readonly basedOn?: Readonly<Record<string, string>>;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page and, where it names one, the work's own (`BasedOn`). */
+  readonly basedOn?: Readonly<Record<string, BasedOn>>;
   /** The game's art run's finals, which fill the pages' pictures that have one (pictures.ts); none: the client fills them. */
   readonly finals?: Finals;
   /** The names of the art run's finals that are Git LFS pointers, not pictures (pictures.ts `pointersIn`): the report names them. */
@@ -49,6 +50,9 @@ export type WikiGame = {
   readonly drawSmall?: DrawSmall;
   /** The pictures its wiki's data draws one by one, by the key a page names, each an SVG document (pack.ts `PackWikiData.drawings`). */
   readonly drawings?: Readonly<Record<string, string>>;
+  /** How wide its pictures are at most on the pages that list all of a kind, and its own rules after the stylesheet's (pack.ts `PackWikiData`). */
+  readonly listed?: Readonly<Record<string, number>>;
+  readonly sheet?: string;
 };
 
 export type BuildOptions = {
@@ -95,9 +99,9 @@ export function buildWiki(game: WikiGame, opts: BuildOptions = {}): BuildResult 
   checks.push(checkManual(model, manual, md));
   const { files, search } = buildPages(model, manual, game.credits, { ...(game.licence === undefined ? {} : { licence: game.licence }), ...(game.basedOn === undefined ? {} : { basedOn: game.basedOn }), ...(opts.plan === undefined ? {} : { plan: opts.plan }) });
   checks.push(checkOnFill(model, files), checkPatterns(model, files), checkTermsLinked(model, files), checkPlayerText(model, files, md));
-  const art = fillPictures(files, game.finals ?? new Map(), game.draw, game.drawings, game.drawSmall);
+  const art = fillPictures(files, game.finals ?? new Map(), game.draw, game.drawings, game.drawSmall, game.listed);
   files.set("manual.md", md);
-  files.set("assets/site.css", model.look === null ? CSS : `${CSS}${lookCss(model.look)}`);
+  files.set("assets/site.css", `${CSS}${model.look === null ? "" : lookCss(model.look)}${game.sheet ?? ""}`);
   files.set("assets/site.js", JS);
   files.set("assets/tips.js", tipsJs(model));
   files.set("assets/search-index.js", searchIndexJs(search));

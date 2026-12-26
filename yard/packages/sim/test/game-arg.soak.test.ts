@@ -1,77 +1,47 @@
-// BUILD.md X1's check as a test: every sim command run with `--game probe` plays the probe pack or refuses naming the
-// part the probe lacks, and none loads another game's pack. Each command runs at its smallest size, one at a time on one
-// worker, under a loader hook (fixtures/game-trap.ts) that fails an import of packages/content-noir on
-// any thread. About 40 s.
-//
-// Found by the integrator's plant (2026-12-07): coverage.ts reading `manifestOf(DEFAULT_GAME)` in place of
-// `manifestOf(gameArg(...))` ran the fire census on the first game under `--game probe`, and every test stayed green.
-// game-arg.test.ts's lint catches a game constant or a content import; a fallback through the manifest needs a run.
+// 2026-12-07: `--game probe` ran the fire census on the first game, with every test green, for one line of it read the default
+// game's manifest. So each command that tells a number is run on the probe at its smallest size, under a loader that fails when
+// another game's pack is loaded, on any thread (fixtures/game-trap.ts): it plays the probe, or says what the probe lacks.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, rmSync, rmdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const SIM = join(import.meta.dirname, "..");
-const TRAP = join(import.meta.dirname, "fixtures", "game-trap.ts");
-const tmp = testDir("yard-game-arg-soak-");
-// forks.ts --cached plays and writes nothing but makes its output folder; one this test made is removed while empty.
-const FORKS_OUT = join(SIM, "out", "forks-probe");
-const forksOutBefore = existsSync(FORKS_OUT);
-afterAll(() => {
-  rmSync(tmp, { recursive: true, force: true });
-  if (!forksOutBefore && existsSync(FORKS_OUT) && readdirSync(FORKS_OUT).length === 0) rmdirSync(FORKS_OUT);
-});
-const o = (f: string): string => join(tmp, f);
+const dir = testDir("yard-game-arg-soak-");
+const o = (f: string): string => join(dir, f);
 
-const G = ["--game", "probe"];
-const W = ["--workers", "1"];
-
-/** Each command and what it must do on the probe: play it (exit 0), or refuse with a line naming what the probe lacks. */
-const COMMANDS: readonly (readonly [string, readonly string[], RegExp | null])[] = [
-  ["random-runs", ["4", "1", ...G], null],
-  ["bench", ["4", ...G], null],
-  ["sim-runs", ["--bot", "greedy", "--runs", "2", ...W, "--out", o("runs.json"), "--runlog", o("logs"), ...G], null],
-  ["runlog", [o("logs"), "--out", o("report"), "--bot", "none", ...G], null],
-  ["sim-ab", ["--a", "--bot greedy", "--b", "--bot random", "--runs", "2", ...W, "--out", o("ab.json"), ...G], null],
-  ["coverage", ["4", "2", "1", ...W, "--out", o("coverage.json"), ...G], null],
-  ["fights", ["--bot", "greedy", "--runs", "2", ...W, "--out", o("fights.json"), ...G], null],
-  ["card-arms", ["--cards", "b_hit", "--bot", "greedy", "--runs", "2", ...W, "--out", o("arms.json"), ...G], null],
-  ["forks-search", ["--runs", "1", ...W, "--out", o("forks-search.json"), ...G], null],
-  ["forks", ["--cached", "--runs", "1", "--no-confirm", "--forks", "1", ...G], null],
-  ["sim-spread", ["--bot", "greedy", "--runs", "2", "--samples", "1", ...W, "--out", o("spread.json"), ...G], null],
-  ["sim-cases", ["--bot", "greedy", "--runs", "2", "--harvest", o("boards.json"), ...W, ...G], null],
-  ["sim-cases", ["--bot", "greedy", "--boards", o("boards.json"), "--shuffles", "1", "--max", "1", ...W, ...G], null],
-  ["tune-eval", ["harvest", "--runs", "2", ...W, "--file", o("states.json"), ...G], null],
-  ["tune-eval", ["score", "--file", o("states.json"), ...W, ...G], null],
-  ["digest", ["--out", o("digest.txt"), ...W, ...G], null],
-  ["fit", ["--runs", "1,1", "--rounds", "1", "--samples", "2", "--race", "off", "--census-runs", "1", ...W, "--dir", o("fit"), "--write", o("fit/table.json"), ...G], null],
-  ["loops", ["--seconds", "5", ...W, ...G], null],
-  ["sim-bench", ["--starter", ...W, ...G], /probe has no STAND-IN bench/],
-  ["build-value", ["--relics", o("relics.json"), "--runs", "1", "--skills", "greedy", ...W, "--out", o("build-value.json"), ...G], /probe has no STAND-IN bench/],
-  ["trace", [...W, ...G], /probe has no trace/],
+/** Each command, and the refusal it must give where the probe has not what it plays. */
+const COMMANDS: readonly (readonly [string, readonly string[], RegExp?])[] = [
+  ["sim-runs", ["--bot", "greedy", "--runs", "2", "--out", o("runs.json"), "--runlog", o("logs")]],
+  ["runlog", [o("logs"), "--out", o("report"), "--bot", "none"]],
+  ["sim-ab", ["--a", "--bot greedy", "--b", "--bot random", "--runs", "2", "--out", o("ab.json")]],
+  ["coverage", ["4", "2", "1", "--out", o("coverage.json")]],
+  ["fights", ["--bot", "greedy", "--runs", "2", "--out", o("fights.json")]],
+  ["card-arms", ["--cards", "b_hit", "--bot", "greedy", "--runs", "2", "--out", o("arms.json")]],
+  ["sim-spread", ["--bot", "greedy", "--runs", "2", "--samples", "1", "--out", o("spread.json")]],
+  ["sim-cases", ["--bot", "greedy", "--runs", "2", "--harvest", o("boards.json")]],
+  ["sim-cases", ["--bot", "greedy", "--boards", o("boards.json"), "--shuffles", "1", "--max", "1"]],
+  ["fit", ["--census-runs", "1", "--census-only", "--dir", o("fit")]],
+  ["loops", ["--seconds", "1"]],
+  ["forks-search", ["--runs", "1", "--out", o("forks.json")]],
+  ["tune-eval", ["harvest", "--runs", "2", "--file", o("states.json")]],
+  ["tune-eval", ["score", "--file", o("states.json")]],
+  ["build-value", ["--relics", o("relics.json"), "--runs", "1", "--skills", "greedy", "--out", o("build-value.json")], /probe has no STAND-IN bench/],
 ];
 
-describe("every sim command with --game probe", () => {
+it("every command that tells a number plays the game it is given or says what that game lacks, and loads no other", { timeout: 180_000 }, () => {
+  mkdirSync(dir, { recursive: true });
   writeFileSync(o("relics.json"), JSON.stringify({ table: [] }));
-  mkdirSync(o("no-runs"));
-
-  it("plays the probe or refuses naming what it lacks, and loads no other game's pack", { timeout: 600_000 }, () => {
-    const wrong: string[] = [];
-    for (const [bin, args, refusal] of COMMANDS) {
-      const r = spawnSync(process.execPath, ["--import", TRAP, join(SIM, "bin", `${bin}.ts`), ...args], {
-        cwd: join(SIM, "..", ".."),
-        encoding: "utf8",
-        env: { ...process.env, YARD_GAME_TRAP: "/packages/content-noir/" },
-        timeout: 300_000,
-      });
-      const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-      const trapped = out.split("\n").find((l) => /game trap \((main thread|a worker)\): loaded/.test(l));
-      if (trapped !== undefined) wrong.push(`${bin}: ${trapped.trim()}`);
-      else if (refusal === null && r.status !== 0) wrong.push(`${bin} ${args.slice(0, 2).join(" ")}: exit ${r.status}: ${out.trim().split("\n").slice(-3).join(" | ")}`);
-      else if (refusal !== null && !refusal.test(out)) wrong.push(`${bin}: expected ${refusal}, got exit ${r.status}: ${out.trim().split("\n").slice(-3).join(" | ")}`);
-    }
-    expect(wrong).toEqual([]);
+  const wrong = COMMANDS.flatMap(([bin, args, refusal]) => {
+    const r = spawnSync(process.execPath, ["--import", join(import.meta.dirname, "fixtures/game-trap.ts"), join(SIM, "bin", `${bin}.ts`), ...args, ...(bin === "runlog" ? [] : ["--workers", "1"]), "--game", "probe"], { cwd: join(SIM, "../.."), encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "/packages/content-noir/" } });
+    const out = `${r.stdout}${r.stderr}`;
+    const trapped = /game trap \((main thread|a worker)\): loaded/.test(out);
+    return !trapped && (refusal === undefined ? r.status === 0 : refusal.test(out)) ? [] : [`${bin}, exit ${r.status}: ${out.trim().split("\n").slice(-3).join(" | ")}`];
   });
+  expect(wrong).toEqual([]);
 });

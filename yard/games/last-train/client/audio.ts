@@ -148,6 +148,6 @@ export const audio: GameAudio<Shape> = {
   blow: { sound: "iron.2" satisfies Sound },
   // Her hand hears of every page that turns, for a press answers for one change of it (touch.ts).
   page: (from, to, _, m) => [hers.page(m) ?? [], pageSound(from, to, m ?? null) ?? []].flat(),
-  over: hers.over,
+  over: (from, to, _, m) => hers.over(from, to, m),
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };

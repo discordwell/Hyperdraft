@@ -3,11 +3,14 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Call, hung, type Lay, placed, shines } from './call.ts';
 
 /** In the dots of the picture: how large one is, its middle, and where it is torn; of each ship its middle, how long and how thick it is and which way it lies, for the pointer; and where a hand of hers has it, half as thick as it is there. */
-const TWO = { k: 0.66, mid: [560, 366], torn: [424, 552] } as const;
-const SHIPS = { slick: { mid: [558, 533], long: 1180, thick: 104, turn: -19.4, hold: [186, 604], half: 44 }, boarder: { mid: [546, 226], long: 600, thick: 226, turn: -52.8, hold: [360, 404], half: 70 } } as const;
+const TWO = inked ? ({ k: 0.56, mid: [620, 420], torn: [600, 548] } as const) : ({ k: 0.66, mid: [560, 366], torn: [424, 552] } as const);
+const SHIPS = inked
+  ? ({ slick: { mid: [640, 538], long: 880, thick: 300, turn: -8, hold: [385, 690], half: 34 }, boarder: { mid: [716, 330], long: 560, thick: 300, turn: -60, hold: [690, 540], half: 34 } } as const)
+  : ({ slick: { mid: [558, 533], long: 1180, thick: 104, turn: -19.4, hold: [186, 604], half: 44 }, boarder: { mid: [546, 226], long: 600, thick: 226, turn: -52.8, hold: [360, 404], half: 70 } } as const);
 /** A number between 0 and 1 that is always the same for these. */
 const some = (a: number, b: number): number => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Where a ship is pressed on a page that is laid so. */
@@ -20,7 +23,7 @@ export const gangs: Call = {
   at({ mid, unit, now }, t, moved) {
     // They come over her locked together, and go on tearing at one another; a ship that she holds still shakes less.
     const met = AT.there, q = comes(0, met, t), hit = rings(met, 900, t, 1.6), tears = soft(met, met + 200, t) * (1 - 0.8 * (moved?.go ?? 0)), k = TWO.k * unit, turn = 0.004 * tears * Math.sin(now * 17) + 0.03 * hit - 0.16 * (1 - q);
-    const at = { x: mid.x + (300 * (1 - q) + 2 * tears * Math.sin(now * 11)) * unit, y: mid.y + (6 * hit - 90 * (1 - q)) * unit }, on = placed(at, turn, k, TWO.mid), torn = on(...TWO.torn);
+    const at = { x: mid.x + (300 * (1 - q) + 2 * tears * Math.sin(now * 11)) * unit, y: mid.y + (6 * hit - 90 * (1 - q)) * unit }, on = placed(at, turn, k, TWO.mid), torn = on(...(TWO.torn as P));
     const holds = ({ hold, half }: { readonly hold: P; readonly half: number }) => { const spot = on(...hold), r = half * k; return { takes: 'hand', to: { x: spot.x - 14 * unit, y: spot.y + r + 26 * unit }, on: { ...spot, r, is: 'ship', hull: 'over' }, ms: 620, rests: 520 } as const; };
     return {
       hands: [],

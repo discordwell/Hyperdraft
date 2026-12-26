@@ -61,10 +61,11 @@ const ADDS: Readonly<Record<PlaceArchetype, Readonly<Record<Place, Spec>>>> = {
     salt: [["wall", 2, 2], ["topple", 1], ["fold", 2], ["grain", 1], ["brace", 2]],
     hall: [["wall", 3, 2], ["topple", 1, 2], ["fold", 3], ["grain", 1], ["brace", 3]],
   },
+  // 2026-12-24: these held False Dawn, which no run finds any more; Lamp in the Eyes has its place.
   lamplight: {
-    fell: [["lamp", 1], ["dazzle", 2], ["pail", 1], ["dazzle", 1]],
-    salt: [["lamp", 1], ["dazzle", 2, 2], ["pail", 1], ["lightroom", 1], ["grain", 1]],
-    hall: [["lamp", 1], ["dazzle", 3, 2], ["pail", 1], ["lightroom", 1], ["grain", 1], ["sledge", 3]],
+    fell: [["lamp", 1], ["dazzle", 2], ["ineyes", 1], ["dazzle", 1]],
+    salt: [["lamp", 1], ["dazzle", 2, 2], ["ineyes", 1], ["lightroom", 1], ["grain", 1]],
+    hall: [["lamp", 1], ["dazzle", 3, 2], ["ineyes", 1], ["lightroom", 1], ["grain", 1], ["sledge", 3]],
   },
   lode: {
     fell: [["mattock", 1], ["muffle", 1], ["burst", 1], ["pick", 2]],
@@ -175,27 +176,3 @@ export const BEST_DECKS: Readonly<Record<DelveArchetype, BestDeck>> = {
   },
 };
 
-/** Keld's bench's kinds (content/map.ts `BENCH`): a starter kind among them may join a deck beyond the starter's copies. */
-const BENCH_KINDS: ReadonlySet<string> = new Set(["cairn", "wall", "lamp"]);
-
-/**
- * How a run reaches a best deck from the starter: the starter's cards it must remove at Tansy's door, and the starter
- * kinds it holds more of than the starter and the bench can give (empty for a deck a run can build). The referee's
- * finding 15: each best deck leans on several removals at a door whose price rises.
- */
-export function bestDeckReach(deck: BestDeck): { readonly removals: number; readonly unreachable: readonly PoolKey[] } {
-  const starter = new Map<string, number>();
-  for (const k of STARTER) starter.set(k, (starter.get(k) ?? 0) + 1);
-  const held = new Map<string, number>();
-  for (const k of deck.cards) held.set(k, (held.get(k) ?? 0) + 1);
-  let removals = 0;
-  for (const [k, n] of starter) removals += Math.max(0, n - (held.get(k) ?? 0));
-  const unreachable = [...held].filter(([k, n]) => starter.has(k) && !BENCH_KINDS.has(k) && n > starter.get(k)!).map(([k]) => k as PoolKey);
-  return { removals, unreachable };
-}
-
-/** A best deck as cards a run deals, at `tier`: the kinds the pack holds, and the decided cards not yet in it. */
-export function bestDeckFor(a: DelveArchetype, tier: Tier): { readonly deck: readonly DeckCard[]; readonly unwritten: readonly PoolKey[] } {
-  const cards = BEST_DECKS[a].cards;
-  return { deck: cards.filter((k) => k in KINDS).map((k) => ({ key: k as KindKey, tier })), unwritten: [...new Set(cards.filter((k) => !(k in KINDS)))] };
-}

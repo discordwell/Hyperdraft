@@ -3,6 +3,7 @@
 // gives as skin/title/*.jpg. No page loads it.
 
 import * as THREE from "three";
+import { wantBody } from "./body/files.ts";
 import { drawn } from "./compose.ts";
 import type { Sheets } from "./compose.ts";
 import { Piece, coat, navy, steel } from "./kit.ts";
@@ -78,11 +79,12 @@ export type TitleStill = keyof typeof ROWS;
 export const TITLE_STILLS = Object.keys(ROWS) as readonly TitleStill[];
 
 /** One of them as a JPEG's address, `scale` times a card's picture on each side, as fine as `most` bytes let it be. */
-export function titleStill(name: TitleStill, scale: number, most: number): string {
+export async function titleStill(name: TitleStill, scale: number, most: number): Promise<string> {
   const [w, h] = [WIDE * scale, HIGH * scale];
   const renderer = new THREE.WebGLRenderer({ alpha: true });
   renderer.setClearColor(0x000000, 0);
   const plate = new THREE.WebGLRenderTarget(w, h, { samples: 4, colorSpace: THREE.SRGBColorSpace });
+  await wantBody();
   const set = makeSet(castHim(), castThing());
   for (const [of, build] of Object.entries(OWN)) {
     const piece = new Piece();

@@ -1,7 +1,7 @@
 // The station as it is drawn (station.tsx) and the card her money is on (clopper.tsx): each thing a
 // drawing of its own in the skin's inks. The logo of the railway is a picture and lies on its board; the card is ours.
 
-import { INK, PAINT } from "./skin.tsx";
+import { CLOPPER_BLUE, INK, PAINT } from "./skin.tsx";
 import { mix } from "./sheet/draw.tsx";
 
 /** `hand`: how far its lines wander, as a hand's do (by-hand.ts); absent for one that stays as it is written. */
@@ -512,33 +512,33 @@ export const SHED: Cut = {
     </g>`,
 };
 
+/** A white sail: `wide` and `tall`, its middle at x, y, turned; `round` its corners. */
+const sail = (x: number, y: number, wide: number, tall: number, turned: number, round: number): string => `<path d="M0 ${-tall * 0.55}L${wide / 2} ${tall * 0.45}H${-wide / 2}Z" transform="translate(${x} ${y}) rotate(${turned})" stroke-width="${round}"/>`;
+/** The same on both sides of the card's middle. */
+const pair = (x: number, ...[y, wide, tall, turned, round]: readonly [number, number, number, number, number]): string => sail(135 - x, y, wide, tall, -turned, round) + sail(135 + x, y, wide, tall, turned, round);
+
+/**
+ * 2026-12-23, the owner: "you have a SF Clipper card (it should be recognizable but it can have horns on it or
+ * something)". What one knows that card by is kept: it stands upright, deep blue that lightens to a horizon, water under
+ * it, a ship of white triangles, and its name at the foot. Here the hull is a cow's face and the two masts are her horns.
+ */
 export const CLOPPER: Cut = {
-  box: "0 0 428 270",
-  of: `<defs><clipPath id="cut-in"><rect x="6" y="6" width="416" height="258" rx="20"/>
-    </clipPath></defs><rect x="4" y="4" width="420" height="262" rx="22" fill="${PAINT.azure}"/>
-    <g clip-path="url(#cut-in)"><path d="M0 0H428V60C330 30 190 34 96 84C60 104 24 110 0 108Z" fill="${INK.brim}" opacity="0.5"/>
-    <path d="M330 0H384L250 270H196Z" fill="${INK.white}" opacity="0.12"/>
-    <path d="M0 172C70 150 118 190 190 178S330 150 428 172V270H0Z" fill="${mix(INK.slate, PAINT.azure, 0.8)}"/>
-    <path d="M0 200C70 178 118 214 190 204S330 178 428 200V270H0Z" fill="${mix(INK.slate, PAINT.azure, 0.45)}"/>
-    <path d="M8 200C72 179 118 214 190 204S330 178 420 199" fill="none" stroke="${INK.brim}" stroke-width="4" opacity="0.8"/>
-    </g><g transform="translate(18 14) scale(.8)"><path d="M118 196C62 196 26 160 32 112C36 82 54 56 86 40C74 70 76 100 90 120C98 134 108 142 124 146Z" fill="${INK.white}" stroke="${INK.plumDeep}" stroke-width="7"/>
-    <path d="M116 193C66 192 30 160 35 112C36 98 42 84 50 73C48 102 54 130 72 150C86 166 100 174 116 180Z" fill="${INK.boneDim}"/>
-    <path d="M72 146L58 172" fill="none" stroke="${mix(INK.plumDeep, INK.boneDim, 0.65)}" stroke-width="4.34"/>
-    <path d="M94 164L86 188" fill="none" stroke="${mix(INK.plumDeep, INK.boneDim, 0.65)}" stroke-width="4.34"/>
-    <path d="M132 196C196 196 236 150 226 92C221 58 200 26 160 2C178 44 178 84 162 112C152 130 142 140 126 146Z" fill="${INK.white}" stroke="${INK.plumDeep}" stroke-width="7"/>
-    <path d="M134 193C192 192 232 150 223 92C219 66 206 42 188 26C204 60 206 100 186 134C172 160 154 176 134 180Z" fill="${INK.boneDim}"/>
-    <path d="M178 140L196 166" fill="none" stroke="${mix(INK.plumDeep, INK.boneDim, 0.65)}" stroke-width="4.34"/>
-    <path d="M156 160L166 188" fill="none" stroke="${mix(INK.plumDeep, INK.boneDim, 0.65)}" stroke-width="4.34"/>
-    <path d="M64 200H190Q188 232 156 236H98Q68 232 64 200Z" fill="${INK.white}" stroke="${INK.plumDeep}" stroke-width="7"/>
-    <path d="M72 216H183Q176 232 156 233H98Q78 232 72 216Z" fill="${INK.boneDim}"/>
-    </g><text x="22" y="250" class="display" font-size="46" fill="${INK.white}" stroke="${INK.plumDeep}" stroke-width="8" paint-order="stroke">CLOPPER</text><rect x="4" y="4" width="420" height="262" rx="22" fill="none" stroke="${INK.plumDeep}" stroke-width="7"/>
-    <path d="M26 13H300" fill="none" stroke="${INK.white}" stroke-width="3" opacity="0.7"/>`,
+  box: "0 0 270 428",
+  of: `<defs><linearGradient id="cut-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${CLOPPER_BLUE.night}"/><stop offset="1" stop-color="${CLOPPER_BLUE.low}"/></linearGradient>
+    <linearGradient id="cut-sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${CLOPPER_BLUE.deep}"/><stop offset="1" stop-color="${CLOPPER_BLUE.sea}"/></linearGradient>
+    <clipPath id="cut-in"><rect x="4" y="4" width="262" height="420" rx="22"/></clipPath></defs>
+    <g clip-path="url(#cut-in)"><rect width="270" height="258" fill="url(#cut-sky)"/><rect y="258" width="270" height="170" fill="url(#cut-sea)"/></g>
+    <g fill="${INK.white}" stroke="${INK.white}"><path d="M103 283H167L135 338Z" stroke-width="38"/>${pair(86, 278, 28, 38, 97, 9)}${pair(48, 236, 34, 36, 58, 9)}${pair(78, 204, 29, 32, 30, 8)}${pair(92, 167, 23, 27, 6, 7)}${pair(90, 133, 13, 19, -12, 5)}</g>
+    <path d="M124 327v4M146 327v4" fill="none" stroke="${CLOPPER_BLUE.deep}" stroke-width="8"/>
+    <text x="21" y="406" font-size="37" letter-spacing="1" fill="${INK.white}" style="font-family:var(--font-body);font-weight:700">CLOPPER</text>
+    <rect x="4" y="4" width="262" height="420" rx="22" fill="none" stroke="${INK.plumDeep}" stroke-width="7"/>`,
 };
 
-/** Its edge is the bar's own dark, and its parts stand on whole px at the size it is read at (`PURSE_SIGN`): two horns apart, the hull under them. */
+/** The card at the size of a letter: its two blues, her horns and her face. Its edge is drawn by whatever it lies on. */
 export const CLOPPER_SIGN: Cut = {
-  box: "0 0 48 30",
-  of: `<rect width="48" height="30" rx="4.5" fill="${PAINT.azure}"/>
-    <path d="M0 21C10 18.5 20 22.5 30 21S42 19.5 48 20V25.5Q48 30 43.5 30H4.5Q0 30 0 25.5Z" fill="${mix(INK.slate, PAINT.azure, 0.45)}"/>
-    ${[0, 1].map((top) => `<path d="M21.6 21C14.4 21 9 17.1 9 11.7C9 7.8 11.4 4.5 15.9 2.7C14.4 7.5 16.8 12.6 21.6 14.7ZM26.4 21C34.5 21 39.9 16.2 39.3 9.6C38.7 5.4 35.7 2.1 30.9 0.9C34.5 6.3 32.4 12 26.4 14.7ZM13.5 23.1H34.5C33.9 26.7 31.8 28.5 28.8 28.5H19.2C16.2 28.5 14.1 26.7 13.5 23.1Z" ${top === 0 ? `fill="none" stroke="${INK.plumDeep}" stroke-width="3.9"` : `fill="${INK.white}"`}/>`).join("")}`,
+  box: "0 0 30 48",
+  of: `<rect width="30" height="48" rx="4.5" fill="${CLOPPER_BLUE.night}"/>
+    <path d="M0 28H30V43.5Q30 48 25.5 48H4.5Q0 48 0 43.5Z" fill="${CLOPPER_BLUE.sea}"/>
+    <path d="M10.6 29.4H19.4L15 36.6Z" fill="${INK.white}" stroke="${INK.white}" stroke-width="6.4" stroke-linejoin="round"/>
+    <path d="M10.4 24.2C4.4 22.8 2.4 15.6 5.4 8.4C6.4 14 8.8 17.6 13.2 19.2ZM19.6 24.2C25.6 22.8 27.6 15.6 24.6 8.4C23.6 14 21.2 17.6 16.8 19.2Z" fill="${INK.white}"/>`,
 };

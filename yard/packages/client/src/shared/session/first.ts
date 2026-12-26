@@ -1,4 +1,5 @@
 // The act that marks a step to go first, as a key (mechanics case/first.ts): with no step it takes the mark off.
+// The owner, of every game: the page never chooses for the player. Where his symbols go is his to say.
 
 import { FIRST } from "@yard/mechanics";
 

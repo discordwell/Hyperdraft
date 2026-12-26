@@ -1,221 +1,128 @@
-// The session driver, through the same store and batch functions the CLI
-// calls: a whole run played with the greedy bot's choices replays to the
-// live state, a rejected command changes nothing, and replay fails loudly on
-// a tampered log.
+// A run played by commands, as a model plays one: what is written down is what was played. On the scaffold's pack.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { observe, withNamedTuning } from "@yard/core";
-import type { ActionKey, Game, GameState, NamedTuning } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { cardTextKey } from "@yard/protocol";
-import { rand } from "@yard/sim";
-import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, turnRecord, where } from "../src/index.ts";
-import { greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+import type { ActionCardDef, ActionKey, Game, GameState } from "@yard/core";
+import { gameForRun, legalActions, observe } from "@yard/core";
+import { actionNames } from "@yard/protocol";
+import { greedyPolicy, rand } from "@yard/sim";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import { FILES, applyBatch, createStore, hiddenIn, load, newSession, readLog, readMeta, record, replay, replayKeys, summarize, turnRecord } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { keepApart } from "./apart.ts";
 
-/** What `act` does for one call: load, apply, record. */
-function act(dir: string, commands: readonly string[]) {
-  const loaded = load(noir, dir);
-  const batch = applyBatch(noir, loaded.state, commands, loaded.lines.length + 1);
+keepApart();
+
+/** A run begun in a folder of its own. */
+function begin(game: Game = scaffold, tuning?: string): string {
+  const dir = testDir("yard-session-");
+  const { meta, state } = newSession(game, "stub", 3, "hard", tuning);
+  createStore(dir, meta, state);
+  return dir;
+}
+/** One call of `act`: read, play, write. */
+function act(dir: string, commands: readonly string[], game: Game = scaffold) {
+  const { state, lines } = load(game, dir);
+  const batch = applyBatch(game, state, commands, lines.length + 1);
   record(dir, batch.lines, batch.state);
-  if (batch.stop?.stop === "rejected") recordRejection(dir, { afterLine: loaded.lines.length + batch.lines.length, command: batch.stop.command, reason: batch.stop.reason, at: where(batch.state) });
   return batch;
 }
+const nameOf = (game: Game, state: GameState, key: string): string => actionNames(observe(game, state)).find((n) => n.legal.key === key)!.name;
+const card = (state: GameState): string => actionNames(observe(scaffold, state)).find((n) => n.legal.action.t === "play")!.name;
 
-function start(seedN: number): { dir: string; state: GameState } {
-  const dir = testDir("yard-session-");
-  const { meta, state } = newSession(noir, "noir", seedN, "regular");
-  createStore(dir, meta, state);
-  return { dir, state };
-}
-
-const current = (dir: string) => load(noir, dir).state;
-
-describe("session driver", () => {
-  it("plays a whole run with the greedy bot's choices, and the replay equals the live state", () => {
-    const runSeed = seedCrossingScreens(3);
-    const { dir } = start(runSeed);
-    const r = rand(runSeed);
-    let live = current(dir);
-    let steps = 0;
-    while (live.screen.screen !== "over") {
-      const batch = act(dir, [greedyCommand(live, r)]);
-      expect(batch.stop).toBeNull();
-      expect(batch.lines).toHaveLength(1);
-      live = batch.state;
-      steps++;
-      if (steps > 20_000) throw new Error("the greedy run did not end");
-    }
-    const lines = readLog(dir);
-    expect(lines).toHaveLength(steps);
-    expect(lines.map((l) => l.line)).toEqual(lines.map((_, i) => i + 1));
-    expect(new Set(lines.map((l) => l.at.screen)).size).toBeGreaterThanOrEqual(2);
-    const replayed = replay(noir, readMeta(dir), lines);
-    expect(replayed).toEqual(live);
-    expect(JSON.parse(readFileSync(join(dir, FILES.state), "utf8"))).toEqual(live);
-    const summary = summarize(noir, readMeta(dir), lines, 0);
-    expect(summary.result).toBe(live.screen.result);
-    expect(summary.encounters.length).toBeGreaterThan(0);
-    expect(summary.encounters.every((e) => e.result !== "in progress" && e.turns > 0)).toBe(true);
+describe("a run played by commands", () => {
+  // Promise: a record read back is the run that was played (2026-12-03). BRIEF 5.11: under the setting it was begun with.
+  it("is written down as it was played, to its end, under the game's own setting and under another", () => {
+    const strong = { name: "strong", title: "Strong", about: "", sets: { "cards.scaffold_strike.base.effect.0.amount": 9 } };
+    const tuned: Game = { ...scaffold, tunings: { base: scaffold.content, list: [{ name: "base", title: "Base", about: "", sets: {} }, strong] } };
+    const ends = [undefined, "strong"].map((tuning) => {
+      const dir = begin(tuned, tuning);
+      expect(readMeta(dir).tuning).toBe(tuning);
+      const roll = rand(1);
+      let live = load(tuned, dir).state;
+      const game = gameForRun(tuned, live.run);
+      for (let i = 0; i < 2000 && live.screen.screen !== "over"; i++) live = act(dir, [nameOf(game, live, greedyPolicy(roll, legalActions(game, live), live, game).key)], game).state;
+      expect(live.screen.screen).toBe("over");
+      expect(replay(tuned, readMeta(dir), readLog(dir))).toEqual(live);
+      expect(summarize(tuned, readMeta(dir), readLog(dir), 0).result).toBe((live.screen as { readonly result: string }).result);
+      return readLog(dir).length;
+    });
+    expect(ends[1]).not.toBe(ends[0]);
   });
 
-  it("a rejected command changes nothing: not the state, not the log", () => {
-    const { dir, state } = start(3);
-    act(dir, [quietPlay(state).name]);
-    const stateBefore = readFileSync(join(dir, FILES.state), "utf8");
-    const logBefore = readFileSync(join(dir, FILES.log), "utf8");
-    const batch = act(dir, ["play Nothing #99"]);
-    expect(batch.stop).toMatchObject({ stop: "rejected", index: 0, command: "play Nothing #99" });
-    expect(batch.lines).toHaveLength(0);
-    expect(readFileSync(join(dir, FILES.state), "utf8")).toBe(stateBefore);
-    expect(readFileSync(join(dir, FILES.log), "utf8")).toBe(logBefore);
-    expect(readRejections(dir)).toEqual([expect.objectContaining({ afterLine: 1, command: "play Nothing #99" })]);
+  // Promise: a command the game refuses changes nothing (2026-12-03).
+  it("stands where it stood after a command the game refuses", () => {
+    const dir = begin();
+    const files = (): string[] => [join(hiddenIn(dir), FILES.state), join(dir, FILES.log)].map((f) => readFileSync(f, "utf8"));
+    const before = files();
+    expect(act(dir, ["play Nothing #99"]).stop).toMatchObject({ stop: "rejected", command: "play Nothing #99" });
+    expect(files()).toEqual(before);
   });
 
-  it("applies a batch up to the rejected command and nothing after it", () => {
-    const { dir, state } = start(3);
-    const first = quietPlay(state).name;
-    const batch = act(dir, [first, "play Nothing #99", "end turn"]);
-    expect(batch.lines.map((l) => l.action)).toEqual([first]);
-    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1 });
-    expect(batch.notApplied).toEqual(["end turn"]);
-    expect(current(dir)).toEqual(applyBatch(noir, state, [first], 1).state);
+  // Promise: a player decides on what it has seen (2026-12-03). The owner, 2026-12-19: "every time you drink you scry 2".
+  it("plays no command written before the cards it is played on were seen: a new hand, or a scry's", () => {
+    const dir = begin();
+    const early = card(load(scaffold, dir).state);
+    expect(act(dir, ["end turn", early])).toMatchObject({ stop: { stop: "interrupted", index: 0 }, notApplied: [early] });
+    // Nor a number, which names a line of the page as it was before the command ahead of it.
+    expect(act(dir, [card(load(scaffold, dir).state), "1"])).toMatchObject({ stop: { stop: "rejected", index: 1 } });
+
+    const strike = scaffold.content.cards["scaffold_strike" as never] as ActionCardDef;
+    const face = { ...strike.base, effect: [{ op: "scry", n: 2 }] } as unknown as ActionCardDef["base"];
+    const scrying = { ...scaffold, content: { ...scaffold.content, starterDeck: scaffold.content.starterDeck.map(() => strike.id), cards: { ...scaffold.content.cards, [strike.id]: { ...strike, type: "skill", base: face } } } } as Game;
+    const other = begin(scrying);
+    const state = load(scrying, other).state;
+    const play = nameOf(scrying, state, legalActions(scrying, state).find((l) => l.action.t === "play")!.key);
+    const stopped = act(other, [play, "end turn"], scrying);
+    expect(stopped).toMatchObject({ stop: { stop: "interrupted", index: 0 }, notApplied: ["end turn"] });
+    const answer = actionNames(observe(scrying, stopped.state)).find((n) => n.legal.action.t === "scryPlace")!.name;
+    expect(act(other, [answer, "end turn"], scrying).stop).toBeNull();
   });
 
-  it("refuses a number after the first command of a batch, since the screen it named has changed", () => {
-    const { dir, state } = start(3);
-    const batch = act(dir, [String(quietPlay(state).number), "1"]);
-    expect(batch.lines).toHaveLength(1);
-    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1, command: "1" });
+  // Promise: a run stopped between its two files goes on where it was (2026-12-03).
+  it("goes on from its log where the state beside it fell behind", () => {
+    const dir = begin();
+    const old = readFileSync(join(hiddenIn(dir), FILES.state), "utf8");
+    const live = act(dir, ["end turn"]).state;
+    writeFileSync(join(hiddenIn(dir), FILES.state), old);
+    expect(load(scaffold, dir).state).toEqual(live);
   });
 
-  it("stops a batch when the turn ends, before commands written for the old hand", () => {
-    const { dir, state } = start(3);
-    const later = quietPlay(state).name;
-    const batch = act(dir, ["end turn", later]);
-    expect(batch.lines).toHaveLength(1);
-    expect(batch.stop).toEqual({ stop: "interrupted", index: 0, reason: "your turn ended" });
-    expect(batch.notApplied).toEqual([later]);
+  // Promise: a record that is not the run is refused, naming the line (2026-12-03). Bug 2026-12-03: one of an older build could not be read at all.
+  it("is refused at the line that was not played so, and one of an older build is read by its actions alone", () => {
+    const dir = begin();
+    for (let i = 0; i < 3; i++) act(dir, ["end turn"]);
+    const [meta, lines, live] = [readMeta(dir), readLog(dir), load(scaffold, dir).state];
+    const changed = (line: number, to: object) => lines.map((l) => (l.line === line ? { ...l, ...to } : l));
+    expect(() => replay(scaffold, meta, changed(2, { after: "0000000000000000" }))).toThrow(/line 2/);
+    expect(() => replay(scaffold, meta, changed(3, { key: "play:99" as ActionKey }))).toThrow(/line 3/);
+
+    const older = lines.map((l) => ({ ...l, before: "0", after: "0" }));
+    expect(replayKeys(scaffold, { ...meta, contentHash: "older" }, older)).toMatchObject({ state: live, replayed: 3, stop: null, drift: null });
+    expect(replayKeys(scaffold, meta, changed(2, { at: { ...lines[1]!.at, hp: 1 } })).drift).toMatchObject({ line: 2 });
+    expect(replayKeys(scaffold, meta, changed(3, { key: "play:99" as ActionKey }))).toMatchObject({ replayed: 2, stop: expect.stringMatching(/^line 3/) });
   });
 
-  it("rebuilds a state.json that fell behind its log", () => {
-    const { dir, state } = start(3);
-    act(dir, [quietPlay(state).name]);
+  // BRIEF 5.13 (2026-12-06): "what are their options, what do they do, and what's the status", turn by turn.
+  it("is told turn by turn: how it stood, what the foes were about to do, the hand, what was done and what followed", () => {
+    const dir = begin();
+    const s = load(scaffold, dir).state;
+    const seen = observe(scaffold, s).screen;
+    if (seen.view !== "encounter") throw new Error("a run opens in a fight");
+    const played = card(s);
+    const after = observe(scaffold, act(dir, [played]).state).screen;
+    const took = seen.enemies[0]!.hp - (after.view === "encounter" ? after.enemies[0]!.hp : 0);
     act(dir, ["end turn"]);
-    const live = current(dir);
-    writeFileSync(join(dir, FILES.state), JSON.stringify(state));
-    const loaded = load(noir, dir);
-    expect(loaded.rebuilt).not.toBeNull();
-    expect(loaded.state).toEqual(live);
-  });
-
-  it("replay fails loudly, naming the line, when the log does not match", () => {
-    const { dir, state } = start(3);
-    act(dir, [quietPlay(state).name]);
-    act(dir, ["end turn"]);
-    act(dir, ["end turn"]);
-    const lines = readLog(dir);
-    const tampered = lines.map((l) => (l.line === 2 ? { ...l, after: "0000000000000000" } : l));
-    expect(() => replay(noir, readMeta(dir), tampered)).toThrow(ReplayError);
-    expect(() => replay(noir, readMeta(dir), tampered)).toThrow(/line 2/);
-    const swapped = lines.map((l) => (l.line === 3 ? { ...l, key: "play:99" as ActionKey } : l));
-    expect(() => replay(noir, readMeta(dir), swapped)).toThrow(/line 3/);
-  });
-
-  // Tier 2 pilot 1: the logs had to be read against a tree whose content had changed, which the hash-checked replay refuses.
-  it("a replay by keys alone applies every line it can, names the first line where the run stands elsewhere, and stops at a key that is not legal", () => {
-    const { dir, state } = start(3);
-    act(dir, [quietPlay(state).name]);
-    act(dir, ["end turn"]);
-    act(dir, ["end turn"]);
-    const lines = readLog(dir);
-    const clean = replayKeys(noir, readMeta(dir), lines);
-    expect([clean.replayed, clean.stop, clean.drift]).toEqual([3, null, null]);
-    expect(clean.state).toEqual(current(dir));
-    // Hashes are not read: a log from changed content still replays.
-    const hashless = lines.map((l) => ({ ...l, before: "0000000000000000", after: "0000000000000000" }));
-    expect(replayKeys(noir, { ...readMeta(dir), contentHash: "elsewhere" }, hashless).replayed).toBe(3);
-    // The position logged before line 2 is not where the rebuilt run stands.
-    const moved = lines.map((l) => (l.line === 2 ? { ...l, at: { ...l.at, hp: l.at.hp - 1 } } : l));
-    expect(replayKeys(noir, readMeta(dir), moved).drift?.line).toBe(2);
-    const swapped = lines.map((l) => (l.line === 3 ? { ...l, key: "play:99" as ActionKey } : l));
-    const stopped = replayKeys(noir, readMeta(dir), swapped);
-    expect(stopped.replayed).toBe(2);
-    expect(stopped.stop).toMatch(/^line 3: .* is not a legal action in the rebuilt state$/);
-  });
-
-  it("the brief screen leaves out card text already shown this encounter, and only that", () => {
-    const { dir, state } = start(3);
-    const first = sessionScreen(noir, state, 0, true, { encounter: null, texts: [] });
-    const after = act(dir, [quietPlay(state).name]).state;
-    const obs = observe(noir, after);
-    if (obs.screen.view !== "encounter") throw new Error("the play left the encounter");
-    const brief = sessionScreen(noir, after, 1, true, first.shown).text.split("\n");
-    const full = sessionScreen(noir, after, 1, false, first.shown).text.split("\n");
-    // The hand's line for a card: "  Duck #3 (1) [key]...", never an action or the spend line.
-    const lineOf = (lines: readonly string[], uid: number) => lines.find((l) => new RegExp(`^  [^ ].* #${uid}( |$)`).test(l) && !/^\s+(\d+\.|spend )/.test(l))!;
-    let left = 0;
-    for (const h of obs.screen.hand) {
-      expect(lineOf(full, h.uid)).toContain(`: ${h.text}`);
-      if (!first.shown.texts.includes(cardTextKey(h))) continue;
-      expect(lineOf(brief, h.uid)).not.toContain(`: ${h.text}`);
-      left++;
-    }
-    expect(left).toBeGreaterThan(0);
-    // The intents, Incoming, the case track, the spend limit, Drunk and the turn stay.
-    const text = brief.join("\n");
-    for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", ", turn "]) expect(text).toContain(kept);
-    for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
-  });
-  // The first game has one tuning since 2026-12-08 (BRIEF 5.19), so the mechanism is held on a test game: noir's content
-  // with a test tuning beside it.
-  it("a run under a named tuning (BRIEF 5.11) records it, plays under it, and replays under it", () => {
-    const step: NamedTuning = { name: "step", title: "Step", about: "A test tuning.", sets: { "cards.jab.base.effect.0.amount": 7 } };
-    const tuned: Game = { ...noir, tunings: { base: noir.content, list: [{ name: "base", title: "Base", about: "As written.", sets: {} }, step] } };
-    const dir = testDir("yard-session-");
-    const { meta, state } = newSession(tuned, "noir", 11, "hard", "step");
-    expect(meta.tuning).toBe("step");
-    expect(state.run.tuning).toBe("step");
-    createStore(dir, meta, state);
-    const game = withNamedTuning(tuned, "step");
-    expect(readMeta(dir).tuning).toBe("step");
-    const r = rand(11);
-    let live = load(game, dir).state;
-    for (let i = 0; i < 40 && live.screen.screen !== "over"; i++) {
-      const loaded = load(game, dir);
-      const batch = applyBatch(game, loaded.state, [greedyCommand(loaded.state, r)], loaded.lines.length + 1);
-      record(dir, batch.lines, batch.state);
-      live = batch.state;
-    }
-    expect(replay(tuned, readMeta(dir), readLog(dir))).toEqual(live);
-    expect(observe(game, live).run.tuning?.name).toBe("step");
-    expect(newSession(tuned, "noir", 11, "hard").meta.tuning).toBeUndefined();
-  });
-});
-
-// The owner, BRIEF 5.13 (2026-12-06): "It can just be the game state: what's played, what happens on each turn, and what
-// cards they choose. Basically what are their options, what do they do, and what's the status?" (act1-tuned, 2026-12-07)
-describe("the turn record", () => {
-  it("writes each turn as the status, the foes' intents, the hand, what was done and what followed, from the log alone", () => {
-    const { dir } = start(2_000_003);
-    const v0 = observe(noir, current(dir)).screen;
-    if (v0.view !== "encounter") throw new Error("a run opens in its cold open");
-    act(dir, ["end turn"]);
-    act(dir, ["end turn"]);
-    // Without the game's own line of its rules, which a fight has or has not.
-    const rec = turnRecord(noir, readMeta(dir), readLog(dir)).filter((l) => !l.startsWith("   mech: "));
-    expect(rec[0]).toBe(`D1 ${v0.case.name} (cold open) HP 70, relics none`);
-    expect(rec[1]).toMatch(/^T1 HP 70 B0 E3\/3 D0 \| case: /);
-    expect(rec[2]).toBe(`   foes: ${v0.enemies.map((e) => `${e.name} ${e.hp}/${e.maxHp} -> ${e.justIn ? "just in, then " : ""}${e.intent!.text}`).join("; ")} | incoming ${v0.incoming.total}/${v0.incoming.afterBlock}`);
-    expect(rec[3]).toBe(`   hand: ${v0.hand.map((h) => `${h.name}(${h.cost ?? "-"} ${h.symbols.join("/") || "-"})${h.paired ? "P" : ""}`).join(" ")}`);
-    expect(rec[4]).toBe("   did: end turn");
-    // Foes just in sit out the first turn, so their blows are in the second.
-    expect(rec[5]).toBe("   then: nothing placed");
-    expect(rec[6]).toMatch(/^T2 HP 70 /);
-    expect(rec[10]).toMatch(/^   then: nothing placed; .*you take \d+/);
-    // --fights keeps the days and drops the other fights' turns.
-    expect(turnRecord(noir, readMeta(dir), readLog(dir), { tiers: new Set(["boss"]) })).toEqual([rec[0]]);
+    const told = turnRecord(scaffold, readMeta(dir), readLog(dir));
+    const from = (start: string): string => told.find((l) => l.trimStart().startsWith(start)) ?? "";
+    expect(told[0]).toContain(seen.case.name);
+    expect(from("T1")).toContain(`HP ${s.run.hp}`);
+    expect(from("foes:")).toContain(seen.enemies[0]!.intent!.text);
+    for (const h of seen.hand) expect(from("hand:")).toContain(h.name);
+    expect(took).toBeGreaterThan(0);
+    expect(from("did:")).toBe(`   did: ${played.replace(/^play /, "").replace(/ #\d+/g, "")} (${took}) · end turn`);
+    expect(from("then:")).toMatch(/you take \d+/);
+    expect(from("T2")).toContain(`HP ${load(scaffold, dir).state.run.hp}`);
   });
 });

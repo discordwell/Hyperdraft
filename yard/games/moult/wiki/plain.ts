@@ -29,6 +29,8 @@ const PLAIN: Readonly<Record<string, readonly Question[]>> = {
   "t:energy": [
     { id: "energy-save", q: "Can I save energy for the next turn?", a: `No. What you don't use is gone, and you get ${eco.energy} again.`, also: ["does energy carry over"] },
     { id: "energy-hand", q: "Do I keep the cards I haven't played?", a: `No. They go when your turn ends, and you draw ${tuning.draw} new ones. They come round again when you have drawn all the others.`, also: ["what happens to my hand", "discard at end of turn"] },
+    { id: "hand-most", q: "How many cards can I hold?", a: `${eco.handCap}. What you would draw past that stays where it is.`, also: ["hand size", "maximum hand", "why did I draw fewer cards"] },
+    { id: "plays-most", q: "How many cards can I play in a turn?", a: `${eco.playsPerTurn.limit}. From the ${eco.playsPerTurn.shownFrom}th on, a sign under you says how many are left.`, also: ["card limit per turn", "why can't I play any more cards"] },
   ],
   "t:goes": [
     { id: "goes-back", q: "Do I get a card back that is gone once played?", a: "Yes, in the next fight. It is out only until this one ends.", also: ["did I lose my card for good"] },

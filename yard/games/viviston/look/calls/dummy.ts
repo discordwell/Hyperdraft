@@ -4,10 +4,11 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { type Art, type Call, type G, hung, placed, scrap, shines } from './call.ts';
 
 /** In dots of both pictures, which lie on one another: how large one is, their middle, the hatch it is filled through, and the length of hide that comes off: its corners, and where a hand has that. */
-const IT = { k: 0.62, mid: [640, 240], wide: 1280, high: 470, neck: [1048, 240], strip: [[430, 332], [880, 332], [880, 380], [430, 380]], hold: [655, 334] } as const;
+const IT = { k: 0.62, mid: [640, 240], wide: 1280, high: 470, neck: [1048, 240], strip: (inked ? [[392, 384], [520, 392], [600, 382], [742, 392], [880, 384], [868, 446], [760, 434], [640, 448], [520, 436], [402, 448]] : [[430, 332], [880, 332], [880, 380], [430, 380]]) as readonly P[], hold: (inked ? [640, 390] : [655, 334]) as P } as const;
 /** It is seen in slices so broad, each a little further on in the wave that goes through it: there is only gas in it. The blood comes in at the hatch and goes through it to its tail; so broad is the edge of that. */
 const SLICE = 10, EDGE = 170;
 function fills(g: G, cold: ReturnType<Art>, warm: ReturnType<Art>, now: number, full: number): void {
@@ -35,9 +36,9 @@ export const dummy: Call = {
         hung(g, at, turn, k * (1 + 0.012 * Math.sin((pumped / 360) * Math.PI) ** 2 * (pumped > 0 ? 1 : 0)), IT.mid as P, () => {
           if (full > 0.999) g.drawImage(art('dummy-warm'), 0, 0); else { const [sheet, laid] = scrap(IT.wide, IT.high); fills(laid, art('dummy'), art('dummy-warm'), now, full); g.drawImage(sheet, 0, 0, IT.wide, IT.high, 0, 0, IT.wide, IT.high); }
           // Where a length of it has come off one looks into it.
-          if (off !== null) { g.filter = 'none'; g.save(); strip(g); g.fillStyle = `rgba(34,14,26,${(0.9 * soft(0, 0.2, off.go)).toFixed(2)})`; g.fill(); g.restore(); }
+          if (off !== null) { g.filter = 'none'; g.save(); strip(g); g.fillStyle = `rgba(${inked ? '92,80,100' : '34,14,26'},${(0.9 * soft(0, 0.2, off.go)).toFixed(2)})`; g.fill(); g.restore(); }
         });
-        if (off !== null) hung(g, off.at, turn * (1 - off.go), k, IT.hold as P, () => { g.filter = 'none'; g.save(); strip(g); g.clip(); g.drawImage(art('dummy'), 0, 0); g.restore(); });
+        if (off !== null) hung(g, off.at, turn * (1 - off.go), k, IT.hold, () => { g.filter = 'none'; g.save(); strip(g); g.clip(); g.drawImage(art('dummy'), 0, 0); g.restore(); });
         g.filter = 'none';
       },
     };

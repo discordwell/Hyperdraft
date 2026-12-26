@@ -21,19 +21,13 @@ function healsLess(c: HardPack): { readonly afterFights: boolean; readonly betwe
   return { afterFights: e.healAfterCase.hard < e.healAfterCase.regular, betweenActs: e.bossHealMissing.hard < e.bossHealMissing.regular };
 }
 
-/** How Regular's foes are beside Hard's, or null where they are the same. */
-function softer(c: HardPack): string | null {
+/** REGULAR's tooltip: how its foes are beside Hard's, or null where they are the same. */
+export function regularLine(c: HardPack): string | null {
   const foes = Object.values(c.enemies);
   const falls = foes.some((e) => e.hardBaseHp !== undefined && e.hp < e.hardBaseHp);
   const hits = foes.some((e) => e.pattern.actions.some((a) => a.hardEffect !== undefined));
-  const both = [...(hits ? ["hit softer"] : []), ...(falls ? ["fall sooner"] : [])];
-  return both.length === 0 ? null : `Foes ${both.join(" and ")}`;
-}
-
-/** REGULAR's tooltip: how its foes are beside Hard's, or null where they are the same. */
-export function regularLine(c: HardPack): string | null {
-  const foes = softer(c);
-  return foes === null ? null : `${foes} than on Hard.`;
+  // From Act 2 on they hit as on Hard (content/level.ts `REGULAR`; 2026-12-25).
+  return falls ? `Foes fall sooner than on Hard${hits ? ", and in Act 1 they hit softer" : ""}.` : hits ? "In Act 1 foes hit softer than on Hard." : null;
 }
 
 /** HARD's tooltip: what Hard changes, in the order a run meets it. */

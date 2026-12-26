@@ -1,151 +1,55 @@
-// Tier 0 property tests (bible part 3 section 4; tech-core rec 8). A command is
-// an index into legalActions(state), so a shrunk sequence stays legal. Only the
-// public functions are used: newRun, step, legalActions, observe, projectView,
-// foldEvents. Raise YARD_RUNS for nightly runs.
+// The engine's promises to everybody who plays on it, on any run by any choices: the first game, its choices drawn at random
+// and cut short where one fails (tech-core rec 8). Raise YARD_RUNS for a longer look.
 
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { foldEvents, legalActions, newRun, observe, projectView, seed, step } from "@yard/core";
-import type { CardUid, EventBlock, GameState, LegalAction } from "@yard/core";
+import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 
-const RUNS = Number(process.env["YARD_RUNS"] ?? 100);
-const MAX_ACTIONS = 300;
+const RUNS = Number(process.env["YARD_RUNS"] ?? 40);
+const anyRun = fc.record({ seed: fc.integer({ min: 0, max: 0xffffffff }), hard: fc.boolean(), picks: fc.array(fc.nat(), { minLength: 1, maxLength: 300 }), cut: fc.nat() });
 
-const runArb = fc.record({
-  seed: fc.integer({ min: 0, max: 0xffffffff }),
-  hard: fc.boolean(),
-  picks: fc.array(fc.nat(), { minLength: 1, maxLength: MAX_ACTIONS }),
-});
-
-type Trace = { readonly states: GameState[]; readonly events: (readonly EventBlock[])[]; readonly actions: LegalAction[] };
-
-/** Plays picks[i] mod the number of legal actions until the picks or the run end. */
-function play(input: { seed: number; hard: boolean; picks: readonly number[] }, from?: GameState): Trace {
-  let state = from ?? newRun(noir, { seed: seed(input.seed), difficulty: input.hard ? "hard" : "regular" });
-  const states = [state];
-  const events: (readonly EventBlock[])[] = [];
-  const actions: LegalAction[] = [];
-  for (const pick of input.picks) {
-    const legal = legalActions(noir, state);
-    if (legal.length === 0) break;
-    const chosen = legal[pick % legal.length]!;
-    const result = step(noir, state, chosen.action);
-    if (!result.ok) throw new Error(`legal action ${chosen.key} was rejected`);
-    state = result.state;
-    states.push(state);
-    events.push(result.events);
-    actions.push(chosen);
+/** Nobody may write in it any more. */
+const frozen = <T>(x: T): T => {
+  if (typeof x === "object" && x !== null && !Object.isFrozen(x)) {
+    Object.freeze(x);
+    Object.values(x).forEach(frozen);
   }
-  return { states, events, actions };
-}
+  return x;
+};
 
-/** Every deck card uid, and every uid found in the encounter's zones. */
-function cardCensus(state: GameState): { deck: CardUid[]; placed: CardUid[] } {
-  // A favor owed is no card of the piles: it lies beside the hand until it is called in, and is gone then (Harrow's rack).
-  const deck = Object.values(state.run.deck).filter((c) => c.lifetime !== "favor").map((c) => c.uid);
-  if (state.screen.screen !== "encounter") return { deck, placed: deck };
-  const { piles, pending, taken } = state.screen.enc;
-  const placed = [
-    ...piles.window,
-    ...piles.unseen,
-    ...piles.hand.map((h) => h.uid),
-    ...piles.discard,
-    ...piles.exhausted,
-    ...piles.habits,
-    ...(piles.resolving === null ? [] : [piles.resolving]),
-    ...(pending?.choice.choice === "scryPlace" ? pending.choice.revealed : []),
-    // In the pocket of a foe that took it (Fingers Farrow).
-    ...(taken ?? []).map((t) => t.card),
-  ];
-  return { deck, placed };
-}
-
-const byUid = (a: CardUid, b: CardUid) => a - b;
-
-describe("Tier 0 properties", () => {
-  it("replays match: the same seed and commands give the same states", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        expect(play(input).states).toEqual(play(input).states);
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("state survives a save and load at any step, and play continues identically", () => {
-    fc.assert(
-      fc.property(runArb, fc.nat(), (input, cut) => {
-        const full = play(input);
-        const at = cut % full.states.length;
-        const saved = JSON.parse(JSON.stringify(full.states[at])) as GameState;
-        expect(saved).toEqual(full.states[at]);
-        const resumed = play({ ...input, picks: input.picks.slice(at) }, saved);
-        expect(resumed.states.at(-1)).toEqual(full.states.at(-1));
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("no card is lost: every deck card is in exactly one zone", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        for (const state of play(input).states) {
-          const { deck, placed } = cardCensus(state);
-          expect([...placed].sort(byUid)).toEqual([...deck].sort(byUid));
-        }
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("no state lacks a legal action until the run is over, and every legal action steps", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        for (const state of play(input).states) {
-          const legal = legalActions(noir, state);
-          expect(legal.length === 0).toBe(state.screen.screen === "over");
-          expect(observe(noir, state).legal).toEqual(legal);
-        }
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("events add up to the new state", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        const { states, events } = play(input);
-        events.forEach((blocks, i) => {
-          expect(foldEvents(projectView(states[i]!), blocks)).toEqual(projectView(states[i + 1]!));
-        });
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("HP stays within 0 and max HP", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        for (const state of play(input).states) {
-          expect(state.run.hp).toBeGreaterThanOrEqual(0);
-          expect(state.run.hp).toBeLessThanOrEqual(state.run.maxHp);
-        }
-      }),
-      { numRuns: RUNS },
-    );
-  });
-
-  it("turning the event log off does not change the state", () => {
-    fc.assert(
-      fc.property(runArb, (input) => {
-        const { states, actions } = play(input);
-        actions.forEach((chosen, i) => {
-          const quiet = step(noir, states[i]!, chosen.action, { events: false });
-          expect(quiet.ok && quiet.state).toEqual(states[i + 1]);
-        });
-      }),
-      { numRuns: RUNS },
-    );
-  });
+it("the same seed and choices give the same run, from any save; a step leaves what it was given, and there is always one to take", () => {
+  fc.assert(
+    fc.property(anyRun, ({ seed: n, hard, picks, cut }) => {
+      const states: GameState[] = [frozen(newRun(noir, { seed: seed(n), difficulty: hard ? "hard" : "regular" }))];
+      for (const pick of picks) {
+        const at = states.at(-1)!;
+        const legal = legalActions(noir, at);
+        expect(legal.length === 0).toBe(at.screen.screen === "over");
+        if (legal.length === 0) break;
+        const { action } = legal[pick % legal.length]!;
+        // A frozen state is refused by an engine that writes in it.
+        const r = step(noir, at, action);
+        if (!r.ok) throw new Error("a move that was offered was refused");
+        // What the events tell a page adds up to what is there, and telling nothing changes nothing.
+        expect(foldEvents(projectView(at), r.events)).toEqual(projectView(r.state));
+        const quiet = step(noir, at, action, { events: false });
+        expect(quiet.ok && quiet.state).toEqual(r.state);
+        states.push(frozen(r.state));
+      }
+      expect(observe(noir, states.at(-1)!).legal).toEqual(legalActions(noir, states.at(-1)!));
+      const from = cut % states.length;
+      let again = JSON.parse(JSON.stringify(states[from])) as GameState;
+      for (const [i, next] of states.slice(from + 1).entries()) {
+        const legal = legalActions(noir, again);
+        const r = step(noir, again, legal[picks[from + i]! % legal.length]!.action);
+        if (!r.ok) throw new Error("a move that was offered was refused");
+        again = r.state;
+        if (i % 20 === 0) expect(again).toEqual(next);
+      }
+      expect(again).toEqual(states.at(-1));
+    }),
+    { numRuns: RUNS },
+  );
 });

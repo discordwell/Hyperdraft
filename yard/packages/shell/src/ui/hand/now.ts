@@ -50,7 +50,7 @@ export function useHandNow<T extends string | number | boolean | null | undefine
 }
 
 /** A key as the hand reads it. */
-export type HandKey = Pick<KeyboardEvent, "key" | "target">;
+export type HandKey = Pick<KeyboardEvent, "key" | "target"> & Partial<Pick<KeyboardEvent, "shiftKey">>;
 
 let taker: ((e: HandKey) => boolean) | null = null;
 

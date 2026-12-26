@@ -207,7 +207,7 @@ export function standSet(scene: T.Group, set: SpotSet, id: SpotId, levels: SetLe
           continue;
         }
         let b = began.get(name);
-        if (b?.of !== a) began.set(name, b = { of: a, at: time });
+        if (b?.of !== a) began.set(name, b = { of: a, at: time-Math.max(0, a.since?.() ?? 0)/1000 });
         const t = time === 0 ? 1 : Math.min(1, (time-b.at)/a.seconds);
         if (drawn.get(name) !== a) move(a.from+(a.to-a.from)*t, a.where);
         if (t >= 1) drawn.set(name, a);

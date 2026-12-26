@@ -32,6 +32,7 @@ import { looseOf } from './parts.ts';
 import { pieceOf } from './pieces.ts';
 import { stationHand } from './withdraws.ts';
 import { berthed, berthsOf, type Berths, type Goes, type Hold, idles } from './stows.ts';
+import { newBody } from './dress.ts';
 import type { Skin } from './skins.tsx';
 import { SKINS, firstOf } from './skins.tsx';
 import type { Stand } from '../client/her-layer.tsx';
@@ -183,7 +184,7 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand
       carried ||= joins !== undefined; due.current.push(() => {
         const mine = crew.current; if (mine === null) return; const room = at.getBoundingClientRect(), hand = stationHand(mine.things, held, room, parseFloat(getComputedStyle(at).getPropertyValue('--wrist')), box.scale, k), tall = CARRIED.thing * hand.high, glows = (q: Spot | null, of: 'blood' | 'skin'): void => { if (q !== null) mine.glows(q, of); };
         const piece = stays === undefined ? null : pieceOf(stays.id), tool = joins === undefined ? null : looseIn(joins.id), lay = tool === null ? null : hand.tool(tool), takes: Errand['takes'] = joins !== undefined ? { what: () => ({ what: cardPart(joins.uid), from: lay ?? hand.at, to: null, large: tool === null || lay === null ? { src: looseOf(joins.id), high: tall } : { src: tool.src, long: lay.long, turn: tool.turn } }), left: () => { hand.bare(); hand.goes(); }, lies: () => hides(cardPart(joins.uid), false) }
-          : goods?.kind === 'blood' ? { what: () => { const to = veinAt(hand.at.x); return to === null ? null : { what: null, from: hand.at, to, large: { src: DROP, high: CARRIED.blood * hand.high } }; }, left: () => { hand.bare(); hand.goes(); }, lies: () => glows(veinAt(hand.at.x), 'blood') }
+          : goods?.kind === 'blood' ? { what: () => { const to = veinAt(hand.at.x); return to === null ? null : { what: null, from: hand.at, to, large: { src: newBody ? url('trade-blood') : DROP, high: CARRIED.blood * hand.high } }; }, left: () => { hand.bare(); hand.goes(); }, lies: () => glows(veinAt(hand.at.x), 'blood') }
           : stays !== undefined && piece !== null && seat !== null ? { what: () => ({ what: null, from: seat, to: hand.at, small: { src: piece, high: seat.high ?? tall / 2, leaves: true }, large: { src: looseOf(stays.id), high: tall } }), left: () => undefined, lies: () => { hand.given(looseOf(stays.id) ?? piece, tall); hand.goes(); } } : null;
         if (takes === null) { if (goods?.kind === 'person') hand.fades(); else hand.goes(); if (grown !== undefined) glows(placeOf(cardPart(grown.uid)), 'skin'); }
         mine.sends({ id: key, takes, ends: hand.ends, pays: [...slots.map((i) => ({ what: () => { const slot = slotOf(key, i); return slot === null ? null : { what: boxPart(top - i), from: null, to: slot.at, size: slot.size }; }, left: () => setOwed((x) => Math.max(0, x - 1)), lies: () => empties(key, [i], false) })), ...(joins === undefined ? [] : over)] });

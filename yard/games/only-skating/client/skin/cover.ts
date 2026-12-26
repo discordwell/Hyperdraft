@@ -171,7 +171,7 @@ const PRINT = `
   }`;
 
 /** Stands a card's picture up: who and what is in it, and the lens at them. `strike` takes it down. */
-export function standCover(slug: string, c: Cover, L: Light, aspect: number) {
+function standCover(slug: string, c: Cover, L: Light, aspect: number) {
   const sky = new T.Scene(), actors = new T.Scene();
 
   const trick: Trick = { ...trickFor(slug), ...c.trick };

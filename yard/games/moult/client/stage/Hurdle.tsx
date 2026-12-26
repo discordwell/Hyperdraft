@@ -8,6 +8,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { usePace } from "../pages/goes.tsx";
+import { FENCE } from "../../mechanics/waits.ts";
 import { HERO } from "../table.tsx";
 import { INK } from "../inks.ts";
 
@@ -48,6 +49,6 @@ export function Hurdle(props: Pick<StageProps, "scene">) {
 
 /** What it says when it is pointed at: over the figures, which its picture is under. */
 export function HurdleSays(props: { readonly at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; /** A card is held, and who is under the pointer is whom it is for. */ readonly held: boolean }) {
-  const tip = useTip({ title: "Bit of Fence", line: "Foes do half damage this turn, as long as you stay Soft." }, { page: "r:wedge" });
+  const tip = useTip({ title: "Bit of Fence", line: FENCE }, { page: "r:wedge" });
   return <span {...tip} data-region="hurdle" role="img" aria-label="Bit of Fence: foes do half damage this turn, as long as you stay Soft." style={{ ...at(props.at), pointerEvents: props.held ? "none" : "auto" }} />;
 }

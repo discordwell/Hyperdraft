@@ -26,7 +26,7 @@ const beat = (group: Group, sees: string, forms: readonly (readonly Saying[] | F
 
 export const BEATS = {
   // Fights.
-  foeHurt: beat("fight", "Her bandaged hand holds the {foe} at arm's length, between two fingers.", [
+  foeHurt: beat("fight", "Her bandaged hand holds the {foe} at arm's length. Two tiny people are tying the knot of the bandage.", [
     [["C", "We don't like the {foe}."], ["T", "It doesn't like us either."]],
     { if: "one", says: [["S", "{n} blood, all from one {foe}."], ["C", "Write it down."]] },
     { if: "again", says: [["F", "That one again."]] },
@@ -61,11 +61,11 @@ export const BEATS = {
   overTheMap: beat("choice", "One of her fingers hangs over the chart and does not touch it.", [[["C", "Left."], ["F", "Right."], ["S", "There's no left out here."]], [["F", "We said we'd decide tonight."], ["T", "It's morning."]]]),
 
   // People.
-  tookIn: beat("people", "{who} stands in a round hatch with a bag, very small.", [[["who", "Where do I sleep?"], ["she", "Where would you like to?"]], [["who", "Is it always this warm?"]]]),
+  tookIn: beat("people", "{who} stands in a round hatch in her side, very small. Behind it there is a room with a bed and a lamp.", [[["who", "Where do I sleep?"], ["she", "Where would you like to?"]], [["who", "Is it always this warm?"]]]),
   turnedAway: beat("people", "A pod flies off with a hand at its window. One of her fingers waves.", [[["T", "They waved."], ["C", "We waved back."]], [["S", "Air for a month, and a good radio."], ["F", "We checked."]]]),
   wentHome: beat("people", "A pair of quite ordinary legs on the dock, one pant leg rolled up, and a hand feeling its way around the knee.", [[["tells", "{who} went home."], ["who", "How do these work?"]], [["tells", "{who} went home."], ["T", "Waved with the wrong arm."]]]),
-  fullHouse: beat("people", "A long passage with somebody in every door.", [[["F", "There's a line for the window."]], [["C", "Who are all these people?"]]]),
-  justUs: beat("people", "A long passage with a lamp in it and nobody else.", [[["T", "It's quiet in here."], ["F", "There are four hundred of us."]]], { after: 2 }),
+  fullHouse: beat("people", "A long passage in her, all its doors open, and somebody before every one of them.", [[["F", "There's a line for the window."]], [["C", "Who are all these people?"]]]),
+  justUs: beat("people", "A long passage in her, all its doors shut. One lamp is on, and nobody is there.", [[["T", "It's quiet in here."], ["F", "There are four hundred of us."]]], { after: 2 }),
   claireFound: beat("people", "Claire, a princess of the Court, stands in an open container, very upright, with a mop.", [[["she", "That's our mop."], ["who", "I know. I'm using it."]], [["who", "I can explain. I can't lie, so it will take a while."]]], { after: 1, own: true }),
   claireAsked: beat("people", "Claire stands on a long gangway, tiny, in front of a huge white door.", [{ if: "stayed", says: [["who", "No, thank you."]] }, { not: "stayed", sees: "The huge white door is shut. A mop leans at our end of the gangway.", says: [["T", "She left the mop."]] }], { after: 2, own: true }),
   dhan: beat("people", "D'han, a Melk in a hardsuit, lies flat between two containers on her back, with a cargo strap across him and {n} strokes scratched beside him. One of her fingers has stopped just above his shoulder.", [[["who", "All this time, and you never noticed."], ["she", "We noticed on the second day."]]], { after: 1, own: true }),
@@ -74,7 +74,7 @@ export const BEATS = {
 
   // Her body and her cargo.
   firstGraft: beat("body", "{a}, off a {foe}, has grown onto her.", [[["S", "It's still moving."], ["F", "It's supposed to."]], [["T", "It was theirs this morning."]]]),
-  isThatUs: beat("body", "Her large eye looks into a broken piece of mirror.", [[["T", "Is that us?"], ["C", "Mostly."]], [["S", "That wasn't there yesterday."]]], { after: 2 }),
+  isThatUs: beat("body", "The eye in her round port looks into a broken piece of mirror that she holds between two fingers.", [[["T", "Is that us?"], ["C", "Mostly."]], [["S", "That wasn't there yesterday."]]], { after: 2 }),
   allAboard: beat("body", "The four officers count containers on a list.", [[["S", "{n}. All of them."], ["C", "Don't say it out loud."]]]),
   nothingLeft: beat("body", "Five of her holds from the side, all their roofs and doors open, all of them empty.", [[["T", "What are we delivering?"], ["C", "Us."]]]),
 
@@ -97,7 +97,7 @@ export const WAITS: Readonly<Record<string, { readonly sees: string; readonly sa
   orchard: { sees: "A row of hooks goes by overhead. On one of them hangs a container of ours.", says: ["S", "That's ours."] },
   glasshouse: { sees: "Eight plates in eight different paints, three by three, and one empty frame.", says: ["C", "Who's that one for?"] },
   everythingInItsPlace: { sees: "The stars stop along a straight line. In the dark below it one square is lit." },
-  appeal: { sees: "Three empty niches. On a small plate before the last stands: {foe}.", says: ["S", "We know that name."] },
+  appeal: { sees: "Three empty niches. On a brass plate below the last stands: {foe}. A feather duster lies on the floor.", says: ["S", "We know that name."] },
   talok: { sees: "Drawings of her hands lie on Talok's table, numbered. {a} has a circle around it." },
 };
 /** Said by Talok on a small panel of its own after act 2, where he is not the last one. */

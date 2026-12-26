@@ -47,7 +47,9 @@ import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { useTextFactor, useTextPx } from "./text-px.ts";
+import { struck } from "./struck-out.tsx";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -281,9 +283,13 @@ export class Tips {
   /**
    * Opens the wiki at `page`, where the build holds it or may (wiki/pages.ts `opensPage`); the chain closes as the panel opens. False, and
    * nothing done, for a page it does not hold: a click on a thing with no page does nothing.
+   *
+   * Nor while a card goes with the mouse (ui/drag.ts `carry`): every click is the card's then, whatever it falls on, and what
+   * explains itself lets it go on to the hand. Regression (a player's look, 2026-12-24): with a card carried a click on
+   * "Money: 20" opened its page over the fight.
    */
   wiki(page: string | null | undefined): boolean {
-    if (!opensPage(page) || this.wikiOpener === null) return false;
+    if (dragging() || !opensPage(page) || this.wikiOpener === null) return false;
     // The keyboard in the chain goes back to the thing it explains, so closing the page gives it back there.
     const root = this.open;
     const at = typeof document === "undefined" ? null : document.activeElement;
@@ -1159,7 +1165,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
   // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
   useLayoutEffect(() => {
     const o = tips.get();
-    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label)) tips.show(o.id, words, o.el, o.pinned, o.from);
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math || o.words.extra?.key !== words.extra?.key || o.words.beside?.key !== words.beside?.key || o.words.more?.label !== words.more?.label || o.words.opens !== words.opens)) tips.show(o.id, words, o.el, o.pinned, o.from);
   });
   // Its anchor leaves the page: so does its tooltip (ask beast T7-tip-orphan).
   useEffect(() => () => tips.gone(id.current), []);
@@ -1229,11 +1235,9 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // "hovering over something should bring up a tooltip and clicking should bring up the wiki"), where the build
       // holds it; a thing with no page takes the click for nothing.
       if (by.current !== "mouse" || !(e.target instanceof Element) || !clickGoesToPage(e.currentTarget, e.target, opts.acts)) return;
-      const page = pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current });
-      if (!opensPage(page)) return;
+      if (!tips.wiki(pageOfOpen({ page: opts.page ?? null, el: e.currentTarget, from: e.currentTarget, words: wordsRef.current }))) return;
       e.stopPropagation();
       e.preventDefault();
-      tips.wiki(page);
     },
     onContextMenu: (e) => holdOnRightClick(e, () => held(e.currentTarget)),
   };
@@ -1933,7 +1937,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
     // As wide as the picture it draws, its title on as many lines as that takes.
     ...(o.words.beside === undefined ? {} : { width: "min-content", maxWidth: `calc(100% - ${2 * GAP}px)` }),
@@ -1942,7 +1946,7 @@ function Explanation(props: {
   };
   const title = (
     <div className="display" style={{ ...(slip === null ? { fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" } : {}), ...(held ? (finger ? FINGER_TITLE : { flex: 1, minWidth: 0, paddingTop: 2 }) : {}) }}>
-      {o.words.title}
+      {struck(o.words.title)}
     </div>
   );
   // A finger's way to the wiki stands in the head, beside the way out. Regression (the kit, 2026-12-22): at the

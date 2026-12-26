@@ -30,6 +30,8 @@ export type Verb<P, C = never> = {
   can?(at: Look, p: P, t: Tongue<C>): boolean;
   /** Without a full stop: "Gain 15 gold". */
   words(p: P, t: Tongue<C>): string;
+  /** The same with what it comes to at this moment, where a page says it: a rest that mends more than is broken. Absent: what it says. */
+  comes?(p: P, at: Look): P;
   /** In points of health: done once, or standing for a whole run. A price is worth less than nothing. */
   worth(p: P, at: Look, t: Tongue<C>): number;
   /** The things it makes more of, and the things it is better for having: cards that share one belong together. */
@@ -120,6 +122,8 @@ export type Tongue<C> = {
   /** The first of them that cannot be done, by its verb; null where all can. */
   shut(uses: readonly Use[], at: Look): string | null;
   words(uses: readonly Use[]): string;
+  /** These as they come to at this moment (`Verb.comes`). */
+  comes(uses: readonly Use[], at: Look): readonly Use[];
   worth(uses: readonly Use[], at: Look): number;
   makes(uses: readonly Use[]): readonly string[];
   reads(uses: readonly Use[]): readonly string[];
@@ -181,6 +185,7 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
     can: (uses, at) => t.shut(uses, at) === null,
     shut: (uses, at) => uses.find((u) => verbOf(u).can?.(at, u, t) === false)?.v ?? null,
     words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
+    comes: (uses, at) => uses.map((u) => verbOf(u).comes?.(u, at) ?? u),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     makes: (uses) => kinds(uses, "makes"),
     reads: (uses) => kinds(uses, "reads"),

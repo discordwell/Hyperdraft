@@ -55,7 +55,8 @@ export function road(fights: readonly CaseDef[], foes: readonly EnemyDef[]): Map
 
 export const economy: Economy = {
   maxHp: 68, startGold: 10, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
-  healAfterCase: { regular: 4, hard: 0 }, bossHealMissing: { regular: 10000, hard: 7500 }, restHeal: 3000,
+  // On Regular 6 and not 4 since 2026-12-25: 6 of 98 first runs were won there, and the aim is about 30.
+  healAfterCase: { regular: 6, hard: 0 }, bossHealMissing: { regular: 10000, hard: 7500 }, restHeal: 3000,
   // Pearls (`gold` to the core), out of the oysters and out of what the beasts have eaten: a fifth of what the gold was that they stand for since 2026-12-23.
   // A boss pays little more than a hard fight: it only fills the first shop of the next act, and that one is full (2026-12-23).
   gold: { normal: { min: 5, max: 7 }, elite: { min: 10, max: 12 }, boss: { min: 12, max: 14 } },

@@ -23,6 +23,7 @@ import type { CompiledTerm } from "../../../packages/wiki/src/registry.ts";
 import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
+import { SIGHTED } from "../mechanics/train/aim.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { withCount } from "./train-said.tsx";
@@ -91,9 +92,6 @@ export function foeSigns(kind: string, hard = false): ReturnType<typeof moveSign
   return def === undefined ? [] : moveSigns(game.content, def, hard);
 }
 
-/** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
-export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
-
 /** Where a stop of the road is explained, by its kind on the chart; what stands there has a page of its own (`standingPage`). */
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
 /** The page of what stands at an Unknown stop, by its scene in the story, or the Devil's ("deal"); null for a stop where nothing does. */
@@ -155,7 +153,7 @@ function signPages(): Readonly<Record<string, string>> {
     turn: "t:back-carriage",
     rob: "t:money",
     halve: "t:heat",
-    ash: "t:ash-pan",
+    ash: "t:cinder",
     cast: "t:train",
     arrive: "t:intent",
     bet: "e:riverboat_queen",
@@ -187,7 +185,7 @@ const TITLED: Readonly<Record<string, string>> = {
   "No room for a carriage": "t:pick-up",
   Hidden: "t:smoke",
   "Rides on carriage": "t:berth",
-  "Your carriages hit this one first": "t:aim",
+  [SIGHTED]: "t:aim",
   Acts: "t:intent",
   "Left behind": "t:intent",
   // The mark on a boss's bar (table.tsx `barMarkOf`): the house the Company Town's is about, and their own pages for the Queen's and the Devil's.

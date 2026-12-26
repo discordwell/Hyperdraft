@@ -66,6 +66,10 @@ body .card-cost, body .card-cost[data-playable="false"] { width: 31px !important
 body .card-cost[data-playable="false"] { background-image: ${unlit}; color: #dcebf4; }
 /* Alone on its line, over a name as wide as the card, it is no taller than the line. */
 body .card-bar[style*="flex-wrap"] .card-cost { width: 24px !important; height: 31px !important; margin: -4px 0 -1px -2px; padding-top: 8px; font-size: 17px !important; }
+/* With no picture under the line for it to hang over, no taller than the line either: the words lay over its foot in a hand of ten (2026-12-25). It takes as much of the line as the tall one, or the name beside it would be set anew. */
+body .card:has(.card-text[data-fit-art="${DEPTHS.length - 1}"]) .card-cost { width: 24px !important; height: 31px !important; margin: -4px 4px -1px -1px; padding-top: 8px; font-size: 17px !important; }
+/* In the dark the words float up over all of a small picture, and that candle's foot hung into it: it burns down as far. */
+${CARDS} .card:has(.card-text:not([data-fit-art="0"], [data-fit-art="${DEPTHS.length - 1}"])) .card-bar:not([style*="flex-wrap"]) .card-cost { transform: scale(calc(1 - 0.25 * var(--dark, 0))); transform-origin: 0 0; }
 body .card-cost[data-new] { box-shadow: none; filter: drop-shadow(0 0 5px rgb(${LAMP})) drop-shadow(0 0 2px rgb(${LAMP})); }
 
 /* Pip's light on the near water, falling from the lantern over the hand. */

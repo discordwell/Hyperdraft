@@ -1,6 +1,6 @@
 // A control behind a click proved on the game's own frames (page.ts `Gesture`'s `via`; the owner, LN539, on a shop's
-// card removal: "should only show your deck when you click and should allow you to back out"), by the mouse in the
-// desk's play spec and by a finger in the phone's. On the first frame of each page kind where a way to one starts, for
+// card removal: "should only show your deck when you click and should allow you to back out"), by a finger in the
+// phone's run (phone-play.touch.spec.ts). On the first frame of each page kind where a way to one starts, for
 // each such way (each opener: a shop may open its removals and its upgrades; a way of more than one control, from the
 // last of them drawn), each element of its way in drawn: the way opened a control at a time and each part backed out
 // of by its own marked way back with nothing changed (gfx/drive.ts `backOut`; every element drawn of each control of

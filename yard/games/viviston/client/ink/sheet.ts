@@ -8,6 +8,14 @@ import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.t
 import sky1 from "./art/sky1.webp?url&no-inline";
 import sky2 from "./art/sky2.webp?url&no-inline";
 import sky3 from "./art/sky3.webp?url&no-inline";
+import soft1 from "./art/sky1-small.webp?inline";
+import soft2 from "./art/sky2-small.webp?inline";
+import soft3 from "./art/sky3-small.webp?inline";
+
+/** The painted sky of each act. */
+export const SKIES = [sky1, sky2, sky3] as const;
+/** Under it lies its own very small copy, soft: until it has come nobody sees plain paper there (reported 2026-12-26, of the title). */
+const SKY = [soft1, soft2, soft3].map((soft, i) => `url("${SKIES[i]}"), url("${soft}")`);
 
 const { black, red, blue, paper } = INKS;
 export const IN = ':root[data-dress="ink"]';
@@ -17,7 +25,7 @@ ${IN} :is(b, strong, h1, h2, h3, button) { -webkit-text-stroke: .022em currentCo
 ${IN} body { background: ${paper}; }
 /* The sky of the act: painted, still, and all of the window. */
 ${IN} #hf-under { background: ${paper}; } ${IN} #hf-under .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; } ${IN} #hf-under .hf-water.hf-water > * { display: none !important; }
-${[sky1, sky2, sky3].map((sky, i) => `${IN} #hf-under .hf-water.hf-water[data-act="${i + 1}"] { background-image: url("${sky}") !important; }`).join("\n")}
+${SKY.map((sky, i) => `${IN} #hf-under .hf-water.hf-water[data-act="${i + 1}"] { background-image: ${sky} !important; }`).join("\n")}
 ${IN} .hf-dark { background: ${paper}; }
 
 /* The bar is a strip of paper with a line ruled under it. */
@@ -73,7 +81,7 @@ ${IN} .pl-ways [data-flow="been"] .v-body { fill: ${black}; stroke: ${black}; } 
 ${IN} .pl-ways .lies { stroke: ${blue}; stroke-width: 2.4; stroke-dasharray: 5 6; }
 ${IN} .pl-head :is(h1, span) { text-shadow: var(--rim-of); color: ${black}; } ${IN} .pl-head > span { font-style: normal; font-family: var(--font-body); }
 ${IN} :is(.pl-hint, .pl-ends) { color: ${black}; text-shadow: var(--rim-of); }
-${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; }
+${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; } /* the arm of what hangs there fades by itself */ ${IN} .pl-carried > span:has(> img) { mask-image: none; }
 ${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
 /* Who lies before the city is an old dark picture, a black box on this paper: left out until the new one is there (asked for so, 2026-12-26). */ ${IN} .lk-before { display: none; }
 ${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
@@ -114,7 +122,7 @@ ${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)
 ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: brightness(1.7) contrast(.58) saturate(.8); }
 
 /* What lies open over a page lies on its own sky. */
-${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} url("${sky1}") center / cover no-repeat !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
+${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; background-image: ${SKY[0]} !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
 /* The shell's own small boxes: ruled, and square. */
 ${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
 
@@ -132,8 +140,16 @@ ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-
 
 /* No light of the city or of a planet is laid over her. */ ${IN} :is(.lk-shine, .lk-sheds, .lk-shines) { display: none; }
 /* The highest of what she can do at rest ran into the strip. */ ${IN} .lk-rise [data-deed] > .hf-hold-told { translate: 0 13px; } ${IN} .hf[data-form="phone"] .lk-rise [data-deed] > .hf-hold-told { translate: 0 0; }
+/* The one signal that has no page of its own has its words and its answers on slips as all others do. */ ${IN} .hf .hf-answer { ${framed(FRAME)}; background: ${paper} padding-box; border-radius: 0; box-shadow: none; text-shadow: none; padding: 4px 13px 8px; } ${IN} .hf .hf-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .hf-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; } ${IN} .hf .hf-story { text-shadow: none; }
+${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 13px 9px; } ${IN} .hf-story > header > p { margin-top: 2px; } ${IN} .hf[data-form="phone"] .hf-answer { padding: 0 8px 3px; }
 /* What was left behind is told on a slip of paper, and on a phone's list pages beside the list. */ ${IN} .hf-says { isolation: isolate; font-family: var(--font-body); font-style: normal; } ${IN} .hf-says::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; background: ${paper} padding-box; } ${IN} .hf[data-form="phone"]:has(.lk-list) .hf-says { left: 66%; bottom: 124px; max-width: 24%; }
 /* Clear of her engines. */ ${IN} .hf[data-form="phone"] .lk-field-head { width: 82px; }
 /* The page that waits for a fight. */ ${IN} [data-loading-page] { background: ${paper} !important; color: ${black} !important; font-weight: 400 !important; } ${IN} [data-loading] i { background: ${blue} !important; }
+/* The way between two acts, painted whole: its calm corner is the upper right, so that stays in every window. */ .lk-whole { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 30%; } ${IN}:has(.lk-whole) :is(.hf-her, .lk-cross-hands) { opacity: 0 !important; }
+/* What the tutorial asks, on a slip as everything that is said; its sentences in the hand, for they are read. */ ${IN} .hf-ask { ${framed(FRAME)}; border-radius: 0; background: ${paper} padding-box; box-shadow: none; } ${IN} .hf-ask p { font: 400 20px/1.25 var(--font-body); } ${IN} .hf-ask h2 { font: 400 25px/1.15 var(--font-display); } ${IN} .hf-ask button { ${framed(FRAME)}; border-radius: 0; background: ${paper} padding-box; color: ${black}; font: 400 18px/1 var(--font-display); box-shadow: none; } ${IN} .hf-ask button[data-is="on"] { ${framed(FRAME_BLUE)}; color: ${blue}; } ${IN} .hf-ask[data-form="phone"] p { font-size: 16.5px; } ${IN} .hf-ask[data-form="phone"] h2 { font-size: 20px; } ${IN} .hf-ask[data-form="phone"] button { font-size: 16px; }
+/* On the desk too the heading of a wreck field stands over Undo: the slips of parts that were made better reach up to the strip. */ ${IN} .hf:not([data-form="phone"]) .lk-field-head { left: 54px; top: auto; bottom: 80px; width: 128px; display: block; } ${IN} .hf:not([data-form="phone"]) .lk-field-head h1 { font-size: 25px; line-height: 1; margin-bottom: 5px; } ${IN} .hf:not([data-form="phone"]) .lk-field-head :is(.hf-swap, em) { font-size: 16.5px; line-height: 1.18; }
+/* On a phone the slips of a wreck field have no room for what a people's word means: the word tells it when it is held. */ ${IN} .hf[data-form="phone"][data-made="field"] .hf-remind { display: none; }
+/* Small ships of the Court stand in the third sky, behind the words of a dock: there these lie on paper. */ :root[data-dress="ink"]:has(#hf-under .hf-water[data-act="3"]) .hf[data-page="port"]:not([data-form="phone"]) :is(.lk-says, .lk-name) { background: ${paper}; box-shadow: 0 0 0 5px ${paper}; }
+/* The longest name of a signal keeps in its slip. */ ${IN} .hf[data-form="phone"] .lk-call > header > h1 { font-size: 20.5px; letter-spacing: -.01em; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

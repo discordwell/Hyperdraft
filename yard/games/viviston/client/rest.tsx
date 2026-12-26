@@ -16,7 +16,10 @@ import { NewArmPage } from "../look/new-arm.tsx";
 import { CrossingPage } from "../look/seam.tsx";
 import { CallPage } from "../look/signal.tsx";
 import { useAhead } from "../look/ahead.ts";
-import { comesNext } from "../look/needs-behind.ts";
+import { comesNext as behindIt, nearest } from "../look/needs-behind.ts";
+import { introFiles } from "./comic/open.tsx";
+import { SKIES } from "./ink/sheet.ts";
+import { inked } from "../look/dress.ts";
 import { wanted } from "../look/wanted.ts";
 import { ChartPage } from "./chart.tsx";
 import { PortPage } from "./dock-page.tsx";
@@ -29,11 +32,14 @@ import { Opened } from "./opened.tsx";
 import { AboardPage, ArmPage, ArrivalPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { goesOnWith } from "./needs.ts";
 import type { Props } from "./parts.tsx";
+import type { Observation } from "../rules/observe.ts";
 import { isPhone } from "./parts.tsx";
 
 export { Wreck } from "./fight/wreck.tsx";
 export { Over } from "./her-page.tsx";
-export { comesNext, nearest, needsAt } from "../look/needs-behind.ts";
+export { nearest, needsAt } from "../look/needs-behind.ts";
+/** What the run may come to next, nearest first, and for whoever has not read the intro its other pages behind what the first chart and the first fight need (asked for so, 2026-12-26). */
+export function comesNext(obs: Observation | null): readonly string[] { const all = behindIt(obs); return [...nearest(obs), ...introFiles(), ...(inked ? SKIES : []), ...all]; }
 
 /** What is fetched and drawn ahead for as long as a page stands. */
 export function Soon({ model: { obs, newest } }: Props) {

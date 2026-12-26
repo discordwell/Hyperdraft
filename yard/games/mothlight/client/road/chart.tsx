@@ -10,10 +10,11 @@ import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { ownStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { setsOff } from "../../../../packages/shell/src/ui/under-way.ts";
 import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
-import { darkShort } from "../../mechanics/wick.ts";
+import { UNSEEN, WHO_WAITS, lightSaid } from "../../mechanics/tells.ts";
 import { PipMark } from "./mark.tsx";
 import { art } from "../art.tsx";
 import { HER_LAYERS } from "./ferry.tsx";
@@ -29,17 +30,15 @@ import { useSail } from "./sail.ts";
 import type { Coast, StopSeen, Way } from "./relief.tsx";
 import { ChartSea, StopThing, useRelief } from "./relief.tsx";
 import type { RoadView } from "./view.ts";
-import { costs } from "../lantern.tsx";
-import type { Said } from "../token.tsx";
 import { Token } from "../token.tsx";
 import { grows } from "../skin/grows.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
-export const NAME = { left: 44, top: 46, right: 480, foot: 128 } as const;
+const NAME = { left: 44, top: 46, right: 480, foot: 128 } as const;
 /** How high Pip's wings reach over the stop Pip is on. */
-export const OVER_STOP = 122;
+const OVER_STOP = 122;
 const UNDER_NAME = NAME.foot + OVER_STOP;
 /** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
 const TALL = 280, LAMP = 34 - TALL * 0.82;
@@ -102,7 +101,7 @@ function through(map: MapView, ahead: ReadonlySet<string>, id: string): Set<stri
 }
 
 /** The stop the mouse points at. Pointing starts with its first move: a chart that opens under a mouse at rest is pointed at nowhere, though the browser says the mouse has come over a stop. */
-export const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
+const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
   e.movementX === 0 && e.movementY === 0 ? was : (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
 
 export const sentence = (s: string): string => (s === "" ? "" : s[0]!.toUpperCase() + s.slice(1) + ".");
@@ -112,13 +111,13 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   const does = game.content.map!.kinds[s.kind]?.does.does;
   const foes = road.foes[s.id];
   if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "The beacon is dark.", sentence(s.says)] };
-  if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
+  if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: [sentence(UNSEEN), "A lit lantern shows which."] };
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Sells five cards and three relics, and takes a card out of your deck."] };
   // A fight the lantern has not shown says what would show it: a beginner sailed to hard fights with no word of who waits (2026-12-24).
   const dark = foes === undefined && s.been === undefined && does === "fight" && s.kind !== "ambush";
-  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: [...s.says.split("; ").map(sentence), ...(dark ? ["A lit lantern shows who waits."] : [])] };
+  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: [...s.says.split("; ").map(sentence), ...(dark ? [WHO_WAITS] : [])] };
 }
 
 /** The picture under an act's stops: the coast it is made for, and the same one drawn. */
@@ -149,8 +148,8 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
   const lit = onLit !== undefined;
   useEffect(() => {
     if (onLit === undefined) return;
-    const t = setTimeout(onLit, moving ? SWEEP_MS : 700);
-    return () => clearTimeout(t);
+    const t = setTimeout(onLit, moving ? SWEEP_MS : 700), done = setsOff();
+    return () => { clearTimeout(t); done(); };
   }, [lit]);
 }
 
@@ -306,14 +305,6 @@ function Key({ map }: { readonly map: MapView }) {
       {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><StopThing kind={kind} size={36} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );
-}
-
-/** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
-export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): Said | null {
-  if (lit > 0) return !dark ? null : { title: "Your lantern", line: all ? "It shows all the water to the beacon." : `It shows the next ${reach} rows.`, sums: [["lantern"], all ? ["beacon"] : ["ahead", `${reach}`]] };
-  if (never) return null;
-  const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
-  return act > 1 ? { title: "Your lantern is out", line: `${darkShort(short)}. ${lights}`, sums: [["dark"], ...costs(short)] } : dark ? { title: "Your lantern is out", line: lights, sums: [["dark"]] } : null;
 }
 
 /** What waits in the fights ahead, each on a plate. */

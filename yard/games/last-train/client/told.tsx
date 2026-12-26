@@ -8,7 +8,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { EZRA_PAYS, RIDERS } from "../content/riders.ts";
-import type { StopAhead, WayWords } from "../mechanics/road/stops.ts";
+import type { StopAhead } from "../mechanics/road/stops.ts";
 import { SENTENCE } from "./letters.ts";
 import { MarkSaid, WayTold, billsOf } from "./stop.tsx";
 
@@ -19,7 +19,7 @@ const WIDE = 430;
 const HAIR = "1px solid color-mix(in srgb, currentColor 34%, transparent)";
 
 /** The choices of a stop ahead, a row each, and what Ezra adds to whichever she takes. `hp`: her health now, which a price in it is said against. */
-export function WaysTold(props: { readonly at: StopAhead; readonly hp: number }) {
+function WaysTold(props: { readonly at: StopAhead; readonly hp: number }) {
   const phone = useForm() === "phone";
   const px = PX[phone ? "phone" : "desk"];
   // What his bill takes is the same of both his offers: it is said once, under them, as on his page.
@@ -46,11 +46,6 @@ export function WaysTold(props: { readonly at: StopAhead; readonly hp: number })
     </div>
   );
 }
-
-/** A choice in one line of words, for whoever cannot see it. */
-const inWords = (w: WayWords): string => `${w.name}${w.asks === "" ? "" : `, takes ${w.asks}`}${w.short === undefined ? "" : `. ${w.short}`}: ${w.gives}`;
-/** All of them, for the name's own label. */
-export const waysInWords = (at: StopAhead): string => at.ways.map(inWords).join(" ");
 
 /** The list as a tooltip holds it. */
 export const toldExtra = (at: StopAhead, hp: number): NonNullable<TipWords["extra"]> => ({ key: JSON.stringify([at, hp]), node: <WaysTold at={at} hp={hp} />, wide: WIDE });

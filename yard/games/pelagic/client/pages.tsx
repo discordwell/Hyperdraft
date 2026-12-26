@@ -84,7 +84,7 @@ function Run(props: Dressed) {
 // ---- the stops --------------------------------------------------------------------------------------------------------------
 
 /** The slope she goes back to from the stop whose page this is. */
-export function slopeAhead({ model: m, box }: Pick<Props, "model" | "box">): Ahead | null {
+function slopeAhead({ model: m, box }: Pick<Props, "model" | "box">): Ahead | null {
   const o = pageObs(m), map = layerOf(m).map;
   if (o === null || map === undefined) return null;
   const { w, h } = bodyOf(DRESS, box), heals = o.screen.view === "board" ? o.screen.restHeals : 0;

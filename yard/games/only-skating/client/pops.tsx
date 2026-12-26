@@ -63,7 +63,7 @@ export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: 
 export type PopsAt = { readonly x: number; readonly y: number; readonly high: number };
 
 /** Where the one in this row stands, and how large it is at most. */
-export function popAt(at: PopsAt, row: number, phone = false): Rect {
+function popAt(at: PopsAt, row: number, phone = false): Rect {
   const { h, gap, w } = POP[phone ? "phone" : "desk"];
   return { x: at.x + Math.floor(row / at.high) * (w + gap), y: at.y - (row % at.high) * (h + gap), w, h };
 }

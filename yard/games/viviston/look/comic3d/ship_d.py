@@ -1,12 +1,13 @@
 # The ship D from any side. blender -b -P ship_d.py -- out.png WxH view [json: doors, arms, crates]
 import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import her; from her import *; SHAPE = os.environ.get('SHAPE', 'segments'); J = json.load(open(f'{HERE}/mesh/d-{SHAPE}.json'))
-VIEWS = {'game': ((-2.2, -300, 2.5), (-2.2, 0, 2.5), 0, 119), 'side': ((-2.5, -300, 3), (-2.5, 0, 3), 0, 126), 'wide': ((-2.5, -300, 8.5), (-2.5, 0, 8.5), 0, 132), 'three': ((150, -175, 60), (-4, 0, 2), 70, None), 'high': ((60, -120, 120), (-4, 0, 0), 55, None), 'rear': ((-150, -150, 50), (-4, 0, 2), 58, None), 'near': ((40, -90, 34), (4, -6, 3), 60, None)}
+VIEWS = {'second': ((13, -300, 2.0), (13, 0, 2.0), 0, 95), 'game': ((-2.2, -300, 2.5), (-2.2, 0, 2.5), 0, 119), 'side': ((-2.5, -300, 3), (-2.5, 0, 3), 0, 126), 'wide': ((-2.5, -300, 8.5), (-2.5, 0, 8.5), 0, 132), 'three': ((150, -175, 60), (-4, 0, 2), 70, None), 'high': ((60, -120, 120), (-4, 0, 0), 55, None), 'rear': ((-150, -150, 50), (-4, 0, 2), 58, None), 'near': ((40, -90, 34), (4, -6, 3), 60, None)}
 LINE = lambda x: -1.9+np.where(x > 24, .05*(x-24), 0)+np.where(x < -30, .22*(-30-x), 0)+.25*np.sin(x*.21)          # slate over rose
 def rod(name, a, b, r, m, **k): return tube(name, [a, b], r, m, 8, **k)
 def turn(v, o, axis, deg):
     a = math.radians(deg); u = np.asarray(axis, float); q = np.asarray(v, float)-np.asarray(o, float); return np.asarray(o)+q*math.cos(a)+np.cross(u, q)*math.sin(a)+np.outer(q@u, u)*(1-math.cos(a))
 def angles(state):
+    if state == 'nap': A, B = angles('shut'), angles('roll'); return {n: (A if n[0] in 'wuv' and n[1] in '124' else B)[n] for n in A}      # the title: three roofs are shut, an arm asleep on each
     if state == 'two': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '23' else A)[n] for n in A}
     if state == 'last': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '34' else A)[n] for n in A}        # the two holds nearest her stern stand open
     low = {'roll': 'tall', 'some': 'part'}.get(state, state)
@@ -84,8 +85,11 @@ def between(t):
     e = lambda u: (lambda u: u*u*(3-2*u))(min(1, max(0, u))); A, B = angles('shut'), angles('roll'); run, up, side = e(t/.6), e((t-.4)/.6), e((t-.15)/.85)
     return {n: (tuple([run]+[a*up for a in B[n][1:]]) if n[0] == 'w' else side*B[n]) for n in A}
 if __name__ == '__main__':
-    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
+    a = sys.argv[sys.argv.index('--')+1:]; out, size, view = a[:3]; how = json.loads(a[3]) if len(a) > 3 else {}; w, h = map(int, size.split('x')); clear(); only = how.pop('only', None); mask = how.pop('mask', None); names = how.pop('names', ()); clean = how.pop('clean', False); at, to, lens, o = VIEWS[view]
     if 't' in how: how['doors'] = between(how.pop('t'))
     ship(**how); camera(at, to, lens or 50, ortho=o)
+    if only:
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and o.name.split('.')[0] not in only: o.hide_render = True
     if mask is not None: flat(out, w, h, mask, names)
     else: render(out, w, h, sky='#ffffff' if clean else '#e9e2d2', transparent=clean)

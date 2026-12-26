@@ -15,24 +15,17 @@ const TURNS = 60;
 /** What protects Wren and makes no noise: what she starts with, and nine more a run can bring, each a level up. */
 const STARTS: readonly KindKey[] = ["brace", "wall", "lamp"];
 const PICKS: readonly KindKey[] = ["wall", "wall", "standing", "rampart", "brace", "behindstones", "digin", "raisecourse", "dowsing"];
-const PROTECTS: ReadonlySet<string> = new Set([...STARTS, ...PICKS].map(kindId));
+const LAYS: ReadonlySet<string> = new Set([...STARTS, ...PICKS].map(kindId));
 /** More blocks than any course has. */
 const BLOCKS = 12;
 
-/**
- * What a deck full of walls and Guard still stands out, waiting for a word on what is to end it. The Miners on Regular:
- * one King's Miner at a time, and his pick is never more than 30 a turn (content/act3/foes.ts `MINERS_PICK`), which nine
- * more such cards hold. Whoever gives it its end takes it off this list, and this test holds it from then on.
- */
-const STANDS_STILL: readonly string[] = ["delve_fight_15, regular"];
-
 const fights = Object.values(game.content.cases);
 
-/** The turn's payload: nothing laid, or each card of the hand that protects her on the first block that takes it. */
+/** The turn's payload: nothing laid, or each card of the hand that is one of those on the first block that takes it. */
 function laid(s: GameState, lays: boolean): string {
   let row = payloadsOf(game).none(encSim({ game, state: s, log: createLog(false) }));
   if (!lays || s.screen.screen !== "encounter") return row;
-  for (const { uid } of s.screen.enc.piles.hand.filter((h) => PROTECTS.has(s.run.deck[h.uid]!.card)))
+  for (const { uid } of s.screen.enc.piles.hand.filter((h) => LAYS.has(s.run.deck[h.uid]!.card)))
     for (let block = 1; block <= BLOCKS; block++) {
       const next = `${row === "" ? "" : `${row},`}${uid}@${block}`;
       if (legalAction(game, s, `endTurn:${next}`) === null) continue;
@@ -63,11 +56,7 @@ describe("no fight can be stood out for ever", () => {
     expect(stoodOut([], false)).toEqual([]);
   });
 
-  it("by one who lays only walls and Guard: what she starts with", () => {
-    expect(stoodOut([], true)).toEqual([]);
-  });
-
-  it("by one who lays only walls and Guard: nine more she has picked", () => {
-    expect(stoodOut(PICKS, true)).toEqual(STANDS_STILL);
+  it("by one who lays only walls and Guard", () => {
+    expect(stoodOut(PICKS, true)).toEqual([]);
   });
 });

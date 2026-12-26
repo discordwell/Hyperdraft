@@ -9,14 +9,14 @@ export type Asks = {
   /** The places on its own arm, the best first. */ readonly places: readonly Spot[];
   /** Its arm, from the hand to where it leaves her. */ readonly arm: readonly Spot[];
 };
-/** `gap`: so far apart are any two numbers, as half a figure is wide. `clear`: so far the edge of one keeps from the arm of another. `read`: what is read there already. */
-export type Among = { readonly read: readonly Mark[]; readonly gap: number; readonly clear: number };
+/** `gap`: so far apart are any two numbers, as half a figure is wide. `clear`: so far the edge of one keeps from the arm of another. `read`: what is read there already. `row`: where her bays begin, and what is let go of goes before a bay: no number of a hand on a ship is as low as that, or a container brought to it did not go to the ship (2026-12-26). */
+export type Among = { readonly read: readonly Mark[]; readonly gap: number; readonly clear: number; readonly row?: { readonly left: number; readonly right: number; readonly top: number } };
 
 const beside = (p: Spot, a: Spot, b: Spot): number => { const x = b.x - a.x, y = b.y - a.y, q = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1))); return Math.hypot(p.x - a.x - q * x, p.y - a.y - q * y); };
 const toArm = (p: Spot, arm: readonly Spot[]): number => arm.reduce((least, b, i) => Math.min(least, beside(p, arm[i - 1] ?? b, b)), Infinity);
 /** Whether a number here lies on none of what is read nor on the arm of another, and is nearer to its own arm than to that. */
-const free = (a: Asks, p: Spot, all: readonly Asks[], { read, clear }: Among): boolean =>
-  read.every((q) => Math.hypot(Math.max(0, Math.abs(q.x - p.x) - a.wide), Math.max(0, Math.abs(q.y - p.y) - a.high)) >= q.r) && all.every((b) => { if (b === a) return true; const far = toArm(p, b.arm); return far > a.wide + clear && far > toArm(p, a.arm) + clear; });
+const free = (a: Asks, p: Spot, all: readonly Asks[], { read, clear, row }: Among): boolean =>
+  (row === undefined || p.x < row.left || p.x > row.right || p.y < row.top) && read.every((q) => Math.hypot(Math.max(0, Math.abs(q.x - p.x) - a.wide), Math.max(0, Math.abs(q.y - p.y) - a.high)) >= q.r) && all.every((b) => { if (b === a) return true; const far = toArm(p, b.arm); return far > a.wide + clear && far > toArm(p, a.arm) + clear; });
 /** Whether two numbers stand apart. */
 const apart = (a: Asks, p: Spot, b: Asks, q: Spot, gap: number): boolean => Math.abs(p.x - q.x) >= a.wide + b.wide + gap || Math.abs(p.y - q.y) >= a.high + b.high + gap / 2;
 
@@ -72,7 +72,7 @@ export class Wrists {
   told({ on, who, all, ship, there, asked, busy }: Held, among: Among, now: number): Nth {
     const was = this.on.get(on) ?? { open: null, who, nth: NONE, asked: NONE, rests: null, last: { now, at: new Map<string, Spot>() }, lain: null }, palm = (q: Asks): Spot => q.places.at(-1)!, last = { now, at: new Map(all.map((q) => [q.id, palm(q)])) }, keep = (is: Partial<Stood>): void => void this.on.set(on, { ...was, last, ...is });
     // What stood stays, though it is no longer quite clear there, until something has lain on it for a moment: an arm that sways goes back.
-    const loose: Among = { read: among.read.map((q) => ({ ...q, r: 0.55 * q.r })), gap: 0, clear: -1.6 * among.gap };
+    const loose: Among = { ...among, read: among.read.map((q) => ({ ...q, r: 0.55 * q.r })), gap: 0, clear: -1.6 * among.gap };
     const stays = (had: Nth): { readonly nth: Nth; readonly lain: number | null } => {
       if (all.every((q) => had.has(q.id))) { const is = wrists(all, loose, had); if (is !== null && all.every((q) => is.get(q.id) === had.get(q.id))) return { nth: had, lain: null }; const lain = was.lain ?? now; if (now - lain < LIES) return { nth: had, lain }; }
       return { nth: some(all, among, had), lain: null };

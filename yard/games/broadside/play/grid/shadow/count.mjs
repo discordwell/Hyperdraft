@@ -134,7 +134,6 @@ const JOBS = {
     return { seed, plan, mends, end: s.end ?? 'won', act: s.act + 1, left: s.hull, deck: s.deck, parts: s.parts, stops }
   },
 }
-export const pair = JOBS.pair
 answers((j) => under(j.set, () => JOBS[j.job](j)))
 
 // ------------------------------------------------ what is printed

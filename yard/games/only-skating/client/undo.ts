@@ -43,9 +43,8 @@ export type AtStop = {
 };
 
 /**
- * Whether Undo may take back what was chosen at a stop. The owner, 24 December 2026, for every roguelike: "I would like
- * undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you
- * undo shopping decisions and choices when you haven't moved on yet". This is its second sentence, on both difficulties: a
+ * Whether Undo may take back what was chosen at a stop. The owner, 24 December 2026, for every roguelike: "It should also let you
+ * undo shopping decisions and choices when you haven't moved on yet". So on both difficulties: a
  * thing bought, a card or a part taken or left, a rest, a card fixed or taken out, a debt taken on or walked past, and the
  * page left for the map, one after another, until she sets out for the next stop. Only a choice that showed what nobody
  * could know before it stands: something new is offered, or its dice were thrown. It is read off the page and the state,

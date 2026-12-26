@@ -68,7 +68,7 @@ export function tapeTimes(stops: number, speed: keyof typeof PACE): { readonly s
 export const AGAIN = { lifts: 260, dark: 120 } as const;
 
 /** How long the picture at the blow waits for the room the tape halts in to be drawn, in ms from its coming. */
-export const TAPE_WAITS = 1200;
+const TAPE_WAITS = 1200;
 /** Whether the tape may begin to run, `ms` after the page came: once it has stood still long enough and the room it halts in is there, or it has waited its time for that room. */
 export const mayRun = (ms: number, still: number, there: boolean): boolean => ms >= still && (there || ms >= TAPE_WAITS);
 

@@ -1,5 +1,5 @@
-// Checks one frame alone needs (a state drawn, held to what that state must show): ported from room.spec, which loaded
-// these states and read them. Each names the frame it reads and runs at every size the frame is drawn.
+// Checks one frame alone needs (a state drawn, held to what that state must show): each names the
+// frame it reads and runs at every size the frame is drawn.
 
 import type { Page } from "@playwright/test";
 import type { Observation } from "@yard/core";

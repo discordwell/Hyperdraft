@@ -2,7 +2,7 @@
 // read it again. The reader is a file of its own; while it is on its way there is only its ground.
 
 import type { ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useLater } from "../../../../packages/shell/src/app/later.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { pace } from "../move/pace.ts";
@@ -10,7 +10,7 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Arrival } from "../../story/comic/pages/arrival.ts";
 import { type Act, comesTo, kept, toldSoFar } from "./chapter/keep.ts";
 import type { Page } from "./page.ts";
-import { type Open, READER, album, closeAlbum, hear, introRead, openAlbum, readIntro } from "./album.ts";
+import { type Open, READER, album, closeAlbum, gone, hear, introRead, openAlbum, readIntro } from "./album.ts";
 
 export const COMIC_WORDS = {
   intro: { title: "The comic", line: "How it began, in eight pages." },
@@ -19,12 +19,16 @@ export const COMIC_WORDS = {
   begins: "Begin", closes: "Close", goes: "Go on",
 } as const;
 
-/** Fetched behind the title, for whoever has not read it: then the first press opens it at once. */
-export const introComes = async (): Promise<unknown> => ((await READER.want()) ? READER.now().it!.comes(READER.now().it!.INTRO[0]) : null);
-/** The intro, if nobody has read it here, and then what comes after it. A comic that does not come holds nobody up. */
-export function tellsFirst(then: () => void): void {
-  if (introRead()) return then();
-  void READER.want().then((came) => { if (!came) return then(); openAlbum({ pages: READER.now().it!.INTRO, why: "tells", on: COMIC_WORDS.begins, then: () => { readIntro(); then(); } }); });
+/** What the intro opens with is here, or can stand softly; false: it does not come. */
+export const introComes = async (): Promise<boolean> => { if (!(await READER.want())) return false; const it = READER.now().it!; await it.comes(it.INTRO[0]); return true; };
+/** Fetched as the title stands, before all else, for whoever has not read it: then the first press opens it at once. */
+export const introAhead = async (): Promise<unknown> => ((await READER.want()) ? READER.now().it!.introAhead() : null);
+/** What its other pages show, for whoever has not read it: behind what the first chart needs. */
+export const introFiles = (): readonly string[] => (introRead() ? [] : (READER.now().it?.introFiles ?? []));
+/** The intro, if nobody has read it here, and then what comes after it, which its last page stays for. A comic that does not come holds nobody up. `after`: it was told. */
+export function tellsFirst(then: (after: boolean) => void): void {
+  if (introRead()) return then(false);
+  void introComes().then((came) => { if (!came) return then(false); openAlbum({ pages: READER.now().it!.INTRO, why: "tells", on: COMIC_WORDS.begins, stays: true, then: () => { readIntro(); then(true); } }); });
 }
 export const readsIntro = (): void => void READER.want().then((came) => { if (came) openAlbum({ pages: READER.now().it!.INTRO, why: "again", on: COMIC_WORDS.closes, then: readIntro }); });
 
@@ -61,9 +65,11 @@ export function tellsArrival(on: () => void, called: string): void {
 /** What of it there is to read now, for the menu. */
 export const toRead = (inRun: boolean): readonly { readonly title: string; readonly line: string; readonly go: () => void }[] => [{ ...COMIC_WORDS.intro, go: readsIntro }, ...(inRun && toldSoFar().length > 0 ? [{ ...COMIC_WORDS.run, go: () => readsRun() }] : [])];
 
-export function Album(): ReactNode {
-  const open = useSyncExternalStore(hear, album, () => null), { it, lost } = useLater(READER);
-  if (open === null) return null;
+/** `on`: what came after it stands there. */
+export function Album({ on }: { readonly on: boolean }): ReactNode {
+  const open = useSyncExternalStore(hear, album, () => null), { it, lost } = useLater(READER), over = open?.leaves === true && on;
+  useEffect(() => { if (over) gone(); }, [over]);
+  if (open === null || over) return null;
   if (it !== null) return <it.Reader open={open} motion={pace()} />;
   if (lost) queueMicrotask(() => closeAlbum());
   return null;

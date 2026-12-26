@@ -17,6 +17,8 @@
 :root[data-text] .tb.phone .tb-end.tall{height:calc(72px + 60px*var(--text-more))}
 :root[data-text] .tb:not(.phone) .tb-end{height:calc(96px + 50px*var(--text-more))}
 
+:root[data-text] .tb:not(.phone) .tb-end>q svg{display:none}/* its name reaches as far as the small sign before the key, and the key says it alone */
+
 /* the map on a phone: what is told of a stop has a little more height (road.js, room, leaves it that), and what he is has more width and narrow letters */
 :root[data-text] .phone .road .tip{height:calc(112px + 30px*var(--text-more))}:root[data-text] .phone .road .tip .line{font-family:"Barlow Condensed";font-weight:600;line-height:1.08}
 :root[data-text] .phone .road .tp-who{flex-basis:250px}:root[data-text] .phone .road .tp-has{gap:3px}:root[data-text] .phone .road .tp-has .tp-row{gap:1px 6px}

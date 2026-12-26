@@ -159,7 +159,7 @@ export type DeckRun = {
 const cardsOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => `${c.card}${"+".repeat(c.tier)}`).sort();
 
 /** Plays a run by `bot`; the first state between fights of each act after the first, where the way on is chosen. */
-export function playStarts(game: Game, bot: Bot, seed: number, difficulty: Difficulty, over: Overrides = NO_OVERRIDES): DeckRun {
+function playStarts(game: Game, bot: Bot, seed: number, difficulty: Difficulty, over: Overrides = NO_OVERRIDES): DeckRun {
   const starts: DeckStart[] = [];
   let last: GameState | null = null;
   const seen = new Set<number>([1]);

@@ -1,10 +1,10 @@
-# Everybody Back In: SCP-939 hears you breathe from turn 12 on (live since 23:53, 78a214e1c), read by 23:54 UTC on 24 December 2026
+# Everybody Back In (live 7591fa50d7 since 15:07 on 26 December), read by 15:11 UTC on 26 December 2026
 
-- **Hard is hard here.** The strongest test player won 5 of 20 runs, one that chooses as people do 4 of 20, and a beginner none of 40.
-- **Act 2 is where runs end,** 9 of the strongest player's 15 lost ones and 23 of the beginner's 40. For a beginner it is the ordinary fights: The Quiet Room, Held, Overtime and Lab Four.
-- **The three new cards are worth a place in a deck that goes to O-5.** Two copies of Free Samples save 11 health there, of Lost Episodes 10, of The Big Reveal 6. In a short fight like Overtime they do nothing that can be told apart from no card.
-- **One to One is the hard fight that ends runs in Act 2.** Be through with SCP-914 by turn 5. Whoever is still in there on turn 8 seldom comes out.
-- **Quiet, Please always ends now, and a small deck has time for it.** From turn 12 on SCP-939 bites once more each turn. With the eleven smallest decks a beginner brought there a good player wins 23 of 33 fights; when it began on turn 7 it was 7. A strong deck is through by turn 7 and never notices.
-- **Just a Rehearsal and I'll Pay You to Get In are the strongest of the older new cards.** Switcheroo is often in hand with nobody in the cage to swap.
-- **What to change first:** the ordinary rooms of Act 2, so that a deck that has just learned the game gets through two or three of them.
-- How: twenty whole runs on Hard by each of the two strong players on 826ff2068e, and forty by the beginner on this build. For SCP-939 the good player got the 18 decks the beginner had brought there, three deals each, on this build and on the one before. For the new cards two copies of each were laid into fifteen decks, before O-5 and Overtime, each fight dealt twice, on 72ffd56002. The players see only what a player sees.
+- **For a first run Hard is a little kinder than it should be.** Somebody who knows such games and has never seen this one won 5 of 40; 2 to 8 of 100 is the aim. On the build before it was 5 of 40 too, from the same starts.
+- **For a very strong player Hard is far too easy:** our strongest program won 12 of 20, and 11 of 20 on the build before. 20 to 30 of 100 is the aim. One that plays by habit won 4 of 40 on 25 December, where 10 to 20 of 100 is the aim.
+- **The Doorman's new second form is hardly harder than the old one.** On Regular the same 26 first runs came to him on both builds: he cost 17 of 70 health a fight now and 15 before, and ended four of them now and three before. On Hard the strongest beat him in 12 of 14 fights, before in 11 of 12.
+- **Buffering, Hard's bad card, can now be played to be rid of it.** The first runs did so in 328 of the 481 fights in which it came to hand. They got no further for it.
+- **Act 2 ends the first runs:** 25 of the 35 that were lost, 6 of them on In Every Picture and 5 on O-5. Act 1 ended four.
+- **Regular is kinder than it should be:** 22 of 40 first runs won, 23 of 40 on the build before. 30 of 100 is the aim.
+- **What to change first:** nothing in the numbers until the owner has said what Hard shall be for an attentive player who does not know the game. A careful reader won five of five there without tools.
+- How: whole runs from the same starts, on 68d9b275d5 and on 27506fd2ff. The live build changes only words since. The run by habit is of 93da6247f. You lay your hand in your own order, and Butler's Hand Bell keeps the card you put first. Our players leave the hand as it came, so for a person the bell is worth more than they show. Every game beside the others: [hard.md](hard.md). The careful runs one by one: [careful-reader.md](careful-reader.md).

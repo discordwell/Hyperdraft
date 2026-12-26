@@ -309,7 +309,6 @@ export const engine: Engine<Shape> = {
   marks: (log, _before, after) =>
     eventsOf(log).flatMap((e): RunMark[] => {
       if (e.e === "fightBegun") return [{ t: "fight", id: e.group, name: groupName(e.group, e.difficulty), hp: after.blood }];
-      // The way back ends where the last boss fell, as the title and Undo say (asked for so, 2026-12-24).
       if (e.e === "fightWon") return [{ t: "fought", result: "won", hp: after.blood, turns: e.turns, ...(e.rank === "boss" ? { act: true as const } : {}) }];
       return e.e === "end" && !e.won ? [{ t: "fought", result: "lost", hp: 0, turns: 0 }] : [];
     }),

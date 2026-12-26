@@ -105,13 +105,16 @@ const cardsOn = (ctx: TrainCtx, who: Who, d: Doing): number[] => carriages(ctx, 
 
 /**
  * The act `sitOut`: a carriage misses its own turn in the pass under way, or nothing once that turn has come. Between
- * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does.
+ * passes it misses the next one's, and so does the carriage that says it of itself, whenever in a pass it does, but in
+ * a pass whose own turn it misses: it has sat out for that already. Regression (a careful reader's run, 25 December
+ * 2026): a Buffalo Gun with Double Shift behind it was set off in the very pass it sat out, and never had a turn again.
  */
 function sitOut(ctx: TrainCtx, act: ActOf<"sitOut">, d: Doing): void {
-  const { had, rest } = d.chain.pass;
+  const { had, missed, rest } = d.chain.pass;
   for (const uid of cardsOn(ctx, act.who, d)) {
-    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) rest.add(uid);
-    else if (!had.has(uid)) missNext(ctx, uid);
+    if (rest !== null && d.at.face === "coupled" && uid === d.at.card) {
+      if (!missed.has(uid) && !ctx.s.resting.includes(uid)) rest.add(uid);
+    } else if (!had.has(uid)) missNext(ctx, uid);
   }
 }
 
@@ -125,17 +128,6 @@ function tune(ctx: TrainCtx, act: ActOf<"tune">, d: Doing): void {
     ctx.port.better(uid);
     const flatcar = flatcarOf(ctx, uid) ?? d.about?.flatcar ?? null;
     ctx.port.emit("tuned", 0, { card: uid, ...(flatcar === null ? {} : { flatcar }) });
-  }
-}
-
-/** The act `carry`: told of each carriage that was not promised it already. */
-function carry(ctx: TrainCtx, act: ActOf<"carry">, d: Doing): void {
-  const { fight } = ctx.s;
-  for (const uid of cardsOn(ctx, act.who, d)) {
-    if (!ctx.port.hers(uid) || fight.carried?.some((l) => l.card === uid) === true) continue;
-    const lay = { card: uid, flatcar: flatcarOf(ctx, uid)! };
-    fight.carried = [...(fight.carried ?? []), lay];
-    ctx.port.emit("carried", 0, lay);
   }
 }
 
@@ -253,10 +245,10 @@ const opensTurn = (which: Which, side: "start" | "end"): string | null => {
 export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly string[]).includes(hears);
 
 export const PASS: Family<
-  "activate" | "swap" | "highball" | "sitOut" | "tune" | "carry" | "copy" | "drag",
+  "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
   "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "worked" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
-  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips" | "carriesOn"
+  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "startPasses" | "morePasses" | "mirror" | "deadMirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
   acts: {
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
@@ -293,12 +285,6 @@ export const PASS: Family<
         return clause(`upgrade ${f === null ? carriagesOf(a.who, w) : `carriage ${f}`} for this fight`);
       },
       worth: (a) => (a.who === "heard" ? ONE_MORE : howMany(a.who) * ONE_MORE),
-    },
-    // One carriage there from the first pass on: a turn's energy and a card, a fight later.
-    carry: {
-      does: carry,
-      says: (a, w, prev) => alone(`${prev?.do === "activate" ? does(a.who, "it starts", "they start") : `${carriagesOf(a.who, w)} ${does(a.who, "starts", "start")}`} the next fight coupled`),
-      worth: (a) => howMany(a.who) * 1.5 * ONE_MORE,
     },
     copy: {
       does: (ctx, a, d) => cardsOn(ctx, a.who, d).forEach((uid) => ctx.port.copies(uid, a.n)),
@@ -438,11 +424,6 @@ export const PASS: Family<
       stack: "add",
       says: (a) => (a.n === 1 ? alone("a boxcar rides behind your carriages in every fight", "it does nothing, and it takes a hit like any carriage") : alone(`${numberWord(a.n)} boxcars ride behind your carriages in every fight`, "they do nothing, and they take a hit like any carriage")),
       worth: (a) => a.n * 1.5,
-    },
-    carriesOn: {
-      stack: "any",
-      says: (a) => alone(`when you win, this carriage and ${a.who === "ahead" ? "the one ahead" : "every one ahead"} stay coupled for the next fight`),
-      worth: (a) => (a.who === "ahead" ? 2 : 3) * 1.5 * ONE_MORE,
     },
     noWideOpen: { stack: "any", says: () => alone("you can't go Wide open"), worth: () => -2 },
     dragSlips: { stack: "add", says: (a) => alone(a.n === 1 ? "the first Drag each fight does nothing" : `the first ${a.n} Drag each fight do nothing`), worth: (a) => a.n / 2 },

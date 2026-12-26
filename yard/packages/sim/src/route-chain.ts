@@ -9,7 +9,7 @@
 // days, from the observation and the game's public content (each kind of stop's `does`, the hidden kinds, the kinds'
 // pools, the flags a walked-past case sets, the economy), never from a game's own module.
 
-import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
+import type { CaseId, CaseTier, Economy, EconomyField, EitherDoes, Game, LeadId, LeadPay, LeadView, MapStopView, Observation, RelicId, StopDoes, StopKind } from "@yard/core";
 import * as core from "@yard/core";
 import { LAST_STOP, UNKNOWN_STOP, actionKey, caseDef, kindPools, leadDef, mulBps } from "@yard/core";
 
@@ -218,19 +218,25 @@ export function routeChain(inputs: ChainInputs): RouteChain {
 /** What a won fight of an act heals. An engine from before an act could state its own (23 December 2026) lacks the name, and there every act heals the economy's. */
 const fightHeal: typeof core.fightHeal = (core as { readonly fightHeal?: typeof core.fightHeal }).fightHeal ?? ((content) => content.economy.healAfterCase);
 
+/** The share of max HP a Rest heals on a setting. An engine from before Hard could have its own (25 December 2026) lacks the name, and there both settings' is the economy's. */
+const restOn: typeof core.restOn = (core as { readonly restOn?: typeof core.restOn }).restOn ?? ((eco) => eco.restHeal);
+
+/** What a Rest heals of max HP at most, with these relics. */
+export const restOf = (game: Game, relics: readonly string[], difficulty: Observation["run"]["difficulty"], maxHp: number): number =>
+  mulBps(maxHp, withRelics(game, relics, "restHeal", restOn(game.content.economy, difficulty)));
+
 /** The economy's numbers the chain reads, for the run the observation shows. */
 export function chainEconomy(game: Game, obs: Observation): Pick<ChainInputs, "maxHp" | "restHeal" | "healAfterFight"> {
-  const eco = game.content.economy;
   const relics = obs.run.relics.map((r) => r.relic);
-  return { maxHp: obs.run.maxHp, restHeal: mulBps(obs.run.maxHp, eco.restHeal), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
+  return { maxHp: obs.run.maxHp, restHeal: restOf(game, relics, obs.run.difficulty, obs.run.maxHp), healAfterFight: withRelics(game, relics, "healAfterCase", fightHeal(game.content, obs.run.act)[obs.run.difficulty]) };
 }
 
 /** An economy number with the owned relics' changes, as core's `adjusted` reads them off the run state the observation does not carry. */
-function withRelics(game: Game, relics: readonly RelicId[], field: EconomyField, base: number): number {
+function withRelics(game: Game, relics: readonly string[], field: EconomyField, base: number): number {
   let value = base;
   let set: number | null = null;
   for (const r of relics)
-    for (const s of game.content.relics[r]?.passives.statics ?? []) {
+    for (const s of game.content.relics[r as RelicId]?.passives.statics ?? []) {
       if (s.mod !== "economy" || s.field !== field) continue;
       value += s.delta ?? 0;
       if (s.set !== undefined) set = s.set;
@@ -285,8 +291,8 @@ export function mapWalk(game: Game, obs: Observation): Walk | null {
     if (passed === undefined) return null;
     for (const kind of o.kind === UNKNOWN_STOP ? hidden.map(([k]) => k) : [o.kind]) {
       const d = rules.kinds[kind];
-      // A stop dealt as it is entered holds no case when walked past, so it sets nothing.
-      if (d === undefined || d.does.does !== "fight" || d.dealt === "entered") continue;
+      // A stop dealt after the map is made has no case of the map's own when walked past, so it sets nothing.
+      if (d === undefined || d.does.does !== "fight" || d.dealt !== undefined) continue;
       const kase = named(kind, o.name);
       if (kase !== undefined) {
         if (passed[kase] !== undefined) return { kind, case: kase };
@@ -385,10 +391,11 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
   const lateDay = late === undefined ? null : bossDay - 1;
   const afterLead = eco.offDutyWhen === "afterLead";
 
-  const fightOf = (lead: LeadId, route: 0 | 1 | null, pays: readonly LeadPay[]): Step => {
+  const fightOf = (lead: LeadId, route: 0 | 1 | null, view: Pick<LeadView, "pays" | "routePays">): Step => {
     const def = leadDef(game.content, lead);
     const kase = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]!.case;
-    const pay = pays[route ?? 0] ?? pays[0];
+    // A route with ways of its own pays its first, as a lead with one case does: all the way down. An older build has one list for both routes.
+    const pay = view.routePays?.[route ?? 0]?.[0] ?? view.pays[route ?? 0] ?? view.pays[0];
     const tier = wayTier(caseDef(game.content, kase).tier);
     return { t: "fight", fight: { tier, kind: "lead", case: kase }, pays: pay === undefined ? tierPay(game, tier) : payOf(pay) };
   };
@@ -405,7 +412,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
       bit,
       by: l.pushedOutNext ? today : l.lastDay,
       must: l.goesCold.cold === "never",
-      routes: routesOf(l.lead).map((route) => ({ key: actionKey({ t: "follow", lead: l.lead, route }), step: fightOf(l.lead, route, l.pays) })),
+      routes: routesOf(l.lead).map((route) => ({ key: actionKey({ t: "follow", lead: l.lead, route }), step: fightOf(l.lead, route, l) })),
     }));
   const keptBit = (lead: LeadId): number => {
     const k = kept.find((x) => x.lead === lead);
@@ -453,7 +460,7 @@ export function boardWalk(game: Game, obs: Observation, menu: BoardMenu): Walk |
     switch (a.t) {
       case "follow": {
         const view = s.leads.find((x) => x.lead === a.lead);
-        return view === undefined ? [] : [{ key: l.key, step: fightOf(a.lead, a.route, view.pays), then: dayAt(today + 1, off, false, keptBit(a.lead)) }];
+        return view === undefined ? [] : [{ key: l.key, step: fightOf(a.lead, a.route, view), then: dayAt(today + 1, off, false, keptBit(a.lead)) }];
       }
       case "offDuty":
         return [{ key: l.key, step: { t: a.what }, then: dayAt(today + 1, off - 1, true, 0) }];

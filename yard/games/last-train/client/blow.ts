@@ -32,12 +32,15 @@ export type Shot = "iron" | "steam" | "shot" | "ember";
 
 /** The cards that throw a handful. */
 const HANDFUL: ReadonlySet<string> = new Set(["buckshot", "rivet_gun"]);
+/** What runs on no Heat, and is steam as it is painted. */
+const BLOWS_STEAM: ReadonlySet<string> = new Set(["whistle_stop"]);
 
-/** What a kind of card throws: ash and fire embers, what runs on Heat steam, a gun of many barrels a handful of shot, anything else iron. */
+/** What a kind of card throws: ash and fire embers, what runs on Heat steam, a gun of many barrels a handful of shot, anything else iron: which flies for no card that strikes, for each of those has a thing of its own (flung.ts). */
 export function shotOf(kind: string | null): Shot {
   const k = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[kind ?? ""];
   if (k === undefined) return "iron";
   if (HANDFUL.has(kind!)) return "shot";
+  if (BLOWS_STEAM.has(kind!)) return "steam";
   if (k.paint === "ash") return "ember";
   return flatActs([...k.played[0], ...k.coupled[0]]).some((a) => a.do === "heat" || (a.do === "spend" && a.what === undefined)) ? "steam" : "iron";
 }

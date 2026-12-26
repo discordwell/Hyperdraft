@@ -7,7 +7,7 @@ import { REFUSES } from "../../../packages/shell/src/ui/refused.ts";
 import { INK } from "./skin.tsx";
 
 export type No = "stone" | "purse";
-export const NO_MS = 340;
+const NO_MS = 340;
 
 /** What a control that is refused says: a price too high turns the purse out, anything else is stone. */
 export const DEAR = `[data-stock="short"], [data-removal="short"], [data-dear]`;

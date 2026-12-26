@@ -31,7 +31,7 @@ const codeOf = (f: string): readonly string[] => readFileSync(join(YARD, f), "ut
 describe("the letters", () => {
   const all = FACES.map((f) => [f, signsOf(join(FONTS, f))] as const);
   it("have every sign the game writes, each of them", () => {
-    const wanting = written(["games/viviston/**/*.{ts,tsx}", "packages/shell/src/**/*.{ts,tsx}", "packages/wiki/src/**/*.{ts,tsx}"]).flatMap((f) => codeOf(f).flatMap((line, i) => [...new Set(line)].flatMap((c) => {
+    /* the full block of a line that is struck out is another game's alone */ const wanting = written(["games/viviston/**/*.{ts,tsx}", "packages/shell/src/**/*.{ts,tsx}", "packages/wiki/src/**/*.{ts,tsx}"]).filter((f) => !f.endsWith("ui/struck-out.tsx")).flatMap((f) => codeOf(f).flatMap((line, i) => [...new Set(line)].flatMap((c) => {
       const less = c < " " ? [] : all.filter(([, has]) => !has.has(c.codePointAt(0)!)).map(([face]) => face);
       return less.length === 0 ? [] : [`${c} (U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}) in ${f}:${i + 1}: not in ${less.join(", ")}`];
     })));

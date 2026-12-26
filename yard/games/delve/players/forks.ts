@@ -97,7 +97,7 @@ export type Player = BotSpec & { readonly bot: "t2" | "greedy" };
  * (a grown row keeps every card of the row it grew from, so no row past one left out is ever reached). The player
  * changes, not the rules: the fight is stepped under the game as it is.
  */
-export function withoutWallAndLight(game: Game): Game {
+function withoutWallAndLight(game: Game): Game {
   const p = payloadsOf(game);
   const both = (es: EncSim, payload: string): boolean => {
     const data = p.cards(payload).map((uid) => {
@@ -134,7 +134,7 @@ export type Control = {
 };
 
 /** A fight alone at the place's full health, or the place's act in order. `pair` keys its seeds. */
-export type FightUnit = { readonly kind: "fight" | "act"; readonly place: Place; readonly caseId: string | null; readonly deck: string; readonly control: string; readonly seed: number; readonly pair: string };
+type FightUnit = { readonly kind: "fight" | "act"; readonly place: Place; readonly caseId: string | null; readonly deck: string; readonly control: string; readonly seed: number; readonly pair: string };
 
 /** A whole run on the population's plan `deck`, its seed the pool's own. */
 export type RunUnit = { readonly kind: "run"; readonly deck: string; readonly control: string; readonly seed: number };
@@ -197,7 +197,7 @@ const BRACE_FOR_LAMP: Control = { name: "brace-for-lamp", swap: { from: "lamp", 
 const LODE_SILENT: Control = { name: "lode-silent", sets: { "tuning.mech.course.lodeHeard": false } };
 
 /** dig-price's four policies (forks.json): ore at none, half, all and twice the course's own value of it. "ore-none" prices ore at nothing; it still digs where a dig is the best hit left. */
-export const ORE_POLICIES: readonly Control[] = [
+const ORE_POLICIES: readonly Control[] = [
   { name: "ore-none", oreShare: 0 },
   { name: "ore-half", oreShare: 0.5 },
   { name: "ore-as-priced", oreShare: 1 },
@@ -222,7 +222,7 @@ const twoAfter = (kind: KindKey): Grant[] => [{ kind, after: 3 }, { kind, after:
  * Drystone Walls for the mason, and for the smith two edges raised at the forge (no edge raised past the starter's tier
  * once two are). light-room reads the smith the same way.
  */
-export const ROAD_PLANS: Readonly<Record<Road, RunPlan>> = {
+const ROAD_PLANS: Readonly<Record<Road, RunPlan>> = {
   cairn: { road: "cairn", grants: twoAfter("cairn"), forge: FORGE_CAIRN, raisedCap: null },
   mason: { road: "mason", grants: twoAfter("wall"), forge: FORGE_MASON, raisedCap: null },
   edge: { road: "edge", grants: [], forge: FORGE_SMITH, raisedCap: 2 },
@@ -365,7 +365,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
  * named or else the population's own (the strong player with ore at `STRONG_ORE` for whole runs, the reference player
  * for the rest).
  */
-export function seatsFor(armGame: Game, pop: Population, player?: Player): Map<string, { readonly seat: Seat; readonly control: Control }> {
+function seatsFor(armGame: Game, pop: Population, player?: Player): Map<string, { readonly seat: Seat; readonly control: Control }> {
   const params = botOptions(REFERENCE).t2;
   const who: BotSpec = player ?? (pop.player === "strong" ? STRONG : REFERENCE);
   return new Map(

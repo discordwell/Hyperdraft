@@ -7,6 +7,7 @@ import { clear, needOf, OVER_HER, standing, UNDER_HER, WRIST } from './dock-lay.
 import type { Shot } from './people.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
+import { newBody } from './dress.ts';
 import { beside, broad, hangs, over, roomFor } from './somebody.tsx';
 
 /** What of an offer its place depends on. */
@@ -18,7 +19,7 @@ export type Told = {
 export type Place = At & { readonly own: { readonly stands: Stands; readonly x: number; readonly cost: number; readonly wide: number } | null; /** On a phone what it costs stands behind the way it has grown, on one line. */ readonly lined?: boolean };
 /** How far the hands go that hold no part, for their height, as they are drawn (`station.tsx`): the drop lay on the fingers of the hand beside it (asked for so, 2026-12-23). `plain`: a thing between the fingers of one, whose picture is not known. */
 const bare = (left: number, right: number): Shape => { const reach = (high: number) => ({ left: left * high, right: right * high }); return { reach, all: reach, outline: null }; };
-export const BARE = { blood: bare(0.3, 0.28), surgery: bare(0.35, 0.21), home: bare(0.29, 0.13), plain: bare(0.3, 0.3) } as const;
+export const BARE = newBody ? /* the nurse, the fitter, and whichever of the two is broader (`TRADES` in station.tsx) */ ({ blood: bare(0.1, 0.23), surgery: bare(0.13, 0.16), home: bare(0.17, 0.24), plain: bare(0.3, 0.3) } as const) : ({ blood: bare(0.3, 0.28), surgery: bare(0.35, 0.21), home: bare(0.29, 0.13), plain: bare(0.3, 0.3) } as const);
 /** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
 export const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, /* a hand is wider to its left than its place: the first touched the edge of the page (2026-12-23) */ side: 40 } as const, PHONE = { /* the hands of a phone, and she for the width of the page: the largest for which the words have room */ sizes: [[90, 0.4], [90, 0.36], [80, 0.36], [80, 0.32], [70, 0.32], [70, 0.28]], hand: 64, /* and with the largest letters only the first of those sizes */ letters: [[14, 3], [13, 3], [12.2, 6], [11.5, 6], [10.8, 6], [10.2, 6]], gap: 10, side: 12, /* so wide is what a hand holds, and so wide its words, at the most and at the least */ most: 78, words: 236, least: 60 } as const;
 /** How high the line is that says a way. */

@@ -27,20 +27,20 @@
 // the run's seed. None is a card that waits for a partner: a Coal Shovel with nothing to spend its Heat, or a Steam Hammer
 // with none to spend, is an empty carriage in a deck of Headbutts and Braces. Leaving them pays nothing.
 
-import type { CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, HeldThing, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, rowScenes, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { BERTH, BERTH_CARRIAGES, card, fitting } from "../../content/keys.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { RIDERS, isRider } from "../../content/riders.ts";
-import { boltedHolds, boltedOf } from "./bolted.ts";
-import { standsOn } from "./carry.ts";
+import { boltedOf } from "./bolted.ts";
 import { countParts, fightFlatcars, trainCount } from "./carriages.ts";
 import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
 import { addCarriages } from "../road/state.ts";
+import { carriedWords } from "../road/terms.ts";
 import { AS_IT_IS, joins, weighed } from "../road/worth.ts";
 import { cardWords } from "./words.ts";
 import { berthWorth } from "./worth.ts";
@@ -98,12 +98,12 @@ export function trainCarried(game: Game, r: TrainRun | null, run: RunState): str
   if (r === null) return null;
   // The Berth's card, by name, once chosen (T5 r1 finding 13: it was named nowhere after the choice).
   const berths = berthCards(run, r).map((b) => `${FITTINGS[BERTH].name}: ${berthLabel(game, run, b.card as CardUid)} on carriage ${b.flatcar}`);
-  // What Carry On keeps coupled, by name, where it will stand.
-  const bolted = boltedOf(game, run);
-  const stay = standsOn(run, r, r.carried ?? [], fightFlatcars(trainTuning(game), r, bolted), boltedHolds(bolted, "boxcars", 0)).map((l) => `${berthLabel(game, run, l.card as CardUid)} on carriage ${l.flatcar}`);
   const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
-  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(stay.length === 0 ? [] : [`coupled for the next fight: ${stay.join(", ")}`]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
+  return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
 }
+
+/** Who rides along, with what each does. */
+export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => (r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: carriedWords(game, RIDERS[k]) }));
 
 /** The Berth's card as the screens name it, at its tier. */
 function berthLabel(game: Game, run: RunState, uid: CardUid): string {
@@ -112,7 +112,7 @@ function berthLabel(game: Game, run: RunState, uid: CardUid): string {
   return cardLabel({ name: def.name, tierMark: tierMark(game, def, c.tier) });
 }
 
-export function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
+function takeBackCar(t: TrainTuning, r: TrainRun): TrainRun {
   return t.backCar === "short" ? { ...r, backCar: "taken" } : r;
 }
 

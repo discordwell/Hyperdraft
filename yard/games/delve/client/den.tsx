@@ -22,9 +22,9 @@ import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
 /** How wide his health is with the heart before it and his sleep after it, of three figures. */
-export const HEALTH_W = 72;
+const HEALTH_W = 72;
 /** How far that stands in from his hollow's right edge: out of a phone's narrow one toward Work, so it leaves the seam's ore beside him in sight. */
-export const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
+const healthRight = (l: FightLayout): number => (isPhone(l) ? Math.min(2, Math.max(l.den.w - HEALTH_W, l.den.x + l.den.w + 2 - l.work.x)) : 2);
 
 /**
  * What the Work as laid does to who sleeps by the seam. As asked (2026-12-23) it is no word on his hollow: his sleep after his
@@ -47,8 +47,8 @@ function cameUp(m: Model, kind: string): boolean {
 
 /**
  * How many waves are left and what they wake, then what makes one. As asked (2026-12-23), word for word: "3 more waves wake it:
- * 61 health, each hit 4 harder. Digging and noise make waves." What a wave holds is drawn by the seam, and why he is heavier
- * is in the wiki.
+ * 61 health, each hit 4 harder. Digging and noise make waves." So it says "it" of a Hall Miner too, and so do the lines that stand
+ * with it. What a wave holds is drawn by the seam, and why he is heavier is in the wiki.
  */
 const wavesLeft = (n: number, he: NonNullable<NoiseView["next"]>): string => `${n} more ${n === 1 ? "wave wakes" : "waves wake"} it: ${he.hp} health${he.rise > 0 ? `, each hit ${he.rise} harder` : ""}.`;
 

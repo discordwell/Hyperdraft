@@ -68,9 +68,10 @@ function dareSentence(d: Json | null): string {
 const LANDS: Readonly<Record<string, string>> = {
   turn: "at the start of the next turn",
   fight: "at the start of the next fight",
-  now: "at once",
+  room: "at the start of the next fight",
+  never: "never",
   heldFight: "at the start of the next turn if the cage bursts, or at the next fight if you hold the door",
-  heldNow: "at the start of the next turn if the cage bursts, or at once if you hold the door",
+  heldNever: "at the start of the next turn if the cage bursts, or never if you hold the door",
 };
 
 function cageShown(path: string, is: Json, m: ExampleMoment): string | null {

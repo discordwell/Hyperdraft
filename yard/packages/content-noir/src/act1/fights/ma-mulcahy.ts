@@ -1,9 +1,10 @@
 // Ma Mulcahy's Table (fights.md 4): three brothers who swing at you one turn and sit down to supper the next. At supper
-// they mend; hit anybody then and they all get up angrier. Ask Ma about the girl upstairs, or put Little Pat on the
-// floor, and the two younger ones go to bed.
+// they mend; hit anybody then and they all get up angrier. On Hard they are at it as you walk in, and hungry. Ask Ma about
+// the girl upstairs, or put Little Pat on the floor, and the two younger ones go to bed.
 
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, also, apply, attack, cycle, defeat, fleeAll, player, says, self, step, symbols, together, until } from "../../dsl.ts";
+import type { EnemyId, EnemySlot } from "@yard/core";
+import { action, also, apply, attack, cycle, defeat, fleeAll, player, saysOnHard, self, step, symbols, together, until } from "../../dsl.ts";
 import { GETS_READY, eliteTake } from "../cases.ts";
 import type { Fight } from "./fight.ts";
 import { slot } from "./fight.ts";
@@ -18,6 +19,9 @@ const SPOILED = 2;
 
 const getsUp = action("gets_up_from_the_table", "Gets Up from the Table", [apply("grit", SPOILED, self)]);
 const supper = until("anyHit", getsUp, action("supper", "Supper", [{ op: "mend", amount: SUPPER, target: self }]));
+const says = (line: string, more: string) => ({ says: { line, more, short: "Hit nobody at supper", sign: { pic: "heal", n: SUPPER } } });
+/** On Hard he is eating as you walk in. */
+const boySlot = (id: EnemyId): EnemySlot => ({ ...slot(id), hardAtIt: supper.id });
 /** A blow, then supper, and round again. */
 const boy = (blow: ReturnType<typeof action>) => also(cycle([], [blow, supper]), getsUp);
 
@@ -32,11 +36,14 @@ export const maMulcahy: Fight = {
     id: CASE, name: "Ma Mulcahy's Table", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
     goesOn: "Big Pat's fall ends nothing here: he has two brothers, and Ma is still at the head of the table.",
-    mech: says(`Every other turn is supper: they sit, and mend ${SUPPER}. Hit one then, and all three get up with ${SPOILED} Grit.`, "Hit nobody at supper", { pic: "heal", n: SUPPER }),
+    mech: saysOnHard(
+      says(`Every other turn is supper: hit one then, and all three get up with ${SPOILED} Grit.`, `Only an attack gets them up. Left alone at supper they mend ${SUPPER}.`),
+      { ...says(`They're at supper: hit one, and all three get up with ${SPOILED} Grit.`, `Only an attack gets them up; left alone they mend ${SUPPER}. Every other turn they sit down again.`), rule: { id: "hungry", short: SUPPER } },
+    ),
     place: { plate: "bg/case/ma_mulcahys_table", mirror: false, ways: [] },
     opening: null,
     people: [{ who: MA, at: 0.07 }],
-    enemies: [slot(FRANCIS), slot(LITTLE_PAT), slot(BIG_PAT)],
+    enemies: [boySlot(FRANCIS), boySlot(LITTLE_PAT), boySlot(BIG_PAT)],
     waves: [],
     scene: { name: "Ma Mulcahy's Boarding House", pattern: null },
     beats: [

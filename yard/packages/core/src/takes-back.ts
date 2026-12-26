@@ -15,6 +15,9 @@ import type { GameState } from "./state.ts";
 /** In a fight: a play, an answer, a choice of cards. An end of turn is none, whatever it shows. */
 const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "chooseStep", "doneChoosing"]);
 
+/** Whether a move somebody now shows stood on the page before it: his again, the one beside his first, or the blow the held card named (events.ts). A preview asks this too. */
+export const moveTold = (e: Extract<GameEvent, { readonly e: "intent" }>): boolean => e.again === true || e.second === true || e.goaded === true;
+
 /** Whether an event of a fight shows something that was hidden before it. `named`: the card the step itself names, which its list showed him before (engine/pick.ts): that it comes out of the draw pile is no news. */
 export function reveals(e: GameEvent, named: CardUid | null = null): boolean {
   switch (e.e) {
@@ -24,7 +27,7 @@ export function reveals(e: GameEvent, named: CardUid | null = null): boolean {
       return e.about?.news === true;
     // A move lost shows nothing that was not on the screen.
     case "intent":
-      return !e.hesitate;
+      return !e.hesitate && !moveTold(e);
     case "shuffled":
     case "arrived":
     case "turnStarted":

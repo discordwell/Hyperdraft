@@ -72,7 +72,7 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
       onPointerLeave={(e) => (tip.onPointerLeave(e), setOver(false))}
       onFocus={(e) => (tip.onFocus(e), setFocus(e.currentTarget.matches(":focus-visible")))}
       onBlur={(e) => (tip.onBlur(e), setFocus(false))}
-      onClick={() => props.send({ kind: "newRun", difficulty: "hard", variant: deal?.tuning ?? store.withoutDeal(), again: true })}
+      onClick={() => props.send({ kind: "newRun", difficulty: "hard", variant: deal?.tuning ?? store.withoutDeal("hard"), again: true })}
       style={{ all: "unset", cursor: "pointer", display: "block", boxSizing: "border-box", minWidth: 0, textAlign: "left", ...props.style }}
     >
       <Card deal={deal} held={over || focus} won={props.won} phone={phone} />

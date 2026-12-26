@@ -11,7 +11,7 @@ import { KIND_NAME } from "./line.tsx";
 import { whole } from "./sum.tsx";
 
 /** A won run as she looks at it: the board it was on, what the run counted, and what she came home with. */
-export type WonRun = {
+type WonRun = {
   readonly board: string | null;
   readonly wall: readonly DealMark[];
   readonly tally: RunTally | null;
@@ -62,7 +62,7 @@ export function wheelsSays(run: WonRun): { readonly line: string | null; readonl
 export type Kept = { readonly deals: number; readonly on: string; readonly cards: number; readonly kind: Kind | null };
 const KEPT_KEY = "yard.only-skating.boards";
 
-export function keptRead(raw: unknown): Readonly<Record<string, Kept>> {
+function keptRead(raw: unknown): Readonly<Record<string, Kept>> {
   if (typeof raw !== "object" || raw === null) return {};
   return Object.fromEntries(
     Object.entries(raw).flatMap(([id, x]: [string, Partial<Kept> | null]) =>

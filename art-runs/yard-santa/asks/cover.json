@@ -1,0 +1,12 @@
+[
+ {
+  "prompt": "Santa Claude climbs over the snowed-in ridge of a roof toward us with the sack on his back, one hand on the chimney, in the other the white parcel with the big red push button held out in front of him; far behind him, two roofs further on and half in the dark, Krampus follows bent low with his basket.\n\nHe is exactly the man in the second reference picture: brown-red fired clay with fingerprint lines and fine gold cracks, white beard and curls, the lamp on his forehead lit, red work suit with white reflective bands, black boots. Krampus is exactly the one in the third reference picture, small and far away.\n\nSeen from a little below, near, from the next roof. The moment: his weight is just coming over the ridge, snow slides off under his boot. Light: his forehead lamp throws one hard band of yellow light down to the lower left over the snow; moonlight from the right on everything else. Below him the village lies in the night, most windows dark, a few yellow. Size: he fills the right half from the lower edge almost to the top; the left third is only sky and roofs, for a title. The large tone: deep blue. The only red is his suit and the button; the only yellow is his lamp, the seam of the parcel and the few windows.\n\nNot to be taken for: a jolly shop Santa, a burglar, a film poster with stars and glitter.\n\nDrawn like a grown-up graphic novel, in the very hand of the first reference picture: sure black ink outlines of changing width, large flat areas of colour with one hard shadow tone each, deep solid blacks, clear shapes that can be told apart when small. No gradients, no gloss, no paper texture. Light is a flat shape with a hard edge.\n\nColours: deep blue night, white snow, fir green, stone grey, black. No orange, no brown fog.\n\nWide picture, 16 by 10, to its edges, no frame and no border. It is also seen small, on a shelf beside other games: his outline and the parcel must be read at once. Nothing in the picture is written or an interface: no words, letters or numbers, no bars or panels, no signs. What is not named here is not in it.",
+  "out": "../key/cover.png",
+  "key": false,
+  "refs": [
+   "key/scene-ink.webp",
+   "key/santa.webp",
+   "key/krampus.webp"
+  ]
+ }
+]

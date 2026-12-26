@@ -1,14 +1,15 @@
 // The comic, read. On a desk the whole page stands there, large, and one press turns it. On a phone held across the eye
 // goes from panel to panel; held upright it shows the page, and a tap goes into a panel. SKIP is always there. A page
-// is fetched while the one before it is read, and nothing of it is seen before it is turned to.
+// is fetched while the one before it is read, and nothing of it is seen before it is turned to. One that is turned to before
+// its paintings are here comes with their small copies, and they are laid over those (`art.ts`; asked for so, 2026-12-26).
 
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { INTRO } from "../../story/comic/intro.ts";
 import { type As, save } from "./save.ts";
-import { type Open, closeAlbum } from "./album.ts";
-import { artOf, isReady, ready } from "./art.ts";
+import { CLEARS, type Open, closeAlbum } from "./album.ts";
+import { artOf, copiesCome, filesOf, isReady, laysIn, leavesOut, onComing, ready } from "./art.ts";
 import { ALBUM_CSS } from "./css.ts";
 import { FACE, drawn } from "./draw.ts";
 import { Lay, useLaid } from "./layout.tsx";
@@ -18,8 +19,15 @@ import { type Box, PAGE, type Page, type Panel, plain } from "./page.ts";
 
 const face = typeof document === "undefined" ? null : new FontFace(FACE, `url("${letters}")`);
 if (face !== null) document.fonts.add(face);
-/** The letters and the first page. */
-export const comes = (page: Page | undefined): Promise<unknown> => Promise.all([face?.load(), ready(page)]);
+/** So long a page's paintings are waited for as it opens or is turned to; then it comes with what stands for them. */
+const SOON = 700;
+const after = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+/** The letters and the first page, or the small copies of it. */
+export const comes = (page: Page | undefined): Promise<unknown> => Promise.all([face?.load(), Promise.race([ready(page), Promise.all([copiesCome(), after(SOON)])])]);
+/** The intro, before anybody has pressed for it: its letters and copies, its first page and then its second. */
+export const introAhead = async (): Promise<void> => { await Promise.all([face?.load(), copiesCome(), ready(INTRO[0])]); await ready(INTRO[1]); };
+/** All that its other pages show, in their order. */
+export const introFiles = filesOf(INTRO.slice(2));
 if (typeof document !== "undefined" && document.getElementById("hf-album-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hf-album-css", textContent: ALBUM_CSS }));
 
 type Mode = "desk" | "across" | "tall";
@@ -27,7 +35,7 @@ type Mode = "desk" | "across" | "tall";
 type At = { readonly page: number; readonly stop: number | null };
 type Room = { readonly w: number; readonly h: number; readonly x: number; readonly y: number };
 
-const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next", picture: "Save as a picture", pdf: "Save as a PDF", saves: "Saving", failed: "It could not be saved here" } as const;
+const WORDS = { skip: "Skip", close: "Close", back: "Back", next: "Next", picture: "Save as a picture", pdf: "Save as a PDF", saves: "Saving", failed: "It could not be saved here", late: "Loading" } as const;
 const ALL: Box = [0, 0, PAGE.w, PAGE.h];
 
 const useWindow = (): { readonly w: number; readonly h: number } => {
@@ -83,7 +91,7 @@ function Saves({ pages, name }: { readonly pages: readonly Page[]; readonly name
 const Way = ({ to }: { readonly to: "back" | "next" }): ReactNode => <svg viewBox="0 0 30 44" aria-hidden="true"><path d={to === "back" ? "M22 5L7 22L22 39" : "M8 5L23 22L8 39"} /></svg>;
 
 export function Reader({ open, motion = 1 }: { readonly open: Open; readonly motion?: number }): ReactNode {
-  const { pages: given, why, on: goesOn } = open, laid = useLaid(given), pages = laid.pages;
+  const { pages: given, why, on: goesOn, leaves = false } = open, laid = useLaid(given), pages = laid.pages;
   const { w, h } = useWindow(), mode: Mode = readsWhole({ w: w - 150, h: h - 24 }) ? "desk" : w / h < 0.82 ? "tall" : "across";
   const room: Room = mode === "desk" ? { x: 75, y: 12, w: w - 150, h: h - 24 } : mode === "across" ? { x: 6, y: 6, w: w - 12, h: h - 12 } : { x: 6, y: 52, w: w - 12, h: h - 116 };
   const [at, setAt] = useState<At>({ page: Math.min(open.at ?? 0, given.length - 1), stop: null }), page = pages[at.page]!, came = useRef<"on" | "back">("on");
@@ -93,7 +101,8 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   const look = stop === null ? null : stops[stop]!, box = look?.box ?? ALL, s = scaleOf(box, room), x = room.x + (room.w - box[2] * s) / 2 - box[0] * s, y = room.y + (room.h - box[3] * s) / 2 - box[1] * s;
 
   const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
-  const art = useMemo(() => drawn(page, { art: artOf }), [page]);
+  const [again, draws] = useState(0), art = useMemo(() => drawn(page, { art: artOf }), [page, again]);
+  useEffect(() => { const out = leavesOut(page), lays = (): void => { if (el.current !== null) laysIn(el.current, motion); if (out && !leavesOut(page)) draws((n) => n + 1); }; lays(); return onComing(lays); }, [art, page, motion]);
 
   // A balloon that reaches over from the panel beside it would lie in the lit one as a scrap of white. A panel that is set into the lit one keeps its words.
   useLayoutEffect(() => {
@@ -105,17 +114,19 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
     });
   }, [art, page, look]);
 
-  /** Goes there as soon as all of that page is here. */
+  /** Goes there as soon as all of that page is here, or can stand softly. */
   const go = useCallback((to: At, how: "on" | "back"): void => {
     const mine = ++waits.current, there = (): void => { if (waits.current === mine) { came.current = how; setAt(to); } };
-    if (isReady(given[to.page])) there(); else void ready(given[to.page]).then(there);
+    if (isReady(given[to.page])) there(); else void comes(given[to.page]).then(there);
   }, [given]);
   const next = (): void => {
+    if (leaves) return;
     if (stop !== null && stop + 1 < stops.length) return setAt({ page: at.page, stop: stop + 1 });
     if (at.page + 1 >= given.length) return closeAlbum(true);
     go({ page: at.page + 1, stop: mode === "across" ? 0 : null }, "on");
   };
   const back = (): void => {
+    if (leaves) return;
     if (stop !== null && stop > 0) return setAt({ page: at.page, stop: stop - 1 });
     if (mode === "tall" && stop !== null) return setAt({ page: at.page, stop: null });
     if (at.page === 0) return;
@@ -148,6 +159,14 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
     return () => { removeEventListener("keydown", on, true); root?.removeAttribute("inert"); if (had instanceof HTMLElement) had.focus({ preventScroll: true }); };
   }, []);
 
+  // What it stayed for stands there: a picture of it clears.
+  const all = useRef<HTMLDivElement>(null), stayed = useRef(leaves); stayed.current = leaves;
+  useLayoutEffect(() => { const it = all.current; return () => {
+    if (it === null || !stayed.current || motion === 0) return;
+    const copy = it.cloneNode(true) as HTMLElement; copy.inert = true; copy.style.pointerEvents = "none"; copy.querySelector(".hf-album-late")?.remove(); document.body.append(copy);
+    const over = (): void => copy.remove(); copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CLEARS * motion, easing: "ease-in", fill: "forwards" }).finished.then(over, over);
+  }; }, []);
+
   const down = useRef<{ readonly x: number; readonly y: number } | null>(null), swept = useRef(false);
   const lets = (e: PointerEvent): void => {
     const from = down.current; down.current = null; swept.current = false;
@@ -157,7 +176,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
     swept.current = true; if (dx > 0) back(); else next();
   };
   const press = (e: MouseEvent): void => {
-    if (laid.on || swept.current || (e.target instanceof Element && e.target.closest("button") !== null)) return;
+    if (laid.on || leaves || swept.current || (e.target instanceof Element && e.target.closest("button") !== null)) return;
     if (mode === "tall" && stop === null) {
       const px = (e.clientX - x) / s, py = (e.clientY - y) / s, hit = [...page.panels].sort((a, b) => Number(b.inset !== undefined) - Number(a.inset !== undefined)).find(({ box: [a, b, c, d] }) => px > a && px < a + c && py > b && py < b + d);
       const to = hit === undefined ? -1 : stops.findIndex((l) => l.on.includes(hit.id));
@@ -168,7 +187,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   };
   const last = at.page + 1 === given.length && (stop === null || stop + 1 === stops.length), first = at.page === 0 && (stop === null || (stop === 0 && mode === "across"));
   return createPortal(
-    <div className="hf-album" data-mode={mode} data-near={look !== null} data-page={page.id} data-stop={stop ?? ""} role="dialog" aria-modal="true" aria-label="Comic" onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={lets} onPointerCancel={() => { down.current = null; }} onClick={press} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={all} className="hf-album" data-mode={mode} data-near={look !== null} data-page={page.id} data-stop={stop ?? ""} {...(leaves ? { "data-leaves": "" } : {})} role="dialog" aria-modal="true" aria-label="Comic" onPointerDown={(e) => { down.current = { x: e.clientX, y: e.clientY }; }} onPointerUp={lets} onPointerCancel={() => { down.current = null; }} onClick={press} onContextMenu={(e) => e.preventDefault()}>
       <section ref={section} tabIndex={-1} aria-label={`Page ${at.page + 1} of ${given.length}`}>
         <Aloud page={page} />
         <div ref={el} key={at.page} className="hf-album-page" style={{ width: PAGE.w * s, height: PAGE.h * s, transform: `translate(${x}px, ${y}px)` }}>
@@ -177,6 +196,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
           {laid.on && <Lay page={page} laid={laid} />}
         </div>
       </section>
+      {leaves ? <p className="hf-album-late" role="status">{WORDS.late}</p> : <>
       {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
       {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
@@ -184,6 +204,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       <button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
       {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
+      </>}
     </div>,
     document.body,
   );

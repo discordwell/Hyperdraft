@@ -12,7 +12,7 @@ import type { LitThing } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
 import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, cls, unsaid, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
-import { cap, courseOf, entry, everywhere, healthWord, openings, picOf, wordsOfCard } from "./made.ts";
+import { cap, courseOf, entry, everywhere, healthWord, nameAt, nameOf, once, openings, picOf, tierOf, wordsOfCard } from "./made.ts";
 import type { LitPage } from "./state.ts";
 import { pageOfLit, useFrame } from "./state.ts";
 import { WayLines } from "./ways.tsx";
@@ -100,19 +100,21 @@ export function Peek(props: { readonly of: PeekOf; readonly level: number; reado
   );
 }
 
-/** So many turns of a foe its short answer tells at the most. */
-const MOST_FEW = 4;
+/** So many turns of a foe its short answer tells at the most, and so many of its moves where nobody knows when they come. */
+const MOST_FEW = 4, MOST_MOVES = 6;
 
 const signNames = (signs: readonly { readonly sign: string }[]): string => signs.map((s) => s.sign).join(" ");
 
 /**
- * The turns a foe's short answer shows: from the one the fight has come to, where its row in the fight is known, else the
- * first of the fight one is likeliest to meet it in. `now`: the first of them is this turn, and that turn is always what
+ * The turns a foe's short answer shows: from the one the fight it stands in has come to (`fight`), where its row there is
+ * known, else those it has in every fight of this act. `now`: the first of them is this turn, and that turn is always what
  * stands over the foe (`over`), whatever its book says. Of two of a kind that go by two orders, and of a fight that can
  * open in several ways, it is the row whose turn is what stands there; where none is, what comes after it is not known.
- * `any`: the moves it makes one of after those, as the luck falls, where there is room for them.
+ * `any`: the moves it makes one of after those, as the luck falls, where there is room for them; and with no turns before
+ * them what it does in one fight or another, where each goes by an order of its own. Regression (2026-12-24): of a foe
+ * that waits a turn in this fight and then hits for 23 it was said that he hits for 3 from the first turn on, as in another.
  */
-export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null): { readonly turns: readonly Turn[]; readonly now: boolean; readonly any: readonly Turn[] } {
+export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fight"], over: readonly TurnSign[] | null, act = 0): { readonly turns: readonly Turn[]; readonly now: boolean; readonly any: readonly Turn[] } {
   const here = fight === null ? undefined : w.fights.get(fight.id);
   const rowsIn = (rows: readonly FightRow[]): readonly FightRow[] => rows.filter((r) => r.foe === f.id);
   const lucky = (turns: readonly Turn[], rows: readonly Parameters<typeof courseOf>[0][]): readonly Turn[] => {
@@ -130,9 +132,12 @@ export function fewTurns(w: Wiki, f: FoeEntry, hard: boolean, fight: LitPage["fi
     const stands = [{ signs: over }], past = fight !== null && its.every((r) => fight.turn - (r.from ?? 1) >= courseOf(r, hard).turns.length);
     return { turns: stands, now: true, any: past ? lucky(stands, its) : [] };
   }
-  const row = (here === undefined ? undefined : rowsIn(here.rows)[0]) ?? rowsIn(w.fights.get(f.fights[0] ?? "")?.rows ?? [])[0] ?? f.alone;
-  const turns = row === undefined ? [] : courseOf(row, hard).turns.slice(0, MOST_FEW);
-  return { turns, now: false, any: row === undefined ? [] : lucky(turns, [row]) };
+  const all = f.fights.flatMap((id) => w.fights.get(id) ?? []), now = all.filter((g) => g.act === act), met = (now.length > 0 ? now : all).flatMap((g) => rowsIn(g.rows));
+  const rows = its.length > 0 ? its : met.length > 0 ? met : f.alone === undefined ? [] : [f.alone];
+  const told = rows.map((r) => ({ turns: courseOf(r, hard).turns.slice(0, MOST_FEW), any: lucky(courseOf(r, hard).turns, [r]) })), [one, other] = new Map(told.map((t) => [JSON.stringify(t), t])).values();
+  if (one !== undefined && other === undefined && (fight === null || its.length > 0)) return { ...one, now: false };
+  const moves = new Map(rows.flatMap((r) => [...courseOf(r, hard).turns, ...(courseOf(r, hard).then?.moves ?? [])]).map((t) => [JSON.stringify(t.signs), t])).values();
+  return { turns: [], now: false, any: [...moves].slice(0, MOST_MOVES) };
 }
 const WHEN = ["Now", "Next", "Then", "Then"] as const;
 
@@ -157,14 +162,17 @@ export function Short(props: { readonly to: string; readonly thing: LitThing | n
   if (x === undefined) return null;
   const go = props.go === false ? null : <Go to={props.thing === null ? props.to : pageOfLit(props.thing)} />;
   const hidden = shut(x);
-  if (hidden !== null)
+  if (hidden !== null) {
+    // Beside what was found its row has said its name already, where only its act is still ahead.
+    const named = props.thing?.title || (props.go === false && hidden === "act" ? cap(nameOf(x.it)) : "");
     return (
       <>
-        <h4>{props.thing?.title || "Still ahead"}</h4>
-        <p>{hidden === "act" ? `Still ahead, in Act ${x.it.waits?.act}.` : "You have not met it yet."}</p>
+        <h4>{named || "Still ahead"}</h4>
+        <p>{hidden === "met" ? "You have not met it yet." : named === "" ? `In Act ${x.it.waits?.act}.` : `Still ahead, in Act ${x.it.waits?.act}.`}</p>
         {go}
       </>
     );
+  }
   return (
     <>
       <Told x={x} thing={props.thing} lit={props.lit} />
@@ -174,7 +182,7 @@ export function Short(props: { readonly to: string; readonly thing: LitThing | n
 }
 
 function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; readonly lit: LitPage }): ReactNode {
-  const { w, hard, form, draw } = useFrame();
+  const { w, hard, form, draw, reached } = useFrame();
   const { x, thing } = props;
   switch (x.kind) {
     case "t": {
@@ -184,7 +192,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <>
           <h4>
             {x.it.sign !== undefined && <Gl name={x.it.sign} size={26} />}
-            {cap(x.it.name)}
+            <Plain text={cap(x.it.name)} />
           </h4>
           <p>
             <Plain text={says} />
@@ -194,15 +202,16 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       );
     }
     case "e": {
-      const over = thing?.who === undefined ? null : props.lit.over(thing.who);
-      const { turns, now, any } = fewTurns(w, x.it, hard, thing === null ? null : props.lit.fight, over);
+      // Asked for by its name it is told as it stands on the page, where it stands there.
+      const on = thing === null ? props.lit.things.filter((t) => t.to === x.to) : [thing], [who, other] = once(on.map((t) => t.who));
+      const { turns, now, any } = fewTurns(w, x.it, hard, on.length === 0 ? null : props.lit.fight, who === undefined || other !== undefined ? null : props.lit.over(who), reached.act);
       return (
         <>
           <h4>
-            {x.it.name}
+            <Plain text={x.it.name} />
             <small>{(hard ? x.it.health.hard : undefined) ?? x.it.health.regular} {healthWord(w)}</small>
           </h4>
-          {turns.length > 0 && (
+          {turns.length + any.length > 0 && (
             <ol className="wk-few">
               {turns.map((t, i) => (
                 <li key={i} {...(i === 0 ? { className: "wk-now" } : {})}>
@@ -214,7 +223,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
               ))}
               {any.length > 0 && (
                 <li>
-                  <em>{now ? WHEN[turns.length] : `${turns.length + 1}+`}</em>
+                  {turns.length > 0 && <em>{now ? WHEN[turns.length] : `${turns.length + 1}+`}</em>}
                   <span className="wk-signs">
                     {any.map((t, i) => (
                       <Fragment key={i}>
@@ -236,7 +245,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     }
     case "c": {
       // What is a whole card on the page is read there: beside it stands what it becomes. What lies as a small thing is shown whole.
-      const has = thing?.face?.tier ?? (thing?.face?.upgraded === true ? 1 : 0), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
+      const has = thing === null ? 0 : tierOf(thing), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
       const whole = thing?.kind === "card", next = whole && has + 1 < tiers;
       const width = CARD_W[form].peek;
       const says = whole || thing === null ? null : nowSaid(thing, x.it.tiers.flatMap((t) => t.text.map((s) => bare(s.text))).join(" "));
@@ -247,7 +256,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
             <>
               {next && (
                 <h4>
-                  {x.it.name}
+                  <Plain text={x.it.name} />
                   <small>{w.e.say.upgraded ?? "Upgraded"}</small>
                 </h4>
               )}
@@ -256,7 +265,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
               </div>
             </>
           )}
-          {whole && !next && <h4>{x.it.name}</h4>}
+          {whole && !next && <h4><Plain text={nameAt(x, has)} /></h4>}
           {says !== null && <p className="wk-now">{says}</p>}
           {words.length > 0 && (
             <dl>
@@ -281,7 +290,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <div className="wk-pk-side">
           <Pic pic={picOf(w, x.to)} w={84} h={84} />
           <div>
-            <h4>{x.it.name}</h4>
+            <h4><Plain text={x.it.name} /></h4>
             <p>
               <Txt text={x.it.text} />
             </p>
@@ -294,7 +303,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
         <>
           <h4>
             {x.it.pic?.startsWith("glyph:") === true && <Gl name={x.it.pic.slice(6)} size={26} />}
-            {x.it.name}
+            <Plain text={x.it.name} />
           </h4>
           <p>
             <Plain text={x.it.line} />
@@ -310,14 +319,14 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     case "v":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           <WayLines of={x.it} first={thing?.way ?? null} />
         </>
       );
     case "d":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           <p>
             <Plain text={x.it.line} />
           </p>
@@ -326,7 +335,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
     case "u":
       return (
         <>
-          <h4>{x.it.name}</h4>
+          <h4><Plain text={x.it.name} /></h4>
           {x.it.text[0] !== undefined && (
             <p>
               <Txt text={x.it.text[0]} />

@@ -64,8 +64,9 @@ export function hindsight(step: Step, left: Left | null, road: Road): string | n
     const other = lost?.after == null ? undefined : ends.find((e) => e !== lost && e.after !== null && e.after.takes < b.run.hp);
     if (other?.kind === "ride") return "Riding on was the one. You'd still be up.";
     if (other?.kind === "land") {
-      const on = b.screen.view === "encounter" ? b.screen.enemies.find((e) => (e.uid as number) === other.foe)?.name : undefined;
-      if (on !== undefined) return `Landing on ${inside(on)} was the one. You'd still be up.`;
+      const called = (uid: number | null | undefined): string | undefined => ((e) => e?.cast ?? e?.name)(b.screen.view === "encounter" ? b.screen.enemies.find((e) => (e.uid as number) === uid) : undefined);
+      const on = called(other.foe);
+      if (on !== undefined) return `Landing on ${lost?.kind === "land" && called(lost.foe) === on ? `another ${on.replace(/^The /, "")}` : inside(on)} was the one. You'd still be up.`;
     }
     const chance = step.chance ?? null;
     if (chance !== null && chance.card !== null) return `You still had ${chance.card}.`;
