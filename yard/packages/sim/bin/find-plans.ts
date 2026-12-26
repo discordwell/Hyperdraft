@@ -235,9 +235,9 @@ for (const [i, runs] of rounds.entries()) {
   if (i < rounds.length - 1) last = [...last, ...(await play([...changed(last, Number(v.change)), ...(i === 0 && Number(v.change) > 0 ? [...varied(last, Number(v.change)), ...longer(last, runs)] : [])], runs))].sort((a, b) => b.acts - a.acts || b.won - a.won);
   show(i + 1, beside === null ? last : [...last, judged(beside, runs)]);
   if (Number(v["only-round"]) === i + 1) process.exit(0);
-  // Two sets that came to the same runs are one to go on with: no start card named to go out, where the player puts those out by itself.
+  // One set told two ways that came to the same runs is one to go on with: no start card named to go out, where the player puts those out by itself.
   const came = (r: Judged): string => JSON.stringify(its(r.set, runs).map((x) => [x.seed, x.result, x.deck]));
-  if (i < rounds.length - 1) sets = last.filter((r, k) => !last.slice(0, k).some((x) => came(x) === came(r))).slice(0, keep[i] ?? 6).map((r) => r.set);
+  if (i < rounds.length - 1) sets = last.filter((r, k) => !last.slice(0, k).some((x) => alike(x.set, r.set) === 1 && came(x) === came(r))).slice(0, keep[i] ?? 6).map((r) => r.set);
 }
 
 const best: Judged[] = [];
