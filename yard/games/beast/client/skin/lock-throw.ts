@@ -1,4 +1,4 @@
-// The Doorman at the Chains throws a lock (2026-12-24, as asked): he holds out his glove to the one that has just sprung open,
+// The Doorman throws a lock where he comes back with SCP-2317 (2026-12-24, as asked): he holds out his glove to the one that has just sprung open,
 // it comes off the rail into it, as every lock does for him, and he throws it underhand; it lands on the Beast with the weight
 // of a lock, falls on the floor and is gone by the next turn. One path for all who show it: his arm (big/gate_two.ts), his
 // body (foe-acts.ts) and the lock itself, which is the page's over the stage (../thrown.tsx). He keeps his place. No three here.

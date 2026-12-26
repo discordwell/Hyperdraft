@@ -36,7 +36,7 @@ function entryCredit(page: string): string {
 /** The SCP Wiki's own address: an entry's page is its page name under it. */
 const WIKI = "https://scp-wiki.wikidot.com";
 /** The credited entry a thing is, by its page name there: "scp-7598" for one named SCP-7598, and for one of its own (a pin, SCP-049-2). Null for one that is none. */
-const OF: Readonly<Record<string, string>> = { beast_pin: "scp-6409", beast_a2_patient: "scp-049", beast_bear: "scp-1048", beast_a3_fence_walker: "scp-3008", beast_a2_quiet: "scp-2521", beast_a3_pole: "scp-076" };
+const OF: Readonly<Record<string, string>> = { beast_pin: "scp-6409", beast_a2_patient: "scp-049", beast_bear: "scp-1048", beast_a3_fence_walker: "scp-3008", beast_a2_quiet: "scp-2521", beast_a3_pole: "scp-076", beast_a3_celebrant: "scp-2317", beast_a3_scp_457: "scp-457" };
 const CREDITED: ReadonlySet<string> = new Set((story.strings ?? []).flatMap((x) => (x.path.startsWith("credits/entries/") ? [x.path.slice("credits/entries/".length)] : [])));
 function entryOf(id: string, name: string): string | null {
   const page = OF[id] ?? (/^SCP-\d+$/.test(name) ? name.toLowerCase() : null);

@@ -702,12 +702,7 @@ export const godGlyph = (k: Kind): GlyphName => `god-${k}`;
 export const partyGlyph = (p: PartyId): string => `face-${p}`;
 export const PARTY_FACES: readonly string[] = (Object.keys(parties) as PartyId[]).map(partyGlyph);
 
-/** The party a stop's or a case's first mark names ("The Levy"), by the bible's name for it; null for none. */
-export function partyOfMark(mark: string | undefined): PartyId | null {
-  if (mark === undefined) return null;
-  const hit = (Object.entries(parties) as [PartyId, { readonly name: string }][]).find(([, p]) => p.name.toLowerCase() === mark.toLowerCase());
-  return hit === undefined ? null : hit[0];
-}
+export { partyOfMark } from "../mechanics/line/stops.ts";
 
 // ---- frames the screens tool photographs ---------------------------------------------------------------------------------
 

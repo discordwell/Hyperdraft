@@ -1,4 +1,4 @@
-// The lock the Doorman at the Chains throws, over the stage (2026-12-24, as asked; skin/lock-throw.ts has its whole way): off
+// The lock the Doorman throws where he comes back with SCP-2317, over the stage (2026-12-24, as asked; skin/lock-throw.ts has its whole way): off
 // the rail, out of his hand, on to the Beast and to the floor, where it lies until the next turn begins. With motion off it
 // lies there at once. It is the picture of the open locks on the rail, and the stage has his arm.
 

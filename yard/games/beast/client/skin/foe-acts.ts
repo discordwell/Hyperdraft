@@ -440,6 +440,8 @@ const poursAt: FoeAct = {
 export const POUNCES = "pounces";
 /** How long they crouch and fly before the first of them lands, beside what the stage gives a blow, how long after it each next one lands, and how far apart they are heard to set out, in ms at Normal. */
 export const POUNCE = { flies: 340, next: 200, apart: 70 } as const;
+/** How long after a sprinkle of a Celebrant's the next one lands on him, in ms at Normal: seven of them take no longer than four blows do (2026-12-26). */
+export const SPRINKLES = 170;
 /** How far short of his middle it stands as its hand is on him, how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
 export const PREY = { short: 0.46, up: 0.72, arc: 0.85, steep: 2 } as const;
 const pouncesAt: FoeAct = {

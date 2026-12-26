@@ -167,7 +167,7 @@ export function writeSessionRunLog(game: Game, dir: string, meta: SessionMeta, l
   const id = `s-${name}`.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 64).padEnd(8, "0");
   const built = runLogFromActions(
     game,
-    { runId: id, playerId: "model-session-0000", who: whoOf(dir), commit, startedAt: null, setup: { seed: meta.seed, difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) } },
+    { runId: id, playerId: "model-session-0000", who: whoOf(dir), commit, startedAt: null, setup: { seed: meta.seed, difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }), ...(meta.byHand === undefined ? {} : { byHand: meta.byHand }) } },
     "live",
     lines.map((l) => ({ key: l.key })),
   );

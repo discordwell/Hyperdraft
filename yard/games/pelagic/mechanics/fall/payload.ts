@@ -497,8 +497,10 @@ function readTyped(typed: string, card: (named: string) => CardUid | null, view?
   // "end" alone is the orders shown, which the text game knows (protocol names.ts).
   if (/^end( turn)?$/i.test(w)) return null;
   const words = /^end turn:/i.test(w);
-  const p = words ? readNamed(w, card, (view as unknown as FallView | undefined) ?? { followers: [], kin: [], hunter: null }) : parsePayload(w);
-  if (p === null) return { refused: 'say who does what, as in "End turn: Bosun 1 strikes, Whisk 2 and Rockfish 3 guard the hunter\'s strike"' };
+  const at: Shown = (view as unknown as FallView | undefined) ?? { followers: [], kin: [], hunter: null };
+  const p = words ? readNamed(w, card, at) : parsePayload(w);
+  // Of a hunter of several bodies each may be struck at.
+  if (p === null) return { refused: `say who does what, as in "End turn: Bosun 1 strikes, Whisk 2 and Rockfish 3 guard the hunter's strike"${at.hunter?.body == null || at.kin[0] === undefined ? "" : `, or "Bosun 1 strikes at ${at.kin[0].name} ${at.kin[0].uid}"`}` };
   if (!("refused" in p)) return payloadText(p);
   return words ? p : null;
 }

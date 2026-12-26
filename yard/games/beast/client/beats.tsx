@@ -50,13 +50,13 @@ import { HERO, MARK_GLYPH, RUTH_FIGURE, SIGN_GLYPH, ZONE, isMade, thingFigure } 
 import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FIRE_LEAD, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, fireThrown, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN, WINDS_SOUND } from "../audio/cues.ts";
+import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FIRE_LEAD, FOLLOWS_STRIKES, FURNACE, OWN_ENTERS, PACK_BOSSES, bossLunge, bossStands, fireThrown, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN, WINDS_SOUND } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { FRY_COMES } from "../audio/fry.ts";
 import { SCPS_COMES } from "../audio/scps.ts";
-import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
+import { ENTERS_SOUND, type LandsSound, LANDS_SOUND, THROWN_LANDS } from "../audio/kinds.ts";
 import { FIRST_NAMES, IN_THE_FURNACE } from "./skin/names.ts";
-import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, LUNGES, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, COMMANDS, COMMANDS_ALL, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, DRIVES, GRASPS, LEAPS, LEAPT_HOME, LUNGES, PEEKS, PEEKS_MS, POUNCE, POUNCES, POURS, REGROWS, REGROWS_MS, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, SLAMS, SPRINKLES, STRUTS, SWEPT, UNLOCKS, WEEPS, foeActOf, halvedWeight, readyFor } from "./skin/foe-acts.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KNOCKS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
@@ -408,7 +408,7 @@ function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): rea
   const nth = placeOf(cue).list.filter(walksIn).filter((x) => !sitsThere(x, at)).indexOf(e);
   if (nth >= TOGETHER.heard) return [];
   const door = soundOf(e as GameEvent) !== null;
-  const own = ENTERS_SOUND[kindHeard(defById(e.def as string, at.obs)) ?? "stands"];
+  const own = OWN_ENTERS[e.def as string] ?? ENTERS_SOUND[kindHeard(defById(e.def as string, at.obs)) ?? "stands"];
   // Whom the door alone tells of is heard by the door.
   if (own === undefined && door) return [];
   const after = at.level === "off" ? 0 : out ? DOORWAY.out + DOORWAY.blinks : door ? DOOR_FIRST : 0;
@@ -428,11 +428,12 @@ function actsIn(cue: EventCue, at: At): number | null {
   return i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
 }
 
-/** What a thing's blow adds to the blow's own sound as it lands on him, by its kind of body; none outside a thing's act. */
+/** What a thing's blow adds to the blow's own sound as it lands on him, by what it throws, else by its kind of body; none outside a thing's act. */
 function landsAs(cue: EventCue, at: At): LandsSound | null {
   const uid = actsIn(cue, at);
-  const kind = uid === null ? null : heardBy(uid, at);
-  return kind === null ? null : (LANDS_SOUND[kind] ?? null);
+  if (uid === null) return null;
+  const kind = heardBy(uid, at);
+  return THROWN_LANDS[(standing(uid, at)?.def?.id ?? "") as string] ?? (kind === null ? null : (LANDS_SOUND[kind] ?? null));
 }
 
 /** How long after a peck of SCP-3199's brood the next one lands, in ms, once there are four and more of them (2026-12-24): eight take no longer than three did. */
@@ -443,6 +444,7 @@ function pecksOn(cue: EventCue, at: At): { readonly next?: number } {
   // A limb lands on him close behind the one before it, and the last one's blow has its whole time.
   const loose = pack(cue.within.slice(0, cue.within.findIndex((b) => b.block === "enemyAct")), at);
   if (loose.length > 1 && loose.some((x) => x.uid === uid)) return loose.at(-1)!.uid === uid ? {} : { next: POUNCE.next };
+  if (standing(uid, at)?.def?.id === actThreeThingId("celebrant")) return { next: SPRINKLES };
   return halvedAt(uid, at) >= 2 ? { next: PECKS } : {};
 }
 

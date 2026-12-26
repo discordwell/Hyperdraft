@@ -1,6 +1,7 @@
 // The rules of Act 1's beasts, Hanger Wood.
 
-import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
+import type { EncSim, HabitFace } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, cloneState, createLog, dealHit, encSim, enemyByUid, enemyDef, faceOf, forecastTurn, loseBlock, mechState, modulesOf, opsIn, planOf, pushEffect, runEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING, holdsRule } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
@@ -51,6 +52,26 @@ export const weighs = (a: At, r: Ball): number => r.heavy + a.mine.more;
 export function ballIn(a: At): { readonly foe: At["e"]["uid"]; readonly n: number; readonly far: number; readonly weight: number; readonly back: number } | null {
   const r = ballOf(a);
   return r === null ? null : { foe: a.e.uid, n: a.mine.n, far: r.far, weight: weighs(a, r), back: r.back };
+}
+/** A copy of the fight on which she stands the other way: Soft where she has Shell on, and where she has none with as much on as a fight begins with. */
+export function standsOtherwise(es: EncSim): EncSim {
+  const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), { piles, player } = at.enc;
+  // Nothing of hers answers it: only who stands how is asked, and what then holds.
+  piles.habits = piles.habits.filter((uid) => (faceOf(at.game, at.run, uid) as HabitFace).passives.triggers.length === 0);
+  player.block = player.block > 0 ? 0 : TUNING.wears;
+  for (const m of modulesOf(at.game)) m.hooks.blockGained?.(at, mechState(at, m), 0);
+  return at;
+}
+/**
+ * What a beast of two blows does if she ends the turn the other way, `soft` or in Shell, all of it in words, and what of it lands where that is another number;
+ * null where it does the same. Regression (Annis Thrupp, 2026-12-26): it was read off the fight as she stood, and said a Wedge of 9 where 11 came.
+ */
+export function otherwiseIn(a: At): { readonly foe: At["e"]["uid"]; readonly soft: boolean; readonly says: string } | null {
+  if (ruleIn(a, "either") === null || shows(a.e) === null) return null;
+  const at = standsOtherwise(a.es), e = enemyByUid(at, a.e.uid), turn = forecastTurn(at), { actors, unknown } = planOf(at, turn), move = actors.find((x) => x.uid === a.e.uid)?.intent ?? null;
+  if (e === null || move === null || shows(e) === shows(a.e)) return null;
+  const deals = move.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), lands = unknown.length > 0 ? deals : (turn.bySource.find((x) => x.actor === a.e.uid)?.hits ?? 0);
+  return { foe: a.e.uid, soft: soft(at), says: `${move.text}${lands === deals ? "" : ` (lands as ${lands})`}` };
 }
 /** The ball is there, and the beast gets it: once in each of her turns, however hard she goes on. */
 function rollsOnIt(a: At, r: Ball): void {

@@ -15,26 +15,39 @@ import { foundOutLater, narrate } from "./narrate.ts";
 import { pageOf } from "./page-of.ts";
 import type { Page } from "./page.ts";
 
+type Kind = GameEvent["e"];
+/** The events that `stays` keeps, each block with those of its own. */
+function keeps(blocks: readonly EventBlock[], stays: (e: GameEvent) => boolean): readonly EventBlock[] {
+  const keep = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x): LogEntry[] => ("children" in x ? [{ ...x, children: keep(x.children) }] : stays(x) ? [x] : []));
+  return keep(blocks) as EventBlock[];
+}
 /** The events short of a new turn. */
 function thisTurn(blocks: readonly EventBlock[]): readonly EventBlock[] {
   let over = false;
-  const keep = (xs: readonly LogEntry[]): LogEntry[] =>
-    xs.flatMap((x): LogEntry[] => {
-      if (over) return [];
-      if ("children" in x) return [{ ...x, children: keep(x.children) }];
-      over = (x as GameEvent).e === "turnStarted";
-      return over ? [] : [x];
-    });
-  return keep(blocks) as EventBlock[];
+  return keeps(blocks, (e) => !(over ||= e.e === "turnStarted"));
+}
+/** What a fight pays as it is won, some of it before its end is told. */
+const PAY: ReadonlySet<Kind> = new Set<Kind>(["gold", "favor", "relic", "piece", "pieceRefused"]);
+/** The events of a fight that is won, short of what it pays and of all that comes after it. */
+function fought(blocks: readonly EventBlock[]): readonly EventBlock[] {
+  let won = false;
+  return keeps(blocks, (e) => {
+    const stays = !won && !PAY.has(e.e);
+    won ||= e.e === "encounterEnded";
+    return stays;
+  });
 }
 
 /** The cards of a pile shuffled in a step: nobody knows any more how they lie. */
 const shuffledIn = (xs: readonly LogEntry[]): readonly number[] => xs.flatMap((x): readonly number[] => ("children" in x ? shuffledIn(x.children) : x.e === "shuffled" ? x.order : []));
 
+/** The cards that leave the hand in a step, but for the one that is being played. */
+const outOfHand = (xs: readonly LogEntry[]): readonly number[] => xs.flatMap((x): readonly number[] => ("children" in x ? outOfHand(x.children) : x.e === "cardMoved" && x.from === "hand" && x.to !== "resolving" ? [x.card] : []));
+
 /** Whether something in it is found out only by doing it. */
 const findsOut = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? findsOut(x.children) : foundOutLater(x)));
-/** Whether the next turn starts in it. */
-const goesOver = (xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? goesOver(x.children) : x.e === "turnStarted"));
+/** Whether something of this kind is in it. */
+const comesTo = (kind: Kind, xs: readonly LogEntry[]): boolean => xs.some((x) => ("children" in x ? comesTo(kind, x.children) : x.e === kind));
 
 /** Those who are held back from their move. */
 const heldBack = (s: GameState): readonly EnemyUid[] => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => e.intent?.hesitate === true).map((e) => e.uid) : []);
@@ -46,8 +59,8 @@ const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
 /** The fight with everything that is hidden laid in one way, and the page before the act; what is another on that page with no act done, only for the hidden being laid so; and the page that the plainest end of the turn brings. */
 type Copy = { readonly state: GameState; readonly page: () => Page; readonly laid: () => readonly string[]; readonly ended: () => Page | null };
 
-/** One way it could go: its lines, no card named that nobody has seen; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
-type Way = { readonly lines: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
+/** One way it could go: its lines, no card named that nobody has seen, and those of them that tell the `fight`; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
+type Way = { readonly lines: readonly string[]; readonly fight: readonly string[]; readonly changes: readonly string[]; readonly after: Page; readonly over: boolean; readonly hiddenActs: boolean; readonly finds: boolean; readonly freed: readonly string[] };
 type Refused = { readonly refused: string };
 
 /** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. For several acts of one moment, which are tried on the same copies. */
@@ -90,30 +103,33 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
   };
 
   const wayOf = (action: Action, way: number): Way | Refused => {
-    const copy = copyOf(way), unseen = new Set(known), out: string[] = [];
+    const copy = copyOf(way), unseen = new Set(known), out: string[] = [], fight: string[] = [], left: number[] = [];
     let [over, hiddenActs, finds] = [false, false, false];
     let [at, before, next]: [GameState, Observation, Action | undefined] = [copy.state, obs, action];
     while (next !== undefined) {
       const r = stepOf(at, next, () => (hiddenActs = true));
       if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? refusedWhy(next, before) ?? "illegal") : r.rejected.reason };
       const after = observe(game, r.state), now = thisTurn(r.events);
-      over ||= goesOver(r.events);
+      over ||= comesTo("turnStarted", r.events);
       finds ||= findsOut(now);
-      out.push(...narrate(now, before, after, { unseen, content: game.content, asListed: true }));
+      left.push(...outOfHand(now));
+      const linesOf = (events: readonly EventBlock[]): readonly string[] => narrate(events, before, after, { unseen, content: game.content, asListed: true }), said = linesOf(now);
+      out.push(...said);
+      fight.push(...(comesTo("encounterEnded", now) ? linesOf(fought(now)) : said));
       for (const uid of shuffledIn(r.events)) unseen.add(uid);
       [at, before] = [r.state, after];
       // A look at the deck is hers to answer: another card in each way.
       const looks = at.screen.screen === "encounter" && at.screen.enc.pending?.choice.choice === "scryPlace" ? legalActions(game, at) : [];
       next = looks[way % Math.max(1, looks.length)]?.action;
     }
-    const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : "payload" in action ? { named: (action.payload.match(/\d+/g) ?? []).map(Number) } : {}) };
+    const told: Told = { lines: out, unseen: [...unseen], left, over, ...(action.t === "play" ? { card: action.card } : "payload" in action ? { named: (action.payload.match(/\d+/g) ?? []).map(Number) } : {}) };
     // Every end of the turn brings the next turn with it. This one's own doing is what the plainest would not have brought.
     // What the first way has left of it the others need only have too.
     const ended = over && way === 0 ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
     // A foe that was held back from a move nobody sees would have made this another page.
     const after = pageAt(at, before), changes = hiddenActs ? [] : changesOf(copy.page(), after, told).filter((c) => !anyway.includes(c));
     const still = heldBack(at), freed = over || after.at.place !== "fight" ? [] : after.at.foes.filter((f) => heldBack(copy.state).some((uid) => uid === f.id) && !still.some((uid) => uid === f.id)).map((f) => f.name);
-    return { lines: out, changes, after, over, hiddenActs, finds, freed };
+    return { lines: out, fight, changes, after, over, hiddenActs, finds, freed };
   };
 
   return (action) => {
@@ -130,7 +146,9 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       const own = w.changes.filter((c) => !changes.includes(c));
       return own.length > 0 && !own.every((c) => copyOf(way).laid().includes(c));
     };
-    const more = all.some((w) => w.lines.length > lines.length) || all.some(beyond);
+    // What a won fight pays is rolled and hangs on no card, and whoever wins knows that it pays. Regression (a check of these
+    // words, 2026-12-26): "What else comes turns on cards you have not seen" stood under nearly every act that wins a fight.
+    const fight = inCommon(all.map((w) => w.fight)), more = all.some((w) => w.fight.length > fight.length) || all.some(beyond);
     const sure = [...lines, ...together(changes, all[0]!.after)], freed = all[0]!.freed, some = freed.length === 0 && more;
     return [
       ...(sure.length > 0 || freed.length > 0 ? sure : [more ? "All of it turns on cards you have not seen." : all.some((w) => w.over) ? "Your turn ends, and nothing is done to you before the next one." : "Nothing would change."]),
