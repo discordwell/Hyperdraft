@@ -43,3 +43,30 @@ export function strewn(i: number, n: number, bow: Spot, size: number, px: number
 }
 /** How large a palm may be among so many. */
 export const among = (n: number, bow: Spot): number => (n <= PLACED ? Infinity : (0.5 * 1.60 * Math.hypot(bow.x, bow.y)) / (n - 1));
+
+/** One hand on a ship: where it points at, from the middle of that, and where its palm is then. One that works with a part has two such ways, for it may lean to either side; the others have one. */
+export type Hold = { readonly at: Spot; readonly palm: Spot };
+/** So near to the line of a part, in halves of a palm, the palm of another hand is hidden by it: a part is about four of them wide, and that palm two. So near to one another two palms are one heap. */
+const HIDES = 3, HEAPS = 2, /** and so far behind a palm its wrist ends */ WRIST = 2.2;
+/** Which of its ways each of them takes, for all hands on one ship together, from the left: so that no part hides the hand beside it and nobody comes past the next one, for they lie in the order they are seen in. Where nothing is gained by it each keeps its first way (a palm was hidden whole behind the part of the next hand, 2026-12-26). `out`: how far a palm is off the page. */
+export function leaning(hands: readonly (readonly Hold[])[], size: number, out: (palm: Spot) => number = () => 0): readonly number[] {
+  // From the end of its part to its wrist, which hides what is under it as well.
+  const near = (p: Spot, { at, palm }: Hold): number => { const long = Math.hypot(at.x - palm.x, at.y - palm.y) || 1, to = 1 + (WRIST * size) / long, x = at.x - palm.x, y = at.y - palm.y, u = Math.max(1 - to, Math.min(1, ((p.x - palm.x) * x + (p.y - palm.y) * y) / (long * long))); return Math.hypot(p.x - palm.x - u * x, p.y - palm.y - u * y); };
+  const cost = (take: readonly number[]): number => {
+    const ways = hands.map((of, i) => of[take[i]!]!); let sum = 0;
+    ways.forEach((a, i) => {
+      sum += 0.4 * take[i]! + 4 * out(a.palm) / size;
+      ways.forEach((b, j) => {
+        if (i === j) return; if (hands[i]!.length > 1) sum += Math.max(0, HIDES - near(b.palm, a) / size) ** 2;
+        if (j > i) sum += Math.max(0, HEAPS - Math.hypot(a.palm.x - b.palm.x, a.palm.y - b.palm.y) / size) ** 2 + 2 * Math.max(0, (a.palm.x - b.palm.x) / size + 0.5);
+      });
+    });
+    return sum;
+  };
+  // One after the other turns to where it is best, until nobody gains by it any more.
+  const take = hands.map(() => 0); let least = cost(take);
+  for (let round = 0; round < 4; round++) { let moved = false; for (const i of hands.keys()) for (let k = 0; k < hands[i]!.length; k++) { const was = take[i]!; if (k === was) continue; take[i] = k; const now = cost(take); if (now < least - 1e-6) { least = now; moved = true; } else take[i] = was; } if (!moved) break; }
+  return take;
+}
+/** Where the palm of a hand is that holds so. */
+export const heldBy = ({ at, turn, palm }: Pick<Grasp, "at" | "turn" | "palm">): Hold => ({ at, palm: { x: at.x + palm * Math.cos(turn), y: at.y + palm * Math.sin(turn) } });
