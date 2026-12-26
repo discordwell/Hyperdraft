@@ -6,7 +6,6 @@ import type { Point } from "../page.ts";
 import * as long from "./long.ts";
 import { ARRIVING } from "./arrival.ts";
 import { LASTS } from "./last.ts";
-import { PIECES } from "./pieces.ts";
 import * as quay from "./quay.ts";
 import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
 
@@ -200,7 +199,6 @@ export const STANDS: Readonly<Record<string, Stand>> = {
   "7.5": { w: 446, h: 578, svg: chip },
   "8.1": { w: 1104, h: 640, svg: palm },
   "8.2": { w: 330, h: 300, svg: () => face(TALOK, 330, 300, alley(330, 300), "shut", "shut", 1.04, 134, 262) },
-  ...PIECES,
   ...ARRIVING,
   ...LASTS,
 };
