@@ -105,12 +105,12 @@ function cinderWith(game: Game, relics: readonly string[]): CinderNow {
  * The Cinder's words (3.6; the ash's numbers and fork F2's arm). What it does held is the owner's own sentence (2026-12-23):
  * "if you still hold it when your turn ends, it burns you for 2 and is gone". `dead`: what has dead carriages work on her
  * train now. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so many words
- * that its picture was a strip.
+ * that its picture was a strip. `priced`: out of the hand no price stands on it, so its words say what each way costs.
  */
-function cinderWords(c: CinderNow, a: AshTuning, dead: InHand["dead"] = null): string {
+function cinderWords(c: CinderNow, a: AshTuning, dead: InHand["dead"] = null, priced = false): string {
   const held = a.cinders !== "burn" ? "goes to your discard pile" : c.burn === 0 ? "burns away and doesn't hurt you" : `burns you for ${c.burn} and is gone`;
   const play = c.deals === 0 ? "It's gone for this fight." : `Deal ${c.deals} damage, and it's gone for this fight.`;
-  return `If you still hold it when your turn ends, it ${held}. Play: ${play} Couple${c.lays === c.costs ? "" : ` for ${c.lays}`}: I${deadDoes(dead).slice(1)}.`;
+  return `If you still hold it when your turn ends, it ${held}. Play${priced ? ` for ${c.costs}` : ""}: ${play} Couple${c.lays === c.costs && !priced ? "" : ` for ${c.lays}`}: I${deadDoes(dead).slice(1)}.`;
 }
 
 /**
@@ -145,7 +145,7 @@ function withBlow(d: CardData, blow: number | undefined): CardData {
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
-  if (card.id === CINDER) return cinderWords({ ...cinderWith(game, held), ...(now === null ? {} : { deals: now.deals, costs: now.costs, lays: now.lays }) }, ashTuning(game), now?.dead);
+  if (card.id === CINDER) return cinderWords({ ...cinderWith(game, held), ...(now === null ? {} : { deals: now.deals, costs: now.costs, lays: now.lays }) }, ashTuning(game), now?.dead, now === null);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays, now?.dead);
   if (card.type === "junk" || !("base" in card)) return null;
