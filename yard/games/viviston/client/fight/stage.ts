@@ -988,7 +988,7 @@ export class Stage {
   /** `grips`: for the number of a hand, to which what stands over a container gives way. */
   private numbers(f: Foe, grips = false): Mark[] {
     const all = grips && this.phone && this.iconic, k = this.small(f) * this.z, m = this.mark(f), at = all || f.acts.some((a) => a.t === "load" && a.n !== undefined) ? this.loadsAt(f) : null, l = at === null || (grips && this.sideBySide(f, at) !== null) ? null : this.loads(f), line = (at: Spot, xs: readonly number[], y: number, r: number, z = this.z): Mark[] => xs.map((x) => ({ x: at.x + x * z, y: at.y + y * z, r: r * z }));
-    return [.../* all three digits of a great one: a line over the first of 176 left a 76 (reported 2026-12-26) */ line(m, f.hull > 99 ? [-21, 0, 21, 58] : [0, 58], 0, 27, k), ...line(m, [f.hull > 99 ? 98 : 84], 0, 24, k), ...(grazes(f) > 0 ? line(this.burns(f), [-26, 0, 26], 0, 14) : []), ...(l === null ? [] : /* the 3 of a hand lay on the 18 of the blow (asked for so, 2026-12-24) */ all ? this.linesOf(f, 25).flatMap(({ left, right }, i) => line({ x: l.x, y: l.y + 17 * i }, Array.from({ length: Math.ceil((left + right) / 20) + 1 }, (_, n) => Math.min(right, 20 * n - left)), 0, 13)) : this.phone ? line(l, [0, 40, 80, 120], 0, 14) : line(l, [-24, 0, 24], 9, 18))];
+    return [...line(m, [0, 58], 0, 27, k), ...line(m, [f.hull > 99 ? 98 : 84], 0, 24, k), ...(grazes(f) > 0 ? line(this.burns(f), [-26, 0, 26], 0, 14) : []), ...(l === null ? [] : /* the 3 of a hand lay on the 18 of the blow (asked for so, 2026-12-24) */ all ? this.linesOf(f, 25).flatMap(({ left, right }, i) => line({ x: l.x, y: l.y + 17 * i }, Array.from({ length: Math.ceil((left + right) / 20) + 1 }, (_, n) => Math.min(right, 20 * n - left)), 0, 13)) : this.phone ? line(l, [0, 40, 80, 120], 0, 14) : line(l, [-24, 0, 24], 9, 18))];
   }
   /** So far the number of a ship that is dragged steps aside of the numbers that keep their place. */
   private nudge: Spot = { x: 0, y: 0 };
@@ -3383,6 +3383,8 @@ export class Stage {
     const { x, y } = this.mark(f), k = this.small(f) * this.z, { is, beyond } = this.stake(f), left = end === null ? is : Math.max(0, (foeOf(end, f.id)?.hull ?? 0) - beyond);
     const half = Math.max(24 * k, is > 99 ? this.after(f) : 0); return { x: x - half, y: y - 20 * k, w: (left === is ? half : this.after(f)) + half + (left === is ? 0 : 54 * k), h: 40 * k };
   }
+  /** Where the number of each ship stands on the page, with what this turn leaves of it. */
+  hullNumbers(): readonly Stands[] { const v = this.view, end = this.outlook?.end?.state ?? null; return v === null ? [] : v.foes.filter((f) => !this.felled.has(f.id) && !this.drags(f.id)).map((f) => this.numberBox(f, end)); }
   /** Where the signs on the top of a ring begin: at `x`, or beside the number of another ship that stands there, for two ships that Appeal lets out can stand so close (asked for so, 2026-12-25). */
   private besideNumbers(f: Foe, end: Fight, x: number, y: number, wide: number, px: number): number {
     const v = this.view as Fight, gap = 1.1 * px, there = v.foes.filter((q) => !this.felled.has(q.id) && !this.drags(q.id)).map((q) => ({ own: q === f, ...this.numberBox(q, end) })).filter((q) => Math.abs(q.y + q.h / 2 - y) < q.h / 2 + 0.5 * px);
