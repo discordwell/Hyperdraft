@@ -16,8 +16,12 @@ export type Plan = {
   readonly out: readonly string[];
   /** Cards made better before any other, the first named first. */
   readonly better: readonly string[];
-  /** Where none of its cards lies there, a card is chosen by trial fights (trial-draft.ts), and not passed. */
-  readonly others?: true;
+  /**
+   * Who chooses where none of its cards lies there: the player under it by its own choice, or trial fights (trial-draft.ts).
+   * Without it the others are passed. Which is right hangs on the game: over 42 runs of Pelagic with the others passed not
+   * one was won, where the player's own choice wins one in three; on Santa Claude passing them costs nothing (2026-12-26).
+   */
+  readonly others?: "own" | "trials" | undefined;
 };
 
 /** What the runs with a plan forced on them came to. `acts`: acts come through on the mean, a win counted once more (`cameTo`). */
@@ -53,7 +57,7 @@ export function forcing(p: Plan): string {
     ...["take", "buy"].flatMap((how) => its.map(([id, n]) => `${often(n)} ${how} card:${id}`)),
     ...p.better.map((id) => `always better card:${id}`),
     ...p.out.map((id) => `always remove card:${id}`),
-    ...(p.others === true ? [] : ["never take card:", "never buy card:"]),
+    ...(p.others !== undefined ? [] : ["never take card:", "never buy card:"]),
   ].join("; ");
 }
 

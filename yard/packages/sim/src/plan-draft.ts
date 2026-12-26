@@ -105,7 +105,7 @@ export class PlanDraftBot implements Bot {
     this.ways = its.map((plan) => {
       const turns = turnsOf(forcing(plan));
       if (typeof turns === "string") throw new Error(turns);
-      return { plan, player: new Turned(game, plan.others === true ? trials : inner, turns), won: (plan.won + DOUBT * mean) / (plan.runs + DOUBT) };
+      return { plan, player: new Turned(game, plan.others === "trials" ? trials : inner, turns), won: (plan.won + DOUBT * mean) / (plan.runs + DOUBT) };
     });
   }
 

@@ -41,7 +41,7 @@ const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions,
   plans: async (game, inner, o, laid) => {
     if (laid.plans === undefined) throw new NoSuchPlayer("--draft plans needs the file of the plans");
     const [{ PlanDraftBot }, { readPlans }] = [await import("./plan-draft.ts"), await import("./plans.ts")], { plans } = readPlans(readFileSync(laid.plans, "utf8"));
-    return new PlanDraftBot(game, inner, plans, plans.some((p) => p.others === true) ? await BY_TRIALS["trials"]!(game, inner, o, laid) : inner);
+    return new PlanDraftBot(game, inner, plans, plans.some((p) => p.others === "trials") ? await BY_TRIALS["trials"]!(game, inner, o, laid) : inner);
   },
   raise: async (game, inner, o, laid) => { const { RAISE_BY_READING, WeighDraftBot } = await import("./weigh-draft.ts"); return new WeighDraftBot(game, await BY_TRIALS["trials"]!(game, inner, o, laid), o, RAISE_BY_READING); },
   genre: async (game, inner) => new (await import("./genre-draft.ts")).GenreDraft(game, inner),

@@ -12,6 +12,8 @@
 //   --change N       after each round but the last, so many new sets: one of the best with one card changed (default 6); and after
 //                    the first the best N as they are, but the cards outside them chosen by trials, and with no start card put out;
 //                    the best together with each of the next two; and the twelve cards that went with the runs that came farthest
+//   --others HOW     who chooses the cards outside a set that does not say: own, the player as it would, trials, by trial fights;
+//                    without it they are passed
 //   --beside FLAGS   beside the sets, the player with these flags of play-build on the same starts ("--draft trials")
 //   --from K         K dev starts in (default 0); --at-once N runs at once (default: the machine's worker slots)
 //   --only-round N   stop after round N, to look; the same command goes on from there
@@ -49,7 +51,7 @@ const { values: v } = parseArgs({
   options: {
     game: { type: "string" }, commit: { type: "string" }, tree: { type: "boolean" }, player: { type: "string" }, route: { type: "string" }, habits: { type: "string" }, turned: { type: "string" },
     sets: { type: "string" }, rows: { type: "string" }, made: { type: "string", default: "6" }, winners: { type: "string", default: "6" }, runs: { type: "string", default: "6,16,40" }, keep: { type: "string", default: "14,6" },
-    change: { type: "string", default: "6" }, beside: { type: "string" }, from: { type: "string", default: "0" }, "at-once": { type: "string" }, "only-round": { type: "string" },
+    change: { type: "string", default: "6" }, beside: { type: "string" }, others: { type: "string" }, from: { type: "string", default: "0" }, "at-once": { type: "string" }, "only-round": { type: "string" },
     out: { type: "string" }, write: { type: "boolean" },
   },
 });
@@ -87,7 +89,10 @@ const looks = (c: string): number => faces.of({ card: c as CardId, tier: 0 }).lo
 // ---- the sets ----------------------------------------------------------------------------------------------------------
 
 type Set_ = Plan & { readonly by: string };
-const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards), ...(p.relics === undefined ? {} : { relics: p.relics }), ...(p.others === true ? { others: true } : {}) });
+/** Who chooses the cards outside a set that does not say (`others`). */
+const OTHERS = v.others === "own" || v.others === "trials" ? v.others : undefined;
+if (v.others !== undefined && OTHERS === undefined) throw new Error(`--others takes own or trials, not ${v.others}`);
+const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards), ...(p.relics === undefined ? {} : { relics: p.relics }), ...("others" in p ? { others: p.others } : OTHERS === undefined ? {} : { others: OTHERS }) });
 const same = (a: Plan, b: Plan): boolean => alike(a, b) === 1 && a.others === b.others && a.out.join() === b.out.join() && (a.relics ?? []).join() === (b.relics ?? []).join();
 
 function written(): Set_[] {
@@ -141,8 +146,11 @@ function changed(ranked: readonly Judged[], n: number): Set_[] {
   return made;
 }
 
+/** A set with the cards outside it passed, or, where they are already, chosen by trial fights. */
+const others = (set: Set_): Set_ =>
+  set.others === undefined ? asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: "trials" }) : asSet(`${set.name}+passed`, `${set.name}, others passed`, set.cards, { ...set, others: undefined });
 /** The best sets as they are, but for what is done beside their cards. */
-const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [asSet(`${set.name}+trials`, `${set.name}, others by trials`, set.cards, { ...set, others: true }), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
+const varied = (ranked: readonly Judged[], n: number): Set_[] => ranked.slice(0, n).flatMap(({ set }) => [others(set), asSet(`${set.name}+start`, `${set.name}, no start card out`, set.cards, { ...set, out: [] })]);
 
 /**
  * One set of the twelve cards that went with runs that came far, whichever set they were played by, and the best set
@@ -160,7 +168,7 @@ function longer(ranked: readonly Judged[], runs: number): Set_[] {
     }
   }
   const best = [...by].filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
-  const [first, ...next] = ranked.map((r) => r.set).filter((s) => Object.keys(s.cards).length > 0 && s.others !== true);
+  const [first, ...next] = ranked.map((r) => r.set).filter((s) => Object.keys(s.cards).length > 0 && s.name.indexOf("+") < 0);
   const joinedBy = (a: Set_, b: Set_): Set_ => asSet(`${a.name}_${b.name}`, `${a.name} with ${b.name}`, Object.fromEntries([...new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])].map((c) => [c, Math.max(a.cards[c] ?? 0, b.cards[c] ?? 0)])), { out: a.out, better: [...new Set([...a.better, ...b.better])], ...(a.relics === undefined && b.relics === undefined ? {} : { relics: [...new Set([...(a.relics ?? []), ...(b.relics ?? [])])] }) });
   return [...(best.length < 6 ? [] : [asSet("far", "in runs that came far", Object.fromEntries(best.map((c) => [c, often(c)])))]), ...(first === undefined ? [] : next.slice(0, 2).map((s) => joinedBy(first, s)))];
 }
@@ -184,7 +192,7 @@ atEnd(() => { for (const c of playing) c.kill(); });
 /** One file's runs, by a process of its own; what it says goes to DIR/said.log only where it fails. */
 function playOne(set: Set_, at: number, n: number): Promise<void> {
   const flags = [PLAY, "--game", id, ...(v.tree === true ? ["--tree"] : ["--commit", v.commit!]), "--player", player, ...(v.route === undefined ? [] : ["--route", v.route]), ...(v.habits === undefined ? [] : ["--habits", v.habits]),
-    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : [...(set.others === true ? ["--draft", "trials"] : []), "--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
+    ...(set.by === "beside" ? [...v.beside!.split(/\s+/), ...(v.turned === undefined ? [] : ["--turned", v.turned])] : ["--draft", set.others ?? "own", "--turned", [...(v.turned === undefined ? [] : [v.turned]), forcing(set)].join("; ")]), "--seeds", "dev", "--from", String(at), "--runs", String(n), "--workers", "1", "--limit", "300", "--out", fileOf(set, at)];
   return new Promise((done) => {
     const child = spawn(process.execPath, flags, { cwd: YARD, stdio: ["ignore", "pipe", "pipe"] });
     playing.add(child);
@@ -230,9 +238,9 @@ for (const [i, runs] of rounds.entries()) {
 
 const best: Judged[] = [];
 // Trials take twice the seconds, so a set goes by them only where it won more by them than without.
-const cheaper = (r: Judged): Judged => last.find((x) => alike(x.set, r.set) === 1 && x.set.others !== true && x.set.out.join() === r.set.out.join() && x.won >= r.won) ?? r;
+const cheaper = (r: Judged): Judged => last.find((x) => alike(x.set, r.set) === 1 && x.set.others !== "trials" && x.set.out.join() === r.set.out.join() && x.won >= r.won) ?? r;
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(cheaper(r));
-const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, ...(set.relics === undefined ? {} : { relics: set.relics }), out: set.out, better: set.better, ...(set.others === true ? { others: true as const } : {}), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, ...(set.relics === undefined ? {} : { relics: set.relics }), out: set.out, better: set.better, ...(set.others === undefined ? {} : { others: set.others }), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);

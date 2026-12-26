@@ -43,7 +43,7 @@ it("goes for the plan whose cards come, stays with one it has come far with, and
   expect(answers(offered(holding(A, A), E, C), [PAIR, OTHER])).toBe("skipCard");
   expect(answers(offered(holding(A, A), C, B), [PAIR, OTHER])).toBe(`takeCard:${B}`);
   // Where the others may be taken, they are the player's under it to choose; where not, one more of a card the plan has is left too.
-  expect(answers(offered(holding(A, A, B), E, A), [{ ...PAIR, others: true }])).toBe(`takeCard:${E}`);
+  expect(answers(offered(holding(A, A, B), E, A), [{ ...PAIR, others: "own" }])).toBe(`takeCard:${E}`);
   expect(answers(offered(holding(A, A, B), E, A), [PAIR])).toBe("skipCard");
 });
 
