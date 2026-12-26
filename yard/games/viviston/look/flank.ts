@@ -1,6 +1,6 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
-import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
+import { type Bays, baysOf, cutIn, type Painted, type Room } from './bays.ts';
 import { BELLY as INKED_BELLY, BODY as INKED } from './body/comic.ts';
 import { BODY } from './body/sperm.ts';
 import { newBody } from './dress.ts';
@@ -8,7 +8,7 @@ import type { Colour, Tones } from './hide.ts';
 
 export type Flank = {
   /** the picture, a file of `art/`: the openings in it are cut clean through */ picture: string; w: number; h: number;
-  /** by rib, from the bow on: the strip where a blow lands and her wound opens */ wounds: readonly Room[];
+  /** by rib, from the bow on: the strip where a blow lands and her wound opens */ wounds: readonly Room[]; /** and where that is in an open hold: inside the bay itself */ cuts?: readonly Room[];
   /** the line of her back, from the stern on: arms grow out of it between the first of these places and the last */ back: readonly (readonly [number, number])[];
   /** where her containers lie, seen through the openings: the far edge by the stern, the floor, how many beside and above one another, and how large each is */ hold: { x: number; floor: number; across: number; up: number; w: number; h: number };
   /** the line between her lips, from its corner to the tip of her bow: what is under it is her lower jaw. Left out, her mouth stays shut */ mouth?: readonly (readonly [number, number])[];
@@ -31,7 +31,7 @@ export const BARE: Flank = {
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
 const opened = (body: Omit<Painted, 'armour' | 'doors' | 'closed' | 'bare'> & Partial<Painted>): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, ...(body.armour === undefined ? {} : { armour: body.armour }), ...(body.doors === undefined ? {} : { doors: body.doors }), ...(body.closed === undefined ? {} : { closed: body.closed }), ...(body.bare === undefined ? {} : { postless: body.bare }), ...(body.inside === undefined ? {} : { inside: body.inside }), ...(body.moments === undefined ? {} : { moments: body.moments }), ...(body.naps === undefined ? {} : { naps: body.naps }),
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), cuts: body.columns.map(cutIn), bays, hatch: body.hatch, eyes: body.eyes, ...(body.armour === undefined ? {} : { armour: body.armour }), ...(body.doors === undefined ? {} : { doors: body.doors }), ...(body.closed === undefined ? {} : { closed: body.closed }), ...(body.bare === undefined ? {} : { postless: body.bare }), ...(body.inside === undefined ? {} : { inside: body.inside }), ...(body.moments === undefined ? {} : { moments: body.moments }), ...(body.naps === undefined ? {} : { naps: body.naps }),
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
