@@ -102,12 +102,12 @@ function written(): Set_[] {
   return its.map((p) => asSet(p.name, "hand", p.cards, p));
 }
 
-/** For each thing the cards' words name, the best that want it and the best that give it. */
+/** For each thing the cards' words name, up to three that want it and the best that give it, eight in all: of a set of five a run gets two in time. */
 function byWords(n: number): Set_[] {
   const reads = offered.map((c) => ({ id: c.id as string, common: c.rarity === "common", ...faces.reading.of(faces.of({ card: c.id, tier: 0 })) }));
   return faces.reading.themes.flatMap((t) => {
     const by = (side: "wants" | "gives") => reads.filter((r) => r[side].has(t)).sort((a, b) => looks(b.id) - looks(a.id));
-    const wants = by("wants").slice(0, 2), gives = by("gives").filter((g) => !wants.includes(g)).slice(0, 5 - wants.length), all = [...wants, ...gives];
+    const wants = by("wants").slice(0, 3), gives = by("gives").filter((g) => !wants.includes(g)).slice(0, 8 - wants.length), all = [...wants, ...gives];
     return wants.length === 0 || all.length < 4 ? [] : [{ weight: t.weight, set: asSet(`words-${t.name.replace(/\W+/g, "-")}`, "words", Object.fromEntries(all.map((c) => [c.id, c.common ? 2 : 1]))) }];
   }).sort((a, b) => b.weight - a.weight).slice(0, n).map((x) => x.set);
 }
