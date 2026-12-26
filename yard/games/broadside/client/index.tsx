@@ -11,6 +11,7 @@ import { Menu } from "./menu.tsx";
 import { Game } from "./play.tsx";
 import { placeOf } from "./saved.ts";
 import { skins } from "./theme.ts";
+import picture from "./title.webp?inline";
 import { terms } from "../wiki/terms.ts";
 import { MENU, handAt } from "./window.ts";
 
@@ -28,6 +29,8 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   fillsWindow: true,
   bleeds: true,
+  // The title's picture, his own ship whole on it.
+  cover: { picture, wide: 1728 / 934, keeps: [0.53, 0.97] },
   words: {
     title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {}, terms,
     // Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`. Regular has none.
