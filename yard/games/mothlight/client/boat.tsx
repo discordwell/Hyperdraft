@@ -11,6 +11,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { SPENT, buttons } from "../content/economy.ts";
 import { drawsNext } from "../mechanics/tells.ts";
+import type { WickView } from "../mechanics/wick.ts";
 import type { Shape } from "./engine.tsx";
 import type { Berth } from "./berth.ts";
 import { berthOf } from "./berth.ts";
@@ -23,7 +24,7 @@ import { HERO } from "./table.tsx";
 installStringCss();
 
 type Send = ViewProps<Shape>["send"];
-export type Piles = { readonly draw: number | null; readonly discard: number | null; readonly exhausted: number | null; readonly top: readonly string[] };
+export type Piles = { readonly draw: number | null; readonly discard: number | null; readonly exhausted: number | null; readonly top: readonly string[]; readonly takes: WickView["takes"] };
 
 /** The `col`th of `cols` things side by side in a row, two where nothing is said; `past`: how far it reaches out of its place, left and right. */
 type Cell = { readonly col: number; readonly row: number; readonly cols?: number; readonly past?: readonly [number, number] };
@@ -60,7 +61,7 @@ const pictureOf = (key: string): string => (key === "exhausted" ? "burnt" : key)
 
 /** A pile's number; a press shows its cards (2026-12-23: it opened a page of the rules). */
 function Pile({ berth, at, piles, of, send }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles; readonly of: (typeof PILES)[number]; readonly send: Send }) {
-  const n = piles[of.key], line = of.key === "draw" && piles.top.length > 0 ? drawsNext(piles.top) : of.line;
+  const n = piles[of.key], line = of.key === "draw" && piles.top.length > 0 ? drawsNext(piles.top, piles.takes) : of.line;
   return <Thing berth={berth} at={at} picture={pictureOf(of.key)} zone={of.key} label={n === null ? of.title : `${of.title} ${n}`} tip={{ title: of.title, line }} control={`pile-${of.opens}`} onClick={() => send({ kind: "drawer", open: of.opens })} none={n === 0 && of.key === "exhausted"}>{n !== null && <Number berth={berth} of={of.key}>{n}</Number>}</Thing>;
 }
 
@@ -68,7 +69,7 @@ function Pile({ berth, at, piles, of, send }: { readonly berth: Berth; readonly 
 function SmallPiles({ berth, at, piles, send }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles; readonly send: Send }) {
   const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), aside = seen.length > 2 ? 0 : 6, wide = (placeOf(berth, at).width - aside) / seen.length;
   const tip = listed("Your piles", "", [
-    { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : drawsNext(piles.top) },
+    { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : drawsNext(piles.top, piles.takes) },
     { glyph: "discard", name: `Discard ${n("discard")}.`, line: "Shuffled back in when the draw pile runs out." },
     { glyph: "exhausted", name: `Burned ${n("exhausted")}.`, line: "Cards out of this fight." },
   ]);

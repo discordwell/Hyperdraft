@@ -138,7 +138,7 @@ const turnSaid = ({ enc, hp, turnEnd }: Omit<After, "next">) => ({
   takes: turnEnd?.takes ?? [],
   cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0),
   // What the lantern is left with stands over the button then, as it does for a card that would win (lantern.tsx `OnOne`).
-  wick: turnEnd?.wins === undefined ? wickSaid(wickOf(enc), enc) : { ...wickSaid(wickOf(enc), enc), out: false, short: "", line: winSaid(wickOf(enc), turnEnd.wins.lantern, enc.energy) },
+  wick: turnEnd?.wins === undefined ? wickSaid(wickOf(enc), enc) : { ...wickSaid(wickOf(enc), enc), out: false, short: "", line: winSaid(turnEnd.wins.lantern) },
 });
 
 export type Ending = ReturnType<typeof turnSaid> & { /** The wick is seen to burn. */ readonly glows: boolean; /** They are the words of the cards held, `goes`, and not the turn's as it is. */ readonly would: boolean };
@@ -272,7 +272,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired} phone={false} zone="habits" style={{ position: "absolute", left: l.inPlay.x, top: l.inPlay.y, width: l.inPlay.w }} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} clear />
       {yours !== null && <Loss at={hero} lost={yours.you === 0 ? null : yours.you} gets={yours.gets} />}
-      {lured !== null && <Lured lured={lured} at={l.figures.find((f) => f.id === lured.id)} />}
+      {lured.map((x) => <Lured key={x.id} lured={x} at={l.figures.find((f) => f.id === x.id)} />)}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const marks = marksOf(tellerOf(m, e.uid), e.uid), plate = enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc)?.missing[e.uid]);

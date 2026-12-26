@@ -52,12 +52,13 @@ export function onOneTip(wick: WickView | null, act: number): { readonly title: 
 }
 
 /**
- * What a win at the turn's end leaves, in words: whether it counts as one with exactly 1 was not to be known before the
- * press (a stranger, 2026-12-24, whose first boss bled out).
+ * What a win leaves, in words, and on what energy: whether it counts as one with exactly 1 was not to be known before the
+ * press (a stranger, 2026-12-24, whose first boss bled out). A card held that wins is paid for by then.
  */
-export function winSaid(wick: WickView | null, won: Won | null, energy: number): string {
+export function winSaid(won: Won | null): string {
   if (won === null) return "You win.";
-  return `You win with ${keeps(won) ? `exactly ${energy} energy` : `${energy} energy, not exactly ${numbers(wick?.ones ?? [1])}`}: ${leaves(won)}.`;
+  if (won.on === undefined) return `You win: ${leaves(won)}.`;
+  return `You win with ${won.on === 1 ? "exactly 1 energy" : `${won.on} energy${keeps(won) ? "" : ", not exactly 1"}`}: ${leaves(won)}.`;
 }
 
 /** `on`: which way it goes, for the lesson, which shows no win before its last water (lesson/page.tsx). `sums`: what it is worth there. */

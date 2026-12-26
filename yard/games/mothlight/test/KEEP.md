@@ -71,6 +71,8 @@ Rules:
 64. `R` 12-24 A card could be aimed past the one who stands guard.
 65. `R` 12-23 Act 1 gives one rare thing and no second (a ruling).
 67. `R` 12-23 The Gloam, felled, still strikes; three guests were not told.
+69. `R` 12-25 The text named one target for all the blows after Look Over There, and the last hit Pip; said "your lantern is lit" of a win on the energy one had before its card was paid for; and "You draw Afterglow next" of a card The Whale takes first.
+70. `R` 12-25 From a cove the next fight's health was told as of today, and foes grow by the night; a shop told the next fight's Flame by the lantern alone.
 
 The page:
 
