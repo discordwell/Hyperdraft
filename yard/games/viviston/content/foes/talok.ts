@@ -1,0 +1,59 @@
+// The Infernal Course, one of the three last ships: Shipkhan Talok, who has watched her all the way here (asked for so, 2026-12-26). Everybody else has a trick of their own; he
+// waits for hers. Whatever has carried this run so far is what he is ready for, so she shows him one thing and then does another. Vokh is with him in a Maul and Chy'ss in a
+// Looter, each by their own rules, and a Raider comes when he calls. He has never seen Swarmers: they count as nothing that she does, and what they do gets through.
+
+import { type Act, type C, foe, type FoeHooks, type SeenFoe } from "../../fight/types.ts";
+import { habitOf, mostOf, NO_HABIT } from "../../fight/habit.ts";
+
+const readyFor = (f: SeenFoe): string => String(f.memo["ready"] ?? "");
+/** What she has done most this turn, if it is not what he is ready for. */
+const elsewhere = (c: C, f: SeenFoe): boolean => { const { what } = mostOf(habitOf(c.s.did)); return what !== "" && what !== readyFor(f); };
+/** What stands over his ship and is nothing he does. */
+const SIGNS: ReadonlySet<string> = new Set(["threw", "held", "kept", "past"]);
+const sign = (t: string): Act => ({ t, always: true, sign: true });
+const none = (): void => {};
+
+/** How do you surprise somebody who has seen everything you do? */
+export const talok = foe({
+  act: 3, hull: 220, pieces: 4, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 9, blows: 2, every: 3, first: 2, per: 10, twice: 2, pieces: 4 },
+  text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes, and every {every:nth} turn a Raider comes, with one more for every {per:word} lights of the city. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
+  hard: { n: { hit: 13, blows: 3 } },
+  plan: (_f, turn, roll, n, c) => {
+    // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
+    const from = roll(5), blows = Array.from({ length: n.blows }, (_, i): Act => ({ t: "shot", rib: (from + 2 * i) % 5, n: n.hit, always: true }));
+    // Whoever came early with a thin ship had her Swarmers do the holding, and won far more often than all others: so more of them come the more there is to loot (counted 2026-12-26).
+    return turn % n.every !== n.first % n.every ? blows : [...Array.from({ length: 1 + Math.floor(Math.max(0, c.s.lights) / n.per) }, (): Act => ({ t: "call", of: "picket", always: true })), ...blows];
+  },
+  // What he is ready for stands over his ship before she does anything, and beside it whether she has got past it.
+  does: {
+    threw: { text: "Ready for throwing: the first thing you throw at any of his ships is caught, and comes back next turn as a missile.", run: none },
+    held: { text: "Ready for holding: your hands can catch his ships, but their squeeze does nothing. Swarmers still hurt.", run: none },
+    kept: { text: "Ready for guarding: his blows go to bays where nothing stands.", run: none },
+    past: { text: "You're doing something else: his ship is hurt {twice:times} as much.", run: none },
+  },
+  on: {
+    enter: (c, f) => c.memo(f, "ready", mostOf(c.s.habit ?? NO_HABIT).what || "held"),
+    // What he caught flies back; it is his now, and gone from us.
+    turn: (c, f) => {
+      if (f.has.length === 0) return;
+      const back = f.has.map((x): Act => ({ t: "lob", rib: c.roll(5), n: x.n, always: true })); const ids = f.has.map((x) => x.id);
+      c.drops(f); for (const id of ids) { const x = c.thing(id); if (x !== undefined) c.remove(x); }
+      c.setActs(f, [...f.acts, ...back]);
+    },
+    look: (c, f) => {
+      const own = f.acts.filter((a) => !SIGNS.has(a.t)), shots = own.flatMap((a) => (a.t === "shot" ? [a.rib ?? 0] : []));
+      if (f.memo["at"] !== c.s.turn) { c.memo(f, "at", c.s.turn); c.memo(f, "ribs", JSON.stringify(shots)); }
+      const meant = JSON.parse(String(f.memo["ribs"])) as readonly number[], taken: number[] = [];
+      const goes = readyFor(f) !== "kept" ? shots : meant.map((r) => { const at = [0, 1, 2, 3, 4].map((i) => (r + i) % 5).find((q) => c.front(q) === undefined && !taken.includes(q)) ?? r; taken.push(at); return at; });
+      let nth = 0;
+      const acts: Act[] = [sign(readyFor(f)), ...(elsewhere(c, f) ? [sign("past")] : []), ...own.map((a) => (a.t === "shot" ? { ...a, rib: goes[nth++] ?? a.rib ?? 0 } : a))];
+      if (JSON.stringify(acts) !== JSON.stringify(f.acts)) c.setActs(f, acts);
+    },
+    thrownAt: (c, f, _n, t) => { if (readyFor(f) !== "threw" || f.memo["caught"] === c.s.turn || c.thing(t.id) === undefined) return undefined; c.memo(f, "caught", c.s.turn); return "keeps"; },
+    unhurt: (_c, f) => readyFor(f) === "held",
+    hurts: (c, f, n, x) => (elsewhere(c, f) ? x * n.twice : x),
+    // At half his hull he says one thing, once.
+    hurt: (c, f) => { if (f.memo["said"] === undefined && f.hull > 0 && f.hull * 2 <= f.max) c.memo(f, "said", c.s.turn); },
+    night: (c, f) => { const { what } = mostOf(habitOf(c.s.did)); if (what !== "") c.memo(f, "ready", what); },
+  } satisfies FoeHooks<{ hit: number; blows: number; every: number; first: number; per: number; twice: number; pieces: number }>,
+});

@@ -235,18 +235,25 @@ export const BOSSES_TOLD = {
     asks: "How do you share out the hits of one turn?",
   },
   // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
-  // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
+  // seen: only a few shutters are ever open, the next ones along open after them, and he goes round a hand.
   everythingInItsPlace: {
     looks: "A wall, forty kilometres long, and the warships beside it are specks. Of its ninety shutters hardly any are open.",
-    does: "The two open shutters strike. Then the next ones open, but never one that a hand holds shut. Every second turn it brings another shutter round.",
-    half: "Three shutters are open.",
+    does: "The open shutters strike. Then the next ones open, more of them every third turn and the more of the city is lit, but never one that a hand or Swarmers hold shut. One that breaks is made up for by another.",
+    half: "It goes on as before.",
     asks: "It has only so many rams. Which one do you hold?",
   },
   // Every case is heard again (asked for so, 2026-12-23).
   appeal: {
     looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
-    does: "The three ships that hurt you most in this run come back, one after the other, and hit harder than they did. Each has the blood it took on top of its hull, and gives half of it back when it breaks. Until Appeal is caught, none of them can be.",
+    does: "The three ships that hurt you most in this run come back, one at a time, with more hull than they had. Each gives back half the blood it took when it breaks. Until Appeal is caught, none of them can be, and they hit harder than they did.",
     half: "One niche of the three is left.",
     asks: "What hurt us before, and can we hold one ship while we break another?",
+  },
+  // Shipkhan Talok. The Mocker in act 1 is his pupil (asked for so, 2026-12-26).
+  talok: {
+    looks: "A long, low, dark red ship with nothing sticking out of it. It is no larger than you are, and a Maul and a Looter fly beside it.",
+    does: "He is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt twice as much. Every third turn he calls a Raider.",
+    half: "He says one thing: \"There you are.\"",
+    asks: "What does he expect of us now, and what else can we do?",
   },
 } as const satisfies Record<BossId, Told & { readonly half: string }>

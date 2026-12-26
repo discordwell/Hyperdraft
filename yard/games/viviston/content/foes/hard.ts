@@ -1,6 +1,7 @@
 // Nine ships with a name and somebody locked up in each (story/ships.ts, HARD).
 
-import { type Act, type Broken, type C, type Did, foe, type FoeKind, type Hand, type SeenFoe } from "../../fight/types.ts";
+import { type Act, type Broken, type C, foe, type FoeKind, type Hand, type SeenFoe } from "../../fight/types.ts";
+import { habitOf, mostOf } from "../../fight/habit.ts";
 import { CARRIES } from "../parts/found.ts";
 import { dropsWhenCaught, graze, GRAZES, names, type Roll, row, strewn } from "./common.ts";
 
@@ -32,23 +33,12 @@ export const seenAndNotHeard = foe({
   },
 });
 
-/** What she did most in a turn, and how often. */
-function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | "kept" | ""; readonly times: number } {
-  let threw = 0, held = 0, kept = 0;
-  for (const d of did) {
-    if (d.verb === "throw" || d.verb === "strike") threw++;
-    else if ((d.verb === "grab" || d.verb === "pass") && c.foe(d.on)) held++;
-    else if (d.verb === "grab" || d.verb === "pass") kept++;
-  }
-  const times = Math.max(threw, held, kept);
-  return { what: times === 0 ? "" : threw === times ? "threw" : held === times ? "held" : "kept", times };
-}
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
   act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 7, hit: 10, thrown: 5, more: 1 },
   text: "Does back what you did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
   plan: (f, turn, roll, n, c) => {
-    const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
+    const last = mostOf(habitOf(c.s.didLast)), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
     const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }];
     if (last.what === "threw") for (let i = 0; i < last.times + more; i++) acts.push({ t: "shot", rib: roll(5), n: n.thrown });
     if (last.what === "held") acts.push({ t: "squeeze" });
@@ -65,7 +55,7 @@ export const ifEveryoneDidThat = foe({
   on: {
     look: dropsWhenCaught,
     night: (c, f) => {
-      const { what } = mostly(c, c.s.did);
+      const { what } = mostOf(habitOf(c.s.did));
       c.memo(f, "run", what !== "" && what === f.memo["what"] ? Number(f.memo["run"] ?? 1) + 1 : 1);
       c.memo(f, "what", what);
     },

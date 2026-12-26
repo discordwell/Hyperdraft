@@ -271,6 +271,12 @@ export const BATTLE = {
   grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
+  /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */
+  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", hurt: (times: number): string => `hurt ×${times}`,
+  /** What Talok says, once, at half his hull (asked for so, 2026-12-26). */
+  there: "There you are.",
+  /** What a ship that comes back did when it was met before (asked for so, 2026-12-26). */
+  record: (turns: number | null, blood: number): string => [turns === null ? "" : s(turns, "turn"), blood > 0 ? `${blood} blood` : ""].filter((q) => q !== "").join(", "),
   shades: (n: number): string => `It is loose: as the turn ends it puts out ${lights(n)}. Caught, it puts out none.`,
 } as const;
 export const END = {

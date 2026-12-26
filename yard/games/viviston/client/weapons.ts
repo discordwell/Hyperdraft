@@ -6,7 +6,7 @@ export type Weapon = "ram" | "hammer" | "saw" | "press" | "guillotine" | "weight
 export type Takes = "hook" | "magnet" | "scoop" | "net" | "noose";
 
 const STRIKE: Readonly<Record<Weapon, readonly string[]>> = {
-  ram: ["picket", "muster", "usualChannels", "everythingInItsPlace", "station", "sentence"],
+  ram: ["picket", "muster", "usualChannels", "everythingInItsPlace", "station", "sentence", "talok"],
   hammer: ["ram", "bouncer", "pressBoat", "bosun", "thankYouForWaiting"],
   saw: ["grinder", "handsToYourself", "boom"],
   press: ["capstan", "lighter", "ifEveryoneDidThat", "oyster", "weDontDoThatHere"],
