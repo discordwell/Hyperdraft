@@ -23,27 +23,30 @@ export const MADE: Recipe = {
   vec3 dyed = m.c; float fine = lumps(p * .9, px * .9), dirt = lumps(p * .07 + 3., px * .07);
   if (kind == ${WOOL}) {
     // Spun by hand: thick and thin threads both ways. w.x: how far out on a fold, 0 to 1; w.y: 1 on what is sewn double.
-    float weft = lumps(p * vec3(.8, 6.5, .8), px * 6.5), warp = lumps(vec3(atan(p.x, p.z) * 70., p.y * .5, 1.), px * 6.), slub = weft * .6 + warp * .4, nap = lumps(p * vec3(.30, .10, .30) + 4., px * .3), out_ = w.z > 776. ? .7 : w.x;
-    m.c = vec3(.660, .610, .450) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
-    m.c *= mix(mix(vec3(.17, .145, .125), vec3(.50, .46, .42), smoothstep(.12, .55, px)), vec3(1.), smoothstep(.02, .50, out_)) * (.90 + .16 * smoothstep(.55, 1., out_));
+    float weft = lumps(p * vec3(.8, 6.5, .8), px * 6.5), warp = lumps(vec3(atan(p.x, p.z) * 70., p.y * .5, 1.), px * 6.), slub = weft * .6 + warp * .4, nap = lumps(p * vec3(.34, .20, .34) + 4., px * .34), out_ = w.z > 776. ? .7 : w.x;
+    m.c = vec3(.700, .655, .500) * (.74 + .38 * slub) * (.86 + .26 * dirt) * dyed;
+    m.c *= mix(mix(vec3(.36, .315, .27), vec3(.62, .58, .54), smoothstep(.06, .30, px)), vec3(1.), smoothstep(.02, .50, out_)) * (.90 + .16 * smoothstep(.55, 1., out_));
     // The dust of the floor along its hem.
     m.c = mix(m.c, vec3(.150, .125, .100), .50 * smoothstep(15., 4., p.y + 9. * (dirt - .5)) * step(w.y, .5));
     // The seam its hem is sewn with.
     float thread = w.y < .5 ? smoothstep(.20 + px * .5, .0, abs(p.y - 8.8)) * (1. - smoothstep(.3, .9, px)) : 0.;
     m.c *= 1. - .30 * thread;
-    m.rough = .96; m.high = slub * .16 + nap * 1.7 - thread * .10; m.rim = .42;
-    if (!gl_FrontFacing) { m.c *= vec3(.075, .055, .045); m.rim = -1.; }
+    m.rough = .96; m.high = slub * .20 + nap * .80 - thread * .10; m.rim = .42;
+    // A valley seen from its side is less than a point of the picture wide: as dark as it is, it would be a dotted line along the fold.
+    m.lit = m.c * vec3(.62, .56, .52) * smoothstep(.55, .12, abs(seen.z)) * smoothstep(.9, .35, sunk.x);
+    // Dark inside it, and by the same rule not where it only turns away from the eye.
+    if (!gl_FrontFacing) { float inside = smoothstep(.15, .45, abs(seen.z)); m.c *= mix(vec3(.8), vec3(.075, .055, .045), inside); m.rim = -inside; }
   } else if (kind == ${SUIT}) {
     float weave = lumps(p * vec3(5., 5., 5.), px * 5.);
     m.c = vec3(.092, .098, .108) * (.70 + .6 * weave) * (.8 + .4 * dirt) * dyed; m.rough = .88; m.high = weave * .10 + lumps(p * vec3(.4, .16, .4), px * .4) * .9; m.rim = .55;
-  } else if (kind == ${LINEN}) { m.c = vec3(.70, .70, .67) * (.92 + .12 * fine) * dyed; m.rough = .8; m.rim = .3; }
+  } else if (kind == ${LINEN}) { m.c = vec3(.97, .96, .88) * (.94 + .08 * fine) * dyed; m.rough = .8; m.rim = .3; }
   else if (kind == ${TIE}) { float rib = sin((p.x + p.y) * 9.) * (1. - smoothstep(.1, .3, px)); m.c = vec3(.030, .032, .040) * (1. + .25 * rib); m.rough = .5; m.high = rib * .03; m.rim = .4; }
   else if (kind == ${SHOE}) { m.c = vec3(.014, .013, .013) * (.8 + .5 * fine) * dyed; m.rough = .30 + .25 * fine; m.high = fine * .10; m.rim = .35; }
   else if (kind == ${HELM}) {
     // Spun steel that has been wiped down many times: rings of the lathe on it, dull where hands have been, dark where it is joined.
-    float rings = lumps(vec3(1., (length(p.xz) + p.y * .4) * 5., 2.), px * 5.), worn = smoothstep(.38, .66, dirt * .6 + fine * .5), nicks = veins(p * .9 + 3., px * .9, .010) * smoothstep(.55, .75, lumps(p * .3 + 8., 0.));
-    m.c = mix(vec3(.235, .245, .255), vec3(.36, .37, .375), worn) * dyed * mix(.45, 1., smoothstep(.25, .8, sunk.x)); m.c = mix(m.c, vec3(.60), nicks * .5);
-    m.metal = .78; m.rough = .40 + .16 * (1. - worn) + .10 * rings; m.high = rings * .035 + fine * .06 - nicks * .10; m.rim = .9;
+    float rings = lumps(vec3(1., (length(p.xz) + p.y * .4) * 5., 2.), px * 5.), worn = smoothstep(.38, .66, dirt * .6 + fine * .5);
+    m.c = mix(vec3(.235, .245, .255), vec3(.36, .37, .375), worn) * dyed * mix(.45, 1., smoothstep(.25, .8, sunk.x));
+    m.metal = .78; m.rough = .40 + .16 * (1. - worn) + .10 * rings; m.high = rings * .035 + fine * .06; m.rim = .9;
   } else if (kind == ${PANE}) {
     // Dark behind it: no more of the room is seen in it than one long glint.
     float glint = smoothstep(.55, .0, abs(w.x - 1.1 - w.y * .9)) + .6 * smoothstep(.22, .0, abs(w.x - 2.0 - w.y * .9));
@@ -103,7 +106,7 @@ function pipes(a: number, y: number): readonly [out: number, share: number] {
 const open = (y: number): number => 4.9 * max(0, (y - 72.6) / 14);
 const AROUND = 168, ALONG = 46;
 /** How much lower its hem is on a fold than in the valley beside it. */
-const HANGS = 1.3;
+const HANGS = .9;
 /** Up to where the cloth goes at an angle: his neck, or the edge of the opening under it. */
 function top(a: number): number {
   if (cos(a) <= .1) return 86.6;
@@ -160,9 +163,9 @@ function cloth(it: Forge, { him, on, robe, bells }: Bones): void {
     it.soft(WOOL, 0xffffff, skin(across, rows, (u, v) => place(u, v)), (_x, _y, _z, n) => holds(mix(-6, MOUTH, Math.floor(n / (across + 1)) / rows)), { at: n => [share[n]!, 1] });
     it.rope(WOOL, 0xf4f0ea, Array.from({ length: across + 1 }, (_, i) => ({ at: V(...place(i / across, 1)), r: .5, on: [[bell, 1]] as Hold })), 6, 1, HEM);
     // The grey one under it, with its cuff, and the white one under that.
-    it.put(on(fore), SUIT, 0xffffff, turned([[3.3, 1], [3.2, -7], [2.75, -12.4], [2.7, -12.75], [2.2, -12.8]], 20));
-    it.put(on(fore), LINEN, 0xffffff, turned([[2.5, -12], [2.62, -14.2], [2.45, -14.5], [1.9, -14.4]], 18));
-    for (const y of [-11.9, -10.8]) it.put(on(fore), RUBBER, 0xffffff, set(new THREE.SphereGeometry(.42, 8, 6), [s * 2.6, y, .9]));
+    it.put(on(fore), SUIT, 0xffffff, turned([[1.6, -3.4], [2.7, -4.2], [3.2, -6.5], [3.05, -10.5], [3.0, -10.85], [2.4, -10.9]], 20));
+    it.put(on(fore), LINEN, 0xffffff, turned([[2.6, -10], [2.72, -10.8], [2.78, -13.5], [2.62, -13.8], [1.9, -13.7]], 20));
+    for (const y of [-10.0, -8.9]) it.put(on(fore), RUBBER, 0xffffff, set(new THREE.SphereGeometry(.42, 8, 6), [s * 2.95, y, .9]));
   });
 }
 
@@ -212,7 +215,7 @@ function suit(it: Forge, { him, on }: Bones): void {
 function limb(r: readonly number[], ...at: readonly Point[]): THREE.BufferGeometry {
   const line = new THREE.CatmullRomCurve3(at.map(p => V(...p)), false, 'centripetal'), long = line.getLength(), last = r[r.length - 1]!;
   return skin(9, 13, (u, v) => {
-    const p = line.getPointAt(v), t = line.getTangentAt(v), side = V(1, 0, 0).addScaledVector(t, -t.x).normalize(), n = V().crossVectors(t, side), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU;
+    const p = line.getPointAt(v), t = line.getTangentAt(v), side = V(1, 0, 0).addScaledVector(t, -t.x).normalize(), n = V().crossVectors(t, side), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(.01, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU;
     return [p.x + (n.x * cos(a) - side.x * sin(a)) * w, p.y + (n.y * cos(a) - side.y * sin(a)) * w, p.z + (n.z * cos(a) - side.z * sin(a)) * w];
   });
 }

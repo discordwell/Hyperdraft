@@ -43,7 +43,7 @@ const STANDS = way({ hips: [0, 97, 0], turn: [0, -.05, 0], chest: [0, -.06, 0], 
 /** As one stands who has a napkin over his arm. */
 const WAITS = way({ hand: [5, -38, 23], elbow: [-1, -.5, -.3], rolls: [.6, 0] }, STANDS);
 /** He looks at what burns at the ends of his fingers. */
-const LOOKS = way({ chest: [-.02, -.12, 0], head: [.16, .06, .06], hand: [-3, -14, 27], elbow: [-.8, -1, 0], rolls: [1.5, 0] }, STANDS);
+const LOOKS = way({ chest: [-.02, -.12, 0], head: [.16, .02, .06], hand: [-8, -7, 24], elbow: [-.7, -1, -.4], rolls: [1.5, 0] }, STANDS);
 /** Fire gathers in his hand, held up beside him as a tray is. */
 const GATHERS = way({ hips: [5, 94.5, -4], turn: [.0, -.20, -.03], chest: [-.06, -.26, -.06], head: [.02, .10, .06], hand: [-15, 13, 15], elbow: [-.6, -1, .2], feet: [-9, 8, 9, 0, 11, 8, -9, 0], rolls: [1.57, 0] }, STANDS);
 /** Back over his shoulder with it, and out: all of him goes over the foot he has stepped out on. */
@@ -174,13 +174,13 @@ export const burningPiece: Build = kit => {
     }
 
     // ---- how much of him burns: up as he strikes and as the cage bursts, down in a draught, and hardly at all as he sleeps
-    const wants = max(.16 + .30 * ready + .06 * idle * sin(t * .31), 1.05 * max(thrown, .7 * winds), .25 * runs, out > 0 ? 1.1 : 0, shoves * (.35 + .45 * heave(raw * 1000))) * (1 - .85 * caged * (1 - shoves) * (1 - min(1, 3 * out)));
+    const wants = max(.16 + .30 * ready + .06 * idle * sin(t * .31), 1.05 * max(thrown, .7 * winds), .50 * runs, out > 0 ? 1.1 : 0, shoves * (.35 + .45 * heave(raw * 1000))) * (1 - .85 * caged * (1 - shoves) * (1 - min(1, 3 * out)));
     const burns = burnt.to(hit > .05 ? -.10 : sleeps > .5 ? 0 : wants, dt, hit > .05 ? 30 : wants > burnt.now ? 14 : 5, .2), alive = 1 - .90 * sleeps, up = min(1.15, max(0, burns));
     heat.fire.value.set(max(0, .06 + burns), 0, alive, min(1, max(.25, 1.08 - .75 * up)));
     heat.clock_.value = t % 600;
 
     // ---- what falls upwards from him: a run and a draught lay it over
-    const wind = blown.to(4.6 * flees - 4.6 * out + 2.4 * hit + max(-1.6, min(1.6, -.5 * pace)) * (1 - runs), dt, 11, .45), low = (.34 + .82 * up) * (1 - .55 * min(1, abs(wind) * .3)), hangs = sleeps;
+    const wind = blown.to(4.6 * flees - 4.6 * out + 2.4 * hit + max(-1.6, min(1.6, -.5 * pace)) * (1 - runs), dt, 11, .45), low = .34 + .82 * up, laid = 1 - .45 * min(1, abs(wind) * .3), hangs = sleeps;
     // The chain of a tail leans in his own measure, whichever way he is turned.
     const faces = yaw - TURN, sideways = max(-.55, min(.55, -.20 * wind * cos(faces))), behind = max(-.7, min(.7, .20 * wind * sin(faces)));
     hair.scale.set(1 + .05 * sin(t * 9.1), (.62 + .42 * up + .10 * sin(t * 7.3) + .08 * sin(t * 11.7)) * mix(1, .5, sleeps), 1);
@@ -199,17 +199,17 @@ export const burningPiece: Build = kit => {
     air.rotation.y = -body.rotation.y;
     body.updateWorldMatrix(true, true);
     inAir.copy(air.matrixWorld).invert();
-    const on = sleeps > .4 ? 0 : 1, wx = wind * 15, tall = low * on;
+    const on = sleeps > .4 ? 0 : 1, wx = wind * 19, tall = low * on, rises = tall * laid;
     let p = of(hair, 0, -7, -5);
-    blaze.lay(CROWN, p.x, p.y, p.z - 1, 0, 52 * tall, wx * tall, -abs(wx) * .35 * tall, 38, .85 * on, 2.4, t * 3.1);
+    blaze.lay(CROWN, p.x, p.y, p.z - 1, 0, 52 * rises, wx * tall, -abs(wx) * .35 * tall, 38, .85 * on, 2.4, t * 3.1);
     p = of(hair, 1, -4, 5);
-    blaze.lay(LOCKS, p.x, p.y, p.z + 1, 0, 38 * tall, wx * .8 * tall, -abs(wx) * .25 * tall, 25, .70 * on, 2, t * 3.7 + 2);
+    blaze.lay(LOCKS, p.x, p.y, p.z + 1, 0, 38 * rises, wx * .8 * tall, -abs(wx) * .25 * tall, 25, .70 * on, 2, t * 3.7 + 2);
     p = of(tails[0]![2]!, 0, -20, -4);
-    blaze.lay(LEFT, p.x, p.y, p.z - 2, -2, 74 * tall, wx * tall, -abs(wx) * .4 * tall, 38, .8 * on, 4, t * 2.3);
+    blaze.lay(LEFT, p.x, p.y, p.z - 2, -2, 74 * rises, wx * tall, -abs(wx) * .4 * tall, 38, .8 * on, 4, t * 2.3);
     p = of(tails[2]![2]!, 0, -20, -4);
-    blaze.lay(RIGHT, p.x, p.y, p.z - 3, 2, 78 * tall, wx * tall, -abs(wx) * .4 * tall, 38, .8 * on, 4, t * 2.6 + 2);
+    blaze.lay(RIGHT, p.x, p.y, p.z - 3, 2, 78 * rises, wx * tall, -abs(wx) * .4 * tall, 38, .8 * on, 4, t * 2.6 + 2);
     p = of(chest, 0, 0, -15);
-    blaze.lay(BACK, p.x, p.y, p.z - 4, 0, 64 * tall, wx * tall, -abs(wx) * .3 * tall, 56, (.35 + .5 * up) * on, 3, t * 2.1);
+    blaze.lay(BACK, p.x, p.y, p.z - 4, 0, 64 * rises, wx * tall, -abs(wx) * .3 * tall, 56, (.35 + .5 * up) * on, 3, t * 2.1);
     for (let n = 0; n < 4; n++) {
       const s = n % 2 === 0 ? -1 : 1, wide = n < 2, high = (wide ? 104 : 88) * (.30 + .72 * low) * (1 - .3 * min(1, abs(wind) * .3));
       p = of(chest, s * (wide ? 17 : 9), -8, -13);
@@ -241,4 +241,4 @@ export const burningPiece: Build = kit => {
   });
 };
 /** How long before the blow lands his fire leaves his hand, how long it is on its way and how long it takes to break open, in seconds. */
-const LEAVES = .05, FLIGHT = .085, OPENING = .36;
+const LEAVES = .085, FLIGHT = .07, OPENING = .36;

@@ -44,5 +44,5 @@ export function toHim(body: THREE.Object3D, front: number, none: number): number
   let him: THREE.Object3D | null = null; room.traverse(o => { if (him === null && (o.name === 'hero' || o.name.startsWith('hero/'))) him = o; });
   if (him === null) return none;
   const { elements: b } = body.matrixWorld, { elements: a } = (him as THREE.Object3D).matrixWorld;
-  return max(none * .6, min(none * 4, (b[12]! - a[12]!) / (Math.hypot(b[4]!, b[5]!, b[6]!) || 1) - front));
+  return max(none * .6, (b[12]! - a[12]!) / (Math.hypot(b[4]!, b[5]!, b[6]!) || 1) - front);
 }
