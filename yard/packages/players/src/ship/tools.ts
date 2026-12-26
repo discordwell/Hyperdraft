@@ -31,11 +31,10 @@ const ASK = { deals: 8, more: 32, most: 600, few: 6, close: true };
  * Seconds after which no more of it is begun, so that a look is over within a minute however busy the machine is: one took 67 where another job held
  * the threads (2026-12-25). More deals for two lines that lie close are worth less of a wait than those that show how likely a death is.
  */
-const UNTIL: Readonly<Record<LookFor["what"], number>> = { begin: 10, glance: 16, round: 26, close: 18, danger: 38 };
+const UNTIL: Readonly<Record<LookFor["what"], number>> = { begin: 10, glance: 16, round: 26, close: 18, danger: 36 };
 
-/** `hurries`: it keeps to UNTIL. */
-export async function look(g: Ship, run: Run, typed: readonly string[], hurries = true): Promise<string[]> {
-  const begins = performance.now();
+/** `since`: from when somebody has waited for it (performance.now()), and it keeps to UNTIL; null: it takes the time it takes. */
+export async function look(g: Ship, run: Run, typed: readonly string[], since: number | null = performance.now()): Promise<string[]> {
   if (inFight(run) === null) throw new CannotError("look needs a fight on the screen");
   const at = run.fight as unknown as Fight, door = doorOf(g, await ponderous(), run);
   // Nothing that was done before this look can be taken back in it, so no Undo is offered.
@@ -54,7 +53,7 @@ export async function look(g: Ship, run: Run, typed: readonly string[], hurries 
   let cut = false;
   const looks = await withThreads<Order, Did, Outlook[]>({ ...THREADS, urgent: true }, (_, within) => {
     const hands: Parameters<typeof findLinesBy>[2] = async (pieces, goes, { what, least }) => {
-      const did = (await within(pieces.map((piece) => ({ run, piece, goes })), hurries ? begins + 1000 * UNTIL[what] : Infinity, least)) as readonly (LookDid | undefined)[];
+      const did = (await within(pieces.map((piece) => ({ run, piece, goes })), since === null ? Infinity : since + 1000 * UNTIL[what], least)) as readonly (LookDid | undefined)[];
       cut ||= what === "begin" && did.includes(undefined);
       return did;
     };

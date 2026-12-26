@@ -52,7 +52,7 @@ describe.skipIf(!existsSync(new URL("content/run.ts", GAME)))("the tools of a ru
       // The screen names the used cards in the order in which they went, and that is no secret.
       const page = { ...other, fight: { ...other.fight, pile: run.fight!["pile"] } as Fight };
       expect(screenOf(g, begun(page), false)).toBe(screenOf(g, begun(run), false));
-      expect(await look(g, other, typed, false)).toEqual(await look(g, run, typed, false));
+      expect(await look(g, other, typed, null)).toEqual(await look(g, run, typed, null));
     }
   }, 120_000);
 
