@@ -217,6 +217,12 @@ export class Store<G extends GameShape> {
   private drawer: string | null = null;
   /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
   private beneath: string | null = null;
+  /**
+   * The drawers the corner's signs open here: the shell's names for them, and each a game has for its own (`DeckButton` `opens`).
+   * Regression (two players' looks at a phone, 2026-12-26): a deck of another name counted as a pile of the page: the map was
+   * opened over it and the settings after that, and as these were shut the deck stood there, and a press meant for the page went into it.
+   */
+  private readonly signs = new Set<string>(CORNER_DRAWERS);
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
@@ -808,6 +814,7 @@ export class Store<G extends GameShape> {
         this.emit();
         return null;
       case "drawer":
+        if (input.sign === true && input.open !== null) this.signs.add(input.open);
         this.openDrawer(input.open);
         return null;
       case "skip":
@@ -1342,9 +1349,9 @@ export class Store<G extends GameShape> {
     if (name === null || this.drawer === name) this.shutDrawer();
     else {
       this.look(`drawer:${name}`);
-      const over = this.game.views.corner !== undefined && CORNER_DRAWERS.has(name);
+      const over = this.game.views.corner !== undefined && this.signs.has(name);
       if (!over) this.beneath = null;
-      else if (this.drawer !== null && !CORNER_DRAWERS.has(this.drawer)) this.beneath = this.drawer;
+      else if (this.drawer !== null && !this.signs.has(this.drawer)) this.beneath = this.drawer;
       this.drawer = name;
     }
     this.emit();
