@@ -119,7 +119,7 @@ ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk
 /* What lies open over a page lies on its own sky. */
 ${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} center / cover no-repeat !important; background-image: ${SKY[0]} !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
 /* The shell's own small boxes: ruled, and square. */
-${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
+${IN} [data-region^="drawer-"]:not([data-spread]) button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"]:not([data-spread]) :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
 
 /* What somebody calls for is told in a caption that ends above the first answer. */
 ${IN} .lk-call > header::before { inset: -5px -13px -7px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > h1 { font-size: 40px; margin-bottom: 6px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > p { font-size: 19.5px; line-height: 1.26; }
