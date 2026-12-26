@@ -129,13 +129,15 @@ export const CHART = {
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
-  /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
-  hits: "It strikes hard, and can take half your blood.",
-  // Asked for by the lead, 2026-12-23: what a fight will about cost, and what it costs if it goes badly, in these words. The second is said in red.
+  /** Of a prison ship that she can't go to yet. It said that it can take half her blood, and one of five lost none there (2026-12-26). */
+  hits: "Harder than a plain fight. What it costs you is said once you can go there.",
+  // Asked for by the lead, 2026-12-23: what a fight will about cost, and in red that it kills her if it goes badly.
   costs: (cost: Cost): readonly [string, string] => {
     if (cost === "dies") return ["", "This fight may kill you."];
-    const about = cost.about === 0 ? "Hardly any blood" : `About ${cost.about} blood`;
-    return cost.bad === "dies" ? [`${about}.`, "If it goes badly, it kills you."] : [cost.bad === null ? `${about}.` : `${about}, ${cost.bad} if it goes badly.`, ""];
+    // A range where it is wide, and no word for it (asked for so by the lead, 2026-12-26).
+    const { least, usual, most } = cost, about = (n: number): string => (n === 0 ? "Hardly any blood." : `About ${n} blood.`);
+    if (most === "dies") return [about(usual), "If it goes badly, it kills you."];
+    return [most - least >= 10 ? `${least} to ${most} blood.` : about(most <= 5 ? 0 : usual), ""];
   },
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */

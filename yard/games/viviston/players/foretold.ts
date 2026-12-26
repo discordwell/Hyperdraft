@@ -55,9 +55,9 @@ function work(job: Job): Row[] {
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 const mean = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
 /** What the card says, as a number: all her blood where it says that she would die. */
-const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost.about; };
+const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost.usual; };
 /** Whether what was paid is no more than the card said for when it goes badly. */
-const within = (r: Row): boolean => { const cost = costOf(r.blood, r.fought); return cost === "dies" || cost.bad === "dies" || r.blood - r.left <= (cost.bad ?? cost.about + 7); };
+const within = (r: Row): boolean => { const cost = costOf(r.blood, r.fought); return cost === "dies" || cost.most === "dies" || r.blood - r.left <= cost.most + 3; };
 
 if (!isMainThread && workerData && "foretold" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
 else if (import.meta.main) {
