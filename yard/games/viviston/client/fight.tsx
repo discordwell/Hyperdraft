@@ -1,5 +1,6 @@
 // The fight's place on the page: the board (`fight/board.tsx`), and round it the bar, UNDO and the end of the turn.
 
+import { newBody } from "../look/dress.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -85,6 +86,7 @@ function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolea
   useEffect(() => { if (!up || shut || lowers) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, lowers]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
+  /* in ink she lies shut on her way; as a fight begins her roofs roll back and her doors fall open, and they stay so */ if (newBody) return { open: shut, swings: begins };
   if (open || rose) return { open, swings: open };
   return { open: !shut, swings: begins && (fight?.foes.some((f) => drowns(f.kind)) === true ? "unheard" : true) };
 }
