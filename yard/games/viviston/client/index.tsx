@@ -17,7 +17,7 @@ import { FourSigns, openedBy } from "./corner.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
-import { kept, mayAct, readKept, wrote } from "./comic/chapter/keep.ts";
+import { kept, readKept, wrote } from "./comic/chapter/keep.ts";
 import { Album, actIsOver, hasLanded, introAhead, toRead } from "./comic/open.tsx";
 import { READER, introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
@@ -147,7 +147,7 @@ export default defineGame<Shape>({
       if (!fights || !("at" in page && page.at === "fight")) done(step.key, step.before, fights || sailed !== undefined);
       return { ...local, behind: behindOf(events), pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };
     },
-    onSettle: (_obs, local) => (mayAct(), local.sails === null ? local : { ...local, sails: null }),
+    onSettle: (_obs, local) => (local.sails === null ? local : { ...local, sails: null }),
     cancel: letGo,
     // The run's own ledger for its comic lies in its save, and goes on from there.
     kept: { write: kept, read: (raw) => (readKept(raw), fresh) },

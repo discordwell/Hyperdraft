@@ -42,16 +42,16 @@ export const actWaits = (): boolean => over !== null;
 export function tellsAct(then: () => void): void {
   const act = over; over = null;
   if (act === null) return then();
-  void READER.want().then((came) => { if (!came) return then(); void opens([READER.now().it!.actEnds(act)], { why: "tells", on: COMIC_WORDS.goes, then }); });
+  void READER.want().then((came) => { if (!came) return then(); void opens(READER.now().it!.actEnds(act), { why: "tells", on: COMIC_WORDS.goes, then }); });
 }
 /** Opens these as soon as the first of them can be seen whole. */
 async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise<void> {
   if (pages.length === 0) return;
-  await Promise.race([READER.now().it!.comes(pages[0]), new Promise((done) => setTimeout(done, WAITS))]);
+  await Promise.race([READER.now().it!.comes(pages[more.at ?? 0]), new Promise((done) => setTimeout(done, WAITS))]);
   openAlbum({ pages, ...more });
 }
-/** The pages of this run, to be read again; with the last one, and to be saved, where it is over. */
-export const readsRun = (obs: Observation | null = null): void => void READER.want().then((came) => { if (came) void opens(READER.now().it!.runPages(kept(), obs), { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
+/** The pages of this run, to be read again. Where it is over it opens at how that came, with all before it to go back to, and can be saved. */
+export const readsRun = (obs: Observation | null = null): void => void READER.want().then((came) => { if (!came) return; const { pages, at } = READER.now().it!.runPages(kept(), obs); void opens(pages, { why: "again", on: COMIC_WORDS.closes, at, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
 /** She has come to the city. */
 export function hasLanded({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
   const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }) };

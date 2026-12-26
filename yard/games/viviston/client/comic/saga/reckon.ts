@@ -29,14 +29,16 @@ export type Worth = {
   readonly hull: number; readonly ofHull: number;
   /** Blood it saved: blows it stopped, and wounds it closed. */
   readonly stopped: number; readonly closed: number; readonly ofSaved: number;
+  /** Of their blows so many came to nothing by it; and so many more hands came. */
+  readonly blows: number; readonly hands: number;
   /** It dealt the last blow. */
   readonly last: boolean;
-  /** All in all: its share of the hull, eight tenths of its share of the blood saved, and a quarter for the last blow. */
+  /** All in all: its share of the hull, eight tenths of its share of the blood saved, a quarter for the last blow; and of what has no share, an eighth for a blow that came to nothing and a sixteenth for a hand, up to a half each. */
   readonly all: number;
 };
 export function worth(f: Fought, who: Who): Worth {
-  const hull = sum(f, "hull", who), stopped = sum(f, "stopped", who), closed = sum(f, "closed", who), ofHull = hull / Math.max(1, sum(f, "hull")), ofSaved = (stopped + closed) / Math.max(1, sum(f, "stopped") + sum(f, "closed") + f.blood - f.left), last = f.last?.who === who;
-  return { who, hull, ofHull, stopped, closed, ofSaved, last, all: ofHull + 0.8 * ofSaved + (last ? 0.25 : 0) };
+  const hull = sum(f, "hull", who), stopped = sum(f, "stopped", who), closed = sum(f, "closed", who), ofHull = hull / Math.max(1, sum(f, "hull")), ofSaved = (stopped + closed) / Math.max(1, sum(f, "stopped") + sum(f, "closed") + f.blood - f.left), last = f.last?.who === who, blows = sum(f, "blows", who), hands = sum(f, "hands", who);
+  return { who, hull, ofHull, stopped, closed, ofSaved, blows, hands, last, all: ofHull + 0.8 * ofSaved + (last ? 0.25 : 0) + Math.min(0.5, blows / 8) + Math.min(0.5, hands / 16) };
 }
 
 /** Somebody or something that joined on the way: since which day, and from where. */
@@ -53,7 +55,7 @@ export type Earned = { readonly joined: Joined; readonly fight: Fought; readonly
  */
 export function earned(fights: readonly Fought[], joined: readonly Joined[], starter: ReadonlySet<string>): Earned | null {
   const all = fights.filter((f) => f.end !== "on").flatMap((fight) => [...new Map(joined.filter((j) => j.day < fight.day && (j.who.startsWith("p:") || (!starter.has(j.id) && joined.filter((x) => x.id === j.id).length === 1))).map((j) => [j.who, j] as const)).values()].map((j): Earned => { const did = worth(fight, j.who); return { joined: j, fight, did, how: did.all * (0.6 + drama(fight) / 2) * (fight.end === "lost" ? 0.5 : 1) }; }));
-  const fits = all.filter(({ joined: j, did }) => (j.who.startsWith("p:") ? did.all >= 0.2 && (did.hull >= 8 || did.stopped + did.closed >= 6) : did.all >= 0.4));
+  const fits = all.filter(({ joined: j, did }) => (j.who.startsWith("p:") ? did.all >= 0.2 && (did.hull >= 8 || did.stopped + did.closed >= 6 || did.blows >= 2 || did.hands >= 3) : did.all >= 0.4));
   return fits.reduce<Earned | null>((best, x) => (best === null || x.how > best.how ? x : best), null);
 }
 

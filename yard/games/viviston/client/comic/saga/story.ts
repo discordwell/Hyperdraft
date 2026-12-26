@@ -32,7 +32,7 @@ export type Scene =
   | { readonly s: "cell"; readonly who: Who }
   | { readonly s: "rests"; readonly day: number; readonly days: number }
   | { readonly s: "boss"; readonly day: number; readonly kind: string; readonly group: string; readonly long: number; readonly cost: number; readonly by: Who | null; readonly boxes: number; readonly turn: Turn | null }
-  | { readonly s: "easy"; readonly day: number; readonly foes: readonly string[]; readonly nth: number; readonly of: number; readonly boxes: readonly number[]; /** Which way this act tells it, and all the ships that lie behind her by then. */ readonly way: number; readonly trail: readonly string[] }
+  | { readonly s: "easy"; readonly day: number; readonly foes: readonly string[]; /** The largest of them. */ readonly worst: string; readonly nth: number; readonly of: number; readonly boxes: readonly number[]; /** Which way this act tells it, and all the ships that lie behind her by then. */ readonly way: number; readonly trail: readonly string[] }
   | { readonly s: "sum"; readonly cost: number; readonly way: number; readonly people: readonly string[] }
   | { readonly s: "thrown"; readonly n: number; readonly left: number }
   | { readonly s: "blow"; readonly turn: Turn; readonly kind: string; readonly had: number; readonly n: number; /** The picture before it has said how much she had left. */ readonly said?: true }
@@ -89,7 +89,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   if (!over && fights.length >= 2 && (how < CALM || (how < THREAD && fights.every((f) => f.low > 0.5 * f.max)))) {
     const three = fights.filter((f) => f.rank !== "boss").slice(-3), way = l.told.filter((t) => t.shape === "stroll").length, trail: string[] = [];
     scenes.push(opens(three[0]?.day ?? end.day));
-    three.forEach((f, nth) => { const foes = f.broke.length > 0 ? f.broke : [f.group]; trail.push(...foes); scenes.push({ s: "easy", day: f.day, foes, nth, of: three.length, boxes: f.turns[0]?.boxes ?? [], way, trail: trail.slice(-5) }); });
+    three.forEach((f, nth) => { const foes = f.broke.length > 0 ? f.broke : [f.group]; trail.push(...foes); scenes.push({ s: "easy", day: f.day, foes, worst: f.rank !== "fight" && f.rank !== "boss" ? f.group : ([...(f.turns[0]?.foes ?? [])].sort((a, b) => b[3] - a[3])[0]?.[1] ?? foes[0]!), nth, of: three.length, boxes: f.turns[0]?.boxes ?? [], way, trail: trail.slice(-5) }); });
     if (boss !== null) scenes.push(quick(boss));
     scenes.push({ s: "sum", cost: Math.max(0, fights.reduce((n, f) => n + f.blood - f.left, 0)), way, people: end.people.map((p) => p.id) });
     return told("stroll");

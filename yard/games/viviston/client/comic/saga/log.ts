@@ -2,7 +2,7 @@
 // and what each hand, each person and each container did. A step writes its own part, with a print of where she stood after
 // it: UNDO tells nobody, and at the next step whatever was written behind the point she stands at now is dropped.
 // Nothing here is ever sent anywhere; it lies in the run's save. Pure, and it reads only what the player may see: the
-// game's own players write one just as well (players/comics.ts).
+// game's own players write one just as well (players/sagas.ts).
 
 import type { Observation } from "../../../rules/observe.ts";
 import type { Rank } from "../../../rules/types.ts";
@@ -13,8 +13,8 @@ import type { Told } from "./story.ts";
 
 /** Who did it: `c:<card>` a part, by its id; `p:<id>` somebody aboard; `box` a container that was thrown; `ship` a ship of theirs, thrown or held in the way. */
 export type Who = string;
-/** `hull` taken off ships; `broke` a ship; `stopped` of their blows, by whatever or whoever stood in the way or kept that ship from striking; `closed` of her wounds. */
-export type Deed = "hull" | "broke" | "stopped" | "closed";
+/** `hull` taken off ships; `broke` a ship; `stopped` of their blows, by whatever or whoever stood in the way or kept that ship from striking; `closed` of her wounds, or kept from bleeding; `blows` so many of theirs that came to nothing; `hands` so many more of hers that came. */
+export type Deed = "hull" | "broke" | "stopped" | "closed" | "blows" | "hands";
 export type Did = readonly [who: Who, deed: Deed, n: number];
 
 /** A ship of theirs as it stood: its kind, what was left of its hull, and of how much. */
@@ -131,7 +131,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
           if (person !== null) put(`p:${person}`, "hull", n);
           struck = { id: e.id ?? "", by: hand([...all].sort((a, b) => b[1] - a[1])[0]?.[0]) };
         } else if (first === "q") { put(`p:${by.slice(1)}`, "hull", n); struck = { id: e.id ?? "", by: `p:${by.slice(1)}` }; }
-        else if (first === "a") { put(hand(by), "hull", n); struck = { id: e.id ?? "", by: hand(by) }; }
+        else if (first === "a") { put(hand(by), "hull", n); if (person !== null) put(`p:${person}`, "hull", n); struck = { id: e.id ?? "", by: hand(by) }; }
         else {
           const what: Who | null = first === "f" ? "ship" : things.get(by) === "crate" || first === "c" ? "box" : null;
           put(what, "hull", n); if (thrower !== null) put(hand(thrower), "hull", n); struck = { id: e.id ?? "", by: what ?? hand(thrower) };
@@ -140,12 +140,18 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       }
       case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); put(e.arm !== undefined ? hand(e.arm) : struck?.id === e.id ? struck!.by : null, "broke", 1); } break; }
       case "block": { fired.add(e.by ?? ""); const id = e.id ?? ""; if (kinds.has(id)) put("ship", "stopped", e.n ?? 0); else if (things.get(id) === "crate") put("box", "stopped", e.n ?? 0); if (on(id).length > 0) share(id, "stopped", e.n ?? 0); break; }
-      case "aim": case "wound": case "batter": case "blank": fired.add(e.by ?? ""); break;
+      case "blank": fired.add(e.by ?? ""); if (person !== null) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
+      case "still": if (person !== null) put(`p:${person}`, "blows", 1); break;
+      case "again": case "back": case "born": if (person !== null) put(`p:${person}`, "hands", 1); break;
+      case "room": case "more": if (person !== null) put(`p:${person}`, "hands", e.n ?? 0); break;
+      case "aim": case "wound": case "batter": fired.add(e.by ?? ""); break;
       case "knit": { const id = `w${e.rib}`; if (person !== null) put(`p:${person}`, "closed", e.n ?? 0); else share(id, "closed", e.n ?? 0); break; }
       case "leave": if ((was.foes.find((f) => f.id === e.id)?.has.length ?? 0) > 0) robbed.push(kinds.get(e.id!)!); break;
       default: break;
     }
   }
+  // Agnieszka keeps a wound with a hand on it from bleeding, and no event says so: what is left of it is what it would have bled.
+  if (ends && was.people.some((p) => p.id === "agnieszka")) was.wounds.forEach((w, rib) => { if (was.arms.some((a) => a.on === `w${rib}`)) put("p:agnieszka", "closed", Math.max(0, w.n - did.filter(([, deed]) => deed === "closed").reduce((n, [, , x]) => n + x, 0))); });
   if (ends) for (const f of was.foes) { const ids = was.arms.filter((a) => a.on === f.id).map((a) => a.id), n = shots(f); if (n > 0 && ids.length > 0 && !fired.has(f.id)) share(f.id, "stopped", n, ids); }
   // What one did several times is one entry, and rounded only here.
   const all = new Map<string, Did>(); for (const [who, deed, n] of did) { const k = `${who} ${deed}`; all.set(k, [who, deed, (all.get(k)?.[2] ?? 0) + n]); }

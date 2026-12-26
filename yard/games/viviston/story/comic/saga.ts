@@ -3,7 +3,7 @@
 // happened, in plain words, as short as it goes. True numbers, true names, true days. No advice, no blame, no praise, and
 // nothing a player would have to have seen elsewhere. Several forms where the same thing happens often.
 
-import type { PersonId } from "./people.ts";
+import type { PersonId } from "../people.ts";
 
 /** What stands for one in the middle of a sentence. */
 export type Says = { readonly they: string; readonly their: string; readonly them: string };
@@ -44,7 +44,7 @@ export const TELLS = {
   // How it was turned.
   breaks: ["Then it broke.", "And then it broke."], breaksMany: ["Then the last of them broke."],
   byPart: ["The {who} broke it."], byBox: ["{n} containers were enough.", "{n} containers did it."], byOneBox: ["One container was enough."], byShip: ["We hit it with one of its own."], byPerson: ["{who} finished it."],
-  mostHull: ["{They} did more damage than all our other hands put together."], someHull: ["{They} did {n} damage."], stopped: ["{They} kept {n} damage off us."], closed: ["{They} closed our wounds as fast as they opened."], healed: ["{They} closed {n} of our wounds."],
+  mostHull: ["{They} did more damage than all our other hands put together."], someHull: ["{They} did {n} damage."], stopped: ["{They} kept {n} damage off us."], blows: ["{They} stopped {n} blows."], saved: ["{They} saved us {n} blood."], hands: ["{They} got us {n} more hands."],
   // What came after.
   cell: ["{who} sat in one of its cells.", "{who} was locked up in it."],
   rests: ["Day {day}. We lay still for {n} days."], restsOne: ["Day {day}. We lay still for a day."],
@@ -68,7 +68,7 @@ export const SEES = {
 export const WAITS: Readonly<Record<string, { readonly sees: string; readonly tells?: string }>> = {
   properDistance: { sees: "A green leaf lies on the back of her hand.", tells: "There are no trees out here." },
   orchard: { sees: "A row of hooks goes by overhead. On one of them hangs a container of ours.", tells: "One of those was ours." },
-  glasshouse: { sees: "Eight plates in eight different paints, three by three, and one empty frame.", tells: "One place was still empty." },
+  glasshouse: { sees: "Nine bows side by side, far off: the Shieldwall.", tells: "Nine ships were waiting, side by side." },
   everythingInItsPlace: { sees: "The stars stop along a straight line. In the dark below it one square is lit.", tells: "The stars stopped." },
   appeal: { sees: "Three empty niches. On a brass plate below the last stands: {foe}.", tells: "We knew that name." },
   talok: { sees: "Drawings of her hands lie on a table, numbered. {a} has a circle around it.", tells: "Somebody had been drawing our hands." },
