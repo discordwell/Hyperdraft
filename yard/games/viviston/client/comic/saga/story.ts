@@ -8,13 +8,13 @@
 
 import type { Observation } from "../../../rules/observe.ts";
 import type { Foe, Fought, Log, Turn, Who } from "./log.ts";
-import { cutsIn, foughtIn, restsIn } from "./log.ts";
+import { boxesOn, cutsIn, foughtIn, restsIn } from "./log.ts";
 import { CALM, type Earned, THREAD, type Worth, drama, earned, joinedIn, worstIn, worstOf } from "./reckon.ts";
 
 /** One picture. `turn`: the state it is a picture of. */
 export type Scene =
   /** `at`: the cubicles her containers stood in. `act`: whose sky it is under. */
-  | { readonly s: "opens"; readonly act: number; readonly day: number; readonly boxes: number; readonly at: readonly number[] }
+  | { readonly s: "opens"; readonly act: number; readonly day: number; /** Null: nobody knows, and then nothing is said of them. */ readonly boxes: number | null; readonly at: readonly number[] }
   | { readonly s: "joins"; readonly act: number; readonly day: number; readonly who: Who; readonly from: string; readonly of?: string }
   /** The ship of a fight comes. `keeps`: whoever will earn their keep in it; `since`: days since the picture before. `again`: the kind she knew. */
   | { readonly s: "meets"; readonly day: number; readonly group: string; readonly foes: readonly Foe[]; readonly kind: string; readonly boxes: readonly number[]; readonly since?: number; readonly keeps?: Who; readonly again?: true }
@@ -79,7 +79,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const fights = foughtIn(l.steps, l.act), joined = joinedIn(end, cutsIn(l)), over = last(fights)?.end === "lost", boss = fights.findLast((f) => f.rank === "boss" && f.end === "won") ?? null, scenes: Scene[] = [], seed = (end.city * 31 + end.act * 7 + end.day) >>> 0;
   const main = over ? last(fights)! : fights.reduce<Fought | null>((a, f) => (a === null || drama(f) > drama(a) ? f : a), null), how = main === null ? 0 : drama(main), /* Whoever earned their keep before the fight the act is about is told only where that was a close one too: else the day would run back. */ one = ((e) => (e === null || main === null || e.fight.day >= main.day || drama(e.fight) >= 1.5 ? e : earned(fights.filter((f) => f.day >= main.day), joined, starter)))(earned(fights, joined, starter));
   const told = (shape: Shape): Told => ({ act: l.act, shape, seed, day: end.day, scenes: waits === null ? scenes : [...scenes, waits] });
-  const all = [...l.past, ...fights], opens = (day: number): Scene => { const f = all.find((x) => x.day >= day) ?? main; return { s: "opens", act: f?.act ?? l.act, day, boxes: f?.boxes ?? end.containers, at: f?.turns.find((t) => t.n === 1)?.boxes ?? Array.from({ length: Math.min(16, f?.boxes ?? end.containers) }, (_, i) => FILLS[i]!) }; };
+  const all = [...l.past, ...fights], opens = (day: number): Scene => { const next = all.find((x) => x.day >= day), then = next?.day === day ? next : undefined, boxes = then?.boxes ?? boxesOn(l, day), stood = then?.turns.find((t) => t.n === 1)?.boxes; return { s: "opens", act: next?.act ?? l.act, day, boxes, at: stood ?? FILLS.slice(0, boxes ?? 0) }; };
   const joins = (e: Earned): Scene => ({ s: "joins", act: e.joined.act, day: e.joined.day, who: e.joined.who, from: e.joined.from, ...(e.joined.of === undefined ? {} : { of: e.joined.of }) });
   const earns = (e: Earned): Scene => ({ s: "earns", who: e.joined.who, did: e.did, kind: e.fight.rank === "fight" ? (e.fight.last?.kind ?? worstIn(e.fight) ?? e.fight.group) : e.fight.group, turn: e.fight.turns.findLast((t) => t.foes.length > 0) ?? null, act: e.fight.act });
   const meetsWith = (e: Earned): Scene => ({ s: "meets", day: e.fight.day, group: e.fight.group, foes: e.fight.turns[0]?.foes ?? [], kind: e.fight.rank === "fight" ? (e.fight.last?.kind ?? worstIn(e.fight) ?? e.fight.group) : e.fight.group, boxes: e.fight.turns[0]?.boxes ?? [], since: e.fight.day - e.joined.day, keeps: e.joined.who });

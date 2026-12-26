@@ -51,11 +51,11 @@ export type Earned = { readonly joined: Joined; readonly fight: Fought; readonly
 /**
  * The one that mattered most in these fights, if anybody did. Only who joined before that fight, and of a part she has set
  * out with, or has had twice, nobody could say which one it was. A fight counts the more the nearer it was. A part has to have done
- * two fifths of all that was done; a person a fifth, for people do what no hand does, and are never many.
+ * two fifths of all that was done; a person a fifth, for people do what no hand does, and are never many. And it has to be a deed worth a sentence: "It kept 8 damage off us." was none.
  */
 export function earned(fights: readonly Fought[], joined: readonly Joined[], starter: ReadonlySet<string>): Earned | null {
   const all = fights.filter((f) => f.end !== "on").flatMap((fight) => [...new Map(joined.filter((j) => j.day < fight.day && (j.who.startsWith("p:") || (!starter.has(j.id) && joined.filter((x) => x.id === j.id).length === 1))).map((j) => [j.who, j] as const)).values()].map((j): Earned => { const did = worth(fight, j.who); return { joined: j, fight, did, how: did.all * (0.6 + drama(fight) / 2) * (fight.end === "lost" ? 0.5 : 1) }; }));
-  const fits = all.filter(({ joined: j, did }) => (j.who.startsWith("p:") ? did.all >= 0.2 && (did.hull >= 8 || did.stopped + did.closed >= 6 || did.blows >= 2 || did.hands >= 3) : did.all >= 0.4));
+  const fits = all.filter(({ joined: j, did }) => (j.who.startsWith("p:") ? did.all >= 0.2 && (did.hull >= 15 || did.stopped + did.closed >= 15 || did.blows >= 3 || did.hands >= 3) : did.all >= 0.4 && (did.hull >= 20 || did.stopped + did.closed >= 20)));
   return fits.reduce<Earned | null>((best, x) => (best === null || x.how > best.how ? x : best), null);
 }
 

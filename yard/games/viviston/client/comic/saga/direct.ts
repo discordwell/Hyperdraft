@@ -106,7 +106,7 @@ const covers = ({ w, h }: How, wide: number, high: number): number => Math.max(w
 export function make(x: Scene, how: How): Make {
   const { w, h, act, seed } = how, sky = skyOf(act), way = seed % 2 === 0 ? 1 : -1;
   switch (x.s) {
-    case "opens": return { of: shot(how, { sky: skyOf(x.act), at: [w > 2.4 * h ? 560 + (seed % 5) * 70 : 868, 262], k: fits(how, 2500, 640 + (seed % 3) * 60), turn: ((seed % 7) - 3) * 0.7, things: [her({ boxes: x.at, lid: 0.6, looks: [1, 0] })] }), tells: [[tells("opens", { day: x.day, boxes: aboard(x.boxes) }, seed), "tl"]], sees: SEES.opens };
+    case "opens": return { of: shot(how, { sky: skyOf(x.act), at: [w > 2.4 * h ? 560 + (seed % 5) * 70 : 868, 262], k: fits(how, 2500, 640 + (seed % 3) * 60), turn: ((seed % 7) - 3) * 0.7, things: [her({ boxes: x.at, lid: 0.6, looks: [1, 0] })] }), tells: [[tells("opens", { day: x.day, boxes: x.boxes === null ? "" : aboard(x.boxes) }, seed).trim(), "tl"]], sees: SEES.opens };
     case "joins": {
       const id = x.who.slice(2), undated = (text: string): string => (how.said === x.day ? text.replace(/^Day \d+\. /, "") : text), slots = { day: x.day, who: nameOf(x.who), foe: x.of !== undefined ? aShip(x.of) : "it", ...says(x.who) }, sees = SEES.joins.replace("{who}", nameOf(x.who));
       if (x.who.startsWith("p:")) {

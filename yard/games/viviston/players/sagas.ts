@@ -23,20 +23,21 @@ function seenAfter(s: RunState, was: Observation): Observation {
   if (s.place.at !== "fight" || s.place.fight === null || s.asks.length > 0 || !("at" in was.page) || was.page.at !== "fight" || was.page.fight === null) return engine.observe(s);
   return { ...was, day: s.day, lights: s.lights, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, tally: s.tally, legal: [], page: { ...was.page, fight: s.place.fight } };
 }
-export type Run = { readonly seed: number; readonly who: string; readonly difficulty: Difficulty; readonly won: boolean; readonly acts: readonly { readonly told: Told; readonly fights: readonly Fought[] }[]; readonly end: Observation; readonly log: Log };
+export type Run = { readonly seed: number; readonly who: string; readonly difficulty: Difficulty; readonly won: boolean; readonly acts: readonly { readonly told: Told; readonly fights: readonly Fought[] }[]; readonly end: Observation; readonly log: Log; /** What she carried when each day was first seen, and as each fight began: read off the run itself, for whoever checks what is told. */ readonly carried: ReadonlyMap<number, readonly number[]> };
 export function sagaOf(seed: number, difficulty: Difficulty, who: Fighter, day: number): Run {
   const go = pilot({ ...HABITS, day }, who, seed), acts: Run["acts"][number][] = [], starter = new Set<string>(book.starter);
-  let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), obs = engine.observe(s), l: Log = EMPTY, turns = 0;
+  let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), obs = engine.observe(s), l: Log = EMPTY, turns = 0; const carried = new Map<number, number[]>([[obs.day, [obs.containers]]]);
   const ends = (at: Observation, next: Observation | null): void => { acts.push({ told: storyOf(l, at, starter, next === null ? null : waitsFor(at)), fights: foughtIn(l.steps, l.act) }); l = tells(l, acts.at(-1)!.told); };
   for (let steps = 0; steps < 20_000 && !("at" in obs.page && obs.page.at === "end"); steps++) {
     const key = go(s); turns = key === "f:end" ? turns + 1 : key.startsWith("f:") ? turns : 0; if (turns > 60) break;
     const r = engine.step(s, key as ActionKey); if (!r.ok) throw new Error(`seed ${seed}: ${r.reason}`);
     const now = seenAfter(r.state, obs); l = noted(l, { key, before: obs, after: now, events: r.log.filter((x) => "e" in x) as never });
+    if (now.day !== obs.day || r.log.some((x) => "e" in x && x.e === "fightBegun")) carried.set(now.day, [...(carried.get(now.day) ?? []), now.containers]);
     if (now.act !== obs.act) { ends(obs, now); l = turned(l, now); }
     s = r.state; obs = now;
   }
   if (foughtIn(l.steps, l.act).length > 0) ends(obs, null);
-  return { seed, who, difficulty, won: "at" in obs.page && obs.page.at === "end" && obs.page.won, acts, end: obs, log: l };
+  return { seed, who, difficulty, won: "at" in obs.page && obs.page.at === "end" && obs.page.won, acts, end: obs, log: l, carried };
 }
 
 if (import.meta.main) {
