@@ -19,7 +19,7 @@ export type Grip = { readonly wrist: readonly [number, number, number]; readonly
 /** How far a hand hangs from the level that has a part and nothing to do, how far from straight down one that is on her wound, how much one that holds something up leans to the side its arm comes from, and how one lies on her back. In radians. */
 const KEEPS = 0.72, ASLANT = 0.3, UPHOLDS = 0.1, LIES = 0.26, /** How far down a hand hangs from its wrist that would be let go of here. */ FAILS = 0.85;
 /** On a page 1440 wide: how deep behind her line an arm begins, for close behind it are her bays, and they may stand open; how high over it its bend is where it comes back down before her; how long its last length is where its hand has nothing to do over her back, where that lies, lifts or holds up, and at least and at most where it reaches. */
-const HIDDEN = 8, OVER = 46, LAST = { free: 42, lies: 46, lifts: 34, short: 14, least: 28, most: 120 } as const;
+const HIDDEN = /* between her doors one sees farther up */ newBody ? 38 : 8, OVER = 46, LAST = { free: 42, lies: 46, lifts: 34, short: 14, least: 28, most: 120 } as const;
 /** So much one leans where it leaves a post between two leaves that stand open. */
 const STANDS = 0.08;
 /** How far from its foot a hand is at most that has nothing to do, in halves of a palm. */

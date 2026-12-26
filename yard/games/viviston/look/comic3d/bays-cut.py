@@ -1,7 +1,7 @@
 # Cuts the sheets of orders.py into the game's pictures: NAME.ink.webp, as large as NAME.webp. python3 cut.py [sheet ...]
 import json, sys; from PIL import Image
 from PIL import ImageFilter
-def rimmed(o, r=4): a = o.getchannel('A').filter(ImageFilter.MaxFilter(2*r+1)).filter(ImageFilter.GaussianBlur(.8)); q = Image.new('RGBA', o.size, (38, 34, 45, 255)); q.putalpha(a); q.alpha_composite(o); return q
+from rim import rimmed
 import numpy as np
 QUIET = {'melk': .30, 'own': .72, 'bitaxi': .70, 'court': .75}     # so much of its colour a machine keeps: in her holds the containers are the only strong colours (asked for so, 2026-12-26)
 def quiet(q, k):
