@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActNo, ActionKey, CaseId, Game, GameEvent, GameState, LogEntry, RelicId } from "@yard/core";
-import { bossCase, createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
+import { LAST_STOP, bossCase, createLog, encSim, legalAction, legalActions, modulesOf, newRun, observe, publicSample, rulesOf, seed, startEncounter, step } from "@yard/core";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { Fight } from "@yard/protocol";
 import { actionNames, aheadOf, narrate, parseCommand, tell } from "@yard/protocol";
@@ -168,6 +168,17 @@ describe("what a foe of Last Train has of its own", async () => {
 // 2026-12-26, the page beside the text: a carriage works as the turn ends and again as the next one starts, and the text told
 // the first alone, of an end that wins the fight. And of a foe the turn's end fells, the move stood as it is written: 9 damage
 // where he would hit for 23, which is what whoever lets him live reckons with.
+// 2026-12-26, a reader's own act of Last Train: at the station before the act's boss, where one heals or makes a card better,
+// nothing said that all the health lost comes back as the act ends.
+it("what an act's end gives back is told on a run's first screen, and again where the act's last fight comes next", () => {
+  const state = newRun(lastTrain, { seed: seed(3), difficulty: "regular" }), first = sessionScreen(lastTrain, state, 0, NOTHING_SHOWN), again = () => sessionScreen(lastTrain, state, 0, first.shown).page.tells ?? [];
+  expect(again()).toEqual([]);
+  const { stops, paths } = observe(lastTrain, state).run.map!, last = stops.find((s) => s.kind === LAST_STOP)!;
+  Object.assign(state.run.map!, { at: paths.find(([, to]) => to === last.id)![0] });
+  expect(again()).toHaveLength(1);
+  expect(first.page.tells).toContain(again()[0]);
+});
+
 describe("what is told of a turn of Last Train before it ends", () => {
   const page = pageWords(lastTrain, "Last Train", { terms: trainTerms });
   const seen = (state: GameState) => sessionScreen(lastTrain, state, 0, NOTHING_SHOWN, { page, all: true }).page;

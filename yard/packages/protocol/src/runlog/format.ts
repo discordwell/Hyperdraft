@@ -42,6 +42,8 @@ export type RunLogSetup = {
   readonly coldOpen: string;
   /** What the run was dealt (core run/deal.ts), resolved like the cold open; absent where nothing was. */
   readonly deal?: Deal;
+  /** The run is played by hand (core RunSetup.byHand); absent for a search's, and for a log from before it was written. */
+  readonly byHand?: true;
   /**
    * The named tuning the run plays under (core RunState.tuning; BRIEF 5.13: "a run is its start (build, seed,
    * difficulty, tuning)"); absent: the game's default. A replay plays the game under it.
@@ -248,7 +250,7 @@ export function parseLine(v: unknown): RunLogLine | string {
       const b = v["build"];
       const s = v["setup"];
       if (!isObject(b) || typeof b["contentHash"] !== "string" || typeof b["schema"] !== "number") return "a header without its build";
-      if (!isObject(s) || typeof s["seed"] !== "number" || (s["difficulty"] !== "regular" && s["difficulty"] !== "hard") || typeof s["coldOpen"] !== "string" || (s["tuning"] !== undefined && typeof s["tuning"] !== "string")) return "a header without its setup";
+      if (!isObject(s) || typeof s["seed"] !== "number" || (s["difficulty"] !== "regular" && s["difficulty"] !== "hard") || typeof s["coldOpen"] !== "string" || (s["tuning"] !== undefined && typeof s["tuning"] !== "string") || (s["byHand"] !== undefined && s["byHand"] !== true)) return "a header without its setup";
       if (typeof v["game"] !== "string" || typeof v["runId"] !== "string" || typeof v["playerId"] !== "string" || typeof v["start"] !== "string" || !isObject(v["who"])) return "a header missing a field";
       return v as RunLogHeader;
     }

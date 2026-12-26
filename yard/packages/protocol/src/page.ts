@@ -157,10 +157,11 @@ export type Act = {
 export type Left = { readonly health: number; readonly orLess?: true };
 
 export type Leaves = {
-  /** `unknown`: what a foe does is hidden, so it can't be told. */
-  readonly you: Left & { readonly falls?: true; readonly unknown?: true };
+  /** `unknown`: what a foe does is hidden, so it can't be told. `onTheWay`: what becomes of it before it stands so. */
+  readonly you: Left & { readonly falls?: true; readonly unknown?: true; readonly onTheWay?: string };
   /** Every foe that stands now, and with `comes` those that come in by then. `falls`: before it acts, after it has, or it leaves by itself. */
   readonly foes: readonly (Left & { readonly id: number; readonly name: string; readonly falls?: "before" | "after" | "leaves"; readonly comes?: true })[];
+  /** The fight is won by it: the healths are those it ends on, before what a win heals. */
   readonly won?: true;
   /** What else holds then, or comes on the way. */
   readonly also?: readonly string[];
