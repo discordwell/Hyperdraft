@@ -112,5 +112,19 @@ ${IN} .hf-hide .fill.fill.fill { fill: ${paper}; } ${IN} .hf-hide .rim.rim.rim {
 ${IN} .hf[data-form="phone"] .lk-rise .hf-hold-told { translate: 0 -9px; } ${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)::before { inset: -3px -7px -4px; }
 /* The crossing from one act into the next is an old dark painting: paler, until it is painted anew. */
 ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: brightness(1.7) contrast(.58) saturate(.8); }
+
+/* What lies open over a page lies on its own sky. */
+${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${IN} .hf-opened .hf-water.hf-water { background: ${paper} url("${sky1}") center / cover no-repeat !important; } ${IN} :is(.hf-opens, .hf-opened) .hf-water.hf-water > * { display: none !important; }
+/* The shell's own small boxes: ruled, and square. */
+${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
+
+/* What somebody calls for is told in a caption that ends above the first answer. */
+${IN} .lk-call > header::before { inset: -5px -13px -3px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > h1 { font-size: 40px; margin-bottom: 6px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > p { font-size: 19.5px; line-height: 1.26; }
+
+/* The wiki is a book printed on the same paper: black words, blue for numbers and for what one has open, red where it was red. */
+${IN} :is(.hb, .hb-tip) { ${Object.entries({ stock: paper, "game-ink": black, "game-chalk": "#efe0c2", "game-deep": paper, "game-abyss": black, "game-wine": blue, "game-teal": blue, "game-steel": "#514a57", "game-faded": "#514a57", rule: "#8f8590", theirs: black, map: "#f3e6cb", "map-near": "#e9dabb", "map-at": paper, lies: "none", disc: paper, rim: black, red, redShade: "#6d1a11", slate: "#514a57", slateShade: black }).map(([name, is]) => `--${name}: ${is} !important;`).join(" ")} color: ${black}; background-color: ${paper}; }
+${IN} .hb .hb-top { background: ${paper}; border-bottom: 1.8px solid ${black}; } ${IN} .hb .hb-top nav button[aria-pressed="true"] { color: ${blue}; box-shadow: inset 0 -3px 0 ${blue}; } ${IN} .hb .hb-top input { background: #fffaf0; box-shadow: inset 0 0 0 1.6px ${black}; border-radius: 0; color: ${black}; }
+${IN} .hb :is(.hb-press, .hb-views button, .hb-sift button, .hb-edit select, .hb-sift select, .hb-kinds button, .hb-way ol button, .hb-edit .hb-step) { background: ${paper}; box-shadow: inset 0 0 0 1.4px ${black}; border-radius: 0; color: ${black}; } ${IN} .hb :is(.hb-views button, .hb-sift button, .hb-kinds button, .hb-way ol button)[aria-pressed="true"] { box-shadow: inset 0 0 0 2.4px ${blue}; color: ${blue}; background: #fffaf0; }
+${IN} .hb :is(.hb-chance > i > i, .hb-far i) { background: ${blue}; border-radius: 0; } ${IN} .hb-tip { ${framed(FRAME)}; background: ${paper} padding-box; border-radius: 0; box-shadow: none; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

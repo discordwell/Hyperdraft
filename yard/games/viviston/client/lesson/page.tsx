@@ -23,6 +23,7 @@ import { lead } from "./lead.ts";
 import { TAUGHT, steps } from "./steps.ts";
 import { fightOf, table } from "./table.ts";
 import { leave } from "./when.ts";
+import { cloth } from "../ink/cloth.ts";
 
 // The turn is not to be ended while the container is carried anywhere else than before its rib: the button is dark then (asked for so, 2026-12-23).
 // Its box keeps its size, and Leave its place: Leave came to stand where Next had been, and a second press there left the lesson (2026-12-23).
@@ -65,7 +66,7 @@ export function LessonPage({ box }: Props) {
   if (laid === null || said === null) return null;
   return (
     <StoreContext.Provider value={laid.store as unknown as Store<GameShape>}>
-      <style>{CSS}</style>
+      <style>{cloth(CSS)}</style>
       <div className="hf-lesson" data-waits={said.waits ?? ""}><Position key={laid.n} box={box} /></div>
       <Box said={said} out={out} early={laid.n !== newest || here !== newest} phone={isPhone(box)} />
     </StoreContext.Provider>
