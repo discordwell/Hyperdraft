@@ -1,10 +1,12 @@
 // The enemy fleet in the ink dress, ship by ship as it is painted (asked for so by the owner, 2026-12-26). One row a kind, by its id in the rules, in the form of ships.ts, which asks here
 // first. The models they are painted from, and the scripts that cut the paintings into these pictures and say their numbers, lie in comic3d/fleet.
-import { CHOPS, CUTS, GOES_OFF, HAMMERS, HOOKS, LETS_GO, POSTS, RAMS, RUBS, SKIPS, SPEARS, STABS, STAYS, STOOPS, SWALLOWS, SWINGS, UNFOLDS } from './moves.ts';
-import type { Cut, Ship } from './ships.ts';
+import { BITES, CHOPS, CUTS, DRIVEN_IN, FLAYS, GOES_OFF, HAMMERS, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SKIPS, SPEARS, STABS, STAYS, STOOPS, SWALLOWS, SWINGS, UNFOLDS } from './moves.ts';
+import type { Way } from '../client/fight/blows.ts';
+import type { Cut, Gang, P, Ship } from './ships.ts';
 
 /** Both halves as they were torn, cut out of the painting. */
-const torn = (name: string, x: number, [bx, by, bw, bh]: readonly [number, number, number, number], [sx, sy, sw, sh]: readonly [number, number, number, number], kept = 1): Ship['left'] => ({ x, hulls: [], kept, painted: { bow: [`${name}-bow`, bx, by, bw, bh] as Cut, stern: [`${name}-stern`, sx, sy, sw, sh] as Cut } });
+type Box = readonly [number, number, number, number];
+const torn = (name: string, x: number, [bx, by, bw, bh]: Box, [sx, sy, sw, sh]: Box, kept = 1): Ship['left'] => ({ x, hulls: [], kept, painted: { bow: [`${name}-bow`, bx, by, bw, bh] as Cut, stern: [`${name}-stern`, sx, sy, sw, sh] as Cut } });
 
 const BITAXI = { turn: -0.15, flame: 'fire-blue' } as const;
 
@@ -31,6 +33,16 @@ export const INK: Readonly<Record<string, Ship>> = {
   ram: { made: { t: 'whole', rest: 'maul-ink', strikes: null }, way: HAMMERS, w: 1200, high: 741, mid: [600, 330], bow: [300, 720], fires: [[1160, 170, 104], [1152, 250, 108]], thick: 420, long: { far: 3.5, held: 4.2 }, left: torn('maul-ink', 660, [6, 6, 679, 729], [638, 119, 556, 322]) },
   // Looter, Chy'ss's: its mouth is its hold.
   lighter: { made: { t: 'mouth', rest: 'looter-ink', near: 'looter-ink-near', jaw: 'looter-ink-jaw', lies: [41, 2], hinge: [859, 353], shuts: 0.36, page: 'looter-ink-page' }, way: SWALLOWS, hangs: { at: [500, 405], size: 0.86, along: 1 }, w: 1200, high: 624, mid: [600, 320], bow: [60, 330], fires: [[1085, 258, 88], [1152, 297, 92], [1105, 400, 90]], thick: 300, long: { far: 3.8, held: 4.6 }, left: torn('looter-ink', 640, [6, 295, 660, 323], [613, 196, 581, 394]) },
+  // The Forty: a wall of twenty bows, and patched with the plates of twenty others. Every other bow is driven out as it strikes.
+  usualChannels: { made: { t: 'whole', rest: 'forty-ink', strikes: 'forty-ink-strikes' }, way: RAKES, w: 1500, high: 866, mid: [430, 520], bow: [85, 600], fires: [[1404, 325, 100], [1456, 332, 100], [1398, 396, 98], [1450, 404, 98]], thick: 760, left: { bow: 'forty-ink-bow', bowAt: [79, 6], size: [399, 854], kept: 0.4, hull: 'forty-ink-hull', hullAt: [429, 21] }, great: { turn: -0.1, dark: 0, tine: 'forty-ink-tine', root: [240, 560], gate: [760, 240], plates: [[324, 272], [324, 420]] }, long: { far: 6.8, held: 6.8 } },
+  // The Winch: a drum full of chain in a frame, and before it a press of two halves that stand the wider open the more of its chain is in.
+  capstan: { made: { t: 'press', rest: 'winch-ink', upper: 'winch-ink-up', lower: 'winch-ink-low', hinge: [492, 355], shuts: 0.34, page: 'winch-ink-page' }, hauls: [[120, 368], [470, 368]], way: { ...BITES, ends: 1.2 }, turn: -0.16, w: 1400, high: 728, mid: [700, 330], bow: [40, 400], fires: [[1254, 195, 120], [1345, 237, 124], [1242, 345, 118], [1332, 391, 122]], thick: 560, left: torn('winch-ink', 473, [6, 45, 501, 677], [454, 6, 940, 658], 0.7), long: { far: 5, held: 5 } },
+  // Ambush: nothing to be seen of it but plates; its blades come out from under them.
+  seenAndNotHeard: { made: { t: 'claws', rest: 'ambush-ink', blade: 'ambush-ink-blade', root: [214, 13], at: [[300, 440, 0.1], [440, 470, 0], [580, 480, -0.08], [720, 460, -0.16], [860, 420, -0.24]] }, way: LOOMS, turn: -0.12, w: 1200, high: 702, mid: [560, 350], bow: [230, 860], fires: [], thick: 520, left: torn('ambush-ink', 600, [6, 6, 620, 690], [573, 26, 621, 655], 0.8), long: { far: 4.6, held: 5 } },
+  // Mocker: a jaw, a cup with a shot in it and a heavy pad on one wheel: whatever is done to it, it has the tool for it.
+  ifEveryoneDidThat: { made: { t: 'wheel', rest: 'mocker-ink', blade: 'mocker-ink-tools', at: [642, 517], swings: 0.92, page: 'mocker-ink-page' }, way: KNOCKS, turn: -0.1, w: 1200, high: 1001, mid: [560, 480], bow: [20, 560], fires: [[1112, 388, 62], [1162, 410, 63], [1131, 479, 62]], thick: 300, left: torn('mocker-ink', 690, [6, 6, 709, 989], [677, 341, 517, 479], 0.8), long: { far: 3.25, held: 3.7 } },
+  // Flayer: saws all round, and no smooth place on it to take hold of.
+  handsToYourself: { made: { t: 'whole', rest: 'flayer-ink', strikes: 'flayer-ink-strikes', flickers: true }, way: FLAYS, turn: -0.12, w: 1200, high: 983, mid: [580, 460], bow: [330, 920], fires: [[1147, 398, 103], [1137, 523, 101]], thick: 380, left: torn('flayer-ink', 640, [6, 59, 660, 918], [613, 6, 580, 869], 0.8), long: { far: 3.3, held: 3.6 } },
   // The Bitaxi: pale, long, bent and alive; each flies in another way, and all of them with one small blue flame. Swift: a thin new moon with a body hung in it.
   greaser: { made: { t: 'whole', rest: 'swift-ink', strikes: null }, way: SKIPS, w: 900, high: 1096, mid: [330, 562], bow: [86, 582], fires: [[734, 556, 80]], ...BITAXI, joint: [690, 60], glass: [260, 580], thick: 240, left: torn('swift-ink', 260, [7, 6, 887, 1083], [223, 460, 530, 235], 0.8), long: { far: 2.3, held: 2.6 } },
   // Peregrine: one long lance, its wands laid back.
@@ -44,10 +56,19 @@ export const INK: Readonly<Record<string, Ship>> = {
   // Lapwing: one bent edge, and a crest.
   porter: { made: { t: 'whole', rest: 'lapwing-ink', strikes: null }, way: CHOPS, w: 1200, high: 947, mid: [430, 600], bow: [11, 615], fires: [], ...BITAXI, joint: [260, 60], glass: [420, 620], thick: 260, left: torn('lapwing-ink', 240, [3, 273, 340, 670], [204, 4, 992, 815]), long: { far: 2.2, held: 2.4 } },
   // The Heron, Poy Ty Ruy's own, with the forest in its nest: it stands far off, and its neck is its lance.
-  properDistance: { made: { t: 'spears', rest: 'heron-ink', strikes: 'heron-ink-strikes', spar: 'heron-ink-neck', high: 26.6, hides: 492, roots: [[478, 396], [478, 396], [478, 396]], neck: { crest: 'heron-ink-crest', at: [528, -84] } }, tied: [566, 686], way: SPEARS, w: 1200, high: 1014, mid: [600, 440], bow: [9, 228], fires: [], ...BITAXI, turn: 0, glass: [650, 440], thick: 260, left: { x: 480, hulls: [], painted: { bow: ['heron-ink-bow', 6, 6, 856, 425], stern: ['heron-ink-strikes', 0, 0, 1200, 1014] } }, long: { far: 4.4, held: 4.6 } },
+  properDistance: { made: { t: 'spears', rest: 'heron-ink', strikes: 'heron-ink-strikes', spar: 'heron-ink-neck', high: 26.6, hides: 492, roots: [[478, 396], [478, 396], [478, 396]], neck: { crest: 'heron-ink-crest', at: [528, -84] } }, tied: [566, 686], way: SPEARS, w: 1200, high: 1014, mid: [600, 360], bow: [9, 228], fires: [], ...BITAXI, turn: 0, glass: [650, 440], thick: 260, left: { x: 480, hulls: [], painted: { bow: ['heron-ink-bow', 6, 6, 856, 425], stern: ['heron-ink-strikes', 0, 0, 1200, 1014] } }, long: { far: 4.1, held: 4.4 } },
   // Absolute: the wall is drawn by the board (client/ink/gates.ts); here is all of it for a page, and one of its lids by itself.
   everythingInItsPlace: { made: { t: 'whole', rest: 'absolute-ink-page', strikes: null }, far: 'absolute-ink-page', way: { ...POSTS, ends: 4.3 }, stiff: true, turn: 0, w: 1200, mid: [600, 116], bow: [600, 170], fires: [], thick: 200, left: 'absolute-ink-lid', long: { far: 3.9, held: 3.9 } },
   station: { made: { t: 'whole', rest: 'absolute-ink-lid', strikes: null }, way: POSTS, stiff: true, turn: 0, w: 336, high: 441, mid: [168, 220], bow: [168, 380], fires: [], thick: 280, left: 'absolute-ink-lid', long: { far: 1.75, held: 1.75 } },
   // Appeal: the house is drawn by the board (client/ink/niches.ts); here is its head with the shut door, and all of it for a page.
   appeal: { made: { t: 'whole', rest: 'appeal-ink-head', strikes: null, page: 'appeal-ink-page' }, way: { ...STAYS, ends: 5 }, stiff: true, turn: 0, w: 600, mid: [300, 330], bow: [300, 500], fires: [], thick: 300, left: 'appeal-ink-head', long: { far: 300 / 144, held: 300 / 144 } },
 };
+
+/** The Muster: twelve of three kinds, a block, a hammer and a beak, that hang on one another by the clamps on back and belly. */
+const HUNG: Gang = { picture: 'muster-ink-great', page: 'muster-ink-great', w: 1400, long: 9.2, columns: [1150, 712, 274], rows: [530, 392, 254, 116], fires: [[1395, 110, 100], [1395, 248, 100], [1395, 386, 100], [1395, 524, 100]] };
+const dart = (name: string, strikes: string | null, way: Way, bow: P, high: number, fire: number, more: readonly [Box, Box], /** Its picture begins so much further left, for what runs out there. */ out = 0): Ship => ({ made: { t: 'whole', rest: `muster-ink-${name}`, strikes }, way: { ...way, ends: 1.1 }, w: 800 + out, high, mid: [400 + out, 176], bow: [bow[0] + out, bow[1]], fires: [[790 + out, fire, 150]], thick: 260, left: torn(`muster-ink-${name}`, 400 + out, ...more), long: { far: (2.6 * (800 + out)) / 800, held: (3.1 * (800 + out)) / 800 }, gang: HUNG });
+export const INK_GANG: readonly Ship[] = [
+  dart('ram', null, DRIVEN_IN, [8, 210], 344, 140, [[6, 6, 420, 332], [373, 34, 421, 261]]),
+  dart('hammer', 'muster-ink-hammer-strikes', RUNS_OUT, [8, 200], 351, 146, [[80, 6, 420, 339], [447, 28, 421, 272]], 74),
+  dart('beak', null, DRIVEN_IN, [10, 230], 339, 140, [[6, 6, 420, 327], [373, 13, 421, 279]]),
+];

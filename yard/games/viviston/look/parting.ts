@@ -1,4 +1,5 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
+import { inked } from './dress.ts';
 import { clamp } from './art.ts';
 import { drifts, path, type P, slabs } from '../client/fight/stone.ts';
 import { folds, hauledTo } from './hauled.ts';
@@ -194,15 +195,18 @@ function sinks(g: G, art: Art, p: Parting, t: number, d: number): void {
   /** Its own dots, as it lies then. */
   const base = (at: number): void => { const q = stands(at); g.setTransform(d, 0, 0, d, q.x * d, (q.y + (at === t ? 5 * jolts : 0) * z) * d); g.rotate(turnOf(at)); g.scale(size(at), size(at)); g.translate(-s.mid[0], -s.mid[1]); };
   const o = (sheet ??= document.createElement('canvas')).getContext('2d')!; if (sheet.width !== im.width || sheet.height !== im.height) { sheet.width = im.width; sheet.height = im.height; } o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, im.width, im.height); o.drawImage(im, 0, 0); o.globalCompositeOperation = 'source-atop';
-  const dark = 0.30 + 0.70 * soft(1.8, 0.9 * SINKS, t), from = (1.45 * (1 - dark) - 0.45) * im.width, shade = o.createLinearGradient(from, 0, from + 0.5 * im.width, 0.2 * im.width); shade.addColorStop(0, 'rgba(6,1,9,0)'); shade.addColorStop(1, 'rgba(6,1,9,.94)'); o.fillStyle = shade; o.fillRect(0, 0, im.width, im.height);
-  // What burns in it is seen through the holes, once, as each of them opens.
-  o.globalCompositeOperation = 'lighter'; for (const [a, b, at] of GIVES) { const lit = t < at ? 0 : Math.exp(-(t - at) * 3.4); if (lit < 0.02) continue; const warm = o.createRadialGradient(a - x, b - y, 0, a - x, b - y, 210); warm.addColorStop(0, `rgba(255,206,150,${0.95 * lit})`); warm.addColorStop(0.4, `rgba(236,120,64,${0.5 * lit})`); warm.addColorStop(1, 'rgba(150,40,40,0)'); o.globalCompositeOperation = 'source-atop'; o.fillStyle = warm; o.fillRect(0, 0, im.width, im.height); }
+  if (inked) { /* it grows pale, as all that is far off does, and nothing burns in it */ o.fillStyle = `rgba(228,208,222,${(0.72 * soft(1.2, 0.9 * SINKS, t)).toFixed(3)})`; o.fillRect(0, 0, im.width, im.height); }
+  else {
+    const dark = 0.30 + 0.70 * soft(1.8, 0.9 * SINKS, t), from = (1.45 * (1 - dark) - 0.45) * im.width, shade = o.createLinearGradient(from, 0, from + 0.5 * im.width, 0.2 * im.width); shade.addColorStop(0, 'rgba(6,1,9,0)'); shade.addColorStop(1, 'rgba(6,1,9,.94)'); o.fillStyle = shade; o.fillRect(0, 0, im.width, im.height);
+    // What burns in it is seen through the holes, once, as each of them opens.
+    o.globalCompositeOperation = 'lighter'; for (const [a, b, at] of GIVES) { const lit = t < at ? 0 : Math.exp(-(t - at) * 3.4); if (lit < 0.02) continue; const warm = o.createRadialGradient(a - x, b - y, 0, a - x, b - y, 210); warm.addColorStop(0, `rgba(255,206,150,${0.95 * lit})`); warm.addColorStop(0.4, `rgba(236,120,64,${0.5 * lit})`); warm.addColorStop(1, 'rgba(150,40,40,0)'); o.globalCompositeOperation = 'source-atop'; o.fillStyle = warm; o.fillRect(0, 0, im.width, im.height); }
+  }
   base(t); g.globalAlpha = 1 - soft(0.78 * SINKS, SINKS, t); g.drawImage(sheet, x, y);
   // Plates come off where it gives, slowly, up and to the sides: never down between her and us, and never larger than they are painted (asked for so, 2026-12-23).
   const plates = art('harrow-plates'); for (const [n, [a, b, at, there]] of GIVES.entries()) for (let i = 0; i < 5 - Math.min(1, n); i++) {
     const q = t - at - 0.03 * i; if (q < 0) continue; const way = there + (i / (4 - Math.min(1, n)) - 0.5) * 1.9 + (chance(seed + n, i) - 0.5) * 0.5, fast = 70 + 150 * chance(seed + n, i + 10), high = Math.sin(way), which = (i + 5 * n) % PLATES.all;
     base(at); g.translate(a, b); g.rotate(-turnOf(at)); g.scale(1 / size(at), 1 / size(at)); g.translate(Math.cos(way) * (goes(q, fast) + 60) * z, high * (goes(q, fast) + 60) * z * (high > 0 ? 0.45 : 0.8)); g.rotate((chance(seed + n, i + 20) - 0.5) * 1.2 + (chance(seed + n, i + 30) - 0.5) * 1.1 * q);
-    g.scale(p.k, p.k * (0.45 + 0.55 * Math.abs(Math.cos((chance(seed + n, i + 50) - 0.5) * 1.6 * q)))); g.globalAlpha = 1 - soft(1.6, 4.2, q); g.drawImage(plates, (which % PLATES.row) * PLATES.w, Math.floor(which / PLATES.row) * PLATES.h, PLATES.w, PLATES.h, -PLATES.w / 2, -PLATES.h / 2, PLATES.w, PLATES.h);
+    g.scale(p.k, p.k * (0.45 + 0.55 * Math.abs(Math.cos((chance(seed + n, i + 50) - 0.5) * 1.6 * q)))); g.globalAlpha = 1 - soft(1.6, 4.2, q); const f = plates.width / (PLATES.w * PLATES.row); g.drawImage(plates, (which % PLATES.row) * PLATES.w * f, Math.floor(which / PLATES.row) * PLATES.h * f, PLATES.w * f, PLATES.h * f, -PLATES.w / 2, -PLATES.h / 2, PLATES.w, PLATES.h);
   }
   g.globalAlpha = 1;
 }

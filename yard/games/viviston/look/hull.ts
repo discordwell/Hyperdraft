@@ -86,6 +86,7 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
   const on = made.t === 'tool' && load?.at == null; if (!on && made.t !== 'stone' && made.t !== 'mouth') loaded(load?.at ?? hangs?.at ?? mid);
   switch (made.t) {
     case 'whole': {
+      if (made.flickers === true && made.strikes !== null) { part(open > 0.05 && Math.floor(spins) % 2 !== 0 ? made.strikes : made.rest); return; }
       const far = made.strikes === null ? 0 : tanks !== undefined ? open : clamp((open - 0.35) / 0.3), was = g.globalAlpha; if (far < 1 || tanks !== undefined) part(made.rest); if (made.strikes === null) return;
       if (far > 0) { g.globalAlpha = was * far; part(made.strikes); }
       // Its own light on itself, again and again, until it is white.
@@ -104,6 +105,8 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs, sags }: Ship, { o
       g.restore(); return;
     }
     case 'wheel': { const [x, y] = made.at; g.save(); g.translate(x, y); g.rotate(spins); g.translate(-x, -y); part(made.blade); g.restore(); part(made.rest); return; }
+    case 'press': { const [x, y] = made.hinge, turn = made.shuts * (1 - clamp(open)); for (const [name, side] of [[made.lower, 1], [made.upper, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * turn); g.translate(-x, -y); part(name); g.restore(); } part(made.rest); return; }
+    case 'claws': { if (open > 0.02) for (const [x, y, turn] of made.at) { g.save(); g.translate(x, y); g.rotate(turn); g.scale(0.4 + 0.6 * open, open); part(made.blade, -made.root[0], -made.root[1]); g.restore(); } part(made.rest); return; }
     case 'knife': { const [x, y] = made.hinge, way = Math.atan2(made.tip[1] - y, made.tip[0] - x); g.save(); g.translate(x, y); g.rotate(way + spins); g.scale(longer, 1); g.rotate(-way); g.translate(-x, -y); part(made.blade, ...made.lies); g.restore(); part(made.rest); return; }
     case 'mouth': { const [x, y] = made.hinge; part(made.rest); loaded(load?.at ?? hangs?.at ?? mid); part(made.near); g.save(); g.translate(x, y); g.rotate(-made.shuts * open); g.translate(-x, -y); part(made.jaw, ...made.lies); g.restore(); return; }
     case 'tool': {

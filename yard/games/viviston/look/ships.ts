@@ -4,7 +4,7 @@ import type { Way } from '../client/fight/blows.ts';
 import { url } from './art.ts';
 import { COURT } from './court.ts';
 import { inked } from './dress.ts';
-import { INK } from './ink-ships.ts';
+import { INK, INK_GANG } from './ink-ships.ts';
 import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SEALED, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, HOUSE, LOOSE, SHEET } from './splinter.ts';
 import { heftOf, slides, type Stone } from './stone.ts';
@@ -19,7 +19,7 @@ type Made =
   /** Its hull and the two halves of its bow, that turn about a hinge. `over`: what of the hull lies over them; its bow where they are shut; how far they stand apart where they are painted so, each of them, in radians; and the drum on it, along its edge: its cable goes round as what it hauls comes in, and `strand` is how far, in dots, until it looks the same again. */
   | { readonly t: 'jaws'; readonly body: string; readonly beak: string; readonly jaw: string; readonly hinge: P; readonly over?: { readonly src: string; readonly shut: string; readonly parted: number; readonly drum: readonly P[]; readonly strand: number } }
   /** One picture, and one of it as it strikes, painted on the same spot; null: there is none. */
-  | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null; /** All of it, where the board draws a part by itself. */ readonly page?: string }
+  | { readonly t: 'whole'; readonly rest: string; readonly strikes: string | null; /** The two are shown by turns as it works, so that its saws run (ink dress). */ readonly flickers?: true; /** All of it, where the board draws a part by itself. */ readonly page?: string }
   /** One picture, and of the other only the blades that come out of their slots: each stands between two places along the hull. */
   | { readonly t: 'blades'; readonly rest: string; readonly strikes: string; readonly at: readonly P[] }
   /** Stone with pieces of it that hang free (stone.ts). */
@@ -49,7 +49,11 @@ type Made =
   /** A bow of two halves that swing open: the ship at rest, its bow alone as it stands open and where that lies, and round what each half turns. */
   | { readonly t: 'rake'; readonly rest: string; readonly open: string; readonly at: P; readonly hinges: readonly [P, P] }
   /** A round blade that turns about `at`, behind the arm that holds it; `page`: both in one picture (ink dress). */
-  | { readonly t: 'wheel'; readonly rest: string; readonly blade: string; readonly at: P; readonly page: string }
+  | { readonly t: 'wheel'; readonly rest: string; readonly blade: string; readonly at: P; /** It does not run: what hangs on it swings round so far, in radians, as it strikes. */ readonly swings?: number; readonly page: string }
+  /** The two halves of a press that stand open before its hull, each in the frame of all of it: shut, each has turned so far about their hinge, in radians (ink dress). */
+  | { readonly t: 'press'; readonly rest: string; readonly upper: string; readonly lower: string; readonly hinge: P; readonly shuts: number; readonly page: string }
+  /** A hull that shows nothing, and long blades that come out from under its plates, one of each from here, turned so (ink dress); `root`: there each of them is fast. */
+  | { readonly t: 'claws'; readonly rest: string; readonly blade: string; readonly root: P; readonly at: readonly (readonly [number, number, number])[] }
   /** A blade laid back under its hull, that turns about `hinge` and opens as it strikes, until its `tip` points where it goes; `lies`: where its picture lies in that of the hull (ink dress). */
   | { readonly t: 'knife'; readonly rest: string; readonly blade: string; readonly lies: P; readonly hinge: P; readonly tip: P; readonly page: string }
   /** A hull whose lower jaw is its hold: what it has lies in there, behind the wall that is `near`; its upper jaw stands open and shuts by so much about `hinge` (ink dress). */
@@ -198,7 +202,7 @@ const GANG_LONG = { far: 2.6, held: 3.1 } as const, GANG: readonly Ship[] = [
   whole('muster-press', 'muster-press-strikes', { ...RUNS_OUT, ends: 1.1 }, { w: 727, mid: [405, 154], bow: [20, 170], fires: [[716, 102, 88], [716, 193, 88]], thick: 205, long: { far: 2.93, held: 3.5 }, gang: HUNG, left: { x: 400, hulls: [[154, 205]], painted: { bow: ['muster-press-bow', 89, -13, 366, 297], stern: ['muster-press-stern', 364, 19, 364, 259] } } }),
 ];
 /** Kinds of which no two stand alike, met in turn. */
-const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntries([...LIKE_RAIDERS].map((kind) => [kind, BLUNT.has(kind) ? RAMMERS : RAIDERS])), muster: GANG };
+const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntries([...LIKE_RAIDERS].map((kind) => [kind, BLUNT.has(kind) ? RAMMERS : RAIDERS])), muster: inked ? INK_GANG : GANG };
 
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
 export const shipOf = (kind: string, n: number): Ship | null => ALL[kind] ?? SEVERAL[kind]?.[n % SEVERAL[kind]!.length] ?? null;
@@ -233,9 +237,9 @@ export const isPainted = (kind: string): boolean => kind in ALL || kind in SEVER
 const layers = (made: Made & { readonly t: 'jaws' }): readonly string[] => [made.body, made.beak, made.jaw, ...(made.over === undefined ? [] : [made.over.src])];
 const there = (...names: readonly (string | null)[]): readonly string[] => names.filter((name) => name !== null);
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
-export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? layers(made) : made.t === 'tool' || made.t === 'wheel' || made.t === 'knife' || made.t === 'mouth' ? [made.page] : made.t === 'panes' ? [made.rest, made.glass] : made.t === 'stone' ? there(made.rest, made.over) : [('page' in made ? made.page : undefined) ?? made.rest]);
+export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? layers(made) : made.t === 'tool' || made.t === 'wheel' || made.t === 'knife' || made.t === 'mouth' || made.t === 'press' ? [made.page] : made.t === 'panes' ? [made.rest, made.glass] : made.t === 'stone' ? there(made.rest, made.over) : [('page' in made ? made.page : undefined) ?? made.rest]);
 /** What it is laid together of on the board. */
-const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'panes' ? [made.rest, made.glass, made.gone, made.cracks, made.knife.src, HOUSE] : made.t === 'perches' ? [made.rest, made.empty] : made.t === 'stone' ? there(made.rest, made.over, made.dark) : made.t === 'jaws' ? [...layers(made), ...(made.over === undefined ? [] : [made.over.shut])] : made.t === 'spears' ? [made.rest, made.strikes, made.spar] : made.t === 'noose' ? [made.rest, made.strikes, made.hand] : made.t === 'wheel' || made.t === 'knife' ? [made.rest, made.blade] : made.t === 'mouth' ? [made.rest, made.near, made.jaw] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
+const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'panes' ? [made.rest, made.glass, made.gone, made.cracks, made.knife.src, HOUSE] : made.t === 'perches' ? [made.rest, made.empty] : made.t === 'stone' ? there(made.rest, made.over, made.dark) : made.t === 'jaws' ? [...layers(made), ...(made.over === undefined ? [] : [made.over.shut])] : made.t === 'spears' ? [made.rest, made.strikes, made.spar, ...(made.neck === undefined ? [] : [made.neck.crest])] : made.t === 'noose' ? [made.rest, made.strikes, made.hand] : made.t === 'wheel' || made.t === 'knife' || made.t === 'claws' ? [made.rest, made.blade] : made.t === 'mouth' ? [made.rest, made.near, made.jaw] : made.t === 'press' ? [made.rest, made.upper, made.lower] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
 export const isBeaten = (left: Ship['left']): left is Beaten => typeof left !== 'string' && 'bow' in left;
 const lies = (left: Ship['left']): readonly string[] => (typeof left === 'string' ? [left] : isBeaten(left) ? [left.bow, left.hull] : left.painted === undefined ? [] : typeof left.painted === 'string' ? [left.painted] : [left.painted.bow[0], left.painted.stern[0]]);
 /** All that a ship of this kind is drawn with as long as it is whole, whichever of its fight it is: it is not seen before these are here. */
