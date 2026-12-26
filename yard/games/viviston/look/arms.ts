@@ -1,4 +1,5 @@
 // Her arms, as cranes with human hands: one painted arm drawn along a line that bends at the elbow, and a painted hand at the end of it. At rest they lie folded along her back.
+import { styleA } from './dress.ts';
 import type { Painting } from './softly.ts';
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { skin } from '../painted/skin.ts';
@@ -98,7 +99,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function dent(g: CanvasRenderingContext2D, p: Pose, { at, how }: { readonly at: Spot; readonly how: Held['how'] }): void {
     const k = grips[p.hand]!.keeps!, half = (how === 'point' ? 34 : how === 'flat' ? 0.26 * k.long : 0) * p.s; if (half === 0) return;
     const inward = how === 'point' ? -(k.into - PIERCED) * p.s : 0, way = p.aim + (k.lean) * p.flip * (how === 'flat' ? 1 : 0), c = Math.cos(way), z = Math.sin(way), x = at.x + Math.cos(p.aim) * inward, y = at.y + Math.sin(p.aim) * inward;
-    g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
+    g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); if (styleA) { /* a flat shade with a sure edge */ g.fillStyle = 'rgba(24,21,29,.42)'; g.beginPath(); g.arc(0, 0, 1.12 * half, 0, 7); g.fill(); g.restore(); return; } const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
   }
   /** `parts`: the arm alone, or its hand alone, where something goes between them; or both of them from where the arm is higher than the hands that rest. */
   function limb(g: CanvasRenderingContext2D, p: Pose, parts: 'both' | 'arm' | 'hand' | 'fore' = 'both', on: Reach['on'] = null): void {

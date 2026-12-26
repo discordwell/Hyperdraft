@@ -8,5 +8,10 @@ def tether():
 def wound(name):
     im = Image.open(A/f'{name}.webp').convert('RGBA'); S = 4; im = im.resize((im.width*S, im.height*S), Image.LANCZOS); a = np.asarray(im).astype(float); red = a[..., 3] > 90; lab, n = nd.label(red); size = nd.sum(red, lab, range(1, n+1)); red = np.isin(lab, 1+np.where(size > 900)[0])
     red = nd.gaussian_filter(red.astype(float), 2.4) > .4; near = nd.distance_transform_edt(~red); full = nd.distance_transform_edt(red); k = np.clip(8.5-near, 0, 1); f = np.clip(full-2.5, 0, 1)[..., None]; o = np.array(INK)*(1-f)+np.array((222, 45, 42))*f; return Image.fromarray(np.dstack([o, k*255]).astype(np.uint8), 'RGBA').resize((im.width//S, im.height//S), Image.LANCZOS)
+def spear():
+    im = Image.open(A/'lance.webp').convert('RGBA'); S = 3; W, H = im.width*S, im.height*S; a = np.asarray(im.resize((W, H), Image.LANCZOS))[..., 3] > 110; o = np.zeros((H, W, 3)); o[:] = (244, 230, 204); Y = np.arange(H)[:, None]; mid = np.array([np.where(a[:, x])[0].mean() if a[:, x].any() else H/2 for x in range(W)]); o[(Y > mid+1.2*S)] = (196, 178, 152)
+    d = nd.distance_transform_edt(np.pad(a, 1))[1:-1, 1:-1]; k = np.clip(1.5*S-d, 0, 1)
+    for x in (197, 317): k[:, int(x*S):int((x+1.6)*S)] = 1
+    return Image.fromarray(np.dstack([o*(1-k[..., None])+np.array(INK)*k[..., None], a*255]).astype(np.uint8), 'RGBA').resize(im.size, Image.LANCZOS)
 save = lambda im, n: im.save(A/f'{n}.a.webp', quality=92, method=6, alpha_quality=96)
-save(tether(), 'tether'); [save(wound(n), n) for n in ('wound-small-lit', 'wound-large-lit')]
+save(tether(), 'tether'); save(spear(), 'lance'); [save(wound(n), n) for n in ('wound-small-lit', 'wound-large-lit')]

@@ -76,8 +76,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   // On Hard a second pair of them: whoever is not caught first strikes with her own grip (asked for so, 2026-12-24). The last comes on turn 3 (counted, asked for so, 2026-12-25).
   ringPressed: onHard(soft(2, "pressBoat", "tagalong"), ["pressBoat", "tagalong", "tagalong", "pressBoat"], [3, 3]),
   // It takes every hand to catch the one, and the strongest of them is what the other takes.
-  // On Hard the one that can't be reached until the largest is caught, and on turn 3 one that can't be caught (asked for so, 2026-12-24; a turn later since 2026-12-25).
-  ringLidAndScissors: onHard(fight(2, "kettle", "pressBoat"), ["kettle", "pressBoat", "tagalong", "greaser"], [3, 3]),
+  // On Hard one that can't be reached until the largest is caught comes on turn 3. A Swift came then as well, and that ended half of all first runs that met it (counted, asked for so by the lead, 2026-12-26).
+  ringLidAndScissors: onHard(fight(2, "kettle", "pressBoat"), ["kettle", "pressBoat", "tagalong"], [2, 3]),
   // More of them every turn, every one of them fires twice, and the hand that would hold the one that sends them is taken.
   ringAllAtOnce: fight(2, "loft", "bosun", "pressBoat"),
   // One large blow breaks the one, and the hand that is large enough for it is what the other cuts (asked for so, 2026-12-24).

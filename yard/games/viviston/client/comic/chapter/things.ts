@@ -9,8 +9,7 @@ import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { smallShip } from "../../../look/ships.ts";
 import { type Art, INK, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
-import { CARGO, box, line, oval, path, soft } from "../stand/kit.ts";
-import { somebody } from "../stand/pieces.ts";
+import { box, line, oval, path, soft } from "../stand/kit.ts";
 import { painted } from "../../art.ts";
 import { turnOf } from "./city.ts";
 import { FIGURE, fitted, isSomebody, shadow } from "./figures.ts";
@@ -42,7 +41,6 @@ function tornOf(half: string, kind: string): { readonly src: string; readonly at
 /** The pictures a thing is made of, the lowest first; none for one that is drawn. */
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
-  if (what === "paper") return madeOf(id);
   if (what === "person" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
   if (what === "half") { const [half, whole] = cut(id), it = tornOf(half, cut(whole)[1]); return it === null ? madeOf(whole) : [it.src]; }
   if (what === "ship") { const own = shipInHand(id); if (own !== null) return [own]; }
@@ -65,17 +63,12 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
   const [what, id] = cut(name);
   if (what === "person" || (what === "any" && isSomebody(id))) {
     const [src] = madeOf(name), own = src === undefined ? null : size(src);
-    if (own === null || src === undefined) return { w: 150, h: 190, svg: somebody(id) };
+    if (own === null || src === undefined) return null;
     const f = fitted(id, own.w, own.h);
     return { w: FIGURE.w, h: FIGURE.h, svg: `${what === "person" ? shadow(id, own.w, own.h) : ""}<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/>` };
   }
-  if (what === "paper") { const it = thing(id, size); if (it === null || !("svg" in it)) return null; const k = Math.min(170 / it.w, 150 / it.h); return { w: 210, h: 230, svg: `${box(5, 5, 200, 220, "#fbf6ea")}<g transform="translate(105 96) scale(${k.toFixed(3)}) translate(${-it.w / 2} ${-it.h / 2})">${it.svg}</g>${label(tongue.name(cut(id)[1]), 105, 210, Math.min(25, 330 / tongue.name(cut(id)[1]).length))}` }; }
-  if (what === "list") return { w: 210, h: 170, svg: `${box(5, 5, 200, 160, "#fbf6ea")}${times(5, (i) => line([[26, 34 + i * 26], [140 + ((i * 37) % 40), 34 + i * 26]], 0.8))}${times(Math.min(5, Number(id)), (i) => line([[172, 30 + i * 26], [178, 38 + i * 26], [192, 22 + i * 26]], 1.4, "#b5402f"))}` };
-  if (what === "box") return { w: 110, h: 74, svg: `${box(3, 3, 104, 68, CARGO[Number(id) % 7]!)}${times(3, (i) => line([[28 + i * 27, 8], [28 + i * 27, 66]], 0.8))}` };
-  if (what === "strokes") { const n = Math.max(1, Math.min(30, Number(id))), of = Math.ceil(n / 5); return { w: 20 + Math.min(3, of) * 62, h: 10 + Math.ceil(of / 3) * 56, svg: times(of, (k) => { const x = 14 + (k % 3) * 62, y = 8 + Math.floor(k / 3) * 56, many = Math.min(5, n - k * 5); return `${times(Math.min(4, many), (i) => line([[x + i * 11, y], [x + i * 11 - 3, y + 40]], 1.3, "#f4efe2"))}${many === 5 ? line([[x - 8, y + 32], [x + 42, y + 8]], 1.3, "#f4efe2") : ""}`; }) }; }
   if (what === "name") return { w: 150, h: 46, svg: `${box(4, 4, 142, 38, "#dcb44e", 1.4)}${oval(12, 23, 2.6, 2.6, "#a9852f", 0.7)}${oval(138, 23, 2.6, 2.6, "#a9852f", 0.7)}${label(tongue.name(id) || id, 75, 31, Math.min(24, 200 / (tongue.name(id) || id).length))}` };
   if (what === "city" || what === "quarters") return { w: 1000, h: 400, svg: city(Number(id)) };
-  if (what === "loot") return { w: 260, h: 130, svg: `${box(20, 60, 70, 60, "#b89468")}${soft([[96, 122], [100, 40], [128, 26], [150, 44], [150, 122]], "#6e6a78")}${oval(186, 92, 34, 30, "#f4efe2")}${line([[186, 92], [186, 70]], 1)}${line([[186, 92], [202, 96]], 1)}${path("M60 60L60 14L104 14L104 60Z", "#8d6aa8")}${oval(92, 38, 4, 4, "#e0b13e", 0.6)}` };
   const all = madeOf(name), first = all[0] === undefined ? null : size(all[0]);
   if (what === "half") {
     // A broken ship has halves that were painted as they broke; of all else one half is cut out, along a jagged line.

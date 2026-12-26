@@ -427,7 +427,7 @@ export const rules: Rules = {
     let all = readied.get(f); if (all === undefined) readied.set(f, (all = new Map((state(f).comes ?? []).map((x) => { const a = comesWith(door.known, state(f), x); return [x.slot, a === null ? null : { n: a.n ?? 0, blunt: a.blunt ?? KINDS[x.kind]?.blunt ?? false, says: ask(f).tell(lateAs(x.slot)).now ?? "" }]; }))));
     return all.get(slot) ?? null;
   },
-  pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true && foe.memo?.["blood"] === undefined ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
+  pieces: (f, foe) => { const k = kindIn(door.known, state(f), foe.kind, foe.memo?.["blood"]); return k === undefined ? null : piecesOf(k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   glass(f, foe) {
     const s = state(f), fall = (kindIn(door.known, s, foe.kind, foe.memo?.["blood"])?.n as Record<string, number> | undefined)?.["fall"] ?? 0; if (fall === 0 || !lastOfRow(foe.hull)) return null;

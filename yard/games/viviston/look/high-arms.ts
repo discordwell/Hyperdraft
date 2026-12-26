@@ -4,7 +4,7 @@ import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { washed } from '../client/ink/marks.ts';
-import { inked, newBody } from './dress.ts';
+import { inked, newBody, styleA } from './dress.ts';
 import { backOf, clamp, picture } from './art.ts';
 import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf, sharper } from './grips.ts';
@@ -170,7 +170,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function dent(g: CanvasRenderingContext2D, p: Pose, { at, how }: { readonly at: Spot; readonly how: Held['how'] }): void {
     const k = grips[p.hand]!.keeps!, half = (how === 'point' ? 34 : how === 'flat' ? 0.26 * k.long : 0) * p.s; if (half === 0) return;
     const inward = how === 'point' ? -(k.into - PIERCED) * p.s : 0, way = p.aim + k.lean * p.flip * (how === 'flat' ? 1 : 0), c = Math.cos(way), z = Math.sin(way), x = at.x + Math.cos(p.aim) * inward, y = at.y + Math.sin(p.aim) * inward;
-    g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
+    g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); if (styleA) { /* a flat shade with a sure edge */ g.fillStyle = 'rgba(24,21,29,.42)'; g.beginPath(); g.arc(0, 0, 1.12 * half, 0, 7); g.fill(); g.restore(); return; } const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
   }
   const toned = (g: CanvasRenderingContext2D, p: Pose): void => { if (inked && p.seen < 0.99) g.filter = `saturate(${(1 - 0.4 * p.spent).toFixed(2)})${washed(p.seen)}`; else if (p.lit > 0.02 || p.spent > 0.02 || p.seen < 0.99) g.filter = `brightness(${(p.seen * bright(p.lit) * (1 - 0.24 * p.spent)).toFixed(2)}) saturate(${(/* the plain one is painted grey */ p.limp && p.hand !== 'hand-tired' ? 0.3 : 1 - 0.4 * p.spent).toFixed(2)})`; };
   const lay = (g: CanvasRenderingContext2D, p: Pose, what: Painting, how: Held['how'] | null = null): void => {

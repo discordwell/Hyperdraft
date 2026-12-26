@@ -6,7 +6,6 @@ import type { Point } from "../page.ts";
 import * as long from "./long.ts";
 import { ARRIVING } from "./arrival.ts";
 import { LASTS } from "./last.ts";
-import { PIECES } from "./pieces.ts";
 import * as quay from "./quay.ts";
 import { CARGO, CHYSS, CREW, DHAN, HUE, type Melk, TALOK, VOKH, bands, box, crane, crates, birdship, her, herEye, herHand, herSeam, humanBust, humanFront, humanSide, humanSits, line, melkArm, melkBust, melkHead, melkStands, oval, path, poly, put, soft, star, uniform, wash } from "./kit.ts";
 
@@ -161,16 +160,6 @@ function palm(): string {
     put(70, 396, 1, () => `${box(-56, -80, 112, 74, CARGO[1])}${[-30, 0, 30].map((x) => line([[x, -76], [x, -10]], 0.7)).join("")}`, { turn: -13 }), put(968, 590, 1.05, () => `${soft([[-60, 14], [-40, -16], [10, -26], [44, -14], [50, 14], [0, 24]], "#6c7783")}${path("M44 -14L80 -22L88 0L50 10Z", "#9aa3ad")}${oval(70, -8, 4, 4, INK, 0)}${line([[-50, 4], [-92, -34], [-108, -30]], 6, "#6c7783")}${line([[-40, 14], [-90, 14], [-104, -6]], 6, "#6c7783")}${line([[10, -20], [0, -64], [18, -80]], 6, "#8a6f5a")}`, { turn: 8 }),
   ].join("");
 }
-function leaves(): string {
-  return [
-    wash(0, 0, 1104, 846, "#3d5f6d"), poly([[0, 700], [1104, 700], [1104, 846], [0, 846]], "#2c4652"), poly([[330, 700], [900, 700], [1060, 846], [240, 846]], "#7fa89d", 0),
-    `<svg x="330" y="30" width="570" height="664" viewBox="0 0 570 664">${bands(570, 664, ["#f3ecb0", "#e2eab8", "#cbe6c4", "#b7e0cb", "#a6dacb"])}${soft([[-20, 560], [150, 520], [330, 556], [600, 500], [600, 520], [330, 580], [150, 546], [-20, 584]], HUE.ivory)}${soft([[-10, 430], [120, 410], [240, 446], [238, 456], [120, 428], [-10, 450]], HUE.ivory)}${over([[60, 398, -8], [150, 412, 14], [470, 500, -16], [90, 512, 9]] as const, ([x, y, t]) => put(x, y, 0.8, () => birdship(), { turn: t }))}${put(330, 260, 1, () => `${crane([96, 60], [126, 158], 28)}${put(126, 158, 0.8, () => herHand(CARGO[1]), { turn: -8 })}`)}${put(296, 250, 1.36, () => her(), { turn: -24 })}${put(150, 480, 1, () => poly([[-60, -12], [50, -26], [60, -6], [-50, 14]], "#c9a79a"), { turn: 34 })}${over([[230, 330, 180, 460, 210, 540], [300, 380, 330, 470, 290, 540], [370, 400, 420, 480, 400, 560]] as const, ([a, b, c, d, e, f]) => soft([[a, b], [c, d], [e, f]], "none", 1.2, true))}</svg>`,
-    path("M330 30h570v664h-570Z", "none", 2.4), line([[520, 30], [520, 694]], 2), line([[710, 30], [710, 694]], 2),
-    // Talok from behind, a third of the window high.
-    put(646, 758, 1.5, () => `${path("M-34 0L-30 -50L-4 -52L-6 0L-20 6Z", "#2b2530")}${path("M34 0L30 -50L4 -52L8 0L22 6Z", "#2b2530")}${soft([[-46, -36], [-54, -110], [-40, -156], [0, -170], [40, -156], [54, -110], [46, -36], [0, -28]], "#5c2630")}${soft([[-52, -118], [-44, -160], [0, -182], [44, -160], [52, -118], [20, -132], [-20, -132]], "#3d3a48")}${soft([[-22, -176], [-28, -206], [-10, -230], [16, -228], [28, -204], [20, -176], [0, -166]], "#3d3a48")}${soft([[26, -206], [40, -208], [36, -190], [26, -188]], "#76805f")}${soft([[-52, -130], [-64, -86], [-58, -46], [-46, -48], [-46, -90]], "#5c2630")}${soft([[52, -130], [64, -86], [58, -46], [46, -48], [46, -90]], "#5c2630")}${oval(-52, -40, 8, 11, "#76805f")}${oval(52, -40, 8, 11, "#76805f")}`),
-    times(5, (i) => line([[60 + i * 50, 0], [60 + i * 50, 700]], 0.6, "#2c4652")), times(4, (i) => line([[940 + i * 50, 0], [940 + i * 50, 700]], 0.6, "#2c4652")),
-  ].join("");
-}
 
 const wallOf = (w: number, h: number, dark = false): string => `${wash(0, 0, w, h, dark ? "#6f6488" : HUE.lilac)}${times(Math.ceil(w / 170) + 1, (i) => soft([[-30 + i * 170, h], [-30 + i * 170, h * 0.24], [44 + i * 170, -30], [118 + i * 170, h * 0.24], [118 + i * 170, h]], dark ? "#5b5174" : HUE.lilacDark, 0.7))}`;
 const alley = (w: number, h: number): string => `${wash(0, 0, w, h, "#4a4a66")}${poly([[0, 0], [w * 0.34, h * 0.2], [w * 0.34, h], [0, h]], "#3a3a54")}${times(5, (i) => line([[w * 0.42 + i * 40, 0], [w * 0.42 + i * 40, h]], 0.6, "#5e5e80"))}`;
@@ -210,8 +199,6 @@ export const STANDS: Readonly<Record<string, Stand>> = {
   "7.5": { w: 446, h: 578, svg: chip },
   "8.1": { w: 1104, h: 640, svg: palm },
   "8.2": { w: 330, h: 300, svg: () => face(TALOK, 330, 300, alley(330, 300), "shut", "shut", 1.04, 134, 262) },
-  "8.3": { w: 1104, h: 846, svg: leaves },
-  ...PIECES,
   ...ARRIVING,
   ...LASTS,
 };

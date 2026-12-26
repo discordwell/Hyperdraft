@@ -78,6 +78,8 @@ export type Book = {
   readonly mayShow: (id: string, at: "port" | "quiet" | "graveyard" | "signal") => boolean;
   /** Grown parts that lie in the graveyards of an act, beside the taken ones. */
   readonly lies: (act: number) => readonly string[];
+  /** A dock or a wreck field of this act always has one of these beside what it draws; empty: it has none such. */
+  readonly sure: (at: "port" | "graveyard", act: number) => readonly string[];
   /** Who aboard keeps the smallest wreck of every fight, by their id; null: nobody, and each one pays. `two`: with what she has, one ship can leave a wreck that pays all the same. */
   readonly keeps: (people: readonly string[], deck: readonly CardInDeck[]) => { readonly by: string; readonly two: boolean } | null;
   readonly cards: Readonly<Record<string, Card>>;
