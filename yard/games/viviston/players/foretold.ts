@@ -2,7 +2,9 @@
 // before each of its fights the same fight is reckoned as the page does it. The card means an ordinary player, so STRONG should
 // pay less than it says.
 //
-//   node players/foretold.ts [--runs 40] [--seed 1] [--difficulty hard|regular] [--workers 2] [--seconds 600] [--dice 16] [--two 4] [--json file]
+//   node players/foretold.ts [--runs 40] [--seed 1] [--difficulty hard|regular] [--workers 2] [--seconds 600] [--dice 16] [--two 4] [--taste genre] [--json file]
+//
+// `--taste genre`: who plays the runs has never seen this game (genre.ts), and slips now and then: it is for such a one that the card is written.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -16,17 +18,19 @@ import type { State } from "../fight/types.ts";
 import type { Meeting } from "../rules/fight-door.ts";
 import type { Difficulty, Rank, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
+import { forget, newcomer, novice } from "./genre.ts";
 import { pilot, play } from "./run.ts";
 
 /** One fight: what was reckoned before it, and what was left of her after it. */
 export type Row = { readonly seed: number; readonly act: number; readonly rank: Rank; readonly group: string; readonly blood: number; readonly max: number; readonly lights: number; readonly fought: readonly number[]; readonly two: readonly number[]; readonly left: number; readonly ms: number };
-type Job = { readonly foretold: true; readonly first: number; readonly runs: number; readonly step: number; readonly difficulty: Difficulty; readonly until: number; readonly dice: number; readonly two: number };
+type Job = { readonly foretold: true; readonly first: number; readonly runs: number; readonly step: number; readonly difficulty: Difficulty; readonly until: number; readonly dice: number; readonly two: number; readonly genre: boolean };
 
 function work(job: Job): Row[] {
   const door = book.door as Door;
+  if (job.genre) forget(run.newRun({ seed: 1, difficulty: job.difficulty }).bloodMax);
   const rows: Row[] = [];
   for (let i = 0; i < job.runs && Date.now() < job.until; i += job.step) {
-    const seed = job.first + i, next = pilot(HABITS, "STRONG", seed), met: Omit<Row, "left">[] = [];
+    const seed = job.first + i, head = job.genre ? newcomer() : null, goes = head === null ? pilot(HABITS, "STRONG", seed) : pilot({ ...head.habits, day: HABITS.day }, "TWO", seed, novice(seed)), next = (s: RunState): string => { head?.see(s); return goes(s); }, met: Omit<Row, "left">[] = [];
     let inside = false;
     const see = (s: RunState): string => {
       const { place } = s;
@@ -51,14 +55,14 @@ function work(job: Job): Row[] {
 const flag = (name: string, or: string): string => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : (process.argv[i + 1] ?? or); };
 const mean = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0) / Math.max(1, all.length);
 /** What the card says, as a number: all her blood where it says that she would die. */
-const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost.about; };
+const saidOf = (r: Row): number => { const cost = costOf(r.blood, r.fought); return cost === "dies" ? r.blood : cost.usual; };
 /** Whether what was paid is no more than the card said for when it goes badly. */
-const within = (r: Row): boolean => { const cost = costOf(r.blood, r.fought); return cost === "dies" || cost.bad === "dies" || r.blood - r.left <= (cost.bad ?? cost.about + 7); };
+const within = (r: Row): boolean => { const cost = costOf(r.blood, r.fought); return cost === "dies" || cost.most === "dies" || r.blood - r.left <= cost.most + 3; };
 
 if (!isMainThread && workerData && "foretold" in (workerData as object)) parentPort?.postMessage(work(workerData as Job));
 else if (import.meta.main) {
   const runs = Number(flag("runs", "40")), workers = Math.min(runs, Number(flag("workers", "2")));
-  const job = { foretold: true, difficulty: flag("difficulty", "hard") as Difficulty, until: Date.now() + Number(flag("seconds", "600")) * 1000, dice: Number(flag("dice", String(DICE))), two: Number(flag("two", "0")) } as const;
+  const job = { foretold: true, difficulty: flag("difficulty", "hard") as Difficulty, until: Date.now() + Number(flag("seconds", "600")) * 1000, dice: Number(flag("dice", String(DICE))), two: Number(flag("two", "0")), genre: flag("taste", "") === "genre" } as const;
   const rows = (await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<Row[]>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { ...job, first: Number(flag("seed", "1")) + i, runs: runs - i, step: workers } satisfies Job });
     w.once("message", good);

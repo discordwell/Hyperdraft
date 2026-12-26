@@ -99,7 +99,7 @@ export const dogLead = part({
 export const coatHooks = part({
   id: "coatHooks", name: "Ship Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
   // The price is a place with nobody in it: a slip by itself costs nothing, for a fresh hand comes (asked for so, 2026-12-23).
-  text: "Catches any ship that can be caught, whatever its pull. It slips as each turn ends, and one new hand fewer comes.",
+  text: "Catches any ship that can be caught, with any grip. Its grip runs out as each turn ends, and one new hand fewer comes.",
   job: "one sure catch for one turn",
   on: {
     catches: () => true,
@@ -112,7 +112,7 @@ export const coatHooks = part({
     },
   },
   own: {
-    name: "Second Cast", grip: 2, text: "When it slips, it grabs the next ship to the right, and costs no new hand.",
+    name: "Second Cast", grip: 2, text: "When its grip runs out, it grabs the next ship to the right, and costs no new hand.",
     on: {
       letGo: (c, a, _n, l) => {
         // Alone, a foe would be caught for good (the lead, 2026-12-22).
@@ -334,10 +334,10 @@ const noted = (c: C, a: Hand, id: string): void => { const f = c.foe(id); c.memo
 export const coldHands = part({
   id: "coldHands", name: "Chain Stopper", family: "taken", rarity: "common", looks: "clamp", grip: 3, places: 1, n: { each: 1 },
   // It grows by the hands that open beside it, where it only held on (asked for so, 2026-12-24).
-  text: "Can't throw or let go. +{each} grip each time another hand lets go, throws or slips.",
+  text: "Can't throw or let go. +{each} grip each time another hand lets go, for any reason.",
   job: "what the others let go of it takes for itself",
   on: { canDrop: () => false, throws: () => false, otherLetGo: (c, a, n) => c.grip(a, n.each) },
-  own: { name: "Takes the Load", grip: 4, text: "No other hand on what it holds tires.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
+  own: { name: "Takes the Load", grip: 4, text: "The grip of other hands on what it holds doesn't fall.", on: { tireOther: (c, a, _n, t, b) => (c.held(a).some((id) => c.held(b).includes(id)) ? 0 : t) } },
   metal: {
     name: "Bites Again", grip: BITES, text: "When what it holds breaks or is gone, it grabs the next ship to the right. A wreck it drops.",
     on: {
@@ -515,7 +515,7 @@ export const niceGun = part({
 
 export const hatStand = part({
   id: "hatStand", name: "Perch", family: "taken", rarity: "uncommon", looks: "mast", grip: 5, places: 1, n: { free: 0 },
-  text: "Put it on a hand that holds something: that hand takes no place, and this one tires instead.", gives: "hand",
+  text: "Put it on a hand that holds something: that hand takes no place, and only this one loses grip.", gives: "hand",
   job: "more hands than you have room for",
   on: { placesOther: (c, a, n, p, b) => (c.held(a).includes(b.id) ? n.free : p) },
   own: {
@@ -549,11 +549,11 @@ const strokes = (c: C, a: Hand, n: { readonly x: number; readonly more: number }
 export const goodBoots = part({
   id: "goodBoots", name: "Squeeze Engine", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, more: 3 },
   // It hung on another hand and made that one squeeze: iron holds the ship itself (2026-12-26). It wants hands that open, and those come back.
-  text: "It squeezes each time another hand lets go or throws, each time {more} harder.",
+  text: "It squeezes when another hand lets go or throws, {more} harder than last time.",
   job: "squeezes in time with all the others, harder and harder",
   now: { text: "The next squeeze is {next} harder.", n: (_c, a, n) => (a.on === null || beats(a) === 0 ? null : { next: n.more * beats(a) }) },
   on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, false, l), letGo: (c, a) => c.memo(a, "beats", 0) },
-  own: { name: "Full Burn", grip: 3, text: "So it does each time another hand slips.", on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, true, l) } },
+  own: { name: "Full Burn", grip: 3, text: "So it does when another hand's grip runs out.", on: { otherLetGo: (c, a, n, _b, l) => strokes(c, a, n, true, l) } },
   metal: { name: "Double Stroke", grip: 3, n: { x: 2 }, text: "It squeezes {x:times} each time." },
 });
 
@@ -598,7 +598,7 @@ export const tinOpener = part({
     grab: (c, a, n, id) => tears(c, a, id, n.x),
     broke: (c, a, _n, what) => c.memo(a, "wreck", what.wreck ?? ""),
   },
-  own: { name: "Sunk Deep", grip: 3, text: "It tears off as much as the ship's pull, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; const pull = c.pullOf(f); tears(c, a, id, pull < NEVER ? Math.max(n.x, pull) : n.x); } } },
+  own: { name: "Sunk Deep", grip: 3, text: "It tears off as much as the grip that catches the ship, if that is more.", on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; const pull = c.pullOf(f); tears(c, a, id, pull < NEVER ? Math.max(n.x, pull) : n.x); } } },
   metal: {
     name: "Open Breach", grip: 4, text: "The next throw at that ship hurts it {thrown:times} as much.",
     on: { grab: (c, a, n, id) => { const f = c.foe(id); if (!f) return; c.memo(f, "thrown", n.thrown); tears(c, a, id, n.x); } },
@@ -620,7 +620,7 @@ const boils = (c: C, a: Hand, id: string, g: number): number | undefined => {
 };
 export const teaUrn = part({
   id: "teaUrn", name: "Blood Press", family: "taken", rarity: "uncommon", looks: "furnace", grip: 3, places: 1, n: {},
-  text: "When it squeezes a container, no hand tires that turn, and your worst wound closes by what it squeezes off.",
+  text: "When it squeezes a container, no hand loses grip that turn, and your worst wound closes by what it squeezes off.",
   job: "buys time with cargo",
   on: { work: (c, a, _n, id, g) => (c.thing(id)?.kind === "crate" ? boils(c, a, id, g) : undefined) },
   own: { name: "Takes Anything", grip: 4, text: "It does so with a wreck or a missile, too.", on: { work: (c, a, _n, id, g) => boils(c, a, id, g) } },
@@ -707,7 +707,7 @@ const slack = (c: C, a: Hand, f: SeenFoe): number => { const most = limit(c, a);
 export const convoyLine = part({
   id: "convoyLine", name: "Speed Limit", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
   // Which ship one holds, and that the smallest is worth keeping: nothing asked for that (asked for so, 2026-12-24).
-  text: "No ship has more pull than the ship it holds.",
+  text: "No other ship takes more grip to catch than the ship it holds.",
   job: "keep the small one, and take the large ones with a hand each",
   on: {
     pull: (c, a, _n, p, f) => {
@@ -718,7 +718,7 @@ export const convoyLine = part({
     },
   },
   own: {
-    name: "Standing Limit", grip: 4, text: "Once it has held for a turn, every ship keeps that pull for this fight.",
+    name: "Standing Limit", grip: 4, text: "Once it has held for a turn, that stays so for this fight.",
     on: {
       night: (c, a) => {
         const most = a.turns >= 1 ? limit(c, a) : null;
@@ -727,7 +727,7 @@ export const convoyLine = part({
     },
   },
   metal: {
-    name: "Burned Out", grip: 4, text: "Each turn, every ship is hurt by the pull it loses this way.",
+    name: "Burned Out", grip: 4, text: "Each turn, every ship is hurt by the grip that this saves on it.",
     on: { after: (c, a) => { if (a.on !== null) for (const [f, x] of c.s.foes.map((g) => [g, slack(c, a, g)] as const)) if (x > 0) c.hurt(f, x, a); } },
   },
 });
@@ -787,7 +787,7 @@ export const cargoVise = part({
   // Only once a turn: at every squeeze it took 48 off a ship in one turn with Full Burn, and 66 with Long Jaws (counted 2026-12-24).
   on: { work: (c, _a, n, id, g, ends) => (ends !== true || c.foe(id) === undefined ? undefined : g + jaws(c, id, n)) },
   own: { name: "Long Jaws", grip: 4, n: { far: 4 }, text: "Those in front of your other bays, too." },
-  metal: { name: "Hull on Hull", grip: 4, n: { hulls: 1 }, text: "A caught ship beside it as well, by its pull." },
+  metal: { name: "Hull on Hull", grip: 4, n: { hulls: 1 }, text: "A caught ship beside it as well, by the grip that catches it." },
 });
 
 /** How often it has dragged a ship this turn. It stays with the card, so that one that comes back in the same turn has no second one. */
@@ -795,7 +795,7 @@ const drags = (c: C, a: Hand): number => { const [turn, n] = String(a.ever["haul
 export const keelhaul = part({
   id: "keelhaul", name: "Keelhaul", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { times: 1, less: 1, hits: 0 },
   // Read by three who had not seen it: "then lose 1 grip" was taken for this hand alone by all three (asked for so, 2026-12-24).
-  text: "Once a turn, drag its ship along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
+  text: "Once a turn, if its ship is caught, drag it along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
   job: "drags a ship along her, and at every bay the hands on it do what they do there",
   seat: {
     // One that stands nowhere yet is set down at an end, for the whole way. Otherwise every bay is one to go to.

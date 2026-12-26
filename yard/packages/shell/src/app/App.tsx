@@ -134,6 +134,8 @@ export const askWords = (ask: Ask, finger: boolean): string => (ask === "small" 
 function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
   const { game } = useStore();
   const finger = fingerCanTouch(), words = askWords(props.ask, finger);
+  // An explanation that was open on the page under it lay on these words (found by two players, 2026-12-26).
+  useLayoutEffect(() => tips.clear(), []);
   if (finger || game.cover !== undefined)
     return (
       <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} style={{ position: "absolute", inset: 0, zIndex: 1 }}>

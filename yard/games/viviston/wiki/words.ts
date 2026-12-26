@@ -124,12 +124,12 @@ export const FOE_SAYS = {
   },
 } as const;
 export const SHIPS_SAY = {
-  size: (hull: number, pull: number | null, wreck: number): string => `Hull ${hull}, ${pull === null ? "cannot be caught" : `pull ${pull}`}, wreck ${wreck}`, never: "None",
+  size: (hull: number, pull: number | null, wreck: number): string => `Hull ${hull}, ${pull === null ? "cannot be caught" : `caught by grip ${pull}`}, wreck ${wreck}`, never: "None",
   fires: ({ how, least, most, atOnce }: { readonly how: "shot" | "blast"; readonly least: number; readonly most: number; readonly atOnce: number }): string => `${how === "blast" ? "Goes off for" : "Strikes for"} ${range(least, most)}${atOnce > 1 ? `, up to ${atOnce === 2 ? "twice" : `${count(atOnce)} times`} a turn` : ""}`, firesNot: "Does not strike",
   onlyWith: (names: readonly string[]): string => `Comes only with ${list(names, "or")}.`, elsewhere: (acts: readonly (Grows & { readonly act: string })[]): string => ["These are its numbers where it is met first.", ...acts.map((a) => `In ${inside(a.act)} ${grows(a, "its blows are", "its hull is")}.`)].join(" "),
   onHard: "How hard they strike is said as on Hard, before the siege adds to it, and before anything happens that their own line speaks of.",
   ranks: { fight: "Ships", hard: "Prison ships" },
-  hull: "Hull", pull: "Pull", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to its first blow in a turn, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its blows get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
+  hull: "Hull", pull: "Grip that catches it", wreck: "Its wreck", hard: "Hard", regular: "Regular", move: "What it does", when: "When", picks: "How it chooses.", siege: { shot: (steps: string): string => `The siege adds to its first blow in a turn, on both: ${steps}.`, blast: (steps: string): string => `The siege adds to it when it goes off, on both: ${steps}.` }, asOnHard: "How much larger its blows get is said for Hard.", step: (harder: number, lights: number): string => `${harder} at ${lights} lights`, called: "It stands in no fight of its own. It comes when it is called.", calls: "Called by",
   carries: "What may be cut out of it", shows: (n: number, share: readonly string[]): string => `Its wreck shows ${n} of these, and you choose: one of them, or none. Of what is shown, ${share[0]} is common, ${share[1]} uncommon and ${share[2]} rare.`,
   none: "Nothing can be cut out of it: the run ends with it.",
   stands: "Where it stands", on: { hard: "On Hard", regular: "On Regular" }, with: "Stands with", alone: "Alone",
@@ -145,7 +145,7 @@ export const SHIPS_SAY = {
 export const STOPS_SAY = {
   many: (least: number, most: number): string => (least === most ? `${least} in an act` : `${least} ${most - least > 1 ? "to" : "or"} ${most} in an act`),
   far: "Days from the way in", gives: "What it gives", choose: "Choices",
-  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop you have not made cannot be passed by. The blood a fight costs is an estimate: the same fight is played sixteen times, with your arms, parts and people as they are now and with other dice, and the card gives the middle one, and the fourth worst for when it goes badly.",
+  sample: "One chart of many", another: "Draw another", drawing: "Drawing charts", reads: "Each stroke across a lane is a day. The two posts are the way in. A stop you have not made cannot be passed by. The blood a fight costs is an estimate: the same fight is played sixteen times, with your arms, parts and people as they are now and with other dice, and the card says what the best of them cost and what the fourth worst did. Where the two are close it says the middle one.",
   afterwards: "It only comes after a choice at a signal, and at another stop.", lies: "What can lie there beside the parts", wants: (n: number): string => (n === 1 ? "1 hand" : `${n} hands`),
   made: (n: number): string => `Read off ${n} charts drawn by the game's own rules.`,
   costs: "Costs", gets: "Gives", nothing: "Nothing", nothingYet: "Nothing at once",

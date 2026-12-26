@@ -105,3 +105,15 @@ export function named(gives: readonly Use[]): { readonly card?: CardOffer; reado
   }
   return {};
 }
+
+/** Of the words of a part that was made better only the sentences in which something is new, whole; all of them where nothing is marked. On a phone both ways a part can go are read beside the part itself: with every word of it three times over the second way ran out under the page (2026-12-26). */
+export function newIn({ reminds: _reminds, ...face }: PartFace): PartFace {
+  const pieces = face.spans.flatMap(({ text, changed }) => text.split(/(?<=[.!?]\s)/).map((piece) => ({ text: piece, changed }))), sentences: (typeof pieces)[] = [[]];
+  for (const piece of pieces) { sentences.at(-1)!.push(piece); if (/[.!?]\s*$/.test(piece.text)) sentences.push([]); }
+  const spans = sentences.filter((s) => s.some((q) => q.changed && /\S/.test(q.text))).flat(); return spans.length === 0 ? face : { ...face, spans, text: spans.map((q) => q.text).join("") };
+}
+
+/** This part once it has gone this way as well, which takes so many days: what it was fed it keeps, and one that has gone a way is fed on meanwhile (2026-12-26: one of 9 was shown as the 5 that it would become, and became a 9 with both). */
+export function becomes(card: CardInDeck, way: Way, days: number): CardOffer & { readonly both?: true; readonly fed?: number } {
+  const fed = (card.fed ?? 0) + (card.way === null ? 0 : days); return { id: card.id, level: 1, way, ...(card.way !== null && card.way !== way ? { both: true as const } : {}), ...(fed > 0 ? { fed } : {}) };
+}

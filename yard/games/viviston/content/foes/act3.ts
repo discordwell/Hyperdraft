@@ -56,8 +56,8 @@ export const blockship = foe({
 /** What are you saving, if not for this? */
 export const ram = foe({
   act: 3, blunt: true, hull: 124, pull: 28, wreck: 10, parts: CARRIES.ram, n: { hit: 26.5, turns: 3, tires: 2 },
-  text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn.",
-  hard: { pieces: 2, hull: 145, pull: 35, n: { hit: 46 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn. ${IN_PIECES}` },
+  text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it lose {tires} grip a turn.",
+  hard: { pieces: 2, hull: 145, pull: 35, n: { hit: 46 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it lose {tires} grip a turn. ${IN_PIECES}` },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
   on: { tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0) },
 });

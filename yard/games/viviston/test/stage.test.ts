@@ -107,11 +107,31 @@ test.each(phones)("and so do two hands that hold one wreck, on %s", async (_, ph
   expect(await hops(PAIRS.map(([a, b]) => { const s = held(a, {}), wreck = s.arms[a]!.on; return { ...s, arms: s.arms.map((q, i) => (i === b ? { ...q, on: wreck } : q)) }; }), phone)).toEqual([]);
 });
 
-// Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand."
-test.each(phones)("what is pulled is what goes: a caught ship is thrown, and the hand on it, pulled by its arm, goes alone, on %s", async (_, phone) => {
+/** A place in the ring of this ship where no hand lies on it. */
+const bare = (stage: Awaited<ReturnType<typeof page>>["stage"], id: string): { x: number; y: number } => { const p = stage.p(id), r = 0.8 * stage.radius(id); return Array.from({ length: 16 }, (_, i) => ({ x: p.x + r * Math.cos((i * Math.PI) / 8), y: p.y + r * Math.sin((i * Math.PI) / 8) })).find((q) => stage.under(q) === id)!; };
+// Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand." And 2026-12-26: "Pull this hand" was done at its palm, and the ship came.
+test.each(phones)("what is pulled is what goes: a caught ship is thrown, and the hand on it, pulled by its arm or by its palm, goes alone, on %s", async (_, phone) => {
   const s = tamed({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", "muster", "muster"], crates: 4, on: { a0: "f1" }, turn: 2 }), { stage, done, shows } = await page(s, { phone });
-  for (const [from, key] of [[stage.belowRing(s.arms[0]!)!, "move:a0:f2"], [stage.p("f1"), "throw:f1:f2"]] as const) { const to = spot(stage.p("f2")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0)).toEqual([key]); shows(s); draw(20); }
+  for (const [from, key] of [[stage.belowRing(s.arms[0]!)!, "move:a0:f2"], [stage.drawn.get("a0")!.palm, "move:a0:f2"], [bare(stage, "f1"), "throw:f1:f2"]] as const) { const to = spot(stage.p("f2")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0)).toEqual([key]); shows(s); draw(20); }
   stage.dispose();
+});
+
+// A newcomer wanted a hand on another ship, and five times it threw what it held; and whoever took a container that hung over another arm had that arm, and a ship came loose (2026-12-26).
+test.each(phones)("and so with a container, a wreck and a missile: pulled at itself it is thrown, and the hand that has it, pulled at itself, goes to the ship, on %s", async (_, phone) => {
+  for (const kind of ["crate", "wreck", "shell"] as const) {
+    const s = board({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", { kind: "muster", acts: [] }], things: [{ kind, n: 5, in: "a0", rib: 2 }], crates: 4, turn: 2 }), id = s.arms[0]!.on!, { stage, done, shows } = await page(s, { phone });
+    for (const [from, key] of [[stage.drawn.get("a0")!.palm, "move:a0:f1"], [{ x: stage.p(id).x, y: stage.p(id).y - 4 }, `throw:${id}:f1`]] as const) { const to = spot(stage.p("f1")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0), kind).toEqual([key]); shows(s); draw(20); }
+    stage.dispose();
+  }
+});
+
+test.each(phones)("a container that hangs before the arms of others is what is taken there, on %s", async (_, phone) => {
+  const wrong: string[] = [];
+  for (const rib of [0, 1, 2, 3, 4]) for (const at of [0, 2, 4]) {
+    const s = tamed({ hand: ["palm:5", "greatArm", "palm:4", "palm:5"], foes: [{ kind: "muster", acts: [] }, { kind: "picket", acts: [] }, { kind: "bailiff", acts: [] }], things: [{ kind: "crate", n: 5, in: "a0", rib }], crates: 4, on: { a1: "f1", a2: "f2", a3: "f3" }, turn: 3 }); if (at !== rib) s.foes[0]!.rib = at; const id = s.arms[0]!.on!, { stage } = await page(s, { phone }), c = spot(stage.p(id)), k = phone ? 0.49 : 1;
+    for (const [x, y] of [[0, 0], [-20, -14], [20, -14], [0, -24]] as const) { const got = stage.under({ x: c.x + x * k, y: c.y + y * k }); if (got !== id) wrong.push(`before bay ${rib}, a ship before ${at}, ${x},${y}: ${got}`); } stage.dispose();
+  }
+  expect(wrong).toEqual([]);
 });
 
 // Reported 2026-12-24: a wall is far broader than its ring, and a hand that was moved along it was let go of, and done for the turn.
@@ -143,7 +163,7 @@ test.each(phones)("a hand that can hold a bare rib takes it wherever over that b
 test.each(["picket", "bumboat", "boom", "kettle", "usualChannels", "glasshouse", "orchard"])("a container let go of anywhere over the hull of %s is thrown at it", async (kind) => {
   const s = board({ hand: ["sling", "palm"], foes: [kind, "picket"], crates: 4, on: { a0: "c0", a1: "f1" }, turn: 3 }), { stage } = await page(s), p = stage.p("f1"), f = stage.view!.foes[0]!, r = 1.6 * stage.radius("f1"), wrist = stage.onWrist(s.arms[1]!); expect(acts(s)).toContain("throw:c0:f1");
   const all = Array.from({ length: 225 }, (_, i) => ({ x: p.x + ((i % 15) / 7 - 1) * r, y: p.y + (Math.floor(i / 15) / 7 - 1) * r })).filter((q) => q.y > 0 && stage.offPlates(f, q, [p]) <= 0 && /* there a bay is meant (asked for so, 2026-12-24) */ [0, 1, 2, 3, 4].every((rib) => { const b = stage.bayAt(rib); return Math.abs(q.x - b.x) > b.wide / 2 || Math.abs(q.y - b.y) > b.high / 2; })), wrong = new Set<string>(); expect(all.length).toBeGreaterThan(5);
-  stage.down(spot(stage.p("c0"))); for (const to of [...all, ...(wrist === null ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
+  stage.down(spot(stage.p("c0"))); for (const to of [...all, ...(wrist === null || /* there it is only put back where it was taken up */ far(wrist, stage.p("c0")) < 60 ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
   expect([...wrong]).toEqual([]); stage.dispose();
 });
 

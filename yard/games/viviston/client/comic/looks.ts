@@ -52,3 +52,7 @@ export function looks(page: Page, screen: Screen): readonly Look[] {
   }
   return out;
 }
+
+/** What a finger or the mouse meant that came up so far from where it went down. A finger that slips a little as it taps is no click any more for the browser, and no sweep yet: about every second tap did nothing (found by a player, 2026-12-26). Null: a click tells it, or nothing was meant. */
+export const meantBy = (dx: number, dy: number, touch: boolean): "tap" | "on" | "back" | null =>
+  touch && Math.hypot(dx, dy) >= 8 && Math.hypot(dx, dy) < 44 ? "tap" : Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3 ? null : dx > 0 ? "back" : "on";

@@ -135,13 +135,15 @@ export const CHART = {
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
-  /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
-  hits: "It strikes hard, and can take half your blood.",
-  // Asked for by the lead, 2026-12-23: what a fight will about cost, and what it costs if it goes badly, in these words. The second is said in red.
+  /** Of a prison ship that she can't go to yet. It said that it can take half her blood, and one of five lost none there (2026-12-26). */
+  hits: "Harder than a plain fight. What it costs you is said once you can go there.",
+  // Asked for by the lead, 2026-12-23: what a fight will about cost, and in red that it kills her if it goes badly.
   costs: (cost: Cost): readonly [string, string] => {
     if (cost === "dies") return ["", "This fight may kill you."];
-    const about = cost.about === 0 ? "Hardly any blood" : `About ${cost.about} blood`;
-    return cost.bad === "dies" ? [`${about}.`, "If it goes badly, it kills you."] : [cost.bad === null ? `${about}.` : `${about}, ${cost.bad} if it goes badly.`, ""];
+    // A range where it is wide, and no word for it (asked for so by the lead, 2026-12-26).
+    const { least, usual, most } = cost, about = (n: number): string => (n === 0 ? "Hardly any blood." : `About ${n} blood.`);
+    if (most === "dies") return [about(usual), "If it goes badly, it kills you."];
+    return [most - least >= 10 ? (least === 0 ? `Up to ${most} blood.` : `${least} to ${most} blood.`) : about(most <= 5 ? 0 : usual), ""];
   },
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
@@ -310,7 +312,7 @@ export const END = {
   /** 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number; readonly ships?: true } | null): string => `Against ${amid(who)}.${near === null ? "" : near.ships ? ` It had ${near.left} of ${near.of} ships left.` : ` It had ${near.left} of ${near.of} left.`}`,
   arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with you`, lights: (n: number): string => (n < 0 ? `${s(-n, "light")} black` : n === WHOLE ? `${lights(n)} lit, all of them` : `${lights(n)} still lit`),
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
-  bled: (n: number, wounds: number): string => `You bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
+  bled: (n: number, wounds: number, /** Of that, out of the wounds; the rest was blows. */ open = n): string => (wounds === 0 ? `You lost ${n} blood on the last turn.` : ((out: string) => (open === n ? `You bled ${n} on the last turn, ${out}.` : `You lost ${n} blood on the last turn, ${open} of it ${out}.`))(wounds === 1 ? "out of one wound" : `out of ${wounds} wounds`)), title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
 export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number, away: number): string => `${n} parts${away === 0 ? "" : `, and ${away} away`}`,
   /** Under one that is not with her. */
@@ -325,7 +327,7 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
-  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ bleeds: (n: number): string => `Your wounds bleed ${n} first.`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },
+  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ /* with the number alone it was read as what the button asks for (2026-12-26) */ bleeds: (n: number): string => `Your wounds bleed ${n} first`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },
   /** The battle over the city ends by its lights with this turn (the owner's rules, 2026-12-26). */
   lit: { title: "This wins", line: `As this turn ends all ${WHOLE} lights of Viviston are lit.` }, falls: { title: "Viviston falls", line: `As this turn ends all ${WHOLE} lights are black. Only breaking the last ship now stops it.` } } as const;
 export const SAID = {

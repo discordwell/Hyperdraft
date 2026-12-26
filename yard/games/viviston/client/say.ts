@@ -31,11 +31,11 @@ export const wasOf = (id: string): string | null => (PEOPLE as Readonly<Record<s
 export const lastBoss = (obs: Observation | null): string | null => { const l = obs?.story.findLast((x) => x.what === "won" && x.rank === "boss"); return l?.what === "won" ? l.id : null; };
 /** The painting of the way from this act into the next. */
 export const wayOf = (obs: Observation): string => `log/${obs.act === 1 ? "toTheRing" : "toTheRoads"}`;
-/** What the last turn of a lost fight took, out of how many wounds; nothing where the page no longer knows. */
+/** What the last turn of a lost fight took, and how much of that came out of how many wounds; nothing where the page no longer knows. "Out of one wound" was said of 60, and 28 of them were (found 2026-12-26). */
 export function bledOf(events: readonly unknown[]): string {
   const bled = (events as readonly { readonly t: string; readonly rib?: number | null; readonly n?: number }[]).filter((e) => e.t === "bleed" && (e.n ?? 0) > 0);
   const n = bled.reduce((sum, e) => sum + (e.n ?? 0), 0);
-  return n === 0 ? "" : END.bled(n, new Set(bled.flatMap((e) => (typeof e.rib === "number" ? [e.rib] : []))).size);
+  const out = bled.filter((e) => typeof e.rib === "number"); return n === 0 ? "" : END.bled(n, new Set(out.map((e) => e.rib)).size, out.reduce((sum, e) => sum + (e.n ?? 0), 0));
 }
 
 /** Containers that found no rack in what was just done: the one thing that is told of it, for nothing shows it. */

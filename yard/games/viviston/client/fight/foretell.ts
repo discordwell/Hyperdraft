@@ -63,6 +63,7 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
       // Many small blows are told once (asked for so, 2026-12-23).
       const many = (a.t === "shot" || a.t === "lob") && a.rib != null ? shown.filter((b) => b.t === a.t && b.n === a.n && b.rib != null && ask.blunt(foe, b) === ask.blunt(foe, a)) : [], bays = new Set(many.map((b) => b.rib)).size;
       if (bays > 1) { if (many[0] !== a) return []; if (a.t === "lob") return [ask.rain(a.n ?? 0, many.length, ask.blunt(foe, a), foe.kind)]; const at = (t: string): number => sum(of(t, (e) => e.by === foe.id && many.some((b) => b.rib === e.rib))), stops = at("block"), through = at("batter") + at("wound"); return [said([ask.rain(a.n ?? 0, bays, ask.blunt(foe, a), undefined, many.length, many.every((b) => ask.stays(foe, b))), stops > 0 ? (through > 0 ? `Of all that ${stops} is stopped, ${through} gets through.` : "Of all that nothing gets through.") : ""])]; }
+      if (a.t === "none" && foe.acts.some((q) => q.t !== "none")) /* "Strikes for 32" and under it "Does nothing" (2026-12-26) */ return [];
       const all = a.t === "shot" ? alike(a) : [], told = all.at(-1) === a;
       const stops = told ? sum(of("block", (e) => e.by === foe.id && e.rib === a.rib)) : 0, through = told ? sum(end.events.filter((e) => goesIn(e) && e.by === foe.id && e.rib === a.rib)) : 0;
       return [said([ask.act(foe, a), stops > 0 ? `${all.length > 1 ? "Of all that " : ""}${through > 0 ? `${stops} is stopped, ${through} gets through.` : all.length > 1 ? "nothing gets through." : "It is stopped."}` : ""])];
@@ -89,11 +90,11 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
   const hand = handOf(f, id);
   if (hand !== undefined && hand.on !== null) {
     const after = handOf(end.state, id);
-    if (of("slip", (e) => e.arm === id).length > 0) return "Slips as the turn ends.";
+    if (of("slip", (e) => e.arm === id).length > 0) return "Lets go as the turn ends: its grip runs out.";
     if (after === undefined || after.on === null) return "Comes free as the turn ends.";
     // What it will hold with then, and not only that it tires: two caught ships came free at once and nobody had said so (the lead, 2026-12-22).
     const grip = ask.grip(hand);
-    return grip !== null ? `Grip ${grip} next turn.` : after.grip < hand.grip ? `Tires to ${after.grip} as the turn ends.` : "";
+    return grip !== null ? `Grip ${grip} next turn.` : after.grip < hand.grip ? `Grip ${after.grip} next turn.` : "";
   }
   return "";
 }

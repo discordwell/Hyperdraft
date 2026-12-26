@@ -12,6 +12,7 @@ import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, holdPress } from "../../../packages/shell/src/ui/hold.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Grip, Organ } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
@@ -49,7 +50,7 @@ import { hangsDown } from "./hold-hand.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
-import { point } from "./point.ts";
+import { point, waits } from "./point.ts";
 import { COMES_BACK, beginWords } from "./say.ts";
 import { floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
@@ -161,6 +162,11 @@ function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit,
 }
 
 /** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
+/** The stop that a finger is on, or on the ships that lie there: resting on them it got no word, and tapping on them neither (found by both who played on a phone, 2026-12-26). */
+function stopUnder({ currentTarget: on, clientX: x, clientY: y }: { readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): string | null {
+  const NEAR = 5, off = (r: DOMRect): number => (r.width === 0 || x < r.left - NEAR || x > r.right + NEAR || y < r.top - NEAR || y > r.bottom + NEAR ? Infinity : Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2));
+  return [...on.querySelectorAll<HTMLElement>('.pl-stop[data-stop]:not([data-been="true"])')].reduce<{ readonly id: string | null; readonly far: number }>((best, el) => { const far = Math.min(off(el.getBoundingClientRect()), ...[...el.querySelectorAll(".pl-craft, .pl-ships img")].map((q) => off(q.getBoundingClientRect()))); return far < best.far ? { id: el.dataset["stop"] ?? null, far } : best; }, { id: null, far: Infinity }).id;
+}
 /** So long the chart's music takes to die, ms. */
 const DIES = 500;
 type Passing = { readonly id: string; x: number; y: number };
@@ -236,6 +242,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
   useReckoning(stops);
   const passing = useRef<Passing | null>(null);
+  /* A finger has rested on a stop: the click that some browsers give as it is lifted would set out for what it has just picked. */ const held = useRef(false);
   useEffect(() => () => { passing.current = null; }, [live]);
   const looked = stops.find((s) => s.id === stopAt && !s.been) ?? null;
   // The card of a stop goes when the mouse has left both of them, or at once with a press on the empty chart: it stayed for good (2026-12-23).
@@ -254,6 +261,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   }, [open]);
   // The bar says no more what going there would cost, whoever closed it.
   useEffect(() => { if (stopAt === null) point.leave(); }, [stopAt]);
+  /* a stop that a finger has picked is put down by Undo, and nothing is taken back yet */ useEffect(() => (touch && seen === undefined && stopAt !== null ? waits(() => turnTo(null)) : undefined), [touch, stopAt, seen === undefined]);
   if (obs === null || lying === null) return null;
   // While she sails, the stop she goes to is still what the page tells of.
   const to = sails !== null ? (stops.find((s) => s.id === sails.way.at(-1)) ?? null) : looked;
@@ -331,7 +339,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
-      <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
+      <div className="pl" onPointerDown={(e) => { held.current = false; const id = e.pointerType === "touch" ? stopUnder(e) : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { held.current = true; lookAt(id); }); }} onClickCapture={(e) => { if (held.current) { e.stopPropagation(); e.preventDefault(); held.current = false; } }} onClick={(e) => { const id = touch && (e.target as Element).closest(".pl-stop, .pl-stop-at") === null ? stopUnder(e) : null; if (id !== null) { e.stopPropagation(); lookAt(id); } }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
         <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />

@@ -13,6 +13,12 @@ describe("Holds on", () => {
     const next = (on: Record<string, string>): number => end(board({ hand: ["pileUp", "palm", "palm", "palm", "palm"], deck: Array.from({ length: 9 }, () => "palm"), foes: [idle], on })).arms.length;
     expect([next({ a0: "f1", a1: "f1" }), next({ a0: "f1" })]).toEqual([6, 5]);
   });
+  test("when its ship breaks it is there again next turn, beside as many new hands; a Palm that was on it is spent", () => {
+    const deck = Array.from({ length: 12 }, () => "palm"), s = board({ hand: ["palm", "pileUp", "palm", "palm", "palm"], deck, foes: [{ ...idle, hull: 4 }, idle], on: { a0: "f1", a1: "f1", a2: "f1" } }), then = end(s), there = (id: string) => then.arms.find((a) => a.id === id);
+    expect(then.foes.map((f) => f.id)).toEqual(["f2"]);
+    // One of the three has the wreck in it, and keeps its place.
+    expect([there("a1")?.on, there("a1")?.acted, there("a2"), then.arms.length]).toEqual([null, false, undefined, 6]);
+  });
   // Two of them on a container grew for as long as one waited, and a fight never ended (2026-12-26).
   test("on a container beside another hand it tires like any hand", () => {
     const s = board({ hand: ["pileUp", "palm"], foes: [idle], things: [{ kind: "crate", n: 7, in: "a0" }] }), id = s.things[0]!.id, both = { ...s, arms: s.arms.map((a) => ({ ...a, on: id })) };

@@ -8,6 +8,7 @@ import { before } from './before.ts';
 import { bet } from './bet.ts';
 import { blanketBack } from './blanket-back.ts';
 import { calf } from './calf.ts';
+import { claireAsked } from './claire-asked.ts';
 import { dinner } from './dinner.ts';
 import { directions } from './directions.ts';
 import { dummy } from './dummy.ts';
@@ -44,4 +45,4 @@ import { wantsOff } from './wants-off.ts';
 import { wilfBack } from './wilf-back.ts';
 import { wilfWrites } from './wilf-writes.ts';
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide };
+export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide };

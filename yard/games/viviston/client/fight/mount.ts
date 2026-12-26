@@ -112,7 +112,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };
       note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
-      thread.hidden = !stage.clears || leads === null; if (leads !== null) { const { from, to } = leads, x = to.x - from.x, y = to.y - from.y; thread.style.width = `${Math.hypot(x, y)}px`; thread.style.transform = `translate(${from.x - p.x}px, ${from.y - p.y}px) rotate(${Math.atan2(y, x)}rad)`; }
+      thread.hidden = !stage.clears || leads === null; if (leads !== null) { const { from, to } = leads, x = to.x - from.x, y = to.y - from.y; thread.style.width = `${Math.hypot(x, y)}px`; thread.style.transform = `translate(${from.x - p.x}px, ${from.y - p.y}px) rotate(${Math.atan2(y, x)}rad)`; const cuts = stage.behind(leads).map(([a, b]) => `#000 ${100 * a}%, transparent ${100 * a}% ${100 * b}%, #000 ${100 * b}%`); thread.style.maskImage = cuts.length === 0 ? "" : `linear-gradient(90deg, ${cuts.join(", ")})`; }
     }
     // The first line of a fight comes with what is written on the ships, and as softly.
     if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }

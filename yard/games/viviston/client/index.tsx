@@ -125,7 +125,7 @@ export default defineGame<Shape>({
   goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
   // What a phone held upright shows until it is turned: she herself, small and quiet (asked for so, 2026-12-24), in ink with her roofs shut in the first act's sky.
-  cover: { scene: () => (inked ? <><img alt="" src={sky1} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />{["ship-her", "ship-doors-0"].map((part) => <img key={part} alt="" src={url(part)} style={{ position: "absolute", left: "5%", width: "90%", top: "41%" }} />)}</> : <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} />) },
+  cover: { scene: () => (inked ? <><img alt="" src={sky1} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />{["ship-her", "ship-doors-0"].map((part) => <img key={part} alt="" src={url(part)} style={{ position: "absolute", inset: "50% auto auto 50%", translate: "-50% -50%", /* no higher than its room: in a low window the words under it stood across her hull (seen 2026-12-26) */ width: "min(90%, calc(var(--room-h) * 2.9))" }} />)}</> : <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} />) },
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
