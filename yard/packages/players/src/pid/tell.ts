@@ -2,7 +2,7 @@
 
 import type { Thing } from "../../../protocol/src/page.ts";
 import { big, counted, list, s } from "../hold/say.ts";
-import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, TurnEnds, Tried } from "./page.ts";
+import type { Bears, Becomes, Blocked, Body, Building, Cost, EndName, EndNow, HandKey, It, Key, Offer, PidAct, PidFight, PidPage, PidPlace, TurnEnds, Tried, Where } from "./page.ts";
 
 const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 const names = (xs: readonly { readonly name: string }[]): string[] => xs.map((x) => x.name);
@@ -92,6 +92,7 @@ const fight = (f: PidFight, rungs: number): string[] => [
   "", ...hand(f), "", ...endNow(f.endNow, rungs),
 ];
 
+const whereAt = (at: Where): string => ("seat" in at ? `at seat ${at.seat}` : "floor" in at ? `on the floor at ${at.floor}` : "in the piano");
 const toWhere = (to: NonNullable<Becomes["to"]>): string => ("seat" in to ? `to seat ${to.seat}` : "off" in to ? `off ${to.off}` : "home" in to ? "goes home" : "into the piano");
 /** What an act would do: to each of them, and then, after the bar, what ending the turn right after it costs. */
 function tried(t: Tried): string {
@@ -100,7 +101,7 @@ function tried(t: Tried): string {
     ...(t.drops === undefined ? [] : [`${t.drops} slides off`]), ...(t.handsOn === undefined ? [] : [`${t.handsOn.from.name} hands it on to ${t.handsOn.to.name}`]),
     ...ENDS.flatMap((e) => (off(e).length === 0 ? [] : [`${its(off(e))} off ${e}`])),
     ...of(t.who).map((w) => (w.jumps === true ? `${w.name} jumps and stays` : `${w.name} ${[...(w.want === undefined ? [] : [`${w.want.now} to ${w.want.then}${w.want.by === undefined ? "" : ` (${w.want.by.join(" + ")})`}`]), ...(w.to === undefined ? [] : [toWhere(w.to)])].join(", ")}`)),
-    ...of(t.comes).map((x) => `${x.name} comes, at seat ${x.seat}`), ...of(t.behind).map((x) => `${x.name} behind the door ${x.want.now} to ${x.want.then}`),
+    ...of(t.comes).map((x) => `${x.name} comes, ${whereAt(x.at)}`), ...of(t.behind).map((x) => `${x.name} behind the door ${x.want.now} to ${x.want.then}`),
     ...of(t.stays).map((x) => `${x.name} stays, ${x.by.name} is in the way`), ...(t.free === true ? ["nobody slides, so it is no throw yet"] : []), ...of(t.blocked).map(inTheWay),
     ...(t.lift === undefined ? [] : "takes" in t.lift ? [`the lift goes down with ${its(t.lift.takes)}`] : [`${t.lift.lit} in the lift, which takes ${t.lift.squares}`]),
     ...(t.breaks === undefined ? [] : [`${s(t.breaks, "rung")} of yours at once`]), ...(t.home === undefined ? [] : [t.home]), ...(t.wins === true ? ["the fight is won"] : []), ...(t.squares === undefined ? [] : [`${s(t.squares, "square")} lit once it is level again`]),

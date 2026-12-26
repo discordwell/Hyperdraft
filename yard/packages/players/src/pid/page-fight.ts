@@ -164,7 +164,7 @@ export function triedOf(p: Pid, f: Fight, key: string, stuck: readonly Stuck[]):
     drops: evs.some((ev) => ev?.t === "cake") ? p.words.words.name("cake") : undefined,
     handsOn: aim !== undefined && aim.place >= 0 && sent?.t === "slide" && sent.uid !== aim.uid ? { from: its(aim.uid), to: its(sent.uid) } : undefined,
     off: some(ENDS.flatMap((e) => f.who.filter((w) => p.beam.isThing(w) && now.who.every((x) => x.uid !== w.uid) && (fell.get(w.uid) ?? w.side) === e).map((w) => ({ ...its(w.uid), end: endName(e) })))),
-    who: some(f.who.flatMap(becomes)), comes: some(now.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ({ ...its(x.uid), seat: x.place + 1 }))),
+    who: some(f.who.flatMap(becomes)), comes: some(now.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => ({ ...its(x.uid), at: whereIs(x) }))),
     behind: some(now.waits.flatMap((x, i) => { const n = f.waits[i]?.want; return n === undefined || n === x.want ? [] : [{ name: fullName(p, x.id), want: { now: n, then: x.want } }]; })),
     stays: pull ? some(p.outcomes.stuckIn(f, now).map(({ uid, by }) => ({ ...its(uid), by: its(by.uid) }))) : undefined, free: pull && now.tips === f.tips ? true : undefined,
     blocked: pull || p.beam.over(now) !== null ? undefined : some(blockedIn(p, now, p.outcomes.outcomesOf(now).blocked.filter((x) => stuck.every((o) => o.uid !== x.uid || o.by.uid !== x.by.uid)))),

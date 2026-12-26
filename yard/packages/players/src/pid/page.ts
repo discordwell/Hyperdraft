@@ -199,7 +199,7 @@ export type Tried = {
   /** For whom something changes. */
   readonly who?: readonly Becomes[];
   /** What is there now and was not before. */
-  readonly comes?: readonly (It & { readonly seat: number })[];
+  readonly comes?: readonly (It & { readonly at: Where })[];
   /** Those behind the doors who want it less by it. */
   readonly behind?: readonly { readonly name: string; readonly want: Goes }[];
   /** Who does not slide though it is steep enough for him, and who is in his way. */
