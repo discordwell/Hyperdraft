@@ -2,6 +2,7 @@
 // pulled at itself goes alone, to hold something else, or lets go. Only a hand that can go nowhere else and the container it holds are one:
 // pulling at either does whatever either can do.
 
+import { inTurns } from "../../fight/words.ts";
 import { TAKE_BACK } from "../../rules/fight-door.ts";
 import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Tried } from "./seam.ts";
@@ -63,7 +64,7 @@ function louder(was: Foe, is: Foe, caught: boolean): string {
 /** What becomes of a container, a wreck or a missile that this hand lets go of, by the turn it is gone: said while the hand is still on its way (2026-12-26). Null: nothing drifts for it. */
 function drifts(who: string, before: Fight, it: Tried, end: Tried | null): { readonly thing: Thing; readonly when: string } | null {
   const thing = it.state.things.find((q) => q.home === null && q.left !== null && q.land == null && handsOn(it.state, q.id).length === 0 && handsOn(before, q.id).some((a) => a.id === who)); if (thing === undefined) return null;
-  return { thing, when: end?.state.over === "won" ? "is left behind" : (thing.left ?? 0) <= 0 ? "drifts off as this turn ends" : `drifts off in ${(thing.left ?? 0) + 1} turns` };
+  return { thing, when: end?.state.over === "won" ? "is left behind" : `drifts off ${inTurns(thing.left ?? 0)}` };
 }
 
 /** What a hand that goes over to something else leaves behind, in a sentence of its own: whoever it had caught is free. */

@@ -132,7 +132,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
   say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), /* a throw was taken for a hit by a stranger: it is named (asked for so, 2026-12-24) */ "Until it is caught, your first two grabs or throws each turn come a turn late.");
   // Decided 2026-12-26: a ship of the Court shows two turns.
-  say("told", f.foes.find((x) => !rules.caught(f, x) && rules.signs(f, x, rules.ends(f)).icons.some((q) => q.says.startsWith("Next turn: "))), "The Court says what it will do next turn too: the signs with a dot.");
+  say("told", f.foes.find((x) => !rules.caught(f, x) && rules.signs(f, x, rules.ends(f)).icons.some((q) => q.says.startsWith("Next turn: "))), "The Court says what it will do next turn too: the signs with \"next\".");
   const more = harderAt(f.lights ?? Infinity);
   say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.

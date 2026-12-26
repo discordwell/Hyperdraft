@@ -9,7 +9,7 @@ import { STOP_BRIEFS } from "./words.ts";
 const ONLY = {
   never: { to: "pull", says: "Can't be caught" },
   far: { to: "outOfReach", says: "No hand can grab it now" },
-  dots: { to: null, says: "Each dot is one turn" },
+  dots: { to: null, says: "How many turns until it comes" },
   edge: { to: "shot", says: "A cut: it opens a wound" },
   block: { to: "shot", says: "A blunt blow: blood at once" },
   draws: { to: "hand", says: "New hands next turn" },
