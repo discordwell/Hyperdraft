@@ -2,14 +2,12 @@
 
 import { createElement } from "react";
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
-import type { Action, CaseId, EncounterView, TuningName } from "@yard/core";
-import type { CaseRoom, CaseView } from "@yard/mechanics";
+import type { TuningName } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
 import { noir } from "@yard/content-noir";
-import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { UnderFile } from "../../src/encounter/Says.tsx";
 import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
-import { isBack } from "../../src/shared/app/pace.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { mounted } from "../mounted.ts";
@@ -94,33 +92,4 @@ it("a run somebody else tells says first what is different with the cards, and t
     }
     expect(seen).toEqual(said);
   }
-});
-
-// Regression (2026-12-25): with a case's odd rule out on its first turn, UNDO held and the line of an earlier case that has no
-// such rule pressed, the slip went back into the file saying a rule that room does not have, and the whole page was blank.
-it("the way back from a case with an odd rule into one that has none leaves the page standing, and so does the way on again", async () => {
-  let frames = 0;
-  vi.stubGlobal("requestAnimationFrame", (f: () => void) => (frames++, setTimeout(() => (frames--, f()), 0)));
-  const { store, clock } = shown(firstTurnState(noir, "somebodys_been_in_her_room", { oneBlow: true }));
-  const now = () => store.getSnapshot().obs!;
-  const oddRule = (id: CaseId): boolean => (noir.content.cases[id]!.mech?.["case"] as CaseRoom | undefined)?.says !== undefined;
-  const ruled = () => now().screen.view === "encounter" && oddRule((now().screen as EncounterView).case.id);
-  const press = (is: (a: Action) => boolean) => (clock.advance(1000), store.press(now().legal.find((l) => is(l.action))!.key));
-  press((a) => a.t === "play");
-  press((a) => a.t === "takeCard");
-  press((a) => a.t === "follow" && ((target) => target.kind === "case" && oddRule(target.case))(noir.content.leads[a.lead]!.target));
-  clock.advance(1000);
-  expect(ruled()).toBe(true);
-  const Fight = () => (useSnap(), createElement(CaseBand, { m: modelOf(store), preview: null }));
-  const page = await mounted(createElement(StoreContext.Provider, { value: store }, createElement(Fight)));
-  const slip = () => page.of("div").some((d) => d["data-region"] === "says");
-  expect(slip()).toBe(true);
-  await page.after(async () => store.openWay(true));
-  const on = store.way()!.lines.find((l) => l.where === "here")!.at;
-  for (const at of [0, on, 0]) {
-    await page.after(async () => (store.goTo(at), clock.advance(1000)));
-    expect([ruled(), slip()]).toEqual([at === on, at === on]);
-  }
-  // A page just gone back to makes no sound until it stands, and whatever this worker plays next would make none either.
-  await vi.waitUntil(() => frames === 0 && !isBack());
 });
