@@ -1,7 +1,7 @@
 // Looking ahead in a fight (src/ahead.ts, BRIEF 5.172), on a fight small enough to be reckoned by hand.
 
 import { expect, it } from "vitest";
-import { findLines, lookAhead, tellLook } from "../src/ahead.ts";
+import { findLines, findLinesBy, lookAhead, lookPiece, tellLook } from "../src/ahead.ts";
 import type { FightDoor } from "../src/fight-door.ts";
 
 /** One act a turn against 6 health that hits for 3 each turn. A jab takes 2; drawn back, the next takes 6; the bet wins at once or costs 10; the leap wins at once or kills you, one time in ten. */
@@ -73,6 +73,18 @@ it("shows a turn once, whichever of two equal cards it is played with", () => {
     says: (_s, key) => key.replace(/ #\d/, ""),
   };
   expect(findLines(twins, START).map((x) => x.line[0]!.replace(/ #\d/, "")).sort()).toEqual(["draw back", "end", "jab"]);
+});
+
+// One look of Ponderous took 67 seconds while another job held the threads (2026-12-25).
+it("tells what it has when its time is out, every line on the same deals", async () => {
+  for (const time of [0, 3, 11, 25]) {
+    let left = time;
+    const looks = await findLinesBy(door, START, async (pieces, o, { least }) => pieces.map((p, i) => (i < least || left-- > 0 ? lookPiece(door, START, p, o) : undefined)));
+    expect(looks.length, `${time}`).toBeGreaterThan(1);
+    const { deals } = looks[0]!;
+    expect(deals).toBeGreaterThan(0);
+    for (const x of looks) expect([x.deals, x.end.won + x.end.lost], `${time}`).toEqual([deals, deals]);
+  }
 });
 
 it("says what it saw in words", () => {

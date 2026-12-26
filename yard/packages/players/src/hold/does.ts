@@ -12,13 +12,21 @@ import { idOf, offersOn } from "./words.ts";
 
 /** Copies for an act that shows something hidden: of two things that are as likely, all would show the same one time in 30,000. */
 const DEALS = 16;
+/** Where a ship notes the bays that it does not show (packages/sim/src/doors/hold.ts `hides`). */
+const KEPT = ["ribs", "blows"];
 
 /** The page with what each act of its fight would do now; as it is where there is no fight. */
 export async function withDoes(h: Hold, state: RunState, page: HoldPage): Promise<HoldPage> {
   const fight = inFight(state);
   if (fight === null) return page;
   const { door } = await openDoor(), deal = (f: Fight, n: number): Fight => door.might(f as unknown as Parameters<typeof door.might>[0], n) as unknown as Fight, { since } = state.place;
-  const deals = Array.from({ length: DEALS }, (_, n): RunState => ({ ...state, dice: { ...state.dice, seed: n }, place: { ...state.place, fight: deal(fight, n), ...(since === undefined ? {} : { since: { ...since, from: deal(since.from, n) } }) } }));
+  const deals = Array.from({ length: DEALS }, (_, n): RunState => {
+    // Taking something back plays the turn again from its first board: what ships keep back is the same there as now, or it would be another turn.
+    const now = deal(fight, n), then = (f: Fight): Fight => ({ ...deal(f, n), foes: deal(f, n).foes.map((x) => ((y) => (y === undefined ? x : { ...x, memo: { ...x.memo, ...Object.fromEntries(KEPT.flatMap((k) => (y.memo[k] === undefined ? [] : [[k, y.memo[k]]]))) } }))(now.foes.find((y) => y.id === x.id))) });
+    return { ...state, dice: { ...state.dice, seed: n }, place: { ...state.place, fight: now, ...(since === undefined ? {} : { since: { ...since, from: then(since.from) } }) } };
+  });
+  // The game calls it shown when a card was drawn or a die thrown. A ship that shows a bay it had kept back does neither.
+  const keepsBack = [fight, ...(since === undefined ? [] : [since.from])].some((f) => [0, 1, 2, 3].some((n) => JSON.stringify(deal(f, n).foes) !== JSON.stringify(f.foes)));
   const would = (key: string): readonly string[] => {
     const ways: (readonly string[])[] = [];
     let shows = false;
@@ -29,7 +37,7 @@ export async function withDoes(h: Hold, state: RunState, page: HoldPage): Promis
       const was = inFight(from), is = inFight(r.state), same = key !== "f:end" && was !== null && is !== null && r.state.place.group === from.place.group;
       ways.push([...new Set([...happened(h, from, r.state, r.events, key), ...(same ? changed(h, was, is, key) : [])])]);
       shows = r.reveals && same;
-      if (!r.reveals) break;
+      if (!r.reveals && !keepsBack) break;
     }
     const sure = inCommon(ways);
     return [...(sure.length > 0 ? sure : !shows && ways.every((w) => w.length === 0) ? ["Nothing more than it says."] : []), ...(ways.some((w) => w.length > sure.length) ? ["What else comes hangs on what nobody knows yet."] : []), ...(shows ? ["It shows something hidden, so it can't be taken back."] : [])];

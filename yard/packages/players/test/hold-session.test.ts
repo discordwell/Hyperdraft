@@ -129,9 +129,10 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
     expect(Math.min(met.won, met.trades)).toBeGreaterThan(0);
   }, 120_000);
 
-  // Promise: --does says of an act that shows something hidden that it can't be taken back, and of none that it does nothing more when it
-  // catches a ship, lets one loose or changes what stands before a bay; and whoever passes over the acts that are `alike` loses no choice (found 2026-12-26: taking hold of the Ambush
-  // could not be taken back and nothing said so; containers of a bay that no listed act names were passed over).
+  // Promise: --does says of an act that shows something hidden that it can't be taken back, of a ship what it does then and no bay that it
+  // keeps back, and of none that it does nothing more when it catches a ship, lets one loose or changes what stands before a bay. Whoever
+  // passes over the acts that are `alike` loses no choice (found 2026-12-26: taking hold of the Ambush could not be taken back and nothing
+  // said so; containers of a bay that no listed act names were passed over).
   it("says what an act changes, and which acts come to the same", async () => {
     const h = await openHold(), wrong: string[] = [], met = { shows: 0, alike: 0 };
     let n = 0;
@@ -141,7 +142,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       return at.place !== "fight" ? bare(at) : bare([at.foes, at.hand, at.space?.map(bare).sort(), at.bays.map(({ free, inside, ...rest }) => [rest, free?.length, inside?.map((x) => x.n).sort()])]);
     };
     const stands = (s: RunState): string => ((f) => (f === null ? "" : ((ask) => JSON.stringify([f.foes.map((x) => [x.id, ask.caught(x.id)]), f.wounds.map((_, r) => ask.front(r))]))(h.book.door.ask(f))))(inFight(s));
-    for (const seed of [5, 13, 14]) for await (const { s } of walk(h, seed, 15)) {
+    for (const seed of [5, 14, 17]) for await (const { s } of walk(h, seed, 15)) {
       if (inFight(s) === null || s.asks.length > 0 || n++ % 4 !== 0) continue;
       const { acts } = await withDoes(h, s, holdPage(h, s)), faces = new Map<string, string>();
       const faceOf = (id: string): string => { if (!faces.has(id)) faces.set(id, face(holdPage(h, after(h, s, id).state))); return faces.get(id)!; };
@@ -151,6 +152,8 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
           met.shows++;
           if (!does.some((x) => x.includes("taken back"))) wrong.push(`${says}, which can't be taken back: ${does.join(" ")}`);
         }
+        const told = does.flatMap((x) => / (?:means to do something else now|comes loose\. This turn): (.*)$/.exec(x)?.[1] ?? []), { at } = holdPage(h, state);
+        if (!reveals && at.place === "fight") for (const x of told) if (!at.foes.some((f) => f.move.says === x)) wrong.push(`${says}: no ship does this then: ${x}`);
         // Putting something before a bay and taking back what a hand did are those very changes.
         if (ends === undefined && verb !== "put" && verb !== "back" && does.includes("Nothing more than it says.") && stands(state) !== stands(s)) wrong.push(`${says}: ${does.join(" ")}`);
         if (alike !== true) continue;

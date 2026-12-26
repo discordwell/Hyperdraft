@@ -393,7 +393,7 @@ export function coreDoor(game: Game, id: string, guesses: readonly Game[] = [gam
       return { you: s.run.hp, youMax: s.run.maxHp, foes: its.reduce((n, e) => n + Math.max(0, e.hp), 0), foesMax: its.reduce((n, e) => n + e.maxHp, 0) };
     },
     // By the names a typed play takes, which always have the number.
-    foes: (s) => (inFight(s) ? s.screen.enc.enemies.flatMap((e) => (e.hp > 0 ? [{ id: `e${e.uid}`, name: `${e.cast ?? enemyDef(game.content, e.enemy).name} ${e.uid}`, health: e.hp }] : [])) : []),
+    foes: (s) => (inFight(s) ? s.screen.enc.enemies.flatMap((e) => (e.hp > 0 ? [((kind) => ({ id: `e${e.uid}`, name: `${kind} ${e.uid}`, kind, health: e.hp }))(e.cast ?? enemyDef(game.content, e.enemy).name)] : [])) : []),
     last: (s) => inFight(s) && isLastAct(game, s.run) && caseDef(game.content, s.screen.enc.caseId).tier === "boss",
     leaves: (s) => observe(game, s).run.carried?.join("; ") ?? "",
     alike: (s) => (inFight(s) ? alike(game, s) : `${over(s)}|${s.run.hp}`),
