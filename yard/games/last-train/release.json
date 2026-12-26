@@ -1,14 +1,14 @@
 {
- "commit": "4d5ec135a3a4b325bdca3e7acdf2f2210011b967",
+ "commit": "ce15ef863dc13def4efbc06509208f6d3ad1329f",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-26T08:37:09Z",
+ "moved": "2026-12-26T10:01:17Z",
  "news": {
-  "said": "Cinders are simpler: a Highball puts them in your discard pile, and you pay 1 to throw one out. The ash pan is gone. Asbestos Gloves make a thrown Cinder deal damage, and the Cinder Pan makes them free.",
-  "at": "2026-12-26T08:37:09Z"
+  "said": "While you couple, the page now marks the card a cow in the cab will climb aboard. Cards that count repeats or extra cards show how many so far.",
+  "at": "2026-12-26T10:01:17Z"
  }
 }
