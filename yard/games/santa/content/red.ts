@@ -3,7 +3,7 @@
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, first, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, onRegular, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, first, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, twoWays, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
@@ -56,6 +56,11 @@ const key = (es: EncSim, what: string, turn: number): never => `santa/${what}/${
 /** As much health on Regular as on Hard: one in three of the rooms these three have to themselves was over before anybody in it had moved (first runs, 25 December 2026). */
 const asOnHard = (def: EnemyDef): EnemyDef => ({ ...def, hp: def.hardBaseHp ?? def.hp });
 
+// Two bosses with numbers of their own on Regular, where they ended 9 of the 12 first runs that were lost in this act (players, 26 December 2026).
+const bank = (hp: number, fee: number, charge: number, collect: number, ...more: readonly Op[]): EnemyDef => byTheClock("debt", "Technical Debt", "boss", hp, [], move("fee", "Takes a fee", "fist", strikes(fee)), move("charge", "Takes a charge", "fist", strikes(charge)), move("collect", "Collects", "fist", strikes(collect, each(1, 1, "loan you took")), ...more));
+type Votes = ReturnType<typeof each>;
+const masts = (nod: Votes, motion: Votes, decree: Votes): EnemyDef => ruled(aside(byTheClock("consensus", "Consensus", "boss", 130, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(nod)), move("motion", "It is agreed", "club", strikes(motion)), move("decree", "It is agreed", "club", strikes(decree))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote")));
+
 export const FOES: readonly EnemyDef[] = [
   asOnHard(byTheClock("race", "Race Condition", "regular", 130, [], move("bump", "Runs into you", "club", strikes(8)), move("ram", "Rams you", "club", strikes(9)), move("crash", "Slams into you", "club", strikes(12)))),
   asOnHard(foe("printer", "Printer", "regular", 205, [], move("print", "Prints it", "club", strikes(each(7, 1, "the damage of your last card")), limit("prints", 0)))),
@@ -73,11 +78,10 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("mock", "Mock", "elite", 205, [], move("shove", "Pushes them in front", "earth", strikes(9), summon("parcel", 2, 6)), move("rustle", "Pushes more in front", "earth", strikes(10), summon("parcel", 2, 6)), move("topple", "Falls on you", "earth", strikes(each(11, 4, "parcel left")), limit("flattens", 0))),
   foe("parcel", "Empty Parcel", "elite", 1, [trait("empty", "There is nothing in it", "One hit of any size destroys it. You cannot hit the Mock until all the parcels are gone.")], idle("stand", "Stands in front")),
 
-  byTheClock("debt", "Technical Debt", "boss", 440, [], move("fee", "Takes a fee", "fist", strikes(10)), move("charge", "Takes a charge", "fist", strikes(13)), move("collect", "Collects", "fist", strikes(13, each(1, 1, "loan you took")), grows(3))),
+  twoWays(bank(400, 8, 11, 12), bank(440, 10, 13, 13, grows(3))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("lane", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), idle("waits", "Waits"))),
-  // On Regular as hard as it was before the votes counted: it ended 5 of the 13 first runs there that met it (players, 26 December 2026).
-  onRegular(0.8, ruled(aside(byTheClock("consensus", "Consensus", "boss", 130, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(each(10, 3, "vote"))), move("motion", "It is agreed", "club", strikes(each(12, 4, "vote"))), move("decree", "It is agreed", "club", strikes(each(22, 5, "vote")))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote")))),
+  twoWays(masts(each(8, 2, "vote"), each(9, 2, "vote"), each(15, 3, "vote")), masts(each(10, 3, "vote"), each(12, 4, "vote"), each(22, 5, "vote"))),
 ];
 
 // ---- the two robots ----

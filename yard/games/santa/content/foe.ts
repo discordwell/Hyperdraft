@@ -57,8 +57,8 @@ const hit = (times: number) => (op: Op): Op => {
   const { amount } = op;
   return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
 };
-/** The same foe with hits so many times as hard on Regular, and on Hard as it is. */
-export const onRegular = (times: number, def: EnemyDef): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: def.pattern.actions.map((m) => ({ ...m, effect: m.effect.map(hit(times)) })) as never } });
+/** One foe with numbers of its own on each difficulty: health and hits as the first has them on Regular, as the second has them on Hard. The moves are the same, in the same order. */
+export const twoWays = (regular: EnemyDef, hard: EnemyDef): EnemyDef => ({ ...regular, hardBaseHp: hard.hardBaseHp!, pattern: { ...regular.pattern, actions: regular.pattern.actions.map((m, i) => { const { hardEffect } = hard.pattern.actions[i]!; return hardEffect === undefined ? m : { ...m, hardEffect }; }) as never } });
 /** A move as each difficulty has it in this act: its hits, whatever they count, and the rest of it as it is. */
 function harder(m: ActionDef, act: ActNo): ActionDef {
   const by = hardOf(act).hits, soft = REGULAR[act - 1]!;
