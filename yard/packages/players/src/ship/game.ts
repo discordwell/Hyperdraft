@@ -63,7 +63,7 @@ export type Future = { readonly seen: Seen; readonly turns: readonly { readonly 
 export type Mark = { readonly to: string; readonly place: number | string; readonly n: number; readonly lost: readonly string[] };
 
 export type Rules = {
-  readonly ROAD: { readonly bays: readonly string[]; readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, string]>>; readonly acts: readonly { readonly ground?: string }[] };
+  readonly ROAD: { readonly bays: readonly string[]; readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, string]>>; readonly acts: readonly { readonly ground?: string; /** who can hold its end */ readonly end: readonly string[] }[]; /** who comes in another form on Hard, and who stands at an end only for one who has lost a ship before */ readonly harder: Readonly<Record<string, string>>; readonly heirs: readonly string[] };
   readonly FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
   see(f: Fight): Seen; legal(f: Fight): readonly Key[]; step(f: Fight, key: string): { readonly state: Fight; readonly events: readonly Happening[] }; over(f: Fight): string | null; veiled(f: Fight): Fight; gripped(ship: unknown): boolean;
   losses(f: Fight, turns?: number): readonly unknown[]; looming(f: Fight): Iterable<unknown>; /** `laid`: what the most needs that he would have to hold. */
@@ -98,6 +98,7 @@ export type RunSeen = {
 };
 export type Captain = { readonly name: string; readonly about: string; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[]; readonly does?: string; readonly asks?: string; readonly heir?: unknown; readonly carries?: unknown };
 export type Road = {
+  /** The run with its fight as this one: what comes after it, once that is over (`done`). */ stands(s: Run, fight: Fight, done: boolean): Run; /** A run that stands before this end of an act, his first orders yet to come. */ meets(seed: number, end: string, has: Pick<Run, "deck" | "parts" | "sits" | "hull" | "steel" | "left">): Run;
   start(seed: number, hard: Hard): Run; legal(s: Run, again?: boolean): readonly Key[]; step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happening[] }; see(s: Run): RunSeen; stopAt(s: Run, at?: number, lane?: number): Stop; rows(s: Run): number;
   holds(s: Run, act?: number): string; captain(id: string, left?: readonly string[], lost?: unknown): Captain; partOf(s: Run, id: string): string | null; lineup(id: string): { readonly name: string } | undefined; refitted(id: string): string; plain(id: string): string; isCard(id: string): boolean; isShip(id: string): boolean;
   readonly PARTS: Readonly<Record<string, "small" | "great">>; readonly REFITTED: Readonly<Record<string, string>>;
