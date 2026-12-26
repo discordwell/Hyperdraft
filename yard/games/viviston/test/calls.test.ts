@@ -8,6 +8,7 @@ import { faceOf, named } from "../client/face.ts";
 import { rowsOf } from "../client/fit.ts";
 import { signalWords } from "../client/say.ts";
 import { COMES_BACK } from "../content/words.ts";
+import { type Slip, apart } from "../look/apart.ts";
 import { CALLS } from "../look/calls/index.ts";
 import { fitted } from "../look/calls/call.ts";
 import { quick, begin } from "./quick.ts";
@@ -38,5 +39,15 @@ for (const [w, h] of WINDOWS) test(`every answer of every signal lies whole in a
     const all = placesOf(id, got.box), words = all.filter((r) => r.what.endsWith("its words"));
     expect(all.filter((r) => !(r.x >= 0 && r.y >= 0 && r.right <= w && r.foot <= h))).toEqual([]);
     expect(words.flatMap((a, i) => words.slice(i + 1).filter((b) => a.x < b.right - 1 && b.x < a.right - 1 && a.y < b.foot - 1 && b.y < a.foot - 1).map((b) => `${a.what} / ${b.what}`))).toEqual([]);
+  }
+});
+
+// Regression (reported 2026-12-26): on a phone the second slip of ten signals lay on the last line of the first.
+test("the slips of a signal stand clear of each other, where they are laid if they can", () => {
+  const slip = (y: number, h: number, x = 16) => ({ x, y, w: 200, h }), lies = (all: readonly Slip[], from: number, to: number) => { const downs = apart(all, from, to); return all.map((q, i) => [q.y + downs[i]!, q.y + downs[i]! + q.h]); };
+  expect(apart([slip(110, 50), slip(172, 40), slip(120, 90, 600)], 80, 340)).toEqual([0, 0, 0]);
+  for (const all of [[slip(110, 80), slip(172, 60)], [slip(110, 70), slip(172, 70), slip(246, 60)], [slip(246, 60), slip(110, 90)]]) {
+    const at = lies(all, 80, 340).toSorted((a, b) => a[0]! - b[0]!); expect(at[0]![0]).toBeGreaterThanOrEqual(80); expect(at.at(-1)![1]).toBeLessThanOrEqual(340);
+    for (let i = 1; i < at.length; i++) expect(at[i]![0]).toBeGreaterThan(at[i - 1]![1]!);
   }
 });
