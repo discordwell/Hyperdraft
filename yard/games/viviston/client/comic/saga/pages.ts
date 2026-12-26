@@ -63,7 +63,7 @@ function cutIn(page: Page, waits: Scene | null, told: Told): Page {
 }
 /** What is left out first, where a page would have more on it than it can hold. */
 const SPARE: readonly Scene["s"][] = ["rests", "holds", "near", "cell", "before"];
-function thinned(scenes: readonly Scene[]): readonly Scene[] { let all = scenes; for (const s of SPARE) if (highOf(rowsOf(all)) > H * 1.16) all = all.filter((x) => x.s !== s); return all; }
+function thinned(scenes: readonly Scene[], most = 1.16): readonly Scene[] { let all = scenes; for (const s of SPARE) if (highOf(rowsOf(all)) > H * most) all = all.filter((x) => x.s !== s); return all; }
 
 /** The pages of an act that was told. */
 export function pagesOf(given: Told): readonly Page[] {
@@ -80,7 +80,7 @@ function laidOut(told: Told, waits: Scene | null): readonly Page[] {
   if (at < 0 || highOf(whole) <= H * 1.1) return highOf(whole) <= H * 1.22 ? [laid(full(whole), told, id, 0, cut)] : split(full(whole)).map((rows, i, all) => laid(rows, told, i === 0 ? id : `${id}${"abc"[i]}`, all.slice(0, i).reduce((n, r) => n + r.reduce((m, q) => m + q.scenes.length, 0), 0), cut && i === all.length - 1));
   const first = rowsOf(thinned(told.scenes.slice(0, at + 1))), after = told.scenes.slice(at + 1), then = rowsOf(thinned(after));
   if (then.length === 0) return [laid(full(first), told, id, 0, cut)];
-  if (highOf(then) < SHORT) { const all = [...rowsOf(told.scenes.slice(0, at + 1)), ...paired(after)]; return [laid(full(all), told, id, 0, cut)]; }
+  if (highOf(then) < SHORT) { const all = [...rowsOf(thinned(told.scenes.slice(0, at + 1), 1)), ...paired(after)]; return [laid(full(all), told, id, 0, cut)]; }
   return [laid(first, told, id, 0), laid(full(then), told, `${id}b`, at + 1, cut)];
 }
 /** What waits stands beside the last ones, where those are two halves. */
