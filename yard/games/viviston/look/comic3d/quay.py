@@ -29,9 +29,9 @@ def person(c, h, m):
 def ramp():
     m = mat('ramp', '#b98f62'); V = [(-52, -46, .3), (-52, -34, .3), (-92, -12, 17), (-92, -24, 17)]; obj('ramp', V+[(x, y, z-1.2) for x, y, z in V], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], m)
     for t in np.linspace(.04, .96, 14): a = Vector(V[0]).lerp(Vector(V[3]), t); b = Vector(V[1]).lerp(Vector(V[2]), t); tube('cleat', [a+Vector((0, 0, .2)), b+Vector((0, 0, .2))], .28, mat('sand', '#ecd6a8'), 5)
-def build(which='b', arms='foldo0,foldo1,fold2,quay3,fold4', crates=8, seed=3, stem=True):
+def build(which='b', arms='fold0,fold1,fold2,load3,fold4', crates=8, seed=3, stem=True):
     r = random.Random(seed); deck(r); folk(r); ramp()
-    H = her.body(which, 'opendock' if which == 'b' else 'fold', arms, crates, K); H.matrix_world = Matrix.Translation((0, 26, 19)) @ Matrix.Scale(K, 4)
+    H = her.body(which, 'opendock' if which == 'b' else 'fold', arms, crates, K); H.matrix_world = Matrix.Translation((-15 if which == 'd' else 0, 26, 19)) @ Matrix.Scale(K, 4)
     # the pile near us, left: what is to be loaded and what is to be hidden behind
     S = tuple(v*K for v in json.load(open(f'{HERE}/mesh/{which}.json'))['crate']); z = S[2]/2
     for (x, y, lv, col, a) in [(116, -101, 0, '#3f78a8', .03), (117, -88, 0, '#d9d3bf', -.03), (113, -101, 1, '#6f8a4a', .02), (78, -102, 0, '#e3b13a', -.05), (80, -89, 0, '#c9a24a', .16)]: box_((x, y, z+lv*S[2]), S, col, a+math.pi/2)

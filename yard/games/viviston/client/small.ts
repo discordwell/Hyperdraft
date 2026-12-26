@@ -5,8 +5,13 @@
 /** On which sheet, how tall at most, in dots, and how many times wider that may be. */
 type Size = readonly [sheet: number, tall: number, wide: number];
 const SIZES: readonly (readonly [RegExp, Size])[] = [
+  // The ink dress. She lies on every page, and what the first chart shows is on her sheet; then her bare hands; the fights of the first act; and those of the others.
+  [/^ship-(her|holds|doors-\d)$/, [0, 96, 4.4]], [/^(raider|catcher|boarder|fuse|ambush|flayer|forty|muster)-ink(-great)?$|^((grinder|snatcher|lurker|scavenger|mocker|winch|infernal|absolute|appeal)-ink|sentence)-page(\.ink)?$/, [0, 42, 5]],
+  [/^grip-ink-plain-/, [1, 64, 2]],
+  [/^(raider|grinder|snatcher|lurker|catcher|scavenger|boarder|fuse|ambush|mocker|flayer|forty|winch|muster|runner|links)-ink/, [6, 46, 5]], [/^(fire|burst|torn|splinters|harrow-plates)\.ink$/, [6, 40, 6]],
+  [/^(?!grip-).*-ink(-|$)/, [7, 42, 5]], [/^(fire-blue|pieces-glass|planter|planter-broken|fruit-.*|sentence-.*|eider-blade|(burst|torn|pieces)-bitaxi)\.ink$/, [7, 40, 6]],
   // She lies on every page, and what the first chart shows is on her sheet.
-  [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d$/, [0, 30, 3]], [/^jib-\d$/, [0, 160, 1]], [/^jib-hand-/, [0, 56, 1]],
+  [/^bays-sperm(-bare|-closed)?$/, [0, 96, 4.4]], [/^bays-sperm-doors$/, [0, 60, 6.6]], [/^box-\d(\.ink)?$/, [0, 30, 3]], [/^jib-\d$/, [0, 160, 1]], [/^jib-hand-/, [0, 56, 1]],
   [/^corrigan$/, [0, 200, 1]], [/^corrigan-rings$/, [0, 230, 1]], [/^moon-/, [0, 32, 1]], [/^city-far$/, [0, 88, 2]], [/^((absolute|appeal|sentence)-page|absolute-far|course)$/, [0, 40, 4.6]], [/^stop-/, [0, 40, 3]],
   [/^(harrow|muster-whole|capstan-(over|jaw|beak|body))$/, [0, 60, 4]], [/^((ship|jaw|beak)-\d|(snatcher|scavenger)-page|slick|lurker|catcher|fuse)$/, [0, 42, 5]],
   // The fights of the first act, her bare hands, and the parts of whoever begins.

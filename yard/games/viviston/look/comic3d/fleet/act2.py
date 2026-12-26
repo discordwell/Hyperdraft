@@ -110,10 +110,9 @@ def haul_a(full=True):
     bev(slab('nose', [(90, -2), (90, 11), (100, 8), (106, 1), (102, -3)], -5.4, 5.4, m), .6, 1)
     for i, x in enumerate((78, 44, 10, -24)):
         box('trolley', (x, 0, -2), (8, 10, 3), dark(), bevel=.3); [revolve('wheel', (x+q, y-1, 0), [(1.7, 0), (1.7, 2)], steel(), (0, 1, 0), 14, False) for q in (-2.6, 2.6) for y in (-4, 4)]; chain([(x, 0, -3.6), (x, 0, -11)], 2.4); tube('hook', smoothline([(x, 0, -10.6), (x-.3, 0, -14), (x+2.2, 0, -17), (x+4.6, 0, -15), (x+4.4, 0, -12.6)], 6), [.9, 1.0, 1.2, .9, .05], steel(), 9)
-    had = there()
     for i, x in enumerate((78, 44, 10)):
-        goods(i, (x+1, 0, -26)); [tube('sling', [(x+2, 0, -16.6), (x+1+q*6, y*3, -21)], .4, dark(), 5) for q in (-1, 1) for y in (-1, 1)]
-    part('loads', had); h = tube('hull', [(-44, 0, 6), (-52, 0, 6), (-78, 0, 6), (-86, 0, 6)], [10, 14, 14, 11], dark(), 8, smooth=False)
+        had = there(); goods(i, (x+1, 0, -26)); [tube('sling', [(x+2, 0, -16.6), (x+1+q*6, y*3, -21)], .4, dark(), 5) for q in (-1, 1) for y in (-1, 1)]; part('load%d' % i, had)
+    h = tube('hull', [(-44, 0, 6), (-52, 0, 6), (-78, 0, 6), (-86, 0, 6)], [10, 14, 14, 11], dark(), 8, smooth=False)
     for y, z in ((-7, 12), (7, 12), (-7, 0), (7, 0)): bell((-80, y, z), 7.0, 22)
     patch([h], 60, (5, 10), 6, where=lambda p, n: abs(n.x) < .6, thick=.8, turn=.15); patch(named('nose'), 6, (4, 7), 5, where=lambda p, n: abs(n.y) > .8)
 # ---- the Shieldwall
@@ -132,7 +131,9 @@ def bowplate(i, c, w, h, r):
 def shieldwall_a():
     """the bows of nine beaten ships side by side, three by three, edge to edge and over one another; behind them one short hull that pushes"""
     r = random.Random(3); m = iron(); w, h = 27, 21; box('back', (-5, 0, 0), (4, 3*w-8, 3*h-8), dark()); [arm((-4, y, 0), (-22, y*.35, 0), 3, 3, m) for y in (-30, 30)]
-    had = there(); [bowplate(j*3+i, (1.6+r.uniform(-1.5, 1.5), (1-i)*w, (1-j)*h), w, h, r) for j in range(3) for i in range(3)]; part('plates', had)
+    
+    for j in range(3):
+        for i in range(3): had = there(); bowplate(j*3+i, (1.6+r.uniform(-1.5, 1.5), (1-i)*w, (1-j)*h), w, h, r); part('p%d' % (j*3+i), had)
     h_ = tube('hull', [(-6, 0, 0), (-16, 0, 0), (-32, 0, 0), (-40, 0, 0)], [22, 21, 16, 12], dark(), 8, smooth=False); patch([h_], 44, (5, 10), 6, where=lambda p, n: abs(n.x) < .7, thick=.8)
     for y, z in ((-8, 7), (8, 7), (-8, -7), (8, -7)): bell((-36, y, z), 7.4, 22)
 # ---- the Auditor, the first of the Court: a comb

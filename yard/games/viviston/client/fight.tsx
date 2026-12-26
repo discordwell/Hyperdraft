@@ -83,7 +83,7 @@ function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolea
   const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);
   const [[begins, ends]] = useState(() => [fight !== null && untouched(fight) && !stands(), fight !== null && ["take", "in"].includes(rules.over(fight) ?? "")] as const), [shut, falls] = useState(!begins);
   // Nothing is carried through a door that falls: until her last container stands they wait. A leaf leans over slowly before it falls, and the hand is out from under it by then.
-  useEffect(() => { if (!up || shut || lowers) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, lowers]);
+  useEffect(() => { if (!up || shut || (lowers && /* her new roofs open for it */ !newBody)) return; const t = setTimeout(() => falls(true), Math.max(0, SEEN - (performance.now() - since.current))); return () => clearTimeout(t); }, [up, shut, lowers]);
   // They rise while the last ship still drifts, and are shut at once where that is taken back (asked for so, 2026-12-23).
   const open = won ?? ends, [rose, rises] = useState(open); useEffect(() => { if (open) rises(true); }, [open]);
   /* in ink she lies shut on her way; as a fight begins her roofs roll back and her doors fall open, and they stay so */ if (newBody) return { open: shut, swings: begins };

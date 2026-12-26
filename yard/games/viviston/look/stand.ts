@@ -14,7 +14,7 @@ type Plan = { readonly w: number; readonly h: number; readonly back: number; rea
 /** In ink she is longer and stands higher, for her ribs go down farther than the old hull did. */
 const DESK: Plan = newBody ? { w: 1440, h: 800, back: 362, row: { y: 292, high: 56 }, says: { top: 252, foot: 362 }, hangs: 88 } : { w: 1440, h: 800, back: 430, row: { y: 324, high: 60 }, says: { top: 281, foot: 430 }, hangs: 88 };
 /** The same on a window as low as a phone's, where the ships have a third of its height and she and her hands the rest: blood and buttons stand beside her, and not on her (asked for so, 2026-12-23). */
-const LOW: Plan = newBody ? { w: 1440, h: 665, back: 262, row: { y: 190, high: 50 }, says: { top: 150, foot: 267 }, hangs: 66 } : { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
+const LOW: Plan = newBody ? /* her open roofs reach higher than her back did: she lies lower for that, or a blow is written on a hull's number */ { w: 1440, h: 665, back: 284, row: { y: 212, high: 50 }, says: { top: 172, foot: 289 }, hangs: 66 } : { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
 type Size = { readonly w: number; readonly h: number };
 const planOf = ({ h }: Size): Plan => (h < 500 ? LOW : DESK);
 /** How long she is in a fight, on such a page. */
@@ -59,3 +59,11 @@ export const fights = ({ size }: Pick<DesignBox, 'size'>): Stand => {
 };
 /** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her, and on a phone what waits lies over her tail and her brow. */
 export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * (box.form === 'phone' ? 0.653 : /* what a part can grow into is read under her */ 0.58), w: w * (box.form === 'phone' ? 0.62 : 0.74) }; };
+/** Which turret each arm stands on: `ends`, where they reach, from her stern on, and `posts`, where the turrets are. Each has its own, in the same order, as near to what it takes as that goes; where there are more arms than turrets they share, evenly. */
+export function turretsFor(ends: readonly number[], posts: readonly number[]): readonly number[] {
+  const n = ends.length, m = posts.length; if (n > m) return ends.map((_, i) => Math.min(m - 1, Math.floor((i * m) / n)));
+  // best[i][j]: the least way of the first i of them on the first j turrets.
+  const best = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, () => (i === 0 ? 0 : Infinity))), takes = best.map((r) => r.map(() => false));
+  for (let i = 1; i <= n; i++) for (let j = i; j <= m; j++) { const on = best[i - 1]![j - 1]! + Math.abs(ends[i - 1]! - posts[j - 1]!), off = best[i]![j - 1]!; best[i]![j] = Math.min(on, off); takes[i]![j] = on < off; }
+  const out: number[] = []; for (let i = n, j = m; i > 0; j--) if (takes[i]![j]) { out[i - 1] = j - 1; i--; } return out;
+}

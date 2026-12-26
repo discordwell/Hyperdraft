@@ -40,7 +40,7 @@ export const whale: HerBody = {
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return /* before their picture is there no plates fly off stone in their stead */ stone;
     if (stone) { chip(g, im, n, 0.5 * long); return true; }
     if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
-    const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w; g.drawImage(im, x, y, w, h, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
+    const [x, y, w, h] = SPLINTERS[n % SPLINTERS.length]!, k = long / w, /* the ink dress has them finer */ f = im.width / 532; g.drawImage(im, x * f, y * f, w * f, h * f, (-w * k) / 2, (-h * k) / 2, w * k, h * k); return true;
   },
   loosens(of, phone, won) {
     let it: Loosens | null = null; const made = Promise.all([import('./limbs.ts'), import('./floats.ts')]).then(([{ leaving }, { floating }]) => (it = leaving(won, (keeps) => floating(of, phone, won, keeps).map((a) => a.float))));

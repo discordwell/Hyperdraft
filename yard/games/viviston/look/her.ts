@@ -22,6 +22,7 @@ import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
 import { newBody } from './dress.ts';
+import { momentAt, pace, rolling, rolls } from './rolls.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineOf, machinesOn, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -29,7 +30,7 @@ import { crossed } from './plus.ts';
 import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
-import { FLANK as F, lies as laid, onBox } from './flank.ts';
+import { BELLY, FLANK as F, lies as laid, onBox } from './flank.ts';
 import { type Cargo, cargoOn } from './cargo.ts';
 
 /** At the foot of a rib a blow ends so far over her strip, and the number of its wound stands so far below the middle of that: one under the other, clear of the pieces to both sides (asked for so, 2026-12-23). */
@@ -63,10 +64,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const shaded = F.doors === undefined ? null : layer(host);
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   /** The doors over her back, before her hide: while they move nothing else of her is drawn. */
-  const lids = F.doors === undefined ? null : layer(host);
+  const lids = F.doors === undefined && F.moments === undefined ? null : layer(host);
   // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
   const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: Painting[] = Array(6).fill(blank), cuts: Painting[] = [blank, blank];
-  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
+  let leaves: Painting | null = null, /** the walls of her holds */ walls: Painting | null = null, /** her roofs and doors at four moments */ moments: (Painting | null)[] = (F.moments ?? []).map(() => null), /** how much slower they go this time */ slow = 1, sheet: Painting | null = null, hide: Painting | null = null, arrives = (): void => undefined;
   /** Her hide without the posts in the middle of her bays, lit like the rest. */ let postless: HTMLCanvasElement | null = null;
   type Plate = NonNullable<typeof F.closed>['all'][number]; let plates = new Map<number, Plate & { readonly cells: { readonly rim: HTMLCanvasElement; readonly plate: HTMLCanvasElement } }>();
   /** What is still on its way into her and will be seen on her, and who waits until she is whole (asked for so, 2026-12-24: on the title a still picture of her stands until then). */
@@ -75,7 +76,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const body = pictureFirst(F.picture), rest = Promise.all([
     ...boxes.map((_, i) => comes(`box-${i}`, (im) => { boxes[i] = F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide); })),
     ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; }, () => [...wounds, ...yet].some((o) => o > 0.01))),
-    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.inside, (im) => { walls = im; }), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
+    comes(F.postless, (im) => { hide = im; postless = null; }, () => machines.size > 0), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.inside, (im) => { walls = im; }), ...(F.moments ?? []).map((name, i) => comes(name, (im) => { moments[i] = im; })), comes(F.closed?.picture, (im) => { sheet = im; plates = new Map(); }),
   ]);
   const whale = await body; /* on a quick line all of it is there at once, and nothing is seen to come in */ await Promise.race([rest, new Promise((done) => setTimeout(done, SOON))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(lids === null ? [] : [lids[0]]), ...(shaded === null ? [] : [shaded[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
@@ -107,7 +108,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   // The arms grow out of the line of her back as it is painted.
   const bare = Array.from({ length: F.w }, (_, X) => { const over = back(X / F.w)[1]; for (let Y = 0; Y < F.h; Y++) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return /* over an open bay it goes on from wall to wall */ F.bays !== undefined && X > F.back[0]![0] && X < F.back.at(-1)![0] && Y > over + 12 ? over : Y; return null; });
   /** Her outline from her back to her belly, her openings with it. */
-  const low = bare.map((top, X) => { if (top === null) return null; for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), outline = new Path2D(); { const on = bare.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, bare[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
+  const low = bare.map((top, X) => { if (top === null) return null; /* her doors are no part of this picture, and hang down farther */ if (F.moments !== undefined) return along(BELLY, X); for (let Y = F.h - 1; Y > top; Y--) if (dots[(Y * F.w + X) * 4 + 3]! > 128) return Y; return top; }), outline = new Path2D(); { const on = bare.flatMap((top, X) => (top === null ? [] : [X])); for (const X of on) outline.lineTo(X, bare[X]! + 1); for (const X of on.reverse()) outline.lineTo(X, low[X]! - 1); outline.closePath(); }
   /** Astern of her bays: the longest stretch in each column that is no part of her, between her flukes and what they grow from. */
   const through = bare.map((top, X): readonly [number, number] | null => { const low_ = low[X]; if (top === null || low_ == null || F.bays === undefined || X >= F.back[0]![0]) return null; let best: readonly [number, number] | null = null, from = -1; for (let Y = top; Y <= low_; Y++) { const on = dots[(Y * F.w + X) * 4 + 3]! > 128; if (!on && from < 0) from = Y; if (on && from >= 0) { if (Y - from > (best === null ? 2 : best[1] - best[0])) best = [from, Y]; from = -1; } } return best; });
   /** The same with her doors as they are now: shut they stand over her hide, and arms come up from behind them. */
@@ -265,6 +266,10 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   }
   /** The doors over her back as they are now, and what they make of the light in her. */
   function lidded(): void {
+    if (lids !== null && F.moments !== undefined && F.bays !== undefined) {
+      if (moments.some((im) => im === null) || k <= 0) return; const [c, q] = lids, on = onSheet(), t = moves === null ? 99 : performance.now() / 1000 - moves, d = canvas.width / Math.max(1, w); if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+      q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; return rolls(q, moments as Painting[], F.wounds, F.wounds[0]!.x - F.wounds[1]!.x, (i) => momentAt(open, i, t, slow), F.w, F.h);
+    }
     if (lids === null || shaded === null || deep === null || leaves === null || F.doors === undefined || F.bays === undefined || k <= 0) return; const now = doorsNow(), on = onSheet(), { width, height } = canvas;
     for (const [[c, q], fine] of [[lids, 1], [shaded, 0.5]] as const) { const W = Math.round(width * fine), H = Math.round(height * fine), d = W / Math.max(1, w); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, W, H); q.setTransform(on.k * d, 0, 0, on.k * d, on.x * d, on.y * d); q.imageSmoothingQuality = 'high'; }
     doors(lids[1], leaves, F.doors, now, 1 / on.k); shades(shaded[1], deep[0], F.bays.at.toReversed().map(({ storeys: [low, high] }) => [high, low] as const), now);
@@ -275,8 +280,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     if (still) return void (swings === true && sound.doors(!open, { all: true }));
     // Nothing of hers is carried through a door that falls.
     if (!open) void cargo?.then((it) => it.ends());
-    const from = moves = performance.now() / 1000; if (swings !== 'unheard') sound.doors(!open);
-    const run = (): void => { if (moves !== from) return; if (performance.now() / 1000 > from + lasts(!open) + AFTER) moves = null; lidded(); if (moves !== null) requestAnimationFrame(run); }; run();
+    const from = moves = performance.now() / 1000; if (F.moments !== undefined) slow = pace(); if (swings !== 'unheard') sound.doors(!open);
+    const run = (): void => { if (moves !== from) return; if (performance.now() / 1000 > from + (F.moments === undefined ? lasts(!open) + AFTER : rolling(slow))) moves = null; lidded(); if (moves !== null) requestAnimationFrame(run); }; run();
   }
   /** The leaf over that place is knocked in, and springs back. */
   function knocks(at: Pick<Spot, 'x'>, harm: number, t: number, lead?: number): void {
@@ -399,7 +404,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     haul: async (what) => (F.bays === undefined || still ? null : (await hauls(F.bays)).haul(what)),
     whole: () => new Promise((done) => { waits.push(done); void anew(); }), place, coming: () => canvas.dataset['her'] === 'coming', canvas: () => canvas,
     under(x) { if (!seen()) return null; const o = shift(), t = clamp((x - o.x - ox) / (F.w * k), 0.12, 0.80), [X, over] = back(t), Y = line(Math.round(X)) ?? over; return { ...moved(ox + X * k, oy + (Y + 6) * k, o), nx: 0, ny: -1, tone: 0 }; },
-    falls: () => (open ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
+    /* a fight begins with the doors that move: her old ones fall shut, her new ones open and stay so. Told the old way every step of a fight waited for good (2026-12-26). */
+    falls: () => (open === (F.moments === undefined) ? 0 : moves === null ? Infinity : performance.now() / 1000 - moves),
     grown: (x) => (!open || moves === null || F.doors === undefined ? 1 : grownAt(performance.now() / 1000 - moves, (x - ox) / k, F.doors)),
     pick(x, y) { if (!seen()) return null; let best: string | null = null, near = 1; for (const id of places.keys()) { if (id.startsWith('rib:')) continue; const c = place(id)!, half = places.get(id)!.half, far = half !== undefined ? Math.max(Math.abs(c.x - x) / k / half[0], Math.abs(c.y - y) / k / half[1]) : Math.hypot(c.x - x, c.y - y) / Math.max(12, c.r * 1.1); if (far < near) { near = far; best = id; } } return best; },
     paint: (box) => (box.startsWith('box:') ? boxPaint(Number(box.slice(4)), racks) : null),
