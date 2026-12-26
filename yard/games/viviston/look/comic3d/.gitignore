@@ -1,0 +1,5 @@
+# What these scripts make: grids, renders, films
+mesh/
+out/
+*.png
+__pycache__/

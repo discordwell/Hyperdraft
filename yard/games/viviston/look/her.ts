@@ -21,6 +21,7 @@ import { dips } from './hauled.ts';
 import { HER as CRANES, rests as hangs } from './cranes.ts';
 import { craneOf, edgeOf, onto } from './standing.ts';
 import { FEET, footAt, palmOf, restOf } from './stand.ts';
+import { inked } from './dress.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineOf, machinesOn, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
@@ -456,7 +457,7 @@ function light(g: CanvasRenderingContext2D, her: Painting, /** a piece of a shee
   put();
   over('soft-light', g.createRadialGradient(F.w * 0.36, -40, 40, F.w * 0.36, -40, F.w * 0.66), [0, 'rgba(255,226,196,.80)'], [1, 'rgba(255,226,196,0)']);
   // This painting has its own light, and her belly is pale.
-  if (F.bays !== undefined) { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, F.w, F.h); put(); over('multiply', g.createLinearGradient(0, F.h * 0.4, 0, F.h), [0, '#ffffff'], [0.4, '#e4cdda'], [1, '#8a6480']); g.globalCompositeOperation = 'destination-in'; put(); return; }
+  if (F.bays !== undefined) { g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, F.w, F.h); put(); /* in ink her shade is drawn */ if (!inked) over('multiply', g.createLinearGradient(0, F.h * 0.4, 0, F.h), [0, '#ffffff'], [0.4, '#e4cdda'], [1, '#8a6480']); g.globalCompositeOperation = 'destination-in'; put(); return; }
   over('multiply', g.createLinearGradient(0, F.h * 0.42, 0, F.h), [0, '#ffffff'], [0.45, '#a07f98'], [1, '#2a1230']);
   over('multiply', g.createLinearGradient(F.w * 0.70, 0, F.w, F.h * 0.4), [0, '#ffffff'], [1, '#8a6f8c']);
   g.globalCompositeOperation = 'destination-in'; put();

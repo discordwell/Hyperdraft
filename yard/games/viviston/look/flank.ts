@@ -1,7 +1,9 @@
 // Her picture and its numbers, and nowhere else: another picture (another flank, folds in place of ribs) gets its own numbers here, and no other line of code changes.
 // All in dots of the picture, whose bow is on the right.
 import { type Bays, baysOf, type Painted, type Room } from './bays.ts';
+import { BODY as INKED } from './body/comic.ts';
 import { BODY } from './body/sperm.ts';
+import { inked } from './dress.ts';
 import type { Colour, Tones } from './hide.ts';
 
 export type Flank = {
@@ -28,8 +30,8 @@ export const BARE: Flank = {
   skin: [0.80, 0.64, 0.62],
 };
 /** Her hold open to us and to the sky behind her: five columns of two places, and arms above and below. All its numbers came with its painting (`body/make.py`). */
-const opened = (body: Painted): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
-  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, armour: body.armour, doors: body.doors, closed: body.closed, postless: body.bare,
+const opened = (body: Omit<Painted, 'armour' | 'doors' | 'closed'> & Partial<Painted>): Flank => { const bays = baysOf(body), low = body.columns.map((c) => c.low), floor = Math.max(...low.map((r) => r.y + r.high / 2)), top = Math.min(...body.columns.map(({ high }) => high.y - high.high / 2)); return {
+  picture: body.picture, w: body.w, h: body.h, back: body.back, wounds: body.columns.map((c) => c.wound), bays, hatch: body.hatch, eyes: body.eyes, ...(body.armour === undefined ? {} : { armour: body.armour }), ...(body.doors === undefined ? {} : { doors: body.doors }), ...(body.closed === undefined ? {} : { closed: body.closed }), postless: body.bare,
   hold: { x: Math.min(...low.map((r) => r.x - r.wide / 2)), floor, across: 5, up: 4, w: bays.box.wide, h: (floor - top) / 4 },
   skin: [0.32, 0.21, 0.36],
   tones: body.tones, strip: body.tones.strip,
@@ -39,7 +41,7 @@ export const WHALE = opened(BODY);
 /** The line of her belly, from the stern on, as far down as her picture is seen there. */
 export const BELLY: readonly (readonly [number, number])[] = [[0, 49], [120, 61], [160, 100], [200, 136], [240, 177], [280, 224], [320, 273], [360, 315], [400, 347], [440, 367], [480, 379], [520, 385], [600, 392], [720, 396], [840, 399], [1000, 401], [1160, 401], [1280, 399], [1400, 396], [1480, 392], [1520, 389], [1560, 385], [1600, 378], [1640, 368], [1660, 361], [1684, 342], [1696, 325], [1708, 296], [1720, 251], [1736, 172]];
 /** THE ONE LINE TO CHANGE for another flank. */
-export const FLANK: Flank = WHALE;
+export const FLANK: Flank = inked ? opened(INKED) : WHALE;
 /** Her hide where an arm leaves her, and her skin from its elbow on. */
 export const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */

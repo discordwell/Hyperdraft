@@ -1,6 +1,7 @@
 // Where she lies, and in a fight all that depends on where her hands are.
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
+import { inked } from './dress.ts';
 import { FLANK as F, SITS } from './flank.ts';
 import { KNUCKLES } from './jib.ts';
 
@@ -10,13 +11,14 @@ export const lies = ({ form, size: { w, h } }: Page): Stand => ({ x: w * 0.5, y:
 /** In a fight a hand that has nothing to do hangs under her, and one that works comes up from behind the line of her back; what blocks has a row of its own over that (chosen so, 2026-12-23). In the pixels of a page so wide and so high.
  * `back`: how high the line of her back is, at the middle of her: so high that her largest hand hangs free under her. `row`: how high the middle of what blocks is, a container or a caught ship, and how high a thing there is at most. Nothing else is ever in it: no name, no number of another thing, no hand that rests. `says`: from where to where it is read what the thing is that is pointed at. `hangs`: how far under her line the palm of a hand is that hangs. */
 type Plan = { readonly w: number; readonly h: number; readonly back: number; readonly row: { readonly y: number; readonly high: number }; readonly says: { readonly top: number; readonly foot: number }; readonly hangs: number };
-const DESK: Plan = { w: 1440, h: 800, back: 430, row: { y: 324, high: 60 }, says: { top: 281, foot: 430 }, hangs: 88 };
+/** In ink she is longer and stands higher, for her ribs go down farther than the old hull did. */
+const DESK: Plan = inked ? { w: 1440, h: 800, back: 362, row: { y: 292, high: 56 }, says: { top: 252, foot: 362 }, hangs: 88 } : { w: 1440, h: 800, back: 430, row: { y: 324, high: 60 }, says: { top: 281, foot: 430 }, hangs: 88 };
 /** The same on a window as low as a phone's, where the ships have a third of its height and she and her hands the rest: blood and buttons stand beside her, and not on her (asked for so, 2026-12-23). */
-const LOW: Plan = { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
+const LOW: Plan = inked ? { w: 1440, h: 665, back: 262, row: { y: 190, high: 50 }, says: { top: 150, foot: 267 }, hangs: 66 } : { w: 1440, h: 665, back: 318, row: { y: 227, high: 54 }, says: { top: 183, foot: 323 }, hangs: 66 };
 type Size = { readonly w: number; readonly h: number };
 const planOf = ({ h }: Size): Plan => (h < 500 ? LOW : DESK);
 /** How long she is in a fight, on such a page. */
-export const LONG = 960; const /** her middle */ MID = 713;
+export const LONG = inked ? 1070 : 960; const /** her middle */ MID = 713;
 /** How many pixels of a window are one of those. */
 export const unitOf = (size: Size): number => { const { w, h } = planOf(size); return Math.min(size.w / w, size.h / h); };
 /** How high a place of that page is in a window. In a low one all is so far from its foot, and what is left over the ships have. */
@@ -27,7 +29,7 @@ export const rowIn = (size: Size): { readonly y: number; readonly top: number; r
 export type Says = { readonly x: number; readonly top: number; readonly foot: number; readonly wide: number; readonly px: number; readonly from: number; readonly to: number };
 export const saysIn = (size: Size): Says => { const u = unitOf(size), { says } = planOf(size); return { x: (MID / DESK.w) * size.w, top: highIn(size, says.top), foot: highIn(size, says.foot), wide: 900 * u, px: Math.max(size.h < 500 ? 13 : 15, 16 * u), from: 20 * u, to: size.w - 20 * u }; };
 /** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, and under her over that where her belly is level, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
-export const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.262, to: 0.862 } } as const;
+export const FEET: { readonly [side in 'back' | 'under']: { readonly from: number; readonly to: number } } = /* in ink five stand under her five ribs */ inked ? { back: { from: 0.205, to: 0.71 }, under: { from: 0.205, to: 0.71 } } : { back: { from: 0.155, to: 0.815 }, under: { from: 0.262, to: 0.862 } };
 export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back'): number => { const { from, to } = FEET[side]; return from + ((to - from) * (i + 0.5)) / Math.max(1, many); };
 /** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back; but never beyond the first pane by her tail or the one before the stone of her brow, and from there it leans (asked for so, 2026-12-23). `i` and `many`: its place, and `seat` where its foot would be by that; `hand`: where its hand is, and `over` how high over her line. */
 export const slides = (i: number, many: number, seat: number, hand: number, over: number, u: number, /** Where its elbow is, for a hand that lies close over her and points along her, and how much that holds, 0 to 1: its arm comes up there and not from before its fingers (asked for so, 2026-12-23). */ elbow?: { readonly x: number; readonly holds: number }): number => {
