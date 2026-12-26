@@ -53,6 +53,14 @@ it("may have no card at all, and goes by that until the cards of another have co
   expect(answers(offered(holding(C), E, D), [none, OTHER])).toBe(`takeCard:${D}`);
 });
 
+it("takes the relics a plan wants, and as many of a card it wants three of as come", () => {
+  const [other, its] = Object.keys(stubMap.content.relics), prize = { ...begun, screen: { screen: "reward", queue: [{ choice: "prizeRelic", options: [other, its] }], later: [], followUps: [], bossClosed: false } } as unknown as GameState;
+  const many: Proven = { ...plan("many", { [A]: 3, [B]: 1 }, 10), relics: [its!] };
+  expect(answers(prize, [plan("many", { [A]: 3, [B]: 1 }, 10)])).toBe(`takeRelic:${other}`);
+  expect(answers(prize, [many])).toBe(`takeRelic:${its}`);
+  expect(answers(offered(holding(A, A, A), E, A), [many])).toBe(`takeCard:${A}`);
+});
+
 it("plays on by what is left of a plan on a build that has lost a card of it", () => {
   const { [A]: _, ...cards } = stubMap.content.cards, less = { ...stubMap, content: { ...stubMap.content, cards } } as Game;
   expect(answers(offered(begun, E, B), [plan("three", { [A]: 1, [B]: 1, [C]: 1 }, 10, [A, B])], { game: less })).toBe(`takeCard:${B}`);

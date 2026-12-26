@@ -5,7 +5,7 @@
 //   node packages/sim/bin/find-plans.ts --game ID (--commit SHA | --tree) --player P --sets FILE --out DIR [...]
 //
 //   --player P --route R --habits H --turned T   the player the sets are forced on, as play-build takes it
-//   --sets FILE      sets somebody wrote who read the cards: [{"name", "cards": {"id": 2, ...}, "out": [ids], "better": [ids]}]
+//   --sets FILE      sets somebody wrote who read the cards: [{"name", "cards": {"id": 2, ...}, "relics": [ids], "out": [ids], "better": [ids]}]
 //   --rows FILE,...  rows of play-build: what their winning runs held is made into sets too, --winners N of them (default 6)
 //   --made N         so many sets made out of what the cards' words want and give (genre.ts), best first (default 6)
 //   --runs 6,16,40   starts a set plays in each round; --keep 14,6 how many sets go on after each but the last
@@ -87,12 +87,13 @@ const looks = (c: string): number => faces.of({ card: c as CardId, tier: 0 }).lo
 // ---- the sets ----------------------------------------------------------------------------------------------------------
 
 type Set_ = Plan & { readonly by: string };
-const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards), ...(p.others === true ? { others: true } : {}) });
-const same = (a: Plan, b: Plan): boolean => alike(a, b) === 1 && a.others === b.others && a.out.join() === b.out.join();
+const asSet = (name: string, by: string, cards: Readonly<Record<string, number>>, p: Partial<Plan> = {}): Set_ => ({ name, by, cards, out: p.out ?? plain, better: p.better ?? Object.keys(cards), ...(p.relics === undefined ? {} : { relics: p.relics }), ...(p.others === true ? { others: true } : {}) });
+const same = (a: Plan, b: Plan): boolean => alike(a, b) === 1 && a.others === b.others && a.out.join() === b.out.join() && (a.relics ?? []).join() === (b.relics ?? []).join();
 
 function written(): Set_[] {
   const its = JSON.parse(readFileSync(v.sets!, "utf8")) as (Partial<Plan> & { readonly name: string; readonly cards: Plan["cards"] })[];
   for (const p of its) for (const c of [...Object.keys(p.cards), ...(p.out ?? []), ...(p.better ?? [])]) if (!Object.hasOwn(game.content.cards, c)) throw new Error(`${p.name}: this build has no card ${c}`);
+  for (const p of its) for (const r of p.relics ?? []) if (!Object.hasOwn(game.content.relics, r)) throw new Error(`${p.name}: this build has no relic ${r}`);
   return its.map((p) => asSet(p.name, "hand", p.cards, p));
 }
 
@@ -160,7 +161,7 @@ function longer(ranked: readonly Judged[], runs: number): Set_[] {
   }
   const best = [...by].filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c]) => c);
   const [first, ...next] = ranked.map((r) => r.set).filter((s) => Object.keys(s.cards).length > 0 && s.others !== true);
-  const joinedBy = (a: Set_, b: Set_): Set_ => asSet(`${a.name}_${b.name}`, `${a.name} with ${b.name}`, Object.fromEntries([...new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])].map((c) => [c, Math.max(a.cards[c] ?? 0, b.cards[c] ?? 0)])), { out: a.out, better: [...new Set([...a.better, ...b.better])] });
+  const joinedBy = (a: Set_, b: Set_): Set_ => asSet(`${a.name}_${b.name}`, `${a.name} with ${b.name}`, Object.fromEntries([...new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])].map((c) => [c, Math.max(a.cards[c] ?? 0, b.cards[c] ?? 0)])), { out: a.out, better: [...new Set([...a.better, ...b.better])], ...(a.relics === undefined && b.relics === undefined ? {} : { relics: [...new Set([...(a.relics ?? []), ...(b.relics ?? [])])] }) });
   return [...(best.length < 6 ? [] : [asSet("far", "in runs that came far", Object.fromEntries(best.map((c) => [c, often(c)])))]), ...(first === undefined ? [] : next.slice(0, 2).map((s) => joinedBy(first, s)))];
 }
 
@@ -231,7 +232,7 @@ const best: Judged[] = [];
 // Trials take twice the seconds, so a set goes by them only where it won more by them than without.
 const cheaper = (r: Judged): Judged => last.find((x) => alike(x.set, r.set) === 1 && x.set.others !== true && x.set.out.join() === r.set.out.join() && x.won >= r.won) ?? r;
 for (const r of last) if (best.length < 3 && !best.some((b) => alike(b.set, r.set) >= 0.5)) best.push(cheaper(r));
-const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, out: set.out, better: set.better, ...(set.others === true ? { others: true as const } : {}), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
+const kept: Plans = { v: 1, game: id, plans: best.map(({ set, runs, won, acts }): Proven => ({ name: set.name, cards: set.cards, ...(set.relics === undefined ? {} : { relics: set.relics }), out: set.out, better: set.better, ...(set.others === true ? { others: true as const } : {}), build: v.commit ?? "tree", player: [player, ...(v.route === undefined ? [] : [`--route ${v.route}`]), ...(v.habits === undefined ? [] : [`--habits ${v.habits}`]), ...(v.turned === undefined ? [] : [`--turned ${v.turned}`])].join(" "), runs, won, acts: Math.round(acts * 100) / 100 })) };
 const file = v.write === true ? join(YARD, PLANS_DIR, `${id}.json`) : join(out, "plans.json");
 mkdirSync(dirname(file), { recursive: true });
 writeFileSync(file, `${JSON.stringify(kept, null, 2)}\n`);

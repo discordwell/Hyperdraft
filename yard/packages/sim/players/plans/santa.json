@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "game": "santa",
+  "plans": [
+    {
+      "name": "winner-2000073",
+      "cards": {
+        "stash": 2,
+        "blame": 1,
+        "meeting": 1,
+        "inbox": 1,
+        "merge": 1,
+        "holiday": 2
+      },
+      "out": [
+        "fix",
+        "check"
+      ],
+      "better": [
+        "stash",
+        "blame",
+        "meeting",
+        "inbox",
+        "merge",
+        "holiday"
+      ],
+      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
+      "runs": 16,
+      "won": 15,
+      "acts": 5.75
+    },
+    {
+      "name": "memo-big-think-quit",
+      "cards": {
+        "memoize": 2,
+        "quit": 2,
+        "merge": 1,
+        "launch": 1,
+        "freeze": 1
+      },
+      "out": [
+        "fix",
+        "check"
+      ],
+      "better": [
+        "memoize",
+        "merge",
+        "freeze",
+        "quit"
+      ],
+      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
+      "runs": 16,
+      "won": 14,
+      "acts": 5.5
+    },
+    {
+      "name": "far",
+      "cards": {
+        "merge": 1,
+        "delegate": 2,
+        "samefix": 1,
+        "holiday": 1,
+        "memoize": 1,
+        "useit": 1,
+        "review": 2,
+        "squash": 1,
+        "stash": 2,
+        "blame": 2,
+        "pool": 1,
+        "favour": 2
+      },
+      "out": [
+        "fix",
+        "check"
+      ],
+      "better": [
+        "merge",
+        "delegate",
+        "samefix",
+        "holiday",
+        "memoize",
+        "useit",
+        "review",
+        "squash",
+        "stash",
+        "blame",
+        "pool",
+        "favour"
+      ],
+      "build": "c04ebf740581b1172493a1e739ed10f85519aa14",
+      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
+      "runs": 16,
+      "won": 13,
+      "acts": 5.38
+    }
+  ]
+}

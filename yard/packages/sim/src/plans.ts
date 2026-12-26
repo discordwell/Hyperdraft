@@ -8,8 +8,10 @@ import type { Game } from "@yard/core";
 
 export type Plan = {
   readonly name: string;
-  /** How many of each card the deck is to hold, by the card's id; the card that matters most first. */
+  /** How many of each card the deck is to hold, by the card's id; the card that matters most first. Three: as many as come. */
   readonly cards: Readonly<Record<string, number>>;
+  /** Relics taken and bought before anything else, wherever they lie. */
+  readonly relics?: readonly string[];
   /** Start cards that are put out where one may go, the first named first. */
   readonly out: readonly string[];
   /** Cards made better before any other, the first named first. */
@@ -39,14 +41,15 @@ export function onBuild<P extends Plan>(p: P, game: Game): P | null {
   const has = (id: string): boolean => Object.hasOwn(game.content.cards, id);
   const cards = Object.fromEntries(Object.entries(p.cards).filter(([id]) => has(id)));
   const left = Object.keys(cards).length;
-  return left < Math.min(2, Object.keys(p.cards).length) ? null : { ...p, cards, out: p.out.filter(has), better: p.better.filter(has) };
+  return left < Math.min(2, Object.keys(p.cards).length) ? null : { ...p, cards, ...(p.relics === undefined ? {} : { relics: p.relics.filter((id) => Object.hasOwn(game.content.relics, id)) }), out: p.out.filter(has), better: p.better.filter(has) };
 }
 
-/** A plan forced on a player, in the words of `--turned` (turned.ts): its cards wherever they lie until the deck holds them, no others unless the plan says so (`others`), the cards to make better and to put out wherever that is open. */
+/** A plan forced on a player, in the words of `--turned` (turned.ts): its relics and its cards wherever they lie until the deck holds them, no others unless the plan says so (`others`), the cards to make better and to put out wherever that is open. */
 export function forcing(p: Plan): string {
-  const often = (n: number): string => (n === 1 ? "once" : "twice");
+  const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : "always");
   const its = Object.entries(p.cards);
   return [
+    ...(p.relics ?? []).flatMap((id) => [`always take relic:${id}`, `always buy relic:${id}`]),
     ...["take", "buy"].flatMap((how) => its.map(([id, n]) => `${often(n)} ${how} card:${id}`)),
     ...p.better.map((id) => `always better card:${id}`),
     ...p.out.map((id) => `always remove card:${id}`),
