@@ -52,6 +52,7 @@ def piece(name, n=None):
 def at(im, x, y, wide, high=None): im = im.resize((round(wide*S), round((high or im.height*wide/im.width)*S)), Image.LANCZOS); sky.alpha_composite(im, (round(x*S), round(y*S)))
 OX, OY = (402, 243) if PHONE else (760, 517)                 # where her rib in the middle, x 0 and z .4, stands on the stage
 SC = {'bare': 1600/126, 'arms': 1600/78, 'work': 1600/48, 'boxes': 40}; CEN = {'bare': (-6.63, 1.5), 'arms': (3.2, .4), 'work': (1, None), 'boxes': (0, 0)}
+DX = 0 if CLAY else .95      # the painter set the ribs a little nearer to her tail than the clay has them
 import json; J = json.load(open('../mesh/b.json')); RIB = [12, 0, -12, -24, -36]; X = lambda x: OX+x*U; Y = lambda z: OY-(z-.4)*U
 def ours(name, B, im, x0, z0):
     """a piece of hers: (x0, z0) is where the point that the clay picture calls 0,0 goes"""
@@ -77,29 +78,29 @@ def ring2(x, y, r, n, done, t):
 F = .62 if PHONE else 1; num = lambda x, y, t, n=40, **k: say(x, y, t, n*(.68 if PHONE else 1), anchor='mm', rim=2.4 if PHONE else 3.2, **k)
 # enemies: Grinder left, Raider in the middle, Snatcher right
 E = {'grinder': (112, 42, 138), 'raider': (312, 42, 178), 'snatcher': (592, 38, 156)} if PHONE else {'grinder': (196, 76, 330), 'raider': (575, 74, 400), 'snatcher': (1052, 72, 345)}
-hold, HB = piece('work', 0); HX, HZ = RIB[2]+12+1-1.2, J['roots'][2][2]+9; w = E['raider'][2]; E['raider'] = (X(HX)+((HB[0]+HB[2])/2-800)/SC['work']*U-.155*w, Y(HZ)+(HB[1]-450)/SC['work']*U-.235*w, w)
+hold, HB = piece('work', 0); HX, HZ = -DX+RIB[2]+12+1-1.2, J['roots'][2][2]+9; w = E['raider'][2]; E['raider'] = (X(HX)+((HB[0]+HB[2])/2-800)/SC['work']*U-.155*w, Y(HZ)+(HB[1]-450)/SC['work']*U-.235*w, w)
 x, y, w = E['raider']; ring2(x+w*.52, y+w*.27, w*.29, 8, 3, '8')
 for n in ('grinder', 'snatcher'): im, B = piece(n); at(im, *E[n])
 r = Image.open('../fight/raider-b-cut.png').convert('RGBA')
 # she, her boxes behind the ribs
 bx, BB = [], [piece('boxes', i) for i in range(5)]
 for k, (n, c) in enumerate(zip([0, 1, 2, 5, 7, 10, 11, 13, 15], [0, 1, 2, 3, 4, 1, 0, 3, 2])):
-    bx_, by, bz = J['berths'][n]; im, B = BB[c]; ang = -math.degrees(math.atan(J['lean']))*.92*(1 if bz > 0 else -1); t = im.resize((round(J['crate'][0]*U*S), round(J['crate'][2]*U*S)), Image.LANCZOS).rotate(-ang if False else ang*-1, Image.BICUBIC, expand=True); sky.alpha_composite(t, (round(X(bx_)*S-t.width/2), round(Y(bz)*S-t.height/2)))
-def arm_low(i, k): x0 = [-28, -14, 0, 14, 28][k]; im, B = piece('arms', k); ours('arms', B, im, RIB[i]-x0+3.2-1.9+(.9 if i > 2 else 0), J['keel'][4-i]-6.5+.4-1.5+(1.2 if i == 4 else 0))
+    bx_, by, bz = J['berths'][n]; im, B = BB[c]; ang = -math.degrees(math.atan(J['lean']))*.92*(1 if bz > 0 else -1); t = im.resize((round(J['crate'][0]*U*S), round(J['crate'][2]*U*S)), Image.LANCZOS).rotate(-ang if False else ang*-1, Image.BICUBIC, expand=True); sky.alpha_composite(t, (round(X(bx_-DX)*S-t.width/2), round(Y(bz)*S-t.height/2)))
+def arm_low(i, k): x0 = [-28, -14, 0, 14, 28][k]; im, B = piece('arms', k); ours('arms', B, im, -DX+RIB[i]-x0+3.2-1.9+(.9 if i > 2 else 0), J['keel'][4-i]-6.5+.4-1.5+(1.2 if i == 4 else 0))
 G, GB = piece('work', 1)
 if not False: ours('work', HB, hold, HX, HZ); at(shadowless(r), *E['raider']); cutb = (HB[0], HB[1], HB[2], HB[1]+int((HB[3]-HB[1])*(.105 if not CLAY else .09))); ours('work', cutb, hold.crop((0, 0, hold.width, round(hold.height*(cutb[3]-cutb[1])/(HB[3]-HB[1])))), HX, HZ)
-ours('work', GB, G, RIB[1]-8+1-.6, J['roots'][1][2]+9)
+ours('work', GB, G, -DX+RIB[1]-8+1-.6, J['roots'][1][2]+9)
 arm_low(4, 0); arm_low(3, 2); arm_low(0, 3)
 im, B = piece('bare'); ours('bare', B, im, -6.63, 1.5)
 if not CLAY: im = shadowless(Image.open('wound-cut.png').convert('RGBA'))
 else: im = Image.new('RGBA', (60, 90), (150, 40, 40, 255))
-at(im, X(-24)-2.3*U, Y(.6)-2.9*U, 4.4*U, 5.8*U)
+at(im, X(-24-DX)-1.9*U, Y(.5)-3.0*U, 4.7*U, 6.1*U)
 # the ways of the blows
 g = E['grinder']; dash([(g[0]+g[2]*.30, g[1]+g[2]*.56), (g[0]+g[2]*.36, Y(18)), (X(-30), Y(13.5))]); s_ = E['snatcher']; dash([(s_[0]+s_[2]*.10, s_[1]+s_[2]*.52), (X(20), Y(25)), (X(14.6), Y(24.4))], (96, 88, 98))
 # what is written
 num(g[0]+g[2]*.13, g[1]+8*F, '22'); num(E['raider'][0]+E['raider'][2]*.08, max(E['raider'][1]+14*F, 42 if PHONE else 84), '36'); num(s_[0]+s_[2]*.30, s_[1]+10*F, '28')
-num(X(-30)-30*F, Y(17.6), '11', 32, colour=RED); num(X(20), Y(22.2), '7', 32, colour=(96, 88, 98)); num(X(-24)+3.6*U, Y(-1.2), '4', 27, colour=RED)
-for i, t in ((4, '3'), (3, '5'), (0, '2')): num(X(RIB[i])+2.6*U, Y(J['keel'][4-i]-(11.8 if i else 11.8)), t, 31)
+num(X(-30)-30*F, Y(17.6), '11', 32, colour=RED); num(X(20), Y(22.2), '7', 32, colour=(96, 88, 98)); num(X(-24-DX)+3.9*U, Y(-1.5), '4', 27, colour=RED)
+for i, t in ((4, '3'), (3, '5'), (0, '2')): num(X(RIB[i]-DX)+(2.6 if t == '3' else 1.9)*U, Y(J['keel'][4-i]-(11.8 if i else 11.8)), t, 31)
 h = 30 if PHONE else 48; strip(0, 0, SW, h); z = h/54; d = ImageDraw.Draw(sky); drop(28*z, 32*z, 8.5*z); say(46*z, 29*z, '58', 29*z, rim=0); say(77*z, 31*z, '/70', 19*z, (110, 98, 104), rim=0); d.rectangle([112*z*S, 21*z*S, 206*z*S, 34*z*S], fill=(206, 96, 80)); hand([(112*z, 21*z), (226*z, 21*z), (226*z, 34*z), (112*z, 34*z), (112*z, 21*z)], 1.5, wob=.3)
 cols = ['#cf5a3f', '#5b84a8', '#e0ac3c', '#d9cdb4', '#7f9159', '#5b84a8', '#cf5a3f', '#d9cdb4', '#e0ac3c']
 for i in range(16):
