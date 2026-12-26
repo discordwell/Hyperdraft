@@ -49,7 +49,7 @@ def grove(seed=1):
 
 def hers():
     """she herself, shut, as look has built her"""
-    sys.path.insert(0, os.environ['HER']); import ship_d; ship_d.ship(doors='shut', asleep=True)
+    sys.path.insert(0, os.environ['HER']); import ship_d; ship_d.ship(doors='shut', asleep=True, arms=('fold2',))      # and one of her arms asleep on her deck
 
 
 def city(): sys.path.insert(0, os.path.dirname(HERE)); import viviston; viviston.build()
@@ -57,14 +57,15 @@ def city(): sys.path.insert(0, os.path.dirname(HERE)); import viviston; viviston
 
 def cordon(out):
     """out of the lilac into the green: a line from edge to edge, birds and woods with ropes between them and Melk in their pay, and the Heron over all of it. Nobody has seen her."""
-    for n, f in (('her', hers), ('heron', bitaxi.heron_a), ('swift', bitaxi.swift_a), ('peregrine', bitaxi.peregrine_a), ('shrike', bitaxi.shrike_a), ('magpie', bitaxi.magpie_a), ('eider', bitaxi.eider_a), ('lapwing', bitaxi.lapwing_a), ('grove1', lambda: grove(1)), ('grove2', lambda: grove(2)), ('anvil', act2.anvil_a), ('strongarm', act2.strongarm_a), ('tug', act2.sawline_a), ('khan', act2.khan_a), ('grinder', act1.flayer_a)): bake(n, f)
+    for n, f in (('her', hers), ('heron', lambda: bitaxi.heron_a(True)), ('swift', bitaxi.swift_a), ('peregrine', bitaxi.peregrine_a), ('shrike', bitaxi.shrike_a), ('magpie', bitaxi.magpie_a), ('eider', bitaxi.eider_a), ('lapwing', bitaxi.lapwing_a), ('grove1', lambda: grove(1)), ('grove2', lambda: grove(2)), ('anvil', act2.anvil_a), ('strongarm', act2.strongarm_a), ('tug', act2.sawline_a), ('khan', act2.khan_a), ('grinder', act1.flayer_a)): bake(n, f)
     cam = eye(-9); AIR = '#dfe6c6'
-    put(cam, 'heron', 800, 318, 430, 2600, 180, haze=.34, air=AIR)
+    # The Heron wades through the line as through shallow water: one foot is closed round the rope, the other lifted.
+    k = 424/F*862/BANK['heron'][2][0]; mid = put(cam, 'heron', 806, 292, 424, 862, 180, haze=.26, air=AIR); c = BANK['heron'][1]; foot = mid+Vector((-(-9-c[0]), -(-6-c[1]), -89.4-c[2]))*k
     # the line: name, x, y, how wide, how far, which way it looks
-    LINE = [('grove1', 30, 392, 190, 520, 20), ('anvil', 172, 452, 124, 560, 200), ('eider', 296, 380, 170, 600, 160), ('grove2', 440, 424, 128, 680, -15), ('tug', 544, 474, 92, 720, 195), ('shrike', 632, 420, 118, 760, 170), ('grove1', 742, 446, 92, 840, 30), ('strongarm', 846, 470, 100, 880, 190),
+    LINE = [('grove1', 30, 392, 190, 520, 20), ('anvil', 172, 452, 124, 560, 200), ('eider', 296, 380, 170, 600, 160), ('grove2', 440, 424, 128, 680, -15), ('tug', 544, 474, 92, 720, 195), ('shrike', 632, 420, 118, 760, 170), ('grove1', 742, 446, 92, 840, 30), ('strongarm', 962, 486, 84, 880, 190),
             ('magpie', 924, 424, 92, 940, 175), ('grove2', 1016, 440, 74, 1020, 10), ('khan', 1092, 440, 62, 1080, 200), ('peregrine', 1164, 424, 86, 1140, 165), ('grove1', 1250, 432, 58, 1240, 25), ('grinder', 1318, 436, 48, 1300, 190), ('lapwing', 1372, 420, 46, 1360, 170), ('grove2', 1440, 426, 46, 1460, 0), ('swift', 1492, 418, 34, 1520, 150)]
     P = [(n, put(cam, n, x, y, w, d, yaw, haze=min(.45, (d-480)/2400), air=AIR), w/F*d) for n, x, y, w, d, yaw in LINE]; own = [q for q in P if q[0] not in ('anvil', 'tug', 'strongarm', 'khan', 'grinder')]
-    for (_, a, wa), (_, b, wb) in zip(own, own[1:]): D = (b-a).length; rope(a+Vector((0, 0, wa*.02)), b+Vector((0, 0, wb*.02)), D*.10, D*.0042, bells=4); rope(a+Vector((0, 0, -wa*.10)), b+Vector((0, 0, -wb*.10)), D*.13, D*.0034)
+    for (_, a, wa), (_, b, wb) in zip(own, own[1:]): D = (b-a).length; a_, b_ = a+Vector((0, 0, wa*.02)), b+Vector((0, 0, wb*.02)); [rope(p_, q_, (q_-p_).length*g, D*.0042, bells=n_) for p_, q_, g, n_ in (((a_, foot, .03, 1), (foot, b_, .05, 3)) if a.x < foot.x < b.x else ((a_, b_, .10, 4),))]; rope(a+Vector((0, 0, -wa*.10)), b+Vector((0, 0, -wb*.10)), D*.13, D*.0034)
     for x, y, w, d in ((1120, 372, 20, 2600), (1240, 366, 16, 2800), (560, 356, 24, 2600), (420, 330, 20, 2800), (250, 300, 26, 2600)): put(cam, 'grove1', x, y, w, d, 10, haze=.8, air=AIR)
     put(cam, 'her', 300, 604, 178, 190, 42, 4); shoot(f'{out}/cordon.png', 2200, 1190)
 
@@ -72,7 +73,7 @@ def cordon(out):
 def siege(out):
     """the white ones in rows, each exactly behind and beside and over the next, a sky full of them; one gap, and through that, small and far off, the city"""
     for n, f in (('her', hers), ('frame', act3.eclipse_a), ('cube', act3.conclave_a), ('wall', act3.barrier_a), ('hole', act3.successor_a), ('city', city)): bake(n, f)
-    cam = eye(-7); a = math.radians(38); U = Vector((math.cos(a), math.sin(a), 0)); N = Vector((-math.sin(a), math.cos(a), 0)); Z = Vector((0, 0, 1)); O = at(cam, 30, 374, 600); ROWS = ['wall', 'cube', 'hole', 'wall']; step, high = 96, 66
+    cam = eye(-7); a = math.radians(38); U = Vector((math.cos(a), math.sin(a), 0)); N = Vector((-math.sin(a), math.cos(a), 0)); Z = Vector((0, 0, 1)); O = at(cam, 30, 388, 600); ROWS = ['wall', 'cube', 'hole', 'wall']; step, high = 96, 63
     seen = lambda p: (lambda q: q.x*W)(world_to_camera_view(bpy.context.scene, cam, p)); GAP = (556, 668)                 # the one gap: whoever stood between these two places of the page is not there, however far behind
     for k in range(5):
         for j, n in enumerate(ROWS):
@@ -80,7 +81,7 @@ def siege(out):
                 p = O+U*step*i+Z*(high*(j-1.5)-5*k)+N*190*k; x = seen(p); d = (cam.matrix_world.inverted() @ p).z
                 if d > -300 or x < -90 or x > W+60 or GAP[0]-26 < x < GAP[1]+26: continue
                 stand(n, p, (56 if n != 'cube' else 36)/BANK[n][2][0], 180+38, haze=min(.66, max(0, (-d-560)/3400)), air='#d5e4e0')
-    put(cam, 'city', 612, 392, 104, 5200, haze=.18, air='#e6d3cf'); put(cam, 'her', 296, 646, 160, 190, 52, 6); shoot(f'{out}/siege.png', 2200, 1190)
+    put(cam, 'city', 612, 402, 104, 5200, haze=.18, air='#e6d3cf'); put(cam, 'her', 296, 646, 160, 190, 52, 6); shoot(f'{out}/siege.png', 2200, 1190)
 
 
 if __name__ == '__main__':

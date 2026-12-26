@@ -22,6 +22,7 @@ def catcher():
     im = load(f'{WORK}/cut/catcher-sheet.png'); f = Fit(im); w = f.whole(im); save(w, 'catcher-ink', ART); fires(Fit(load(f'{WORK}/clay/catcher_a.png')), 'catcher_a', w.height); halves(w, 'catcher-ink', 640)
 def scavenger():
     im = load(f'{WORK}/cut/scavenger.png'); f = Fit(im); save(f.whole(im), 'scavenger-ink-page', ART); hull = f.whole(load(f'{WORK}/cut/scavenger-hull.png')); save(hull, 'scavenger-ink', ART); m, at = f.close(load(f'{WORK}/cut/scavenger-lump.png')); save(m, 'scavenger-ink-lump', ART); print('   lump lies', at, 'eye', f.at(385, 340), 'bite', f.at(190, 790), 'wheel', f.at(470, 160)); fires(f, 'scavenger_b'); halves(hull, 'scavenger-ink', 860)
+def runner(): one('runner', 'runner_a', 640)
 def boarder(): one('boarder', 'boarder_a', 560)
 def fuse(): one('fuse', 'fuse_a', 600)
 def ambush():
