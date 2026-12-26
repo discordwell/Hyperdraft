@@ -6,7 +6,7 @@ import { GROUPS } from '../content/groups.ts';
 import { aboutOf } from './about.ts';
 import { NAMES, url } from './art.ts';
 import { CALLS } from './calls/index.ts';
-import { inked } from './dress.ts';
+import { inked, newBody } from './dress.ts';
 import { shows } from './drift.tsx';
 import { piecesOf } from './field.tsx';
 import { EMPTY, holds, PLAIN } from './holds.ts';
@@ -29,8 +29,8 @@ const slim = (cards: readonly Pick<CardOffer, 'id'>[], bare: Parameters<typeof s
 type Goods = { readonly goods: { readonly kind: string; readonly id?: string; readonly card?: CardOffer } };
 /** What a dock holds out, in the order in which its hands stand: each picture, and whose skin it is in. */
 function station(act: number, stop: string, deals: readonly Goods[]): readonly { readonly src: string; readonly skin: (typeof SKINS)[number] | null }[] {
-  const first = firstOf(act, stop), OPEN = url('hand-open'), of = ({ goods: { kind, id, card } }: Goods): readonly string[] => (kind === 'person' ? person(id) : card !== undefined ? inHand(card) : kind === 'blood' ? [holds(false), holds(true)] : [OPEN]);
-  return [...deals.map((d) => ({ all: of(d), skins: d.goods.kind !== 'person' })), { all: [OPEN], skins: true }].flatMap(({ all, skins }, i) => all.map((src) => ({ src, skin: skins ? SKINS[(first + i) % SKINS.length]! : null })));
+  const first = firstOf(act, stop), OPEN = newBody ? [url('trade-docker'), url('trade-keeper')] : [url('hand-open')], of = ({ goods: { kind, id, card } }: Goods): readonly string[] => (kind === 'person' ? person(id) : card !== undefined ? inHand(card) : kind === 'blood' ? (newBody ? at(['trade-nurse', 'trade-blood']) : [holds(false), holds(true)]) : newBody ? [url('trade-fitter')] : OPEN);
+  return [...deals.map((d) => ({ all: of(d), skins: d.goods.kind !== 'person' })), { all: OPEN, skins: true }].flatMap(({ all, skins }, i) => all.map((src) => ({ src, skin: skins ? SKINS[(first + i) % SKINS.length]! : null })));
 }
 const drifts = (obs: Observation): readonly string[] => [shows(obs).src, EMPTY.src, ...at(['hand-flat', 'drift-back', 'drift-front'])];
 

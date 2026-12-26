@@ -55,14 +55,14 @@ function dress(im: HTMLImageElement, tone: Tone): HTMLCanvasElement {
 const made = new Map<string, string>(), coming = new Map<string, Promise<string>>();
 /** This picture in this skin, made once. */
 export function dressed(src: string, skin: Skin): Promise<string> {
-  /* a hand of hers in ink is hers everywhere */ if (/part-ink-/.test(src)) return Promise.resolve(src);
+  /* a hand of hers in ink is hers everywhere */ if (/(part-ink|trade)-/.test(src)) return Promise.resolve(src);
   const key = `${skin} ${src}`; let it = coming.get(key);
   if (it === undefined) { coming.set(key, (it = fetched(src).then((im) => new Promise<string>((done) => dress(im, TONES[skin]).toBlob((b) => { const url = b === null ? src : URL.createObjectURL(b); made.set(key, url); done(url); }))))); }
   return it;
 }
 /** A painted hand, or a thing in one, in somebody's skin. `data-hers` is the picture as it is painted: once she has the thing, the fingers on it are hers. */
 export function InSkin({ src, skin, ...rest }: { readonly src: string; readonly skin: Skin; readonly style?: CSSProperties; readonly 'data-ghost'?: boolean }) {
-  const key = `${skin} ${src}`, [, seen] = useState(''), now = /part-ink-/.test(src) ? src : made.get(key);
+  const key = `${skin} ${src}`, [, seen] = useState(''), now = /(part-ink|trade)-/.test(src) ? src : made.get(key);
   useEffect(() => { let here = true; void dressed(src, skin).then((url) => { if (here) seen(url); }, () => { made.set(key, src); if (here) seen(key); }); return () => { here = false; }; }, [src, skin, key]);
   return <img {...rest} src={now} hidden={now === undefined} data-hers={src} alt="" decoding="sync" draggable={false} />;
 }
