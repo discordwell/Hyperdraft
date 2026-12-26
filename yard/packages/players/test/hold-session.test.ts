@@ -76,7 +76,7 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
     let n = 0;
     for await (const s of someOf(h, 13)) {
       const { fight, since } = s.place, page = pageOf(h, s), behind = lasts.find((id) => id !== s.last && id !== s.second)!;
-      const other: RunState = { ...s, dice: { ...s.dice, seed: 99 }, second: behind, place: { ...s.place, ...(fight === undefined ? {} : { fight: deal(fight, 7) }), ...(since === undefined ? {} : { since: { ...since, from: deal(since.from, 7) } }) } };
+      const other: RunState = { ...s, dice: { ...s.dice, seed: 99 }, ...(s.second === s.place.group ? {} : { second: behind }), place: { ...s.place, ...(fight === undefined ? {} : { fight: deal(fight, 7) }), ...(since === undefined ? {} : { since: { ...since, from: deal(since.from, 7) } }) } };
       if (JSON.stringify(pageOf(h, other)) !== JSON.stringify(page)) wrong.push(`the data of ${page.at.place} hangs on what is hidden`);
       if (page.at.place !== "fight") continue;
       if (n++ % 10 === 0 && JSON.stringify(await withDoes(h, other, page)) !== JSON.stringify(await withDoes(h, s, page))) wrong.push("--does hangs on what is hidden");
