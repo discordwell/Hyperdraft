@@ -4,34 +4,40 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Icon } from "../../look/icon.tsx";
-import { HER, WHOLE } from "../../rules/siege.ts";
+import { HER } from "../../rules/siege.ts";
+import { cloth } from "../ink/cloth.ts";
+import { tellsLights, useSlip } from "../ink/forty.tsx";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
+import { known, learnt } from "./teach.ts";
 import { lateAs } from "./late.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
 import type { Stage } from "./stage.ts";
 
 export const SWARM_CSS = `
+/* While one of them says what it is, the others step back: they lie over the page, and over its words too. */ body:has(#yard-tip[style*="visibility: visible"]) .hfs-tag:not(:hover) { opacity: 0; }
 .hfs { position: fixed; inset: 0; z-index: 3; pointer-events: none; font: 700 17px/1.15 "Averia Serif", serif; color: #fbf1e4; transition: opacity .25s; } .hfs[data-busy="true"] { opacity: .55; }
-.hfs-city { position: absolute; display: grid; gap: 5px; justify-items: end; text-shadow: 0 1px 3px #0d0310; } .hfs-city > * { pointer-events: auto; }
-.hfs-lights { display: flex; align-items: center; gap: 10px; padding: 6px 9px; border-radius: 9px; background: rgb(13 3 16 / .8); }
-.hfs-grid { display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2px; } .hfs-grid i { width: var(--q); height: var(--q); box-sizing: border-box; background: #574a5e; transition: background .4s; }
-.hfs-grid i[data-is="lit"] { background: #ffd98f; } .hfs-grid i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
-.hfs-grid i[data-will="on"] { background: #b98a4c; box-shadow: inset 0 0 0 1.5px #ffe6a3; } .hfs-grid i[data-will="out"] { background: #6b5560; box-shadow: inset 0 0 0 1.5px #ff9384; } .hfs-grid i[data-will="black"] { background: #2a1720; box-shadow: inset 0 0 0 1.5px #ff9384; }
-.hfs-count { display: grid; justify-items: start; min-width: 52px; font-size: 25px; } .hfs-count small { font-size: 16px; color: #a9ecc6; } .hfs-count small[data-way="down"] { color: #ff9f90; }
+.hf-forty { --q: 9px; display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2px; margin-right: 7px; } .hf[data-form="phone"] .hf-forty { --q: 6px; gap: 1.5px; margin-right: 3px; } .hf-forty i { width: var(--q); height: var(--q); box-sizing: border-box; background: #574a5e; transition: background .4s; }
+.hf-forty i[data-is="lit"] { background: #ffd98f; } .hf-forty i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
+.hf-forty i[data-will="on"] { background: #b98a4c; box-shadow: inset 0 0 0 1.5px #ffe6a3; } .hf-forty i[data-will="out"] { background: #6b5560; box-shadow: inset 0 0 0 1.5px #ff9384; } .hf-forty i[data-will="black"] { background: #2a1720; box-shadow: inset 0 0 0 1.5px #ff9384; }
+.hf-lights small { margin-left: 4px; font-size: .72em; } #hf-slip { display: inline-flex; margin-left: 9px; } .hf-bar:has(.hf-forty) .hf-rack[data-holds="part"] { display: none; }
+.hfs-city { position: absolute; right: 14px; bottom: 132px; } .hfs[data-form="phone"] .hfs-city { right: 6px; bottom: 82px; }
 .hfs-chip { display: flex; align-items: center; gap: 8px; padding: 6px 13px 7px 10px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 18px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
 .hfs-chip b { font-size: 25px; } .hfs-chip[data-on="true"] { background: #fff6df; box-shadow: 0 0 0 3px #a9ecc6; } .hfs-chip[data-theirs="true"] { background: #1a0b12; color: #ffb3a5; box-shadow: 0 0 0 1.5px #ff9384; cursor: default; } .hfs-chip:disabled { cursor: default; }
-.hfs-tag { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; border-radius: 8px; background: #f4dcae; color: #22141c; font-size: 18px; white-space: nowrap; box-shadow: 0 1px 6px rgb(13 3 16 / .65); }
+:root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip { display: flex; align-items: center; gap: 6px; padding: 3px 11px 4px 8px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 17px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
+:root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip b { font-size: 23px; } :root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip[data-on="true"] { background: #fff6df; box-shadow: 0 0 0 3px #a9ecc6; } :root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip[data-theirs="true"] { background: #1a0b12; color: #ffb3a5; box-shadow: 0 0 0 1.5px #ff9384; cursor: default; } :root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip:disabled { cursor: default; }
+.hfs-tag[data-asks] { pointer-events: auto; border: 0; margin: 0; text-transform: none; letter-spacing: 0; } button.hfs-tag { min-width: 0; min-height: 0; cursor: pointer; font-family: inherit; font-weight: 700; } .hfs-tag { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 3px; padding: 2px 8px 2px 5px; border-radius: 8px; background: #f4dcae; color: #22141c; font-size: 18px; white-space: nowrap; box-shadow: 0 1px 6px rgb(13 3 16 / .65); }
 .hfs-tag[data-of="out"] { background: rgb(13 3 16 / .88); color: #ff9f90; } .hfs-tag[data-of="out"] .hf-icon { color: #ffd98f; }
 .hfs-tag[data-of="says"] { background: #efe6e8; color: #1c0e1f; font: 700 19px/1.2 "Averia Sans", sans-serif; padding: 4px 12px 5px; border-radius: 12px; }
 .hfs-tag[data-of="ready"] { gap: 7px; padding: 3px 11px 5px; background: rgb(13 3 16 / .92); color: #fbf1e4; box-shadow: 0 0 0 1.5px #ff9384; } .hfs-tag[data-of="ready"] small { font-size: .88em; color: #cdb3b4; } .hfs-tag[data-of="ready"] b { padding: 0 7px 1px; border-radius: 6px; background: #a9ecc6; color: #12261b; }
 .hfs-tag[data-of="record"] { background: rgb(13 3 16 / .8); color: #efe6e8; font: 400 16px/1.2 "Averia Sans", sans-serif; padding: 1px 8px 2px; }
 .hfs-ring { position: absolute; translate: -50% -50%; box-sizing: border-box; border: 3px solid rgb(255 226 190 / .85); border-radius: 50%; background: rgb(255 226 190 / .1); color: #fbf1e4; font: inherit; padding: 0; pointer-events: auto; cursor: pointer; text-shadow: 0 1px 4px #0d0310; }
 .hfs-ring[data-hot="true"] { border-color: #a9ecc6; background: rgb(169 236 198 / .22); } .hfs-ring[data-is="her"] { border-radius: 14px; }
-.hfs-says { max-width: 330px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: right; }
-.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-lights { padding: 3px 6px; gap: 6px; } .hfs[data-form="phone"] .hfs-count { font-size: 17px; min-width: 36px; } .hfs[data-form="phone"] .hfs-count small { font-size: 12.5px; }
-.hfs[data-form="phone"] .hfs-chip { font-size: 14px; padding: 7px 10px; gap: 5px; } .hfs[data-form="phone"] .hfs-chip b { font-size: 18px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 220px; padding: 4px 8px; }
+.hfs-says { margin: 0; max-width: 260px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: left; }
+.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
+:root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; justify-content: center; padding: 0 5px; } :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip b { font-size: 18px; }
 `;
 
 type Spot = { readonly x: number; readonly y: number; readonly r: number };
@@ -51,12 +57,11 @@ function useSpots(stage: () => Stage | null, ids: readonly string[]): ReadonlyMa
   return at;
 }
 
-/** One of the forty, in the order in which they go out, and what it will be when the turn has ended. */
-const square = (nth: number, now: number, then: number): { readonly is: "lit" | "black" | "dark"; readonly will: "on" | "out" | "black" | null } => {
-  const longer = WHOLE - 1 - nth, is = (n: number): "lit" | "black" | "dark" => (longer < n ? "lit" : longer < -n ? "black" : "dark"), [a, b] = [is(now), is(then)];
-  return { is: a, will: a === b ? null : b === "lit" ? "on" : b === "black" ? "black" : "out" };
-};
-
+/** Something small that stands at a ship, a wound or her. With words it can be pointed at and says what it is; with `onPress` it does something. */
+function Tag({ of, style, title, line, onPress, control, children }: { readonly of: string; readonly style: CSSProperties; readonly title: string; readonly line: string; readonly onPress?: (() => void) | undefined; readonly control?: string; readonly children: ReactNode }): ReactNode {
+  const tip = useTip({ title, line });
+  return onPress === undefined ? <span {...tip} className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style}>{children}</span> : <button {...tip} type="button" className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style} onClick={onPress}>{children}</button>;
+}
 /** `busy`: a turn plays, and nothing can be sent. */
 export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly fight: Fight; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
@@ -64,51 +69,56 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const ready = useMemo(() => rules.readies(fight), [fight]), battle = rules.battle(fight), to = useMemo(() => [...legal].flatMap((key) => (key.startsWith("swarm:") ? [key.slice(6)] : [])), [legal]), can = to.length > 0 && !busy;
   /** The board as it would be with them sent to what is pointed at. */
   const tried = useMemo(() => (hot === null || !to.includes(hot) ? null : rules.battle(rules.tries(fight, `swarm:${hot}`).state)), [fight, hot, to]), shown = tried ?? battle;
+  /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
+  const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
+  useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
   const drop = (): void => { take(false); drags(null); heats(null); from.current = null; };
   useEffect(() => drop(), [fight.turn, busy]);
   useEffect(() => {
     if (!up) return;
-    const key = (e: KeyboardEvent): void => { if (e.key === "Escape") { drop(); e.stopImmediatePropagation(); } }, away = (e: PointerEvent): void => { if (!(e.target instanceof Element && e.target.closest(".hfs") !== null)) { drop(); e.stopImmediatePropagation(); e.preventDefault(); } };
+    const key = (e: KeyboardEvent): void => { if (e.key === "Escape") { drop(); e.stopImmediatePropagation(); } }, away = (e: PointerEvent): void => { if (!(e.target instanceof Element && e.target.closest(".hfs, .hfs-in") !== null)) { drop(); e.stopImmediatePropagation(); e.preventDefault(); } };
     addEventListener("keydown", key, true); addEventListener("pointerdown", away, true);
     return () => { removeEventListener("keydown", key, true); removeEventListener("pointerdown", away, true); };
   }, [up]);
   /** Whoever comes back, and what it did the last time. */
   const back = [...fight.foes.flatMap((f) => (f.memo?.["blood"] === undefined ? [] : [{ id: f.id, says: BATTLE.record(typeof f.memo["turns"] === "number" ? f.memo["turns"] : null, Number(f.memo["blood"])) }])), ...(fight.comes ?? []).flatMap((x) => (x.blood === undefined ? [] : [{ id: lateAs(x.slot), says: BATTLE.record(x.turns ?? null, x.blood) }]))].filter((q) => q.says !== "");
-  const at = useSpots(stage, [...fight.foes.map((f) => f.id), ...back.map((q) => q.id), ...fight.wounds.map((_, r) => `w${r}`), HER, "city"]), city = at.get("city");
+  const at = useSpots(stage, [...fight.foes.map((f) => f.id), ...back.map((q) => q.id), ...fight.wounds.map((_, r) => `w${r}`), HER]);
   /** What is pointed at of the panel itself: it says what that is, under it. */
-  const [asks, ask] = useState<"lights" | "who" | null>(null), asked = (what: "lights" | "who") => ({ onPointerEnter: () => ask(what), onPointerLeave: () => ask(null) });
-  useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: SWARM_CSS })); }, []);
-  if (battle === null || shown === null || city === undefined) return null;
+  const [asks, ask] = useState(false), asked = { onPointerEnter: () => ask(true), onPointerLeave: () => ask(false) };
+  useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: cloth(SWARM_CSS) })); }, []);
+  // The strip says the lights, and the slip of the Swarmers lies in it (`ink/forty.tsx`): over the board both covered the third ship (found 2026-12-26).
+  const lit = shown?.lights, line = lit === undefined ? "" : lit.grows > 0 ? BATTLE.grows(lit.grows, lit.out) : lit.grows < 0 ? BATTLE.blackens(-lit.grows) : BATTLE.still;
+  useEffect(() => { tellsLights(lit === undefined ? null : { left: lit.left, line: `${line} ${BATTLE.lights}` }); }, [lit?.left, line]);
+  useEffect(() => () => tellsLights(null), []);
+  const slot = useSlip();
+  if (battle === null || shown === null) return null;
   /** What of those they can go to is under the pointer. */
   const under = (x: number, y: number): string | null => [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);
   const send = (id: string | null): void => { drop(); if (id !== null && to.includes(id)) act(`swarm:${id}`); };
-  const { was, left, grows, out } = shown.lights, q = phone ? 8 : 12, mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
-  const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship), theirs = BATTLE.theirs.line(-battle.n);
-  const line = grows > 0 ? BATTLE.grows(grows, out) : grows < 0 ? BATTLE.blackens(-grows) : BATTLE.still, tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
-  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks === "lights" ? `${line} ${BATTLE.lights}` : asks === "who" ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : null;
+  const mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
+  const takes = (id: string): number | null => { const foe = foeOf(fight, id); return foe === undefined ? null : rules.pull(fight, foe); };
+  const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship(battle.n, takes(id), shown.at.get(id) ?? 0)), theirs = BATTLE.theirs.line(-battle.n);
+  const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
+  const says = up ? (hot === null ? BATTLE.who.line : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null;
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy}>
-      <div className="hfs-city" style={{ right: phone ? 6 : 14, top: city.y, "--q": `${q}px` } as CSSProperties}>
-        <div className="hfs-lights" {...asked("lights")} data-control="city-lights">
-          <span className="hfs-count">{was < 0 ? `${-was} black` : was}<small data-way={left < was ? "down" : "up"}>{left === was ? "stays" : `→ ${left < 0 ? `${-left} black` : left}`}</small></span>
-          <span className="hfs-grid">{Array.from({ length: WHOLE }, (_, i) => { const { is, will } = square(i, was, left); return <i key={i} data-is={is} data-will={will ?? undefined} />; })}</span>
-        </div>
+      <div className="hfs-city">{says !== null && <p className="hfs-says">{says}</p>}</div>
+      {slot !== null && createPortal(<span className="hfs-in" data-form={phone ? "phone" : "desk"}>
         {mine ? (
-          <button type="button" className="hfs-chip" {...asked("who")} data-control="swarmers" data-on={up} disabled={!can}
+          <button type="button" className="hfs-chip" {...asked} data-control="swarmers" data-on={up} disabled={!can}
             onPointerDown={(e) => { if (!can || e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY }; }}
             onPointerMove={(e) => { const f = from.current; if (f === null || (drag === null && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8)) return; take(true); drags({ x: e.clientX, y: e.clientY }); heats(under(e.clientX, e.clientY)); }}
             onPointerUp={(e) => { if (from.current === null) return; from.current = null; if (drag !== null) send(under(e.clientX, e.clientY)); else if (up) drop(); else take(true); }}
             onPointerCancel={drop} onKeyDown={(e) => { if (can && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); take(!up); } }}>
             <Icon id="swarm" size={phone ? 18 : 24} /><b>{battle.n}</b>{BATTLE.swarmers(battle.n)}
           </button>
-        ) : battle.n === 0 ? null : <span className="hfs-chip" data-theirs="true" data-control="their-swarmers" {...asked("who")}><Icon id="swarm" size={phone ? 18 : 24} />{BATTLE.theirs.title}<b>{-battle.n}</b></span>}
-        {says !== null && <p className="hfs-says">{says}</p>}
-      </div>
-      {[...shown.at].map(([id, n]) => { const p = at.get(id); return p === undefined || n <= 0 ? null : <span key={id} className="hfs-tag" data-of="ours" style={tag(id, p)}><Icon id="swarm" size={phone ? 14 : 18} />{n}</span>; })}
+        ) : battle.n === 0 ? null : <span className="hfs-chip" data-theirs="true" data-control="their-swarmers" {...asked}><Icon id="swarm" size={phone ? 18 : 24} />{BATTLE.theirs.title}<b>{-battle.n}</b></span>}
+      </span>, slot)}
+      {[...shown.at].map(([id, n]) => { const p = at.get(id); return p === undefined || n <= 0 ? null : <Tag key={id} of="ours" control={`swarmers-${id}`} style={tag(id, p)} title={`${n} ${BATTLE.swarmers(n)}`} line={`${aims(id)}${can ? ` ${BATTLE.press}` : ""}`} onPress={can && !up ? () => take(true) : undefined}><Icon id="swarm" size={phone ? 14 : 18} />{n}</Tag>; })}
       {back.map(({ id, says }) => { const p = at.get(id); return p === undefined ? null : <span key={`record ${id}`} className="hfs-tag" data-of="record" style={{ left: p.x, top: id.startsWith("late") ? p.y - 0.8 * p.r : p.y + p.r + (phone ? 12 : 20) }}>{says}</span>; })}
-      {ready !== null && at.get(ready.id) !== undefined && <span className="hfs-tag" data-of="ready" style={{ left: at.get(ready.id)!.x, top: at.get(ready.id)!.y + (phone ? 0.16 * at.get(ready.id)!.r : at.get(ready.id)!.r + 22) }}>{BATTLE.readyFor} {BATTLE.ready[ready.now]}{ready.next !== null && ready.next !== ready.now && <small>→ {BATTLE.ready[ready.next]}</small>}{ready.times > 1 && <b>{BATTLE.hurt(ready.times)}</b>}</span>}
+      {ready !== null && at.get(ready.id) !== undefined && <Tag of="ready" title={`${BATTLE.readyFor} ${BATTLE.ready[ready.now]}`} line={`${ready.says} ${BATTLE.otherwise}`} style={{ left: at.get(ready.id)!.x, top: at.get(ready.id)!.y + (phone ? 0.16 * at.get(ready.id)!.r : at.get(ready.id)!.r + 22) }}>{BATTLE.readyFor} {BATTLE.ready[ready.now]}{ready.next !== null && ready.next !== ready.now && <small>→ {BATTLE.ready[ready.next]}</small>}{ready.times > 1 && <b>{BATTLE.hurt(ready.times)}</b>}</Tag>}
       {fight.foes.map((f) => { const said = f.memo?.["said"], p = at.get(f.id); return typeof said !== "number" || fight.turn > said + 1 || p === undefined ? null : <span key={`says ${f.id}`} className="hfs-tag" data-of="says" style={{ left: p.x, top: p.y - p.r - (phone ? 14 : 26) }}>{BATTLE.there}</span>; })}
-      {shown.shades.map(({ id, n }) => { const p = at.get(id); return p === undefined ? null : <span key={id} className="hfs-tag" data-of="out" title={BATTLE.shades(n)} style={{ left: p.x + 0.62 * p.r, top: p.y + 0.66 * p.r }}>−{n}<Icon id="light" size={phone ? 14 : 18} /></span>; })}
+      {shown.shades.map(({ id, n }) => { const p = at.get(id); return p === undefined ? null : <Tag key={id} of="out" style={{ left: p.x + 0.62 * p.r, top: p.y + 0.66 * p.r }} title={BATTLE.out.title} line={BATTLE.shades(n)}>−{n}<Icon id="light" size={phone ? 14 : 18} /></Tag>; })}
       {up && [...to, battle.aim].map((id) => { const p = at.get(id); if (p === undefined) return null; const wide = Math.max(phone ? 44 : 60, 2 * p.r); return <button key={id} type="button" className="hfs-ring" data-is={id === HER ? "her" : "thing"} data-control={`swarm-${id}`} data-hot={hot === id} aria-label={name(id)} style={{ left: p.x, top: p.y, width: id === HER ? (phone ? 90 : 130) : wide, height: id === HER ? (phone ? 40 : 52) : wide }} onPointerEnter={() => heats(id)} onPointerLeave={() => heats((was) => (was === id ? null : was))} onClick={() => send(id)}>{id === HER ? BATTLE.you : null}</button>; })}
       {drag !== null && <span className="hfs-tag" data-of="ours" style={{ left: drag.x, top: drag.y - 26 }}><Icon id="swarm" size={22} />{battle.n}</span>}
     </div>, document.body);

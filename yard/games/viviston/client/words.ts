@@ -6,6 +6,7 @@
 
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
+import { fill } from "../rules/fill.ts";
 import { EACH, WHOLE, swarmersAt } from "../rules/siege.ts";
 import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
@@ -56,7 +57,7 @@ export const BAR = {
   lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
     : `${n === 0 ? "No light is left." : `${litOr(n)}.`} Each day one more turns black, and with ${WHOLE} black the city has fallen. In the last battle every ${EACH} black ones are one Swarmer against you.` },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
-  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? "none" : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
+  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? (i === 0 ? "no" : "none") : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
   // The lead, 2026-12-23: why, in one sentence, where the mark of a blow and its +1 are pointed at, and the first time it is so.
   blows: "Their blows",
   // Only the first blow of each ship in a turn is (asked for so, 2026-12-24): fight/engine.ts `planned`.
@@ -253,9 +254,11 @@ export const SEAM = {
   left: (n: number): string => `${lights(n)} left.`,
   lights: (n: number, more: number): string => (n === 0 ? "No container is aboard to light more." : `The ${n === 1 ? "container" : boxes(n)} aboard will light ${more} more.`),
 } as const;
-/** She has landed outside the city and unloaded, and the enemy sends its flagship: the plain page until the comic hangs its two there (H/world/ARRIVAL.md; asked for so by the owner, 2026-12-26). */
+/** She has landed outside the city and unloaded, and the enemy sends its flagship: the plain page until the comic hangs its two there (asked for so by the owner, 2026-12-26). */
 export const ARRIVAL = {
   title: "Outside Viviston",
+  /** For one whose run was saved in the middle of that battle in a build before (these words asked for so, 2026-12-26). */
+  again: "The battle has changed since you left. It starts over here.",
   unloads: (cargo: number, before: number, after: number): string => { const is = (n: number): string => (n < 0 ? `${-n} black` : `${n} lit`); return cargo === 0 ? `You have nothing to unload. The city has ${after < 0 ? `${-after} of its lights black` : litOr(after)}.` : `You unload ${boxes(cargo)}. ${cargo === 1 ? "It puts" : "Each puts"} one light on: ${is(before)}, now ${is(after)}.`; },
   keeps: (cargo: number): string => (cargo === 0 ? "" : "The empty containers stay with you. They still stop a blow, and you can throw them."),
   comes: (name: string): string => `The enemy has seen you, and sends its flagship: ${name}.`,
@@ -264,20 +267,27 @@ export const ARRIVAL = {
 /** The battle over the city (the owner's rules, 2026-12-26). */
 export const BATTLE = {
   swarmers: (n: number): string => (n === 1 ? "Swarmer" : "Swarmers"),
-  who: { title: "Swarmers", line: "The people of Viviston come out to help you, one for every two lights. Send them to one thing each turn: a ship, a wound, or you." },
-  ship: "As many as it takes hold that ship. The others spread over the other ships. Each squeezes for 1.",
+  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to one thing each turn: a ship, a wound, or you.", { each: EACH }) },
+  /** `takes`: so many hold it by themselves; null: nothing holds it. `go`: so many of `n` go there. Three of five sent all to a ship that lacked 1 grip, and waited for the rest to go elsewhere (found 2026-12-26). */
+  ship: (n: number, takes: number | null, go: number): string => `${takes === null ? "Nothing holds this ship." : `It takes ${takes} Swarmers to hold this ship: they count as if no hand of yours were on it.`} ${go >= n ? (n === 1 ? "The one you have goes to it." : `${n === 2 ? "Both" : `All ${n}`} go to it, and none to another.`) : `${go} go to it, and the other ${n - go} spread over the other ships.`} Each squeezes for 1.`,
+  /** At the few that are on a ship, a wound or her, beside what they do there. */
+  press: "Press to send all your Swarmers somewhere else.",
+  out: { title: "Puts lights out" },
   wound: "As many as it takes close that wound. The others spread over your other wounds, then over the ships. Each on you gives 1 blood.",
   her: "They spread over all your wounds, then give you the blood you lack, 1 each. The rest go to the ships.",
   you: "You",
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
+  /** Said once each, in the first and in the second turn of the first such battle. */
+  first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
+  city: "Each turn more lights come on, and each loose ship puts some out.",
   none: "No Swarmers. With so few lights nothing grows.",
   lights: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen.`,
   grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
   /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */
-  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", hurt: (times: number): string => `hurt ×${times}`,
+  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", /** Where that is pointed at, behind what it does. */ otherwise: "Do something else most this turn, and whatever hurts his ship hurts it twice as much.", hurt: (times: number): string => `hurt ×${times}`,
   /** What Talok says, once, at half his hull (asked for so, 2026-12-26). */
   there: "There you are.",
   /** What a ship that comes back did when it was met before (asked for so, 2026-12-26). */

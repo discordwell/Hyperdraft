@@ -50,7 +50,7 @@ const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) as
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
-const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
+const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul"]);
 /** The acts that an icon says (`look/icons.ts`). */
 const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge", swells: "swells", thick: "thick",
   /* (asked for so, 2026-12-24) */ snip: "cuts", press: "away", queue: "answers", shrug: "limits", snuff: "sleeps", shutsIn: "clasps", tidy: "drops", noThrowing: "noThrow", noHolding: "far", noSqueezing: "noSqueeze", /* what Talok is ready for */ threw: "noThrow", held: "noSqueeze", kept: "passes", past: "weak" };
@@ -70,7 +70,7 @@ const TOLD: Readonly<Record<string, (f: Fight, foe: Foe, a: Act, end: Tried) => 
   snip: () => ({ says: "Cuts the strongest hand that's holding: it lets go, and is no use next turn." }),
   press: (f, foe) => ({ says: lineIn(f, foe) }),
   snuff: (f, foe, a) => ({ n: a.id === undefined ? 0 : 1, says: lineIn(f, foe) }),
-  shutsIn: (f, foe, a) => ({ n: a.id === undefined ? 0 : 1, says: lineIn(f, foe).split(/(?<=[.!?])\s+/).find((q) => q.includes("shuts in")) ?? "" }),
+  shutsIn: (f, foe, a) => { const n = foe.acts.filter((q) => q.t === "shutsIn" && q.id !== undefined).length; return { n: a.id === undefined ? 0 : 1, says: `${n === 0 ? "None of your hands is" : n === 1 ? "One of your hands is" : `${n} of your hands are`} shut in as this turn ends. ${lineIn(f, foe).split(/(?<=[.!?])\s+/).find((q) => q.includes("shuts in")) ?? ""}` }; },
   tidy: (_f, foe, _a, end) => ({ n: Number(foeOf(end.state, foe.id)?.memo?.["opened"] ?? 0), says: "Every hand lets go as the turn ends, and your containers go back. Each hand that does makes its next blow larger." }),
   queue(f, _foe, a) {
     const n = Math.max(0, (a.n ?? 0) - state(f).did.filter((d) => d.verb !== "drop").length);
@@ -510,7 +510,7 @@ export const rules: Rules = {
   },
   readies(f) {
     const foe = f.foes.find((q) => q.kind === "talok"), now = foe?.memo?.["ready"]; if (foe === undefined || now === undefined) return null;
-    const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
+    const { what } = mostOf(habitOf(state(f).did)); return { id: foe.id, says: actOf(f, foe, { t: String(now), always: true, sign: true }).replace(/^[^:]*: (.)/, (_, c: string) => c.toUpperCase()), now: now as keyof Habit, next: what === "" ? null : what, times: foe.acts.some((a) => a.t === "past") ? (KINDS["talok"]?.n["twice"] as number) : 1 };
   },
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   takes(f) { const at = rules.paid(f); return rules.keeps(at).some((id) => { const x = thingOf(at, id); return x?.kind === "wreck" || (x !== undefined && x.home === null); }); },

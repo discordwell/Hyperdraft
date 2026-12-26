@@ -24,6 +24,9 @@ import { Craft, Wreck as Halves, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
 import { faceOf, linesOf } from "./face.ts";
 import { calm, under, useSea } from "./her-layer.tsx";
+import { inked } from "../look/dress.ts";
+import { paintChart } from "./ink/chart.ts";
+import { cloth } from "./ink/cloth.ts";
 import { numbers } from "./move/numbers.ts";
 import { along, pace, quick, sails as wayMs } from "./move/pace.ts";
 import type { Rest } from "./mouse.ts";
@@ -77,7 +80,9 @@ function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; read
   const canvas = useRef<HTMLCanvasElement>(null), { sheet } = useSea().under();
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
   useLayoutEffect(() => {
-    const c = canvas.current; if (c === null) return; let gone = false; const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }, by);
+    const c = canvas.current; if (c === null) return; let gone = false; const of = { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } };
+    if (inked) { paintChart(c, Math.min(2, devicePixelRatio), { ...of, top: box.offset.y + barOf(box) * box.scale + 6 }, () => gone); return () => { gone = true; }; }
+    const paint = (by: Painted | null): void => paintBehind(c, Math.min(2, devicePixelRatio), of, by);
     // The orbits do not wait for the paintings.
     const on = (by: Painted): void => { if (gone) return; paint(by); void sharper(by)?.then(() => on(by)); }, by = painted(); if (by !== null) on(by); else { paint(null); void paintings().then(on); } return () => { gone = true; };
   }, [key]);
@@ -323,7 +328,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   const told = local.behind > 0 && <p className="pl-says" style={l.phone ? { position: "absolute", left: feed === null ? 12 : 150, right: 12, top: l.bar + 2 } : undefined}>{SAID.behind(local.behind)}</p>;
   return (
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
-      <style>{SPINE_CSS}</style>
+      <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
       <div className="pl" data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}

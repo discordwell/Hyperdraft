@@ -157,7 +157,16 @@ Stop only what you started, by its PID. Never `pkill` or `killall` by name: seve
 A test that imports anything under `client/` or `ship/` cannot be checked by this folder's `tsconfig.json` (no DOM, no React): put its name in
 `exclude` there and in `include` of `client/tsconfig.json`, beside `stage`, `foretell` and `ship`.
 
-# Nobody speaks (asked for so, 2026-12-23)
+# Nobody speaks (asked for so, 2026-12-23; but in the comic, see below)
 
 - She and the ships say nothing, in a fight or outside one, and no page tells what one sees beside it. What stays is told as a fact: `SAID.behind` (containers that found no rack, `client/say.ts` `behindOf`) on the page after, and who is left when the biggest ship breaks (`client/fight/left.ts`).
 
+# The comic (asked for so by the owner, 2026-12-26)
+
+- **In the comic they speak**, and only there: she, the four officers she has grown again, whoever is aboard. In the game itself still nobody does.
+- **Where it comes.** The intro once on a device before the first run; one page as an act ends, before the crossing, which then plays and goes on by itself (`client/comic/seam.tsx`); two pages at the city, over the arrival; the whole run from the page of the end, to read and to save. Every one goes away with one press, and nobody is stopped twice in a row. From the menu ("To read") and the title all of it can be opened again.
+- **A page is data** (`client/comic/page.ts`; the pages in `story/comic/`), and one drawer makes it (`draw.ts`): the reader, the saved picture, the PDF and the sheets for the painters. The owner's script (`story/comic/words.ts`) is kept letter for letter; every other word is American English.
+- **Every picture and word of an act's page is true of this run.** What happened is written down as it happens, beside UNDO and not in it (`chapter/ledger.ts`), in the save and nowhere else. `when.ts` says when a moment is true, `story/comic/beats.ts` what is said over it, `scenes.ts` which picture and what is laid into it. What few runs have goes first, and what this device has shown least (`tell.ts`); how often each is true is counted by `node players/comics.ts --runs 160 --share`. Count again when the rules change much.
+- **Pictures by name** in `client/comic/art/`; a drawing stands for each until it is painted (`stand/`). The city is three paintings on one canvas and forty shapes (`chapter/city.py` traces them from a map). A new boss wants an entry in `WAITS`, `WAITING`, `arrival.ts` and `last.ts`; `test/comic.test.ts` says which is missing.
+- **To look at it**: `node client/comic/alone/serve.mjs --port 5190` shows the comic without the game: `?page=6`, `?layout=1` (balloons can be dragged), `chapters.html?of=FILE` (pages of runs written with `players/comics.ts --json FILE`), `?arrival`, `?last`, `?pieces` (each piece with its places, for whoever paints it).
+- A balloon may lie on hair and never on a face; a tail stops a finger's breadth before the face.

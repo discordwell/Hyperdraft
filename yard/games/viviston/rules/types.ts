@@ -328,7 +328,7 @@ export type Place =
    * The last stop of the run: she has landed outside the city and unloaded, and the enemy sends its flagship (asked for so by the owner, 2026-12-26). `cargo`: the
    * containers she had aboard; they stay aboard, empty, and are hers to throw. `lights`: the city's before each of them put one on, and after. `flagship`: the group that comes. Key: `on`.
    */
-  | { readonly at: "arrival"; readonly cargo: number; readonly lights: { readonly before: number; readonly after: number }; readonly flagship: string }
+  | { readonly at: "arrival"; readonly cargo: number; readonly lights: { readonly before: number; readonly after: number }; readonly flagship: string; /** She was in the middle of this battle in a build before, and begins it again. */ readonly again?: true }
   /** `wounds`: what she died with, bow to stern; none where she arrived. */
   | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 

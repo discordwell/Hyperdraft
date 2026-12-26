@@ -156,3 +156,13 @@ test("a part whose gift is for a hand goes to the nearest hand wherever over a s
     goes(stage, spot(stage.p("a0")), to); stage.up(to); expect(done, `${card}, ${Object.keys(on).length} hands there`).toEqual([`grab:a0:${near}`]); stage.dispose();
   }
 });
+
+// Regression (2026-12-26): with the replay speed at Instant the way in of a fight's ships took no time and was divided by it: their places were no numbers, every picture failed, and no hand came free any more.
+test("at instant speed a fight begins with every ship in its place, and a hand can take hold of it", async () => {
+  vi.stubGlobal("window", { addEventListener: () => undefined }); vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ speed: "instant" }) });
+  try {
+    const first = board({ hand: ["palm"], foes: ["picket"] }), { stage, plays, shows } = await page(first, { calm: false, falls: () => Infinity }), [ship] = first.foes, at = stage.p(ship!.id);
+    expect([at.x, at.y].every(Number.isFinite)).toBe(true);
+    const grab = plays(first, acts(first).find((k) => k.startsWith("grab:"))!); draw(3); shows(grab.state, { played: grab.played }); draw(3); expect(stage.busy).toBe(false); stage.dispose();
+  } finally { vi.stubGlobal("window", undefined); vi.stubGlobal("localStorage", undefined); }
+});

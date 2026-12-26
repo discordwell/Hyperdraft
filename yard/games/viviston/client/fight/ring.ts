@@ -54,6 +54,12 @@ export function hullRing(t: CanvasRenderingContext2D, at: Spot, r: number, z: nu
   if (left > 0) { t.shadowColor = PIECE; t.shadowBlur = 12 * z; plate(gone, left / of, 9, "#fff1cf"); }
   t.restore();
 }
+/** Beside the number of a ship in pieces: a mark for each piece it still has, and an empty one for each that is gone. The number is one piece, and was taken for the whole ship (found 2026-12-26). `x`: where they begin. */
+export function pieceMarks(t: CanvasRenderingContext2D, x: number, y: number, k: number, { many, gone, left }: Pieces): void {
+  const w = 7 * k, h = 12 * k, step = 10.5 * k; t.save(); t.shadowColor = "#0d0310"; t.shadowBlur = 5 * k;
+  for (let i = 0; i < many; i++) { const at = x + i * step, is = i >= gone; t.beginPath(); t.roundRect(at, y - h / 2, w, h, 1.6 * k); if (is) { t.fillStyle = i === gone && left > 0 ? "#fff1cf" : "#c3b8c4"; t.fill(); } else { t.strokeStyle = "rgb(195 184 196 / .55)"; t.lineWidth = 1.2 * k; t.stroke(); } }
+  t.restore();
+}
 /** The light of the piece at stake. */
 const PIECE = "rgb(255,214,138)";
 

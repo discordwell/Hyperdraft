@@ -1,5 +1,6 @@
 // Every page but the title, the chart and the fight: the second file behind the title (`behind.ts`). Nothing that those three are drawn with may ask for it by name.
 import "./late-css.ts";
+import { afterTelling } from "./comic/seam.tsx";
 import { useEffect, useState } from "react";
 import { ahead, sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
@@ -44,8 +45,8 @@ export function Soon({ model: { obs, newest } }: Props) {
 
 export const Ending = wanted ? LastPage : EndPage;
 export const SERVICES = wanted
-  ? { aboard: AskedPage, further: AskFurther, home: AskHome, room: AskRoom, port: DockPage, quiet: DriftPage, graveyard: FieldPage, signal: CallPage, seam: CrossingPage, arrival: ArrivalPage }
-  : { aboard: AboardPage, further: FurtherPage, home: HomePage, room: RoomPage, port: PortPage, quiet: QuietPage, graveyard: GraveyardPage, signal: SignalPage, seam: SeamPage, arrival: ArrivalPage };
+  ? { aboard: AskedPage, further: AskFurther, home: AskHome, room: AskRoom, port: DockPage, quiet: DriftPage, graveyard: FieldPage, signal: CallPage, seam: afterTelling(CrossingPage), arrival: ArrivalPage }
+  : { aboard: AboardPage, further: FurtherPage, home: HomePage, room: RoomPage, port: PortPage, quiet: QuietPage, graveyard: GraveyardPage, signal: SignalPage, seam: afterTelling(SeamPage), arrival: ArrivalPage };
 export function Reward(props: Props) {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;

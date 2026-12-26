@@ -1,4 +1,5 @@
 // The pictures of the new look, each fetched once. The small ones are files as well: written into the script as text, 71 of them were a fifth of what comes before the title answers (measured 2026-12-24).
+import { inked } from './dress.ts';
 import { type Painting, painting } from './softly.ts';
 
 const ART = import.meta.glob<string>('./art/*.webp', { query: '?url&no-inline', import: 'default', eager: true });
@@ -8,7 +9,8 @@ export const has = (name: string): boolean => ART[`./art/${name}.webp`] !== unde
 const NAMED = new Map(Object.entries(ART).map(([at, src]) => [src, at.slice('./art/'.length, -'.webp'.length)]));
 /** The name of the picture at this address. */
 export const nameOf = (src: string): string | null => NAMED.get(src) ?? null;
-export const url = (name: string): string => { const at = ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
+/** In the ink dress NAME.ink.webp, if there is one, stands for NAME.webp wherever that is asked for: it has the same size and the same places. */
+export const url = (name: string): string => { const at = (inked ? ART[`./art/${name}.ink.webp`] : undefined) ?? ART[`./art/${name}.webp`]; if (at === undefined) throw new Error(`no picture of ${name}`); return at; };
 export type { Painting };
 /** It as soon as it can be shown: on a page that went up before it was here its small copy, into which it is painted then (`softly.ts`). */
 export const picture = (name: string): Promise<Painting> => painting(url(name));

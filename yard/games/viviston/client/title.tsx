@@ -19,6 +19,8 @@ import type { Shape } from "./engine.ts";
 import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
+import { COMIC_WORDS, introComes, readsIntro, tellsFirst } from "./comic/open.tsx";
+import { introRead } from "./comic/album.ts";
 import { First } from "./first/first.tsx";
 import { pictured } from "./first/stands.ts";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
@@ -32,6 +34,7 @@ import { begin, taught } from "./lesson/when.ts";
 import { Mark } from "./marks.tsx";
 import { HER } from "../look/cranes.ts";
 import { FLANK } from "../look/flank.ts";
+import { newBody } from "../look/dress.ts";
 import { wanted } from "../look/wanted.ts";
 import { inPainting } from "../look/work.ts";
 import { awaits, lessonComes, willGoOn } from "./needs.ts";
@@ -59,7 +62,10 @@ const sitting = (view: Stand, y: number): Stand => (made.sits === undefined ? vi
 const WIDE = 1536, TOPS = 150, BELLY = 651, BROAD = 0.94, ROOM = { desk: { says: 306, over: 22 }, phone: { says: 142, over: 5 } } as const;
 /** Her place, and how far down her belly is there. What room is left goes over and under her. */
 export function great(box: DesignBox): { readonly view: Stand; readonly foot: number } {
-  const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"], k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
+  const { w, h } = box.size, { says, over } = ROOM[isPhone(box) ? "phone" : "desk"];
+  // Her new body lies there whole, without arms that stand up over her: her picture is as high as she is.
+  if (newBody) { const s = Math.min((BROAD * w) / FLANK.w, (h - over - says) / FLANK.h), top = over + 0.5 * (h - over - says - s * FLANK.h), y = top + (s * FLANK.h) / 2, { band: _, ...view } = sitting({ x: w / 2, y, w: s * FLANK.w, band: [0, h] }, y); return { view, foot: top + s * FLANK.h - (isPhone(box) ? 4 : 10) }; }
+  const k = Math.min((BROAD * w) / WIDE, (h - over - says) / (BELLY - TOPS)), top = over + 0.42 * (h - over - says - k * (BELLY - TOPS)), mid = inPainting({ x: FLANK.w / 2, y: FLANK.h / 2 }), y = top + (mid.y - TOPS) * k;
   const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
 }
 
@@ -101,7 +107,7 @@ export function Title({ box, model, send }: Props) {
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { pressed, leaves, go } = useLeaves(shown !== null);
-  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => awaits(null), () => send({ kind: "newRun", difficulty, variant: way }));
+  const start = (difficulty: Difficulty, by: HTMLElement): void => go(`new-${difficulty}`, by, () => (introRead() ? awaits(null) : introComes()), () => tellsFirst(() => send({ kind: "newRun", difficulty, variant: way })));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).
   const goesOn = saved || runs !== null, asks = (difficulty: Difficulty | null): void => send({ kind: "local", msg: { m: "sure", difficulty } });
   const press = (difficulty: Difficulty, e: MouseEvent<HTMLElement>): void => {
@@ -124,7 +130,7 @@ export function Title({ box, model, send }: Props) {
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
-      {shown !== null ? <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
+      {shown !== null ? /* the cranes of her new body are not painted yet */ !newBody && <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
@@ -134,14 +140,14 @@ export function Title({ box, model, send }: Props) {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
             return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === `new-${d}`} taken={pressed === `new-${d}`} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, lessonComes, () => withFights(begin))} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} taken={pressed === "tutorial"} onClick={(e) => go("tutorial", e.currentTarget, () => (introRead() ? lessonComes() : introComes()), () => tellsFirst(() => withFights(begin)))} />
           {lost !== null && <Lost act={lost.act} day={lost.day} onClick={(e) => go("lost", e.currentTarget, () => null, () => withFights(() => { send({ kind: "continue" }); send({ kind: "undo" }); }))} />}
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
       <KeptMarks phone={isPhone(box)} />
-      <span className="hf-corner"><SoundSwitch model={model} send={send} /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
+      <span className="hf-corner"><SoundSwitch model={model} send={send} /><ComicSign /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>
   );
 }
@@ -149,6 +155,11 @@ export function Title({ box, model, send }: Props) {
 /** The wiki starts nothing: it stands apart from what does, as the sign it is on every page of a run (asked for so, 2026-12-24). */
 function WikiSign() {
   return <UiButton label={TITLE_WORDS.wiki.title} tip={useTip(TITLE_WORDS.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>;
+}
+
+/** The comic, to be read again: a page with its panels. */
+function ComicSign() {
+  return <UiButton label={COMIC_WORDS.intro.title} tip={useTip(COMIC_WORDS.intro)} control="comic" attrs={{ className: "hf-open" }} onClick={readsIntro}><svg width="22" height="22" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinejoin="round" aria-hidden="true"><path d="M9 5H39V43H9ZM9 20H39M26 20V43M9 31H26" /></svg></UiButton>;
 }
 
 /** The way back into a lost run: one quiet line under her containers, on the phone, where no room is under them, after the last, and nothing else on the page moves for it (asked for so, 2026-12-24). */

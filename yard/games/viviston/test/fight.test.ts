@@ -203,6 +203,8 @@ beforeAll(() => {
   // A ship is dragged along her with a hand on it that answers that, and with one that never lets go but by it: hundreds of random fights did not come to either.
   let drag = board({ hand: ["keelhaul:12", "deadAhead:12", "coldHands:1"], on: { a0: "f1", a1: "f1", a2: "f1" }, foes: [{ hull: 400 }], turn: 2 });
   for (const key of ["put:f1:0", "put:f1:4"]) drag = step(K, drag, key).state;
+  // A Finger is in no deck: another hand has to make it first, and whether one did hung on which ships there are.
+  step(K, board({ hand: ["finger", "palm"], on: { a0: "f1" }, foes: [{ hull: 90 }] }), "end");
   // What else needs a rare moment gets decks, or places and company, of its own until it comes.
   for (const p of Object.values(BOOK.parts)) if (!p.brief) for (const way of [null, "own", "metal"] as const) {
     for (let seed = 1; seed <= RARE && unseen(p, way).length > 0; seed++) romp(seed, () => {}, [...Array.from({ length: 5 }, (_, i) => ({ uid: `x${i}`, id: p.id, way })), ...deckOf(seed).slice(0, 7)]);

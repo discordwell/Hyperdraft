@@ -2504,6 +2504,8 @@ export type GameClient<G extends GameShape> = {
   readonly numbers?: NumberLook;
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
+  /** What there is to read in the game beside its rules (a comic, a log), listed in the menu with them. */
+  readonly reads?: () => readonly { readonly title: string; readonly line: string; readonly go: () => void }[];
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
