@@ -20,4 +20,4 @@ export { roomAt, wholeRule } from "./case/rooms/rule.ts";
 export type { CaseRoom, CaseRules, RuleSign } from "./case/rooms/rule.ts";
 export type { CaseView } from "./case/index.ts";
 export type { Strikes } from "./case/rooms/strikes.ts";
-export { endTurnSpend, FIRST, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";
+export { endTurnSpend, FIRST, hasOpenOptional, spendOptions, spendSets, spendableCards, wildSaid } from "./case/index.ts";

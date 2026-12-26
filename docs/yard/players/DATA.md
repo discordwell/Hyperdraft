@@ -45,7 +45,9 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   whatever is done before it; a number out of the printed list does not.
 - **What `acts` leaves out:** where a fight has too many ways to list, `more` names their kinds ("play", "act", "end",
   "answer"). They are typed like those listed: several cards in one Work of Delve!, an ink of Pelagic's with other
-  cards, an answer to a look at the pile in another order. What can't be done is refused with why. Between fights,
+  cards, an answer to a look at the pile in another order. What can't be done is refused with why. Where the turn's end
+  goes along the hand (a card that stays, tools that act), the cards named after an end lie first: "end turn, Duck first",
+  "end turn, Duck + Nip first"; `words` says so once, with cards of that hand. Between fights,
   `at.settings` has what can be set as often as one likes; `act` takes those by their ids too.
 - **An id names the button** and not what it comes to: what turns a thing on and off again can have one id for both
   (a card kept or let go of in Santa Claude), and `says` tells which it is now. So do not send an act twice when its
@@ -60,7 +62,12 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   what happens, line by line, and then what is otherwise on the page after it, with what it was before ("(was 12)"). It
   is asked for because it takes time: in the middle 0.1 to 1 second for a page, by game, and 12 seconds for the longest
   hand we met (199 acts, Harrow).
+- **What an end of the turn leaves** when you next act has `leaves` of that act, for a game whose page foretells it (Last Train,
+  whose carriages work once more as your next turn starts).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.
+- **What a page says only where one points** stands beside what it is about: a card's `kind`, how near the turn is to a wild
+  (`you.wild`), what a foe's blows come to where that is not what its move says (`move.lands`), why it calls no more (`move.limit`),
+  what stops a track (`rival.stops`), what holds of a list of settings (`over`). A game that has none of it leaves the part out.
 - **`wiki`** has what the page's own wiki has: a foe with its turns, a card and what it becomes, a word, an event, or the
   answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none. A few
   things the page's wiki keeps to itself until you have met them, such as a last fight: then `ahead` says so, and
