@@ -4,7 +4,7 @@ import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { washed } from '../client/ink/marks.ts';
-import { inked } from './dress.ts';
+import { inked, newBody } from './dress.ts';
 import { clamp, herBack, picture } from './art.ts';
 import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf, sharper } from './grips.ts';
@@ -57,7 +57,8 @@ type Shaped = { readonly c: Painting; readonly tones: readonly Colour[]; readonl
 const made = new Map<Painting, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-const shaped = (im: Painting, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale, grip.own), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); whenSharp(im, () => made.delete(im)); } return it; };
+const asIs = (im: Painting): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d', { willReadFrequently: true })!.drawImage(im, 0, 0); return c; };
+const shaped = (im: Painting, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = grip.keeps?.ink === true ? asIs(im) : slender(inSkin(im, TONES.pale, grip.own), grip.wrist, grip.whole, half(grip.wide), grip.hand, grip.keeps?.set); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); whenSharp(im, () => made.delete(im)); } return it; };
 /** Her empty hands made slender ahead, one after the other: all at once they held up the first page that needs them. */
 export async function shapes(): Promise<void> {
   const all = await Promise.all((Object.keys(HANDS) as (keyof typeof HANDS)[]).map(async (n) => [await picture(n), HANDS[n]] as const));
@@ -108,7 +109,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     // Where it comes back before her its bend is over her line; else it is so far from the hand that both lengths are seen.
     const wants = last !== null ? /* its bend is always over her line */ Math.min(last * unit, Math.max(8 * unit, 0.45 * (end.y - edge(end.x, y, low)) * way)) : Math.max(LAST.least * unit, Math.min(LAST.most * unit, 0.36 * gap)), long = returns < -0.25 ? Math.max(wants, ((edge(end.x, root.y, low) + way * OVER * unit - end.y) * way) / -returns) : wants;
     // A hand close over her line that points away from her stands on one straight length right behind it: there is no room for an elbow (asked for so, 2026-12-23).
-    const high = (end.y - edge(end.x, y, low)) * way, post = !low && herBack.post(root.x), behind = high / returns, straight = /* a post stays where it is, and beside her and over her engines there is nothing it could stand on (2026-12-24) */ !post && returns > 0.3 && high > 0 && stands(end.x - into.x * behind, low) ? behind : Infinity, close = 1 - smooth((straight - 44 * unit) / (60 * unit)), at = close > 0 ? mix(root.x, end.x - into.x * straight, close) : root.x, upto = Math.min(long, 0.62 * straight), foot = at === root.x ? y : edge(at, root.y, low);
+    const high = (end.y - edge(end.x, y, low)) * way, post = !low && herBack.post(root.x), behind = high / returns, straight = /* a post stays where it is, and beside her and over her engines there is nothing it could stand on (2026-12-24) */ !post && returns > 0.3 && high > 0 && stands(end.x - into.x * behind, low) ? behind : Infinity, close = 1 - smooth((straight - 44 * unit) / (60 * unit)), at = close > 0 ? mix(root.x, end.x - into.x * straight, close) : root.x, foot = at === root.x ? y : edge(at, root.y, low), /* a crane's joint stands well over her back, so that its boom never lies along it */ steep = newBody && !low && into.y < -0.05 ? Math.max(24 * unit, (foot - end.y - Math.max(34 * unit, 0.5 * Math.abs(end.x - into.x * long - at))) / -into.y) : Infinity, upto = Math.min(long, 0.62 * straight, steep);
     const slants = (post ? STANDS : 0.32) * dir * Math.min(1, Math.abs(end.x - into.x * upto - at) / (30 * unit)), lean = mix(slants, clamp((into.x + 0.7) / 1.4) * 1.4 - 0.7, close), it = boom({ x: at - lean * HIDDEN * unit, y: foot - way * HIDDEN * unit }, { x: lean, y: way * Math.sqrt(1 - lean * lean) }, end, into, upto, unit), { line } = it, n = line.length - 1, bend = mix(it.bend, Math.min(0.9 * n, Math.max(it.bend, ((DARK + HIDDEN) * unit) / (away(line[0]!, line[1]!) || 1))), close);
     const outside = (q: Spot): boolean => (q.y - edge(q.x, root.y, low)) * way > 0, from = Math.max(0, line.findIndex(outside)), back = /* one that holds something up never comes back before her */ returns > 0 ? -1 : line.findIndex((q, i) => i > bend && !outside(q)); return { line, bend, from, back: back < 0 ? line.length : back };
   }

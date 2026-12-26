@@ -51,7 +51,11 @@ def ship(which='open', asleep=False, doors='roll', arms=(), boxes=None, scale=1.
         for s in (1, -1):
             for q in np.arange(x0, x1, .9): rod('post', (q, s*2.6, deck(q)-.3), (q, s*2.6, deck(q)+.55), .045, rail, parent=P)
             for z in (.28, .55): tube('rail', [(q, s*2.6, deck(q)+z) for q in np.linspace(x0, x1, 14)], .04, rail, 6, parent=P)
-    for x, l in ((29.5, 5.2), (31.0, 3.4), (-43.5, 4.2)): rod('mast', (x, -1.2, deck(x)-.3), (x, -1.2, deck(x)+l), .11, pale, parent=P); rod('yard', (x-.9, -1.2, deck(x)+l*.78), (x+.9, -1.2, deck(x)+l*.78), .06, pale, parent=P)
+    for x, l, y in ((29.5, 5.2, -1.2), (31.4, 3.2, .8), (-43.5, 4.0, -1.0)):      # masts: three yards of unequal length, a ring on top, two stays; never one bar near the top, that is a cross
+        z = deck(x); rod('mast', (x, y, z-.3), (x, y, z+l), .11, pale, parent=P)
+        for at_, half, off in ((.46, 1.15, .25), (.63, .8, -.2), (.80, .45, .1)): rod('yard', (x-half+off, y, z+l*at_), (x+half+off, y, z+l*at_), .06, pale, parent=P)
+        tube('ring', [(x+.34*math.cos(t), y, z+l+.34+.34*math.sin(t)) for t in np.linspace(0, 2*math.pi, 17)], .07, pale, 8, parent=P)
+        for q in (-1, 1): rod('stay', (x, y, z+l*.9), (x+q*l*.42, y, z-.1), .035, pale, parent=P)
     ball('dish', (33.8, -1.0, deck(33.8)+1.7), 1.0, pale, 20, (1, 1, .42), parent=P) if False else None; ball('dish', (33.8, -1.0, deck(33.8)+1.2), .62, pale, 20, (1, 1, .42), parent=P); rod('foot', (33.8, -1.0, deck(33.8)-.3), (33.8, -1.0, deck(33.8)+1.1), .12, dark, parent=P)
     for n, (i, q, low) in enumerate(boxes if boxes is not None else [(0, 0, 0), (0, 1, 0), (1, 0, 0), (1, 1, 0), (3, 1, 0), (0, 0, 1), (0, 1, 1), (1, 1, 1), (2, 0, 1)]):
         c = (J['bays'][i]+(.5-q)*5.1, 0, (J['low'][i]+.25 if low else J['floor']+.1)+2.5); crate(c, tuple(J['crate']), CR[n % 9], P)

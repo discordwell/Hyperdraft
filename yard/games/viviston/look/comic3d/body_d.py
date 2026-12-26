@@ -82,7 +82,7 @@ TOP, WALE = 9.0, 8.8                                            # over her back 
 def ANCHORS():
     """where everything of the game is on her, in units (x to her bow, z up): rooms as middle x, z, wide, high"""
     w, h = CRATE[0]+.1, CRATE[2]+.1; up = lambda x, i: FLOOR+.1+CRATE[2]/2; lo = lambda x, i: LOW[i]+.25+CRATE[2]/2
-    return {'crate': [CRATE[0], CRATE[2]], 'cubicles': [[[BAYS[i]+q*2.55, f(0, i), w, h] for f in (up, lo) for q in (-1, 1)] for i in range(4, -1, -1)], 'wounds': [[x, .1, 3.4, 4.8] for x in sorted(RIBS)], 'neck': 24.,
+    return {'crate': [CRATE[0], CRATE[2]], 'cubicles': [[[BAYS[i]+q*2.55, f(0, i), w, h] for f in (up, lo) for q in (-1, 1)] for i in range(4, -1, -1)], 'wounds': [[x, -.72, 3.4, 3.8] for x in sorted(RIBS)], 'neck': 24.,
             'stem': [[x, .4, 3.0, 3.4] for x in (-40.2, -43.6, -47, -50.2)], 'above': [[x, near(x)[0]+TURRET[1], 3.3] for x in sorted(RIBS)], 'below': [[x, near(x)[1]+.3, 3.3] for x in sorted(RIBS)], 'hatch': [27.4, 3.8, 3., 3.4], 'eye': list(EYE)}
 STRUTS = {}
 def doors(h):

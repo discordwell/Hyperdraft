@@ -46,7 +46,7 @@ import { among, type Grasp, grasp, onBlock, PLACED, sized, strewn } from "./gras
 import { CROSSES, Clasps, SHUTS } from "./clasps.ts";
 import { PANE, paneLeft, panes } from "../../content/foes/glasshouse.ts";
 import { gives } from "./ring.ts";
-import { inked } from "../../look/dress.ts";
+import { inked, newBody } from "../../look/dress.ts";
 import { blot, rays, ruled } from "../ink/marks.ts";
 import { INKS } from "../ink/inks.ts";
 import { penned } from "../ink/pen.ts";
@@ -103,7 +103,7 @@ import { lasts as doorsLast } from "../../look/doors.ts";
 import { crossed } from "../../look/plus.ts";
 import { noteAt, type Place, type Size, type Taken } from "../../look/note.ts";
 import { breaksApart, flying, planter } from "../../look/missile.ts";
-import { footAt, GIVES, LONG, palmOf, restOf, rowIn, type Says, saysIn, slides, unitOf } from "../../look/stand.ts";
+import { footAt, GIVES, LONG, palmOf, restOf, rowIn, type Says, saysIn, slides, unitOf, turretsFor } from "../../look/stand.ts";
 import { type Led, ledPast } from "../../look/led.ts";
 import { type Swing, swung, taken as takenBy, wayOf } from "../../look/swing.ts";
 
@@ -2221,10 +2221,16 @@ export class Stage {
     return { arm: [this.roomOf(a.id), this.among], /* it goes back behind her where it came from, and comes out under her */ rests: foot === null ? this.p(a.id) : { x: foot.x, y: foot.y - 34 * this.u }, palm: this.palm(a.id), back: () => { if (this.due.get(a.id) === Infinity) this.due.set(a.id, this.trial ? this.now : -Infinity); } };
   }
   /** Which of her posts an arm stands on while her back is open: the nearest to where it will have what it has, and another only when its hand is far from there: it reaches three bays far (asked for so, 2026-12-23). -1: it stands over her while she is shut. */
-  private readonly posted = new Map<string, number>();
+  private readonly posted = new Map<string, number>(); /** The arms that stand on her turrets now, and where each reaches. */ private readonly wanted = new Map<string, number>();
   private upon(id: string, over: boolean, part: number, to: number, ends: number, free: boolean): number {
-    const was = this.posted.get(id), posts = over ? herBack.posts(part) : []; if (!over) this.posted.delete(id); else if (posts.length < 2) this.posted.set(id, -1);
+    const was = this.posted.get(id), posts = over ? herBack.posts(part) : []; if (!over) this.posted.delete(id); else if (posts.length < 2) this.posted.set(id, -1); if (!over) this.wanted.delete(id);
     if (posts.length < 2) return this.steps(id, to, free);
+    // Each of her new arms has a turret for itself, in the order in which they take what they take, so that no two cross that need not; only what is more than she has turrets shares (asked for so, 2026-12-26).
+    if (newBody) {
+      /* by where its hand is going, for several take the same ship */ this.wanted.set(id, this.home.get(id)?.x ?? ends); for (const other of this.wanted.keys()) if (this.view?.arms.some((a) => a.id === other) === false) this.wanted.delete(other);
+      const all = [...this.wanted].sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)), alone = herBack.posts(0), at = turretsFor(all.map(([, x]) => x), alone), n = all.findIndex(([other]) => other === id), shares = at.filter((i) => i === at[n]).length > 1;
+      if (was === undefined) this.feet.delete(id); this.posted.set(id, at[n]!); return this.steps(id, (shares ? posts : alone)[at[n]!]!, false);
+    }
     const off = (i: number, x: number): number => Math.abs((posts[i] ?? Infinity) - x), at = was !== undefined && off(was, to) < 3 * Math.abs(posts[1]! - posts[0]!) ? was : posts.reduce((best, _, i) => (off(i, ends) < off(best, ends) ? i : best), 0);
     /* it has just come up from behind her, and does so there */ if (was === undefined) this.feet.delete(id); this.posted.set(id, at); return this.steps(id, posts[at]!, false);
   }
@@ -4161,6 +4167,7 @@ export class Stage {
     const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)}`, bow, stern, this.now);
     const mine = /* on trial nothing glows round her */ away || (this.trial) ? null : this.aura.drawn(bow, stern, this.now);
+    /* all that hold something are counted before the first of them is placed on her turrets */ if (newBody) for (const a of v.arms) if (a.on !== null) this.wanted.set(a.id, this.home.get(a.id)?.x ?? this.p(a.id).x);
     this.swaps(v); const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
     this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now - this.lag, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     /* the wrists asked for earlier in this picture were those of the last one (2026-12-24: the numbers stood on her back as the Harrow opened its mouth) */ this.wrists = { at: NaN, of: new Map() };

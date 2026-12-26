@@ -1,0 +1,23 @@
+// Written by hands.py out of the painted hands: how far each reaches, and where across it its working end is.
+export const AT = {
+  blade: { end: 441, at: 276 },
+  flay: { end: 495, at: 150 },
+  hook: { end: 487, at: 261 },
+  lance: { end: 498, at: 138 },
+  lid: { end: 457, at: 232 },
+  limit: { end: 477, at: 270 },
+  magnet: { end: 474, at: 282 },
+  parting: { end: 502, at: 266 },
+  plain: { end: 480, at: 308 },
+  ramhead: { end: 498, at: 268 },
+  ramplate: { end: 489, at: 258 },
+  saw: { end: 494, at: 286 },
+  shears: { end: 499, at: 274 },
+  spar: { end: 473, at: 288 },
+  stopper: { end: 488, at: 266 },
+  tow: { end: 432, at: 394 },
+  trap: { end: 493, at: 270 },
+  triple: { end: 494, at: 258 },
+  twin: { end: 495, at: 211 },
+  vise: { end: 446, at: 270 },
+} as const;

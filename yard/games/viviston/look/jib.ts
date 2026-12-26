@@ -6,7 +6,7 @@ import { inked, newBody } from './dress.ts';
 import { inkJib } from './ink-jib.ts';
 
 /** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
-export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
+export const THICK = newBody ? { foot: 27, wrist: 21 } : { foot: 26, wrist: 14 }, KNUCKLES = /* her hands in ink are as large for her as a man's are for him */ newBody ? 43 : 32;
 /** On that page: so far to each side her line goes over into it, and so far along it; how round its one bend is, along its middle; and how far one that hangs straight down goes from dark into rose. */
 const FLARE = { more: 20, over: 36 } as const, BEND = 12; export const DARK = 44;
 
