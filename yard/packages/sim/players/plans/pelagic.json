@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "game": "pelagic",
+  "plans": [
+    {
+      "name": "sinkers-long",
+      "cards": {
+        "grenadier": 2,
+        "king_crab": 1,
+        "the_feast": 1,
+        "sinking": 1,
+        "swimming_cucumber": 1,
+        "barrel_shrimp": 1,
+        "sperm_whale": 1,
+        "sea_cucumber": 1,
+        "old_bones": 1,
+        "giant_squid": 1
+      },
+      "out": [
+        "scraps",
+        "nip",
+        "rockfish"
+      ],
+      "better": [
+        "grenadier",
+        "king_crab",
+        "the_feast",
+        "sinking",
+        "swimming_cucumber",
+        "barrel_shrimp",
+        "sperm_whale",
+        "sea_cucumber",
+        "old_bones",
+        "giant_squid"
+      ],
+      "others": "own",
+      "build": "5d4b9832420b6d85f800e076103e0c32466a2df0",
+      "player": "strongest --bot t2 --max-steps 5000 --route bold --turned always buy relic:",
+      "runs": 24,
+      "won": 13,
+      "acts": 3.79
+    }
+  ]
+}

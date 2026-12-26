@@ -35,7 +35,8 @@
       "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9",
       "wins": {"won": 16, "of": 29},
       "tried": [
-        {"laid": "--route priced-rests", "on": "strongest", "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9", "pairs": 29, "own": 16, "with": 18, "points": 6.9, "interval": [-14.7, 28.5], "p": 0.754}
+        {"laid": "--route priced-rests", "on": "strongest", "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9", "pairs": 29, "own": 16, "with": 18, "points": 6.9, "interval": [-14.7, 28.5], "p": 0.754},
+        {"laid": "--draft plans", "on": "strongest", "build": "44eb2885cacce5b28ac9f4a8b8112482d30d88d4", "pairs": 79, "own": 39, "with": 43, "points": 5.1, "interval": [-8.1, 18.2], "p": 0.572}
       ]
     },
     "last-train": {
@@ -102,7 +103,8 @@
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "96d8616de26ba8fd10457bb6160c74ea89c23bda", "pairs": 40, "own": 12, "with": 19, "points": 17.5, "interval": [0.7, 34.3], "p": 0.092},
         {"laid": "--turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 18, "points": 15.0, "interval": [0.0, 30.0], "p": 0.109},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold --turned always buy relic:", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 18, "with": 24, "points": 15.0, "interval": [1.8, 28.2], "p": 0.07},
-        {"laid": "--ahead 4,4,600 --turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 24, "points": 30.0, "interval": [14.0, 46.0], "p": 0.002}
+        {"laid": "--ahead 4,4,600 --turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 24, "points": 30.0, "interval": [14.0, 46.0], "p": 0.002},
+        {"laid": "--draft plans", "on": "strongest --bot t2 --max-steps 5000 --ahead 4,4,600 --route bold --turned always buy relic:", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 22, "with": 21, "points": -2.5, "interval": [-17.4, 12.4], "p": 1}
       ]
     },
     "santa": {
