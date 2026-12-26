@@ -270,6 +270,12 @@ export function earlyMarkup(t: EarlyTitles, of: Kept | Asked, box: DesignBox): s
   return `<div data-form="${form}"${t.fills === false ? "" : ' data-fills="true"'} style="${style}">${markupAt(page, rowsOf(t.rows[form]!, grid), grid, drawing, box.size)}</div>`;
 }
 
+/** The same for as long as the page comes that lies sideways over it (sideways.ts): its pictures are here already, and lie over their small copies. */
+export const uprightUnder = (t: Pick<EarlyTitles, "upright" | "drawings" | "stills">): string | null => {
+  const of = new Map(Object.entries(t.stills).map(([url, n]) => [String(n), url]));
+  return t.upright === null ? null : earlyUpright({ ...t, upright: t.upright.replace(/url\((&quot;|")\ue001(\d+)\ue002\1\)/g, (all, q: string, n: string) => (of.has(n) ? `url(${q}${of.get(n)}${q}),${all}` : all)) });
+};
+
 /** The page of a phone held upright, which fills the window whatever its size, or null where the game's is not drawn early. */
 export const earlyUpright = (t: Pick<EarlyTitles, "upright" | "drawings">): string | null => t.upright?.replace(/\ue001(\d+)\ue002/g, (_, n: string) => addressOf(t.drawings[Number(n)]!)) ?? null;
 

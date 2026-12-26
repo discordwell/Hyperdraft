@@ -527,7 +527,7 @@ export async function scriptOf(of: EarlyTitles | Namespace): Promise<string> {
       {
         name: "yard-early",
         resolveId: (x) => (x === id ? `\0${id}` : null),
-        load: (x) => (x === `\0${id}` ? `import { earlyUpright, standEarly, startScript } from ${JSON.stringify(STAND)};\nimport { standSideways, standsSideways } from ${JSON.stringify(LIE)};\nconst root = document.getElementById("root"), titles = ${JSON.stringify(titles)};\nif (!standSideways(${JSON.stringify(ns)}, root, () => titles && earlyUpright(titles))) try { if (titles) standEarly(titles, root); } finally { startScript(root); standsSideways(); }` : null),
+        load: (x) => (x === `\0${id}` ? `import { standEarly, startScript, uprightUnder } from ${JSON.stringify(STAND)};\nimport { standSideways, standsSideways } from ${JSON.stringify(LIE)};\nconst root = document.getElementById("root"), titles = ${JSON.stringify(titles)};\nif (!standSideways(${JSON.stringify(ns)}, root, () => titles && uprightUnder(titles))) try { if (titles) standEarly(titles, root); } finally { startScript(root); standsSideways(); }` : null),
       },
     ],
     build: { write: false, target: "es2023", modulePreload: false, rolldownOptions: { input: id, output: { format: "iife" } } },

@@ -25,7 +25,7 @@ const CAN = "data-can-lie";
 /** What the frame's address has besides the page's: a browser opens no page in a frame of itself. */
 const IN_FRAME = "sideways";
 /** How long a browser may take to turn its window, ms. */
-const TURNS_MS = 1500;
+const TURNS_MS = 2500;
 /** A turn's size may come late on iOS: read again this long after it (viewport.ts). */
 const SETTLE_MS = 300;
 
@@ -136,6 +136,7 @@ export function standSideways(ns: Namespace, root: HTMLElement, under: () => str
   document.body.style.cssText = "position:fixed;inset:0;overflow:hidden";
   frame.addEventListener("load", () => {
     standsSideways(frame);
+    setTimeout(() => root.replaceChildren(), SETTLE_MS);
     frame.contentWindow?.focus();
     // An iPhone moves the window to the field he writes in, and leaves it there.
     frame.contentWindow?.addEventListener("focusout", () => setTimeout(() => scrollTo(0, 0), SETTLE_MS));

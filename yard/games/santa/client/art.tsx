@@ -100,7 +100,7 @@ export const art: ArtTable = {
   figure: (key, pose) => key.includes("~") ? UNSEEN : (whoOf(key) === null ? null : (posed(key, pose)?.url ?? null)),
   hero: HERO_ART,
   footAt: (key, pose) => (whoOf(key) === null ? null : (posed(key, pose)?.foot ?? null)),
-  standIn: (key) => (key.startsWith("cover.") ? bare : key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
+  standIn: (key) => (key.startsWith("cover") ? bare : key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
 };
 
 /**
