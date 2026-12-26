@@ -1,6 +1,6 @@
 // What every fight of the road takes from the same decks: runs are kept before a fight of each act, and each of them then fights every group of that act.
 //
-//   node players/each.ts --gather starts.json [--runs 60] [--seed 1] [--difficulty hard] [--taste known|looks]
+//   node players/each.ts --gather starts.json [--runs 60] [--seed 1] [--difficulty hard] [--taste known|looks] [--only melk|bitaxi|court]
 //   node players/each.ts --with starts.json [--acts 1,2,3] [--rank fight,hard,boss] [--only group,group] [--who TWO] [--most 40] [--keep rows.jsonl] [--try '{"KINDS.grinder.n.hit":6}'] [--set '{"grinder.hull":30,"grinder.pull":9}']
 //
 // Both take [--workers 3] [--seconds 900]. The starts of one build are good for the next, so what a fight took before a change and takes after it is asked of the same decks.
@@ -10,6 +10,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { book, run } from "../content/index.ts";
+import type { Maker } from "../content/parts/peoples.ts";
 import type { Door } from "../fight/door.ts";
 import { broughtUp } from "../rules/older.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
@@ -25,8 +26,8 @@ export type Row = { readonly group: string; readonly act: number; readonly rank:
 const TURNS = 50;
 
 /** One state for each act of a run: on the chart, before one of its first three fights there. */
-function gather(seed: number, difficulty: Difficulty, taste: "looks" | "known"): Kept[] {
-  const go = pilot({ ...HABITS, taste }, "QUICK", seed), out: Kept[] = [];
+function gather(seed: number, difficulty: Difficulty, taste: "looks" | "known", only: string): Kept[] {
+  const go = pilot({ ...HABITS, taste, ...(only === "" ? {} : { only: only as Maker }) }, "QUICK", seed), out: Kept[] = [];
   let s = run.newRun({ seed, difficulty }), act = 1, fights = 0;
   for (let i = 0; i < 9000 && s.place.at !== "end"; i++) {
     if (s.act !== act) { act = s.act; fights = 0; }
@@ -51,12 +52,12 @@ function fights({ act, seed, state }: Kept, group: string, who: Fighter): Row {
 
 type Job = { readonly t: "gather"; readonly seed: number } | { readonly t: "fight"; readonly kept: number; readonly group: string };
 if (!isMainThread) {
-  const { trial, sets, difficulty, taste, who, file } = workerData as { trial: string; sets: string; difficulty: Difficulty; taste: "looks" | "known"; who: Fighter; file: string };
+  const { trial, sets, difficulty, taste, only, who, file } = workerData as { only: string; trial: string; sets: string; difficulty: Difficulty; taste: "looks" | "known"; who: Fighter; file: string };
   tryOut(trial);
   // What `--try` cannot reach, for the engine reads it once.
   for (const [path, n] of Object.entries(JSON.parse(sets) as Record<string, number>)) { const [id = "", field = ""] = path.split("."), { known } = book.door as unknown as Door; for (const kinds of [known.foes, known.hard]) { const it = kinds.get(id) as Record<string, number> | undefined; if (it?.[field] === undefined) throw new Error(`--set: there is no ${path}`); it[field] = n; } }
   const kept = file === "" ? [] : (JSON.parse(readFileSync(file, "utf8")) as Kept[]);
-  parentPort!.on("message", (job: Job | null) => { if (job === null) process.exit(0); parentPort!.postMessage(job.t === "gather" ? gather(job.seed, difficulty, taste) : fights(kept[job.kept]!, job.group, who)); });
+  parentPort!.on("message", (job: Job | null) => { if (job === null) process.exit(0); parentPort!.postMessage(job.t === "gather" ? gather(job.seed, difficulty, taste, only) : fights(kept[job.kept]!, job.group, who)); });
 } else if (import.meta.main) {
   const into = flag("gather", ""), file = flag("with", ""), until = Date.now() + 1000 * Number(flag("seconds", "900")), jobs: Job[] = [], out: unknown[] = [];
   if (into !== "") for (let i = 0; i < Number(flag("runs", "60")); i++) jobs.push({ t: "gather", seed: Number(flag("seed", "1")) + i });
@@ -65,7 +66,7 @@ if (!isMainThread) {
     for (const act of acts) for (const k of kept.flatMap((x, i) => (x.act === act ? [i] : [])).slice(0, Number(flag("most", "40")))) for (const [id, g] of Object.entries(book.groups)) if (g.act === act && ranks.includes(g.rank) && (only.length === 0 || only.includes(id))) jobs.push({ t: "fight", kept: k, group: id });
   }
   await Promise.all(Array.from({ length: Number(flag("workers", "3")) }, () => new Promise<void>((done, fail) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { trial: flag("try", ""), sets: flag("set", "{}"), difficulty: flag("difficulty", "hard"), taste: flag("taste", "known"), who: flag("who", "TWO"), file } });
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { trial: flag("try", ""), sets: flag("set", "{}"), difficulty: flag("difficulty", "hard"), taste: flag("taste", "known"), only: flag("gather", "") === "" ? "" : flag("only", ""), who: flag("who", "TWO"), file } });
     const next = (): void => w.postMessage(Date.now() < until ? (jobs.shift() ?? null) : null);
     w.on("message", (x) => { if (Array.isArray(x)) out.push(...x); else { out.push(x); if (flag("keep", "") !== "") appendFileSync(flag("keep", ""), `${JSON.stringify(x)}\n`); } next(); });
     w.on("error", fail); w.on("exit", () => done()); next();
