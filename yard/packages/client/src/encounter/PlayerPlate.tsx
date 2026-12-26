@@ -12,6 +12,7 @@
 
 import type { CSSProperties } from "react";
 import type { EncounterView } from "@yard/core";
+import { noirWords } from "@yard/content-noir";
 import { words } from "../shared/theme/symbols.ts";
 import { cardName } from "../shared/ui/card/words.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -53,7 +54,7 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number, ha
       : `${nextHand(chances)} ${drops}${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
   const line = now === "" ? later : `${now} ${later}`;
   // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so".
-  const math = drinking.refuses ? words("refused").line : chances === null ? undefined : `Cards you draw later in the turn come clean. At ${drinking.cap} you can't play a Drink card.`;
+  const math = drinking.refuses ? words("refused").line : chances === null ? undefined : `Cards you draw later in the turn come clean. ${noirWords.refusesAt!.replace("{n}", String(drinking.cap))}`;
   return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { page: "t:drunk", title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, ...(math === undefined ? {} : { math }) } };
 }
 
