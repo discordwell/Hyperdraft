@@ -272,11 +272,11 @@ describe("what stands under an end of the turn, on a desk", () => {
   // Regressions (2026-12-24): with the words at their largest "2 get out" and "-10 bars" took a row each, and the price in the third stood off the page's
   // foot; under a turn that ended the run the skull took a row of its own, and "-175 HEALTH" lost its foot.
   it.each([[1728, 934], [1440, 900], [1024, 768]].flatMap(([w, h]) => (["normal", "largest"] as const).map((text) => [w!, h!, text] as const)))("ends above the page's foot, and beside the other end's, at %i by %i with the words %s", (w, h, text) => {
-    const none = { does: "none", out: [], hits: { total: 9, bars: 0, afterBlock: 9, unknown: false } } as const, breaks = { total: 99, bars: 60, afterBlock: 39, unknown: false } as const;
+    const none = { does: "none", out: [], hits: { total: 9, bars: 0, afterBlock: 9, unknown: 0 } } as const, breaks = { total: 99, bars: 60, afterBlock: 39, unknown: 0 } as const;
     const SIGNS: Readonly<Record<string, Partial<EndOffer>>> = {
       "nothing over it": none,
       "a cage that bursts": { does: "burst", out: [1, 2], hits: breaks },
-      "a hidden move": { ...none, hits: { ...none.hits, unknown: true } },
+      "a hidden move": { ...none, hits: { ...none.hits, unknown: 1 } },
       "the Doorman's own door": { does: "burst", out: [1], hits: { ...breaks, bars: 4 }, doors: { ...press0.doors, swings: 8, shuts: false, back: false } as NonNullable<EndOffer["doors"]> },
       "a card that SCP-106 takes, and the cage bursts": { does: "burst", out: [1], hits: breaks, sinks: { card: 1, name: "One More Crisp" } },
     };

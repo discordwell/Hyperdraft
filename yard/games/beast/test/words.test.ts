@@ -15,13 +15,15 @@ import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
+import { SHOT } from "../mechanics/cage/foes/scout.ts";
+import { lostTip } from "../mechanics/cage/moves.ts";
 import { IDLE_SAID, MARKS, REFUSED, cageLine } from "../mechanics/cage/words.ts";
 import { CAGE_EVENTS, FAMILY_IDS } from "../mechanics/types.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
-import type { FoeFight } from "./helpers/foe-fight.ts";
-import { foeFight, playIn, viewOf } from "./helpers/foe-fight.ts";
+import type { FoeFight, ThingPut } from "./helpers/foe-fight.ts";
+import { foeFight, moveOf, playIn, press, viewOf } from "./helpers/foe-fight.ts";
 
 const strings = (x: unknown): readonly string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(strings) : []);
 const cards = Object.values(game.content.cards).flatMap((c) => Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ name: c.name, text: cardTextAt({ game, combat: null }, c, tier) })));
@@ -139,6 +141,28 @@ describe("the log", () => {
       if (new Set(o.screen.enemies.map((e) => e.name)).size < o.screen.enemies.length) alike++;
     }
     expect(alike).toBeGreaterThan(0);
+  });
+
+  // 2026-12-26: "SCP-023 sits and stares, and does nothing" was the burst's, and stood under a door held as well, after which it hit three times. And
+  // SCP-3198 was said to shoot whoever stood before it in his turn, who had walked into the cage by the time it looked.
+  it.each<[string, readonly ThingPut[], number]>([
+    ["who is alone once the door is held", [{ key: "guard", in: true }, "extra_dog"], 0],
+    ["whom a burst lets out before SCP-3198", [{ key: "hands", in: true }, "scout"], 0],
+    ["who hurts him and walks in", ["gorilla", "scout"], 0],
+    ["whose blow he blocks", ["gorilla", "scout"], 99],
+  ])("tells of each end of the turn what comes of it, and nothing of the other: %s", (_, row, block) => {
+    const f = foeFight(row, ["duck"], { before: (es) => void (es.enc.player.block = block) }), { screen } = observe(game, f.s);
+    const lines = screen.view === "encounter" ? (screen.mechLines ?? []) : [], line = (head: string): string => lines.find((l) => l.startsWith(head)) ?? "";
+    const ends = viewOf(f).door.hold === null ? (["press"] as const) : (["press", "hold"] as const), said = ends.map((end) => press(f, end).said);
+    for (const [i, end] of ends.entries()) {
+      const told = `${line("  As your turn ends:")} ${line(end === "hold" ? "  If you hold the door:" : "  If you don't:")}`;
+      expect(said.flat().filter((x) => /shoots|stares/.test(x) && told.includes(x) !== said[i]!.includes(x)), end).toEqual([]);
+    }
+    const [of, squad] = [viewOf(f).things[0]!.name, f.things.findIndex((_x, i) => row[i] === "scout")];
+    if (squad < 0) return;
+    const shoots = ends.map((end) => press(f, end).signs.some((x) => x.kind === "shoots"));
+    expect(moveOf(f, squad).includes(of)).toBe(shoots[0]);
+    expect(line(`  ${viewOf(f).things[squad]!.name} (class`).includes(lostTip({ shoots: SHOT }, 0))).toBe(shoots.every(Boolean));
   });
 });
 

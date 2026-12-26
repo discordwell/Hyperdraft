@@ -16,6 +16,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CHAINS, looseLock } from "../mechanics/cage/foes/scp_2317.ts";
 import type { FoeState } from "../mechanics/types.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
+import { cageOf } from "./card-now.ts";
 import { STANDS, useMoves, usePace } from "./door.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { CageThing, CageView, Model } from "./shape.tsx";
@@ -31,6 +32,18 @@ export type Chained = CageThing & { /** It is on its way back down, as the last 
 /** Who stands in the cage on chains, or null. */
 export const chainedIn = (cage: Pick<CageView, "things"> | null): Chained | null => (cage?.things.find((x): x is Chained => x.foe?.chains !== undefined) ?? null);
 
+/**
+ * What it pushes with at `off` chains off, in a replay: as the newest view has it there, or as the page's own view tells of its next chain, with all
+ * that a trophy takes off a push. Regression (a reader, 2026-12-26): each chain added its whole number as it came off, and the
+ * count fell back once the step was told.
+ */
+export function pushWith(x: Chained, off: number, newest: Chained | null): number {
+  const { chains } = x.foe;
+  if (off === chains.off) return x.push;
+  if (newest?.foe.chains.off === off) return newest.push;
+  return off === chains.off + 1 && x.nextChain !== undefined ? x.nextChain.push : off * chains.each;
+}
+
 /** The same as the page shows it now: in a replay with the chains told off since the step began, and with all of them as it comes in. */
 export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<CageView, "things"> | null): Chained | null {
   const x = chainedIn(cage), { off, of, each } = x?.foe.chains ?? { off: 0, of: 0, each: 0 };
@@ -41,13 +54,15 @@ export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<
   // The lock he throws is off the rail from then on.
   const lock = m.told?.threw === undefined || was === undefined ? null : looseLock(was), flies = lock === null ? {} : { flies: { by: m.told!.threw!.foe, lock, gone: m.told!.threw!.gone === true } };
   const thrown = [...(was?.thrown ?? []), ...(lock === null ? [] : [lock])];
-  return now === off && !goes && heaves === undefined && lock === null ? x : { ...x, push: now * each, ...flies, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each, thrown } } };
+  if (now === off && !goes && heaves === undefined && lock === null) return x;
+  const newest = chainedIn(cageOf(m.obs)), { nextChain, ...it } = x, next = now === off ? nextChain : newest?.foe.chains.off === now ? newest.nextChain : undefined;
+  return { ...it, push: pushWith(x, now, newest), ...(next === undefined ? {} : { nextChain: next }), ...flies, ...(goes ? { goes } : heaves === undefined ? {} : { heaves }), foe: { ...x.foe, chains: { off: now, of, each, thrown } } };
 }
 
-/** What it says when pointed at. */
+/** What it says when pointed at. Regression (a reader, 2026-12-26): next turn's push was a whole chain more, whatever a trophy takes off it. */
 export function chainedSays(x: Chained): TipWords {
-  const { off, of, each } = x.foe.chains;
-  const on = off >= of ? `All ${numberWord(of)} chains are off it, and it pushes ${x.push} on your bars.` : `It pushes ${x.push} on your bars now, and ${(off + 1) * each} next turn: each turn one of its chains comes off.`;
+  const { off, of } = x.foe.chains, next = x.nextChain === undefined ? "" : `, and ${x.nextChain.push} next turn`;
+  const on = off >= of ? `All ${numberWord(of)} chains are off it, and it pushes ${x.push} on your bars.` : `It pushes ${x.push} on your bars now${next}: each turn one of its chains comes off.`;
   return { title: x.name, line: `${on} No door shuts it in. Shut the Doorman in, and it goes back behind his door.` };
 }
 
@@ -245,13 +260,13 @@ function useFallen(off: number): number {
  */
 export function Chains(props: { readonly x: Chained; readonly opens: boolean; readonly cage: Rect; /** How high it may reach. */ readonly top: number; /** The size of the number at a desk. */ readonly u: number; readonly theatre: boolean; readonly beside: boolean; readonly bow: number }) {
   const { cage, top, x, theatre, bow, opens } = props, moves = useMoves(), pace = usePace();
-  const { off: were, of, each, thrown = [] } = x.foe.chains, off = opens ? of : were;
+  const { off: were, of, each, thrown = [] } = x.foe.chains, off = opens ? of : were, adds = x.nextChain?.adds ?? each;
   const { k, x: mid, y, rise } = stoodAt(cage, top, were, props.beside);
   const fell = useFallen(were);
   /** How long after the slam each of the last ones springs open. */
   const at = (i: number): number => pace * (SPRINGS.after + SPRINGS.next * (i - were));
   const up = RISES.at(-1)! + 20, down = 60;
-  const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${each} harder.` }, { focusable: false });
+  const tip = useSaid({ title: "The next chain", line: `It comes off as your next turn starts, and ${x.name} pushes ${adds} harder.` }, { focusable: false });
   const px = Math.max(13, 16 * props.u);
   const isOf = (i: number): LockIs => (i < off ? "off" : i === off ? "next" : "on");
   const lockY = (i: number): number => railAt(cage, i, bow) + (LOCK_AT + (i < off ? LOOSE.lower : 0)) * k;
@@ -295,8 +310,8 @@ export function Chains(props: { readonly x: Chained; readonly opens: boolean; re
         })}
       </div>
       {off < of && (
-        <span {...tip} data-next-chain={String(each)} role="img" aria-label={`The next chain: ${x.name} pushes ${each} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - signX - sign.w / 2, top: lockY(off) + 12 * k, width: sign.w, height: sign.h, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 3, background: PALETTE.pink, color: PALE, fontSize: px, lineHeight: 1, letterSpacing: "-0.04em", zIndex: "var(--z-live)" }}>
-          +{each}
+        <span {...tip} data-next-chain={String(adds)} role="img" aria-label={`The next chain: ${x.name} pushes ${adds} harder`} className="display" style={{ position: "absolute", left: mid + spot(off) * k - signX - sign.w / 2, top: lockY(off) + 12 * k, width: sign.w, height: sign.h, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 3, background: PALETTE.pink, color: PALE, fontSize: px, lineHeight: 1, letterSpacing: "-0.04em", zIndex: "var(--z-live)" }}>
+          +{adds}
         </span>
       )}
     </>

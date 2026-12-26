@@ -8,6 +8,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Slip } from "../mechanics/types.ts";
+import { slipTip } from "../mechanics/cage/sign-tips.ts";
 import type { FoeSign, PlayPreview } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
@@ -30,15 +31,6 @@ function Tick(props: { readonly size: number; readonly would?: boolean }) {
       <path d="M3 11L8 16.5L18 2.5" fill="none" stroke={props.would === true ? PALETTE.pink : TICK} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" {...(props.would === true ? { strokeDasharray: "5 4" } : {})} />
     </svg>
   );
-}
-
-/** What he is told of the slip, by a hover and to a reader. */
-export function slipTip(slip: Slip, then: number | null): { readonly title: string; readonly line: string } {
-  const { signs, filled } = slip;
-  if (filled === signs.length) return { title: "His slip is full", line: "He's writing it down, so he makes no move this turn. He holds out a new one next turn." };
-  if (then === signs.length) return { title: "This card fills his slip", line: "He writes it down and makes no move this turn. His patients still make theirs." };
-  if (then === 0) return { title: "This card doesn't fit his slip", line: "It does all it says, and the slip starts again from its first sign." };
-  return { title: `His slip: ${then ?? filled} of ${signs.length}`, line: "Play cards in a row that fit all its signs, top to bottom, quiet or Loud, and he makes no move this turn. Next turn he holds out a new one." };
 }
 
 /** How big a slip of so many signs is drawn, before `u`. */

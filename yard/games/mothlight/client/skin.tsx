@@ -23,6 +23,9 @@ function addFaces(fonts: FontFaceSet): void {
   for (const f of FACES) fonts.add(new FontFace(f.family, `url("${f.url}") format("woff2")`, { weight: f.weight }));
 }
 
+/** The type, everywhere in the game: words as they are written, never in capitals. A page drawn before the script has it too: the name of the game stood in capitals there (2026-12-26). */
+const AS_WRITTEN = "body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }";
+
 export const plain: Skin = {
   id: "plain",
   title: "Tidelight",
@@ -50,7 +53,7 @@ export const plain: Skin = {
       return loadFaces(fonts, ['400 20px "Gabriela"', '500 16px "Cabin"', '700 16px "Cabin"']);
     },
   },
-  sheet: grows(BUTTON_CSS),
+  sheet: `${AS_WRITTEN}\n${grows(BUTTON_CSS)}`,
   game: { wall: INK.stone, floor: INK.slate, sky: INK.mist, block: INK.stone, deep: INK.depth, hollow: INK.night, lit: INK.dusk },
 };
 

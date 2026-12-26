@@ -2,7 +2,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
 import { addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
@@ -31,7 +31,7 @@ describe("what is laid into a build", () => {
     const stray = (f: string, sure: (from: string) => boolean): string[] =>
       [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x === "@yard/protocol" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
     // A kit file reaches the build's own sim by ../src/, one in a folder by ../../src/, and looks first; a mend lies in that sim's folder.
-    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
+    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(posix.join(posix.dirname(f), x))))).toEqual([]);
     expect(MENDS.slice(1).flatMap((f) => stray(f, (x) => [...MENDS, ...everyBuild].includes(x.replace("./", ""))))).toEqual([]);
   });
 
@@ -52,6 +52,8 @@ describe("what is laid into a build", () => {
       "weigh-draft.ts": ["step"],
       // Loaded only where a player looks ahead. Every build hosted on 2026-12-25 has them; that is read off the build named on play-build.ts.
       "doors/core.ts": ["actionDef", "actionKey", "actionText", "blowsToCome", "cardUid", "caseDef", "clearLine", "createLog", "dealBeside", "effectiveAction", "encSim", "endTurn", "enemyUid", "finishEndedEncounters", "hash32", "intentHidden", "isLastAct", "legalActions", "mechFoeMove", "mechFoeTraits", "newRun", "opensWithOf", "passRowScenes", "payloadsOf", "redrawPiles", "rngKeys", "rollBelow", "seed", "settle", "shuffled", "step", "stepKey", "uncompared"],
+      // Loaded by doors/core.ts alone.
+      "saved.ts": ["caseDef", "isLastAct"],
       "trials.ts": ["LAST_STOP", "UNKNOWN_STOP", "bossCase", "caseAt", "caseDef", "createLog", "finishEndedEncounters", "kindPools", "leadDef", "mapView", "routeCase", "seed", "startEncounter", "step", "topTier"],
       "honest-sample.ts": ["hash32", "kindPools", "mapRulesOf", "mapView", "publicSample", "rngKeys", "seed", "shuffled"],
     };

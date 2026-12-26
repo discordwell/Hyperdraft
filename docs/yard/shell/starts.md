@@ -48,9 +48,9 @@ photographers and the players find the ways by them. Do not write an `onClick` o
   handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under them?**
   `useStarts({ under: false })`: `StartLine` is empty at rest. While the
   title still stands for the run on its way, its ways are as they were; `useAsLeft` (`src/app/as-left.ts`) keeps anything else of yours so.
-- **More asked after every run won on Hard**: give `GameClient.harder`, the rules in their order, each with the named tuning that has it and
-  all before it, a name if it has one, and one plain sentence that says what it does. The shell does the rest: every run won on Hard opens one
-  more, and the level is called Hard +1, Hard +2 and so on. The Hard button's word says which one it is. Before the first win nothing
+- **More asked after a run won on Hard**: give `GameClient.harder`, the rules in their order, each with the named tuning that has it and
+  all before it, a name if it has one, and one plain sentence that says what it does. The shell does the rest: a run won on Hard with
+  every rule that is open opens the next, and the level is called Hard +1, Hard +2 and so on. The Hard button's word says which one it is. Before the first win nothing
   speaks of it. Such runs count as the game's own.
   - **At the button**: put `<HardSteps />` (`src/ui/Harder.tsx`) under it, the small minus and plus, and `<HardRules />`, the plain list, newest
     first (`most`: so many, and the rest by a press). The shell's own title and new-run page have both. A game that writes the rules
