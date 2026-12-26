@@ -3,7 +3,8 @@
 
 import { inked } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
-import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, framed } from "./ruled.ts";
+import { INKED } from "./skin.ts";
+import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.ts";
 import sky1 from "./art/sky1.webp?url&no-inline";
 import sky2 from "./art/sky2.webp?url&no-inline";
 import sky3 from "./art/sky3.webp?url&no-inline";
@@ -26,16 +27,16 @@ ${IN} .hf-vessel { height: 14px; border-radius: 0; background: #ecdcbb; box-shad
 ${IN} .hf-blood .hf-mark { color: ${red}; }
 
 /* What is written on the sky itself has a rim of paper, as on the board. */
-${IN} { --rim: 1.6px 0 ${paper}, -1.6px 0 ${paper}, 0 1.6px ${paper}, 0 -1.6px ${paper}, 1.2px 1.2px ${paper}, -1.2px 1.2px ${paper}, 1.2px -1.2px ${paper}, -1.2px -1.2px ${paper}, 2.4px 1px ${paper}, -2.4px 1px ${paper}, 1px 2.4px ${paper}, 1px -2.4px ${paper}; }
+${IN} { --rim-of: 1.6px 0 ${paper}, -1.6px 0 ${paper}, 0 1.6px ${paper}, 0 -1.6px ${paper}, 1.2px 1.2px ${paper}, -1.2px 1.2px ${paper}, 1.2px -1.2px ${paper}, -1.2px -1.2px ${paper}, 2.4px 1px ${paper}, -2.4px 1px ${paper}, 1px 2.4px ${paper}, 1px -2.4px ${paper}; }
 
 ${IN} .hf-rack { border-color: ${black}; border-width: 0 1.2px 1.8px; } ${IN} .hf-rack .hf-box { outline: 1.5px solid ${black}; outline-offset: -1px; }
 ${IN} .hf-aboard > :is(.hf-photo, .hf-more) { box-shadow: 0 0 0 1.8px ${black}, 0 0 0 3.6px ${paper} !important; }
 
 /* Buttons are slips of paper in a ruled frame; what they would do lies on them in the same ink. */
-${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; padding-block: 0 2px; }
+${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; padding-block: 0 2px; }
 ${IN} .hf .hf-go.hf-go::before { display: none; }
-${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):hover:not(:disabled), ${IN} .hf .hf-go.hf-next.hf-next { background-color: #fffaf0; border-image-source: ${FRAME_BLUE}; color: ${blue}; }
-${IN} .hf .hf-undo.hf-undo { color: ${black}; text-shadow: var(--rim); background: none; } ${IN} .hf .hf-undo.hf-undo svg { filter: drop-shadow(1.2px 0 ${paper}) drop-shadow(-1.2px 0 ${paper}) drop-shadow(0 1.2px ${paper}) drop-shadow(0 -1.2px ${paper}); }
+${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start):hover:not(:disabled), ${IN} .hf .hf-go.hf-next.hf-next:not(.hf-start) { background-color: #fffaf0; border-image-source: ${FRAME_BLUE}; color: ${blue}; }
+${IN} .hf .hf-undo.hf-undo { color: ${black}; text-shadow: var(--rim-of); background: none; } ${IN} .hf .hf-undo.hf-undo svg { filter: drop-shadow(1.2px 0 ${paper}) drop-shadow(-1.2px 0 ${paper}) drop-shadow(0 1.2px ${paper}) drop-shadow(0 -1.2px ${paper}); }
 ${IN} .hf .hf-undo.hf-undo:hover:not(:disabled) { color: ${blue}; }
 /* What cannot be pressed is soft ink in a thinner pen, and is read as well as all else. */
 ${IN} .hf .hf-undo.hf-undo:disabled { color: #5f5765; } ${IN} .hf-undo:disabled > :is(svg, b) { opacity: 1; -webkit-text-stroke: 0; }
@@ -58,6 +59,30 @@ ${IN} .hf-lights small { margin: 0 3px 0 5px; opacity: 1; font-size: 15px; } ${I
 ${IN} .hfs-city { top: auto !important; bottom: 132px; } ${IN} .hfs-says { max-width: 226px; text-align: left; font: 400 16px/1.24 var(--font-body); padding: 2px 9px 5px; } ${IN} .hfs[data-form="phone"] .hfs-city { bottom: 82px; } ${IN} .hfs[data-form="phone"] .hfs-says { max-width: 150px; font-size: 13px; padding: 0 5px 2px; }
 ${IN} .hfs-chip { font-family: var(--font-display); } ${IN} .hfs-chip:is(:hover, [data-on="true"]):not(:disabled, [data-theirs]) { border-image-source: ${FRAME_BLUE}; color: ${blue}; } ${IN} .hfs-chip[data-theirs="true"] { border-image-source: ${FRAME_RED}; color: ${red}; }
 ${IN} .hfs-tag { background: ${paper}; color: ${blue}; border-radius: 0; box-shadow: 0 0 0 1.6px ${black}; padding: 0 6px 1px 4px; } ${IN} .hfs-tag[data-of="out"] { color: ${red}; } ${IN} .hfs-tag[data-of="out"] .hf-icon { color: ${red}; }
-${IN} .hfs-ring { border: 2.4px solid ${blue}; background: rgb(251 240 218 / .45); color: ${blue}; text-shadow: var(--rim); } ${IN} .hfs-ring[data-hot="true"] { border-width: 5px; background: rgb(251 240 218 / .72); }
+${IN} .hfs-ring { border: 2.4px solid ${blue}; background: rgb(251 240 218 / .45); color: ${blue}; text-shadow: var(--rim-of); } ${IN} .hfs-ring[data-hot="true"] { border-width: 5px; background: rgb(251 240 218 / .72); }
+
+/* The chart: a sheet of paper, washed and drawn on. The ways are lines of the pen: black where she has been, blue where she can go now, thin where nobody goes yet. */
+${IN} .hf[data-page="chart"] { ${Object.entries(INKED).map(([name, colour]) => `--game-${name}: ${colour};`).join(" ")} }
+${IN} :is(.pl, .pl-told, .pl-feed) { --press: ${paper}; --ink: ${black}; --faded: #514a57; --chalk: ${paper}; --cream: ${paper}; --wine: ${red}; --cost: ${red}; --does: ${blue}; --melk: #b9561b; --bitaxi: #2f7a55; --court: #8a7a34; --edge: ${black}; --under: transparent; --disc: ${paper}; --hers: ${blue}; --passed: ${black}; --passedRim: ${black}; --rim: ${black}; --space: ${black} !important; }
+${IN} .pl { text-shadow: none; } ${IN} .pl-ways .v-case { stroke: ${paper}; opacity: .72; } ${IN} .pl-ways :is(.v-shade, .v-light) { display: none; } ${IN} .pl-ways .v-ring { stroke: ${paper}; } ${IN} .pl-ways .v-day { stroke: ${black}; } ${IN} .pl-ways .v-twig { display: none; }
+${IN} .pl-ways [data-flow="been"] .v-body { fill: ${black}; stroke: ${black}; } ${IN} .pl-ways [data-flow="next"] .v-body { fill: ${blue}; stroke: ${blue}; } ${IN} .pl-ways [data-flow="open"] .v-body { fill: #6d6472; stroke: #6d6472; } ${IN} .pl-ways [data-flow="gone"] .v-body { fill: #a59a9f; stroke: #a59a9f; } ${IN} .pl-ways [data-flow="lit"] .v-body { fill: ${blue}; stroke: ${blue}; stroke-width: 3; } ${IN} .pl-ways [data-flow="later"] .v-body { fill: ${paper}; stroke: ${blue}; }
+${IN} .pl-ways .lies { stroke: ${blue}; stroke-width: 2.4; stroke-dasharray: 5 6; }
+${IN} .pl-head :is(h1, span) { text-shadow: var(--rim-of); color: ${black}; } ${IN} .pl-head > span { font-style: normal; font-family: var(--font-body); }
+${IN} :is(.pl-hint, .pl-ends) { color: ${black}; text-shadow: var(--rim-of); }
+${IN} :is(.pl-tag, .pl-told) { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; border-radius: 0; box-shadow: none; } ${IN} .pl-tag { padding: 0 5px 2px; } ${IN} .pl-told { padding: 9px 17px; }
+${IN} .pl-calls::before { box-shadow: 0 0 0 3px ${blue}; } ${IN} .pl-face { box-shadow: 0 0 0 2px ${black}, 0 0 0 4px ${paper}; } ${IN} .pl-sought { color: ${black}; } ${IN} .pl-stop[data-off="true"] :is(.pl-ships, .pl-sign) { opacity: .5; }
+/* The city is the old picture until it is painted: paler, so that the ways over it are read. */
+${IN} .lk-viviston canvas, ${IN} #hf-under .hf-sheet > span > canvas { filter: brightness(1.75) contrast(.66) saturate(.8); }
+${IN} .lk-viviston-left { color: ${black}; text-shadow: var(--rim-of); }
+
+/* The title. What starts something is still one of her containers, drawn and coloured flat, its word on a bare plate; the one that is meant has a lighter plate and its word in blue. */
+${IN} .hf-steel { border: 0; border-image: none; filter: none !important; background: var(--box) center / 100% 100% no-repeat; }
+${[["blue", "#7ea6c4"], ["red", "#d8694d"], ["green", "#93a669"], ["rust", "#e0a14c"]].map(([name, colour]) => `${IN} .hf-steel[data-steel="${name}"] { --box: ${container(colour!, paper)}; } ${IN} .hf-start:is(.hf-go, [data-sure], [data-taken], :hover, :focus-visible) > .hf-steel[data-steel="${name}"] { --box: ${container(colour!, "#fffdf6")}; }`).join("\n")}
+${IN} .hf[data-great] .hf-ways .hf-start { color: ${black}; font-size: 33px; } ${IN} .hf[data-great] .hf-ways .hf-start:is(.hf-go, [data-sure], [data-taken], :hover, :focus-visible) { color: ${blue}; } ${IN} .hf[data-great][data-form="phone"] .hf-ways .hf-start { font-size: 18px; }
+${IN} .hf-name { text-shadow: none; } ${IN} .hf-hook { font-family: var(--font-body); text-shadow: var(--rim-of); } ${IN} .hf .hf-notice { color: #514a57; opacity: 1; text-shadow: var(--rim-of); } ${IN} .hf .hf-lost { color: ${black}; opacity: 1; text-shadow: var(--rim-of); } ${IN} .hf .hf-lost:is(:hover, :focus-visible) { color: ${blue}; } ${IN} .hf-lost small { opacity: 1; }
+${IN} :is(.hf-stars, .hf-star, .hf-fire) { display: none; }
+
+/* What the shell says of a thing is a slip as well. */
+${IN} [role="tooltip"] { border: 7px solid transparent !important; border-image: ${FRAME} 7 / 7px / 1px stretch !important; border-radius: 0 !important; box-shadow: none !important; background: ${paper} padding-box !important; color: ${black} !important; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

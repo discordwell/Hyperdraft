@@ -21,5 +21,10 @@ function frame(ink: string, wide: number, seed: number, size = 240): string {
   return svg(size, size, [0, 1, 2, 3].map((n) => line(side(n), wide, ink)).join(""));
 }
 export const FRAME = frame(INKS.black, 2.1, 3), FRAME_BLUE = frame(INKS.blue, 3, 9), FRAME_RED = frame(INKS.red, 2.6, 21);
+/** One of her containers from the side, drawn and coloured flat, with a bare plate in the middle for a word. It is stretched to its place: `wide` by `high` are its shape there. */
+export function container(colour: string, plate: string, wide = 246, high = 107): string {
+  const r = wobble(17), n = Math.round(wide / 12), rib = Array.from({ length: n - 1 }, (_, i) => { const x = 8 + ((wide - 16) * (i + 1)) / n; return `M${(x + r()).toFixed(1)} 11L${(x + r()).toFixed(1)} ${high - 11}`; }).join(""), [l, t] = [wide * 0.13, high * 0.21];
+  return svg(wide, high, `<path d='M4 5L${wide - 4} 4L${wide - 4} ${high - 4}L4 ${high - 5}Z' fill='${colour}'/><path d='M4 ${high - 16}H${wide - 4}V${high - 4}H4Z' fill='${INKS.black}' opacity='.16'/>${line(rib, 1.2)}${line(`M3 5L${wide - 3} 4M${wide - 4} 3L${wide - 4.6} ${high - 3}M${wide - 3} ${high - 4.4}L3 ${high - 5}M4 ${high - 3}L4.6 3M4 11H${wide - 4}M4 ${high - 11}H${wide - 4}`, 2.1)}<path d='M${l} ${t}L${wide - l} ${t - 1}L${wide - l + 0.8} ${high - t}L${l - 1} ${high - t + 1}Z' fill='${plate}'/>${line(`M${l - 2} ${t}L${wide - l + 2} ${t - 1}M${wide - l} ${t - 3}L${wide - l + 0.8} ${high - t + 2}M${wide - l + 3} ${high - t}L${l - 3} ${high - t + 1}M${l - 1} ${high - t + 3}L${l} ${t - 2}`, 1.8)}`, " preserveAspectRatio='none'");
+}
 /** `frame`: one of those. Its lines are as far outside the box as the paper goes. */
 export const framed = (of: string): string => `border: 7px solid transparent; border-image: ${of} 7 / 7px / 1px stretch; background-clip: padding-box`;
