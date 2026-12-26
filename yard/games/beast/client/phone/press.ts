@@ -52,9 +52,9 @@ function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hol
 /**
  * What a finger that reads a card does: `show` once it has stood, `done` as it lifts, slides off the card or is taken
  * away; `stood` false where it is a drag now (`alongRow`), or had gone on before its time and a busy page heard it late, so
- * it was a tap or a drag.
+ * it was a tap or a drag. What it shows stands in place of the words the same press opens, but `beside` them where it says so.
  */
-export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void };
+export type HeldRead = { readonly show: () => void; readonly done: (stood: boolean) => void; readonly beside?: true };
 
 /**
  * What a hold on the card that stands picked does: `open` its page, which stays as the finger lifts; `shut` it again where
@@ -113,7 +113,7 @@ export function holdReads(on: EventTarget, at: PointerAt, slop: number, ms: numb
     if (lifted) return;
     reading = true;
     if (drags.get() !== null) cancelDrags();
-    tips.clear();
+    if (read.beside !== true) tips.clear();
     read.show();
   });
   return () => {

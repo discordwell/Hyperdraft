@@ -26,6 +26,9 @@ export const PREFIX = "beast_";
  */
 export const HAND_CAP = 40;
 
+/** The cage's words that draw as the card is played. */
+export const DRAWING: ReadonlySet<string> = new Set<CageCardEv>(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByGiven", "drawTraded"]);
+
 /** One operation of a kind's face, before it is made a core operation. The cage's trailing `loud` is the face's `loud`, never listed here. */
 export type KindOp =
   | { readonly cage: Exclude<CageCardEv, "aimed" | "loud">; readonly n: number }

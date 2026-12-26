@@ -3,7 +3,7 @@
 // row through `shutBlocks`. No other file names a foe.
 
 import type { ActionId, CardUid, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView, SizedAttack } from "../../../../../packages/core/src/index.ts";
-import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, cloneState, computeHit, createLog, dealHit, emitMech, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
@@ -177,9 +177,12 @@ function orderOf(es: EncSim, e: EnemyState): string {
  */
 export function movesNow(es: EncSim, e: EnemyState): readonly (readonly PartView[])[] {
   const { opener, then } = patternOf(es, e);
+  // Its own rule reads the move it shows (`FoeCtx.move`), so each is read as shown, on a copy of the state: each part after a
+  // move's first is read from that (core walk.ts `walkMove`). Regression (2026-12-26): read off the fight alone, the King's Great
+  // Blow stood in the row of his moves with no hit in it while he showed another.
+  const at = encSim({ game: es.game, state: cloneState(es.state, es.game), log: createLog(false) }), me = enemyByUid(at, e.uid)!;
   return [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))].map((action) => {
-    // Its own rule reads the move it shows (`FoeCtx.move`), so each is read as shown.
-    const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+    me.intent = { action, hesitate: false };
     const def = actionDef(patternOf(es, e), action, es.run.difficulty);
     return partsOf({ es: at, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false }, how: def.how ?? null, now: null }, def.effect);
   });

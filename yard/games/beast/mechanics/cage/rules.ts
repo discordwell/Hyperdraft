@@ -110,6 +110,23 @@ export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView
   return pushAs(s, port, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
 }
 
+/**
+ * What SCP-2317 pushes with once turn `turn` has begun and its next chain is off (cage/foes/scp_2317.ts), and how much of that is the chain's: on a
+ * copy, with all that is over by then and all that a trophy takes off a push. `dry`: a port that changes nothing. Regression (a reader,
+ * 2026-12-26): with The Padded Cage it said 8 now and 12 next turn, and then pushed with 11.
+ */
+export function chainNext(s: CageState, dry: CagePort, ctx: RuleCtx, th: ThingView, turn: number): { readonly push: number; readonly adds: number } {
+  const then = copyState(s);
+  turnStartRules(then, dry, ctx, turn);
+  const me = then.foes![th.uid]!, { off } = me.chains!;
+  const pushAt = (n: number): number => {
+    me.chains = { ...me.chains!, off: n };
+    return pushOf(then, dry, ctx, th);
+  };
+  const push = pushAt(off + 1);
+  return { push, adds: push - pushAt(off) };
+}
+
 /** Whose push a thing in the cage halves now, and which thing does (cage/foes `halves`), by uid; null where none does. */
 export const halvedBy = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly by: number; readonly on: number } | null =>
   s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, port, ctx, th, false) })));

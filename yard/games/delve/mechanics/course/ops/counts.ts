@@ -73,6 +73,17 @@ export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wa
  */
 export const isCairn = (d: CourseCardData): boolean => d.feeds === "cairn" || d.alsoCairn === true;
 
+/**
+ * What a card is beside the blocks: no wall any more, if a Capstone sent one there that is a Cairn too. The rest it is and
+ * does there as on its block (2026-12-26, BRIEF 5.180: a Capstone went on no such wall, though each is a Cairn for every
+ * other card).
+ */
+export function besideBlocks(d: CourseCardData): CourseCardData {
+  if (d.wall === undefined) return d;
+  const { wall: _wall, feeds, ...rest } = d;
+  return feeds === undefined || feeds === "wall" ? rest : { ...rest, feeds };
+}
+
 /** Whether a block of the course has nothing standing on it. */
 const isFree = (c: CourseState, b: number): boolean => b >= 0 && b < c.len && !c.built.some((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
 /** Whether the block to a thing's left is free, and the one to its right. */
@@ -90,7 +101,7 @@ export function guardsNow(c: CourseState, data: (card: string) => CourseCardData
   return wall?.guards === true && (wall.byWall !== true || wallBeside(c, data, w));
 }
 
-/** Whether a card is a wall the Fold counts and Topple throws down: every wall but a Fold. */
+/** Whether a card is a wall Topple throws down: every wall but a Fold, as its own words say ("Ring Wall stays"). */
 export const isOtherWall = (d: CourseCardData): boolean => isWall(d) && !d.ops.some((op) => op.op === "foldMend");
 
 /**
@@ -343,7 +354,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return [`${say.edges} you lay this turn that is ${bar}`, `${say.edges} you lay this turn that are ${bar}`];
     }
     case "oreDug":
-      return ["ore dug this fight", "ore dug this fight"];
+      // It says both, for ore shaken loose is no dig (LN563; 2026-12-26, BRIEF 5.180).
+      return ["ore dug or shaken loose this fight", "ore dug or shaken loose this fight"];
     // What it counts from before the Work is the keyword "beyond the seam"'s to say.
     case "oreBeyond":
       return ["loose ore", "loose ore"];
@@ -368,7 +380,7 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
   }
 }
 
-/** The words a count is said in after "per" (words.ts reads them for `hitPer`): "ore dug this fight". */
+/** The words a count is said in after "per" (words.ts reads them for `hitPer`): "Cairn". */
 export function countWords(count: Count, say?: CountSay): string {
   return countNouns(count, say)[0];
 }
