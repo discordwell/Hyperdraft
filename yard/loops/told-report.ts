@@ -8,6 +8,7 @@ import { join, relative } from "node:path";
 import type { Said } from "../packages/shell/gfx/touch-page.ts";
 import type { Box, PageRead } from "./told-page.ts";
 import { knownOf, toldSo } from "./told-known.ts";
+import type { Silent } from "./told-silent.ts";
 import type { Answer, Fact, Unit } from "./told-match.ts";
 import { inPlainWords, lookFor, masked, sameWords, sentencesOf, tokensIn, tokensOf, unitOf, unitsOf, weigher } from "./told-match.ts";
 
@@ -165,6 +166,13 @@ function factsOf(r: StateRead, state: number, names: Names, openers: ReadonlySet
   return out;
 }
 
+/** What a card's line says of its better form, as a line of that form by its own name: "Quick Fix+ (1): Deal 9 damage." */
+const betterLines = (text: string): readonly string[] =>
+  text.split("\n").flatMap((l) => {
+    const [, name, cost, does] = /^\s*(?:\d+\. )?(.+?)\+?(?: #\d+)? \([^)]*\)[^:]*: .*?\bUpgraded \(([^)]*)\): (.*)$/.exec(l) ?? [];
+    return name === undefined ? [] : [`${name}+ (${cost!}): ${does!}`];
+  });
+
 /** What the page has at one state, as lines the text can be looked for in. */
 function pageLines(r: StateRead, same: ReadonlyMap<string, string>): readonly Unit[] {
   const lines = new Set<string>();
@@ -259,11 +267,12 @@ const WHOLE = { least: 8, share: 0.6 } as const;
 const ALIKE = 4;
 const wordsAlike = (mask: string): string => mask.split(" ").slice(0, ALIKE).join(" ");
 
-export function reportOf(o: { readonly id: string; readonly title: string; readonly root: string; readonly build: string; readonly reads: readonly StateRead[]; readonly runs: number; readonly won: number; readonly missing: readonly string[]; readonly names: Names; /** What the interface's wiki says of the things whose own page was read, by its title. */ readonly wiki: ReadonlyMap<string, string>; readonly same: readonly (readonly [string, string])[]; readonly plant: readonly string[] }): Report {
+export function reportOf(o: { readonly id: string; readonly title: string; readonly root: string; readonly build: string; readonly reads: readonly StateRead[]; readonly runs: number; readonly won: number; readonly missing: readonly string[]; readonly names: Names; /** What the interface's wiki says of the things whose own page was read, by its title. */ readonly wiki: ReadonlyMap<string, string>; readonly silent: readonly Silent[]; readonly same: readonly (readonly [string, string])[]; readonly plant: readonly string[] }): Report {
   const same = sameWords(o.same);
   const pairs = knownOf(o.id);
   const plain = inPlainWords(o.same);
   const texts = o.reads.map((r) => unitsOf(r.text, same));
+  const better = o.reads.map((r) => betterLines(r.text).map((l) => unitOf(l, "things", same)));
   // Ending the turn is an act that the page foretells all the time, and the interface when it is asked.
   const ends = o.reads.map((r) => r.ends.flatMap((e) => e.lines.map((l): Unit => ({ ...unitOf(`(try) ${e.act}: ${l}`, "now", same), head: tokensOf(e.act) }))));
   const pages = o.reads.map((r) => pageLines(r, same));
@@ -329,7 +338,7 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
       else if (!toldSo(plain(x.text), all, pairs.page)) missed.push({ x, a });
     };
     // A thing's own page is a press away, and at the interface its wiki is a question away.
-    for (const x of facts[i]!) x.kind === "book" && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, units, whole);
+    for (const x of facts[i]!) x.kind === "book" && wiki.has(x.title) ? ask(x, [...units, ...wiki.get(x.title)!], `${whole}\n${plain(o.wiki.get(x.title)!)}`) : ask(x, x.kind === "better" ? [...better[i]!, ...units] : units, whole);
     if (r.page.kind === "fight") r.page.foretold.forEach((f, k) => {
       const tried = r.tried[k] ?? null;
       const foe = f.foe === null ? null : (/^.* on (.+)$/.exec(f.foe)?.[1] ?? f.foe);
@@ -387,6 +396,8 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     }
     return met.get(its)!;
   };
+  /** The cards of the draw pile stand in a drawer that a few states had opened: what they would be in another nobody read. */
+  const drawn = (r: StateRead): boolean => r.page.parts.some((p) => /\bdraw\b/.test(p.id)), someDrawn = o.reads.some(drawn);
   const wordsAt = new Map<number, ReadonlySet<string>>();
   const anywhereWords = (i: number): ReadonlySet<string> => wordsAt.get(i) ?? (wordsAt.set(i, new Set(anywhere[i]!.parts.flat().map((t) => t.t))), wordsAt.get(i)!);
   const wide = new Map<string, Answer>();
@@ -398,7 +409,9 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
   /** What the drawers said that were opened, their numbers out: each is opened in a few states only, and there it has the numbers of that state. */
   const drawers = [...new Set(o.reads.flatMap((r) => r.page.parts.flatMap((p) => [...p.said.flatMap((s) => s.runs), ...p.boxes.flatMap((b) => b.text.split("\n"))]).map((l) => masked(l))))].filter((l) => l !== "").join("\n");
   o.reads.forEach((r, i) => {
+    const pileShut = someDrawn && !drawn(r);
     for (const u of texts[i]!) {
+      if (pileShut && /^Draw pile, /.test(u.line)) continue;
       // The map is drawn, and its lines are places and the ways between them.
       // Nor is the name of the fight, at the head of the text, a fact of it.
       if (u.section === "acts" || /^[^:]+, turn \d+$/.test(u.line) || /^Map \(|(?:^|\| )\d+[a-z] .*>|^\d+[a-z] /.test(u.line) || !metCard(u.line)) continue;
@@ -543,6 +556,14 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     else backLines.push(`- **${findings}.** ${quote(g.text)} (${stateList(g.states)})${g.text === g.line ? "" : `\n  - in: ${quote(g.line, 160)}`}\n  - page: ${g.near === null ? "nothing like it" : quote(g.near, 160)}`);
   }
 
+  // One card, however many of it were tried.
+  const quiet = new Map<string, Silent>();
+  for (const x of o.silent) {
+    const it = x.act.replace(/ ?#\d+.*$/, "").replace(/ \(\d\)$/, "");
+    if (!quiet.has(it)) quiet.set(it, x);
+  }
+  const quietLines = [...quiet.values()].map((x) => `- **${++findings}.** "${x.act}": ${some(x.changes, 3)} | ${o.reads[x.state]!.name}`);
+
   const opened = o.reads.reduce((s, r) => s + r.page.boxes.length + r.page.parts.reduce((k, p) => k + p.boxes.length, 0), 0);
   // A thing opened in one place says in another what it says there; one that no place let open was not read.
   const open = new Set(o.reads.flatMap((r) => [...r.page.boxes, ...r.page.parts.flatMap((p) => p.boxes)].flatMap((b) => [plainName(b.title).replace(/\++$/, ""), plainName(b.on)])));
@@ -562,9 +583,15 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     `## The interface lacks (${ofPage})`,
     ...lines,
     "",
-    `## The page lacks (${findings - ofPage})`,
+    `## The page lacks (${backLines.length})`,
     "",
     ...backLines,
+    "",
+    `## \`try\` says that nothing would change, and something does (${quiet.size})`,
+    "",
+    "Each act of a fight was tried in the first states that have it. What follows is what the interface itself shows after it, beside the card that is gone and the energy that is paid.",
+    "",
+    ...quietLines,
     "",
     `## What the shell says of its own signs, and the interface does not (${handling.length})`,
     "",
@@ -573,5 +600,5 @@ export function reportOf(o: { readonly id: string; readonly title: string; reado
     ...handling,
     "",
   ].join("\n");
-  return { text, said: `the interface lacks ${ofPage}, the page lacks ${findings - ofPage}`, told: told.sort((a, b) => a.score - b.score).map((t) => t.line).join("\n"), every: `${allOf.join("\n")}\n`, whole };
+  return { text, said: `the interface lacks ${ofPage}, the page lacks ${backLines.length}, \`try\` is silent about ${quiet.size} acts`, told: told.sort((a, b) => a.score - b.score).map((t) => t.line).join("\n"), every: `${allOf.join("\n")}\n`, whole };
 }

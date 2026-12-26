@@ -12,6 +12,7 @@ import { caseDef } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { Heads } from "./heads.ts";
 import { coreIn, headsOf } from "./heads.ts";
+import type { Step } from "./moments.ts";
 import { walkSteps } from "./moments.ts";
 import { nowBuilt } from "./now-built.ts";
 import type { E, S } from "./own-player.ts";
@@ -19,7 +20,7 @@ import { coreEngine } from "./told-app.ts";
 import { CACHE } from "./touch-state.ts";
 
 /** A state of a run, with how one comes to it. `healed`: its hero was given health on the way, as no run gives it. */
-export type Stand = { readonly name: string; readonly seed: number; readonly after: number; readonly healed: boolean; readonly state: S; readonly has: readonly string[] };
+export type Stand = { readonly name: string; readonly seed: number; readonly after: number; readonly healed: boolean; readonly state: S; /** What was done to come there, for a game with rules of its own: its session goes the same way. */ readonly keys?: readonly string[]; readonly has: readonly string[] };
 export type Stands = { readonly stands: readonly Stand[]; readonly runs: number; readonly won: number; /** What the game has and no state chosen. */ readonly missing: readonly string[] };
 
 type Obj = Readonly<Record<string, unknown>>;
@@ -102,6 +103,9 @@ function gameHas(content: unknown): string[] {
   return cases.flatMap((c) => (isObj(c) && typeof c["name"] === "string" && c["tier"] !== "normal" ? [`${c["tier"] === "boss" ? "boss" : "hard"} ${c["name"]}`] : []));
 }
 
+/** Kept where no run of core's is in the state, and so none is healed on the way either: the keys lead there. */
+const keysTo = (e: E, x: Step): { readonly keys?: readonly string[] } => (coreIn(e, x.state) === null ? { keys: x.did.slice() } : {});
+
 /** How long runs are played: honest ones first, and then, where some act was never seen, with a hero healed on the way. */
 const HONEST_MS = 45_000;
 const HEALED_MS = 60_000;
@@ -132,7 +136,7 @@ function chooseStands(e: E, heads: Heads, content: unknown, most: number): Stand
         states++;
         // Only a state that had something no earlier one had, or one that has much at once, is worth keeping in mind.
         const worth = has.reduce((n, p) => n + worthOf(p), 0);
-        if (fresh.length > 0 || worth > 90) all.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed, state: x.state, has, worth });
+        if (fresh.length > 0 || worth > 90) all.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed, state: x.state, ...keysTo(e, x), has, worth });
         for (const p of has) known.set(p, (known.get(p) ?? 0) + 1);
         news ||= fresh.some((p) => worthOf(p) >= 2 || flag(p));
         if (performance.now() > until) break;
@@ -180,7 +184,7 @@ function chooseMore(e: E, heads: Heads, content: unknown, chosen: Stands): reado
     const chance = seed % 2 === 0;
     for (const x of walkSteps(e, heads, content, chance ? 10_000 + seed : seed, { heal: chance, chance })) {
       const obs = e.observe(x.state), acts = actsOf(obs), news = acts.filter((p) => wanted.has(p));
-      if (news.length > 0) out.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed: chance, state: x.state, has: acts });
+      if (news.length > 0) out.push({ name: x.name, seed: chance ? 10_000 + seed : seed, after: x.after, healed: chance, state: x.state, ...keysTo(e, x), has: acts });
       for (const p of news) wanted.delete(p);
       if (wanted.size === 0 || performance.now() > until) break;
     }

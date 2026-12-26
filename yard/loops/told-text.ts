@@ -88,32 +88,38 @@ export class Interface {
   }
 }
 
-/** The sessions of the games with rules of their own that keep a run as it stands, and may so be put at any state. */
-const OWN: Readonly<Record<string, string>> = { broadside: "broadside-session.ts" };
+/** A session of a game with rules of its own: its command, and what it needs beside the seed to stand at a state. */
+type OwnSession = { readonly bin: string; readonly knows?: "page"; /** The run as the session keeps it; without one it goes there from the seed by the run's keys. */ readonly kept?: (run: unknown) => unknown };
+const OWN: Readonly<Record<string, OwnSession>> = {
+  broadside: { bin: "broadside-session.ts", kept: (run) => ({ run, base: run, keys: [] }) },
+  viviston: { bin: "hold-session.ts", knows: "page", kept: (run) => run },
+  "put-it-down": { bin: "put-it-down-session.ts", knows: "page" },
+};
 
 /** The same for a game with rules of its own. It has no `try`: what its page foretells is looked for in what it shows. */
 export class OwnInterface {
   private readonly o: { readonly tree: string; readonly at: string; readonly id: string };
-  private readonly bin: string;
+  private readonly own: OwnSession;
   constructor(o: { readonly tree: string; readonly at: string; readonly id: string }) {
     this.o = o;
-    const bin = OWN[o.id];
-    if (bin === undefined) throw new Error(`${o.id} has rules of its own, and no session that can be put at a state`);
-    this.bin = bin;
+    const own = OWN[o.id];
+    if (own === undefined) throw new Error(`${o.id} has rules of its own, and no session is known for it here`);
+    this.own = own;
   }
-  /** `state`: the run as the game's own rules hold it. */
-  async show(name: string, state: unknown, seed: number): Promise<string> {
-    const { at, tree, id } = this.o, dir = join(at, name), hidden = join(at, "hidden", name), meta = { game: id, difficulty: "regular" };
+  /** `state`: the run as the game's own rules hold it. `keys`: what was done from its seed on to come there. */
+  async show(name: string, state: unknown, seed: number, keys: readonly string[]): Promise<string> {
+    const { at, tree, id } = this.o, { bin, knows, kept } = this.own, dir = join(at, name), hidden = join(at, "hidden", name), meta = { game: id, difficulty: "regular", ...(knows === undefined ? {} : { knows }) };
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(hidden, { recursive: true });
     mkdirSync(dir, { recursive: true });
     const plain = JSON.parse(JSON.stringify(state)) as unknown;
     writeFileSync(join(hidden, "session.json"), JSON.stringify({ ...meta, seed }));
-    writeFileSync(join(hidden, "state.json"), JSON.stringify({ run: plain, base: plain, keys: [] }));
+    if (kept !== undefined) writeFileSync(join(hidden, "state.json"), JSON.stringify(kept(plain)));
     writeFileSync(join(dir, "session.json"), JSON.stringify({ ...meta, kept: name }));
-    // One line that leads to the state, by its hash: the session would begin the run anew without it.
-    writeFileSync(join(dir, "log.jsonl"), `${JSON.stringify({ line: 1, key: "", words: "", happened: [], after: stateHash(plain as GameState) })}\n`);
-    return run(tree, ["show", "--all", "--dir", dir], { YARD_SESSIONS: join(at, "hidden") }, this.bin);
+    // The last line leads to the state, by its hash: a session that finds another begins the run anew, or says so.
+    const lines = (kept === undefined ? keys : [""]).map((key, i) => ({ line: i + 1, key, words: "", happened: [], after: stateHash(plain as GameState) }));
+    writeFileSync(join(dir, "log.jsonl"), lines.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    return run(tree, ["show", "--all", "--dir", dir], { YARD_SESSIONS: join(at, "hidden") }, bin);
   }
 }
 

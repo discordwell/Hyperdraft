@@ -65,7 +65,7 @@ function healed(e: E, s: S): S {
 }
 
 /** A state of a run as it is played, with its name; the last one of a run that ended says how. */
-export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; readonly end: "won" | "lost" | null };
+export type Step = { readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number; /** Their keys: the run's own list, which grows as it goes on. */ readonly did: readonly ActionKey[]; readonly end: "won" | "lost" | null };
 /** `chance`: it takes whatever is offered between fights, and one act in three of a fight, by chance: so it comes to cards and things that the quick player never takes. */
 type WalkOf = { readonly heal?: boolean; readonly chance?: boolean; readonly variant?: string };
 
@@ -78,18 +78,20 @@ export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o
     return fights && chance.below(3) > 0 ? quick(s) : any(s);
   };
   const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
+  const did: ActionKey[] = [];
   let s = fit(e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh));
   for (let n = 0; n < CAP; ) {
     const name = nameOf(e, s, content);
-    yield { name, state: s, after: n, end: null };
+    yield { name, state: s, after: n, did, end: null };
     const keys = pick(s);
     if (keys.length === 0) return;
     for (const key of keys) {
       const r = e.step(s, key);
       if (!r.ok) throw new Error(`${name}: ${key} is refused: ${r.reason}`);
       n++;
+      did.push(key);
       const end = e.ended(r.log);
-      if (end !== null) return void (yield { name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: r.state, after: n, end });
+      if (end !== null) return void (yield { name: `act ${/^act (\d+)/.exec(name)?.[1] ?? "?"} the end, ${end}`, state: r.state, after: n, did, end });
       s = r.state;
     }
     s = fit(s);

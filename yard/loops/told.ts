@@ -28,9 +28,11 @@ import { reportOf } from "./told-report.ts";
 import type { StateRead } from "./told-report.ts";
 import { appHooks } from "./told-app.ts";
 import { Seen, readPage, toldPage } from "./told-page.ts";
+import { silentActs } from "./told-silent.ts";
 import { atHand } from "./told-states.ts";
 import { readWindow } from "./told-window.ts";
 import { Interface, OwnInterface, triedLines } from "./told-text.ts";
+import type { E } from "./own-player.ts";
 import { openPage } from "./touch-state.ts";
 
 const { values: v } = parseArgs({ options: { game: { type: "string" }, out: { type: "string" }, states: { type: "string", default: "50" }, text: { type: "string" }, again: { type: "boolean", default: false }, plant: { type: "string" }, pages: { type: "string", default: "2" }, told: { type: "string" }, every: { type: "string" } } });
@@ -51,7 +53,7 @@ const own = m.rules === "own" ? new OwnInterface(asked) : null;
 const coreAt = (i: number) => coreIn(e, stands[i]!.state);
 const show = (i: number): Promise<string> => {
   const core = coreAt(i), s = stands[i]!;
-  return own !== null ? own.show(name(i), e.pack === undefined ? s.state : e.pack.state(s.state), s.seed) : text!.show(name(i), core!);
+  return own !== null ? own.show(name(i), e.pack === undefined ? s.state : e.pack.state(s.state), s.seed, s.keys ?? []) : text!.show(name(i), core!);
 };
 const name = (i: number): string => `a${i.toString(16)}`;
 const texts: string[] = [];
@@ -60,7 +62,9 @@ say(`the interface was asked about each (${since()})`);
 
 // Another reader reads another thing: what it read is kept by what it was, too.
 const by = createHash("sha256");
-for (const f of [m.rules === "own" ? "loops/told-window.ts" : "loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
+/** PONDEROUS alone draws its fights and its map in a window inside the shell's page. */
+const inWindow = m.id === "broadside";
+for (const f of [inWindow ? "loops/told-window.ts" : "loops/told-page.ts", "packages/shell/gfx/touch-page.ts"]) by.update(readFileSync(join(m.root, "yard", f)));
 const file = join(kept, `page-${build}-${most}-${by.digest("hex").slice(0, 8)}.json`);
 type Read = Awaited<ReturnType<typeof readPage>>;
 /** What was read before of this build: a run that was cut off goes on from there. */
@@ -77,7 +81,7 @@ if (stands.some((_, i) => pages[i] == null)) {
       for (let i = next++; i < stands.length; i = next++) {
         if (pages[i] != null) continue;
         const page = await openPage(browser, server.url, { held: false, flat: true, made: (p) => (app && void p.addInitScript(appHooks), void p.addInitScript(toldPage)) });
-        const read = await (m.rules === "own" ? readWindow : readPage)(page, stands[i]!.state, seen);
+        const read = await (inWindow ? readWindow : readPage)(page, stands[i]!.state, seen);
         // Kept as read, it would be a page that lacks nothing: PONDEROUS stood in a window of its own, and twelve states of it were read as empty (2026-12-25).
         if (read.said.length + read.boxes.length === 0) throw new Error(`nothing of the page of ${m.title} could be read at ${stands[i]!.name}`);
         pages[i] = read;
@@ -109,6 +113,11 @@ for (const [i, s] of stands.entries()) {
   reads.push({ name: s.name, how: `seed ${s.seed}, after ${s.after} acts${s.healed ? ", its hero healed on the way" : ""}`, text: texts[i]!, page, tried, ends, foes: core?.screen.screen === "encounter" ? Object.fromEntries(core.screen.enc.enemies.map((x) => [`e${x.uid}`, pack.content.enemies[x.enemy]?.name ?? ""])) : {}, view: e.observe(s.state) });
 }
 const wiki = (await text?.wiki(name(0), [...new Set(reads.flatMap((r) => r.page.wiki.map((x) => x.text.split("\n")[0]!)))])) ?? new Map<string, string>();
+const silent = text === null ? [] : await silentActs({ text, game: pack, states: stands.map((_, i) => coreAt(i)), name, shown: texts, after: (i, act) => {
+  const r = e.step(stands[i]!.state, act.key as unknown as Parameters<E["step"]>[1]);
+  return r.ok ? coreIn(e, r.state) : null;
+} });
+say(`each act of a fight was tried (${since()})`);
 const w = m.rules === "own" ? {} as Partial<ReturnType<typeof wordsOf>> : wordsOf(pack);
 /** The names of a kind of thing; a game with rules of its own has them in no one place. */
 const namesOf = (of: "cards" | "relics" | "enemies"): ReadonlySet<string> => new Set(m.rules === "own" ? [] : Object.values(pack.content[of]).map((x) => x.name.toLowerCase()));
@@ -123,6 +132,7 @@ const report = reportOf({
   missing,
   names: { cards: namesOf("cards"), relics: namesOf("relics"), foes: namesOf("enemies"), hero: (w.hero ?? "").toLowerCase() },
   wiki,
+  silent,
   same: [["health", w.heroHealth ?? "health"], ["gold", w.money ?? "gold"], ["relic", w.relic ?? "relic"], ["energy", w.energy ?? "energy"]].map(([a, b]) => [a!, b!] as const),
   plant: v.plant === undefined ? [] : readFileSync(v.plant, "utf8").split("\n").filter((l) => l.trim() !== ""),
 });

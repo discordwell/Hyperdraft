@@ -26,7 +26,7 @@ const box = (title: string, text: string, figure: string | null = null): Box => 
 const page = (boxes: readonly Box[], shut: PageRead["shut"] = []): PageRead => ({ kind: "fight", said: [], boxes, shut, openers: [], parts: [], foretold: [], wiki: [] });
 const report = (p: PageRead, plant: readonly string[] = []): Report =>
   reportOf({
-    id: "no-such-game", title: "No Such Game", root: join(import.meta.dirname, "../.."), build: "0", runs: 1, won: 0, missing: [], same: [], wiki: new Map(), plant,
+    id: "no-such-game", title: "No Such Game", root: join(import.meta.dirname, "../.."), build: "0", runs: 1, won: 0, missing: [], same: [], wiki: new Map(), silent: [], plant,
     names: { cards: new Set(["rope", "lamp"]), relics: new Set(), foes: new Set(["gull"]), hero: "" },
     reads: [{ name: "the quay", how: "", text: TEXT, page: p, tried: [], ends: [{ act: "end turn", lines: ["Gull hits for 7 and you take 7.", "you lose 7 health, and 13 are left"] }], foes: { e1: "Gull" }, view: {} }],
   });
