@@ -7,6 +7,7 @@ def rod(name, a, b, r, m, **k): return tube(name, [a, b], r, m, 8, **k)
 def turn(v, o, axis, deg):
     a = math.radians(deg); u = np.asarray(axis, float); q = np.asarray(v, float)-np.asarray(o, float); return np.asarray(o)+q*math.cos(a)+np.cross(u, q)*math.sin(a)+np.outer(q@u, u)*(1-math.cos(a))
 def angles(state):
+    if state == 'two': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '23' else A)[n] for n in A}
     if state == 'last': A, B = angles('shut'), angles('roll'); return {n: (B if n[1] in '34' else A)[n] for n in A}        # the two holds nearest her stern stand open
     low = {'roll': 'tall', 'some': 'part'}.get(state, state)
     """how far each leaf is open, in degrees"""

@@ -17,7 +17,7 @@ def stand(i, k=0):
 def fold(i):
     """asleep: a short stub, the boom laid forward along her deck beside the next turret, the hand flat on the roof before it"""
     r = root(i); s = [1, -1, 1, -1, 1][i]; x1 = r[0]+10.6; b = r+V(.1, .3*s, 2.1); dk = lambda x: D.near(min(x, 47))[0]; t = V(x1, s*4.3, dk(x1)+.35); c = V(x1+4.8, s*4.7, dk(x1+4.8)+.35); return dict(root=r, elbow=b, tip=t, wrist=c, d=(1, .04*s, -.05), up=(0, s*.30, 1), curl=.12, thumb=-s, s=1.05, heel=2.0)
-HELD = {'load3': (3, (-17.5, -23.5, 2.5)), 'load1': (1, (-1.0, -22.5, 8.5)), 'load2': (2, (-13.5, -23.0, 4.0)), 'load4': (4, (-31.5, -21.5, 9.5)), 'up3': (3, (-18.0, -17.0, 17.0))}
+HELD = {'load3': (3, (-17.5, -23.5, 2.5)), 'load1': (1, (-1.0, -22.5, 8.5)), 'load2': (2, (-13.5, -23.0, 4.0)), 'load4': (4, (-31.5, -21.5, 9.5)), 'up3': (3, (-18.0, -17.0, 17.0)), 'low3': (3, (-9.0, -25.0, -7.5))}
 def load(k):
     """a container by its upper edges, over her side; k in HELD: which arm, and where the middle of the container is"""
     i, c = HELD[k]; r = root(i); w, _, h = D.CRATE; s = 1.32; W = V(c[0]-w/2-.25, c[1], c[2]+h/2+.62*s); t = W+V(-3.6, 1.4, 8.2); b = r+V(-.6, -.5, L1*1.05); return dict(root=r, elbow=b, tip=t, wrist=W, d=(1, 0, -.03), up=(0, 0, 1), curl=.2, thumb=1, s=s, heel=3.0, bends=(.42, 1.05, .15))
