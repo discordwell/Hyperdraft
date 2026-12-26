@@ -40,10 +40,11 @@ export const TRAITS: Readonly<Record<Maker, Trait>> = {
     on: { night: (c, a) => { if (a.memo["stays"] !== 1) comesBack(c, a); } },
   }),
   court: trait({
-    name: "Gives orders", text: "Put it on a hand that has acted, and that hand can act again. Each hand once a turn.",
+    // Without the 2 an order was worth nothing: it only spends one hand's act on another (counted 2026-12-26: 0.2 blood a fight, with it 1.7). A fixed number, since two that gave each other their grip would double it.
+    name: "Gives orders", text: "Put it on a hand that has acted, and that hand gets 2 stronger and can act again. Each hand once a turn.",
     on: {
       canGrab: (c, a, _n, id) => (orders(c, a, id) === undefined ? undefined : true),
-      grab: (c, a, _n, id) => { const b = orders(c, a, id); if (b === undefined) return; c.memo(b, "ordered", c.s.turn); c.again(b); },
+      grab: (c, a, _n, id) => { const b = orders(c, a, id); if (b === undefined) return; c.memo(b, "ordered", c.s.turn); c.grip(b, 2); c.again(b); },
     },
   }),
 };
