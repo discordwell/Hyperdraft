@@ -134,5 +134,6 @@ ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-
 /* The highest of what she can do at rest ran into the strip. */ ${IN} .lk-rise [data-deed] > .hf-hold-told { translate: 0 13px; } ${IN} .hf[data-form="phone"] .lk-rise [data-deed] > .hf-hold-told { translate: 0 0; }
 /* What was left behind is told on a slip of paper, and on a phone's list pages beside the list. */ ${IN} .hf-says { isolation: isolate; font-family: var(--font-body); font-style: normal; } ${IN} .hf-says::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; background: ${paper} padding-box; } ${IN} .hf[data-form="phone"]:has(.lk-list) .hf-says { left: 66%; bottom: 124px; max-width: 24%; }
 /* Clear of her engines. */ ${IN} .hf[data-form="phone"] .lk-field-head { width: 82px; }
+/* The page that waits for a fight. */ ${IN} [data-loading-page] { background: ${paper} !important; color: ${black} !important; font-weight: 400 !important; } ${IN} [data-loading] i { background: ${blue} !important; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;
