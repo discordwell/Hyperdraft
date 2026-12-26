@@ -51,9 +51,11 @@ function gripped(f: Fought, kind: string): Turn | null {
   const all = f.turns.slice(0, Math.max(1, f.turns.findIndex((t) => t.blood === f.low))), best = all.reduce<Turn | null>((a, t) => (a === null || on(t) > on(a) ? t : a), null);
   return best !== null && on(best) > 0 ? best : null;
 }
+/** A turn that cost less than this share of her blood is no step on the way down: "67. 65. 64." told nothing. */
+const STEP = 0.07;
 /** Up to three turns that led down to the lowest: those that cost most, in their order, each lower than the one before. */
 function down(f: Fought, low: Turn): readonly Turn[] {
-  const at = f.turns.indexOf(low), before = f.turns.slice(0, at).filter((t) => t.blood < t.was), most = [...before].sort((a, b) => b.was - b.blood - (a.was - a.blood)).slice(0, 3), all = before.filter((t) => most.includes(t)), falls = all.filter((t, i) => i === 0 || t.blood < all[i - 1]!.blood);
+  const at = f.turns.indexOf(low), before = f.turns.slice(0, at).filter((t) => t.was - t.blood >= STEP * t.max), most = [...before].sort((a, b) => b.was - b.blood - (a.was - a.blood)).slice(0, 3), all = before.filter((t) => most.includes(t)), falls = all.filter((t, i) => i === 0 || t.blood < all[i - 1]!.blood);
   return falls;
 }
 const lowestOf = (f: Fought): Turn | null => f.turns.reduce<Turn | null>((a, t) => (a === null || t.blood < a.blood ? t : a), null);
