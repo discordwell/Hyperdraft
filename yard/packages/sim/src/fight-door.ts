@@ -62,6 +62,8 @@ export type FightDoor<S> = {
    * sixty places, and a dozen of them have a reason. Absent: `legal` is short enough.
    */
   likely?(s: S): readonly Key[];
+  /** Keys of `legal` that spend what is wanted for a later fight: neither `likely` nor `turns` nor `quick` has them but where you die without. Absent: there are none. */
+  saves?(s: S): readonly Key[];
   /**
    * The next keys of the game's own quick player, up to the turn's end or to the first that shows something new (a card drawn): what a
    * line is played on with. It goes by the page and by `n`, its dice, and by no number counted in whole runs.

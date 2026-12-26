@@ -1,4 +1,4 @@
-// The door to a fight of the core's engine (../fight-door.ts): Last Train, Delve!, Pelagic, Mothlight, Only Skating, Harrow
+// The door to a fight of the core's engine (../fight-door.ts): Last Train, Delve!, Pelagic, Mothlight, Only Skating, Harrow, Santa Claude
 // and Everybody Back In. A position is the run's own state (core state.ts `GameState`), and a key is the one its page and its
 // logs have (core actions.ts `ActionKey`), so a line played here can be played there.
 
@@ -15,8 +15,9 @@ import { LOOKAHEAD_DEFAULTS, rolloutBot } from "../../src/lookahead.ts";
 import { applyInPlace, publicModel, simIn, simOf } from "../../src/model.ts";
 import { restKey } from "../../src/rest-key.ts";
 import { pendingChoice, type SearchCounter, searchTurn, T2_DEFAULTS, takeChoice, takesOne, type T2Params } from "../../src/turn-search.ts";
+import { isLastFight, sparing, spendsSaved } from "../saved.ts";
 
-export const GAMES = ["last-train", "delve", "pelagic", "mothlight", "only-skating", "four-dollars", "beast"] as const;
+export const GAMES = ["last-train", "delve", "pelagic", "mothlight", "only-skating", "four-dollars", "beast", "santa"] as const;
 
 const quiet = createLog(false);
 const END = "endTurn:";
@@ -333,6 +334,17 @@ function* piloted(game: Game, pilot: Bot, from: GameState): Generator<Action> {
 }
 const MOST_KEYS = 60;
 
+/** Whether the run ends on these keys, on the deal they were thought out on. */
+function dies(game: Game, sample: GameState, keys: readonly Key[]): boolean {
+  let at = sample;
+  for (const key of keys) {
+    if (!inFight(at)) break;
+    at = cloneState(at, game);
+    make(game, at, actionOf(key));
+  }
+  return at.screen.screen === "over" && at.screen.result === "lost";
+}
+
 /** The turn's search as a player has it, but for the plays that show something new: those a look ahead tries on deals of its own. Whoever asks wants to be told of a win. */
 const WHOLE: T2Params = { ...T2_DEFAULTS, chanceSamples: 0, habitSamples: 0, finish: 0.6 };
 
@@ -359,6 +371,14 @@ export function coreDoor(game: Game, id: string, guesses: readonly Game[] = [gam
     if (deals === undefined) known.set(s, (deals = dealsOf(game, s)));
     return deals;
   };
+  const keysAt = (s: GameState): readonly Key[] => (inFight(s) ? uncompared(() => legalActions(by(s), s)).map((l) => l.key) : []);
+  const saves = (s: GameState): readonly Key[] => (!inFight(s) || isLastFight(game, fightOf(game, s)) ? [] : uncompared(() => legalActions(by(s), s)).flatMap(({ action, key }) => (spendsSaved(game, action) ? [key] : [])));
+  /** What somebody would do who saves up what is wanted for later (../saved.ts), and what he would do with it where he dies otherwise. */
+  const saving = <T>(s: Encounter, n: number, think: (by: (s: GameState) => Game) => T, first: (t: T) => readonly Key[]): T => {
+    if (sparing(game) === game) return think(by);
+    const without = think((at) => sparing(by(at)));
+    return dies(game, guessOf(game, s, dealsFor(s), n), first(without)) ? think(by) : without;
+  };
   const pilots = new Map<Game, Bot>();
   const pilotOf = (its: Game): Bot => {
     let pilot = pilots.get(its);
@@ -373,15 +393,16 @@ export function coreDoor(game: Game, id: string, guesses: readonly Game[] = [gam
   return {
     game: id,
     might: (s, n) => (inFight(s) ? deal(game, s, uncompared(() => dealsFor(s)), n) : s),
-    legal: (s) => (inFight(s) ? uncompared(() => legalActions(by(s), s)).map((l) => l.key) : []),
+    legal: keysAt,
     ...(payloadsOf(game).search.grow === undefined ? {} : { longer: (s: GameState, end: Key) => longer(game, s, end) }),
     play: (s, key) => {
       const next = cloneState(s, game);
       uncompared(() => make(by(s), next, actionOf(key)));
       return next;
     },
-    quick: (s, n) => (inFight(s) ? uncompared(() => (PILOTED.has(id) ? pilotTurn(game, by, pilotOf, s, dealsFor(s), n) : quickTurn(game, by, s, dealsFor(s), n))) : []),
-    turns: (s, n, few) => (inFight(s) ? uncompared(() => wholeTurns(game, by, s, dealsFor(s), n, few)) : []),
+    ...(sparing(game) === game ? {} : { likely: (s: GameState) => { const kept = saves(s); return keysAt(s).filter((key) => !kept.includes(key)); }, saves }),
+    quick: (s, n) => (inFight(s) ? uncompared(() => saving(s, n, (by) => (PILOTED.has(id) ? pilotTurn(game, by, pilotOf, s, dealsFor(s), n) : quickTurn(game, by, s, dealsFor(s), n)), (keys) => keys)) : []),
+    turns: (s, n, few) => (inFight(s) ? uncompared(() => saving(s, n, (by) => wholeTurns(game, by, s, dealsFor(s), n, few), (plans) => plans[0] ?? [])) : []),
     worth: (s) => {
       const o = over(s);
       return (o === "lost" ? EVAL_WEIGHTS.loss : o === "won" ? EVAL_WEIGHTS.win + EVAL_WEIGHTS.hp * s.run.hp : uncompared(() => evaluate(simOf(by(s), s)))) / EVAL_WEIGHTS.hp;
@@ -394,7 +415,7 @@ export function coreDoor(game: Game, id: string, guesses: readonly Game[] = [gam
     },
     // By the names a typed play takes, which always have the number.
     foes: (s) => (inFight(s) ? s.screen.enc.enemies.flatMap((e) => (e.hp > 0 ? [((kind) => ({ id: `e${e.uid}`, name: `${kind} ${e.uid}`, kind, health: e.hp }))(e.cast ?? enemyDef(game.content, e.enemy).name)] : [])) : []),
-    last: (s) => inFight(s) && isLastAct(game, s.run) && caseDef(game.content, s.screen.enc.caseId).tier === "boss",
+    last: (s) => inFight(s) && isLastFight(game, fightOf(game, s)),
     leaves: (s) => observe(game, s).run.carried?.join("; ") ?? "",
     alike: (s) => (inFight(s) ? alike(game, s) : `${over(s)}|${s.run.hp}`),
     says: (s, key) => spokenName(observe(game, s), key),

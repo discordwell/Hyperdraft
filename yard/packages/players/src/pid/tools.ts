@@ -8,7 +8,7 @@ import type { FightDoor } from "../../../sim/src/fight-door.ts";
 import type { Tried, Weighed } from "../../../sim/src/weigh.ts";
 import { WEIGHING, apartIn, tellWeighed, weighBy } from "../../../sim/src/weigh.ts";
 import { splitCommands } from "../hold/play.ts";
-import { read } from "../hold/words.ts";
+import { list } from "../hold/say.ts";
 import { withThreads } from "../threads.ts";
 import type { Work } from "../threads.ts";
 import { doorOf, openKit } from "./fights.ts";
@@ -17,7 +17,7 @@ import type { Fight, Pid, RunState } from "./game.ts";
 import { inFight } from "./game.ts";
 import type { Knows, Way } from "./store.ts";
 import { stateOf } from "./store.ts";
-import { list, offersOn, whyNot } from "./words.ts";
+import { offersOn, readOf, whyNot } from "./words.ts";
 
 /** What a run that has the tools may go by. */
 type Tools = Exclude<Knows, "none">;
@@ -80,7 +80,7 @@ export async function looksAt(p: Pid, way: Way, typed: readonly string[], knows:
     let now = door.might(at, 0);
     return splitCommands(line).map((c, i, all) => {
       // The page asks twice where the turn's end loses the run. Here nothing is lost by it.
-      const r = /^end (the |your )?turn$/i.test(c) ? null : read(offersOn(p, here(now)), c, false);
+      const r = /^(end (the |your )?turn|f:end)$/i.test(c) ? null : readOf(offersOn(p, here(now)), c, false);
       if (r?.ok === false) throw new CannotError(`"${c}" in "${line}": ${whyNot(p, here(now), c, r.why)}`);
       const key = r === null ? "end" : r.offer.key.slice(2);
       if (door.ends(key) && i < all.length - 1) throw new CannotError(`"${line}": a line is one turn, and it ends with "${c}"`);
