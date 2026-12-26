@@ -120,7 +120,9 @@ export function boxFor(viewport: Size, form: Form = "desk", fills: Fills = false
   const { narrow, wide, minScale } = FORMS[form];
   const held = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
   const scale = Math.min(viewport.w / held.w, viewport.h / held.h);
-  const size = fills !== false && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(fills === true ? WIDEST : fills, viewport.w / scale), h: held.h } : held;
+  // Regression (2026-12-26): on a phone narrower than its box (640 by 360, 667 by 375) the page is drawn smaller, and a plain band stood over and
+  // under it while its own rows had no room. It is as high as the window is, as it is where the page lies sideways (app/sideways.ts).
+  const size = form === "phone" ? { w: clamp(viewport.w / scale, narrow.w, wide.w), h: clamp(viewport.h / scale, narrow.h, wide.h) } : fills !== false && held.w * scale < viewport.w ? { w: Math.min(fills === true ? WIDEST : fills, viewport.w / scale), h: held.h } : held;
   if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
