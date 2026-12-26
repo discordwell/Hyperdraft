@@ -61,6 +61,7 @@ describe("the title before the script", () => {
         const [a, b] = [early, script].map((s) => s.match(NUMBER)!.map(Number));
         expect(Math.max(...a!.map((x, i) => Math.abs(x - b![i]!))), at).toBeLessThan(1.5);
       }
+    for (const [name, still] of Object.entries(stills)) if (earlyUpright(titles)?.includes(still)) stood.add(name);
     // Each picture has its copy there, and the script is told of it by the address it has the picture at.
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.keys(titles.stills)).toEqual(pictures.map((_, i) => `./assets/${i}.webp`));
@@ -69,8 +70,12 @@ describe("the title before the script", () => {
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came.
   it("is the game's own page on a phone held upright, where that is drawn without the script", () => {
-    const upright = (early: boolean) => earlyUpright(titlesOf({ ...game, cover: { scene: () => createElement("i", null, "the road"), ...(early ? { early } : {}) } } as never, drawing, "Tiny"));
-    expect([upright(true)?.includes("the road"), upright(true)?.includes("Turn the phone."), upright(false)]).toEqual([true, true, null]);
+    const upright = (cover: object, words = {}) => earlyUpright(titlesOf({ ...game, words: { ...game.words, ...words }, cover } as never, drawing, "Tiny"));
+    const scene = () => createElement("i", null, "the road"), early = upright({ scene, early: true });
+    expect([early?.includes("the road"), early?.includes("Turn the phone."), upright({ scene })]).toEqual([true, true, null]);
+    expect(upright({ picture: "./road.webp", wide: 1.6, keeps: [0, 1] })).toContain("Turn the phone.");
+    // Regression (ADDENDUM-776, 2026-12-26): one game's sentence showed the marks of its stress there.
+    expect(upright({ scene, early: true }, { hook: "It is *your* road." })).toContain("It is <em>your</em> road.");
   });
 
   // Asked by the owner, 2026-12-24: every title starts Regular, Hard and the Tutorial in one press, with no page between.

@@ -25,7 +25,6 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -46,7 +45,7 @@ import { CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK, useLarger } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
-import { LineHold, TitlePicture, UprightPicture } from "./title-line.tsx";
+import { LineHold, TitlePicture } from "./title-line.tsx";
 import { Ways } from "./title-ways.tsx";
 import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
@@ -136,15 +135,6 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
       <DealOffer send={props.send} style={{ ...high, justifyContent: "flex-start" }} />
     </div>
   );
-}
-
-/**
- * The picture of a phone held upright (the shell's app/Upright.tsx, over which it writes the name and the ask to turn):
- * the title's hall and both of him in it, one still frame.
- */
-export function UprightCover() {
-  const { w, h } = useViewport();
-  return <UprightPicture w={w} h={h} />;
 }
 
 /** Where the keys at the desk's head end, and the least the name shrinks to under them. */
