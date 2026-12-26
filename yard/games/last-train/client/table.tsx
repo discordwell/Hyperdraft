@@ -12,6 +12,7 @@ import { game } from "../content/index.ts";
 import { HIRED } from "../content/keys.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
+import { SAME, addsToHits, sameEachTurn, strengthIn } from "../mechanics/train/coming.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { keptLine } from "../mechanics/train/foe-words/moon.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
@@ -774,19 +775,14 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 /** What the house the Company Town threw does, on its plate and where it is still to come. `next`: it isn't down on the line yet. */
 export const houseCalls = (next: boolean): string => `When ${next ? "your next" : "this"} turn ends you run into it, and it hits you for the health it has left.`;
 
-/** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
-const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 /** What a foe adds to each of its hits now. */
-export const strengthOf = (e: Pick<EnemyView, "statuses">): number => Object.entries(e.statuses).reduce((n, [id, stacks]) => n + (addsToHits(id) ? Number(stacks) : 0), 0);
-
-/** Whether a foe has one move only, and makes it every turn: that one stands over its head already. */
-export const sameEachTurn = (c: MovesToCome): boolean => c.once.length === 0 && c.round.length === 1;
+export const strengthOf = (e: Pick<EnemyView, "statuses">): number => strengthIn(game, e.statuses);
 
 /**
  * The order a foe's moves come in, in words, where its card has no row of their signs (`coming`, coming.tsx): one that does
  * the same every turn, and one whose order only a sentence can say, as its page does (`foeOrder`).
  */
-const orderSaid = (def: EnemyDef, now: ActionId | undefined, coming: MovesToCome | undefined): string => (coming === undefined ? `\n${foeOrder(game, def, undefined, false, now)}` : sameEachTurn(coming) ? "\nIt does the same every turn." : "");
+const orderSaid = (def: EnemyDef, now: ActionId | undefined, coming: MovesToCome | undefined): string => (coming === undefined ? `\n${foeOrder(game, def, undefined, false, now)}` : sameEachTurn(coming) ? `\n${SAME}` : "");
 
 /**
  * A foe's plate: its numbers, and what they say: its health, now and after the turn, and where no signs show it, the order its
@@ -797,7 +793,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
-  const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
+  const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(game, c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   // The house on the line says what it hits her for: the health it will have left as her train runs into it.
   const house = isHouse(String(e.enemy));
