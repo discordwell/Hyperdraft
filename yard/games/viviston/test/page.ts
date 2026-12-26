@@ -71,9 +71,9 @@ const canvases = new WeakMap<object, { readonly is: (k: string) => unknown; read
 class Canvas2D {}
 for (const k of ["fillStyle", "strokeStyle", "font"]) Object.defineProperty(Canvas2D.prototype, k, { get(this: object) { return canvases.get(this)!.is(k); }, set(this: object, to: unknown) { canvases.get(this)!.put(k, to); } });
 Object.assign(Canvas2D.prototype, { fillText(this: object, ...a: readonly unknown[]) { (canvases.get(this)!.does["fillText"] as (...a: readonly unknown[]) => void)(...a); }, strokeText: () => undefined });
-/** The pictures of the new look: all are there, and nothing is on them. */
+/** The pictures of the new look: all are there, and nothing is on them. A hand in ink is as large as it is: where one is pressed is read from its picture, and a small one was all beside its own palm (2026-12-26). */
 export const pictures = (own: object): object => {
-  const picture = async (name: string): Promise<object> => ({ width: 60, height: 40, naturalWidth: 60, naturalHeight: 40, name });
+  const picture = async (name: string): Promise<object> => { const [width, height] = name.startsWith("grip-ink-") ? [520, 540] : [60, 40]; return { width, height, naturalWidth: width, naturalHeight: height, name }; };
   return { ...own, picture, pictureFirst: picture, layer: () => { const c = sheet(); return [c, c.getContext()]; } };
 };
 const host = (): HTMLElement => ({ dataset: {}, style: {}, append: () => undefined, prepend: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [], lastElementChild: null }) as unknown as HTMLElement;
