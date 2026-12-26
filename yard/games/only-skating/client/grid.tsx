@@ -29,7 +29,6 @@ import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { PLOT_LINE, mapLayout, marking, stopLine, stopSays, useStopPage } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { reachedNow } from "../../../packages/shell/src/wiki/pages.ts";
-import { healsBetween } from "../../../packages/wiki/src/heals.ts";
 import { pageOf } from "../../../packages/wiki/src/registry.ts";
 import type { TipExtra } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -41,8 +40,7 @@ import { game } from "../content/index.ts";
 import type { LeftAt } from "../mechanics/line/spots.ts";
 import { rowOf, spotSays, spotSign } from "../mechanics/line/spots.ts";
 import type { StopReads } from "../mechanics/line/stops.ts";
-import { lastFight, leftOn as leftAtStop, placeDoes, stopReads, thenLast, trickOf as trickAt, wayToLast, whoThere, withWay } from "../mechanics/line/stops.ts";
-import { shareOf } from "../mechanics/line/effects.ts";
+import { bossSays, lastFight, leftOn as leftAtStop, placeDoes, stopReads, thenLast, trickOf as trickAt, wayToLast, whoThere, withWay } from "../mechanics/line/stops.ts";
 import type { ActMark, ActMarks, SpotPay } from "../mechanics/types.ts";
 import { COSTS, MAP, POCKET } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
@@ -143,16 +141,11 @@ const isHole = (s: MapStopFacts | undefined): boolean => s !== undefined && (s.k
 /** The key of a fight's own trick (mechanics/line/spots.ts), or null. */
 export const trickOf = (s: Pick<Stop, "name" | "case">, g: Game = game): string | null => trickAt(g, s);
 
-/** What of her run a stop is read with (mechanics/line/stops.ts `StopReads`), the stops where the place's trick came off, and the share of her lost health the act's end gives back (`back`). */
-export type Reads = StopReads & { readonly came?: readonly string[]; readonly back?: number };
-export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ ...stopReads(game, run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came, back: givenBack(run) });
+/** What of her run a stop is read with (mechanics/line/stops.ts `StopReads`), by the rules of the board she is on, and the stops where the place's trick came off. */
+export type Reads = StopReads & { readonly came?: readonly string[] };
+export const readsOf = ({ run, marks }: Pick<Observation, "run"> & { readonly marks?: ActMarks }, came: readonly string[] = []): Reads => ({ ...stopReads(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name }), run, run.relics.map((r) => r.relic), run.deck.map((c) => c.card), run.map, marks), came });
 const NO_READS: Reads = { hard: false, kinds: false };
 
-/** The share of the health she has lost that this act's end gives back, by the rules of the board she is on: 0 where it gives nothing, or no act comes after. */
-const givenBack = (run: Observation["run"]): number =>
-  (healsBetween(gameForRun(game, run.tuning === null ? {} : { tuning: run.tuning.name })).find((h) => h.into === run.act + 1)?.share[run.difficulty] ?? 0) / 10000;
-/** The same in a sentence. */
-const backSays = (share: number): string => `After this fight you get back ${share === 1 ? "all " : ""}${shareOf(share, "the health")} you've lost.`;
 const THEN_LAST = thenLast(game);
 
 /** What earlier places of the act have left on a stop she has not come to. */
@@ -173,8 +166,8 @@ const UNMET = "You find out who it is when you get there.";
  */
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
-  const left = leftOn(s, reads).map((x) => x.says);
-  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: [spotSays(key, reads.hard)?.ahead ?? "", ...(s.been === undefined && (reads.back ?? 0) > 0 ? [backSays(reads.back!)] : []), ...(s.been === undefined && reads.act === LAST.from ? [THEN_LAST] : []), ...left].join(" ") };
+  const left = leftOn(s, reads);
+  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: bossSays(game, key, reads, { over: s.been !== undefined, left }).join(" ") };
   const says = stopSays(s);
   // Who a fight is against, and the place's words: the spot's own trick (what it pays is on the sign under it, `stopSign`), or the kinds it helps.
   const { said: who, one } = whoThere(game, s, reads);
@@ -183,7 +176,7 @@ export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { rea
   // A dark figure (stop-figure.tsx): a fight dealt only as she comes to it.
   const unmet = who === null && s.been === undefined && s.kind !== LAST_STOP && standsAt(s, mapGlyphs()[s.kind] ?? "")?.dark === true ? UNMET : "";
   const { name: _, been: __, ...marks } = s;
-  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, ...placeDoes(game, s, reads), ...left].filter((x) => x !== "").join(" ");
+  const line = [long ? `${capitalize(says)}.` : "", stopLine(one ? marks : s), who ?? unmet, held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, ...placeDoes(game, s, reads), ...left.map((x) => x.says)].filter((x) => x !== "").join(" ");
   return { title: says === "" || long ? word : `${word}: ${says}`, line };
 }
 

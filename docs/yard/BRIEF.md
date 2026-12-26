@@ -6562,3 +6562,12 @@ the private copy of his words and in no file of this repository.)
 - The last panel of an act's comic shows the boss the next act has in this run.
 - The arrival is a comic of its own before the last battle. The empty containers stay aboard, which is what the rules do already; now somebody says why.
 - **All games:** where a run draws one of several bosses, the story before it speaks of that one. A rule that has to be believed is said by somebody at the moment it matters, in one sentence.
+
+### 5.210 HOLD FAST: the hand the comic is drawn in (2026-12-26)
+
+> man it's hard to pick, all of these are pretty. B with lines is fine.
+
+- One scene was drawn in three hands. B is fine pen hatching with washed colour, "lines" is the firmer outline of the third
+  one, which keeps small ships clear. The whole game is drawn so: the pages, the fights, the map, the ships.
+- **All games:** a look for a whole game is tried on one and the same scene in three ways before anything else is drawn, and
+  he picks.

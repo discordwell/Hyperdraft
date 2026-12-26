@@ -60,14 +60,13 @@ export function leavesOf(es: EncSim, payload: string, named: (uid: number) => st
   const came = new Map(arrives.map((x) => [x.foe, kind(x.key)]));
   const opens = opensWith(a.cars, namerOf(es), (uid) => came.get(uid) ?? named(uid));
   return {
-    you: { ...left(daisy), ...(daisy.falls ? { falls: true } : {}), ...(daisy.unseen ? { unknown: true } : {}) },
+    you: { ...left(daisy), ...(daisy.falls ? { falls: true } : {}), ...(daisy.unseen ? { unknown: true } : {}), ...(daisy.stands === null || daisy.falls || !daisy.sure ? {} : { onTheWay: standsSaid(es.game.content.relics[daisy.stands.by as RelicId]?.name ?? "Death", daisy.stands.n) }) },
     foes: [
       ...Object.entries(a.foes).map(([uid, f]) => ({ uid: Number(uid) as EnemyUid, ...left(f), ...(f.falls === null ? {} : { falls: f.falls }) })),
       ...arrives.map((x) => ({ uid: x.foe as EnemyUid, comes: kind(x.key), ...left({ n: x.hp, sure: x.sure }), ...(x.falls === null ? {} : { falls: x.falls }) })),
     ],
     won: a.won,
     also: [
-      ...(daisy.stands === null ? [] : [standsSaid(es.game.content.relics[daisy.stands.by as RelicId]?.name ?? "Death", daisy.stands.n)]),
       // Held back already, a carriage says so itself (view.ts): this is of the Drag that comes in the foes' turn.
       ...(a.won || a.sitsOut.length === 0 || !a.acts.some((x) => x.drag > 0) ? [] : [dragSaid(a.sitsOut)]),
       ...(a.won || a.next.back === 0 ? [] : [`${backSaid(a.next.back)}.`]),
