@@ -1,7 +1,7 @@
 # The ship D from any side. blender -b -P ship_d.py -- out.png WxH view [json: doors, arms, crates]
 import sys, os, json; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import her; from her import *; SHAPE = os.environ.get('SHAPE', 'segments'); J = json.load(open(f'{HERE}/mesh/d-{SHAPE}.json'))
-VIEWS = {'game': ((-2.2, -300, 2.5), (-2.2, 0, 2.5), 0, 119), 'side': ((-2.5, -300, 3), (-2.5, 0, 3), 0, 126), 'wide': ((-2.5, -300, 8.5), (-2.5, 0, 8.5), 0, 132), 'three': ((150, -175, 60), (-4, 0, 2), 70, None), 'high': ((60, -120, 120), (-4, 0, 0), 55, None), 'rear': ((-150, -150, 50), (-4, 0, 2), 58, None), 'near': ((40, -90, 34), (4, -6, 3), 60, None)}
+VIEWS = {'second': ((13, -300, 2.0), (13, 0, 2.0), 0, 95), 'game': ((-2.2, -300, 2.5), (-2.2, 0, 2.5), 0, 119), 'side': ((-2.5, -300, 3), (-2.5, 0, 3), 0, 126), 'wide': ((-2.5, -300, 8.5), (-2.5, 0, 8.5), 0, 132), 'three': ((150, -175, 60), (-4, 0, 2), 70, None), 'high': ((60, -120, 120), (-4, 0, 0), 55, None), 'rear': ((-150, -150, 50), (-4, 0, 2), 58, None), 'near': ((40, -90, 34), (4, -6, 3), 60, None)}
 LINE = lambda x: -1.9+np.where(x > 24, .05*(x-24), 0)+np.where(x < -30, .22*(-30-x), 0)+.25*np.sin(x*.21)          # slate over rose
 def rod(name, a, b, r, m, **k): return tube(name, [a, b], r, m, 8, **k)
 def turn(v, o, axis, deg):
