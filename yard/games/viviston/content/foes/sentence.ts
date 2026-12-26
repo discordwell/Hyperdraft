@@ -18,7 +18,7 @@ const shares = (c: C, f: Foe): void => { if (f.memo["falls"] !== 1 && f.acts.som
  * down, drift for two turns as every wreck does, and want a hand that would else be squeezing. Nobody has to break it: with the second fall it breaks on her.
  */
 export const sentence = foe({
-  act: 3, tells: true, blunt: true, hull: 300, pull: 99, wreck: 14, parts: CARRIES.sentence, frees: "warden", n: { falls: 2, once: 3, after: 3, share: SHARE, blocks: 12, block: 16 },
+  act: 3, blunt: true, hull: 300, pull: 99, wreck: 14, parts: CARRIES.sentence, frees: "warden", n: { falls: 2, once: 3, after: 3, share: SHARE, blocks: 12, block: 16 },
   text: "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
   // Who knows the game broke it before it had fallen once, and never met what it asks (counted 2026-12-24; asked for so).
   // Two blocks to a piece, and as much stone in all as on Regular.
