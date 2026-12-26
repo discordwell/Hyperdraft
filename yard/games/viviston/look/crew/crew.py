@@ -2,7 +2,8 @@
 python3 crew.py NAME SHEET... writes orders/NAME.json and refs/<sheet>-old.png. It ran in a scratch folder outside the repository, `crew`, beside the
 folders `style` and `people` of the comic's painters: orders/{crew,who,mend}.py, the rest one level up. `old` held the figures before.
 Then: cut.py takes the figures off the turquoise ground, heads.py measures faces and mouths into marks.json, put.py writes all of it into the game.
-By hand after the painter: orrek.py (he came with five arms), ngaire.py (with six fingers), wilf.py (too light), mend.py (Bernadette's scarf)."""
+By hand after the painter: orrek.py (he came with five arms), ngaire.py (with six fingers), wilf.py (too light), mend.py (Bernadette's scarf).
+Those who are met in signals: met.py orders them over the old pictures, met_cut.py sets each into the canvas of the old one, as look/art/NAME.ink.webp."""
 import json, sys
 from pathlib import Path
 from PIL import Image
