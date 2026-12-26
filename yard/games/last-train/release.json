@@ -1,14 +1,14 @@
 {
- "commit": "3553f612bca7f854f7870b21bbddf1c05a53aef6",
+ "commit": "4d5ec135a3a4b325bdca3e7acdf2f2210011b967",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-26T05:04:14Z",
+ "moved": "2026-12-26T08:37:09Z",
  "news": {
-  "said": "A card thrown from a full hand is drawn whole, and your hand keeps its order after a reload",
-  "at": "2026-12-26T05:04:14Z"
+  "said": "Cinders are simpler: a Highball puts them in your discard pile, and you pay 1 to throw one out. The ash pan is gone. Asbestos Gloves make a thrown Cinder deal damage, and the Cinder Pan makes them free.",
+  "at": "2026-12-26T08:37:09Z"
  }
 }
