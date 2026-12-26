@@ -383,7 +383,7 @@ export const PEOPLE = {
   },
   obuya: {
     tier: "ship", looks: "gland", great: true,
-    run: { n: { days: 2 }, text: "A hand that was made better can be made better the other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} days more." }, always: [{ v: "bothWays", n: 2 }] },
+    run: { n: { days: 2 }, text: "A hand that was made better can be made better the other way, too. It then has both upgrades at once.", asks: { text: "The other way takes {days:word} more days." }, always: [{ v: "bothWays", n: 2 }] },
   },
   usher: {
     tier: "signal", looks: "bell", great: true,

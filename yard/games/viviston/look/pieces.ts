@@ -1,4 +1,5 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
+import { type Maker, makerOf } from '../content/parts/peoples.ts';
 import { BAYS, cubiclesOf, IN_BAY, isMachine } from '../rules/cubicles.ts';
 import { has, hash, type Painting, url } from './art.ts';
 import type { Room } from './bays.ts';
@@ -6,14 +7,9 @@ import { looseOf } from './parts.ts';
 import { whenSharp } from './softly.ts';
 import type { Hide } from './stow.ts';
 
-/** Whose make a part is. Hers is all that is not named here. */
-export type People = 'melk' | 'bitaxi' | 'court' | 'own';
-const MADE: Readonly<Record<Exclude<People, 'own'>, readonly string[]>> = {
-  melk: ['sorryGun', 'bootScraper', 'frontDoor', 'coldHands', 'coatHooks', 'goodBoots', 'bagOfBolts', 'tinOpener', 'letterbox', 'fishSlice', 'readingLamp', 'dogLead', 'jackInTheBox', 'stillTicking', 'captainsChair', 'goodSilver', 'paperweight', 'pileUp', 'cargoVise', 'keelhaul'],
-  bitaxi: ['looseOne', 'hatStand', 'longNose', 'bigLoudOne', 'bilgePump', 'teaUrn', 'politeCough', 'convoyLine', 'burningGlass', 'inTow'],
-  court: ['doorstop', 'kettleLid', 'oneWithButtons', 'niceGun', 'sundayBest'],
-};
-export const peopleOf = (part: string): People => (Object.keys(MADE) as (keyof typeof MADE)[]).find((k) => MADE[k].includes(part)) ?? 'own';
+/** Whose make a part is: hers, and the city's, is all that no people of theirs made. */
+export type People = Maker | 'own';
+export const peopleOf = (part: string): People => makerOf(part) ?? 'own';
 /** Whose machine these pieces make: theirs of whom there are most, and of those with as many theirs who came last. */
 export function machineOf(parts: readonly string[]): People {
   const all = parts.map(peopleOf), many = (p: People): number => all.filter((q) => q === p).length, most = Math.max(...all.map(many));

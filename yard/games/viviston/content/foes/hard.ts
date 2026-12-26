@@ -190,7 +190,7 @@ const TIDY: NonNullable<FoeKind["does"]> = {
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, tells: true, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 19, big: 28, small: 4, wide: 5, more: 5 },
-  text: "Caught or not, it passes over you every second turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
+  text: "Caught or not, it passes over you every other turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [...row(roll, n.wide, n.small), { t: "tidy", always: true }];
@@ -200,7 +200,7 @@ export const wipeYourFeet = foe({
   // It goes by and has to turn round, so holding it is an answer on every other turn only; and its next blow is seen as the hands take hold that make it larger (asked for so, 2026-12-24).
   hard: {
     pieces: 2, n: { big: 15, more: 3 },
-    text: "Caught or not, it passes over you every second turn: it strikes every bay, every hand lets go, and your containers go back. The next turn no hand can grab it, and each hand that let go makes its blow {more:hits} larger. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
+    text: "Caught or not, it passes over you every other turn: it strikes every bay, every hand lets go, and your containers go back. The next turn no hand can grab it, and each hand that let go makes its blow {more:hits} larger. Its hull is {pieces:word} pieces, and a turn breaks one at most.",
     plan: (f, turn, roll, n) => {
       if (turn % 2 === 0) return [...row(roll, n.wide, n.small).map((a): Act => ({ ...a, always: true })), { t: "tidy", always: true }, { t: "load", n: n.big, in: 1, always: true }];
       const shot: Act = { t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.big + n.more * Number(f.memo["opened"] ?? 0) };
