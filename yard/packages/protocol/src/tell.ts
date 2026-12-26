@@ -68,7 +68,7 @@ function steps(beats: readonly Beat[]): string[] {
 }
 
 const signed = (n: number): string => (n < 0 ? `\u2212${-n}` : `+${n}`);
-/** What such a number is made of: "+0.92: 0.25 for the trick and 0.67 for the spin", and with one thing in it "+0.25 for the trick". */
+/** What such a number is made of, which the page says when it is pointed at and the text in "all": "+0.92: 0.25 for the trick and 0.67 for the spin", and with one thing in it "+0.25 for the trick". */
 const whyOf = ({ n, why }: NonNullable<HandCard["adds"]>): string => ((one) => (one !== null && Number(one[1]) === n ? ` ${one[2]}` : `: ${why}`))(/^([\d.]+) (\D*)$/.exec(why));
 
 function foe(e: Foe, { block, foeHealth }: Page["calls"]): string[] {
@@ -150,7 +150,7 @@ function fight(f: Fight, page: Page): string[] {
     ...(page.form === "brief" ? ["(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)"] : []),
     ...(f.drawn === undefined ? [] : [f.drawn]),
     why !== undefined ? `Hand (${why}):` : f.free === true ? "Hand (a card costs nothing to play, and you can play them all):" : "Hand:",
-    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${betterSaid(h, calls)}${h.adds === undefined ? "" : ` [${h.adds.to} ${signed(h.adds.n)}${whyOf(h.adds)}]`}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
+    ...(f.hand.length === 0 ? ["  empty"] : f.hand.map((h) => `  ${cardLine(h, calls.power)}${betterSaid(h, calls)}${h.adds === undefined ? "" : ` [${h.adds.to} ${signed(h.adds.n)}${page.form === "all" ? whyOf(h.adds) : ""}]`}${of(h.marks).map((x) => ` [${x}]`).join("")}${h.cannot === undefined || h.cannot === why ? "" : ` [cannot play: ${h.cannot}]`}`)),
     ...(f.handMost === undefined ? [] : [`Your hand holds ${f.handMost} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`]),
     ...(f.owed === undefined ? [] : ["Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...f.owed.map((x) => `  ${x.name}${x.symbols === undefined ? "" : ` [${x.symbols.join(" ")}]`}: ${x.says ?? ""}${x.cannot === undefined ? "" : ` [cannot ask: ${x.cannot}]`}`)]),
     ...(f.window === undefined ? [] : f.window.length === 0 ? ["Window: empty"] : ["Window:", ...f.window.map((c) => `  ${cardLine(c, calls.power)}`)]),
