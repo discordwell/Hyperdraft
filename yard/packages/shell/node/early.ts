@@ -511,7 +511,7 @@ export function withStart(html: string, script: string, next: readonly string[] 
   const bare = html.replace(/\s*<(?:script type="module" crossorigin src="([^"]+)"><\/script>|link rel="modulepreload"[^>]*>)/g, (tag: string, start?: string) => (scripts.push(weighed(start === undefined ? tag.trim() : `<link rel="modulepreload" crossorigin ${LATER} href="${start}">`)), ""));
   const own = bare.replace(new RegExp(`\\s*<link [^>]*${BESIDES}[^>]*>`, "g"), (link) => (links.push(weighed(link.trim())), ""));
   const behind = besides.map(({ url, part }) => weighed(`<link rel=${part ? '"modulepreload" crossorigin' : '"preload" as="script"'} ${BESIDES} href="${url}">`));
-  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
+  return own.replace(/<\/body>(?![\s\S]*<\/body>)/, () => `<script>${script}</script>${next.map(weighed).join("")}<template ${LATER}>${scripts.join("")}${links.join("")}${behind.join("")}</template>\n  </body>`);
 }
 
 /** The script that stands them, whole in itself, as an inline script may hold it. A game's name alone: its page waits without a title. */

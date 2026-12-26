@@ -48,8 +48,8 @@ type Role = "regular" | "elite" | "boss";
 /** What Hard makes of a foe's health and of its hits, act by act. The first act is the same one on both, but for a little health: whoever loses there has seen nothing yet. */
 const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ health: 1.15, hits: 1 }, { health: 1.15, hits: 1.15 }, { health: 1.15, hits: 1.15 }, { health: 1.2, hits: 1.1 }];
 const hardOf = (act: ActNo) => HARD[act - 1]!;
-/** What Regular leaves of its hits as they are written, act by act: 3 of 20 won there, for a way hardly gentler than Hard's (2026-12-26, wanted are 25 to 45 of 100). */
-const REGULAR = [1, 0.85, 0.85, 1] as const;
+/** What Regular leaves of its hits as they are written, act by act: 5 of 40 won there, for a way hardly gentler than Hard's and a last fight that ended 9 of 14 (2026-12-26, wanted are 25 to 45 of 100). */
+const REGULAR = [1, 0.85, 0.85, 0.85] as const;
 /** A move as each difficulty has it in this act: its hits, whatever they count, and the rest of it as it is. */
 function harder(m: ActionDef, act: ActNo): ActionDef {
   const by = hardOf(act).hits, soft = REGULAR[act - 1]!, hit = (times: number) => (op: Op): Op => {
