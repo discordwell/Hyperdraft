@@ -178,6 +178,8 @@ runs. Its `own.md` is answered, and the rules are inside.
 - **A run can tell its own story** (BRIEF 5.206, 5.216), and its fights tell it: how close it came to the end, the turn where it changed, the find
   that decided it days later, or that it was a walk. The worst moment gets the largest picture, one voice tells it, every number is true of that run.
   Pages about what was chosen were remembered by nobody. HOLD FAST's `client/comic/saga/` does it out of drawn pieces.
+  Its words are a narrator's and no log's (BRIEF 5.217): a sentence is begun in one picture and finished by the next, the stake is said in words,
+  and no day, sum or rule stands in it.
 
 ## 7. What is shared
 
