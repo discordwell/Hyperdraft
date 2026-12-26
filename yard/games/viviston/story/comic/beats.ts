@@ -97,7 +97,7 @@ export const WAITS: Readonly<Record<string, { readonly sees: string; readonly sa
   orchard: { sees: "A row of hooks goes by overhead. On one of them hangs a container of ours.", says: ["S", "That's ours."] },
   glasshouse: { sees: "Eight plates in eight different paints, three by three, and one empty frame.", says: ["C", "Who's that one for?"] },
   everythingInItsPlace: { sees: "The stars stop along a straight line. In the dark below it one square is lit." },
-  appeal: { sees: "Three empty niches. On a small plate before the last stands: {foe}.", says: ["S", "We know that name."] },
+  appeal: { sees: "Three empty niches. On a brass plate below the last stands: {foe}. A feather duster lies on the floor.", says: ["S", "We know that name."] },
   talok: { sees: "Drawings of her hands lie on Talok's table, numbered. {a} has a circle around it." },
 };
 /** Said by Talok on a small panel of its own after act 2, where he is not the last one. */

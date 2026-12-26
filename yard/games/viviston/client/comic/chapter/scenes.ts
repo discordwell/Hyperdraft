@@ -96,6 +96,6 @@ export const WAITING: Readonly<Record<string, (s: Slots) => Scene>> = {
   orchard: () => ({ of: "wait-haul", keep: [[0.42, 0.4, 0.38, 0.36]] }),
   glasshouse: () => ({ of: "wait-shieldwall", keep: [[0.38, 0.62, 0.24, 0.27]] }),
   everythingInItsPlace: () => ({ of: "wait-absolute" }),
-  appeal: (s) => ({ of: "wait-appeal", lays: s["foe"] === undefined ? [] : [{ put: `name:${s["foe"]}`, at: [0.777, 0.858], w: 0.18 }], keep: [[0.64, 0.78, 0.26, 0.16]] }),
-  talok: (s) => ({ of: "wait-talok", lays: s["a"] === undefined ? [] : [{ put: `any:${s["a"]}`, at: [0.42, 0.52], w: 0.2, turn: 4 }] }),
+  appeal: (s) => ({ of: "wait-appeal", lays: s["foe"] === undefined ? [] : [{ put: `name:${s["foe"]}`, at: [0.8, 0.735], w: 0.27 }], keep: [[0.64, 0.66, 0.34, 0.16]] }),
+  talok: (s) => ({ of: "wait-talok", lays: s["a"] === undefined ? [] : [{ put: `any:${s["a"]}`, at: [0.373, 0.481], w: 0.15, tall: 0.2, turn: 4 }] }),
 };
