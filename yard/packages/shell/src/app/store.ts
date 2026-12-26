@@ -21,7 +21,7 @@ import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
 import { seenIn } from "../session/seen.ts";
 import type { Leads } from "../session/stood.ts";
-import { placeOf, stoodAt } from "../session/stood.ts";
+import { stoodAt, stopOf } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { readTold, writeTold } from "../session/told.ts";
 import type { FightKept } from "../lookback/kept.ts";
@@ -399,6 +399,9 @@ export class Store<G extends GameShape> {
   private counts(variant: string | null): boolean {
     return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || this.game.startsUnder !== undefined || variant === null || variant === this.defaultVariant() || this.dealNamed(variant) !== null);
   }
+
+  /** Which of the run's stops a moment stands at, for how far UNDO goes (session/way.ts). */
+  private readonly stop = (obs: ObsOf<G>): string | null => stopOf(this.game, obs);
 
   /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
   private remember(run: Omit<PastRun, "at">): RunEnd {
@@ -1109,13 +1112,13 @@ export class Store<G extends GameShape> {
    * Why there is nothing to undo, for the Undo button's words (ask T7-undo-start, the second game's slice, 2026-12-09:
    * at a fight's start it said "the last step showed something new" where nothing had been played): "kept" when the last
    * step taken on this page cannot be taken back, "yet" when no step on this page stands (none taken, or each undone). On
-   * Regular, where the way back begins: "yet" with the run, "boss" after an act's, and else that no more of it was kept
-   * ("end"), by a newer build ("changed"), as on Hard too.
+   * Regular, where the way back begins: "yet" with the run, "came" with the fight or the stop he is at, and else that no
+   * more of it was kept ("end"), by a newer build ("changed"), as on Hard too.
    */
-  nothingToUndo(): "yet" | "kept" | "boss" | "changed" | "end" {
+  nothingToUndo(): "yet" | "kept" | "came" | "changed" | "end" {
     const begins = this.session?.begins();
     if (begins === "changed") return "changed";
-    if (this.session?.difficulty === "regular") return begins === "run" ? "yet" : begins === "later" ? "boss" : "end";
+    if (this.session?.difficulty === "regular") return begins === "run" ? "yet" : begins === "stop" ? "came" : "end";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -1617,7 +1620,7 @@ export class Store<G extends GameShape> {
     const session = Session.newRun(
       this.game,
       setup,
-      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: (obs) => placeOf(this.game, obs), by: this.deps.by },
+      { mode, store: run ? this.deps.storage : null, profile, runlog: run ? (this.deps.runlog ?? null) : null, client: this.deps.clientInfo?.() ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: this.stop, by: this.deps.by },
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
@@ -1825,7 +1828,7 @@ export class Store<G extends GameShape> {
   private openBoard(now: BoardsNow, back: OnBoards["back"]): void {
     const start = this.game.engine.starts?.[this.boards()[now.at]!.start];
     if (start === undefined) throw new Error(`the lesson's board ${this.boards()[now.at]!.start} is none of the engine's starts`);
-    const session = Session.fixture(this.game, start(this.deps.randomSeed() >>> 0), this.profileNow());
+    const session = Session.fixture(this.game, start(this.deps.randomSeed() >>> 0), this.profileNow(), this.stop);
     this.asOne(() => this.begin(session, this.game.slice.init(), { board: { now, came: null, back } }));
   }
 
@@ -1890,7 +1893,7 @@ export class Store<G extends GameShape> {
     if (clears && opens !== undefined) this.fx.handDrops(CLEARS.offMs);
     this.asOne(() => {
       this.hadTutorial();
-      this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow()), run }, { opens, clears });
+      this.coachedOn({ at: 0, wrong: 0, began: Session.fixture(this.game, begins(), this.profileNow(), this.stop), run }, { opens, clears });
     });
   }
 
@@ -1906,7 +1909,7 @@ export class Store<G extends GameShape> {
     const steps = this.game.coached!.steps;
     const next = steps[coached.at + 1];
     if (next === undefined && this.game.coached!.end === undefined) return this.endCoached();
-    if (!serves && next?.begins !== undefined) return this.coachedOn({ ...coached, at: coached.at + 1, wrong: 0, began: Session.fixture(this.game, next.begins(), session.profile) });
+    if (!serves && next?.begins !== undefined) return this.coachedOn({ ...coached, at: coached.at + 1, wrong: 0, began: Session.fixture(this.game, next.begins(), session.profile, this.stop) });
     this.coached = { ...coached, at: coached.at + 1, wrong: 0, began: session.copy() };
     this.emit();
   }
@@ -1951,7 +1954,7 @@ export class Store<G extends GameShape> {
     const env = this.slot.env;
     if (env === null) return false;
     const kept = env.kept === null ? null : (this.game.slice.kept?.read(env.kept) ?? null);
-    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: (obs) => placeOf(this.game, obs), by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
+    this.begin(Session.resume(this.game, env, { store: this.deps.storage, runlog: this.deps.runlog ?? null, kept: () => this.keptNow(), at: (obs) => standsAt(this.game, obs), place: this.stop, by: this.deps.by }), kept ?? this.game.slice.init(), { resumed: true });
     this.recallSoon(this.session!);
     return true;
   }
@@ -1975,7 +1978,7 @@ export class Store<G extends GameShape> {
     if (!Object.hasOwn(starts, name)) return false;
     const step = this.boards().findIndex((s) => s.start === name);
     if (step >= 0) return this.openBoards(step);
-    this.begin(Session.fixture(this.game, starts[name]!(this.deps.randomSeed() >>> 0), this.profileNow()), this.game.slice.init());
+    this.begin(Session.fixture(this.game, starts[name]!(this.deps.randomSeed() >>> 0), this.profileNow(), this.stop), this.game.slice.init());
     this.nameStart(name);
     return true;
   }
@@ -2017,7 +2020,7 @@ export class Store<G extends GameShape> {
       legal: (obs: ObsOf<G>) => engine.legal(obs).filter(({ key }) => opens(obs, key)),
       step: ((s, key) => (opens(seenIn(engine, s), key) ? engine.step(s, key) : { ok: false, reason: NO_LONGER_POSSIBLE })) as typeof engine.step,
     });
-    this.begin(Session.fixture({ ...this.game, engine: only }, state, this.profileNow()), this.game.slice.init());
+    this.begin(Session.fixture({ ...this.game, engine: only }, state, this.profileNow(), this.stop), this.game.slice.init());
     this.under = under;
     this.boardStands = stands;
   }
@@ -2039,7 +2042,7 @@ export class Store<G extends GameShape> {
 
   /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
   loadFixture(state: G["state"]): void {
-    this.begin(Session.fixture(this.game, state, this.profileNow()), this.game.slice.init());
+    this.begin(Session.fixture(this.game, state, this.profileNow(), this.stop), this.game.slice.init());
   }
 
   /** `on`: the lesson's board, or step, that the session is; or how a run nobody has seen yet comes to where it stands, and whether a lesson's things leave the page first. */
