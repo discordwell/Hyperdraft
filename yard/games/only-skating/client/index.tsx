@@ -40,6 +40,7 @@ import { faceOf, meantBy } from "./table.tsx";
 import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 import { WAY, WayStrip, stood } from "./way-back.tsx";
+import cover from "../cover.webp";
 import { foePicture } from "./wiki.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -116,6 +117,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).
   forms: FORMS_LAID,
+  // The picture of the site's front page, she whole on it.
+  cover: { picture: cover, wide: 1200 / 750, keeps: [0.2, 0.8] },
   // His window is 1728 by 934 (the owner, 2026-12-22): every page fills it, with no plain band at its sides.
   fillsWindow: true,
   // The title is one picture: it has no edge inside a window of 21 by 9 either (lead, 2026-12-24).

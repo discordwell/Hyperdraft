@@ -863,6 +863,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
+        // What a foe set there is no card of hers: its own line says where it stands.
+        if (e.foes === true) break;
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime === "encounter" ? w.fight : e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
         lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
@@ -939,7 +941,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "cardRemoved":
-        lines.push(`${n.card(e.card)} leaves your deck.`);
+        if (e.foes !== true) lines.push(`${n.card(e.card)} leaves your deck.`);
         break;
       case "cardUpgraded": {
         // HG (ask T5-chassis-text 3): where the game words its tiers, a card raised says the tier it reaches ("Drive Home is

@@ -22,7 +22,7 @@ const ring = (x: number, y: number, r: number, w = 2.2): string => `<circle cx="
  * (clopper.tsx `Purse`), what a thing costs, what one pays and what a foe takes. It alone is in its own paint, in a plum
  * edge that holds it on any ground.
  */
-const herCard = (x: number, y: number, k: number): string => `<g transform="translate(${x} ${y}) scale(${k})">${CLOPPER_SIGN.of}<rect x="1.2" y="1.2" width="45.6" height="27.6" rx="3.6" fill="none" stroke="${INK.plumDeep}" stroke-width="2.4"/></g>`;
+const herCard = (x: number, y: number, k: number): string => `<g transform="translate(${x} ${y}) scale(${k})">${CLOPPER_SIGN.of}<rect x="1.2" y="1.2" width="27.6" height="45.6" rx="3.6" fill="none" stroke="${INK.plumDeep}" stroke-width="2.4"/></g>`;
 
 /** A small flatcar on its two trucks, the base the train's glyphs stand on. */
 const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
@@ -36,7 +36,7 @@ const SKULL = `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.
 export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  gold: { svg: herCard(0, 4.5, 0.5), title: "Money" },
+  gold: { svg: herCard(4.5, 0, 0.5), title: "Money" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   // A fitting: a hex nut on its bolt.
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
@@ -98,7 +98,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // Turns the train round: two arrows, each after the other.
   turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: SIGN_SAYS.turn.title },
   // Takes money: her card, and down it goes.
-  rob: { svg: `${herCard(0, 3, 0.35)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
+  rob: { svg: `${herCard(0.5, 1.5, 0.44)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
   // Puts Cinders in the discard pile: one falling onto cards.

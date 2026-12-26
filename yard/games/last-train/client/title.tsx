@@ -115,7 +115,8 @@ export function Title(props: Props) {
         <span>{way.word.toUpperCase()}</span>
         {way.line !== null && (
           <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? askedPx(way.line.length, b.asks.line, b.room.w - 2 * b.side) : asTextTo(b.line, (b.room.w - 2 * b.side) / (LETTER * way.line.length)), whiteSpace: "normal", textWrap: "balance" }}>
-            {way.line}
+            {/* By this name the title before the script finds where to say where her run stands (app/early.ts). */}
+            {b.id === "continue" ? <span data-region="goes-on" style={{ font: "inherit", letterSpacing: "inherit", textTransform: "inherit" }}>{way.line}</span> : way.line}
           </small>
         )}
       </button>

@@ -13,6 +13,7 @@
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
 //
 // `drawByGiven n` (as many cards as the card gave away, and n more) is Down the Chute's (2026-12-22): he chooses how many.
+// It counts what is used up, as every reader does, so under Everything Must Go it draws two for each.
 //
 // `clearName n` (Clear the Shelves, 2026-12-24): he picks a card of his hand, and every card of that name in his hand, his
 // draw pile and his discard pile is used up, better ones and kept ones too, and the card itself where it is its own name;
@@ -31,6 +32,7 @@ import { CAGE, POOL_WORDS } from "../../types.ts";
 import { PLAIN } from "../../../content/relics.ts";
 import { READS_USED, usedUp } from "../box.ts";
 import { KINDS } from "../cards.ts";
+import { ruleCtx } from "../data.ts";
 import { goneOncePlayed } from "../deals.ts";
 import { plainSaid } from "../plain.ts";
 import { cagePort } from "../port.ts";
@@ -90,6 +92,8 @@ export const GIVEAWAY_TROPHIES = {
 
 /** What each card used up counts as: twice under Everything Must Go. */
 const countsAs = (r: RuleCtx["r"]): number => (r.must_go ? GIVEAWAY_TROPHIES.must_go.times : 1);
+/** The same as a card's words say it, for the trophies he holds. */
+export const usedTimes = (said?: Pick<Said, "held">): number => (said?.held.has("must_go") === true ? GIVEAWAY_TROPHIES.must_go.times : 1);
 
 /** What a card of this family that counts the cards used up reads. */
 const usedOf = (w: { readonly port: { readonly usedUp: () => number }; readonly ctx: RuleCtx }): number => w.port.usedUp() * countsAs(w.ctx.r);
@@ -131,7 +135,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (used > 0) port.block(n * used);
       return;
     case "drawByGiven":
-      kit.draw(givenBy(w) + n);
+      kit.draw(givenBy(w) * countsAs(w.ctx.r) + n);
       return;
     case "clearName":
       if (port.handSize() === 0) return;
@@ -173,13 +177,13 @@ export function useUpName(es: EncSim, s: CageState, card: CardUid): void {
   const st = stateOf(s), all = named(es, card), { resolving } = es.enc.piles;
   const port = cagePort(es, resolving);
   for (const uid of all) if (uid === resolving) port.useUpCard(); else toExhausted(es, uid);
-  port.block((st.clears ?? 0) * all.length);
+  port.block((st.clears ?? 0) * all.length * countsAs(ruleCtx(es).r));
   delete st.clears;
 }
 
 /** The test players' answer: the name whose Block is worth most over what its cards would still have done. */
 export function pickName(es: EncSim, s: CageState): CardUid | null {
-  const per = BLOCK * (s.fam?.giveaway?.clears ?? 0), inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
+  const per = BLOCK * (s.fam?.giveaway?.clears ?? 0) * countsAs(ruleCtx(es).r), inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
   const gain = (card: CardUid): number => named(es, card).reduce((v, uid) => v + per - worthOf(es, uid) * (inHand.has(uid) ? 1 : FIGHT.again), 0);
   return [...inHand].map((uid) => ({ uid, v: gain(uid) })).sort((a, b) => b.v - a.v || a.uid - b.uid)[0]?.uid ?? null;
 }
@@ -274,7 +278,7 @@ export const keptNames = (): string => andList(Object.values(KINDS).flatMap((k) 
 
 function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said?: Said): string {
   // A3 r2 (TT-4): under Everything Must Go a card that counts the cards used up counts each twice, said in its number.
-  const times = said?.held.has("must_go") === true ? GIVEAWAY_TROPHIES.must_go.times : 1;
+  const times = usedTimes(said);
   const num = times === 1 ? q(() => "") : String(k * times);
   switch (ev) {
     case "scareByUsed":
@@ -287,7 +291,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `gain ${num} ${said?.block ?? "Block"} ${EACH}`;
     case "drawByGiven":
       // In the sentence of the cards it is given (words.ts `clausesOf`).
-      return k === 0 ? "draw as many" : `draw as many, +${num}`;
+      return `draw ${times === 1 ? "" : times === 2 ? "twice " : `${times} times `}as many${k === 0 ? "" : `, +${q(() => "")}`}`;
     case "clearName":
       return `pick a card in your hand: every card of that name is used up. Gain ${num} ${said?.block ?? "Block"} for each`;
     // What stays in it (`KEPT_NAMES`) is said by the tip of "use up" (wiki/terms.ts; 2026-12-23, fewer words on a face).

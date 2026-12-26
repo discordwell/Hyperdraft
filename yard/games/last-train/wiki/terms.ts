@@ -892,9 +892,9 @@ export const terms: GameTerms = {
     }),
     row({
       id: T.water,
-      name: "Station",
+      name: "CowTrain station",
       kind: "term",
-      forms: ["[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
+      forms: ["(CowTrain )?[Ss]tations?", "[Ww]ater tower", "[Ee]ngine shed"],
       short: `A stop where you heal ${REST} of your full health, or upgrade a card. You choose one of the two.`,
       page: [`Take on water, and you heal ${REST} of your full health.`, "Or have the engine shed upgrade a card, for the rest of the run.", `There is always one just before an act's boss. When the act ends you heal once more: ${mended(eco.bossHealMissing.regular)}, or ${eco.bossHealMissing.hard / 100}% of it on Hard.`],
       rules: [],

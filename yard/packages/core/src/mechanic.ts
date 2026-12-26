@@ -1184,8 +1184,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly cause?: string;
   /** What a player sees of its state, in the observation's `mech[id]`; null for nothing to see, and then it has no entry. */
   readonly observe?: (es: EncSim, s: S) => Json;
-  /** The text game's lines for its view. */
-  readonly narrate?: (view: Json, words: Words) => readonly string[];
+  /** The text game's lines for its view. `es`: the fight they are told of, for what only the text tells and no page draws from the view. */
+  readonly narrate?: (view: Json, words: Words, es: EncSim) => readonly string[];
   /** Its words for one of its public events in the text game's narration (X4b): "the wall takes 5", or null for the chassis's plain line. */
   readonly tell?: (ev: MechEvent, words: Words) => string | null;
 };

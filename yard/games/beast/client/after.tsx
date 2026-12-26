@@ -15,6 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useHeldKey } from "../../../packages/shell/src/ui/click.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { AFTER_THE_DOORMAN, ENTER_WITH_RUTH, TAKE_THE_W } from "../content/act3/script.ts";
+import { COMES_TO } from "../mechanics/cage/room-words.ts";
 import { useMoves } from "./door.tsx";
 import { speakerName } from "./dress.tsx";
 import type { FilmPage, Moment } from "./film/pages.tsx";
@@ -51,12 +52,12 @@ export const WAYS = (f: Pick<AfterFacts, "maxHp" | "cards">): { readonly enter: 
     { glyph: "hit", text: "Two harder fights" },
     { glyph: "health", n: String(f.maxHp), text: "Full health" },
     { glyph: "deck", n: String(f.cards), text: "Your whole deck" },
-    { glyph: "trophy", text: "Win both: SCP-3125 is beaten" },
-    { glyph: "runEnds", text: "Lose one: the run is lost" },
+    { glyph: "trophy", text: COMES_TO.enter.won },
+    { glyph: "runEnds", text: COMES_TO.enter.lost },
   ],
   leave: [
-    { glyph: "trophy", text: "The run is won, now" },
-    { glyph: "shut", text: "SCP-3125 stays in there" },
+    { glyph: "trophy", text: COMES_TO.leave.won },
+    { glyph: "shut", text: COMES_TO.leave.stays },
   ],
 });
 /** What a way that is marked says, in the place of nothing else. */

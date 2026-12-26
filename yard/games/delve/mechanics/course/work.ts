@@ -39,7 +39,7 @@ import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
 import { cracksFrom, marksOn } from "./ops/blocks.ts";
-import { countOf, guardsNow, isCairn, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
+import { besideBlocks, cairnStands, countOf, guardsNow, isCairn, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, hitsWithDig, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
 import { liftNamed } from "./ops/row.ts";
@@ -139,7 +139,7 @@ export function standsAt(c: CourseState, data: WorkRules["data"]): (Stand | null
     const b = shut.has(x) ? undefined : c.built.find((o) => o.at === x);
     if (b === undefined) return null;
     const d = data(b.card);
-    return { width: b.width, ...(isCairn(d) && !isWall(d) ? { cairn: true as const } : {}), ...(d.takes === undefined ? {} : { takes: d.takes }) };
+    return { width: b.width, ...(isCairn(d) ? { cairn: true as const } : {}), ...(d.takes === undefined ? {} : { takes: d.takes }) };
   });
 }
 
@@ -211,7 +211,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], backs: [], downs: [], caps: [], builtNow, laidNow, stopped: new Set(), cover: new Array<number>(len).fill(0), drops: [], lost: [] };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0, again: c.again ?? 0, againGone: c.againGone ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], backs: [], downs: [], caps: [], builtNow, laidNow, stopped: new Set(), cover: new Array<number>(len).fill(0), drops: [], lost: [] };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -450,7 +450,8 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   };
 
   /**
-   * What a card laid next to a wall mends it by now, or has it hit for (promise 28): each Fold standing on the course, not flat, gives
+   * What a card laid next to a wall mends it by now, or has it hit for (promise 28): each Fold standing, not flat (one a
+   * Capstone sent beside the blocks too), gives
    * `foldGives` times its own M at the tier it last fired at. Under `foldCopies` "add" (A3 r1 cap 5, as decided) what each
    * gives adds; under "largest" the largest counts alone, of two alike the one to the left. `firing`, a Fold lying flat
    * that fires now and so stands again, is read as standing. Null while no Fold stands.
@@ -460,8 +461,8 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     let all = 0;
     for (const f of c.built) {
       const op = foldOf(r.data(f.card));
-      if (op === undefined || !(onCourse(f) || f === firing)) continue;
-      const gives = foldGives(op, c, r.data, t) * magnitudeAt(t, standingTier(f));
+      if (op === undefined || !(cairnStands(f) || f === firing)) continue;
+      const gives = foldGives(op, c, r.data, t, f) * magnitudeAt(t, standingTier(f));
       all += gives;
       if (best === null || gives > best.gives) best = { uid: f.uid, gives, who: op.who };
     }
@@ -526,6 +527,9 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
           port.emit("broke", 1, { card: w.uid, block: w.at });
           falls(c, r.data, port, w);
         });
+      // 2026-12-22: a wall built beside a Lamp Niche gains by the lights lit once it stands, its own among them.
+      const lamp = x.w.lampAt[fx.b] ?? null;
+      if (lamp !== null) gainHealth(x, w, lamp.each * x.count("light"));
       return;
     }
     const mend = sizeAt(t, wall.mend, tier);
@@ -669,7 +673,11 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     // Drill's Cracks), as its ops would.
     if (digsHere(at(null, false))) {
       // Under Mossy Cairn a Cairn laid there stands as well, to dig again each turn. Regression (2026-12-24): it dug once and was gone.
-      if (s.data.kind === "stands" && s.built === null && s.under !== true) build(s, b);
+      // One that is a wall has its health. Regression (2026-12-26): a Cairn Wall laid there had none, and every blow went by it.
+      if ((s.data.kind === "stands" || s.data.kind === "spike") && s.built === null && s.under !== true) {
+        const built = build(s, b);
+        if (s.data.wall !== undefined) wallFires(built, s.data.wall, tier, true, at(built, true));
+      }
       dig(at(null, false));
       if (s.under === true) return;
       fireOps(faceOps(s.data), at(null, false), null, b, end, tier);
@@ -714,12 +722,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
       if (foldOf(s.data) !== undefined) rings = t.foldCopies === "add" || foldNow(self)?.uid === self.uid;
       if (rings && s.data.spike.ring === "ring") port.emit("rang", 1, aboutAt(self.uid, b));
     }
-    if (s.data.wall !== undefined && self !== null) {
-      wallFires(self, s.data.wall, tier, fresh, fx);
-      // 2026-12-22: a wall built beside a Lamp Niche gains by the lights lit once it stands, its own among them.
-      const lamp = fresh ? (w.lampAt[b] ?? null) : null;
-      if (lamp !== null) gainHealth(x, self, lamp.each * x.count("light"));
-    }
+    if (s.data.wall !== undefined && self !== null) wallFires(self, s.data.wall, tier, fresh, fx);
     if (b >= 0) nextEmpty(s, b, end);
     // A3 r1 S34: a thing's `onBuild` ops fire once, as it is built.
     fireOps([...(fresh ? brings(s) : []), ...s.data.ops], fx, self, b, end, tier);
@@ -843,7 +846,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
   // Room grows and strikes, a Lampstone's fire does nothing. The next card of one there is the card on block 1.
   for (const thing of c.built.filter((x) => x.at < 0)) {
     if (port.over()) return unfired(0);
-    const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing };
+    const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: besideBlocks(r.data(thing.card)), laid: false, built: thing };
     const tier = thing.tier + up + keptTiers(x, s, -1) + startTiers(x, s, -1);
     port.fired(-1, thing.uid, tier, 1);
     const told = watched(s.uid);

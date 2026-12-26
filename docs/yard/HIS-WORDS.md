@@ -11,6 +11,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 
 **Power and risk**
 - Of a bonus that stopped at the tenth: it "absolutely should go past the 10th; if you've made that kind of degenerate build you should get to enjoy it!" (12-26)
+- Of a cost with a pile and a rule of its own: "too complicated and unnecessary"; it goes into your discard pile, one energy removes it, and parts turn it "into a boon but it requires more of an investment." (12-26)
 - "You want the player to feel like they're breaking the game a little bit but you want them to have more than one way of doing that." (12-10)
 - "Use the extra overtuned as a base and then dial it slightly down because that's easier than dialing up." (12-08)
 - "If you *don't* take some risks early on, you end up with a deck that's just a bit too weak by act 3." (12-21)
