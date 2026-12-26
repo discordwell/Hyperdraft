@@ -41,12 +41,16 @@ function round(points: readonly Point[]): string {
 
 /** How full a balloon's sides are: 2 is an ellipse, more is nearer to a box. */
 const FULL = 2.7;
+/** A broad one is nearly a box, so that a tail can hang from it anywhere. */
+const fullOf = (kind: Balloon["kind"]): number => (kind === "broad" ? 6 : FULL);
 export type Laid = { readonly balloon: Balloon; readonly size: number; readonly words: Set; /** Half its width and height. */ readonly a: number; readonly b: number };
 
 /** A balloon that fits its words, with air. */
 export function lay(balloon: Balloon): Laid {
   const { kind = "say", text, wide } = balloon, size = LETTER * (balloon.size ?? 1);
   if (kind === "tell") { const words = filled(text, (wide ?? 420) / size); return { balloon, size, words, a: (words.w * size) / 2 + size * 0.5, b: (words.h * size) / 2 + size * 0.36 }; }
+  if (kind === "scrawl") return { balloon, size, words: { lines: [], w: 0, h: 0 }, a: (wide ?? 300) / 2, b: (wide ?? 300) * 0.21 };
+  if (kind === "broad") { const one = filled(text, 1e6); return { balloon, size, words: one, a: (wide ?? 600) / 2, b: (one.h * size) / 2 + size * 0.05 }; }
   const words = set(text, { most: wide === undefined ? undefined : wide / size, shape: kind === "calm" ? 1.7 : 2.1 });
   const air = kind === "calm" ? 0.56 : kind === "shout" ? 0.6 : 0.42, [px, py] = [air * size * 1.25, air * size];
   let a = (words.w * size) / 2 + px, b = (words.h * size) / 2 + py;
@@ -59,15 +63,15 @@ export const boxOf = ({ balloon: { at }, a, b }: Laid): Box => [at[0] - a, at[1]
 
 /** The point of its edge in the direction of `to`. */
 function edge({ balloon: { at, kind }, a, b }: Laid, to: Point): Point {
-  const [dx, dy] = [to[0] - at[0], to[1] - at[1]], k = kind === "tell" ? Math.max(Math.abs(dx) / a, Math.abs(dy) / b) : (Math.abs(dx / a) ** FULL + Math.abs(dy / b) ** FULL) ** (1 / FULL);
+  const [dx, dy] = [to[0] - at[0], to[1] - at[1]], k = kind === "tell" || kind === "court" ? Math.max(Math.abs(dx) / a, Math.abs(dy) / b) : (Math.abs(dx / a) ** FULL + Math.abs(dy / b) ** FULL) ** (1 / FULL);
   return k === 0 ? at : [at[0] + dx / k, at[1] + dy / k];
 }
 
 function outline(laid: Laid, seed: string): string {
   const { balloon: { at: [x, y], kind = "say" }, a, b } = laid, r = shaken(seed);
-  const rim = (w: number, more = 0): Point => { const [c, s] = [Math.cos(w), Math.sin(w)], e = 2 / FULL; return [x + (a + more) * Math.sign(c) * Math.abs(c) ** e, y + (b + more) * Math.sign(s) * Math.abs(s) ** e]; };
-  if (kind === "tell") return `M${n(x - a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y + b + r())}L${n(x - a + r())} ${n(y + b + r())}Z`;
-  if (kind === "radio" || kind === "shout") {
+  const rim = (w: number, more = 0): Point => { const [c, s] = [Math.cos(w), Math.sin(w)], e = 2 / fullOf(kind); return [x + (a + more) * Math.sign(c) * Math.abs(c) ** e, y + (b + more) * Math.sign(s) * Math.abs(s) ** e]; };
+  if (kind === "tell" || kind === "court") return `M${n(x - a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y - b + r())}L${n(x + a + r())} ${n(y + b + r())}L${n(x - a + r())} ${n(y + b + r())}Z`;
+  if (kind === "radio" || kind === "shout" || kind === "scrawl") {
     // Points round the rim at even distances, every second one out.
     const many = Math.round((a + b) / (kind === "radio" ? 15 : 17)) * 2, dense = Array.from({ length: 361 }, (_, i) => rim((i / 360) * 2 * Math.PI)), far = [0];
     for (let i = 1; i < dense.length; i++) far.push(far[i - 1]! + Math.hypot(dense[i]![0] - dense[i - 1]![0], dense[i]![1] - dense[i - 1]![1]));
@@ -77,17 +81,23 @@ function outline(laid: Laid, seed: string): string {
     });
     return `M${points.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}Z`;
   }
-  const many = 28;
+  const many = kind === "broad" ? 60 : 28;
   return round(Array.from({ length: many }, (_, i) => rim((i / many) * 2 * Math.PI, 0.9 * r())));
 }
 
 function tail(laid: Laid, to: Point, bend: number, crackles: boolean): string {
-  const { balloon: { at }, a, b } = laid, e = edge(laid, to), [dx, dy] = [to[0] - e[0], to[1] - e[1]], long = Math.hypot(dx, dy) || 1, [ux, uy] = [dx / long, dy / long], [nx, ny] = [-uy, ux];
+  // Under a broad one each mouth has its own tail, straight down to it.
+  const broad = laid.balloon.kind === "broad", at: Point = broad ? [to[0] + (laid.balloon.at[0] - to[0]) * 0.04, laid.balloon.at[1]] : laid.balloon.at, { a, b } = laid, e: Point = broad ? [at[0], at[1] + b * (1 - Math.abs((at[0] - laid.balloon.at[0]) / a) ** 6) ** (1 / 6)] : edge(laid, to), [dx, dy] = [to[0] - e[0], to[1] - e[1]], long = Math.hypot(dx, dy) || 1, [ux, uy] = [dx / long, dy / long], [nx, ny] = [-uy, ux];
   const half = Math.min(17, 9 + Math.min(a, b) * 0.08), from: Point = [e[0] - ux * 9 + (at[0] - e[0]) * 0.04, e[1] - uy * 9 + (at[1] - e[1]) * 0.04];
   const p = (along: number, aside: number): string => `${n(from[0] + ux * along + nx * aside)} ${n(from[1] + uy * along + ny * aside)}`, all = long + 9;
   if (crackles) return `M${p(0, half)}L${p(all * 0.46, half * 0.75)}L${p(all * 0.4, half * 0.05)}L${p(all, 0)}L${p(all * 0.52, -half * 0.9)}L${p(all * 0.56, -half * 0.2)}L${p(0, -half)}Z`;
   const c = bend * all;
   return `M${p(0, half)}Q${p(all * 0.5, half * 0.5 + c)} ${p(all, 0)}Q${p(all * 0.42, -half * 0.5 + c)} ${p(0, -half)}Z`;
+}
+/** Nothing that could be read: whoever is in there is beside herself. */
+function scrawl({ balloon: { at: [x, y] }, a, b }: Laid): string {
+  const r = shaken(`scrawl${x}`);
+  return Array.from({ length: 4 }, (_, k) => { const y0 = y + (k - 1.5) * b * 0.4, w = a * (0.78 - 0.12 * Math.abs(k - 1.5)); return `<path d="M${n(x - w)} ${n(y0)}${Array.from({ length: 26 }, (_, i) => `L${n(x - w + ((i + 1) / 26) * 2 * w + 9 * r())} ${n(y0 + (i % 2 === 0 ? -1 : 1) * b * (0.13 + 0.1 * r()))}`).join("")}" fill="none" stroke="${INK}" stroke-width="${n(3.4 + 1.6 * r())}" stroke-linejoin="round"/>`; }).join("");
 }
 /** What joins a balloon to the one before it. */
 function neck(from: Laid, to: Laid): string {
@@ -119,7 +129,7 @@ function balloons(says: readonly Balloon[], seed: string): string {
     else shapes.push({ d, on: [laid], fill: kind === "tell" ? TOLD : WHITE });
   });
   // The line first and the white over it, so that where two shapes meet no line is left.
-  return says.map((b) => (b.kind === "print" ? printed(b) : "")).join("") + shapes.map(({ d, on, fill }) => `<g data-balloon=""><path d="${d.join("")}" fill="none" stroke="${INK}" stroke-width="5.4" stroke-linejoin="round"/>${d.map((one) => `<path d="${one}" fill="${fill}"/>`).join("")}${on.map(words).join("")}</g>`).join("");
+  return says.map((b) => (b.kind === "print" ? printed(b) : "")).join("") + shapes.map(({ d, on, fill }) => `<g data-balloon=""><path d="${d.join("")}" fill="none" stroke="${INK}" stroke-width="5.4" stroke-linejoin="round"/>${d.map((one) => `<path d="${one}" fill="${fill}"/>`).join("")}${on.map((l) => (l.balloon.kind === "scrawl" ? scrawl(l) : words(l))).join("")}</g>`).join("");
 }
 
 function sound({ text, at: [x, y], size, turn = 0, fill = "#e9b83c" }: Sound, seed: string): string {
@@ -142,12 +152,12 @@ const body = (it: Art): string => ("url" in it ? `<image href="${escaped(it.url)
 /** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
 const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
 /** Something set into a picture that is `w` by `h`. */
-function laid({ put, at = [0.5, 0.5], w: wide = 1, turn = 0, flip, half, dark }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
+function laid({ put, at = [0.5, 0.5], w: wide = 1, turn = 0, flip, half, dark, lies = 1 }: Lay, w: number, h: number, art: Drawn["art"], id: string): string {
   const it = art(put);
   if (it === null) return "";
   const k = (wide * w) / it.w, edge = half === undefined ? "" : `<clipPath id="${id}"><path d="M${half === "left" ? "-9" : n(it.w + 9)} -99L${TORN.map(([x, y]) => `${n(x * it.w)} ${n(y * it.h)}`).join("L")}L${half === "left" ? "-9" : n(it.w + 9)} ${n(it.h + 99)}Z"/></clipPath>`;
   const all = `${edge}<g${half === undefined ? "" : ` clip-path="url(#${id})"`}${dark === true ? ' style="filter:brightness(.28) saturate(.6)"' : ""}>${body(it)}</g>`;
-  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
+  return `<g transform="translate(${n(at[0] * w)} ${n(at[1] * h)})${lies === 1 ? "" : ` scale(1 ${lies})`}${turn === 0 ? "" : ` rotate(${n(turn)})`} scale(${(flip === true ? -k : k).toFixed(4)} ${k.toFixed(4)}) translate(${n(-it.w / 2)} ${n(-it.h / 2)})">${all}</g>`;
 }
 /** A picture, or the part of it that is shown, filling a box. */
 function picture({ of, shows = [0, 0, 1, 1], lays = [] }: Picture, [x, y, w, h]: Box, art: Drawn["art"], id: string): string {

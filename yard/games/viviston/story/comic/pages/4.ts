@@ -6,7 +6,7 @@ export const PAGE_4: Page = {
   id: "4", comes: "turns",
   panels: [
     { id: "4.1", box: [48, 48, 360, 330], picture: { of: "4.1" }, sees: "The Melk leader grins with all his teeth.", says: [
-      { who: WHO.talok, text: SAID["4.1"], at: [167, 109], to: [[196, 280]], wide: 220 },
+      { who: WHO.talok, text: SAID["4.1"], at: [132, 138], to: [[226, 192]], wide: 128 },
     ] },
     { id: "4.2", box: [426, 48, 726, 330], picture: { of: "4.2" }, sees: "The captain and the first officer from the side, one behind the other, looking at him.", says: [
       { who: WHO.captain, text: SAID["4.2"][0], at: [820, 109], to: [[738, 292]] },
@@ -27,7 +27,7 @@ export const PAGE_4: Page = {
       { who: WHO.talok, text: SAID["4.6"][1], at: [898, 852], joins: true },
     ] },
     { id: "4.7", box: [48, 1062, 1104, 490], picture: { of: "4.7" }, sees: "The four humans from the front, against plain yellow, their mouths open on the same sound.", says: [
-      { who: WHO.all, text: SAID["4.7"], kind: "calm", size: 2.1, at: [607, 1142], to: [[272, 1250], [528, 1246], [688, 1246], [884, 1246]], bend: 0 },
+      { who: WHO.all, text: SAID["4.7"], kind: "broad", size: 4.2, wide: 1072, at: [600, 1142], to: [[292, 1292], [562, 1286], [834, 1290], [1128, 1300]], bend: 0 },
     ] },
   ],
 };

@@ -49,12 +49,13 @@ function edgeBy([x, y, w, h]: Box, [bx, by, bw, bh]: Box): Point {
 }
 /** What is said in a panel, laid so that it is read in its order: each balloon after the one before it, off the faces, near its mouth. `taken`: parts of the panel that something else lies on. */
 export function placed(box: Box, says: readonly { readonly who: string; readonly text: string; readonly voice: string }[], scene: Scene, taken: readonly Box[] = []): readonly Balloon[] {
-  const [x, y, w, h] = box, edge = 13, there = (k: Box): Box => { const [a, b] = spotIn(box, [k[0], k[1]]), [c, d] = spotIn(box, [k[0] + k[2], k[1] + k[3]]); return [a, b, c - a, d - b]; }, keep = (scene.keep ?? []).map(there), spare = (scene.spare ?? []).map(there);
+  const [x, y, w, h] = box, edge = 13, there = (k: Box): Box => { const [a, b] = spotIn(box, [k[0], k[1]], scene.size), [c, d] = spotIn(box, [k[0] + k[2], k[1] + k[3]], scene.size); return [a, b, c - a, d - b]; }, keep = (scene.keep ?? []).map(there), spare = (scene.spare ?? []).map(there);
   // Smaller letters only where the words find no room else: nothing that is said is ever left out.
   for (const size of [1, 0.9, 0.8, 0.7]) for (const strict of [true, false]) {
     const out: Balloon[] = [], on: Box[] = [...taken]; let last: Box | null = null, lost = false;
     says.forEach(({ who, text, voice }, i) => {
-      const at = scene.mouths?.[voice as "C"], mouth = at === undefined ? null : spotIn(box, at), rest = says.length - 1 - i;
+      if (voice === "tells") { const it: Balloon = { who, text, kind: "tell", at: [0, 0], wide: Math.min(0.8 * w, 420), ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it)), bx: Box = [x + 11, y + 11, bw, bh]; out.push({ ...it, at: [bx[0] + bw / 2, bx[1] + bh / 2] }); on.push(bx); last = bx; return; }
+      const at = scene.mouths?.[voice as "C"], mouth = at === undefined ? null : spotIn(box, at, scene.size), rest = says.length - 1 - i;
       let best: { readonly it: Balloon; readonly box: Box; readonly bad: number } | null = null;
       for (const wide of [Math.min(0.62 * w, 420), Math.min(0.46 * w, 300), Math.min(0.36 * w, 230), Math.min(0.28 * w, 180)]) {
         const it: Balloon = { who, text, at: [0, 0], wide, ...(size === 1 ? {} : { size }) }, [, , bw, bh] = boxOf(lay(it));

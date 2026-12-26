@@ -5,8 +5,8 @@
 // cannot make up its mind. Dry, warm, exact: they laugh at themselves and never at the player; only facts of this run; no
 // advice, no praise, no moral; at most nine words in a balloon.
 
-/** `C` the captain, `F` the first officer, `S` the second mate, `T` the third mate; `all` the four with one voice; `she` with her own; `who` whoever the panel is about; `crew` one of them out of the picture. */
-export type Voice = "C" | "F" | "S" | "T" | "all" | "she" | "who" | "court" | "talok";
+/** `C` the captain, `F` the first officer, `S` the second mate, `T` the third mate; `all` the four with one voice; `she` with her own; `who` whoever the panel is about; `tells` the narrator, in a box of his own, where nobody could guess who it is otherwise. */
+export type Voice = "C" | "F" | "S" | "T" | "all" | "she" | "who" | "court" | "talok" | "tells";
 export type Saying = readonly [who: Voice, says: string];
 /** One way to say it. `if`: only where this is known of the run (when.ts `Slots`). `not`: only where it is not. */
 export type Form = { readonly says: readonly Saying[]; readonly if?: string; readonly not?: string };
@@ -61,7 +61,7 @@ export const BEATS = {
   // People.
   tookIn: beat("people", "{who} stands in a round hatch with a bag, very small.", [[["who", "Where do I sleep?"], ["she", "Where would you like to?"]], [["who", "Is it always this warm?"]]]),
   turnedAway: beat("people", "A pod flies off with a hand at its window. One of her fingers waves.", [[["T", "They waved."], ["C", "We waved back."]], [["S", "Air for a month, and a good radio."], ["F", "We checked."]]]),
-  wentHome: beat("people", "A man on the quay has rolled up one trouser leg and looks at his knee.", [[["who", "How do these work?"]], [["T", "He waved with the wrong arm."]]]),
+  wentHome: beat("people", "{who} stands on the quay in an ordinary body, one trouser leg rolled up, and looks at a knee.", [[["tells", "{who} went home."], ["who", "How do these work?"]], [["tells", "{who} went home."], ["T", "Waved with the wrong arm."]]]),
   fullHouse: beat("people", "A long passage with somebody in every door.", [[["F", "There's a queue for the window."]], [["C", "Who are all these people?"]]]),
   justUs: beat("people", "A long passage with a lamp in it and nobody else.", [[["T", "It's quiet in here."], ["F", "There are four hundred of us."]]], { after: 2 }),
   claireFound: beat("people", "Claire, a princess of the Court, stands in an open container, very upright, with a mop.", [[["she", "That's our mop."], ["who", "I know. I'm using it."]], [["who", "I can explain. I can't lie, so it will take a while."]]], { after: 1, own: true }),
@@ -101,4 +101,4 @@ export const WAITS: Readonly<Record<string, { readonly sees: string; readonly sa
 /** Said by Talok on a small panel of its own after act 2, where he is not the last one. */
 export const NOT_HIS = { sees: "Talok sits with his legs crossed and packs bars of money into a box.", says: "Not my problem any more." } as const;
 export const DAY = "Day {day}.";
-export const NAMED: Readonly<Record<Voice, string>> = { C: "The captain", F: "The first officer", S: "The second mate", T: "The third mate", all: "All four, together", she: "The ship", who: "", court: "The Court", talok: "Talok" };
+export const NAMED: Readonly<Record<Voice, string>> = { C: "The captain", F: "The first officer", S: "The second mate", T: "The third mate", all: "All four, together", she: "The ship", who: "", court: "The Court", talok: "Talok", tells: "" };

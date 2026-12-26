@@ -68,7 +68,7 @@ export const WHEN: Readonly<Record<BeatId, When>> = {
 
   tookIn(f) { const it = lines(f, "aboard").findLast((x) => x.from === "lifeboat" || x.from === "port"); return it === undefined ? null : { day: it.day, who: name(it.id), id: it.id }; },
   turnedAway(f) { const it = f.choices.findLast((c) => c.asks === "person" && c.took === null && c.how === "lifeboat"); return it === undefined ? null : { day: it.day, n: it.of.length }; },
-  wentHome(f) { const it = lines(f, "home").at(-1); return it === undefined ? null : { day: it.day, a: name(it.id) }; },
+  wentHome(f) { const it = lines(f, "off").at(-1); return it === undefined ? null : { day: it.day, who: name(it.id), id: it.id }; },
   fullHouse(f) { return f.end.people.length < 6 ? null : { day: f.day, n: f.end.people.length, ...Object.fromEntries(f.end.people.slice(0, 6).map((p, i) => [`id${i}`, p.id])) }; },
   justUs(f) { return f.act === 2 && f.end.people.length === 0 ? { day: f.day } : null; },
   // Claire, D'han, Jane and Weight are met by signals that are still being written; each beat waits for its own.

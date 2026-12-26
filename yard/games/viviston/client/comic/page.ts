@@ -7,8 +7,8 @@ export const PAGE = { w: 1200, h: 1600 } as const;
 export type Point = readonly [x: number, y: number];
 export type Box = readonly [x: number, y: number, w: number, h: number];
 
-/** `say` an ordinary balloon, by radio too where the radio is seen; `radio` its edge crackles, for a voice nobody is seen with; `shout` a balloon with points; `calm` one with air round it, for one word that weighs; `tell` the narrator's box; `print` no balloon, words that stand on a thing in the picture. */
-export type Kind = "say" | "radio" | "shout" | "calm" | "tell" | "print";
+/** `say` an ordinary balloon, by radio too where the radio is seen; `radio` its edge crackles, for a voice nobody is seen with; `shout` a balloon with points; `calm` one with air round it, for one word that weighs; `tell` the narrator's box; `print` no balloon, words that stand on a thing in the picture; `court` a square balloon, the Court's; `scrawl` a ragged one `wide` across with nothing in it but black lines; `broad` a flat one `wide` across, whatever little is said in it: several mouths with one voice. */
+export type Kind = "say" | "radio" | "shout" | "calm" | "tell" | "print" | "court" | "scrawl" | "broad";
 
 export type Balloon = {
   readonly who: string;
@@ -45,6 +45,8 @@ export type Lay = {
   readonly flip?: true;
   /** One half of it, torn along a jagged line. */
   readonly half?: "left" | "right";
+  /** It lies flat on something that is seen from the side: so much of its height is seen. */
+  readonly lies?: number;
   /** Only its dark shape. */
   readonly dark?: true;
 };

@@ -7,6 +7,8 @@ import type { Box, Lay, Point } from "../page.ts";
 
 export type Scene = {
   readonly of: string;
+  /** What the piece measures, where it is a painting. */
+  readonly size?: { readonly w: number; readonly h: number };
   readonly lays?: readonly Lay[];
   /** Where a voice comes from. One that is not named speaks from below, out of the picture. */
   readonly mouths?: Partial<Readonly<Record<Voice, Point>>>;
@@ -20,11 +22,12 @@ export type Scene = {
 };
 type Slots = Readonly<Record<string, string | number>>;
 
-/** The four at their table, leaning over it; and hurt. The captain left, then the first officer, the second mate, the third. */
-const LEANING = { mouths: { C: [0.17, 0.53], F: [0.38, 0.51], S: [0.62, 0.51], T: [0.84, 0.54] }, keep: [[0.07, 0.35, 0.18, 0.26], [0.29, 0.33, 0.18, 0.26], [0.55, 0.3, 0.17, 0.29], [0.77, 0.36, 0.17, 0.26]], spare: [[0.25, 0.74, 0.5, 0.26]], wants: 1.05 } as const satisfies Partial<Scene>;
-const HURT = { mouths: { C: [0.2, 0.57], F: [0.39, 0.55], S: [0.6, 0.56], T: [0.79, 0.58] }, keep: [[0.09, 0.36, 0.19, 0.3], [0.29, 0.34, 0.19, 0.3], [0.52, 0.33, 0.17, 0.3], [0.71, 0.37, 0.18, 0.3]], wants: 1.15 } as const satisfies Partial<Scene>;
-const ASLEEP = { mouths: { C: [0.2, 0.68], F: [0.4, 0.7], S: [0.63, 0.7], T: [0.88, 0.68] }, keep: [[0.02, 0.58, 0.96, 0.3], [0.5, 0.12, 0.4, 0.36]], wants: 1.2 } as const satisfies Partial<Scene>;
-const paper = (what: string, x: number, turn: number): Lay => ({ put: `paper:${what}`, at: [x, 0.885], w: 0.19, turn });
+/** The four at their table, leaning over it, hurt, and asleep: the captain left, then the first officer, the second mate, the third. */
+const TABLE = { w: 1774, h: 887 } as const;
+const LEANING = { size: TABLE, mouths: { C: [0.29, 0.44], F: [0.425, 0.37], S: [0.58, 0.34], T: [0.735, 0.46] }, keep: [[0.225, 0.28, 0.1, 0.23], [0.38, 0.17, 0.09, 0.26], [0.545, 0.13, 0.1, 0.26], [0.69, 0.26, 0.125, 0.25]], spare: [[0.3, 0.74, 0.4, 0.18]], wants: 1.75 } as const satisfies Partial<Scene>;
+const HURT = { size: TABLE, mouths: { C: [0.2, 0.41], F: [0.393, 0.36], S: [0.625, 0.35], T: [0.8, 0.42] }, keep: [[0.14, 0.26, 0.09, 0.22], [0.34, 0.18, 0.09, 0.23], [0.555, 0.14, 0.13, 0.28], [0.74, 0.26, 0.115, 0.22]], wants: 1.9 } as const satisfies Partial<Scene>;
+const ASLEEP = { size: TABLE, mouths: { C: [0.257, 0.63], F: [0.42, 0.58], S: [0.56, 0.58], T: [0.75, 0.63] }, keep: [[0.21, 0.47, 0.1, 0.22], [0.37, 0.44, 0.11, 0.22], [0.51, 0.41, 0.1, 0.24], [0.68, 0.48, 0.13, 0.22], [0.8, 0.07, 0.17, 0.37]], wants: 2 } as const satisfies Partial<Scene>;
+const paper = (what: string, x: number, turn: number): Lay => ({ put: `paper:${what}`, at: [x, 0.825], w: 0.125, turn, lies: 0.5 });
 const held = (what: string, w = 0.44): readonly Lay[] => [{ put: what, at: [0.5, 0.6], w }, { put: "holding-fingers" }];
 const she: Point = [0.96, 0.9];
 /** Two halves, a little apart. */
@@ -34,10 +37,10 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   foeHurt: (s) => [{ of: "bandaged", lays: held(`ship:${s["kind"]}`, 0.74), keep: [[0.12, 0.48, 0.76, 0.24]] }],
   foeEasy: (s) => [{ of: "palm", lays: halves(`ship:${s["kind"]}`, 0.5, 0.56, 0.6), keep: [[0.2, 0.42, 0.6, 0.3]] }],
   noScratch: (s) => [{ of: "eye", lays: [{ put: `ship:${s["kind"]}`, at: [0.2, 0.84], w: 0.26, turn: -16, half: "left" }, { put: `ship:${s["other"]}`, at: [0.84, 0.82], w: 0.24, turn: 12, half: "right" }], keep: [[0.16, 0.26, 0.68, 0.48]] }],
-  longFight: (s) => [{ of: "table-asleep", lays: [{ put: `ship:${s["kind"]}`, at: [0.7, 0.32], w: 0.3 }], ...ASLEEP }],
+  longFight: (s) => [{ of: "table-asleep", lays: [{ put: `ship:${s["kind"]}`, at: [0.886, 0.25], w: 0.112 }], ...ASLEEP }],
   close: () => [{ of: "table-hurt", ...HURT }],
   theyMet: (s) => [{ of: "palm-none", lays: [{ put: `ship:${s["other"]}`, at: [0.56, 0.62], w: 0.62, turn: 6 }, { put: `ship:${s["kind"]}`, at: [0.38, 0.44], w: 0.54, turn: 52 }], keep: [[0.16, 0.3, 0.7, 0.44]] }],
-  cargoThrown: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.88], w: 0.22, turn: -3 }], ...LEANING }],
+  cargoThrown: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: -4, lies: 0.55 }], ...LEANING }],
   robbed: (s) => [{ of: "whole-none", lays: [{ put: `ship:${s["kind"]}`, at: [0.56, 0.46], w: 0.34, turn: -8, flip: true }, { put: "box:1", at: [0.38, 0.52], w: 0.09, turn: 14 }], keep: [[0.3, 0.32, 0.5, 0.3]] }],
   wentRound: (s) => [{ of: "whole", lays: [{ put: `ship:${s["kind"]}`, at: [0.5, 0.16], w: 0.8, dark: true }], mouths: { T: [0.72, 0.62], C: [0.6, 0.64] }, keep: [[0.16, 0.42, 0.7, 0.34]], wants: 1.2 }],
   freed: (s) => [{ of: "cell", lays: [{ put: `person:${s["id"]}`, at: [0.5, 0.62], w: 0.22 }], mouths: { who: [0.52, 0.5], she }, keep: [[0.38, 0.38, 0.24, 0.46]] }],
@@ -45,7 +48,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   bossFair: (s) => [{ of: "head-shut", lays: halves(`ship:${s["kind"]}`, 0.76, 0.34, 0.5, 0.03), mouths: { C: [0.42, 0.62], F: [0.42, 0.62] }, keep: [[0.02, 0.3, 0.5, 0.4], [0.52, 0.18, 0.46, 0.34]] }],
   bossHard: (s) => [{ of: "two-hands-none", lays: halves(`ship:${s["kind"]}`, 0.5, 0.55, 0.8, 0.05), keep: [[0.1, 0.36, 0.8, 0.4]], lines: 0 }, { of: "table-hurt", ...HURT }],
 
-  longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.36, -8), paper(`any:${s["idB"]}`, 0.64, 7)], ...LEANING }],
+  longChoice: (s) => [{ of: "table-leaning", lays: [paper(`any:${s["idA"]}`, 0.42, -9), paper(`any:${s["idB"]}`, 0.58, 8)], ...LEANING }],
   tookBack: (s) => [{ of: "holding", lays: held(`any:${s["idA"]}`), lines: 1, wants: 1, keep: [[0.26, 0.4, 0.48, 0.44]] }, { of: "holding", lays: held(`any:${s["idB"]}`), keep: [[0.26, 0.4, 0.48, 0.44]] }],
   justLooking: () => [{ of: "eye-trader", mouths: { who: [0.7, 0.64] }, keep: [[0.62, 0.6, 0.16, 0.26]], spare: [[0.2, 0.3, 0.42, 0.34], [0.36, 0.76, 0.5, 0.12]] }],
   oneThing: () => [{ of: "heap", keep: [[0.24, 0.16, 0.5, 0.7]], wants: 1 }],
@@ -57,10 +60,11 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   wentHome: () => [{ of: "knee", mouths: { who: [0.52, 0.37] }, keep: [[0.32, 0.18, 0.28, 0.66]], wants: 1 }],
   fullHouse: () => [{ of: "passage-full", keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
+  dhan: (s) => [{ of: "dhan-back", size: { w: 1536, h: 1024 }, lays: [{ put: `strokes:${s["n"]}`, at: [0.83, 0.5], w: 0.11, turn: -32 }], mouths: { who: [0.7, 0.23], she: [0.56, 0.62] }, keep: [[0.16, 0.12, 0.54, 0.62]], wants: 1.5 }],
 
   firstGraft: (s) => [{ of: "palm-hide", lays: [{ put: `any:${s["idA"]}`, at: [0.5, 0.54], w: 0.46 }], keep: [[0.26, 0.28, 0.48, 0.5]] }],
   isThatUs: () => [{ of: "eye-mirror", keep: [[0.14, 0.26, 0.72, 0.6]] }],
-  allAboard: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.88], w: 0.22, turn: 2 }], ...LEANING }],
+  allAboard: (s) => [{ of: "table-leaning", lays: [{ put: `list:${s["n"]}`, at: [0.5, 0.825], w: 0.15, turn: 3, lies: 0.55 }], ...LEANING }],
   nothingLeft: () => [{ of: "bays" }],
 
   stillLit: (s) => [{ of: "city-sky", lays: [{ put: `city:${s["n"]}`, at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
@@ -69,7 +73,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   lightsBack: (s) => [{ of: "city-sky", lays: [{ put: `city:${Math.max(6, Number(s["n"]))}`, at: [0.5, 0.6], w: 0.7 }], keep: [[0.16, 0.42, 0.68, 0.4]] }],
 
   bait: (s) => [s["blown"] === 1 ? { of: "smoking", keep: [[0.24, 0.4, 0.5, 0.4]] } : { of: "last-stack", keep: [[0.7, 0.4, 0.26, 0.5]] }],
-  whoseHand: () => [{ of: "table-leaning", lays: [{ put: "heap", at: [0.5, 0.84], w: 0.36 }], ...LEANING }],
+  whoseHand: () => [{ of: "table-leaning", lays: [{ put: "loot", at: [0.5, 0.74], w: 0.17 }], ...LEANING }],
   nest: () => [{ of: "chicks", keep: [[0.32, 0.44, 0.44, 0.36]] }],
 };
 
