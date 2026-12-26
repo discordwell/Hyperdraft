@@ -2,6 +2,7 @@
 // blood, by the same worths the content is measured by, and takes the most.
 
 import { book, tongue } from "../content/index.ts";
+import { type Maker, makerOf } from "../content/parts/peoples.ts";
 import { looks, saves } from "../content/worths.ts";
 import { asked, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
@@ -15,7 +16,7 @@ import type { Act, Card, CardInDeck, CardOffer, RunState, Shown, Way } from "../
  * when she means to bring them to the last stop, where each is a light. `taste`: she knows what every part has been
  * measured to save, as somebody does after many runs, or goes by its grip and how rare it is, as somebody new does.
  */
-export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks"; /** Somebody else's mind, in the place of both tastes (genre.ts): blood a fight that a part saves, what a person is worth, and what a part is missed when one has to go. */ readonly judge?: { readonly part: (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }) => number; readonly person: (s: RunState, id: string) => number; readonly missed: (s: Pick<RunState, "deck">, c: CardInDeck) => number } };
+export type Habits = { readonly day: number; readonly container: number; readonly part: number; readonly crate: number; readonly taste: "known" | "looks"; /** She takes the weapons of this people only, and what is her own or the city's: each of the three has to be a way to win (asked for so, 2026-12-26). */ readonly only?: Maker; /** Somebody else's mind, in the place of both tastes (genre.ts): blood a fight that a part saves, what a person is worth, and what a part is missed when one has to go. */ readonly judge?: { readonly part: (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }) => number; readonly person: (s: RunState, id: string) => number; readonly missed: (s: Pick<RunState, "deck">, c: CardInDeck) => number } };
 export const HABITS: Habits = { day: 14, container: 16, part: 1.5, crate: 8, taste: "known" };
 
 const dear = (s: RunState): number => (s.blood < s.bloodMax * 0.35 ? 1.8 : s.blood < s.bloodMax * 0.6 ? 1.2 : 0.8);
@@ -73,7 +74,7 @@ function leastMissed(s: RunState, h: Habits): { key: string; worth: number } {
   return [...(s.containers > 0 ? [{ key: "over:container", worth: boxWorth(s, s.containers - 1, h) }] : []), ...parts].sort((a, b) => a.worth - b.worth)[0] as { key: string; worth: number };
 }
 /** What a part on offer is worth to her, less what goes overboard for it. */
-const partWorth = (s: RunState, c: CardOffer, h: Habits): number => having(s, c, h) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth);
+const partWorth = (s: RunState, c: CardOffer, h: Habits): number => (h.only !== undefined && (makerOf(c.id) ?? h.only) !== h.only ? -99 : 0) + having(s, c, h) - (freeRacks(s) > 0 ? 0 : leastMissed(s, h).worth);
 const bestPart = (s: RunState, cards: readonly CardOffer[], h: Habits): { card: CardOffer; worth: number } | null =>
   cards.map((card) => ({ card, worth: partWorth(s, card, h) })).sort((a, b) => b.worth - a.worth)[0] ?? null;
 

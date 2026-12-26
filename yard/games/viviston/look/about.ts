@@ -8,7 +8,7 @@ import { shotOf } from './people.ts';
 import { pieceOf } from './piece.ts';
 
 export const paintOf = (box: number, racks: number): string => `box-${paintNumber(boxPaint(box, racks))}`;
-export function aboutOf({ racks: { all }, containers, deck, people, lights, lightsMax, city }: Pick<Observation, 'racks' | 'containers' | 'deck' | 'people' | 'lights' | 'lightsMax' | 'city'>): About {
+export function aboutOf({ racks: { all }, containers, deck, people, lights, lightsMax, city, day }: Pick<Observation, 'racks' | 'containers' | 'deck' | 'people' | 'lights' | 'lightsMax' | 'city' | 'day'>): About {
   const last = Math.max(0, containers - 1), shot = people[0] === undefined ? null : shotOf(people[0].id);
-  return { box: { id: boxPart(last), picture: paintOf(last, all) }, piece: pieceOf(deck), rack: `cubicle:${nextOf(all, all - 1) ?? 0}`, first: shot === null ? null : { picture: shot.file, head: shot.round }, lights: { lit: lights, of: lightsMax, drawn: city } };
+  return { day, box: { id: boxPart(last), picture: paintOf(last, all) }, piece: pieceOf(deck), rack: `cubicle:${nextOf(all, all - 1) ?? 0}`, first: shot === null ? null : { picture: shot.file, head: shot.round }, lights: { lit: lights, of: lightsMax, drawn: city } };
 }

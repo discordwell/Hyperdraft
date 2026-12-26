@@ -190,6 +190,7 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-words { text-wrap: pretty; position: absolute; left: 10.5%; right: 8%; bottom: 5%; display: flex; flex-direction: column; gap: .28em; overflow: hidden; }
 .hf-words > b { font-family: var(--font-display); font-weight: 700; font-size: 1.3em; line-height: 1.04; } .hf-words[data-brief="true"] > b { font-size: 1.12em; }
 .hf-words em { font-weight: 700; color: var(--game-teal); }
+.hf-remind { font-size: .92em; opacity: .72; }
 .hf-tile .hf-words { left: 7%; right: 5%; } .hf-tile .hf-words > b { font-size: 1em; text-align: center; }
 .hf-tile-at { display: inline-block; }
 .hf-wide .hf-words { left: 40%; right: 4%; top: 7%; bottom: 5%; justify-content: center; }

@@ -33,6 +33,7 @@ import type { Will } from "./point.ts";
 import { stands } from "./move/pace.ts";
 import { nextWord } from "./way-words.ts";
 import { FIGHT as WORDS } from "./words.ts";
+import { WHOLE } from "../rules/siege.ts";
 
 export type BoardProps = {
   /** What the door's `see` shows. While an act plays, the fight as it was before it. */
@@ -53,6 +54,8 @@ export type BoardProps = {
   readonly under: () => HTMLElement;
 };
 /** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
+/** Whether the battle over the city ends by its lights as this turn ends. */
+const byLights = (f: Fight | null): "lit" | "falls" | null => { const lights = f === null || f.over !== null || rules.battle(f) === null ? null : rules.battle(f)!.lights; return lights === null ? null : lights.left >= WHOLE ? "lit" : lights.left <= -WHOLE ? "falls" : null; };
 const LONGEST = 8000;
 /** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`needs.ts`). */
 function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
@@ -110,7 +113,7 @@ export function FightPage(props: Props) {
   // When nobody stands there any more the button says what the press does (asked for so by the lead, 2026-12-22).
   const now = model.obs?.page, fight = now !== undefined && "at" in now && now.at === "fight" ? (now.fight as unknown as Fight) : null, over = fight === null ? null : rules.over(fight);
   // With nothing to take it is what comes next: somebody aboard keeps the only wreck, or none was kept (reported 2026-12-24).
-  const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over === "next" ? "end" : over ?? "end"];
+  const then = now !== undefined && "at" in now && now.at === "fight" ? now.next : undefined, words = over === "take" && fight !== null && then !== undefined && !rules.takes(fight) ? { title: nextWord(then, model.obs?.act ?? 1), line: WORDS.none } : WORDS[over === "next" ? "end" : byLights(fight) ?? over ?? "end"];
   const dims = fight !== null && over === null && rules.dims(fight);
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit", "swarm"].includes(verb));

@@ -64,6 +64,10 @@ export const ICONS = {
   day: [['M12 1.6A10.4 10.4 0 1 0 12 22.4A10.4 10.4 0 1 0 12 1.6ZM12.8 4.2A7.85 7.85 0 0 1 12.8 19.8Z']],
   /** The cut of a blow, and the sign of times: the number after it says how many times as large the next one is (asked for so, 2026-12-24). */
   swells: [['M17.4 0.8C13 1.6 4.6 6.4 0.8 11.8C6.8 11 15.2 5.6 17.4 0.8Z'], ['M7 13.2L18.6 23.2M18.6 13.2L7 23.2', 3.2]],
+  /** A container, and the way of a blow that goes round it (Talok, 2026-12-26). */
+  passes: [['M7.6 11H16.8V21.6H7.6Z'], ['M1.8 20.4C1.4 1.6 21.4 0.6 21.4 13.6', 2.8], ['M17 12.6H25.8L21.4 19.4Z']],
+  /** A ring with a dot in it: here it hurts more, and the number says how many times (Talok, 2026-12-26). */
+  weak: [['M12 3.2A8.8 8.8 0 1 0 12 20.8A8.8 8.8 0 1 0 12 3.2Z', 2.9], ['M12 8.4A3.6 3.6 0 1 0 12 15.6A3.6 3.6 0 1 0 12 8.4Z']],
   /** A thick plate, and a small dart that glances off it (asked for so, 2026-12-24). */
   thick: [['M19.2 2.4V21.6', 5.2], ['M2.2 3.6L13.4 11.6L7 16.2', 2.8], ['M1.4 20.6L3.8 12.4L9.6 19.8Z']],
   /** Shears: a hand that holds is cut, lets go, and is no use next turn (asked for so, 2026-12-24, as all that follow down to `noSqueeze`). */

@@ -3,7 +3,7 @@
 import { describe, expect, test } from "vitest";
 import { heldBy } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { harderAt, putsOutAt } from "../rules/siege.ts";
+import { PUTS_OUT, harderAt } from "../rules/siege.ts";
 import { allowed, ask, board, end, events, night, press } from "./board.ts";
 
 /** Ships that do nothing, held or loose. */
@@ -20,7 +20,7 @@ describe("the lights", () => {
   });
   test("a loose ship puts some out, and takes the light at the most: it never brings the black", () => {
     const s = board({ hand: ["palm"], foes: [ship(3, true), ship(99)], battle: "f1", lights: 25 });
-    expect(end(s).lights).toBe(25 + 3 - putsOutAt(25));
+    expect(end(s).lights).toBe(25 + 3 - PUTS_OUT);
     expect(end(board({ hand: ["palm"], foes: Array.from({ length: 5 }, () => ship(99)), battle: "f1", lights: 2 })).lights).toBe(0);
   });
   test("all 40 lit wins, whatever still stands; all 40 black loses, whatever blood she has", () => {
@@ -37,7 +37,7 @@ describe("Swarmers, one for every two lights, are sent to one thing a turn", () 
     expect(sent(s)).toEqual({ f1: 4, f2: 3, f3: 2 });
     expect(sent(board({ ...o, on: { a0: "f1", a1: "f2" } }))).toEqual(sent(s));
     const then = end(s);
-    expect([then.wounds[2]?.n, then.foes.map((f) => f.hull), then.lights]).toEqual([0, [86, 87, 88], 18 + 2 - 2 * putsOutAt(18)]);
+    expect([then.wounds[2]?.n, then.foes.map((f) => f.hull), then.lights]).toEqual([0, [86, 87, 88], 18 + 2 - 2 * PUTS_OUT]);
   });
   test("what they hold a hand can set before a bay, and it stays there when the hand has let go", () => {
     const s = press(board({ hand: ["palm"], foes: [ship(4), { hull: 30, pull: 99, acts: [{ t: "shot", rib: 1, n: 5 }] }], battle: "f1", lights: 10 }), "grab:a0:f1", "put:f1:1", "drop:a0");

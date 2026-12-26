@@ -8,6 +8,7 @@ import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
 import { benched, caughtIn, foeOf, handsOn, open } from "./seam.ts";
 import { ownKey } from "../keys.ts";
+import { metAs } from "../words-met.ts";
 
 const KEY = ownKey("fight.seen");
 const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
@@ -54,6 +55,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // What has been done once needs no words any more (asked for so by the lead, 2026-12-22).
   if (f.wounds.some((_, i) => held(`w${i}`))) learnt("wound");
   if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
+  // A weapon that has been through the end of a turn has shown what its word does: from then on its card says the word alone.
+  if (f.turn > 2) for (const a of f.arms) { const word = rules.word(a); if (word !== null && (a.on !== null || a.grip > 0)) learnt(metAs(word)); }
   if (f.foes.some((x) => held(x.id) && rules.caught(f, x))) learnt("half");
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");

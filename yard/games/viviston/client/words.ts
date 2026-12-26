@@ -271,6 +271,12 @@ export const BATTLE = {
   grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
+  /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */
+  ready: { threw: "throwing", held: "holding ships", kept: "guarding" }, readyFor: "Ready for", hurt: (times: number): string => `hurt ×${times}`,
+  /** What Talok says, once, at half his hull (asked for so, 2026-12-26). */
+  there: "There you are.",
+  /** What a ship that comes back did when it was met before (asked for so, 2026-12-26). */
+  record: (turns: number | null, blood: number): string => [turns === null ? "" : s(turns, "turn"), blood > 0 ? `${blood} blood` : ""].filter((q) => q !== "").join(", "),
   shades: (n: number): string => `It is loose: as the turn ends it puts out ${lights(n)}. Caught, it puts out none.`,
 } as const;
 export const END = {
@@ -299,7 +305,9 @@ export const FIGHT = { end: { title: "End the turn", line: "Then the ships do wh
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   /** Under a button that says what comes next, where nothing she holds pays. */
   none: "Nothing is left to take.",
-  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ bleeds: (n: number): string => `Your wounds bleed ${n} first.`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;
+  in: { title: "Go in", line: "The last ship is broken." }, /** On the button of a turn that wins: what still bleeds comes first (reported 2026-12-24). */ bleeds: (n: number): string => `Your wounds bleed ${n} first.`, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." },
+  /** The battle over the city ends by its lights with this turn (the owner's rules, 2026-12-26). */
+  lit: { title: "This wins", line: `As this turn ends all ${WHOLE} lights of Viviston are lit.` }, falls: { title: "Viviston falls", line: `As this turn ends all ${WHOLE} lights are black. Only breaking the last ship now stops it.` } } as const;
 export const SAID = {
   blood: (n: number): string => (n > 0 ? `${n} blood back` : `${-n} blood lost`),
   behind: (n: number): string => `${boxes(n)} found no cubicle and ${n === 1 ? "was" : "were"} left behind.`,

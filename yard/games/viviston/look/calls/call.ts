@@ -29,10 +29,11 @@ export type Room = {
   /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
   /** The place of the cubicle that she would lose. */ readonly rack: string;
   /** Whoever came aboard first, where they are painted: the picture, and the round window over their face, in widths of it. */ readonly first: { readonly picture: string; readonly head: Round } | null;
+  /** The day of the run. */ readonly day: number;
   /** The lights of the city: how many are lit of how many, and which those are in this run (`staysOf`). */ readonly lights: { readonly lit: number; readonly of: number; readonly drawn: number };
 };
 /** What of hers, and of the city, a scene is about. */
-export type About = Pick<Room, 'box' | 'piece' | 'rack' | 'first' | 'lights'>;
+export type About = Pick<Room, 'box' | 'piece' | 'rack' | 'first' | 'lights' | 'day'>;
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
