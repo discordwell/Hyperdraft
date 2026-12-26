@@ -3,7 +3,7 @@
 
 import type { CardUid, CaseDef, EncSim, EnemyDef, EnemyState, EnemyUid, FoeHit, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, changeEnergy, dealHit, defeatEnemies, enemyId, loseHp, movesNow, rollBelow, showMove, shuffled } from "../../../packages/core/src/index.ts";
-import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
+import { BY, YOU, aside, byClock, cardsPlayed, comesIn, each, foesOf, grows, here, hitOf, holdBack, idle, inAct, keptOf, move, onRegular, ruled, still, strikes, tokens, trait, type Way, type Word } from "./foe.ts";
 import { LETTER } from "./given.ts";
 import { nightOf, now, set, turnNext, turnNow, type Fight, type Turn } from "./night.ts";
 import { limit } from "./words.ts";
@@ -27,8 +27,9 @@ const FLOORS = 7, SKIPS = 4, STOPS = 30;
 const LENDS: Readonly<Record<Turn, number>> = { full: 1, middle: 2, dry: 3 };
 /** So much gets through the toll gate in a turn. */
 const LANE = 70;
-/** So many votes are enough for a hit; and what a mast has to lose in one turn to be dark until the clock resets. */
-const VOTES = 3, DARK = 32;
+/** So many votes are enough for a hit; and what a mast has to lose in one turn to be dark until the clock resets, on Regular and on Hard. */
+const VOTES = 3;
+const darkAt = (es: EncSim): number => (es.run.difficulty === "hard" ? 32 : 26);
 
 /**
  * What these foes go by. `dues`: after how many cards each robot is there this turn. `copy`: what your last card did, for the printer;
@@ -74,7 +75,8 @@ export const FOES: readonly EnemyDef[] = [
   byTheClock("debt", "Technical Debt", "boss", 440, [], move("fee", "Takes a fee", "fist", strikes(11)), move("charge", "Takes a charge", "fist", strikes(14)), move("collect", "Collects", "fist", strikes(14, each(1, 1, "loan you took")), grows(3))),
   byTheClock("bottleneck", "Bottleneck", "boss", 320, [], move("drop", "The barrier drops", "club", strikes(5), limit("queues", 2)), move("drop2", "The barrier drops", "club", strikes(7), limit("queues", 2)), move("open", "The barrier stays up", "club", strikes(5), limit("lane", 2))),
   ruled(foe("car", "In the Lane", "boss", 15, [], move("through", "Gets through", "club", strikes(5), limit("gone", 0)), idle("waits", "Waits"))),
-  ruled(aside(byTheClock("consensus", "Consensus", "boss", 130, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(each(10, 3, "vote"))), move("motion", "It is agreed", "club", strikes(each(12, 4, "vote"))), move("decree", "It is agreed", "club", strikes(each(22, 5, "vote")))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote"))),
+  // On Regular as hard as it was before the votes counted: it ended 5 of the 13 first runs there that met it (players, 26 December 2026).
+  onRegular(0.8, ruled(aside(byTheClock("consensus", "Consensus", "boss", 130, [trait("three", "Three of five", "When 3 of the 5 are dead, you have won.")], move("nod", "It is agreed", "club", strikes(each(10, 3, "vote"))), move("motion", "It is agreed", "club", strikes(each(12, 4, "vote"))), move("decree", "It is agreed", "club", strikes(each(22, 5, "vote")))), idle("votes", "Votes", "does not hit you itself"), idle("silent", "Has no vote")))),
 ];
 
 // ---- the two robots ----
@@ -162,15 +164,15 @@ const consensus: Way = {
     put(es, { masts: shuffled(es.run.seed, key(es, "masts", 1), here(es, "consensus").map((e) => e.uid)) });
     countVotes(es);
   },
-  hit: (es, foe, { lost = 0 }) => { if (lost < DARK || (red(es).dark ?? []).includes(foe.uid)) return; put(es, { dark: [...(red(es).dark ?? []), foe.uid] }); countVotes(es); },
+  hit: (es, foe, { lost = 0 }) => { if (lost < darkAt(es) || (red(es).dark ?? []).includes(foe.uid)) return; put(es, { dark: [...(red(es).dark ?? []), foe.uid] }); countVotes(es); },
   // Two are no majority, whatever they think.
   beaten: (es) => { const left = here(es, "consensus"); if (left.length < VOTES) defeatEnemies(es, left.map((e) => e.uid), "fled"); else countVotes(es); },
   move: (es, foe, its) => vote(es, foe, es.enc.turn + 1, now(es).left === 1 ? [] : (red(es).dark ?? []), its),
   traits: (es, foe) => {
-    const { turn } = es.enc, isDark = (red(es).dark ?? []).includes(foe.uid), out = outOn(es, turn) === foe.uid, more = DARK - (keptOf(es, foe.uid).lost ?? 0);
+    const { turn } = es.enc, isDark = (red(es).dark ?? []).includes(foe.uid), out = outOn(es, turn) === foe.uid, dark = darkAt(es), more = dark - (keptOf(es, foe.uid).lost ?? 0);
     const next = Array.from({ length: Math.max(0, now(es).left - 1) }, (_, i) => i + 1).find((i) => outOn(es, turn + i) === foe.uid);
     return [
-      isDark ? { id: "dark", name: "Dark", says: "It has no vote until the clock resets." } : out ? { id: "out", name: "Sits this one out", says: "It has no vote this turn." } : { id: "vote", name: "Votes", says: `With ${VOTES} or more votes, one of them hits you, and each vote makes the hit harder. Deal ${still(more, DARK)} to this one this turn, and it loses its vote.`, n: more },
+      isDark ? { id: "dark", name: "Dark", says: "It has no vote until the clock resets." } : out ? { id: "out", name: "Sits this one out", says: "It has no vote this turn." } : { id: "vote", name: "Votes", says: `With ${VOTES} or more votes, one of them hits you, and each vote makes the hit harder. Deal ${still(more, dark)} to this one this turn, and it loses its vote.`, n: more },
       ...(next !== undefined && !isDark ? [{ id: "outsoon", name: "Sits out soon", says: `${next === 1 ? "Next turn" : `In ${next} turns`} it has no vote.`, n: next }] : []),
     ];
   },

@@ -50,14 +50,18 @@ const HARD: readonly { readonly health: number; readonly hits: number }[] = [{ h
 const hardOf = (act: ActNo) => HARD[act - 1]!;
 /** What Regular leaves of its hits as they are written, act by act: 5 of 40 won there, for a way hardly gentler than Hard's and a last fight that ended 9 of 14 (2026-12-26, wanted are 25 to 45 of 100). */
 const REGULAR = [1, 0.85, 0.85, 0.85] as const;
+/** A hit so many times as hard, whatever it counts; anything else as it is. */
+const hit = (times: number) => (op: Op): Op => {
+  const more = (n: number): number => Math.round(n * times);
+  if (op.op !== "attack") return op;
+  const { amount } = op;
+  return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
+};
+/** The same foe with hits so many times as hard on Regular, and on Hard as it is. */
+export const onRegular = (times: number, def: EnemyDef): EnemyDef => ({ ...def, pattern: { ...def.pattern, actions: def.pattern.actions.map((m) => ({ ...m, effect: m.effect.map(hit(times)) })) as never } });
 /** A move as each difficulty has it in this act: its hits, whatever they count, and the rest of it as it is. */
 function harder(m: ActionDef, act: ActNo): ActionDef {
-  const by = hardOf(act).hits, soft = REGULAR[act - 1]!, hit = (times: number) => (op: Op): Op => {
-    const more = (n: number): number => Math.round(n * times);
-    if (op.op !== "attack") return op;
-    const { amount } = op;
-    return typeof amount === "number" ? { ...op, amount: more(amount) } : "per" in amount && "base" in amount ? { ...op, amount: { ...amount, base: more(amount.base), per: more(amount.per) } as typeof amount } : op;
-  };
+  const by = hardOf(act).hits, soft = REGULAR[act - 1]!;
   return (by === 1 && soft === 1) || !m.effect.some((op) => op.op === "attack") ? m : { ...m, effect: m.effect.map(hit(soft)) as unknown as ActionDef["effect"], hardEffect: m.effect.map(hit(by)) };
 }
 /** The two kinds of foe there are, for those who stand in these acts. */
