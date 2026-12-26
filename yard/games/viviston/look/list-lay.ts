@@ -32,8 +32,8 @@ export const AIR = { desk: [16, 7], phone: [9, 4] } as const;
 /** The largest letters, how high a hand is (on a desk 120 to 150 pixels in a window of 1728 at least: asked for so, 2026-12-23), how high a round window, how wide a place, and the air at both sides of its words. */
 type Size = { readonly most: number; readonly hand: readonly [least: number, most: number]; readonly round: number; readonly wide: readonly [least: number, most: number]; readonly pad: number };
 const SIZES: Readonly<Record<'desk' | 'phone', Size>> = { desk: { most: 18, hand: [116, 230], round: 96, wide: [132, 330], pad: 8 }, phone: { most: 12.5, hand: [70, 92], round: 56, wide: [92, 190], pad: 5 } };
-/** So many times as high as its letters all that is written on one is at most: a name, its way, and about six lines. */
-const TALL = 10;
+/** So many times as high as its letters all that is written on one is at most: a name, its way, and about eight lines. With six the last words of a part lay on its hand, since each people's weapons say their word first (seen 2026-12-26). */
+const TALL = 12.6;
 /** Where all of them would go in but for a little, the hands are so much smaller, and nothing has to be moved to see the rest. */
 const TIGHT = 0.84;
 /** The picture of one that is very wide is at least so much of the least height of the others. */
