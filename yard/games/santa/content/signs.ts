@@ -14,6 +14,7 @@ export const said = ({ title, line }: Sign): string => `${title}: ${line}`;
 
 // ---- the tokens -----------------------------------------------------------------------------------------------------------
 
+export const SPENT = "Tokens you spend stay spent.";
 /** Turns till the clock resets, this one counted, as words. */
 export const wholeIn = (turns: number): string => (turns <= 1 ? "next turn" : `in ${turns} turns`);
 /** It can be more than a whole one (the owner's list, 2026-12-25: "must show plainly that it goes past ten"). `left`: what a reset does with those it finds. */
@@ -25,9 +26,10 @@ export const limitIs = (n: number, full: number, left: LeftOver = "lost"): Sign 
 export const backSays = (back: number, full: number, left: LeftOver): string => (left === "kept" ? `no refill, ${back} left` : back > 0 && back < full ? `only ${tokens(back)}` : tokens(back));
 /** A reset that refills nothing. */
 export const noRefill = (has: number): string => `Your tokens don't refill. ${has === 0 ? "You have none left." : `You go on with the ${has} you have left.`}`;
-export const clockIs = (back: number, full: number, resetsIn: number, left: LeftOver): Sign => ({
+/** `fills`: what a present gives now, less than the `full` bar with Scale Up. */
+export const clockIs = (back: number, full: number, fills: number, resetsIn: number, left: LeftOver): Sign => ({
   title: `The clock resets ${wholeIn(resetsIn)}`,
-  line: left === "kept" ? `${noRefill(back)} A present still gives you ${full}.` : `${back < full ? `It gives you only ${tokens(back)}. A present still gives you ${full}.` : `Then you have ${full} tokens again.${left === "saved" ? "" : " What is left of the old ones is gone."}`}${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}`,
+  line: left === "kept" ? `${noRefill(back)} A present still gives you ${fills}.` : `${back < full ? `It gives you only ${tokens(back)}. A present ${fills > back ? "still gives" : "gives"} you ${fills}.` : `Then you have ${full} tokens again.${left === "saved" ? "" : " What is left of the old ones is gone."}`}${left === "saved" ? " With Sonnet you keep what is left and gain 3 more." : ""}`,
 });
 export const wholeThen = (when: string, back: number, full: number, left: LeftOver): Sign => ({ title: "Then the clock resets", line: left === "kept" ? noRefill(back) : back < full ? `It gives you only ${tokens(back)}.` : `You have ${tokens(back)} again ${when}.` });
 
@@ -47,6 +49,8 @@ export const whySays = ({ by, is, until, once }: Why): string => {
 };
 /** The pin on a card that stays in the hand. */
 export const PIN = "This card stays in your hand, on top of the 5 you draw.";
+/** The card in Fable's place. */
+export const FABLES: Sign = { title: "Fable's place", line: "It stays when your turn ends." };
 /** Whose mark it is, and what it still pays for. */
 export const paysFor = (by: Pays, n: number): Sign => { const [title, line] = PAYS[by](n); return { title, line }; };
 
