@@ -319,10 +319,10 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 }
 
 /** `has`: her containers, those in her hands too, which take no rack. */
-function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; readonly has: number; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
+function Racks({ obs, has, paints, will, small, wide }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
   const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
-  const racks = racksOf(body);
+  const racks = racksOf(body), hers = racks.flatMap((r, i) => (r.holds === "container" ? [i] : [])), paintOf = (i: number): string | undefined => (paints?.length === has ? (paints[hers.indexOf(i)] ?? undefined) : undefined);
   const { maybe } = usePoint();
   const next = maybe?.is === "card" || will?.rack === "take" ? nextRack(body) : null;
   const freed = maybe?.is === "home" ? racks.findIndex((r) => r.holds === "part" && r.card.uid === maybe.uid) : -1;
@@ -340,7 +340,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (
           <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} style={wide === undefined ? undefined : { width: wide }} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
-            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
+            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} paint={paintOf(i)} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
           </i>
         );
       })}
@@ -434,7 +434,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
+      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

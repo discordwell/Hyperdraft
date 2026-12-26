@@ -4,6 +4,7 @@
 import { inked } from "../../look/dress.ts";
 import { INKS } from "./inks.ts";
 import { INKED } from "./skin.ts";
+import { byMouse } from "./cloth.ts";
 import { EDGE, FRAME, FRAME_BLUE, FRAME_RED, container, framed } from "./ruled.ts";
 import { SKIES, softs } from "./skies.ts";
 
@@ -39,6 +40,7 @@ ${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start) { ${framed
 ${IN} .hf .hf-go.hf-go::before { display: none; }
 ${IN} .hf :is(.hf-go, .hf-plain):is(.hf-go, .hf-plain):not(.hf-start):hover:not(:disabled), ${IN} .hf .hf-go.hf-next.hf-next:not(.hf-start) { background-color: #fffaf0; border-image-source: ${FRAME_BLUE}; color: ${blue}; }
 ${IN} .hf .hf-undo.hf-undo { color: ${black}; text-shadow: var(--rim-of); background: none; } ${IN} .hf .hf-undo.hf-undo svg { filter: drop-shadow(1.2px 0 ${paper}) drop-shadow(-1.2px 0 ${paper}) drop-shadow(0 1.2px ${paper}) drop-shadow(0 -1.2px ${paper}); }
+/* The turn that ends her says so in the ink of blood, pressed or pointed at as well (found by players, 2026-12-26). */ ${IN} .hf .hf-go.hf-go.hf-kills:not(.hf-start), ${IN} .hf .hf-go.hf-go.hf-kills:not(.hf-start):hover:not(:disabled) { border-image-source: ${FRAME_RED}; color: ${red}; }
 ${IN} .hf .hf-undo.hf-undo:hover:not(:disabled) { color: ${blue}; }
 /* What cannot be pressed is soft ink in a thinner pen, and is read as well as all else. */
 ${IN} .hf .hf-undo.hf-undo:disabled { color: #5f5765; } ${IN} .hf-undo:disabled > :is(svg, b) { opacity: 1; -webkit-text-stroke: 0; }
@@ -151,4 +153,4 @@ ${IN} .hf-story > header { ${framed(FRAME)}; background: ${paper} padding-box; p
 /* Whoever has not read the intro sees her shut on the title, with no arm and no container, from the first paint on (title.tsx). */ ${IN}:not([data-early-knows~="comic"]) .hf-first:not([data-of="shut"]), ${IN}[data-early-knows~="comic"] .hf-first[data-of="shut"] { display: none !important; }
 /* All of a wreck that is stowed is seen in its cubicle, in its own colours. */ ${IN} .hf-stowed-room { background: none; } ${IN} .hf-stowed-room > span { filter: none; }
 `;
-export const INK_SHEET: string | null = inked ? SHEET : null;
+export const INK_SHEET: string | null = inked ? byMouse(SHEET) : null;

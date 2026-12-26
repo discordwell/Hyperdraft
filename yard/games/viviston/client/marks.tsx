@@ -33,8 +33,8 @@ const Hollow = ({ paint, size }: { readonly paint: string; readonly size: number
   </svg>
 );
 /** A shipping container, seen from its side: the one in this rack of so many. */
-export function Box({ i, racks, size = 20, gone = false, lacks = false }: { readonly i: number; readonly racks?: number | undefined; readonly size?: number; readonly gone?: boolean; /** She has not got it (`short.tsx`). */ readonly lacks?: boolean }) {
-  const paint = boxPaint(i, racks);
+export function Box({ i, racks, paint: own, size = 20, gone = false, lacks = false }: { readonly i: number; readonly racks?: number | undefined; /** Not the colour of that rack but this one. */ readonly paint?: string | undefined; readonly size?: number; readonly gone?: boolean; /** She has not got it (`short.tsx`). */ readonly lacks?: boolean }) {
+  const paint = own ?? boxPaint(i, racks);
   if (lacks) return <Hollow paint={paint} size={size} />;
   return (
     <svg className="hf-box" viewBox="0 0 34 20" width={size * 1.7} height={size} aria-hidden="true" data-gone={gone}>

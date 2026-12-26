@@ -150,7 +150,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}{bleeds > 0 ? <span className="hf-bleeds"><Icon id="bleeds" size={phone ? 15 : 19} />{bleeds}</span> : null}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={`hf-go${spent ? " hf-next" : ""}${words === WORDS.lost || words === WORDS.falls ? " hf-kills" : ""}`} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}{bleeds > 0 ? <span className="hf-bleeds"><Icon id="bleeds" size={phone ? 15 : 19} />{bleeds}</span> : null}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         // Another ship that comes out of this fight has a board of its own (`Falls`).
         key={page.group}
