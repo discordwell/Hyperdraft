@@ -380,6 +380,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   excuses?(c: C, a: Hand, n: N, person: string): boolean;
   /** The targets of its own act, for `use`. */
   uses?(c: C, a: W, n: N): readonly string[];
+  /** Whether it can do that in the turn it has grabbed, too. */
+  usesNow?(c: C, a: Hand, n: N): boolean;
 
   // --- moments ---
   /**
@@ -433,6 +435,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   foesDone?(c: C, a: W, n: N): void;
   /** What it holds was hit. */
   hitOnHeld?(c: C, a: Hand, n: N, h: Readonly<Hit>): void;
+  /** The same, for a hand that does not hold it. */
+  hitOnOther?(c: C, a: Hand, n: N, h: Readonly<Hit>): void;
   /** A foe it holds lost hull. */
   hurtHeld?(c: C, a: Hand, n: N, f: SeenFoe, x: number, by: string): void;
   /** Any foe lost hull, held or not. */
@@ -475,7 +479,7 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
 
   // --- of a thing that carries this part's words (`c.words`) ---
   /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `hit`: how many ships it hit; `broke`: what those of them that broke leave, added up. Answers the number it comes back with. */
-  goesHome?(c: C, card: Card, n: N, t: { readonly hit: number; readonly broke: number }, back: SeenThing | null): number;
+  goesHome?(c: C, card: Card, n: N, t: { readonly hit: number; readonly broke: number; /** The hand whose act the throw was, if it was one. */ readonly by: Hand | null }, back: SeenThing | null): number;
   /** Something else is thrown while it is in the air. */
   alsoThrown?(c: C, x: SeenThing, n: N, t: Throw): void;
   /** The turn ends and it is still in the air. */

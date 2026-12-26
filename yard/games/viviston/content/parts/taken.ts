@@ -654,31 +654,25 @@ export const oneWithButtons = part({
 
 const rings = (c: C, a: Hand, on: (b: Hand) => boolean): void => { for (const b of others(c, a)) if (b.on !== null && on(b)) c.squeeze(b); };
 const onWound = (c: C, b: Hand): boolean => c.held(b).some(isWound);
-/** Whether this hurt was a shot at a foe, and no shot at a rib: out of a hand that shoots, a foe or a wreck she has fire for her, the city. */
-const shotAt = (c: C, by: string): boolean => {
-  const b = c.hand(by);
-  return b ? has(b, "niceGun") || has(b, "sorryGun") : by === "city" || c.holders(by).length > 0;
+/** A blow has landed on what stands before a bay, whoever holds it or nobody. */
+const answers = (c: C, a: Hand, _n: unknown, h: Readonly<Hit>): void => { if (!passes(c, h)) rings(c, a, (b) => onFoe(c, b)); };
+/** The same with the hands on wounds. What goes through opens its wound first: then they squeeze. */
+const answersAll = (c: C, a: Hand, _n: unknown, h: Readonly<Hit>): void => {
+  if (passes(c, h)) return;
+  rings(c, a, (b) => onFoe(c, b) || (h.through <= 0 && onWound(c, b)));
+  c.memo(a, "rung", h.through > 0 ? h.rib + 1 : 0);
 };
+const hushes = (c: C, a: Hand, _n: unknown, h: Hit): void => { if (c.foe(h.by) && !passes(c, h)) c.memo(a, `hush ${h.by}`, c.s.turn); };
 export const dinnerGong = part({
   id: "dinnerGong", name: "Reprisal", family: "taken", rarity: "uncommon", looks: "bell", grip: 3, places: 1, n: {},
-  text: "When a blow lands on a ship, container, wreck or missile it holds, every other hand on a ship squeezes.",
+  // Only what it held itself counted: that waited for a blow on one thing, while everything else she had kept the blows away (asked for so by the lead, 2026-12-26).
+  text: "When a blow lands on anything that stands in front of a bay, every other hand on a ship squeezes.",
   job: "gives you a turn inside theirs",
-  on: {
-    // A shot at a rib tells both what it hit and what it hurt: it is one shot.
-    stop: (c, a) => c.memo(a, "struck", 1),
-    hitOnHeld: (c, a, _n, h) => { c.memo(a, "struck", 0); if (!passes(c, h)) rings(c, a, (b) => onFoe(c, b)); },
-    hurtHeld: (c, a, _n, _f, _x, by) => { if (a.memo["struck"] !== 1 && shotAt(c, by)) rings(c, a, (b) => onFoe(c, b)); },
-  },
+  on: { hitOnHeld: answers, hitOnOther: answers },
   own: {
     name: "Every Wound", grip: 4, text: "So does every other hand on a wound.",
     on: {
-      // What goes through opens its wound first: then the hands on wounds squeeze.
-      hitOnHeld: (c, a, _n, h) => {
-        c.memo(a, "struck", 0);
-        if (passes(c, h)) return;
-        rings(c, a, (b) => onFoe(c, b) || (h.through <= 0 && onWound(c, b)));
-        c.memo(a, "rung", h.through > 0 ? h.rib + 1 : 0);
-      },
+      hitOnHeld: answersAll, hitOnOther: answersAll,
       wounded: (c, a, _n, rib) => {
         if (a.memo["rung"] !== rib + 1) return;
         c.memo(a, "rung", 0);
@@ -689,10 +683,7 @@ export const dinnerGong = part({
   metal: {
     name: "Silenced", text: "The ship that struck does nothing more this turn.",
     on: {
-      stop: (c, a, _n, h) => {
-        c.memo(a, "struck", 1);
-        if (c.foe(h.by) && !passes(c, h)) c.memo(a, `hush ${h.by}`, c.s.turn);
-      },
+      stop: hushes, stopOther: hushes,
       foeActs: (c, a, _n, _act, f) => a.memo[`hush ${f.id}`] !== c.s.turn,
     },
   },
@@ -703,15 +694,17 @@ const towed = new Set<string>();
 /** The most pull any ship can have while this hand holds one; null: it sets no limit. A pull no grip reaches is none. */
 const limit = (c: C, a: Hand): number | null => { const held = c.foe(a.on), p = held === undefined ? NEVER : c.pullOf(held); return p >= NEVER ? null : p; };
 /** What a ship loses of its own pull by this hand, for good or for as long as it holds. */
-const slack = (c: C, a: Hand, f: SeenFoe): number => { const most = limit(c, a); return most === null || f.id === a.on || f.pull >= NEVER ? 0 : Number(f.memo["towed"] ?? 0) + Math.max(0, f.pull - most); };
+const slack = (c: C, a: Hand, f: SeenFoe): number => { const most = limit(c, a); return most === null || f.pull >= NEVER ? 0 : Number(f.memo["towed"] ?? 0) + Math.max(0, f.pull - most); };
 export const convoyLine = part({
   id: "convoyLine", name: "Speed Limit", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
-  // Which ship one holds, and that the smallest is worth keeping: nothing asked for that (asked for so, 2026-12-24).
-  text: "No ship has more pull than the ship it holds.",
+  // Which ship one holds, and that the smallest is worth keeping: nothing asked for that (asked for so, 2026-12-24). It needed a weak ship beside a strong one: so the one it holds is weak (these words asked for so by the lead, 2026-12-26).
+  text: "The ship it holds takes half the grip to catch, and no other ship takes more than that.",
   job: "keep the small one, and take the large ones with a hand each",
   on: {
     pull: (c, a, _n, p, f) => {
-      if (p >= NEVER || a.on === null || f.id === a.on || towed.has(a.on)) return p;
+      if (p >= NEVER || a.on === null) return p;
+      if (f.id === a.on) return Math.ceil(p / 2);
+      if (towed.has(a.on)) return p;
       const outer = !towed.has(f.id);
       towed.add(f.id);
       try { return Math.min(p, limit(c, a) ?? p); } finally { if (outer) towed.delete(f.id); }
@@ -737,11 +730,13 @@ const glare = (c: C, n: { readonly each: number; readonly dark: number; readonly
 export const burningGlass = part({
   id: "burningGlass", name: "City Mirror", family: "taken", rarity: "uncommon", looks: "lamp", grip: 3, places: 1, n: { each: 1, dark: 3, all: NUMBERS.start.lights, next: 0 },
   // The run pays, and not this fight (asked for so, 2026-12-24).
-  text: "Once a fight, it can hurt a ship it held last turn by {each} for each light of the city. {dark:word} then go out.",
+  // It had to have held the ship a turn before: by then the ship was caught or broken (asked for so by the lead, 2026-12-26).
+  text: "Once a fight, it can hurt the ship it holds by {each} for each light of the city. {dark:word} then go out.",
   job: "the whole city turns on one ship, and is darker after",
   now: { text: "{sum} now.", n: (c, a, n) => (a.ever["called"] === 1 ? null : { sum: glare(c, n) }), or: "Not again in this fight." },
   on: {
-    uses: (c, a, n) => (a.turns >= 1 && a.ever["called"] !== 1 && glare(c, n) > 0 ? c.held(a).filter((id) => c.foe(id) !== undefined) : []),
+    usesNow: () => true,
+    uses: (c, a, n) => (a.ever["called"] !== 1 && glare(c, n) > 0 ? c.held(a).filter((id) => c.foe(id) !== undefined) : []),
     use: (c, a, n, to) => {
       const f = c.foe(to), x = glare(c, n), next = n.next > 0 ? behind(c, to) : undefined;
       if (!f) return;
@@ -752,7 +747,7 @@ export const burningGlass = part({
       c.darken(n.dark);
     },
   },
-  own: { name: "Dark Glass", grip: 4, n: { dark: 0 }, text: "Instead: once a fight, it can hurt a ship it held last turn by {each} for each of the city's lights that are dark. No more go out." },
+  own: { name: "Dark Glass", grip: 4, n: { dark: 0 }, text: "Instead: once a fight, it can hurt the ship it holds by {each} for each of the city's lights that are dark. No more go out." },
   metal: { name: "Passing Glare", grip: 4, n: { next: 1 }, text: "The next ship to the right is hurt as much." },
 });
 
