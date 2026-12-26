@@ -53,7 +53,7 @@ import type { Ground as CarryGround, Taken } from "./carried.ts";
 import { ON_KEY, goesTo, groundIn, useCarried, useClicksTaken, useOnKey } from "./carried.ts";
 import { Together } from "./card.tsx";
 import { Chip, Course, HeldOver, HeldSmall, laidRow, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
-import { whatIf } from "./engine.tsx";
+import { whatIf, workOf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
 import { Gifts } from "./keeps.tsx";
 import { handChips, leftShown, orderIn, signChips } from "./left.tsx";
@@ -1880,6 +1880,6 @@ export const fightKeys: Keys = (e, m, send) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== "e") return false;
   if (!m.legal.some((x) => x.key === KEY.work)) return false;
   workPressed();
-  send({ kind: "act", key: KEY.work });
+  send({ kind: "act", key: workOf(m.obs) });
   return true;
 };
