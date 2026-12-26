@@ -62,8 +62,8 @@ describe("we know where the ship at the way out is thin", () => {
   it.each(Object.entries(GROUPS).flatMap(([id, g]) => (g.rank === "boss" ? [[id, id === "capstan" ? "chain" : g.foes[0]!] as const] : [])))("%s: the first hand on the %s has twice its grip", (group, kind) => {
     const [plain, left] = on(group, kind, false) as [number, number], [grip, less] = on(group, kind, true) as [number, number];
     expect(grip).toBe(plain * 1.5);
-    // Nothing hurts Appeal, and it is caught the sooner. A pane that only cracks is whole again as the turn ends, and the one out of reach is squeezed from its tether on.
-    if (group !== "appeal" && group !== "glasshouse") expect(less).toBe(Math.max(0, left - plain / 2));
+    // Nothing hurts Appeal, and it is caught the sooner. Talok is ready for hands. A pane that only cracks is whole again as the turn ends, and the one out of reach is squeezed from its tether on.
+    if (group !== "appeal" && group !== "talok" && group !== "glasshouse") expect(less).toBe(Math.max(0, left - plain / 2));
   });
 });
 

@@ -8,6 +8,7 @@ import type { KeptWreck } from "../rules/types.ts";
 import type { FightBook, Known } from "./engine.ts";
 import { can, Fight, forecast, guess, heldBy, keys, kindIn, know, racksIn, seats, start, step } from "./engine.ts";
 import { value } from "./players.ts";
+import { habitOf } from "./habit.ts";
 import { hullHere, type State, type Thing } from "./types.ts";
 import { named, without } from "./without.ts";
 import { actText, tell, type Told } from "./words.ts";
@@ -63,7 +64,7 @@ export function resultOf(k: Known, s: State): FightResult {
     if (x.kind !== "wreck" || x.of === null) continue;
     for (const foe of x.memo["each"] === 1 && x.bag.length > 0 ? x.bag.filter((b) => b !== "crate") : [x.of]) wrecks.push(...many({ foe, parts: k.foes.get(foe)?.parts ?? [], ...where(x.id) }, times));
   }
-  return { blood: s.blood, containers, wrecks, kept, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n), cost: s.cost ?? {} };
+  return { blood: s.blood, containers, wrecks, kept, turns: s.turn, earned: s.earned, carry: s.carry, counts: Object.fromEntries(s.people.map((p) => [p.id, { ...p.counts }])), wounds: s.wounds.map((w) => w.n), cost: s.cost ?? {}, habit: habitOf(s.did, s.habit) };
 }
 
 export function door(book: FightBook): Door {
@@ -76,7 +77,7 @@ export function door(book: FightBook): Door {
     known: k,
     start: (o) => start(k, {
       seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), ...(o.back === undefined ? {} : { back: o.back }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
-      containers: o.containers, lights: o.lights, ...(o.battle === undefined ? {} : { battle: o.battle }), hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), begins: o.begins, carry: o.carry,
+      containers: o.containers, lights: o.lights, ...(o.battle === undefined ? {} : { battle: o.battle }), hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), ...(o.habit === undefined ? {} : { habit: o.habit }), begins: o.begins, carry: o.carry,
     }),
     // All of them, each container of hers too: the page can do nothing else, and one that can't be pulled out says nothing (reported on 2026-12-23: only three of nine came).
     legal: (s) => keys(k, s, true).map((key) => act(s, key)),

@@ -1,7 +1,7 @@
 // What a run is made of. Everything here is plain JSON: a state is saved, copied and compared as it stands.
 
 import type { Dice } from "./dice.ts";
-import type { Since } from "./fight-door.ts";
+import type { Habit, Since } from "./fight-door.ts";
 
 // ---------------------------------------------------------------------------
 // Verbs in use: the one language of cards, people, arms, things and signals.
@@ -423,6 +423,8 @@ export type RunState = {
   carry: Readonly<Record<string, Json>>;
   /** What each kind of ship has cost her in this run, in blood. A run saved before 2026-12-24 has what `broughtUp` makes of the fights it won. */
   cost?: Readonly<Record<string, number>>;
+  /** How often she has thrown, held ships, and held what guards her, in all fights of the run (asked for so, 2026-12-26). A run saved before that has none until its next fight. */
+  habit?: Habit;
   /** How many turns the last fight took in which each kind of ship stood. A run saved before 2026-12-26 has none for the fights before that. */
   lasted?: Readonly<Record<string, number>>;
   /** What was chosen at each signal, in order; null: passed by. */

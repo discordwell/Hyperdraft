@@ -141,6 +141,8 @@ const DEALT: Readonly<Record<string, Group>> = {
   sentence: hard(3, "sentence"),
 
   appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
+  // Talok, his two friends from the first turn, and whoever he calls: whom she goes for first is hers to choose (asked for so, 2026-12-26).
+  talok: boss(3, "talok", "ram", "lighter"),
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station", "station"),
 };
 

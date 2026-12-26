@@ -86,7 +86,7 @@ export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, th
   return {
     act: s.act, rank, group, foes: stands.foes, ...arrivesIn(stands), ...backIn(book, s, stands),
     deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, ...(isCity(book, s, { kind: rank }) ? { battle: true as const } : {}),
-    rules: rulesOf(book, s), difficulty: s.difficulty, beaten: beatenIn(book, s), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), difficulty: s.difficulty, beaten: beatenIn(book, s), ...(s.habit === undefined ? {} : { habit: s.habit }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 

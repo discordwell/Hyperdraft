@@ -67,6 +67,7 @@ export const BOSSES = {
   glasshouse: { name: "The Glasshouse", act: 2, frees: "obuya", parts: ["bootScraper", "letterbox", "niceGun"] },
   everythingInItsPlace: { name: "Absolute", act: 3, frees: null, parts: ["churchOrgan", "bigLoudOne", "dinnerGong"] },
   appeal: { name: "Appeal", act: 3, frees: null, parts: ["churchOrgan", "bigLoudOne", "dinnerGong"] },
+  talok: { name: "Infernal Course", act: 3, frees: null, parts: ["bootScraper", "frontDoor", "goodBoots"] },
 } as const satisfies Record<string, Boss>
 
 export type ShipId = keyof typeof SHIPS

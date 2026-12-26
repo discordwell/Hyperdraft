@@ -1,6 +1,7 @@
 // What a fight is made of: its state, the records its content is written as, the hooks a record may have, and `C`, what
 // a hook is given. The state is plain JSON. HOOKS.md says the same for whoever writes a part.
 
+import type { Habit } from "../rules/fight-door.ts";
 import type { Family, Json, Rank, Rarity, Use, Way } from "../rules/types.ts";
 
 /** How a part has grown: not at all, one way, the other, or both. */
@@ -104,7 +105,7 @@ export type Thing = {
  * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  * `counts`: its number says how many there are of something on the board, and neither the difficulty nor the siege makes it another one (asked for so, 2026-12-23).
  */
-export type Act = { readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true; /** So much of `n` is what the ship that let it out adds (`harder`), and so much of that is off again for as long as that one is caught (Appeal on Hard). */ readonly adds?: number; readonly eased?: number; /** It comes even if its ship is broken before (a shutter on Hard). */ readonly sure?: true };
+export type Act = { /** It is said over the ship as an act is, and is nothing the ship does: what Talok is ready for. */ readonly sign?: true; readonly counts?: true; readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean; /** It is `always` for as long as another ship says so, and no longer (the Adjutant on Hard). */ readonly ordered?: true; /** So much of `n` is what the ship that let it out adds (`harder`), and so much of that is off again for as long as that one is caught (Appeal on Hard). */ readonly adds?: number; readonly eased?: number; /** It comes even if its ship is broken before (a shutter on Hard). */ readonly sure?: true };
 
 export type Foe = {
   readonly id: string;
@@ -216,6 +217,8 @@ export type State = {
   /** What she did this turn, and the turn before. */
   did: readonly Did[];
   didLast: readonly Did[];
+  /** What she has done in this run up to the turn before, by its kind. Left out: a fight from a build that did not count it. */
+  habit?: Habit;
   /** The hands that `now.let` has counted. */
   letBy: readonly string[];
   /** Hands that have let go in this whole fight, one that did so in several turns once for each. Left out: none, or a fight from a build that did not say. */
@@ -493,6 +496,8 @@ export type FoeHooks<N = Numbers> = {
   canHit?(c: C, f: SeenFoe, n: N, g: SeenFoe): boolean | undefined;
   /** Whether it is caught, `yes` being what the rules say. */
   caught?(c: C, f: SeenFoe, n: N, yes: boolean): boolean;
+  /** true: no hand's squeeze hurts `g`, which is this foe or another, though it holds it. */
+  unhurt?(c: C, f: SeenFoe, n: N, g: SeenFoe): boolean;
   /** What one hand's squeeze is worth on it, each hand by itself, before they are added. */
   squeezed?(c: C, f: SeenFoe, n: N, x: number, a: Hand): number;
   /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. `whole`: how large that was, though it had less hull left than that for a throw to take. */
