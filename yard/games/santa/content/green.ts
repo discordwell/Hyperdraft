@@ -41,13 +41,15 @@ export const FOES: readonly EnemyDef[] = [
   foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move, until ${NEW} new ones have come. There are never more than ${FORKS} at once.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Slips", "club", strikes(9)), move("stumble", "Gives under you", "club", strikes(11)), move("fall", "Throws you down", "club", strikes(16))),
 
-  foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
+  // The hits of the loop, the zone, the cloud and the red lamps are a notch lower since 26 December 2026: 10 of 37 first runs on Hard ended in a hacker house here and 8 of 31 at a boss, where the
+  // strongest player lost 0 of 120 and 1 of 74 (players). The loop's come to 4 on Hard and 3 on Regular.
+  foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(3.5, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.
-  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Scratches", "hook", strikes(5)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last clock reset, counting this one"))))),
+  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Scratches", "hook", strikes(5)), move("peck", "Pecks", "bite", strikes(6)), move("crow", "Says it is morning", "bite", strikes(5, each(0, 1, "turn since the last clock reset, counting this one"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 140, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
-  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(10, 3, "card it has")), limit("pours", 0))),
-  ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), idle("dark", "Dark"))),
+  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(7), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(8, 3, "card it has")), limit("pours", 0))),
+  ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(7)), move("glare", "Glares", "flame", strikes(10)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), idle("dark", "Dark"))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 105, [], move("shield", "Glows green", null, limit("greens", 6))), idle("dark", "Dark")),
   aside(foe("lights_white", "Dependencies, White", "boss", 69, [], move("add", "Glows white", null, limit("lamps", 1))), idle("dark", "Dark")),
   aside(byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))), idle("none", "No ants left to call")),

@@ -1,6 +1,6 @@
 // The questions the wiki answers about UNDO (games/four-dollars/wiki/questions.ts), each proved by how many of the things he has
 // just done go back, on Regular and on Hard. games/four-dollars/test/wiki-questions.test.ts reads the names given to `proves`
-// here. That a whole run goes back to its start or to where the last boss fell: there-and-back.test.ts.
+// here. That it is so all through a run, and that a case won stays won: there-and-back.test.ts.
 
 import { describe, expect } from "vitest";
 import type { Difficulty, GameState } from "@yard/core";
@@ -71,9 +71,9 @@ describe("the questions the wiki answers about UNDO", () => {
     goBack(ninth, [rye, duck, jab], 3, 3);
     goBack(ninth, [play("case_file"), play("snoop"), doing("scryPlace"), jab], 4, 1);
     goBack(ninth, [jab, ends], 2, 0);
-    // The day has turned, and nothing is done on the new one; then something is, and on Hard the day before stands.
+    // The day has turned, and nothing is done on the new one; then something is, and the day before stands.
     goBack(won, [takes], 1, 1);
-    goBack(won, [takes, rests], 2, 1);
+    goBack(won, [takes, rests], 1, 1);
     // Who owes you one for the Friday money is new to you, and stands on Hard. The money itself is not.
     const friday = morning(3, "friday_money");
     goBack(friday, [doing("mech", "caller:friday_money:take")], 1, 1);
@@ -82,11 +82,11 @@ describe("the questions the wiki answers about UNDO", () => {
 
   proves("undo-card", () => {
     // A card picked, until he has gone out to a case.
-    goBack(won, [takes, follows], 2, 0);
+    goBack(won, [takes, follows], 0, 0);
     // The shop: all he bought and took out goes back with the way out of it, until he goes out or does something the next day.
     const shop = [doing("offDuty", "fence"), doing("buyCard"), doing("buyRelic"), doing("removeCard"), doing("leaveFence")];
     goBack(morning(5, ""), shop, 5, 5);
-    goBack(morning(5, ""), [...shop, follows], 6, 0);
-    goBack(morning(7, "rosa_wants_a_partner"), [...shop, doing("mech", "caller:rosa_wants_a_partner:supper")], 6, 1);
+    goBack(morning(5, ""), [...shop, follows], 0, 0);
+    goBack(morning(7, "rosa_wants_a_partner"), [...shop, doing("mech", "caller:rosa_wants_a_partner:supper")], 1, 1);
   });
 });

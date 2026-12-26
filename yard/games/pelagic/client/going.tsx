@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
+import { PAN_Y } from "../../../packages/shell/src/theme/touch.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
@@ -320,7 +321,7 @@ function Mine(props: {
   const tip = useCardTip(c.face, { title: says, ...face });
   const attrs = { tabIndex: props.tab ? "0" : "-1" };
   return (
-    <span {...asItIs(c.face)} data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? "pan-y" : undefined }}>
+    <span {...asItIs(c.face)} data-deck-card={c.uid} data-moves={k === null ? undefined : ""} onPointerDown={props.onDown} onFocus={props.onFocus} style={{ opacity: props.lifted ? 0.3 : 1, touchAction: phone ? PAN_Y : undefined }}>
       {k === null ? (
         <UiButton tip={tip} attrs={attrs} label={name} onClick={props.onNo}>{props.children}</UiButton>
       ) : (

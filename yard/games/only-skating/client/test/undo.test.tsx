@@ -1,7 +1,7 @@
-// What Undo takes back between fights: on Hard whatever was chosen at a stop, one after another, until she sets out for the
-// next one (client/undo.ts `goesBack`), on Regular that and the way there (the shell's session/way.ts `settles`). Random runs
-// go through every stop there is, each fight won where it stands, and everything chosen there is taken back, compared whole,
-// and chosen again.
+// What Undo takes back between fights: whatever was chosen at a stop, one after another, until she sets out for the next one
+// (the owner, 2026-12-24 and 2026-12-26); on Hard but for a choice that showed what nobody could know (client/undo.ts
+// `goesBack`). Random runs go through every stop there is, each fight won where it stands, and everything chosen there is
+// taken back, compared whole, and chosen again.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -13,6 +13,7 @@ import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
+import { stopOf } from "../../../../packages/shell/src/session/stood.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { won } from "../../test/helpers/stops.ts";
@@ -38,7 +39,9 @@ const atRest = (s: GameState["screen"]): boolean => s.screen === "study" && s.th
 /** Where a run stands, for a table of its steps: the page, and what it asks. */
 const page = ({ screen: s }: GameState): string => (s.screen === "reward" ? `reward ${s.queue[0]?.choice ?? "none"}` : s.screen === "study" ? (atRest(s) ? "rest fix" : `study ${s.does ?? "upgrade"}`) : s.screen);
 const hub = (s: GameState): string => JSON.stringify(((engine.observe(s).screen as { readonly hub?: readonly { readonly key: string }[] }).hub ?? []).map((o) => o.key));
-/** Whether a step showed what nobody could know or left the stop, told by its pages: another page of the same reward, the gods come with an offer, a stop or an act further on. */
+/** Whether a step left the stop for the next one. */
+const sets = (before: GameState, after: GameState): boolean => after.run.map !== undefined && after.run.map.at !== null && before.run.map?.at !== after.run.map.at;
+/** Whether a step stands on Hard, told by its pages: it left the stop, or showed what nobody could know, as another page of the same reward, the gods come with an offer, an act further on. */
 function stands(before: GameState, after: GameState): boolean {
   const [b, a] = [before.screen, after.screen];
   if (before.run.act !== after.run.act || before.run.map?.at !== after.run.map?.at || a.screen === "encounter" || a.screen === "over") return true;
@@ -73,12 +76,12 @@ describe("a choice at a stop", () => {
       const r = rand(seed * 77 + (difficulty === "hard" ? 1 : 0));
       let s: Session<Shape>, taken: { readonly key: ActionKey; readonly before: GameState }[] = [], left: GameState | null = null;
       walk(begun(seed, difficulty), 60, (before) => {
-        if (before !== left) [s, taken] = [Session.fixture(client, before, profile), []];
+        if (before !== left) [s, taken] = [Session.fixture(client, before, profile, (obs) => stopOf(client, obs)), []];
         const l = s.legal()[r.below(s.legal().length)]!, name = s.nameOf(l.key), what = `${seed}: ${page(before)}, ${name}`, { action } = l;
         expect(s.act(l.key).ok).toBe(true);
         const after = stateOf(s), kind = `${page(before)}: ${action.t === "offDuty" ? action.what : action.t === "mech" ? (l.key.includes(":walk") ? "walk" : "take") : action.t}`;
         kinds.set(kind, (kinds.get(kind) ?? new Set()).add(s.undoDepth() > 0 ? "goes back" : "stands"));
-        expect(s.undoDepth(), what).toBe(difficulty === "hard" && stands(before, after) ? 0 : taken.length + 1);
+        expect(s.undoDepth(), what).toBe((difficulty === "hard" ? stands : sets)(before, after) ? 0 : taken.length + 1);
         if (s.undoDepth() === 0) taken = [];
         else {
           expect(s.undoName(), what).toBe(name);
@@ -98,7 +101,7 @@ describe("a choice at a stop", () => {
     }
     for (const [kind, on] of Object.entries(KINDS)) {
       const did = [...(kinds.get(kind) ?? [])];
-      if (difficulty === "regular") expect(did, kind).toEqual(["goes back"]);
+      if (difficulty === "regular") expect(did, kind).toEqual([kind === "board: travel" ? "stands" : "goes back"]);
       else if (on === "either") expect(did, kind).toContain("goes back");
       else expect(did, kind).toEqual([on]);
     }

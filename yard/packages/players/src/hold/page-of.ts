@@ -2,13 +2,13 @@
 
 import { only, some } from "../../../protocol/src/only.ts";
 import { PAGE_VERSION } from "../../../protocol/src/page.ts";
-import type { OwnAct, Word } from "../../../protocol/src/page.ts";
+import type { Word } from "../../../protocol/src/page.ts";
 import { cardName, inFight, pageOf } from "./game.ts";
-import type { Fight, Hold, Page, RunState, Seen } from "./game.ts";
+import type { CardInDeck, Fight, Hold, Page, RunState, Seen } from "./game.ts";
 import { ACTS, atChart, chartOf, choiceOf, reckon } from "./page-between.ts";
 import type { Reckon } from "./page-between.ts";
 import { fightOf } from "./page-fight.ts";
-import type { HoldPage, HoldPlace, HoldRun } from "./page.ts";
+import type { HoldAct, HoldPage, HoldPlace, HoldRun, Part } from "./page.ts";
 import { s } from "./say.ts";
 import { inDeck, whoIs } from "./things.ts";
 import { idOf, offersOn } from "./words.ts";
@@ -33,7 +33,7 @@ function rulesOf(h: Hold): Word[] {
     `The run: one light of the city goes out each day. In the last fight each light burns the last ship for 1 at the end of every turn, and each container still aboard as you come there lights ${relights === 1 ? "one" : relights} more. The darker the city, the larger each ship's first blow of a turn. Once no light is left, days cost blood instead.`,
     "Containers are thrown, stood before a bay, and pay at docks. Each takes a cubicle, and so does each part that joins you: with none free, something is cut loose. Your parts are a deck of hands. Wounds and what hands grew are gone after a fight; lost blood is not.",
     "A turn: the free places are filled with hands from the top of your deck, and the ships show what they will do. Each hand acts once: take hold of something, change to something else, take something out of another hand, throw what it holds, or hit, if its words say so. What it took hold of this turn it can throw next turn at the earliest. Letting go is free, but after that the hand does nothing more this turn. Putting what a hand holds before another bay is free.",
-    "Grip is how hard a hand holds, and for how many turns: as the turn ends a ship loses that much hull, a wound gets that much smaller, and then the hand has 1 grip less; at 0 it lets go. Several hands may hold the same thing, and a hand that holds something takes hold of nothing else before it lets go. Pull: with that much grip on it a ship is caught. It does not strike, it can be put before a bay to take what comes there, and it can be thrown if it was caught when the last turn ended too.",
+    "Grip is how hard a hand holds, and for how many turns: as the turn ends a ship loses that much hull, a wound gets that much smaller, and then the hand has 1 grip less; at 0 it lets go. A hand can also hold a hand that holds something: that one then loses no grip as the turn ends, but the one on top does, and its own grip is not on the ship. Several hands may hold the same thing, and a hand that holds something takes hold of nothing else before it lets go. Pull: with that much grip on it a ship is caught. It does not strike, it can be put before a bay to take what comes there, and it can be thrown if it was caught when the last turn ended too.",
     `A blow goes to one of your five bays. One thing stands before a bay: a second one put there changes places with it. What stands before that bay stops as much as its number (a ship: its hull) and loses that much; the rest gets through. It opens a wound, which bleeds its number at every end of a turn until hands have closed it, or, if the blow is blunt, takes the blood at once. A missile is a blow that takes a turn to land: a hand can take it, and throw it. A container (${crate}) taken out of its cubicle stands before that bay, or goes to the unguarded bay that is struck hardest.`,
     `Throwing: all hands on a thing throw it together, and can do no more that turn. What is thrown and the ship it hits both lose the smaller of their two numbers; a container or wreck is gone after it. In the turn in which the last ship breaks, the containers thrown at a ship come back whole. A ship at 0 hull breaks and leaves a wreck, in the strongest hand on it, or adrift. What nobody holds drifts for ${drift} turns more and is gone.`,
     `Stowing puts a held container or wreck into a free cubicle: the hand is empty then, with ${stowing} grip less, and stays a turn. What your hands hold and your cubicles have when the fight ends is yours: each wreck gives one thing, a part, blood or a container.`,
@@ -42,14 +42,17 @@ function rulesOf(h: Hold): Word[] {
 }
 
 function runOf(h: Hold, obs: Seen, f: Fight | null, all: boolean): HoldRun {
-  const { harder, next } = obs.siege, lights = f?.lights ?? obs.lights, there = f === null, special = obs.arms.filter((a) => a !== "plain");
+  const { siege: { harder, next }, lights } = obs, there = f === null, special = obs.arms.filter((a) => a !== "plain");
+  /** In a fight "c1" is a container, and a part has the number of its hand. */
+  const hands = f === null ? null : new Map([...f.arms, ...f.deck, ...f.gone, ...f.later, ...(f.flown ?? []), ...f.things.flatMap((x) => x.card ?? [])].map((c) => [c.uid, c.id]));
+  const part = (c: CardInDeck): Part => (hands === null ? inDeck(h, c, all) : only<Part>({ ...inDeck(h, c, all), id: hands.get(c.uid) }));
   return only<HoldRun>({
     act: obs.act, acts: obs.acts, actName: ACTS[obs.act - 1]!, day: obs.day, difficulty: obs.difficulty === "hard" ? "hard" : "regular",
-    health: { now: f?.blood ?? obs.blood, most: f?.max ?? obs.bloodMax }, lights, dayCosts: lights <= 0 ? obs.dark : undefined, larger: harder, largerAt: next === null ? undefined : { lights: next.lights, larger: next.harder },
+    health: { now: obs.blood, most: obs.bloodMax }, lights, dayCosts: lights <= 0 ? obs.dark : undefined, larger: harder, largerAt: next === null ? undefined : { lights: next.lights, larger: next.harder },
     money: there ? obs.containers : undefined, cubicles: there ? { free: Math.max(0, obs.racks.free), all: obs.racks.all, parts: obs.racks.parts } : undefined,
     begins: there ? some(obs.begins.map((b) => h.said.BEGIN_WORDS[b] ?? b)) : undefined,
     // In a fight they are her hands, and she has those of the deck beside them when she asks for everything.
-    deck: there || all ? { n: obs.deck.length, cards: obs.deck.map((c) => inDeck(h, c, all)) } : undefined,
+    deck: there || all ? { n: obs.deck.length, cards: obs.deck.map(part) } : undefined,
     away: there ? some(obs.out.map(({ card, back, brings }) => ({ name: cardName(h, card), back, ...(brings === "" ? {} : { says: brings }) }))) : undefined,
     aboard: there || all ? some(obs.people.map((p) => whoIs(h, p.id, all))) : undefined,
     arms: there ? obs.arms.length : undefined, otherArms: there || all ? some(special.map((a) => whoIs(h, a, all))) : undefined,
@@ -68,10 +71,14 @@ function placeOf(h: Hold, obs: Seen, page: Page, offers: readonly Offer[]): Hold
 
 /** The page of a moment. */
 export function holdPage(h: Hold, state: RunState, o: PageOptions = {}): HoldPage {
-  const obs = h.run.observe(state), page = pageOf(obs), offers = offersOn(h, state, obs), all = o.all === true, first = !all && o.line === 0, cost = o.cost ?? ((stop) => reckon(h, stop));
+  const f = inFight(state), all = o.all === true, first = !all && o.line === 0;
+  // In a fight the lights and her blood are the fight's: the run has them as they were when it began.
+  const obs = h.run.observe(f === null ? state : { ...state, lights: f.lights, blood: f.blood, bloodMax: f.max }), page = pageOf(obs), offers = offersOn(h, state, obs);
+  // A cost takes seconds to reckon, so in a fight the ones ahead stay as they were before it.
+  const reckons = o.cost ?? ((stop) => reckon(h, stop)), before = f === null || !all ? null : new Map(h.run.observe(state).chart.stops.map((x) => [x.id, x])), cost: Reckon = (stop) => reckons(before?.get(stop.id) ?? stop);
   // The page has the fight without what it hides: no dice, and the deck in no order.
-  const seen = inFight(state) === null || page.kind !== "fight" ? null : page.fight;
-  const acts = offers.map(({ key, words, listed }) => only<OwnAct>({ id: idOf(key), says: words, alike: listed ? undefined : true, ends: key === "f:end" ? true : undefined }));
+  const seen = f === null || page.kind !== "fight" ? null : page.fight;
+  const acts = offers.map(({ key, words, listed, other }) => only<HoldAct>({ id: idOf(key), says: words, alike: listed || other === true ? undefined : true, unlisted: other, ends: key === "f:end" ? true : undefined }));
   return only<HoldPage>({
     version: PAGE_VERSION, form: all ? "all" : "new", line: o.line,
     calls: { health: "blood", foeHealth: "hull", money: "containers", fight: "fight", better: "better", discard: "spent" },

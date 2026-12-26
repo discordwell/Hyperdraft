@@ -37,6 +37,7 @@ import type { FightKept, FightsKept } from "./lookback/kept.ts";
 import type { Line } from "./session/lines.ts";
 import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
+import type { HardRule } from "./session/harder.ts";
 import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
@@ -77,7 +78,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed", hand: "hand", sideways: "sideways" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed", hand: "hand", sideways: "sideways", level: "level" } as const;
 
 /** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
 const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
@@ -262,7 +263,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
       const moved = (was: StateOf<G>) => expect.migrateSave!(was, previous as string, hash) as StateOf<G> | null;
       const undo = undoOf<G>(e.undo);
       e.undo = undo && undoCarried(undo, previous as string, moved);
-      // Regression (2026-12-24): with none of the way kept, UNDO said that the last boss stays beaten.
+      // Regression (2026-12-24): with none of the way kept, UNDO said that it was as far back as the run let him go.
       if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
@@ -272,7 +273,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "stop" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -324,7 +325,7 @@ export type ShellState = {
   readonly announce: readonly string[];
   /** How many steps UNDO can take back. */
   readonly undoDepth: number;
-  /** UNDO goes back freely, to the last act's boss (session/way.ts): the run is on Regular. */
+  /** UNDO goes back over everything to where the fight or the stop began (session/way.ts): the run is on Regular. */
   readonly free?: boolean;
   /** How many steps one went back over, and can go over again. */
   readonly aheadDepth?: number;
@@ -2110,8 +2111,8 @@ export type GameWords = {
   /** What the regular setting is beside it, said when Regular is pointed at. Absent: "Easier fights. Good for a first run." */
   readonly regular?: string;
   /**
-   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Under Regular the owner's
-   * clause about UNDO follows it, and stands alone where there is none. Absent: Hard and the Tutorial are their words alone.
+   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Absent: it is its
+   * word alone.
    */
   readonly starts?: { readonly regular?: string; readonly hard?: string; readonly tutorial?: string };
   /**
@@ -2399,6 +2400,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five. (Asked for so by a game's lead, 2026-12-23.)
+   */
+  readonly loopsKept?: number;
+  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
@@ -2536,10 +2542,12 @@ export type GameClient<G extends GameShape> = {
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
   /**
-   * The named tuning a new run plays, by the runs this browser remembers and the level it is played on: for a game that asks more after each run won.
-   * Its runs count as the game's own. Absent: the page's or the new-run page's choice. A tuning the page's address names goes before it.
+   * The rules that runs won on Hard add to it, one for each win, in their order (session/harder.ts; the owner, 2026-12-26). The
+   * shell counts the wins, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),
+   * begins his runs on Hard under the last one's tuning, and says the rules on the title, in the run, as one opens and in the
+   * wiki. Such runs count as the game's own. A tuning the page's address names goes before it.
    */
-  readonly startsUnder?: (past: Past, difficulty: Difficulty) => string;
+  readonly harder?: readonly HardRule[];
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended

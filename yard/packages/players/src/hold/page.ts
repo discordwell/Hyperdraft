@@ -2,15 +2,24 @@
 // writes the screen out of it and out of nothing else. The outer shape and whatever has its name there is the one of every
 // game (packages/protocol/src/page.ts); here stands what this game has of its own. page-of.ts makes it.
 //
-// - `id` is what the acts and the screen call a thing by: "a4" a hand, "f2" a ship, "c1" a container, "k5" a wreck. Ids are
-//   given in the order in which things came, and never by where they lie in the deck.
+// - `id` is what the acts of this page and its screen call a thing by. In a fight "a4" is a hand, and its part in `run.deck` has the
+//   same; "f2" is a ship, "c1" a container, "k5" a wreck. Between fights nothing but your parts has one, and there "c1" is a part.
+//   Ids are given in the order in which things came, and never by where they lie in the deck.
 // - A bay is its number, 1 at your head to 5 at your tail.
 // - A number without a word is in the unit of its name: blood, hull, containers, days, lights.
 
-import type { Count, Fight, Hit, Over, OwnPage, Run, Thing, Word } from "../../../protocol/src/page.ts";
+import type { Count, Fight, Hit, Over, OwnAct, OwnPage, Run, Thing, Word } from "../../../protocol/src/page.ts";
 
-export type HoldPage = OwnPage<HoldRun, HoldPlace, Chart>;
+export type HoldPage = OwnPage<HoldRun, HoldPlace, Chart, HoldAct>;
 export type HoldPlace = HoldFight | AtChart | Choice | Over;
+
+export type HoldAct = OwnAct & {
+  /**
+   * The text does not list it, and says that such can be named: a container that no listed act takes out of its bay, a cubicle in
+   * another bay (`Bay.free`). It is a choice of its own, unlike one that is `alike`.
+   */
+  readonly unlisted?: true;
+};
 
 // ---------------------------------------------------------------------------
 // What you have
@@ -24,7 +33,7 @@ export type HoldRun = Pick<Run, "act" | "day" | "difficulty" | "health"> & {
   readonly lights: number;
   /** What each day costs in blood, now that no light is left. */
   readonly dayCosts?: number;
-  /** By how much each ship's first blow of a turn is larger now, and with how many lights left it will be larger still. */
+  /** By how much each ship's first blow of a turn is larger now, and with how many lights left it will be larger still. The numbers of the blows (`Blow.damage`, and in `says`) have it in them. */
   readonly larger: number;
   readonly largerAt?: { readonly lights: number; readonly larger: number };
   readonly money?: number;
@@ -48,7 +57,7 @@ export type Named = { readonly name: string; readonly says?: string };
 
 /** A part of yours or one you can get: its name alone where you were told the rest. "+" is made better one way, "++" both ways. */
 export type Part = Partial<Face> & {
-  /** Its number in your deck, by which acts tell two of a name apart. A part on offer has none. */
+  /** By which acts tell two of a name apart: its number in your deck, and in a fight that of its hand. A part on offer has none. */
   readonly id?: string;
   readonly name: string;
   readonly rarity?: "common" | "uncommon" | "rare";
@@ -70,6 +79,7 @@ export type HoldFight = Pick<Fight, "place" | "name" | "turn"> & {
   readonly cityFires?: number;
   /** A light goes out as this turn ends. */
   readonly lightGoes?: true;
+  /** From left to right, as they stand: "the next ship to the right" is the next one here, and after the last the first. */
   readonly foes: readonly Ship[];
   /** Ships still to come: `in` so many turns. */
   readonly later?: readonly (Pick<Ship, "name" | "rules" | "move"> & { readonly in: number })[];
@@ -97,8 +107,11 @@ export type HoldFight = Pick<Fight, "place" | "name" | "turn"> & {
   readonly otherArms?: readonly (Thing & { readonly at: number })[];
   /** What comes if you end the turn now. */
   readonly endNow: EndNow;
-  /** Ending the turn wins the fight, and this is yours then. `follows`: another ship comes at once, in a new fight. */
-  readonly wins?: { readonly keeps: readonly string[]; readonly follows?: true };
+  /**
+   * Ending the turn wins the fight, and this is yours then: also the wreck of a ship that breaks as it ends, and containers that
+   * come back. `kept`: wrecks that somebody aboard keeps. `follows`: another ship comes at once, in a new fight.
+   */
+  readonly wins?: { readonly keeps: readonly string[]; readonly kept?: readonly { readonly name: string; readonly by: string }[]; readonly follows?: true };
 };
 
 /** A thing of the board by its number, and by the name that has the number in it. */
@@ -122,6 +135,13 @@ export type Ship = It & {
   readonly caughtBefore?: true;
   /** The bay it stands before. */
   readonly bay?: number;
+  /** Out of reach now, by its own rules or another ship's: "hands": no hand can take hold of it. "throws": nothing thrown hits it. */
+  readonly outOfReach?: "hands" | "throws" | "both";
+  /**
+   * What it has taken: it drifts once the ship breaks, or is caught as a turn ends, and is lost if the ship leaves with it.
+   * `untilBroken`: it keeps this also while it is caught.
+   */
+  readonly has?: readonly (It & { readonly n: number; readonly untilBroken?: true })[];
   /** One that breaks piece by piece, one a turn at most: `many` in all, `gone` of them; `left` of the hull of the one at stake, which had `most`. `left` 0: this turn has taken its piece. */
   readonly pieces?: { readonly many: number; readonly gone: number; readonly left: number; readonly most: number };
 };
@@ -159,6 +179,8 @@ export type Bay = {
   readonly wound?: { readonly bleeds: number; readonly says: string; readonly by: Holds };
   /** What stands in its cubicles. `whole`: a container that nothing has struck. */
   readonly inside?: readonly (It & { readonly n: number; readonly whole?: true })[];
+  /** Its free cubicles, by the numbers that acts call them by ("into cubicle 14"). */
+  readonly free?: readonly number[];
 };
 
 /** `n`: what it hurts thrown and stops before a bay. */
@@ -174,11 +196,12 @@ export type Moved = It & {
   readonly dragged?: true;
 };
 
+/** Up to where you can act again: what a ship had put off to the next turn is done by then, and new hands have not come yet. */
 export type EndNow = {
   readonly happens: readonly string[];
   /** It kills you. */
   readonly dies?: true;
-  /** Your blood after it, and the hull of the ships that are left. */
+  /** Your blood after it, and the hull of the ships that are left. Who comes in stands in `later`. */
   readonly health?: Count;
   readonly foes?: readonly (It & { readonly hull: number })[];
   /** How many new hands come: the places they take decide it, where the two numbers differ. */
@@ -231,7 +254,7 @@ export type Stop = {
 };
 
 export type StopFight = {
-  /** What it will about cost you, and what if it goes badly: reckoned by playing it some times with dice that are not the run's. Only where you can go now. */
+  /** What it will about cost you, and what if it goes badly: reckoned by playing it some times with dice that are not the run's. Only for a stop that no other lies before. In a fight: as it was before that began. */
   readonly cost?: Cost;
   /** What is said of it as long as that is not reckoned. */
   readonly warns?: string;

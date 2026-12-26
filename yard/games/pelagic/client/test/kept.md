@@ -64,7 +64,7 @@ goes (docs/yard/TESTS.md). How the page looks (sizes, places, colours, time) is 
 - 2026-12-21: a look's answer could not be taken back. 2026-12-22: BACK was a step, and UNDO opened the spend step again. undo
 - 2026-12-22: UNDO was grey with cards in her arms; it said a raw key. Turns opened on CAN'T UNDO. undo
 - The lead, 2026-12-24: after both orders UNDO wore the wrong sign. undo
-- The owner, 2026-12-24, BRIEF 5.145: at a stop everything goes back till she sets out, on Regular and Hard; on Regular as far as the last boss (that end of it: packages/shell/test/way.test.ts). undo
+- The owner, 2026-12-24, BRIEF 5.145: at a stop everything goes back till she sets out, on Regular and Hard. How far back a fight goes on Regular (2026-12-26, BRIEF 5.196): packages/shell/test/way.test.ts. undo
 - The owner, 2026-12-24: a page gone back to does not play its opening again. undo
 
 ## A run

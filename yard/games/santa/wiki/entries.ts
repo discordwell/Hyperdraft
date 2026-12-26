@@ -8,6 +8,7 @@ import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.
 import { DEVELOPERS } from "../content/developers.ts";
 import { isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
+import { RULES } from "../content/levels.ts";
 import { HAND, LIMIT, SACK, WINDOW } from "../content/night.ts";
 import { REINDEER } from "../content/relics.ts";
 
@@ -40,6 +41,7 @@ const HOW: OwnEntries["how"] = {
     { head: "On the way", text: "At an [s:rest] you get health back or improve a card. A [s:shop] sells cards and artifacts for cookies. Under a [s:event] there is something to choose.", shows: ["glyph:rest", "glyph:gold", "glyph:event"] },
     { head: "The last house of the act", text: `The map shows who waits there. Afterwards your sack holds ${SACK} presents again, and one more reindeer goes in front.`, shows: ["glyph:last"] },
   ],
+  harder: RULES.map((r) => ({ head: r.name, text: r.says })),
 };
 
 /** The families of the cards, as they were made. */
@@ -58,7 +60,7 @@ const groupOf = (card: string): string | undefined => Object.entries(GROUPS).fin
 
 /** A foe: `sign`, the sign of its own whose words are the line of its page, or a `rule` where it has none that tells it whole. */
 type Told = { readonly sign?: string; readonly rule?: string; readonly looks: string };
-const TWO_BARS = `On Hard he has two bars of ${content.enemies["krampus_list" as never]!.hardBaseHp} health, one after the other. When the first is empty, he drops what he has: for the rest of that turn nothing hurts him, and he makes no move. Then he takes up another of his three things.`;
+const BRINGS = "In each run he brings one of three things: his list, his basket or his chain. You see which on the map.";
 const ICICLE = "Kill it before it falls, and it hits whoever stands under it. Otherwise it hits you.";
 const FOES: Readonly<Record<string, Told>> = {
   flaky: { rule: "It hits you a little on one turn and hard on the next, so each time the hard hit comes on another turn of your clock.", looks: "cuckoo clock legs bird pine cones" },
@@ -110,7 +112,7 @@ const FOES: Readonly<Record<string, Told>> = {
   meeting: { rule: "If you play no card this turn, some of them leave before the others hit you.", looks: "office chair swivel chairs table" },
   pointer: { sign: "nobody", looks: "jacket chair coat empty" },
   regression: { rule: "It remembers the card you won your first fight with. That card deals no damage to it.", looks: "cuckoo clock large patched" },
-  pager: { rule: "Hit it this turn, or it calls another foe into the fight.", looks: "pager small grey box clip" },
+  pager: { rule: "Hit it this turn, or it calls another foe into the fight. It hits you either way.", looks: "pager small grey box clip" },
   deadline: { sign: "floor", looks: "lift elevator red lamp floors" },
   mock: { rule: "You cannot hit it until all the parcels are gone. It hits you harder for each one that is left.", looks: "christmas tree parcels lobby" },
   parcel: { sign: "empty", looks: "empty parcel box present" },
@@ -119,9 +121,9 @@ const FOES: Readonly<Record<string, Told>> = {
   car: { sign: "line", looks: "car lane queue brake lights" },
   consensus: { sign: "vote", rule: "When 3 of the 5 are dead, you have won.", looks: "radio mast red lamp" },
 
-  krampus_list: { sign: "names", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater list" },
-  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${TWO_BARS}`, looks: "krampus horns goat legs grey sweater basket" },
-  krampus_chain: { sign: "links", rule: TWO_BARS, looks: "krampus horns goat legs grey sweater chain" },
+  krampus_list: { sign: "names", rule: BRINGS, looks: "krampus horns goat legs grey sweater list" },
+  krampus_basket: { rule: `The tokens the clock keeps back go into his basket. Hit the basket, and you get them back. ${BRINGS}`, looks: "krampus horns goat legs grey sweater basket" },
+  krampus_chain: { sign: "links", rule: BRINGS, looks: "krampus horns goat legs grey sweater chain" },
   basket: { sign: "things", looks: "wicker basket" },
 };
 const stands = (id: string): boolean => content.enemies[id as never] !== undefined;
@@ -169,6 +171,11 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "hint-foes", on: "t:dry", q: "What do I do with 0 tokens on the dry turn?", a: "Prepare for it: [c:alarm] gives you Block when the dry turn starts, and cards like [c:workaround] are played at 0 tokens. Or open a present.", also: ["out of tokens", "no tokens left", "no limit left", "cannot play anything"] },
   // What is true of one thing and stands on no card.
   { id: "fan-subagents", on: "c:fan", q: "Are the cards it sends subagents in everything?", a: "Yes. [c:sync] counts each one that comes back, [c:standup] brings them back at once, and what [c:onboard] has taught goes on every hit of an attack you send." },
+  { id: "sync-many", on: "c:sync", q: "How does it go on when many come back in one turn?", a: "The 1st, 3rd, 6th, 10th, 15th, 21st, 28th and so on each add a step, with no end to it. If fifteen come back in one turn, [c:sync] deals 135 damage to every foe in all.", also: ["how many subagents count", "sync up limit", "does it stop"] },
+  { id: "onboard-many", on: "c:onboard", q: "How does it go on when many come back in one turn?", a: "The 1st, 3rd, 6th, 10th, 15th, 21st, 28th and so on each count, with no end to it. If fifteen come back in one turn, the ones you send later deal 10 more damage.", also: ["how many subagents count", "onboarding limit"] },
+  { id: "memoize-cached", on: "c:memoize", q: "What does the better one do with [c:warm]?", a: "The card you choose is Cached and costs 0 at once. With [c:warm] in play, before or after, it costs 0 for the rest of the fight.", also: ["memoize and warm cache", "costs 0 forever"] },
+  { id: "memoize-scratch", on: "c:memoize", q: "Does it pay for [c:scratch]?", a: "No, you pay for that one in parts. The better [c:memoize] makes it Cached all the same: after its damage it goes back into your draw pile and needs all its tokens anew." },
+  { id: "warm-memoize", on: "c:warm", q: "Can I use it with a card that is not Cached?", a: "Yes, with the better [c:memoize]. It makes a card Cached, and with [c:warm] that card costs 0 for the rest of the fight.", also: ["make a card cached", "memoize"] },
   { id: "build-present", on: "c:build", q: "What if I open a present before the clock resets?", a: "The damage comes at once when you open a present." },
   { id: "stash-present", on: "c:stash", q: "What if I open a present before the clock resets?", a: "The card comes back at once when you open a present." },
   { id: "samefix-copies", on: "c:samefix", q: "Do two copies count together?", a: "Yes. All copies of a card count together." },

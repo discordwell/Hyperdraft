@@ -70,6 +70,15 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 /** The attack hits made in a block, as the figures they land on, in order. */
 const struck = (block: Block<GameEvent>): FigureId[] => flat(block).flatMap((e) => (e.e === "hit" && e.attack ? [whoOf(e.target)] : []));
 
+/** How soon after a blow on a foe the next one comes, where there are many (`WAVE`): one that goes to every foe lands on all of them at once. */
+function inWave(e: GameEvent, at: At): Pick<Extract<Beat, { beat: "hit" }>, "next" | "pause" | "light"> {
+  const blows = at.level === "off" ? [] : (at.log ?? []).flatMap(flat).filter((x) => x.e === "hit" && x.target.unit === "enemy"), i = blows.indexOf(e);
+  if (i < 0 || blows.length <= WAVE.from) return {};
+  const all = (k: number): boolean => { const a = blows[k], b = blows[k + 1]; return a?.e === "hit" && b?.e === "hit" && !a.attack && !b.attack && whoOf(a.target) !== whoOf(b.target); };
+  const nth = blows.slice(0, i).filter((_, k) => !all(k)).length, ms = Math.max(WAVE.least, WAVE.first * WAVE.sooner ** nth);
+  return { next: all(i) ? 0 : ms, ...(ms < WAVE.light ? { pause: 0, light: true } : {}) };
+}
+
 /** How long each draws back before a blow, ms at Normal: a foe's is seen coming, his own follows the card at once. */
 const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
 /** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room, nor does a locomotive leave its train. */
@@ -80,6 +89,12 @@ const DOES = /^(daemon|spam)$/;
 const GREAT = { from: 14, more: 16 } as const;
 /** So many lights that come on at once are given time to be seen, one after the other (light.tsx), ms at Normal. */
 const WHOLE = { lights: 5, ms: 460 } as const;
+/**
+ * Many blows in one go, thirty subagents that come home in one turn (the owner, 2026-12-26: "if you've made that kind of degenerate build you should get to
+ * enjoy it!"): the first comes as any does, each after it sooner, and the last ones so close that all of it takes a few seconds. ms at Normal. Those nearer
+ * together than `light` flash nobody.
+ */
+const WAVE = { from: 8, first: 260, sooner: 0.89, least: 50, light: 160 } as const;
 /** How long a present takes to open (theatre.tsx `Opening`), ms at Normal, before the tokens come on. */
 const OPENS_MS = 620;
 
@@ -106,7 +121,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit (core's `absorbed` is
       // at most the amount, so a hit was never seen blocked when it read `amount === 0`).
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }, ...(foeAt(whoOf(e.target), at) === "heisenbug" ? [{ beat: "pose", who: whoOf(e.target), pose: "gone", quick: true, stays: true } as const] : [])];
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...inWave(e, at), ...(through >= GREAT.from ? { force: Math.min(1, (through - GREAT.from + 4) / GREAT.more) } : {}) }, ...(foeAt(whoOf(e.target), at) === "heisenbug" ? [{ beat: "pose", who: whoOf(e.target), pose: "gone", quick: true, stays: true } as const] : [])];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
