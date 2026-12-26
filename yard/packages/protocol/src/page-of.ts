@@ -80,7 +80,7 @@ function runOf({ run: r }: Observation, all: boolean): Run {
     owing: r.favors?.map((f) => f.name),
     // A game whose content has no flags sets none (HG; ask T5-chassis-text 3).
     noted: !all || Object.keys(r.flagMeanings).length === 0 ? undefined : r.flags.map((f) => [r.flagNames?.[f], r.flagMeanings[f]].filter((x) => x !== undefined && x !== "").join(": ")).filter((x) => x !== ""),
-    deck: { n: r.deck.length, ...(all ? { cards: r.deck.map((c) => cardOf(c, { better: true })) } : {}) },
+    deck: ((own) => ({ n: own.length, ...(all ? { cards: own.map((c) => cardOf(c, { better: true })) } : {}) }))(r.deck.filter((c) => c.foes !== true)),
   });
 }
 

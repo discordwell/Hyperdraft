@@ -38,17 +38,18 @@ const stepped = (s: GameState, a: Action): GameState => {
   return r.state;
 };
 
-/** A fight of the room won, its things in these cells: his run after it, and the prize money it paid. */
-function won(key: string, { cells = [["x", "y"]], day = 1 }: { readonly cells?: readonly (readonly string[])[]; readonly day?: number } = {}): { readonly s: GameState; readonly paid: number } {
+/** A fight of the room won, its things in these cells: what the text told of it before it was over, his run after it, and the prize money it paid. */
+function won(key: string, { cells = [["x", "y"]], day = 1 }: { readonly cells?: readonly (readonly string[])[]; readonly day?: number } = {}): { readonly told: readonly string[]; readonly s: GameState; readonly paid: number } {
   const { s } = onTheWay("fight"), { act: at, tier } = game.content.cases[CASE(key)]!;
   [s.run.act, s.run.day, s.run.hp] = [at, day, 40];
   // The key of its draws, as the map gives it: a boss's by its room alone.
   startEncounter({ game, state: s, log: createLog(false) }, { caseId: CASE(key), soured: false, street: tier === "boss" ? null : { act: at, day } });
   const es = encSim({ game, state: s, log: createLog(false) }), before = s.run.gold;
   (es.enc.mech![CAGE] as unknown as CageState).cells = cells.map((kinds) => ({ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }));
+  const { screen } = observe(game, s), told = screen.view === "encounter" ? (screen.mechLines ?? []) : [];
   es.enc.outcome = "victory";
   finishEncounter(es);
-  return { s, paid: s.run.gold - before };
+  return { told, s, paid: s.run.gold - before };
 }
 const inRoom = (key: string): readonly string[] => game.content.cases[CASE(key)]!.enemies.map((x) => x.enemy);
 
@@ -129,6 +130,24 @@ describe("a fight on the map", () => {
     expect(rowIn(2, 1)).toBeGreaterThan(rowIn(1, game.content.map!.rows));
     expect(rowIn(3, 1)).toBeGreaterThan(rowIn(2, game.content.map!.rows));
   });
+});
+
+// A reader, 2026-12-26: under the cards a boss gives stood "2 at least, 5 at most", as in any other fight, and there they are always three.
+it("the cards he chooses from are as many as the fight says before it is won, and the least and the most of them are its own", () => {
+  for (const key of ["drain", "eyes", "boss"]) {
+    const each = [1, 2, 3, 4, 5, 6].map((heads) => {
+      const { told, s } = won(key, { cells: [Array.from({ length: heads }, () => "x")] }), says = told.find((l) => l.includes("choose from"))!.match(/\d+/g)!.map(Number);
+      // A Hard room's trophies come before its cards.
+      for (let st = s; st.screen.screen === "reward"; st = stepped(st, legalActions(game, st)[0]!.action)) {
+        const [head] = st.screen.queue;
+        if (head?.choice === "card") return { cards: says[0], span: [says[1], says.at(-1)], given: head.options.length };
+      }
+      throw new Error(`${key} gives no cards`);
+    });
+    const given = each.map((x) => x.given);
+    expect([key, each.map((x) => x.cards)]).toEqual([key, given]);
+    for (const { span } of each) expect([key, span]).toEqual([key, [Math.min(...given), Math.max(...given)]]);
+  }
 });
 
 // 2026-12-17.

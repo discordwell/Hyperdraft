@@ -1052,7 +1052,7 @@ export const terms: GameTerms = {
       id: T.bag,
       name: "Your bag",
       kind: "status",
-      forms: ["Your bag", "Bag Check", "Your deck: \\d+(?: of| cards,) \\d+ free"],
+      forms: ["Your bag", "Bag Check", "[Yy]our deck: \\d+(?: of| cards,) \\d+ free"],
       short: `The last boss counts your deck as it comes in. For each card over ${bagFree}, each of its hits lands 1 harder.`,
       page: [
         `It counts each time it comes in, ${hardCard} too on Hard.`,

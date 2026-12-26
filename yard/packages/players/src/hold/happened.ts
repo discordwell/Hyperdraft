@@ -109,14 +109,14 @@ export function tellFight(h: Hold, name: Names, events: readonly FightEvent[], o
  */
 export function changed(h: Hold, was: Fight, is: Fight, key: string): string[] {
   const { door } = h.book, before = door.ask(was), after = door.ask(is), name = namesOver(h, [is, was], []), [, verb = "", who = "", to = ""] = key.split(":"), out: string[] = [];
-  const thing = (f: Fight, id: string) => f.things.find((x) => x.id === id), acts = (x: Foe): string => JSON.stringify([x.still > 0, x.acts.map(({ t, n, rib, in: wait }) => [t, n, rib, wait])]);
+  const thing = (f: Fight, id: string) => f.things.find((x) => x.id === id);
   for (const x of is.foes) {
     const had = was.foes.find((y) => y.id === x.id);
     if (had === undefined) continue;
     const unseen = had.acts.some((a) => a.rib === null), now: Foe = { ...x, thin: null, acts: x.acts.map((a) => (unseen && a.rib !== undefined ? { ...a, rib: null } : a)) };
     const does = door.ask({ ...is, foes: is.foes.map((y) => (y.id === x.id ? now : y)) }).tell(x.id).now ?? "", caught = after.caught(x.id), pull = after.pull(x.id);
     if (caught !== before.caught(x.id)) out.push(caught ? `${name(x.id)} is caught.` : `${name(x.id)} comes loose.${does === "" ? "" : ` This turn: ${does}`}`);
-    else if (acts(had) !== acts(x)) out.push(`${name(x.id)} means to do something else now${does === "" ? "." : `: ${does}`}`);
+    else if (does !== (before.tell(x.id).now ?? "")) out.push(`${name(x.id)} means to do something else now${does === "" ? "." : `: ${does}`}`);
     if (pull !== before.pull(x.id)) out.push(pull >= NEVER ? `No grip catches ${name(x.id)} now.` : `The pull of ${name(x.id)} is ${pull} now.`);
   }
   // Another hand than the one that acts: what it held was taken out of it, or thrown.

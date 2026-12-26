@@ -108,7 +108,7 @@ function sheds(x: FoeCtx): void {
   for (let piece = was; piece < now; piece++) {
     const block = fallsOn(x);
     if (block === undefined) return;
-    const uid = standMade(x.es, x.c, MADE.wall, block), health = (x.me.feetFor ?? x.me.n ?? 0) + HOUSE.piece[on(x.hard)];
+    const uid = standMade(x.es, x.c, MADE.wall, block, { foes: true }), health = (x.me.feetFor ?? x.me.n ?? 0) + HOUSE.piece[on(x.hard)];
     x.c.built.find((b) => b.uid === uid)!.health = health;
     x.c.pieces = { ...x.c.pieces, [uid]: piece };
     x.sign("sheds", { block }, health);
