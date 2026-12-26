@@ -29,6 +29,7 @@ import { skins } from "./skin.tsx";
 import { cueOf } from "./sound.ts";
 import { TitlePage } from "./title.tsx";
 import { stood } from "./way-back.ts";
+import cover from "../cover.webp";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -91,6 +92,8 @@ export default defineGame<Shape>({
   nextPictures: (obs) => [...handOf(fightOf(obs)), ...NEXT],
   needs: (page, obs) => ((f) => (page === "fight" && f !== null ? landingNeeds(obs!, f) : page === "run" && obs?.chart.at === null ? streetNeeds() : null))(fightOf(obs)),
   forms: ["desk", "phone"],
+  // The picture of the site's front page.
+  cover: { picture: cover, wide: 1200 / 750, keeps: [0, 1] },
   skin,
   glyphs,
   art: { ...art, figure },
