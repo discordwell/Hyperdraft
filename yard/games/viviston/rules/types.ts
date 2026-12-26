@@ -320,6 +320,11 @@ export type Place =
   | { readonly at: "signal"; readonly id: string }
   /** Between two acts. Key: `on`. */
   | { readonly at: "seam" }
+  /**
+   * The last stop of the run: she has landed outside the city and unloaded, and the enemy sends its flagship (asked for so by the owner, 2026-12-26). `cargo`: the
+   * containers she had aboard; they stay aboard, empty, and are hers to throw. `lights`: the city's before each of them put one on, and after. `flagship`: the group that comes. Key: `on`.
+   */
+  | { readonly at: "arrival"; readonly cargo: number; readonly lights: { readonly before: number; readonly after: number }; readonly flagship: string }
   /** `wounds`: what she died with, bow to stern; none where she arrived. */
   | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 
@@ -374,16 +379,16 @@ export type RunState = {
   /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
   readonly start?: string;
   readonly dice: Dice;
-  /** The group that lies before the city at the end of the last act, known from the first day (asked for so, 2026-12-24). A run saved before that has none, and its last act draws one as it begins. */
-  readonly last?: string;
-  /** On Hard another of them lies behind it, and comes as soon as that one is broken: nothing is mended between the two (asked for so, 2026-12-24). A run saved before that has none, and ends with the first. */
-  readonly second?: string;
+  /** The group at the end of each act, the first act's first, known from the first day (asked for so, 2026-12-24 for the last of them and 2026-12-26 for all). */
+  readonly bosses: readonly string[];
   /** From 1. */
   act: number;
   /** From 1: the day it is. */
   day: number;
-  /** Quarters of the city still lit. */
+  /** Quarters of the city still lit; less than 0: so many are black (rules/siege.ts). */
   lights: number;
+  /** Containers she has unloaded at the city; none: she is not there yet, or came there in an older build. */
+  landed?: number;
   chart: Chart;
   /** The stop she is at. */
   at: string;
@@ -479,7 +484,7 @@ export type RunEvent =
   /** Containers she was given that found no rack, and stay where they were. */
   | { readonly e: "behind"; readonly n: number }
   | { readonly e: "racks"; readonly n: number }
-  /** At the last stop: so many lights came on again for the containers aboard. */
+  /** She has landed at the city: so many lights came on for the containers she unloaded. */
   | { readonly e: "relit"; readonly n: number }
   | { readonly e: "part"; readonly what: "joined" | "home" | "overboard" | "furthered" | "out" | "back"; readonly uid: string; readonly id: string; readonly level: 0 | 1; readonly way: Way | null; readonly both?: true }
   | { readonly e: "person"; readonly what: "aboard" | "refused" | "off"; readonly id: string }

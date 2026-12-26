@@ -13,7 +13,7 @@ export function Brought({ her, at: { near, x, y, w }, shown, of, drawn }: { read
   const ref = useRef<HTMLCanvasElement>(null), px = w / 1000, left = x - w / 2, top = y - (w * CITY) / 2;
   useEffect(() => {
     const c = ref.current, g = c?.getContext('2d'); if (c === null || !g) return;
-    const k = px * shown * Math.min(2, devicePixelRatio), stays = staysOf(drawn, of); let frame = 0, empty = true;
+    const k = px * shown * Math.min(2, devicePixelRatio), stays = staysOf(of); let frame = 0, empty = true;
     c.width = Math.ceil(WIDE * k); c.height = Math.ceil(HIGH * k);
     const draw = (): void => {
       const all = burns.brought();

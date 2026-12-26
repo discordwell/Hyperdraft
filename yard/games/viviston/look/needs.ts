@@ -37,10 +37,10 @@ export const ofKind = (kind: string): readonly string[] => { const wall = WALLS[
 /** What is in the sky and what holds it, for a fight. */
 export const fighting = ({ foes, arms }: Drawn): readonly string[] => at(one([...foes.flatMap((f) => ofKind(f.kind)), ...handNames(), ...arms.flatMap((a) => [...some(gripPicture(a.card)), ...ownPictures(a.card)])]));
 /** The chart from its first moment: the ships that lie on it, its stops, the city and the planet with its moons; none of it comes one after the other (asked for so, 2026-12-24). */
-function charted({ act, last, second, chart: { stops } }: Observation): readonly string[] {
+function charted({ act, last, chart: { stops } }: Observation): readonly string[] {
   const drawn = drawnIn(stops), small = (id: string, n: number, own: boolean, afar: boolean): readonly string[] => smallShip(id, n, own, afar) ?? some(own ? null : craftOf(id));
   return one([...stops.filter((s) => !s.been).flatMap((s) => (s.kind === 'boss' ? s.foes.slice(0, 1).flatMap((f) => small(f.id, 0, true, true)) : drawn(s).flatMap((f, i) => small(f.id, i, false, false)))),
-    ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`]), ...some(beforeOf(last, act === 3 ? 'near' : 'far')?.src), ...some(shapeOf(second)?.src), ...at(SKY)]);
+    ...at(one(stops.flatMap((s) => (!s.been && PAINTED[s.kind] !== undefined ? [`stop-${s.kind}`] : [])))), ...at([`city-${act === 3 ? 'near' : act === 2 ? 'middle' : 'far'}`]), ...some(beforeOf(last, act === 3 ? 'near' : 'far')?.src), ...at(SKY)]);
 }
 /** What can be told of this page before the script of all other pages is here (`client/rest.tsx`); of one of those only she herself. */
 export function needsFirst(obs: Observation): readonly Need[] {

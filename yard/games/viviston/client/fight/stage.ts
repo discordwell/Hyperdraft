@@ -2430,7 +2430,7 @@ export class Stage {
   /** What is hers by now, at the top left, and the small window on the city at the top right, as marks. */
   private corners(v: Fight): Mark[] {
     const { z, bar } = this, wrecks = Math.min(3, this.o.rules.keeps(v).filter((id) => thingOf(v, id)?.kind !== "crate").length);
-    if (this.iconic) return [...Array.from({ length: wrecks }, (_, i) => ({ ...this.heldAt(i), r: 40 * z })), ...(this.watches(v) ? [-60, 0, 60].flatMap((q) => [10, 50].map((y) => ({ x: this.window.x + q * z, y: this.window.y + y * z, r: 74 * z }))) : [])];
+    if (this.iconic) return [...Array.from({ length: wrecks }, (_, i) => ({ ...this.heldAt(i), r: 40 * z })), ...(this.watches(v) ? [-60, 0, 60].flatMap((q) => [10, 50].map((y) => ({ x: this.window.x + q * z, y: this.window.y + y * z, r: 74 * z }))) : []), ...this.besieged(v)];
     return [{ x: 66 * z, y: bar + 24 * z, r: 60 * z }, { x: 60 * z, y: bar + 66 * z, r: 40 * z }, ...Array.from({ length: wrecks }, (_, i) => ({ x: (154 + 76 * i) * z, y: bar + 66 * z, r: 24 * z })), ...(this.watches(v) ? /* and what is said under it */ [-60, 0, 60].flatMap((q) => [10, 50].map((y) => ({ x: this.window.x + q * z, y: this.window.y + y * z, r: 74 * z }))) : [])];
   }
   /** Whether something is in the air that cannot be brought to this ship, for it is out of reach: it does not light up under it. */
@@ -2741,7 +2741,7 @@ export class Stage {
   private aloft(v: Fight, q: Thing, n: number): Spot {
     const f = this.below(v, q), z = this.z;
     if (f === undefined) return { x: this.w * 0.48 + 110 * n * z, y: this.bar + 90 * z };
-    const p = this.p(f.id), r = this.radius(f.id), out = r + (48 + 92 * n) * z, right = p.x + out < this.w - ((v.city ?? 0) > 0 ? 270 : 60) * z;
+    const p = this.p(f.id), r = this.radius(f.id), out = r + (48 + 92 * n) * z, right = p.x + out < this.w - (v.battle === undefined ? 60 : 270) * z;
     return { x: right ? p.x + out : p.x - out, y: Math.max(this.bar + 46 * z, p.y - r * 0.72) };
   }
   /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). Where Appeal or Absolute stands it hangs under the foot of their wall: over that, in the grey, neither could be read. */
@@ -2777,6 +2777,16 @@ export class Stage {
     const it = this.moved.get(id); return { beat: this.o.calm || it === undefined ? 0 : Math.exp(-6 * (this.now - it.at)), up: it?.up === true };
   }
   /** Where something stands that has no place of its own. */
+  /** Where this is now, for what lies over the board (`swarm.tsx`): a ship, a wound, she herself (`her`) or the city. Null: it is not there. */
+  spotOf(id: string): (Spot & { readonly r: number }) | null {
+    const v = this.view; if (v === null) return null;
+    if (id === "city") return { x: this.w, y: this.bar + (this.phone ? 6 : 12), r: 0 };
+    if (id === "her") { const p = this.rib(2); return { x: p.x, y: p.y + (this.phone ? 46 : 104 * this.z), r: 40 * this.z }; }
+    if (isWound(id)) return (v.wounds[Number(id[1])]?.n ?? 0) > 0 ? { ...this.rib(Number(id[1])), r: 42 * this.z } : null;
+    return foeOf(v, id) === undefined || this.felled.has(id) ? null : { ...this.p(id), r: this.radius(id) };
+  }
+  /** Whether this place is on her. */
+  isOnHer(at: Spot): boolean { const ribs = Array.from({ length: RIBS }, (_, r) => this.rib(r)), xs = ribs.map((p) => p.x), top = Math.min(...ribs.map((p) => p.y)); return at.y > top - 50 * this.z && at.x > Math.min(...xs) - 160 * this.z && at.x < Math.max(...xs) + 160 * this.z; }
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
   /** Where a blunt blow meets her that nothing stops: on the leaf of armour beside that rib (asked for so, 2026-12-23). What comes out of Absolute comes down with its light, in the middle of the bay (asked for so, 2026-12-24). */
@@ -4251,18 +4261,18 @@ export class Stage {
     if (!this.busy) for (const id of this.people()) { const p = this.p(id), hot = this.hot === id || this.grab?.id === id; t.save(); t.strokeStyle = C.lamp; t.lineWidth = (hot ? 4 : 2.4) * z; t.globalAlpha = hot ? 1 : 0.7; t.beginPath(); t.arc(p.x, p.y, 26 * z, 0, 7); t.stroke(); if (this.grab?.id === id) { t.setLineDash([4 * z, 8 * z]); t.beginPath(); t.moveTo(p.x, p.y); t.lineTo(this.mouse.x, this.mouse.y); t.stroke(); } t.restore(); }
   }
   /** From the turn before the first light goes, the small window on Viviston. */
-  /** Whether the small window on the city is there: when a light is about to go, and in the last fight. */
-  private watches(v: Fight): boolean { return (v.lights ?? 0) > 0 && (v.turn >= this.o.rules.dark - 1 || (v.city ?? 0) > 0 || this.o.rules.over(v) === "in"); }
+  /** Whether the small window on the city is there: when a light is about to go. The battle over the city has a place of its own (`swarm.tsx`). */
+  private watches(v: Fight): boolean { return v.battle === undefined && (v.lights ?? 0) > 0 && v.turn >= this.o.rules.dark - 1; }
+  /** Where the lights and the Swarmers of the battle lie over the board (`swarm.tsx`), for what is said beside a thing. */
+  private besieged(v: Fight): readonly (Spot & { readonly r: number })[] { const [wide, high, r] = this.phone ? [150, 74, 22] : [230, 120, 34]; return v.battle === undefined ? [] : Array.from({ length: Math.ceil(wide / r) }, (_, i) => Array.from({ length: Math.ceil(high / r) }, (_, j) => ({ x: this.w - (i + 0.5) * r, y: this.bar + (j + 0.7) * r, r: 0.8 * r }))).flat(); }
   private lights(t: CanvasRenderingContext2D, v: Fight): void {
     const { dark } = this.o.rules;
-    // In the last fight the city fires with her: then it is there from the first turn on.
-    const guns = v.city ?? 0;
     // When the last ship is gone the city answers, for some seconds as bright as it can (asked for so by the lead, 2026-12-22).
     const open = this.o.rules.over(v) === "in";
     /* and Sentence is gone when its last block is off her */ this.opened = open && this.won ? (this.opened ?? this.now) : null;
     const since = this.opened === null ? null : this.now - this.opened;
     if (!this.watches(v)) return;
-    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, open ? 0 : guns, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.o.city ?? null, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
+    city(t, this.window, this.z, fine(this.phone, this.z, 16), v.lights ?? 0, open || dark - v.turn > 1 ? null : Math.max(0, dark - v.turn), this.o.city ?? null, since === null ? 0 : this.o.calm ? 0.7 : Math.min(1, since / 0.9) * (0.45 + 0.55 / (1 + Math.max(0, since - 5) ** 2)));
   }
   /** Who is left, `n`: the act it is told of, `ms`: when, in the time of the playing act. */
   private left: { readonly n: number; readonly says: string; readonly ms: number; from: number | null; at: Plate | null } | null = null;

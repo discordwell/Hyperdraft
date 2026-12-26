@@ -18,7 +18,7 @@ vi.mock("../look/art.ts", () => ({ picture: () => Promise.resolve({ naturalWidth
 const group = book.groups["appeal"]!;
 /** The fight against it, for whom these ships cost so much. Her hands are strong enough for anything, and hold nothing yet. */
 const meet = (cost: Record<string, number>, story: RunState["story"] = [], hard: { readonly hard?: true } = {}): State => {
-  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), city: 0, blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {}, ...hard } as unknown as Parameters<typeof start>[1]);
+  const s = start(K, { ...meetingOf(book, { ...begin(3), act: 3, cost, story }, "boss", "appeal"), blood: 20, places: ["plain", "plain", "plain", "plain", "plain"], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], hits: 0, hulls: 1, carry: {}, ...hard } as unknown as Parameters<typeof start>[1]);
   return { ...s, max: 999 };
 };
 const holds = (s: State, ...on: readonly string[]): State => ({ ...s, arms: s.arms.map((a, i) => (on[i] === undefined ? a : { ...a, on: on[i]!, grip: 99 })) });

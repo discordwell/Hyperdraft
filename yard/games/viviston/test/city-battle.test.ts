@@ -1,0 +1,70 @@
+// The battle over the city, by the owner's rules of 2026-12-26 (rules/siege.ts): how the lights grow, who has Swarmers and where they go, what the black brings, and how it ends.
+
+import { describe, expect, test } from "vitest";
+import { heldBy } from "../fight/engine.ts";
+import type { State } from "../fight/types.ts";
+import { putsOutAt } from "../rules/siege.ts";
+import { allowed, ask, board, end, events, night, press } from "./board.ts";
+
+/** Ships that do nothing, held or loose. */
+const ship = (pull: number, caught?: true) => ({ hull: 90, pull, acts: [], ...(caught && { caught }) });
+const sent = (s: State): Record<string, number> => Object.fromEntries(ask(s).swarm());
+
+describe("the lights", () => {
+  test("grow by 1 a turn, from 10 on by 2, from 20 by 3, from 30 by 4 while every ship is held; the black does the same; and from 1 to -1 nothing grows and nobody has Swarmers", () => {
+    const by = (lights: number): number => end(board({ hand: ["palm"], foes: [ship(3, true)], battle: "f1", lights })).lights - lights;
+    expect([2, 9, 10, 19, 20, 29, 30].map(by)).toEqual([1, 1, 2, 2, 3, 3, 4]);
+    expect([-2, -9, -10, -19, -20, -29, -30].map(by)).toEqual([-1, -1, -2, -2, -3, -3, -4]);
+    expect([1, 0, -1].map(by)).toEqual([0, 0, 0]);
+    for (const lights of [1, 0, -1]) { const s = board({ hand: ["palm"], foes: [ship(3)], battle: true, lights }); expect([sent(s), end(s).blood]).toEqual([{}, 70]); }
+  });
+  test("a loose ship puts some out, and takes the light at the most: it never brings the black", () => {
+    const s = board({ hand: ["palm"], foes: [ship(3, true), ship(99)], battle: "f1", lights: 25 });
+    expect(end(s).lights).toBe(25 + 3 - putsOutAt(25));
+    expect(end(board({ hand: ["palm"], foes: Array.from({ length: 5 }, () => ship(99)), battle: "f1", lights: 2 })).lights).toBe(0);
+  });
+  test("all 40 lit wins, whatever still stands; all 40 black loses, whatever blood she has", () => {
+    const at = (lights: number) => end(board({ hand: ["palm"], foes: [ship(3, true), ship(3, true)], battle: "f1", lights }));
+    expect([at(37), at(35)].map((s) => [s.over, s.lights, s.foes.length])).toEqual([["won", 40, 2], [null, 39, 2]]);
+    expect([at(-37), at(-35)].map((s) => [s.over, s.lights])).toEqual([["lost", -40], [null, -39]]);
+  });
+});
+
+describe("Swarmers, one for every two lights, are sent to one thing a turn", () => {
+  test("to a ship: as many as hold it, the others evenly over the other ships, and none of her hands changes that; they hold it, so that it neither acts nor puts out a light", () => {
+    const o = { hand: ["palm", "palm"], foes: [{ hull: 90, pull: 4, acts: [{ t: "shot", rib: 2, n: 9 }] }, ship(9), ship(9)], battle: "f1", lights: 18 };
+    const s = board(o);
+    expect(sent(s)).toEqual({ f1: 4, f2: 3, f3: 2 });
+    expect(sent(board({ ...o, on: { a0: "f1", a1: "f2" } }))).toEqual(sent(s));
+    const then = end(s);
+    expect([then.wounds[2]?.n, then.foes.map((f) => f.hull), then.lights]).toEqual([0, [86, 87, 88], 18 + 2 - 2 * putsOutAt(18)]);
+  });
+  test("what they hold a hand can set before a bay, and it stays there when the hand has let go", () => {
+    const s = press(board({ hand: ["palm"], foes: [ship(4), { hull: 30, pull: 99, acts: [{ t: "shot", rib: 1, n: 5 }] }], battle: "f1", lights: 10 }), "grab:a0:f1", "put:f1:1", "drop:a0");
+    expect(heldBy(s.arms[0]!)).toEqual([]);
+    const then = end(s); expect([then.wounds[1]?.n, then.foes[0]?.hull]).toEqual([0, 90 - 4 - 5]);
+    // Sent away from it, they leave it loose.
+    expect(end(press(s, "swarm:f2")).wounds[1]?.n).toBe(5);
+  });
+  test("to a wound: as many as close it, the others evenly over the other wounds, never more than closes one, and what is over goes to the ships; each on her gives 1 blood", () => {
+    const o = { hand: ["palm"], foes: [ship(9), ship(9)], wounds: { 0: 5, 1: 2, 3: 4 }, blood: 40 };
+    expect(sent(board({ ...o, battle: "w0", lights: 16 }))).toEqual({ w0: 5, w1: 2, w3: 1 });
+    expect(sent(board({ ...o, battle: "w0", lights: 30 }))).toEqual({ w0: 5, w1: 2, w3: 4, f1: 2, f2: 2 });
+    const s = board({ ...o, battle: "w0", lights: 16, on: { a0: "w3" } }), then = night(s);
+    expect([then.wounds.map((w) => w.n), then.blood]).toEqual([[0, 0, 0, 0, 0], 40 + 8]);
+  });
+  test("to her: all wounds alike, then the blood she lacks, and what is over goes to the ships", () => {
+    const o = { hand: ["palm"], foes: [ship(9), ship(9)], wounds: { 0: 3, 4: 3 } };
+    expect(sent(board({ ...o, battle: "her", lights: 8 }))).toEqual({ w0: 2, w4: 2 });
+    expect(sent(board({ ...o, battle: "her", lights: 24, blood: 62 }))).toEqual({ w0: 3, w4: 3, her: 2, f1: 2, f2: 2 });
+    expect(allowed(board({ hand: ["palm"], foes: [ship(9)], battle: "f1", lights: 24 }), "swarm:her")).toBe(false);
+  });
+});
+
+test("in the black they are theirs: X blood and a wound of X at a bay that nobody can know, whatever stands before it, and it can be seen before that it comes", () => {
+  const s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: [ship(3, true)], crates: 5, battle: true, lights: -12 });
+  const all = press(s, "grab:a0:c0", "grab:a1:c1", "grab:a2:c2", "grab:a3:c3", "grab:a4:c4"), bays = new Set<number>();
+  for (let dice = 1; dice <= 30; dice++) { const then = end({ ...all, dice }); expect([then.blood, then.wounds.map((w) => w.n).filter((n) => n > 0)]).toEqual([70 - 6, [6]]); bays.add(then.wounds.findIndex((w) => w.n > 0)); }
+  expect(bays.size).toBe(5);
+  expect([night(all).blood, events(all, "end").find((e) => (e as { t: string }).t === "boards")]).toEqual([64, expect.objectContaining({ n: 6 })]);
+});

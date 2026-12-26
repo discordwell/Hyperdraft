@@ -185,10 +185,10 @@ export type State = {
   /** Kinds of place, one for each hand she can have. */
   readonly places: readonly string[];
   people: readonly { readonly id: string; readonly counts: Readonly<Record<string, number>> }[];
-  /** Quarters of the city still lit. */
+  /** Quarters of the city still lit; less than 0: so many are black. */
   lights: number;
-  /** Quarters that fire with her each turn: 0 in every fight but the last. */
-  city: number;
+  /** The battle over the city, in the last fight and in no other (rules/siege.ts; asked for so by the owner, 2026-12-26). `aim`: where her Swarmers are sent, a ship, `w0` to `w4` or `her`. */
+  battle?: { readonly aim: string };
   /** Quarters this fight has put out. */
   dark: number;
   /** Hands more, or fewer, at the next draw, and by whom. */
@@ -632,6 +632,8 @@ export type FoeOf<N> = {
   readonly counted?: true;
   /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
   readonly lets?: true;
+  /** For how many ships it counts where loose ones put out the city's lights (`putsOutAt`). Left out: 1. */
+  readonly shades?: number | ((f: SeenFoe) => number);
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
@@ -897,7 +899,7 @@ export interface C {
   // --- verbs: the fight, the run ---
   /** Every shot comes to this rib, while no hand's `aimed` says otherwise. */
   lure(rib: number | null): void;
-  /** Quarters of the city go out; `by`: the ship that puts them out. */
+  /** Quarters of the city go out, as far as any are lit; `by`: the ship that puts them out. */
   darken(n: number, by?: string): void;
   /** What somebody counts, and keeps from fight to fight. Answers the new number. */
   tally(person: string, key: string, by: number): number;

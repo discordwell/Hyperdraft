@@ -2,7 +2,7 @@
 import { pace } from '../../client/move/pace.ts';
 import { type Turning, burns, hitAt, lampAt, windowAt } from './burns.ts';
 import type { Nearness, Rect } from '../../client/berths.ts';
-import { CITY, type Light, type Spot, burning, comes, dark, has, hit, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
+import { CITY, type Light, type Spot, blackened, burning, comes, dark, has, hit, lamp, nearIn, sharper, sheetOf, unlit } from './draw.ts';
 import { staysOf } from './order.ts';
 
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
@@ -67,7 +67,7 @@ export class CityCanvas {
   /** Draws it as it is at this moment, and says whether it goes on changing. Before its picture is here there is nothing to be seen. */
   draw({ near, px, fine, of, drawn, lit, to, over }: Shows): boolean {
     if (!has(near)) { void comes(near); return false; }
-    const stays = staysOf(drawn, of), t = performance.now(), busy = burns.busy(), key = [drawn, of, lit, to, busy].join(), hails = busy ? burns.hails() : 0;
+    const stays = staysOf(of), t = performance.now(), busy = burns.busy(), key = [drawn, of, lit, to, busy].join(), hails = busy ? burns.hails() : 0;
     if (key !== this.key) { this.goal = stays.map((n) => (n < Math.min(lit, to) ? 1 : n < lit ? LOW : n < to && !busy ? BEGINS : 0)); this.from = this.key === '' ? this.goal : this.at; this.since = t; this.key = key; this.quick = EASES * pace(); }
     const on = this.quick <= 0 ? 1 : Math.min(1, (t - this.since) / this.quick), same = [key, softly(near), near, px, fine].join();
     if (!busy && on === 1 && this.painted === same && this.shade?.over === over) return false;
@@ -89,6 +89,8 @@ export class CityCanvas {
       if (turn !== null) hit(g, q, px, near, hitAt(turn));
     }
     if (hails > 0) for (const q of burn) if (this.at[q] === 1) lamp(g, q, px, near, 1 + 1.5 * hails);
+    // Past the last light they turn black, and those that the way there would cost are framed already.
+    if (Math.min(lit, to) < 0) for (const q of burn) { const n = stays[q]!; if (n < -Math.min(lit, to)) blackened(g, q, px, near, n < -Math.max(lit, to)); }
     if (over === undefined) this.shade = null;
     else {
       if (this.shade?.over !== over || this.shade.k !== k) this.shade = { over, k, is: shadeOf(over, k) };

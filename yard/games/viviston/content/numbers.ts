@@ -1,10 +1,11 @@
 // The numbers of the run. The lead tunes them.
 
 import type { Numbers } from "../rules/book.ts";
+import { WHOLE } from "../rules/siege.ts";
 
 export const NUMBERS: Numbers = {
   acts: 3,
-  start: { blood: 70, racks: 16, containers: 9, lights: 40, arms: 5 },
+  start: { blood: 70, racks: 16, containers: 9, lights: WHOLE, arms: 5 },
   rules: { shown: 0, eat: 1, strip: 1, heal: 1, price: 0, grown: 3, feasts: 0, bothWays: 0, foeHits: 1, foeHull: 1 },
   // Act by act. On Regular the first act is the kind one, and from the second on a ship strikes as it does on Hard: of 100 first runs about 30 are to be won there (counted, asked for so, 2026-12-25).
   foeHits: { hard: [1.3, 1.3, 1.3], regular: [0.6, 1.3, 1.3] },
@@ -14,7 +15,6 @@ export const NUMBERS: Numbers = {
   hulls: [1, 1.3, 1.3],
   mend: { hard: 0.5, regular: 0.5 },
   relights: 1,
-  dark: 3,
   stops: { fight: 4, hard: 2, port: 1, quiet: 2, lifeboat: 1, graveyard: 1, signal: 2 },
   more: 1,
   extra: ["fight", "port"],

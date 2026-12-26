@@ -2,6 +2,7 @@
 // parts. A fight gives them the same hands, so a card may say them too.
 
 import type { Begin, Came, CardInDeck, Family, Known, Shown, Use, Way } from "./types.ts";
+import { fallen } from "./siege.ts";
 import { type Look, type Tongue, verb } from "./verbs.ts";
 
 /** What a run verb acts with. */
@@ -151,8 +152,8 @@ export const runVerbs = (say: RunWords) => ({
   hurt: verb<N, Hands>({ run: (c, p) => c.blood(-p.n), can: (at, p) => at.blood > p.n, words: (p) => say.hurt(p.n), worth: (p, at) => -p.n * dear(at) }),
   bloodMax: verb<N, Hands>({ run: (c, p) => c.bloodMax(p.n), can: (at, p) => at.bloodMax + p.n >= 20, words: (p, _t, came) => say.bloodMax(p.n, came), worth: (p) => p.n * 2 }),
   racks: verb<N, Hands>({ run: (c, p) => c.racks(p.n), can: (at, p) => at.racks + p.n >= at.deck.filter((c) => c.from !== "start").length, words: (p, _t, came) => say.racks(p.n, came), worth: (p) => p.n * RACK }),
-  days: verb<N, Hands>({ run: (c, p) => c.days(p.n), can: (at, p) => Math.max(0, p.n - at.lights) * at.dark < at.blood, words: (p, _t, came) => say.days(p.n, came), worth: (p) => -p.n * DAY }),
-  lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => at.lights + p.n >= 0, idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p, _t, came) => say.lights(p.n, came), worth: (p) => p.n * DAY }),
+  days: verb<N, Hands>({ run: (c, p) => c.days(p.n), can: (at, p) => !fallen(at.lights - p.n), words: (p, _t, came) => say.days(p.n, came), worth: (p) => -p.n * DAY }),
+  lights: verb<N, Hands>({ run: (c, p) => c.lights(p.n), can: (at, p) => !fallen(at.lights + p.n), idle: (at, p) => p.n > 0 && at.lights >= at.lightsMax, words: (p, _t, came) => say.lights(p.n, came), worth: (p) => p.n * DAY }),
   card: verb<{ readonly id: string; readonly way?: Way }, Hands>({
     run: (c, p) => c.card(p.id, p.way ? 1 : 0, p.way ?? null),
     words: (p, t, came) => say.card(t.name(p.id), p.way ?? null, came),

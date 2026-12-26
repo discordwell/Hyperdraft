@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { book } from "../content/index.ts";
 import { freeRacks, healOf } from "../rules/reckon.ts";
-import { harderAt } from "../rules/siege.ts";
+import { fallen, harderAt } from "../rules/siege.ts";
 import type { Rank, RunState, StopKind } from "../rules/types.ts";
 import type { Habits } from "./captain.ts";
 
@@ -61,11 +61,10 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
 
   const visit = (p: Plan, i: number, sailed: number): Plan => {
     const { kind } = stops[i] as { kind: StopKind };
-    const dark = Math.max(0, p.days + sailed - s.lights) - Math.max(0, p.days - s.lights);
-    let blood = Math.max(1, p.blood - dark * book.numbers.dark);
+    let { blood } = p;
     let days = p.days + sailed;
-    let alive = p.alive;
-    let worth = p.worth;
+    let alive = fallen(s.lights - days) ? 0 : p.alive;
+    let worth = p.worth + (alive === 0 ? p.alive * LOST : 0);
     if (kind === "fight" || kind === "hard" || kind === "boss") {
       const usual = KNOWN.takes[kind][s.act - 1] as number;
       const takes = Math.max(1, usual + TIGHTER[kind] * (harderAt(s.lights - days) - (KNOWN.harder[s.act - 1] as number))) * hard;
@@ -84,9 +83,7 @@ export function plan(s: RunState, h: Habits, hard = 1): { readonly stops: readon
       worth += alive * back * 0.3;
       days += 1;
     }
-    // A day costs a light while there is one, and blood after that, which is worth a little in itself.
-    const lit = Math.min(days, s.lights) - Math.min(p.days, s.lights);
-    worth -= alive * (lit * h.day + (days - p.days - lit) * book.numbers.dark * 0.5);
+    worth -= alive * (days - p.days) * h.day;
     return { at: i, been: p.been | (1 << i), blood, days, alive, worth, stops: [...p.stops, i], done: kind === "boss" };
   };
 

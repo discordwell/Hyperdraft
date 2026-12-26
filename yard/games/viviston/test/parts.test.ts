@@ -43,7 +43,7 @@ describe("the last ship", () => {
   });
   // Its mirrors' every turn made the last fight a short one (2026-12-23).
   it("is not shoved by Norm, whatever hurts it", () => {
-    const at = (people: readonly string[], key: string): number[] => hulls(press(board({ hand: ["palm", "palm", "palm"], foes: [LAST, "station"], crates: 1, on: { a0: "c0", a1: "f1", a2: "f2" }, city: 9, turn: 2, people }), key));
+    const at = (people: readonly string[], key: string): number[] => hulls(press(board({ hand: ["palm", "palm", "palm"], foes: [LAST, "station"], crates: 1, on: { a0: "c0", a1: "f1", a2: "f2" }, turn: 2, people }), key));
     for (const key of ["throw:c0:f1", "end"]) expect(at(["norm"], key)).toEqual(at([], key));
   });
 });
@@ -52,7 +52,7 @@ describe("a Locking Tendon", () => {
   /** The first turn of a fight of a run in which she has seven containers and has beaten a ship. */
   const first = (way: "own" | "metal" | "both" | null, carry: State["carry"] = {}, foes = ["post"]): State => start(K, {
     seed: 1, group: "", act: 1, rank: "fight", foes, deck: ["neverLetGo", "palm", "palm", "palm", "palm"].map((id, i) => ({ uid: `u${i}`, id, way: i === 0 ? way : null })),
-    people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers: 7, lights: 40, city: 0, hits: 1, begins: [], beaten: ["picket"], carry,
+    people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: 70, max: 70, containers: 7, lights: 40, hits: 1, begins: [], beaten: ["picket"], carry,
   });
   // Nothing that is kept past a fight gets better by staying in it (asked for so, 2026-12-24).
   it("what it holds as a fight ends stays in that fight, and what it begins one with makes her no richer", () => {

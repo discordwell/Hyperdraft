@@ -14,8 +14,6 @@ export type Look = {
   readonly racks: number;
   readonly lights: number;
   readonly lightsMax: number;
-  /** What a day costs in blood once no quarter is lit. */
-  readonly dark: number;
   /** What she can still be told of: there is one ahead, and she does not know. */
   readonly knowable: readonly string[];
   /** Whether somebody who is promised now can still come back. */

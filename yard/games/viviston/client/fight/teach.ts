@@ -71,7 +71,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const calls = f.turn === 1 ? f.foes.find((x) => x.kind === "appeal") : undefined;
   say("ship", calls, "Break the three ships it sends, and it breaks with them. Hold it, and they can be caught.");
   // Long fights cost the city its lights, and nobody saw what that costs us (asked for so by the lead, 2026-12-22). The button says it every turn, this line once.
-  say("light", rules.dims(f) ? END : undefined, `Every turn from now on puts out a light. Each light left helps${(f.city ?? 0) > 0 ? "" : " in the last fight"}.`);
+  say("light", rules.dims(f) ? END : undefined, "Every turn from now on puts out a light of Viviston.");
   // "It bleeds until a hand holds." was taken for any hand, and two hands on two wounds of 14 did not save a run (2026-12-22).
   const free = f.arms.some((a) => a.on === null && !a.acted && !benched(a) && a.waits == null);
   say("wound", rib < 0 ? undefined : `w${rib}`, `Bleeds ${f.wounds[rib]?.n ?? 0} a turn, less the grip of a hand on it.`);
@@ -113,7 +113,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // When this end of the turn wins it, what she holds is hers, whatever slips (2026-12-22).
   say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1 && rules.ends(f).events.some((e) => e.t === "slip" && e.arm === a.id)), "This hand slips when the turn ends.");
   // Whether it is clever or a loss to throw one was said nowhere (asked for so, 2026-12-23). In the last fight they have lit their lights already.
-  say("cargo", fewer && (f.city ?? 0) === 0 ? (f.things.find((x) => x.kind === "crate" && x.home !== null) ?? END) : undefined, BAR.cargo(rules.relights));
+  say("cargo", fewer && f.battle === undefined ? (f.things.find((x) => x.kind === "crate" && x.home !== null) ?? END) : undefined, BAR.cargo(rules.relights));
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // What ends it is the breaking, not the catching: a small ship is worth sinking early (asked for so by the lead, 2026-12-22).
   const rakes = f.foes.filter((x) => rules.ends(f).events.some((e) => e.t === "act" && e.act === "graze" && e.by === x.id));

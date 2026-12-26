@@ -30,8 +30,8 @@ export function cubicleWide(all: number, phone: boolean, w: number): number | un
 }
 
 /** What the bar's card says of the lights: ours first, and what fewer of them cost: the mark of the siege we are past, and the next. */
-export const lightsCard = (lights: number, dark: number): { readonly title: string; readonly line: string; readonly math: string } => ({
-  title: BAR.lights.title, line: BAR.lights.line(lights, dark), math: BAR.siege(SIEGE.filter((t) => t.harder === harderAt(lights) || t === nextAt(lights))),
+export const lightsCard = (lights: number): { readonly title: string; readonly line: string; readonly math: string } => ({
+  title: BAR.lights.title, line: BAR.lights.line(lights), math: BAR.siege(SIEGE.filter((t) => t.harder === harderAt(lights) || t === nextAt(lights))),
 });
 /** What the mark of a blow and its +1 say when they are pointed at. */
 export const harderCard = (lights: number): { readonly title: string; readonly line: string } => {

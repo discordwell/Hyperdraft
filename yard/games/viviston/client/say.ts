@@ -31,10 +31,6 @@ export const wasOf = (id: string): string | null => (PEOPLE as Readonly<Record<s
 export const lastBoss = (obs: Observation | null): string | null => { const l = obs?.story.findLast((x) => x.what === "won" && x.rank === "boss"); return l?.what === "won" ? l.id : null; };
 /** The painting of the way from this act into the next. */
 export const wayOf = (obs: Observation): string => `log/${obs.act === 1 ? "toTheRing" : "toTheRoads"}`;
-/** Whether this step leads to the last ship: it is shown over the page before its fight, with the one rule that is only there. */
-/** The one that lies behind the last ship comes right out of that fight, and no page is between them (asked for so, 2026-12-24). */
-export const meetsLast = (events: readonly PageEvent[], now: Observation): boolean => now.act === now.acts && events.some((e) => e.e === "fightBegun" && e.rank === "boss") && !events.some((e) => e.e === "fightWon");
-
 /** What the last turn of a lost fight took, out of how many wounds; nothing where the page no longer knows. */
 export function bledOf(events: readonly unknown[]): string {
   const bled = (events as readonly { readonly t: string; readonly rib?: number | null; readonly n?: number }[]).filter((e) => e.t === "bleed" && (e.n ?? 0) > 0);

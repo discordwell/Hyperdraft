@@ -25,7 +25,7 @@ test("a note that stands there has been seen, also by one who goes away in the m
 
 test("after the first act of a run no note comes but of how a great ship is broken that is met there for the first time (asked for so, 2026-12-23)", async () => {
   vi.resetModules(); const { line: says } = await import("../client/fight/teach.ts"), at = (s: State, act: number) => says(s as unknown as Fight, rules, null, new Map(), false, act)?.what ?? null;
-  const wounded = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], crates: 3, wounds: { 2: 13 }, turn: 3 }), last = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station"], city: 9, lights: 9, turn: 1 });
+  const wounded = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", acts: [{ t: "shot", n: 9, rib: 1 }] }], crates: 3, wounds: { 2: 13 }, turn: 3 }), last = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station"], battle: true, lights: 9, turn: 1 });
   expect([1, 2, 3].map((act) => at(wounded, act))).toEqual(["wound", null, null]); expect(at(last, 3)).toBe("ship");
 });
 

@@ -1,8 +1,9 @@
 // What the wiki says that the game does not: its headings, and the sentences around the game's numbers. It speaks to the player, "you", and a question asks as "I" (decided by the lead, 2026-12-24). No number is
 // written here; each comes in from the data the rules read.
 
-import { SEAM, UNDOES } from "../client/words.ts";
+import { UNDOES } from "../client/words.ts";
 import type { Book } from "../rules/book.ts";
+import { EACH, GROWTH, PUTS_OUT, WHOLE } from "../rules/siege.ts";
 
 const s = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 export const list = (xs: readonly (string | number)[], and = "and"): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs.at(-1)}`);
@@ -158,13 +159,16 @@ export const STOPS_SAY = {
 /** What a choice at a signal does beyond its price and its gain. */
 /** Where a container goes that a hand takes out of its cubicle, said on the page of the container and on that of the grab (asked for so, 2026-12-24). */
 export const OUT = "Taken out of its cubicle, it stands in front of that bay. If nothing comes there, it goes to the unguarded bay that is struck hardest.";
-/** The number a whole way is planned for: said wherever a light or the last fight stands (the lead, 2026-12-22). */
+const steps = (of: readonly { readonly from: number }[], n: (i: number) => number): string => of.map((_, i) => `${n(i)}${i === 0 ? "" : ` from ${of[i]!.from} on`}`).join(", ");
+/** What the lights are for in the last battle: said wherever a light or that battle stands (the owner's rules, 2026-12-26). */
 export const CITY = {
-  lights: 12, containers: 7, turn: (relights: number): number => CITY.lights + CITY.containers * relights,
-  fires: SEAM.fires,
-  /** Where nothing hurts the last ship itself. */
-  among: SEAM.among,
-  say: (relights: number): string => `${CITY.fires} Each container still aboard as you come there lights ${count(relights)} more: ${CITY.lights} lights and ${CITY.containers} containers are ${CITY.turn(relights)} a turn.`,
+  /** What Swarmers do as the turn ends. */
+  works: "Swarmers do it with the hands: each on a ship takes 1 hull, each on a wound closes 1 of it, and each on you gives 1 blood.",
+  boards: "In the last battle, if lights are black, their Swarmers come down on you. Then the lights grow or go.",
+  say: (relights: number): string => `In the last battle every ${count(EACH)} lights are one Swarmer for you, and with all ${WHOLE} lit you have won. Each container you bring to the city puts ${count(relights)} on.`,
+  grows: `As each turn of it ends more lights come on: ${steps(GROWTH, (i) => GROWTH[i]!.by)}. So it is with the black ones. From 1 lit to 1 black nothing changes, and nobody has Swarmers.`,
+  shades: `A ship that is loose puts out ${steps(PUTS_OUT, (i) => PUTS_OUT[i]!.n)}. One that a hand or Swarmers catch puts out none. They can take all the light, but they never make one black.`,
+  ends: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen, and the run is lost.`,
 };
 export const FOLLOWS_SAY = {
   aboard: "Comes aboard only through a signal. Press to read.",
@@ -195,7 +199,7 @@ export const ODDS_SAY = {
   mark: (lights: number, harder: number): string => `${lights}: +${harder}`, adds: (n: number): string => `+${n}: each ship's first blow of a turn is ${n} larger`,
   made: (n: number): string => `Days are those of the quickest way found through these stops, in any order, on ${n} charts of each act, with a day for the first thing done in each drift. The slowest and the quickest tenth are left out.`,
   extra: (x: number, act: string): string => `On ${percent(x)} of the charts of ${inline(act)} one more stop lies in the way and has to be made too.`,
-  dark: (cost: number, relights: number): string => `${CITY.say(relights)} At 0 lights no light burns the last ship, and each day costs ${cost} blood.`,
+  dark: (relights: number): string => `${CITY.say(relights)} At 0 lights each day turns one black. ${CITY.ends}`,
   as: { seen: "Seen", able: "Could take" },
   means: "Seen: it lay before you at one of these stops. Could take: you could have had it there, too, if you chose it.",
   follow: "Follow it", followed: "Followed, stop by stop", nobody: "Press the box beside a part or a person below. Their odds after every stop then stand here.",
@@ -225,7 +229,7 @@ export const HOW_SAY = { words: "The words on a part", turn: { hers: "Your turn"
 
 type N = {
   readonly start: { readonly blood: number; readonly racks: number; readonly containers: number; readonly lights: number; readonly arms: number };
-  readonly eat: readonly number[]; readonly strip: number; readonly heal: number; readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number }; readonly mend: number; readonly dark: number; /** By which share a ship strikes for less on Regular, act by act. */ readonly softer: readonly number[];
+  readonly eat: readonly number[]; readonly strip: number; readonly heal: number; readonly feed: { readonly blood: number; readonly containers: number; readonly days: number; readonly upTo: number }; readonly mend: number; /** By which share a ship strikes for less on Regular, act by act. */ readonly softer: readonly number[];
   /** What every blow of theirs is multiplied by, act by act, and every hull. */
   readonly strikes: readonly number[]; readonly hulls: readonly number[];
   /** At so many lights or fewer, the first blow of each of them in a turn is so much harder. */
@@ -250,7 +254,8 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "eat", group: "after", mark: "blood", name: "Eat", forms: ["eats?", "eating", "eaten"], short: "Turn a wreck into blood.", more: [`It gives ${list(n.eat.map((x, i) => `${x} in ${(n.acts[i] ?? "").replace(/^The/, "the")}`))}.`, `On the chart, with less than ${share(n.feed.upTo)} of your blood, you can eat ${s(n.feed.containers, "container")} too: it gives ${n.feed.blood} blood, takes ${s(n.feed.days, "day")}, and never brings you past ${share(n.feed.upTo)}.`] },
   { id: "strip", group: "after", mark: "box", name: "Strip", forms: ["strips?", "stripp(?:ed|ing)"], short: `Turn a wreck into ${s(n.strip, "container")}.`, more: ["It needs an empty cubicle."] },
   { id: "rarity", group: "after", mark: "grain", name: "Common, uncommon, rare", forms: ["common", "uncommon", "rare"], short: "How often a part is shown, against the others in the same list.", more: [`For every ${n.weight[0]} times a common part comes up, an uncommon one comes up ${n.weight[1]} times and a rare one ${n.weight[2]}.`] },
-  { id: "light", group: "sea", mark: "lamp", name: "Light", brief: "Lights left, one fewer each day", forms: ["lights?", "lit"], short: "A part of Viviston, the city you deliver to, that still has power. One goes out each day.", more: [`${n.start.lights} are lit when you set out.`, CITY.say(n.relights), `More than ${n.start.lights} are never lit.`, `When none is left, none burns the last ship, and each day costs ${n.dark} blood.`] },
+  { id: "light", group: "sea", mark: "lamp", name: "Light", brief: "Lights left, one fewer each day", forms: ["lights?", "lit"], short: "A part of Viviston, the city you deliver to, that still has power. One goes out each day.", more: [`${n.start.lights} are lit when you set out.`, CITY.say(n.relights), "When none is left, each day turns one black.", CITY.ends] },
+  { id: "swarmer", group: "sea", mark: "lamp", name: "Swarmers", brief: "Who fights for the city", forms: ["[Ss]warmers?"], short: `The people of Viviston, who come out in the last battle: one for every ${count(EACH)} lights, counted anew each turn. You send all of them to one thing a turn.`, more: ["To a ship: as many as it takes hold it, and the others spread over the other ships. Each grips for 1 and squeezes for 1, and what they hold a hand can set before a bay or throw.", "To a wound: as many as it takes close it, then the others go to your other wounds, and what is over goes to the ships. Each on you gives 1 blood.", "To you: all your wounds alike, then the blood you lack, and what is over goes to the ships.", "They look at nothing else: not at the blows that come, and not at where your hands are.", CITY.grows, CITY.shades, `In the black they are theirs, one for every ${count(EACH)} black ones: as each turn ends they take that much blood and open a wound as large at a place nobody can know. Nothing in front of it stops them.`, CITY.ends] },
   { id: "siege", group: "sea", mark: "lamp", name: "Harder blows", brief: "First blow of each ship harder", forms: ["siege"], short: `The fewer lights are left, the larger the first blow of each ship in a turn is: ${list(n.siege.map((x) => `${x.harder} more at ${x.lights}`))}.`, more: [`It is so in every act, for the rest of the run, but not for ${n.many}: each of its ships strikes for as many as are loose.`, ...n.strikes.flatMap((x, i) => { const hull = (n.hulls[i] ?? 1) - 1, regular = x * (1 - (n.softer[i] ?? 0)) / (1 - (n.softer[0] ?? 0)) - 1; return x === 1 && hull === 0 ? [] : [`However many lights are left, in ${inside(n.acts[i] ?? "")} ${grows({ harder: x - 1, regular, hull }, "every blow is", "every hull is")} than in ${inside(n.acts[0] ?? "")}.`]; }), "A ship that goes off hurts as much more. A burn stays as it is."] },
   { id: "day", group: "sea", mark: "day", name: "Day", brief: "Days since you set out", forms: ["days?"], short: "What falling from stop to stop and lying still cost. Each one puts out a light.", more: ["A lane takes 1 to 3 of them. The marks on it say how many."] },
   { id: "open-water", group: "sea", mark: "gate", name: "Open space", forms: ["open space"], short: "A stop you have made. Nothing is left there, and you pass it freely.", more: ["A stop you have not made cannot be passed by: getting there means making it."] },

@@ -25,7 +25,7 @@ import { ROAD_STARTS } from "./road-starts.ts";
 import look from "./look-run.json" with { type: "json" };
 import type { Profile } from "./streak.ts";
 import { profiles } from "./streak.ts";
-import { ABOARD, ARM, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
+import { ABOARD, ARM, ARRIVAL, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
 export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
@@ -182,7 +182,7 @@ function said(obs: Observation, a: Act): string {
     case "done": return GRAVES.done;
     case "choose": return "at" in page && page.at === "signal" ? signalWords(page.id).choice(a.id) : a.id;
     case "leave": return "at" in page && page.at === "port" ? PORT.leave : SIGNAL.leave;
-    case "on": return SEAM.on;
+    case "on": return "at" in page && page.at === "arrival" ? ARRIVAL.fight : SEAM.on;
     case "fight": { const act = a.fight as FightAct; return act.kind === "end" ? FIGHT_WORDS.end.title : act.text; }
   }
 }
@@ -283,7 +283,7 @@ export const engine: Engine<Shape> = {
   fold(p, e) {
     if (e.e === "now") return e.purse;
     // The days of a journey go by while she sails.
-    if (e.e === "days") return { ...p, day: p.day + e.n, lights: Math.max(0, p.lights - e.lights) };
+    if (e.e === "days") return { ...p, day: p.day + e.n, lights: p.lights - e.lights };
     return p;
   },
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} is not ${JSON.stringify(b)}`),

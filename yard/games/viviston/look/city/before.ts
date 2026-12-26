@@ -22,13 +22,6 @@ export function shapeOf(last: string | null): Before | null {
 }
 /** Null, too, where it lies at its own stop. */
 export const beforeOf = (last: string | null, near: Nearness): Before | null => (near === 'near' ? null : shapeOf(last));
-/** On Hard a second one lies behind the first, over its stern and nearer to the lights: farther off, so smaller. `low`: so far down it goes, behind the other. In the last act the first lies at its own stop, and there it is counted from the light of that (asked for so, 2026-12-24). */
-const SECOND = { x: 75, w: 430, low: 382 } as const, PAST = { x: 165, w: 230, low: -46 } as const;
-export function secondRect(of: Before, at: CityHangs, stop: Spot | null): Rect | null {
-  const high = of.cut[3] / of.cut[2], k = at.w / 1000;
-  if (at.near !== 'near') return rectOf({ ...of, x: SECOND.x, w: SECOND.w, y: SECOND.low - SECOND.w * high }, at);
-  return stop === null ? null : { x: stop.x + PAST.x * k, y: stop.y + (PAST.low - (PAST.w * high) / 2) * k, w: (PAST.w * k) / 2, h: (PAST.w * high * k) / 2 };
-}
 /** That on the page. */
 export function rectOf(at: Before, { x, y, w }: CityHangs): Rect {
   const k = w / 1000, h = (at.w * at.cut[3]) / at.cut[2]; return { x: x - w / 2 + (at.x + at.w / 2) * k, y: y - (w * CITY) / 2 + (at.y + h / 2) * k, w: (at.w * k) / 2, h: (h * k) / 2 };

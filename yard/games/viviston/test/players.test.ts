@@ -15,7 +15,7 @@ const against = (group: string, difficulty: Difficulty): State => {
   const g = groupOn(GROUPS[group] as (typeof GROUPS)[string], difficulty);
   return start(K, {
     hard: difficulty === "hard", seed: 1, group, act: g.act, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), ...(g.back === undefined ? {} : { back: g.back.map((kind) => ({ kind, blood: 0 })) }), deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
-    blood: 70, max: 70, containers: 9, lights: 30, city: 0, hits: 1, begins: [], carry: {},
+    blood: 70, max: 70, containers: 9, lights: 30, hits: 1, begins: [], carry: {},
   });
 };
 
