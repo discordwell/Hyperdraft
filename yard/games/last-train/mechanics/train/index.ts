@@ -52,6 +52,8 @@ import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import type { Spoken } from "./hear.ts";
 import { hearWon } from "./hear.ts";
 import { leavesOf } from "./leaves.ts";
+import { trainThings } from "./coming.ts";
+import { trainAtStop } from "../road/stop-words.ts";
 import { blowOf } from "./hire.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
@@ -208,7 +210,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     noteHeat(es, s);
     return s;
   },
-  run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), holds: ridersAboard, settle: settleRoad },
+  run: { init: trainRunInit, close: closes, carried: (game, r, _fight, run) => (run === undefined ? null : trainCarried(game, r, run)), holds: ridersAboard, atStop: trainAtStop, settle: settleRoad },
   hub: roadHub,
   sees: seesUnknown,
   economy: roadNumber,
@@ -360,6 +362,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
   observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo"), ctxOf(es, s), heatHere(es, s)),
+  things: (_view, es) => trainThings(es),
   narrate: (view, words, es) => trainNarrate(view, words, {
     onIt: (flatcar) => ((foe) => (foe === undefined ? null : foeLabel(es, foe)))((es.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.boarders[at(flatcar)]),
     played: ({ uid, key }) => playWords(es.game, key, es.run.deck[uid as CardUid]?.tier ?? 0),
