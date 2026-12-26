@@ -1,14 +1,14 @@
 {
- "commit": "d233d74d61c4b35fd320c93ea22255999b410db3",
+ "commit": "23ddfd9f489326c1b1b6d50036ece206f2845281",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-25T23:11:02Z",
+ "moved": "2026-12-26T00:46:37Z",
  "news": {
-  "said": "Point at a stop on the map: it shows the way there and everything it still leads to",
-  "at": "2026-12-25T23:11:02Z"
+  "said": "Every foe your carriages can aim at shows a sight: press it to aim there",
+  "at": "2026-12-26T00:46:37Z"
  }
 }
