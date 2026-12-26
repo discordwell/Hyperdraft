@@ -129,6 +129,14 @@ export type Hold = {
   readonly players: { readonly quick: Player; readonly fair: Player; playOut(k: Known, from: Fight, who: Player, seed: number, turns?: number): Fight };
   readonly cost: { readonly DICE: number; leftOf(door: FightDoor, m: Meeting, seed: number): number; costOf(blood: number, left: readonly number[]): "dies" | { readonly about: number; readonly bad: number | "dies" | null } };
   readonly meetingOf: (book: unknown, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number }) => Meeting;
+  /**
+   * What the page says beside the board, by its own functions (client/fight/rules.ts). `stands`: how often somebody aboard still answers, and how a
+   * bet stands. `owes`: of a ship that took so much blood in this run. `next`: what is sure of the next turn; `free`: the caught ships that are loose in it.
+   */
+  readonly board: {
+    stands(f: Fight): readonly { readonly says: string }[]; owes(blood: number): readonly { readonly says: string }[];
+    next(f: Fight): { readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }> } | null;
+  };
   readonly groupOn: (g: Group, difficulty: string) => { readonly foes: readonly string[]; readonly arrives?: readonly { readonly foe: number; readonly turn: number }[] };
 };
 type Player = (k: Known, s: Fight, d: () => number) => readonly string[];
@@ -138,8 +146,8 @@ const HOME = new URL(`../../../../games/${GAME}/`, import.meta.url);
 
 export async function openHold(): Promise<Hold> {
   const at = (file: string): Promise<any> => import(new URL(file, HOME).href);
-  const [content, engine, words, said, names, signals, people, players, cost, reckon, types, cubicles] = await Promise.all(["content/index.ts", "fight/engine.ts", "fight/words.ts", "content/words.ts", "content/names.ts", "story/signals.ts", "story/people.ts", "fight/players.ts", "fight/cost.ts", "rules/reckon.ts", "fight/types.ts", "rules/cubicles.ts"].map(at));
-  return { run: content.run, book: content.book, tongue: content.tongue, engine, words, bayAt: cubicles.bayAt, fill: words.fill, fullHull: types.fullHull, pieces: (f, foe) => types.piecesOf(engine.kindIn(content.book.door.known, f, foe.kind, foe.memo["blood"]), foe), said, signals: signals.SIGNALS, signalNames: names.SIGNAL_NAMES, people: people.PEOPLE, players, cost, meetingOf: reckon.meetingOf, groupOn: reckon.groupOn };
+  const [content, engine, words, said, names, signals, people, players, cost, reckon, types, cubicles, client] = await Promise.all(["content/index.ts", "fight/engine.ts", "fight/words.ts", "content/words.ts", "content/names.ts", "story/signals.ts", "story/people.ts", "fight/players.ts", "fight/cost.ts", "rules/reckon.ts", "fight/types.ts", "rules/cubicles.ts", "client/fight/rules.ts"].map(at));
+  return { run: content.run, book: content.book, tongue: content.tongue, engine, words, bayAt: cubicles.bayAt, fill: words.fill, fullHull: types.fullHull, pieces: (f, foe) => types.piecesOf(engine.kindIn(content.book.door.known, f, foe.kind, foe.memo["blood"]), foe), said, signals: signals.SIGNALS, signalNames: names.SIGNAL_NAMES, people: people.PEOPLE, players, cost, meetingOf: reckon.meetingOf, board: client.rules, groupOn: reckon.groupOn };
 }
 
 /** The page she is at: its kind, and what it has. */
