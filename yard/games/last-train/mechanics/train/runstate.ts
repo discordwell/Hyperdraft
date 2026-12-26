@@ -27,7 +27,7 @@
 // the run's seed. None is a card that waits for a partner: a Coal Shovel with nothing to spend its Heat, or a Steam Hammer
 // with none to spend, is an empty carriage in a deck of Headbutts and Braces. Leaving them pays nothing.
 
-import type { CardUid, EncSim, Game, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game, HeldThing, HubActs, HubAt, HubOffer, Rarity, RunState, Sim } from "../../../../packages/core/src/index.ts";
 import { cardDef, cardLabel, createCard, deckCards, foundTier, gainPlace, loseForRun, rngKeys, rollBelow, rowScenes, tierMark } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState, TrainTuning } from "../types.ts";
 import type { CardKey } from "../../content/keys.ts";
@@ -40,6 +40,7 @@ import { caseDataOf } from "./data.ts";
 import { trainTuning } from "./tuning.ts";
 import { anotherOffer, berthOffer, boardOffer } from "./offers.ts";
 import { addCarriages } from "../road/state.ts";
+import { carriedWords } from "../road/terms.ts";
 import { AS_IT_IS, joins, weighed } from "../road/worth.ts";
 import { cardWords } from "./words.ts";
 import { berthWorth } from "./worth.ts";
@@ -100,6 +101,9 @@ export function trainCarried(game: Game, r: TrainRun | null, run: RunState): str
   const riders = (r.riders ?? []).flatMap((k) => (isRider(k) ? [RIDERS[k].name] : []));
   return [`train: ${countParts(trainCount(game, run, r)).join(", ")}`, ...(berths.length === 0 ? [] : [berths.join(", ")]), ...(riders.length === 0 ? [] : [`aboard: ${riders.join(", ")}`])].join("; ");
 }
+
+/** Who rides along, with what each does. */
+export const ridersAboard = (game: Game, r: TrainRun | null): readonly HeldThing[] => (r?.riders ?? []).filter(isRider).map((k) => ({ name: RIDERS[k].name, says: carriedWords(game, RIDERS[k]) }));
 
 /** The Berth's card as the screens name it, at its tier. */
 function berthLabel(game: Game, run: RunState, uid: CardUid): string {

@@ -191,6 +191,9 @@ export function waitsFor(es: EncSim, e: EnemyState): number {
   return s === null || firstHitOf(es, s, e) === null ? 0 : Math.max(0, turnOf(es, s, e) - Math.max(1, es.enc.turn));
 }
 
+/** What is said of one who waits: the turn he hits on. */
+export const turnSaid = (turn: number): string => `Bailiffs take turns. His is turn ${turn}.`;
+
 /** A Bailiff who stands by while another has his turn: he could hit by now, and has not just come in. */
 export function standsBy(es: EncSim, e: EnemyState): boolean {
   const s = debtOf(es);
