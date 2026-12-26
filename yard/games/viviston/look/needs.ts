@@ -1,6 +1,6 @@
 // What of ours a page cannot be seen without, for the pages that can be told before another script is here: she herself, the chart, a fight (`needs-behind.ts` has the others, `client/needs.ts` says when they are asked for). By the run as
 // it is there, the most important first (asked for so, 2026-12-24: on a slow line a fight was an empty sky for ten seconds, and the ships of other fights had the line before its own).
-import { inked } from './dress.ts';
+import { inked, newBody } from './dress.ts';
 import { drawnIn, PAINTED } from '../client/berths.ts';
 import { craftOf } from '../client/craft.tsx';
 import type { Fight } from '../client/fight/seam.ts';
@@ -30,7 +30,7 @@ export type Drawn = Pick<Fight, 'foes' | 'arms'>;
 export const at = (names: readonly string[]): readonly string[] => names.map(url), one = <T>(all: readonly T[]): readonly T[] => [...new Set(all)], some = <T>(...all: readonly (T | null | undefined)[]): readonly T[] => all.filter((x) => x != null);
 
 /** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, what her parts have left in her, and who is aboard. */
-const HERSELF = at([...some(FLANK.picture, FLANK.postless, FLANK.closed?.picture, FLANK.doors?.picture), ...[1, 2, 3, 4, 5].flatMap((n) => [`jib-${n}`, `jib-hand-${n}`])]);
+const HERSELF = at([...some(FLANK.picture, FLANK.postless, FLANK.closed?.picture, FLANK.doors?.picture, ...(newBody ? [FLANK.inside, ...(FLANK.moments ?? [])] : [])), ...(newBody ? /* her cranes are drawn with her hands */ [] : [1, 2, 3, 4, 5].flatMap((n) => [`jib-${n}`, `jib-hand-${n}`]))]);
 export function herself({ deck, people, arms, containers, racks }: Pick<Observation, 'deck' | 'people' | 'arms' | 'containers' | 'racks'>): readonly string[] {
   const body: Body = { deck, people, arms, containers, racks: racks.all }, finds = partsOf(body).filter((q) => q.seat !== undefined).sort((a, b) => a.seat! - b.seat!).map((q) => q.what ?? '');
   return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? []), ...at(people.flatMap((p) => (p.id in FACES ? [`face-${p.id}`] : [])))];
