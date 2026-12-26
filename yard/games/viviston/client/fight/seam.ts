@@ -68,6 +68,8 @@ export const withAll = (ship: Told, icon: string): Told => {
   return { ...ship, words: `${icon} ${rest(ship.words)}`.trim(), now: rest(ship.now) };
 };
 const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+/);
+/** Of a ship, a hand or a thing no sentence twice: the Lurker's sheet had one of them three times, once for each of its missiles (2026-12-26). */
+export const once = (it: Told): Told => { const had = new Set<string>(), first = (text: string): string => sentences(text).filter((q) => q !== "" && !had.has(q) && had.add(q)).join(" "); return { ...it, words: first(it.words), ...(it.now === undefined ? {} : { now: first(it.now) }), ...(it.next === undefined ? {} : { next: first(it.next) }) }; };
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
