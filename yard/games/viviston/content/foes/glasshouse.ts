@@ -38,7 +38,7 @@ const throws = (f: SeenFoe, turn: number, roll: Roll, n: typeof NUMBERS): readon
  * turn, and begins again with one lump (counted, asked for so, 2026-12-24).
  */
 export const glasshouse = foe({
-  act: 2, hull: PANES * PANE, tally: true, pull: 20, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
+  act: 2, hull: PANES * PANE, tally: true, pull: 24, wreck: 18, parts: CARRIES.glasshouse, frees: "obuya",
   n: NUMBERS,
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Its {of:word} plates break one by one. Each takes {pane}, a bent one stays bent, and no hit goes through to the next. Every turn it throws one more lump of iron, up to {most:word}: grab them, and throw them back.", lobs: "Iron",
   hard: {

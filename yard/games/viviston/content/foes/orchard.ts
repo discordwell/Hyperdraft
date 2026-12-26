@@ -42,7 +42,7 @@ function strikes(f: SeenFoe, turn: number, roll: (k: number) => number, n: N): A
 
 /** Which hand is free to pick, and what do you leave it? Each fruit is of the same use to both, our blood or its hull, a hand's grip or its own, a container or one more bay it strikes; what it is to the ship has a number of its own, so that picking in time is the way out. Half gone it bears all at once, as a dying tree does; and whoever breaks it with fruit on it has that as well. */
 export const orchard = foe({
-  act: 2, hull: 180, pull: 20, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
+  act: 2, hull: 207, pull: 23, wreck: 18, parts: CARRIES.orchard, frees: "obuya", n,
   text: /* asked for so, 2026-12-23: after it one knows what happens in a turn */ "Caught or not, it burns you for {burns} a turn and {burns} more for each load on its hooks, and what gets to the top makes it stronger. Take a load off with a free hand, and you get what's in it.",
   plan: strikes,
   // To hold it was the answer to all of it: who knows the game held it from the second turn on, and its fruit was a gift (counted, asked for so, 2026-12-24).
