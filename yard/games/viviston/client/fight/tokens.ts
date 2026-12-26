@@ -7,7 +7,7 @@ import type { Spot } from "./arms-types.ts";
 import { C, font, stood, write } from "./ink.ts";
 
 /** `face`: somebody aboard, in place of an icon. `icon`: none for a number that the ring it stands on explains. `n`: its number. `dots`: in so many turns; none: as this one ends. `of`: which kind of ship comes, for that is seen by its outline. */
-export type Token = { readonly icon?: Icon | undefined; readonly face?: string | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
+export type Token = { readonly icon?: Icon | undefined; readonly face?: string | undefined; readonly n?: string | number | undefined; readonly dots?: number | undefined; /** Of a blow: on so many bays. */ readonly times?: number | undefined; readonly of?: string | undefined; readonly color?: string | undefined; /** How high it is, as a part of the others: what is to come is smaller. */ readonly size?: number | undefined };
 /** Where it stands: its corner and its size. */
 export type Stands = Spot & { readonly w: number; readonly h: number };
 
@@ -48,8 +48,9 @@ function face(g: CanvasRenderingContext2D, who: string, at: Spot, r: number): vo
   g.restore();
 }
 
-const wide = (g: CanvasRenderingContext2D, { icon: which, face: who, n, dots = 0, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
-  const px = high * size; g.font = font(px); const own = who !== undefined ? HIGH * px : which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width;
+const STROKES = (times: number): number => (times > 1 ? 0.28 + 0.4 * times : 0);
+const wide = (g: CanvasRenderingContext2D, { icon: which, face: who, n, dots = 0, times = 1, of, size = 1 }: Token, high: number): { readonly icon: number; readonly n: number; readonly all: number } => {
+  const px = high * size; g.font = font(px); const own = who !== undefined ? HIGH * px : which === undefined ? 0 : which === "comes" && of !== undefined && shipOf(of, 0) !== null ? SHIP * HIGH * px : ((WIDE[which] ?? 24) / 24) * HIGH * px, text = n === undefined ? 0 : (which === undefined ? 0 : GAP * px) + g.measureText(String(n)).width + STROKES(times) * px;
   return { icon: own, n: text, all: own + text + (dots === 0 ? 0 : (DOT.first + DOT.next * (dots - 1) + DOT.r) * px) };
 };
 /** How wide so many of them are, side by side. */
@@ -78,6 +79,7 @@ export function lay(g: CanvasRenderingContext2D, all: readonly Token[], at: Spot
     else if (q.icon !== undefined) icon(g, q.icon, from + (w.icon - ((WIDE[q.icon] ?? 24) / 24) * high) / 2, at.y, high, paint);
     if (q.icon !== undefined || q.face !== undefined) stood(g, { x: from + w.icon / 2, y: at.y, r: high / 2 });
     if (q.n !== undefined) write(g, q.n, from + w.icon + (q.icon === undefined ? 0 : GAP * own), at.y, own, paint, "left");
+    if ((q.times ?? 1) > 1) each(g, q.times!, q.icon === "block" ? "block" : "edge", from + w.icon + w.n - STROKES(q.times!) * own, at.y, own, paint);
     turns(g, q.dots ?? 0, from + w.icon + w.n, at.y, own, paint);
     x += w.all + apart * px; return { x: from, y: at.y - high / 2, w: w.all, h: high };
   });

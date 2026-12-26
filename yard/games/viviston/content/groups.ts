@@ -137,11 +137,11 @@ const DEALT: Readonly<Record<string, Group>> = {
   lightsOutAtNine: hard(3, "lightsOutAtNine"),
   wipeYourFeet: hard(3, "wipeYourFeet"),
   weDontDoThatHere: hard(3, "weDontDoThatHere"),
+  // Two turns that nobody disturbs, then a blow as large as what is left of it, and once more. One of the last ships until 2026-12-26: a saved run may still go to it at the way out.
+  sentence: hard(3, "sentence"),
 
   appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
-  // Seven turns that nobody disturbs, and one blow (asked for so, 2026-12-24).
-  sentence: boss(3, "sentence"),
 };
 
 /** Which ship of a group asks for something stands on the ship (`FoeKind.asks`): the chart deals the groups out by it (rules/chart.ts, `ASKED`). */

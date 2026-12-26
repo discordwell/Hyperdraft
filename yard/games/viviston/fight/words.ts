@@ -166,7 +166,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
     }
   }
 }
-const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
+export const plans = (k: Known, s: State, f: SeenFoe, acts: readonly Act[]): string => acts.map((x) => planOf(k, s, f, x)).filter((x) => x !== "").join(" ");
 
 /** A window that the long ship's lights pass by next turn has a plan, and will not come to it: all four were said to fire, and two do (2026-12-22). */
 const unlit = (s: State, f: SeenFoe): boolean => {

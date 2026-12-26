@@ -1,6 +1,8 @@
-// Sentence, one of the bosses of act 3: it falls on her twice in the whole fight, each time as hard as it is whole (asked for so, 2026-12-24).
+// Sentence, a ship with a prisoner in act 3: it falls on her twice in the whole fight, each time as hard as it is whole (asked for so, 2026-12-24). It was one of the last
+// ships until the owner found it "a decent puzzle encounter but disappointing for a final boss" (2026-12-26): since then it is smaller, falls sooner and pays.
 
 import { type Act, type C, foe, type Foe, type SeenFoe } from "../../fight/types.ts";
+import { CARRIES } from "../parts/found.ts";
 
 const BAYS = [0, 1, 2, 3, 4] as const, SHARE = 5;
 /** What falls on each bay: a fifth of the hull it has, shared out, and what is over in the middle. */
@@ -16,12 +18,12 @@ const shares = (c: C, f: Foe): void => { if (f.memo["falls"] !== 1 && f.acts.som
  * down, drift for two turns as every wreck does, and want a hand that would else be squeezing. Nobody has to break it: with the second fall it breaks on her.
  */
 export const sentence = foe({
-  act: 3, blunt: true, hull: 560, pull: 99, wreck: 20, parts: [], n: { falls: 2, once: 4, after: 4, share: SHARE, blocks: 12, block: 30 },
+  act: 3, tells: true, blunt: true, hull: 300, pull: 99, wreck: 14, parts: CARRIES.sentence, frees: "warden", n: { falls: 2, once: 3, after: 3, share: SHARE, blocks: 12, block: 16 },
   text: "It falls on you {falls:times}: on the {once:nth} turn, and {after:word} turns after that, each time with a {share:nth} of the hull it has left. The second time it breaks. As its hull goes down, blocks come loose that you can throw back.",
   // Who knows the game broke it before it had fallen once, and never met what it asks (counted 2026-12-24; asked for so).
   // Two blocks to a piece, and as much stone in all as on Regular.
   hard: {
-    pieces: 7, n: { blocks: 14, block: 26 },
+    pieces: 4, n: { blocks: 12, block: 16 },
     // These words (asked for so, 2026-12-24).
     text: "It falls on you on the {once:nth} turn, and again {after:word} turns later, each time with a {share:nth} of the hull it has left. The second fall breaks it. Until then a turn breaks at most one of the {pieces:word} pieces of its hull. Blocks come loose that you can throw back.",
   },

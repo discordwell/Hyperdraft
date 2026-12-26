@@ -12,7 +12,7 @@ export type Person = {
 }
 
 export const PEOPLE = {
-  // Locked up in the nine hard ships.
+  // Locked up in the hard ships.
   tam: { name: "Tam Ferrier", was: "charged dock engines with her arms", from: "hard" },
   pim: { name: "Jane Novak", was: "freighter captain, threw her cargo at pirates", from: "hard" },
   ulla: { name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard" },
@@ -43,7 +43,7 @@ export const PEOPLE = {
   lucian: { name: "Lucian Abbey", was: "forged cargo marks on scrap iron", from: "anywhere" },
   ifeoma: { name: "Admiral Ifeoma", was: "retired, ships still wait for her", from: "anywhere" },
   fatoumata: { name: "Samira Haddad", was: "barkeeper, found hands for a cut", from: "anywhere" },
-  warden: { name: "Fourth Gate", was: "a living gate at the Court", from: "anywhere" },
+  warden: { name: "Fourth Gate", was: "a living gate at the Court", from: "hard" },
   sunny: { name: "Sunny Ramaswamy", was: "bookmaker, bets that you are slow", from: "anywhere" },
   junho: { name: "Jun-ho Baek", was: "circus catcher, never missed a throw", from: "anywhere" },
   wiebke: { name: "Wiebke Harms", was: "butcher, split every wreck in two", from: "anywhere" },

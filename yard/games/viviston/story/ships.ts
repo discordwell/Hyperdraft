@@ -42,7 +42,7 @@ export const SHIPS = {
   lighter: { name: "Looter", act: 3 },
 } as const satisfies Record<string, Kind>
 
-/** Nine ships with a prisoner. */
+/** The ships with a prisoner. */
 export const HARD = {
   seenAndNotHeard: { name: "Ambush", act: 1, prisoner: "tam" },
   ifEveryoneDidThat: { name: "Mocker", act: 1, prisoner: "pim" },
@@ -53,6 +53,7 @@ export const HARD = {
   lightsOutAtNine: { name: "Curfew", act: 3, prisoner: "bashir" },
   wipeYourFeet: { name: "Clearance", act: 3, prisoner: "colin" },
   weDontDoThatHere: { name: "Edict", act: 3, prisoner: "bernadette" },
+  sentence: { name: "Sentence", act: 3, prisoner: "warden" },
 } as const satisfies Record<string, Hard>
 
 /** One at the end of each act. */
@@ -64,7 +65,6 @@ export const BOSSES = {
   orchard: { name: "The Haul", act: 2, frees: "obuya" },
   glasshouse: { name: "The Shieldwall", act: 2, frees: "obuya" },
   everythingInItsPlace: { name: "Absolute", act: 3, frees: null },
-  sentence: { name: "Sentence", act: 3, frees: null },
   appeal: { name: "Appeal", act: 3, frees: null },
 } as const satisfies Record<string, Boss>
 
