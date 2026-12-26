@@ -6,6 +6,7 @@ import type { Spot } from "../client/fight/arms-types.ts";
 import type { Painted } from "../client/hold-hand.ts";
 import { STEP } from "./beside.ts";
 import { BACK } from "./flank.ts";
+import { newBody } from "./dress.ts";
 import { cutOf } from "./grips.ts";
 import { HOLD } from "./holds.ts";
 import { outlineOf, partIn } from "./parts.ts";
@@ -34,7 +35,7 @@ type Held = { readonly foe: string; readonly parts: readonly CardOffer[] };
 export type Laid = { readonly up: readonly HandSpot[]; readonly waiting: readonly HandSpot[] };
 
 /** How wide every hand of hers is there over its knuckles, whatever it has, on a page 1440 wide: as wide as one that holds a part out to her at a dock (asked for so, 2026-12-23). On a phone all of it is larger, or nobody sees what it is. */
-const PALM = { desk: 44, phone: 54 } as const;
+const PALM = /* in ink the thing is not larger than the hand, as on her arm in a fight: so the hand is larger here, or one does not see what it is */ newBody ? ({ desk: 68, phone: 62 } as const) : ({ desk: 44, phone: 54 } as const);
 export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * /* the fight has a page of its own for a low window, and what is read here has not */ Math.min(box.size.w / 1440, box.size.h / 800);
 
 /** What a hand takes up with what is in it, in pixels from the middle of that. */

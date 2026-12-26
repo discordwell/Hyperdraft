@@ -1,11 +1,11 @@
 // How high the hands of a dock stand and where along the row, and where she lies under them: reckoned from the page's size, the longest words and the outlines of the pictures.
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { ITSELF, STEP } from './beside.ts';
+import { type ITSELF, STEP } from './beside.ts';
 import { HER, JIBS, rests, stance } from './cranes.ts';
 import { FLANK, SITS } from './flank.ts';
 import type { Handed } from './parts.ts';
-import { outlineOf, partIn, partOf } from './parts.ts';
+import { itselfOf, outlineOf, partIn } from './parts.ts';
 import { lies } from './stand.ts';
 
 /** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all. */
@@ -73,7 +73,7 @@ export function drawnOf({ knuckles, wrist, heel }: Handed, /** How far the hand 
 /** How far something held out goes to both sides of its wrist: the hand by itself, all of it with the thing, both for the height of the row, and its outline as it is painted. */
 export type Shape = { readonly reach: (high: number) => Reach; readonly all: (high: number) => Reach; readonly outline: { readonly of: Outline; readonly wrist: number; readonly drawn: (high: number) => Drawn } | null };
 export function shapeOf(find: string): Shape | null {
-  const hand = partIn(find)?.hand, sides = outlineOf(find), own = ITSELF[partOf(find) ?? '']; if (hand === undefined || sides === null || own === undefined) return null;
+  const hand = partIn(find)?.hand, sides = outlineOf(find), own = itselfOf(find); if (hand === undefined || sides === null || own === null) return null;
   const drawn = (high: number): Drawn => drawnOf(hand, own, high), to = (left: number, right: number) => (high: number): Reach => { const { dot } = drawn(high); return { left: left * dot, right: right * dot }; };
   return { reach: to(own[0], own[1]), all: to(hand.wrist.x, hand.w - hand.wrist.x), outline: { of: { step: STEP, left: sides[0], right: sides[1] }, wrist: hand.wrist.y, drawn } };
 }

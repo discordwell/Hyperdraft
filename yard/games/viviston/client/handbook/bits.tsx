@@ -10,6 +10,8 @@ import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
 import { EMPTY } from "../../look/holds.ts";
+import { ArmPic as InInk, isDrawn } from "../../look/arm-pic.tsx";
+import { newBody } from "../../look/dress.ts";
 import { shownOf } from "../../look/parts.ts";
 import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
@@ -146,6 +148,7 @@ const SMALL = 0.85;
 export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
   const own = inHand(id);
   // A hand with nothing in it is seen whole.
+  if (own?.hand.ink === true) return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectFit: "cover", objectPosition: "50% 0%", rotate: "180deg" }} /></span>;
   if (own?.src === EMPTY.src) return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectFit: "contain" }} /></span>;
   if (own !== null) { const { w, h, pinch } = own.hand, seen = Math.min(h, SMALL * w); return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectPosition: `50% ${h === seen ? 50 : Math.round(100 * Math.min(1, Math.max(0, (pinch.y - seen / 2) / (h - seen))))}%` }} /></span>; }
   const pic = partPicture({ id, way }), people = madeBy(id);
@@ -157,14 +160,14 @@ export const PersonArt = ({ id, size }: { readonly id: string; readonly size: nu
 /** The sign of a kind of stop, as on the chart; what is no stop is hers. */
 export const StopSign = ({ kind, size }: { readonly kind: string; readonly size: number }) => (kind in STOP_MARK ? <StopBadge kind={kind as StopKind} size={size} /> : <Mark name="her" size={size} />);
 
-export const ArmPic = ({ id }: { readonly id: string }) => <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>;
+export const ArmPic = ({ id, size = 64 }: { readonly id: string; readonly size?: number }) => (newBody && isDrawn(id) ? <InInk kind={id} w={size} h={size} /> : <Drawn slot={`arm/${id}`}><Hand size={64} /></Drawn>);
 
 export function Picture({ e, size }: { readonly e: Entry; readonly size: number }) {
   const id = bare(e.id);
   switch (e.kind) {
     case "part": return <PartArt id={id} style={{ width: size, height: size }} />;
     case "person": return <PersonArt id={id} size={size} />;
-    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} /></span>;
+    case "arm": return <span className="hb-art" style={{ width: size, height: size }}><ArmPic id={id} size={size} /></span>;
     case "foe": return holdsBack(id) === "all" ? <Mark name="gate" size={size * 0.7} /> : <Craft id={id} w={size} />;
     case "signal": return <Mark name="signal" size={size * 0.6} />;
     case "stop": return <StopSign kind={id} size={size * 0.8} />;
@@ -210,7 +213,7 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   // In the new look it is no card: the part in her hand, and under it what it does, however long that is (asked for so, 2026-12-23).
   if (wanted) { const own = inHand(id), src = own?.src ?? partPicture({ id, way })?.url; return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, fontSize: `max(var(--least), ${Math.max(12.5, w * 0.057)}px)` }}>
-      <span className="hb-hand" data-old={own === null || undefined} style={{ height: w * 0.94 }}>{src !== undefined && <img src={src} alt="" />}</span>
+      <span className="hb-hand" data-old={own === null || undefined} style={{ height: w * 0.94 }}>{src !== undefined && <img src={src} alt="" style={own?.hand.ink === true ? /* it hangs as it does from her in a fight (asked for so, 2026-12-26) */ { rotate: "180deg" } : undefined} />}</span>
       <Grip face={view} size={w * 0.2} />{sign}<span className="hf-words">{said}</span>
     </span>
   ); }

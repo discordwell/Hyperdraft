@@ -4,7 +4,7 @@
 
 import type { BeatId, Voice } from "../../../story/comic/beats.ts";
 import type { Box, Lay, Point } from "../page.ts";
-import { isSomebody, stands } from "./figures.ts";
+import { isSomebody, slimFirst, stands } from "./figures.ts";
 
 export type Scene = {
   readonly of: string;
@@ -29,7 +29,7 @@ const LEANING = { size: TABLE, mouths: { C: [0.29, 0.44], F: [0.425, 0.37], S: [
 const HURT = { size: TABLE, mouths: { C: [0.2, 0.41], F: [0.393, 0.36], S: [0.625, 0.35], T: [0.8, 0.42] }, keep: [[0.14, 0.26, 0.09, 0.22], [0.34, 0.18, 0.09, 0.23], [0.555, 0.14, 0.13, 0.28], [0.74, 0.26, 0.115, 0.22]], wants: 1.9 } as const satisfies Partial<Scene>;
 const ASLEEP = { size: TABLE, mouths: { C: [0.257, 0.63], F: [0.42, 0.58], S: [0.56, 0.58], T: [0.75, 0.63] }, keep: [[0.21, 0.47, 0.1, 0.22], [0.37, 0.44, 0.11, 0.22], [0.51, 0.41, 0.1, 0.24], [0.68, 0.48, 0.13, 0.22], [0.8, 0.07, 0.17, 0.37]], wants: 2 } as const satisfies Partial<Scene>;
 const paper = (what: string, x: number, turn: number): Lay => ({ put: `paper:${what}`, at: [x, 0.825], w: 0.125, turn, lies: 0.5 });
-const held = (what: string, w = 0.44): readonly Lay[] => [isSomebody(what.slice(what.indexOf(":") + 1)) ? stands(what.slice(what.indexOf(":") + 1), [0.5, 0.9], 0.62).lay : { put: what, at: [0.5, what.startsWith("ship:") ? 0.6 : 0.46], w, tall: 0.62 }, { put: "holding-fingers" }];
+const held = (what: string, w = 0.44): readonly Lay[] => [isSomebody(what.slice(what.indexOf(":") + 1)) ? /* between her fingers nobody has a floor under them */ { ...stands(what.slice(what.indexOf(":") + 1), [0.5, 0.9], 0.62).lay, put: what } : { put: what, at: [0.5, what.startsWith("ship:") ? 0.6 : 0.46], w, tall: 0.62 }, { put: "holding-fingers" }];
 /** Six doors of the passage, the nearest first: where somebody stands in each, and how large. */
 const DOORS: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], [[0.335, 0.73], 0.29], [[0.665, 0.73], 0.29]];
 const she: Point = [0.96, 0.9];
@@ -67,7 +67,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   tookIn: (s) => [inDoor("hatch", String(s["id"]), [0.5, 0.775], 0.5)],
   turnedAway: () => [{ of: "pod", keep: [[0.28, 0.28, 0.24, 0.28], [0.6, 0.54, 0.34, 0.46]], spare: [[0.14, 0.4, 0.2, 0.14]] }],
   wentHome: () => [{ of: "knee", mouths: { who: [0.63, 0.0] }, keep: [[0.26, 0.3, 0.42, 0.66]], wants: 1 }],
-  fullHouse: (s) => [{ of: "passage-lit", lays: DOORS.map(([foot, high], i) => stands(String(s[`id${i}`]), foot, high).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
+  fullHouse: (s) => [{ of: "passage-lit", lays: slimFirst(DOORS.map((_, i) => String(s[`id${i}`]))).map((id, i) => stands(id, ...DOORS[i]!).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
   claireFound: () => [{ of: "container", mouths: { who: [0.515, 0.29], she: [0.8, 0.03] }, keep: [[0.4, 0.2, 0.22, 0.36]], spare: [[0.36, 0.56, 0.28, 0.24], [0.44, 0, 0.56, 0.17]] }],
   claireAsked: (s) => [s["stayed"] === 1 ? { of: "white-door", size: { w: 1524, h: 1016 }, mouths: { who: [0.68, 0.79] }, keep: [[0.62, 0.74, 0.14, 0.22], [0.42, 0.36, 0.1, 0.18]], wants: 1.5 } : { of: "claire-gone", size: { w: 1524, h: 1016 }, wants: 1.5, keep: [[0.36, 0.5, 0.28, 0.4]] }],

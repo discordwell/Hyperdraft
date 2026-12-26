@@ -2,8 +2,10 @@
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Painted } from '../client/hold-hand.ts';
 import { has, url } from './art.ts';
-import { BESIDE } from './beside.ts';
-import { EMPTY } from './holds.ts';
+import { BESIDE, ITSELF } from './beside.ts';
+import { HELD } from './body/ink-held.ts';
+import { EMPTY, INKED } from './holds.ts';
+import { inkOf } from './ink-hands.ts';
 
 /** A hand of hers, or of a station, with a part in it. */
 export type Handed = Painted & { /** So wide is this hand over its four knuckles, in dots of its picture. */ readonly knuckles: number; readonly like: number; readonly heel: number; readonly works: Spot & { readonly way: number }; readonly edge: 'below' | 'left' | 'right' | 'above'; readonly angle: number };
@@ -134,6 +136,12 @@ const PAINTED: Readonly<Record<string, Omit<Handed, 'like'>>> = {
   'arm-thin-skin': { w: 441, h: 436, knuckles: 145, wrist: { x: 218, y: 394 }, half: 48, heel: 340, pinch: { x: 222, y: 240 }, works: { x: 222, y: 240, way: -0.00 }, edge: 'below', angle: 0 },
   'keelhaul': { w: 473, h: 820, knuckles: 205, wrist: { x: 153, y: 778 }, half: 69, heel: 697, pinch: { x: 251, y: 288 }, works: { x: 302, y: 145, way: 0.42 }, edge: 'right', angle: -1.571 },
 };
+/** In ink every page shows the very hand that hangs on her arm in a fight, with its fingers up where its arm comes from below (asked for so, 2026-12-26). Null: this part has none. */
+const HANDS_UP: Readonly<Record<string, { readonly pinch: readonly number[]; readonly left: readonly number[]; readonly right: readonly number[]; readonly top: number }>> = HELD;
+function inkIn(find: string): { readonly hand: Handed; readonly src: string } | null {
+  const name = inkOf(find), at = name === null ? undefined : HANDS_UP[name]; if (at === undefined) return null;
+  const [x, y] = at.pinch as [number, number]; return { hand: { ...INKED, pinch: { x, y }, works: { x, y: at.top, way: 0 }, edge: 'below', angle: 0 }, src: url(`part-ink-${name}`) };
+}
 /** The name of its picture, painted or not. */
 export const partOf = (find: string): string | null => { const soon = SOON[find]; return soon === undefined ? (PICTURE[find] ?? null) : PAINTED[soon[0]] === undefined ? soon[1] : soon[0]; };
 /** Its own picture is still to come: the one of another part stands there. */
@@ -143,11 +151,13 @@ export function inFight(find: string): string | null { const name = partOf(find)
 /** The hand on this picture. */
 export function handOf(name: string): Handed | null { const hand = PAINTED[name]; return hand === undefined ? null : { ...hand, like: (LIKE.high * hand.knuckles) / LIKE.knuckles }; }
 /** The hand that has this find, and its picture; null: it has none of its own yet. */
-export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const name = partOf(find) ?? '', hand = handOf(name); return hand === null ? null : { hand, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
+export function partIn(find: string): { readonly hand: Handed; readonly src: string } | null { const ink = inkIn(find); if (ink !== null) return ink; const name = partOf(find) ?? '', hand = handOf(name); return hand === null ? null : { hand, src: url(name.startsWith('arm-') ? name : `part-${name}`) }; }
 /** Every part that has a painted hand of its own. */
-export const inHands = (): readonly string[] => [...Object.keys(PICTURE), ...Object.keys(SOON)].filter((id) => PAINTED[partOf(id)!] !== undefined);
+export const inHands = (): readonly string[] => [...Object.keys(PICTURE), ...Object.keys(SOON)].filter((id) => partIn(id) !== null);
 /** How far its picture goes out to both sides of the wrist (`beside.ts`). */
-export const outlineOf = (find: string): (typeof BESIDE)[string] | null => BESIDE[partOf(find) ?? ''] ?? null;
+export const outlineOf = (find: string): (typeof BESIDE)[string] | null => { const at = inkIn(find) === null ? undefined : HANDS_UP[inkOf(find)!]; return at === undefined ? (BESIDE[partOf(find) ?? ''] ?? null) : [at.left, at.right]; };
+/** How far its hand goes by itself to the left and to the right of its wrist, and how far up from there. */
+export const itselfOf = (find: string): (typeof ITSELF)[string] | null => { const at = inkIn(find) === null ? undefined : HANDS_UP[inkOf(find)!]; return at === undefined ? (ITSELF[partOf(find) ?? ''] ?? null) : [Math.max(...at.left), Math.max(...at.right), INKED.h - at.top]; };
 /** Her hand with this very part, or that is this part, wherever one is shown, at a dock and in the wiki alike: a hand of her own that is not painted yet is a plain one. Null: it was taken and has no picture in a hand yet (asked for so, 2026-12-23). */
 export const shownOf = (find: string, family: 'start' | 'grown' | 'taken'): { readonly hand: Painted; readonly src: string } | null => partIn(find) ?? (family === 'taken' ? null : EMPTY);
 /** The piece of it that stands on her strip; null: it has none yet. */

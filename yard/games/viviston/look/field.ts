@@ -6,6 +6,7 @@ import type { Stand } from '../client/her-layer.tsx';
 import { her, under } from '../client/her-layer.tsx';
 import { opening } from '../client/move/pace.ts';
 import { clamp, hash, herBack, picture, url } from './art.ts';
+import { inked } from './dress.ts';
 import { fetched } from './fetched.ts';
 import { bowed } from './calls/call.ts';
 import { onPage, type Pose } from '../client/hold-hand.ts';
@@ -50,6 +51,12 @@ const DARK = '13,3,16';
 const TAU = Math.PI * 2, ease = (q: number): number => { const t = clamp(q); return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; };
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }), g = c.getContext('2d') as CanvasRenderingContext2D; g.imageSmoothingQuality = 'high'; return [c, g]; };
 
+/** What drifts far behind in ink: which half of whom, where it lies in its picture, and where on the page, how long and how it is turned (`fleet/cut_act1.py`). */
+const TORN: readonly (readonly [name: string, box: readonly [number, number, number, number], at: readonly [number, number], long: number, turn: number])[] = [
+  ['grinder-ink-bow', [0, 0, 659, 630], [110, 590], 250, -0.5], ['raider-ink-stern', [0, 0, 581, 455], [1404, 505], 190, 0.5], ['raider-ink-bow', [0, 0, 660, 325], [1010, 520], 200, 0.35], ['catcher-ink-stern', [0, 0, 567, 236], [545, 470], 190, -0.3],
+];
+const PLATES = { wide: 532, boxes: [[9, 41, 134, 78], [269, 30, 125, 94], [399, 39, 123, 82], [381, 154, 140, 87], [140, 28, 116, 95]] as readonly (readonly [number, number, number, number])[], lie: [[0, 1330, 505, 90, 0.6], [1, 60, 330, 62, 1.9], [2, 1085, 440, 50, 2.6], [3, 292, 470, 56, 0.2], [4, 1452, 330, 64, 1.1], [1, 226, 640, 70, 2.2], [0, 700, 470, 46, 0.4]] as const } as const;
+
 /** A thing as it hangs there: its pictures put together, lit from the upper left, its other side in the dark; and the same sunk back into it. `w`, `h`: its room, in dots. */
 async function lit(pieces: readonly Piece[], w: number, h: number): Promise<Lit> {
   const got = await Promise.all(pieces.map(async (p) => [p, await fetched(p.src)] as const)), [raw, r] = sheet(w * 1.3, h * 1.3); r.translate(raw.width / 2, raw.height / 2); let across = 0.9 * w, down = 0.9 * h;
@@ -62,12 +69,13 @@ async function lit(pieces: readonly Piece[], w: number, h: number): Promise<Lit>
   }
   const over = (paint: (g: CanvasRenderingContext2D, c: HTMLCanvasElement) => void): HTMLCanvasElement => { const [c, g] = sheet(raw.width, raw.height); g.drawImage(raw, 0, 0); g.globalCompositeOperation = 'source-atop'; paint(g, c); return c; };
   const shade = (g: CanvasRenderingContext2D, c: HTMLCanvasElement): void => {
+    if (inked) return; // a drawing has its light in it
     // One warm light for all that lies there, whatever it was painted in.
     g.fillStyle = 'rgba(196,142,120,.2)'; g.fillRect(0, 0, c.width, c.height);
     const falls = g.createLinearGradient(c.width * 0.24, c.height * 0.12, c.width * 0.72, c.height * 0.94); falls.addColorStop(0, 'rgba(255,228,204,.2)'); falls.addColorStop(0.32, `rgba(${DARK},0)`); falls.addColorStop(0.7, `rgba(${DARK},.4)`); falls.addColorStop(1, `rgba(${DARK},.76)`); g.fillStyle = falls; g.fillRect(0, 0, c.width, c.height);
   };
   const [eye, e] = sheet(EYE, EYE); e.drawImage(raw, (raw.width - across) / 2, (raw.height - down) / 2, across, down, 0, 0, EYE, EYE); const dots = e.getImageData(0, 0, EYE, EYE).data, cell = (v: number): number => Math.min(EYE - 1, Math.max(0, Math.round(((v + 1) / 2) * EYE - 0.5))); void eye;
-  return { there: (x, y) => dots[(cell(y) * EYE + cell(x)) * 4 + 3]! > 120, light: over(shade), dark: over((g, c) => { shade(g, c); g.fillStyle = `rgba(${DARK},.66)`; g.fillRect(0, 0, c.width, c.height); }), w: raw.width, h: raw.height, across, down };
+  return { there: (x, y) => dots[(cell(y) * EYE + cell(x)) * 4 + 3]! > 120, light: over(shade), dark: over((g, c) => { shade(g, c); if (inked) g.globalCompositeOperation = 'destination-in'; g.fillStyle = inked ? 'rgba(0,0,0,.4)' : `rgba(${DARK},.66)`; g.fillRect(0, 0, c.width, c.height); }), w: raw.width, h: raw.height, across, down };
 }
 
 /** Where on it a hand has it: in from the edge that is there, seen from the side or from below. */
@@ -153,7 +161,7 @@ export class Field {
       const l = this.seen.get(x.id), s = this.is.get(x.id)!; if (l === undefined) continue; const h = this.hangs(x, now), dark = ease(s.sunk), put = (c: HTMLCanvasElement, much: number): void => { if (much <= 0.004) return; g.globalAlpha = much * come * (1 - ease(s.gone)); g.drawImage(c, -l.w / dots / 2, -l.h / dots / 2, l.w / dots, l.h / dots); }, hands = poses.get(x.id) ?? [];
       // All of a hand behind it, and its thumb before it.
       for (const p of hands) this.lays(p, false);
-      g.save(); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(h.size, h.size); if (dark > 0) put(l.dark, 1); put(l.light, 1 - dark); if (s.near + s.has > 0) { g.globalCompositeOperation = 'lighter'; put(dark > 0.5 ? l.dark : l.light, 0.16 * s.near + 0.12 * ease(s.has)); } g.restore();
+      g.save(); g.translate(h.x, h.y); g.rotate(h.turn); g.scale(h.size, h.size); if (dark > 0) put(l.dark, 1); put(l.light, 1 - dark); if (!inked && s.near + s.has > 0) { g.globalCompositeOperation = 'lighter'; put(dark > 0.5 ? l.dark : l.light, 0.16 * s.near + 0.12 * ease(s.has)); } g.restore();
       for (const p of hands) this.lays(p, true);
     }
     this.holds.draw(held, t / 1000, how.calm);
@@ -174,8 +182,16 @@ export class Field {
     const base = ROOTED ? root : { x: root.x, y: root.y + 60 * k }, wrist = { x: begins.x - x * 1.8 * half[0], y: begins.y - y * 1.8 * half[0] }, elbow = ROOTED ? risen({ root, wrist, size: half[0] * 1.7 }) : elbowOf({ root: base, wrist, x, y, back: her()?.under(wrist.x)?.y ?? root.y, over: 0, rise: 125 * k });
     return { id: `held${i}`, looks: 'plain', metal: false, root: base, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole, half, elbow, shade: { of: cuff.strip, x: STRIP / 2, mid: cuff.whole.x, half: cuff.whole.half * (pose.other ? -1 : 1) }, past: false, dim: 0 } };
   }
+  /** The same in ink: ships torn in two and their painted plates, pale with the distance. */
+  private async drifts(): Promise<void> {
+    const size = this.asked, halves = await Promise.all(TORN.map(([name]) => picture(name))), plates = await picture('splinters'); if (this.asked !== size || this.told === null) return;
+    const c = this.back.getContext('2d') as CanvasRenderingContext2D, { scale, offset, size: page } = this.told.box, [across, down] = [page.w / 1500, page.h / 811], k = scale * this.dots * across, f = plates.width / PLATES.wide; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height); c.imageSmoothingQuality = 'high';
+    const cut = (im: Painting, [x, y, w, h]: readonly [number, number, number, number], at: readonly [number, number], long: number, turn: number, seen: number): void => { const s = (long * k) / w; c.save(); c.globalAlpha = seen; c.translate((at[0] * across * scale + offset.x) * this.dots, (at[1] * down * scale + offset.y) * this.dots); c.rotate(turn); c.drawImage(im, x, y, w, h, (-w * s) / 2, (-h * s) / 2, w * s, h * s); c.restore(); };
+    TORN.forEach(([, box, at, long, turn], i) => cut(halves[i]!, box, at, long, turn, 0.42)); PLATES.lie.forEach(([n, x, y, long, turn]) => { const [a, b, w, h] = PLATES.boxes[n]!; cut(plates, [a * f, b * f, w * f, h * f], [x, y], long, turn, 0.6); });
+  }
   /** Plates and pieces of whoever fought here, far behind and dim. */
   private async wrecks(): Promise<void> {
+    if (inked) return this.drifts();
     const size = this.asked, [torn, plates, bow] = await Promise.all([picture('torn'), picture('harrow-plates'), picture('harrow-bow')]); if (this.asked !== size || this.told === null) return;
     const c = this.back.getContext('2d') as CanvasRenderingContext2D, { scale, offset } = this.told.box, k = scale * this.dots; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.back.width, this.back.height);
     const cut = (im: Painting, [x, y, w, h]: readonly [number, number, number, number], at: readonly [number, number], long: number, turn: number, seen: number): void => {

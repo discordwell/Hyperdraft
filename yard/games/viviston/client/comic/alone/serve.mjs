@@ -22,7 +22,7 @@ const config = {
   configFile: false, root: here, base: "./", logLevel: "warn",
   resolve: { alias: [{ find: /^(react|react-dom)(\/.*)?$/, replacement: `${shell}/node_modules/$1$2` }] },
   define: { "import.meta.env.VITE_YARD_RUNLOG": '"off"' },
-  plugins: [{ name: "lay", configureServer: (server) => server.middlewares.use("/__lay", (q, r) => { let body = ""; q.on("data", (d) => { body += d; }); q.on("end", () => { r.setHeader("content-type", "text/plain"); try { r.end(write(JSON.parse(body))); } catch (e) { r.end(`Not written: ${e.message}`); } }); }) }],
+  plugins: [{ name: "lay", configureServer: (server) => { server.middlewares.use("/__lay", (q, r) => { let body = ""; q.on("data", (d) => { body += d; }); q.on("end", () => { r.setHeader("content-type", "text/plain"); try { r.end(write(JSON.parse(body))); } catch (e) { r.end(`Not written: ${e.message}`); } }); }); } }],
 };
 const out = option("--build", null);
 if (out !== null) await vite.build({ ...config, build: { outDir: resolve(out), emptyOutDir: true, target: "es2023", assetsInlineLimit: 0, rollupOptions: { input: [join(here, "index.html"), join(here, "chapters.html")] } } });
