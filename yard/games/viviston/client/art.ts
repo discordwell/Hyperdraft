@@ -24,7 +24,8 @@ export const painted = (slot: string): string | null => organ(slot) ?? /* the ha
  */
 export function fetchAhead(): void {
   const order = (slot: string): number => (/^(part|organ|whole|arm)\/[^-]*$/.test(slot) ? 0 : slot.startsWith("part/") ? 2 : /^(dock|deed|hulk)/.test(slot) ? 0.5 : 1);
-  const left = Object.keys(PAINTED).sort((a, b) => order(a) - order(b));
+  // Of a picture in more than one hand only the one that is shown.
+  const left = Object.keys(PAINTED).filter((slot) => painted(slot.replace(/\.(?:a|ink)$/, "")) === PAINTED[slot]).sort((a, b) => order(a) - order(b));
   const next = (): void => {
     const slot = left.shift();
     if (slot === undefined) return;
