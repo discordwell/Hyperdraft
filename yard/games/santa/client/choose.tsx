@@ -26,19 +26,19 @@ export const placeOf = (legal: readonly Pick<Legal<Shape>, "action">[], { card, 
 export const waysOf = (legal: readonly Legal<Shape>[], uid: number): readonly Way[] => legal.flatMap(({ key, action: a }) => (a.t === "play" && a.card === uid ? [{ key, at: placeOf(legal, a) }] : []));
 
 /** One way of a card as a plate: where it stands, the module's words for it (core `playNames`), and what is drawn on it by them. */
-export type Plate = Place & { readonly uid: number; readonly key: ActionKey; readonly is: "when" | "put" | "gives" };
-const SIZE = { desk: { when: [268, 128, 22], put: [80, 104, 8], gives: [158, 128, 12] }, phone: { when: [196, 84, 12], put: [54, 66, 5], gives: [108, 84, 6] } } as const;
+export type Plate = Place & { readonly uid: number; readonly key: ActionKey; readonly is: "when" | "put" };
+const SIZE = { desk: { when: [268, 128, 22], put: [80, 104, 8] }, phone: { when: [196, 84, 12], put: [54, 66, 5] } } as const;
 
 /** The plates of every card in the hand that has some, in rows about `on`, the middle of the lowest row. */
 export function platesOf(legal: readonly Legal<Shape>[], names: Readonly<Record<string, string>>, on: { readonly x: number; readonly y: number; readonly w: number; readonly phone: boolean }): readonly Plate[] {
   const all = legal.flatMap(({ key, action: a }) => (a.t === "play" && placeOf(legal, a).startsWith("way:") ? [{ key, a, says: names[key as string] ?? "" }] : []));
   return [...new Set(all.map((p) => p.a.card))].flatMap((card): Plate[] => {
-    const its = all.filter((p) => p.a.card === card), is = its.every((p) => p.says.startsWith("Pay ")) ? "put" : its.every((p) => p.says.includes(": ")) ? "when" : "gives";
+    const its = all.filter((p) => p.a.card === card), is = its.every((p) => p.says.startsWith("Pay ")) ? "put" : "when";
     const row = is === "put" ? [...its].sort((p, q) => Number(p.a.how) - Number(q.a.how)) : its, [w, h, gap] = SIZE[on.phone ? "phone" : "desk"][is];
     const across = Math.max(1, Math.floor((on.w + gap) / (w + gap))), rows = Math.ceil(row.length / across);
     return row.map(({ key, a, says }, i) => {
-      const r = Math.floor(i / across), n = Math.min(across, row.length - r * across), line = says === "" ? "Open one from your sack" : says;
-      return { name: placeOf(legal, a), says: line, line: `${line}.`, uid: card as unknown as number, key, is, rect: { x: on.x - (n * (w + gap) - gap) / 2 + (i % across) * (w + gap), y: on.y - h / 2 - (rows - 1 - r) * (h + gap), w, h } };
+      const r = Math.floor(i / across), n = Math.min(across, row.length - r * across);
+      return { name: placeOf(legal, a), says, line: `${says}.`, uid: card as unknown as number, key, is, rect: { x: on.x - (n * (w + gap) - gap) / 2 + (i % across) * (w + gap), y: on.y - h / 2 - (rows - 1 - r) * (h + gap), w, h } };
     });
   });
 }
@@ -52,12 +52,8 @@ function Face({ of, small, sack }: { readonly of: Plate; readonly small: boolean
     const n = /\d+/.exec(says)?.[0];
     return <span style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: small ? 2 : 6 }}><b className="display" style={{ fontSize: small ? 32 : 50, lineHeight: 0.9 }}>{n}</b><LimitStrip left={1} of={1} h={small ? 14 : 22} /></span>;
   }
-  if (of.is === "when") {
-    const [when, what = ""] = says.split(": "), [, n = "", whom = what] = /^(\d+) (.*)$/.exec(what) ?? [];
-    return <><Band small={small}>{when}</Band><span style={{ display: "flex", alignItems: "center", gap: small ? 6 : 10, padding: small ? "4px 8px" : "10px 14px" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--game-red)" }}><Glyph name="hit" size={small ? 24 : 36} /><b className="display" style={{ fontSize: small ? 36 : 56, lineHeight: 0.95 }}>{n}</b></span><span style={{ fontSize: small ? 15 : 19, lineHeight: 1.15, fontWeight: 700 }}>{whom}</span></span></>;
-  }
-  const who = / gives it back$/.test(says) ? says.replace(/ gives it back$/, "") : null;
-  return <><Band small={small}>{who ?? "The sack"}</Band><span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: small ? 56 : 88 }}>{who === null ? <><Parcel w={small ? 48 : 70} /><b className="display" style={{ fontSize: small ? 28 : 42, lineHeight: 1 }}>{sack}</b></> : <LimitStrip left={1} of={1} h={small ? 34 : 54} />}</span></>;
+  const [when, what = ""] = says.split(": "), [, n = "", whom = what] = /^(\d+) (.*)$/.exec(what) ?? [];
+  return <><Band small={small}>{when}</Band><span style={{ display: "flex", alignItems: "center", gap: small ? 6 : 10, padding: small ? "4px 8px" : "10px 14px" }}><span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--game-red)" }}><Glyph name="hit" size={small ? 24 : 36} /><b className="display" style={{ fontSize: small ? 36 : 56, lineHeight: 0.95 }}>{n}</b></span><span style={{ fontSize: small ? 15 : 19, lineHeight: 1.15, fontWeight: 700 }}>{whom}</span></span></>;
 }
 
 /** The plates of the card that is held; the one it would go to stands out. The shell lays the press over each (Hand.tsx). */

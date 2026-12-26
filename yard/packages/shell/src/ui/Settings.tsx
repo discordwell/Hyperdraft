@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
+import { Rule } from "./Harder.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { rulesTitle } from "./RunBar.tsx";
 import type { SettingRow, SettingWay, Slides } from "./settings.ts";
@@ -100,7 +101,7 @@ const RULES: readonly SettingWay["id"][] = ["rules", "lesson", "story"];
 
 export function Settings() {
   const { rows, ways } = useSettings();
-  const { game } = useStore();
+  const store = useStore(), { game } = store, level = store.runLevel();
   const rules = ways.filter((w) => RULES.includes(w.id));
   const credits = ways.find((w) => w.id === "credits"), stop = ways.find((w) => w.id === "to-title");
   return (
@@ -122,6 +123,17 @@ export function Settings() {
         {stop !== undefined && (
           <Group title="Stop for now" note={stop.note}>
             <Way way={stop} />
+          </Group>
+        )}
+        {level !== null && (
+          <Group title={level.name}>
+            <div data-region="level-rules" style={{ lineHeight: 1.35 }}>
+              {level.rules.map((r) => (
+                <p key={r.variant} style={{ margin: "0 0 4px" }}>
+                  <Rule of={r} />
+                </p>
+              ))}
+            </div>
           </Group>
         )}
         {rows.map((r) => (

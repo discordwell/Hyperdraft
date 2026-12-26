@@ -6,7 +6,7 @@ import type { FigureId, Intent } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { wholeThen } from "../content/signs.ts";
+import type { Sign } from "../content/signs.ts";
 import { LimitStrip } from "./light.tsx";
 
 /** One turn after this one: what the foe does in it, and the engine's words for it. */
@@ -25,12 +25,12 @@ function Then({ at, u }: { readonly at: Later; readonly u: number }) {
   );
 }
 
-function Whole({ when, u }: { readonly when: string; readonly u: number }) {
-  const is = wholeThen(when), tip = useTip(is, { page: "t:reset" });
+function Whole({ is, u }: { readonly is: Sign; readonly u: number }) {
+  const tip = useTip(is, { page: "t:reset" });
   return <span {...tip} role="img" aria-label={is.title} style={{ display: "inline-flex" }}><LimitStrip left={1} of={1} h={18 * u} /></span>;
 }
 
-export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: string | null; readonly u: number; readonly style: CSSProperties }) {
+export function Forecast(props: { readonly figure: FigureId; readonly now: Intent | null; readonly then: readonly Later[]; readonly whole: Sign | null; readonly u: number; readonly style: CSSProperties }) {
   const small = Math.max(0.78, props.u / 1.6);
   // One that does nothing in any of these turns has nothing over it: a drawer of the cupboard that another drawer acts for.
   if ((props.now === null || (props.now.chips.length === 0 && !props.now.unread)) && props.then.every((t) => t.intent === null || t.intent.chips.length === 0)) return null;
@@ -38,7 +38,7 @@ export function Forecast(props: { readonly figure: FigureId; readonly now: Inten
     <div data-region="forecast" className="row" style={{ position: "absolute", transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", flexWrap: "nowrap", alignItems: "flex-end", gap: 4, ...props.style }}>
       <IntentRow figure={props.figure} intent={props.now} u={props.u} style={{ flex: "none" }} />
       {props.then.map((t) => <Then key={t.when} at={t} u={small} />)}
-      {props.whole !== null && <Whole when={props.whole} u={small} />}
+      {props.whole !== null && <Whole is={props.whole} u={small} />}
     </div>
   );
 }

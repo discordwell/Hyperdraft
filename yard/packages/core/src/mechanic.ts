@@ -811,6 +811,13 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
     readonly text: (ev: string, n: number, lands?: number) => string;
     readonly now?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number;
     readonly hit?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => WordHit | null;
+    /**
+     * Whether the word comes to something as things stand that no event of its move shows: a state of the module's own that
+     * it sets, or what its rule does as the turn ends. A move with such a word is no move that does nothing (rule 155).
+     * Absent: what the move logs says it. Regression (players of Santa Claude at the text, 2026-12-25): Krampus's basket took
+     * the dearest card of the hand and his chain grew, and the screen had said that the move changes nothing.
+     */
+    readonly unlogged?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => boolean;
   };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
@@ -987,6 +994,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly keepsEnergy?: (es: EncSim, s: S) => boolean;
   /**
+   * How much of what is left of that store the next turn finds, where the module's own rule sets it anew at times: for the
+   * screen alone. Absent: all of it. Regression (a reader of Santa Claude's text, 2026-12-25): on the turn before the clock
+   * makes the limit whole, "Energy carried to next turn if you end now: 1".
+   */
+  readonly energyStays?: (es: EncSim, s: S) => number;
+  /**
    * The hero's Block it keeps through the next turn's start, read before rule 13 drops the rest (ask delve
    * A3-guard-stays: a guard that stands). Absent, or 0: rule 13 drops all of it.
    */
@@ -1118,6 +1131,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * grown there says what it is as she would play it; absent, the card as printed.
    */
   readonly cardHead?: (game: Game, card: CardDef, tier: number, now?: CardNow) => string | null;
+  /** What one card of the fight says after its own words, wherever it lies: what the fight has made of it, which is not in its definition ("Cached."). Null: nothing. */
+  readonly cardAlso?: (es: EncSim, card: CardUid) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -1820,6 +1835,11 @@ export function mechJunkFace(es: EncSim, card: CardUid): CardFace | null {
   return m.junkFace?.(es, mechState(es, m), card) ?? null;
 }
 
+/** A card's words, and what the fight has made of it after them (`cardAlso`). */
+export function mechTextAlso(es: EncSim, card: CardUid, text: string): string {
+  return modulesOf(es.game).reduce((t, { cardAlso }) => { const also = cardAlso?.(es, card) ?? null; return also === null ? t : `${t} ${also}`; }, text);
+}
+
 /** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */
 export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
   let out = text;
@@ -1925,6 +1945,11 @@ export function mechKeepsEnergy(es: EncSim): boolean {
   // Gold is kept (engine/energy.ts `paysGold`).
   if (dealRule(es.game, "goldForEnergy") !== undefined) return true;
   return modulesOf(es.game).some((m) => m.keepsEnergy !== undefined && ask(es, m, "keepsEnergy", m.keepsEnergy));
+}
+
+/** How much of your energy the next turn finds where a module keeps it (`energyStays`). */
+export function mechEnergyStays(es: EncSim): number {
+  return modulesOf(es.game).reduce((n, m) => (m.energyStays === undefined ? n : Math.min(n, ask(es, m, "energyStays", m.energyStays))), es.enc.player.energy);
 }
 
 /** The hero's Block the modules keep through the turn's start (`keepsBlock`), summed; 0 when none states it. */
@@ -2237,6 +2262,12 @@ export function mechEnemyOpNow(es: EncSim, op: { readonly id: MechanicId; readon
   return now === undefined || by === null ? n : ask(es, m, "enemyOp.now", now, op.ev, n, by);
 }
 
+/** Whether a word of an enemy's move comes to something that its move logs nothing of (`enemyOp.unlogged`). */
+export function mechEnemyOpUnlogged(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): boolean {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  return take.unlogged !== undefined && ask(es, m, "enemyOp.unlogged", take.unlogged, op.ev, n, by);
+}
+
 /** What an enemy's `mech` operation whose number is a hit's lands for (`enemyOp.hit`), at the n it shows; null for one that deals none. */
 export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid): WordHit | null {
   const { m, op: take } = enemyOpOf(es.game, op.id);
@@ -2279,6 +2310,9 @@ function heardAsItRuns(es: EncSim, body: () => void, waits: boolean): void {
   }
   if (heard.length > 0) ask(es, risk, "cardHeard", hook, heard);
 }
+
+/** Whether the plain end of the turn leaves it going on (`EndTurnPayloads.goesOn`): another turn of hers comes before anybody acts. */
+export const mechGoesOn = (es: EncSim): boolean => (es.game.rules.mechanics.defining.endTurn?.goesOn?.(es, payloadsOf(es.game).none(es)) ?? null) !== null;
 
 /** Does an end of the turn that leaves it going on (`EndTurnPayloads.goesOn`); false for one that ends it, with nothing done. */
 export function runGoesOn(es: EncSim, payload: string): boolean {

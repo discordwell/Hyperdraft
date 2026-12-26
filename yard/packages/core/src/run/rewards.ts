@@ -21,7 +21,7 @@ import { economyMods, economyValue, goldBounds, offerSlots, paidGold, wayGold } 
 import { clamp, idiv } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
-import { endDay, startDay } from "./days.ts";
+import { actEnds, endDay, startDay } from "./days.ts";
 import { addFollowUps, dropClosedLeads, joinsTake, leadsToCome, shiftOpenLeads, tierGold } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
@@ -37,7 +37,7 @@ import { setFlag } from "./flags.ts";
 import { waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
 import { removable } from "./fence.ts";
-import { namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
+import { mapRulesOf, namesOff, playOpening, shopAhead, stopPay } from "./map.ts";
 import { closed, keepSeen, mayOffer } from "./met.ts";
 import { fightsLeft } from "./worn.ts";
 
@@ -585,7 +585,11 @@ export function closeCase(es: EncSim): void {
   // A deal that has favors for relics pays them after its card, by the tier.
   if (def.tier === "elite" && enc.noRelic !== true && owed === undefined) choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), of: def.id, ...(more("relics") > 0 ? { more: more("relics") } : {}) });
   // Rule 101: the boss relic; the heal after a boss is rule 186's, between the acts (days.endDay).
-  if (bossWithExtras && owed === undefined) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act), of: def.id });
+  if (bossWithExtras && owed === undefined) {
+    const roll: RewardRoll = { choice: "bossRelic", key: rngKeys.bossRelics(run.act), of: def.id };
+    if (run.map !== undefined && mapRulesOf(game)?.finishes === true && !isLastAct(game, run)) run.opens = roll;
+    else choices.push(roll);
+  }
   // A deal that pays no cards: an ordinary case's is a relic of two, and an elite's or a boss's is its own relic alone.
   if (noCards !== undefined) {
     if (def.tier === "normal" && !soured && way?.card !== false) choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
@@ -749,7 +753,7 @@ function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choic
   }
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
-    const whole = dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
+    const whole = dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : economyValue(game, run, "anyOffered") > 0 ? { any: 0 } : roll.picks === undefined ? {} : { picks: roll.picks };
     return { choice: "card", options, ...(roll.take === true ? { take: true as const } : {}), ...(roll.beside === true ? { beside: true as const } : {}), ...whole };
   }
   if (roll.choice === "thing") return { choice: "thing", options: rollThings(game, run, roll) };
@@ -836,6 +840,7 @@ function finishRewards(sim: Sim): void {
     // A fight that took no day still closes a lead to it.
     addFollowUps(sim, screen.followUps);
     dropClosedLeads(sim);
+    actEnds(sim);
     return;
   }
   // A run on a map has no board of leads for a follow-up to join (run/map.ts).
@@ -844,6 +849,11 @@ function finishRewards(sim: Sim): void {
     dropClosedLeads(sim);
   }
   if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) return winRun(sim);
+  if (screen.bossClosed && sim.state.run.map !== undefined && mapRulesOf(sim.game)?.finishes === true) {
+    sim.state.screen = { screen: "board" };
+    actEnds(sim);
+    return;
+  }
   endDay(sim);
 }
 
@@ -957,6 +967,10 @@ export function rewardAction(sim: Sim, action: Action): void {
     settleRun(sim, "card");
     // Two picks: the rest are still on the table.
     const rest = head.options.filter((o) => o !== offer);
+    if (head.any !== undefined && rest.length > 0) {
+      screen.queue = [{ ...head, options: rest, any: head.any + 1 }];
+      return;
+    }
     if ((head.picks ?? 1) > 1 && rest.length > 0) {
       const { picks, ...one } = head;
       screen.queue = [{ ...one, options: rest, ...(picks! > 2 ? { picks: picks! - 1 } : {}) }];
@@ -991,6 +1005,8 @@ export function rewardAction(sim: Sim, action: Action): void {
       screen.queue = [{ ...head, options: rest, picks: head.picks! - 1 }];
       return;
     }
+  } else if (head.choice === "card" && action.t === "skipCard" && (head.any ?? 0) > 0) {
+    // He has what he wanted of them, and goes on: nothing is passed.
   } else if (head.choice === "card" && action.t === "skipCard" && head.own === undefined) {
     const pay = passPay(sim.game, sim.state.run, head);
     if (pay !== null) {

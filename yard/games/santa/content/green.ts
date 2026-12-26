@@ -3,7 +3,7 @@
 
 import type { CaseDef, EncSim, EnemyDef, FoePut, Op } from "../../../packages/core/src/index.ts";
 import { actionId, addBlock, dealHit, dearestFirst, defeatEnemies, defeatEnemy, enemyId, giveBack, healEnemy, heldBy, hesitate, lendToHand, loseHp, rollBelow, showMove, takeCard } from "../../../packages/core/src/index.ts";
-import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, holds, idle, inAct, keep, keptOf, move, ruled, still, strikes, trait, type Way, type Word } from "./foe.ts";
+import { BY, NOTHING, YOU, aside, cardsPlayed, comesIn, each, foesOf, here, hitOf, holdBack, idle, inAct, keep, keptOf, move, ruled, still, strikes, trait, type Way, type Word } from "./foe.ts";
 import { LETTER, PARCEL } from "./given.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { limit } from "./words.ts";
@@ -13,20 +13,20 @@ const summon = (enemy: string, upTo: number): Op => ({ op: "summon", enemy: enem
 
 /** What the maximum of the buoy drops by each time it swings upright; and what a step does that breaks under it. */
 const WORN = 12, STEP = 12;
-/** So many forks the drawer holds. */
-const FORKS = 6;
+/** So many forks there is room for at once, and so many come after those that were there: without an end to them one left standing was six again in three turns, for ever. */
+const FORKS = 6, NEW = 6;
 /** One hit for so much throws the train off its rails. */
 const DERAILS = 18;
 /** The hit that breaks the globe, how much less it takes with each crack, and what a hit does that does not break it. */
 const GLASS = 30, CRACK = 3, DULL = 5;
-/** An ant's health. */
-const ANT = 2;
+/** An ant's health, and how many more she can call in one fight: without an end to them a slow deck cut the road for sixty turns. */
+const ANT = 2, NEST = 60;
 /** The strings from the plug on, and the health one has to lose before the clock resets to be dark till then. */
 export const STRINGS = ["lights", "lights_green", "lights_white"] as const, OUT: Readonly<Record<string, number>> = { lights: 45, lights_green: 24, lights_white: 14 };
 const LAMPS = 5;
 
 export const FOES: readonly EnemyDef[] = [
-  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. When you play it, it deals 24 damage and you lose 6 health.")], move("lie", "Lies there", null, holds(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
+  byTheClock("phish", "Phishing Mail", "regular", 145, [trait("gift", "From: Santa Cluade", "At each clock reset you get the card You Have Won. When you play it, it deals 24 damage and you lose 6 health.")], move("lie", "Nips", "bite", strikes(6)), move("snap", "Snaps", "bite", strikes(10)), move("snap2", "Snaps hard", "bite", strikes(14))),
   foe("creep", "Scope Creep", "regular", 130, [trait("root", "The root", "When you kill it, every Shoot dies with it. There are never more than 6 Shoots.")], move("sprout", "One more comes in", null, summon("shoot", 6))),
   foe("shoot", "Shoot", "regular", 13, [], move("reach", "Reaches in", "reach", strikes(4))),
   byTheClock("garbage", "Garbage Collector", "regular", 145, [], move("scratch", "Scratches", "hook", strikes(7)), move("rummage", "Rummages", "hook", strikes(9)), move("empty", "Empties the bin", "hook", strikes(13))),
@@ -38,19 +38,21 @@ export const FOES: readonly EnemyDef[] = [
   foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))),
   foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
   foe("rollback", "Rollback", "regular", 110, [], move("roll", "Rolls over you", "club", strikes(8))),
-  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move. There are never more than ${FORKS}.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
+  foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move, until ${NEW} new ones have come. There are never more than ${FORKS} at once.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Slips", "club", strikes(9)), move("stumble", "Gives under you", "club", strikes(11)), move("fall", "Throws you down", "club", strikes(16))),
 
-  foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(4, each(0, 1, "carriage")), limit("couples", 1))),
+  // The hits of the loop, the zone, the cloud and the red lamps are a notch lower since 26 December 2026: 10 of 37 first runs on Hard ended in a hacker house here and 8 of 31 at a boss, where the
+  // strongest player lost 0 of 120 and 1 of 74 (players). The loop's come to 4 on Hard and 3 on Regular.
+  foe("loop", "Infinite Loop", "elite", 215, [], move("round", "Comes round", "club", strikes(3.5, each(0, 1, "carriage")), limit("couples", 1))),
   // Its clock is not everybody's, so its moves are no round of three.
-  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Struts", null, holds(8)), move("peck", "Pecks", "bite", strikes(7)), move("crow", "Says it is morning", "bite", strikes(6, each(0, 1, "turn since the last clock reset, counting this one"))))),
+  ruled(byTheClock("zone", "Time Zone", "elite", 155, [], move("strut", "Scratches", "hook", strikes(5)), move("peck", "Pecks", "bite", strikes(6)), move("crow", "Says it is morning", "bite", strikes(5, each(0, 1, "turn since the last clock reset, counting this one"))))),
   aside(byTheClock("globe", "Works on My Machine", "elite", 140, [], move("throw", "Throws a tree", "earth", strikes(10)), move("hurl", "Throws a fence", "earth", strikes(13)), move("house", "Throws the house", "earth", strikes(26))), move("fails", "Does not work here", "earth", strikes(4))),
 
-  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(8), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(10, 3, "card it has")), limit("pours", 0))),
-  ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(8)), move("glare", "Glares", "flame", strikes(12)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), idle("dark", "Dark"))),
+  byTheClock("cloud", "The Cloud", "boss", 310, [], move("gather", "Gathers", "water", strikes(6), limit("lifts", 1)), move("swell", "Swells", "water", strikes(7), limit("lifts", 1)), move("rain", "Snows", "water", strikes(each(8, 3, "card it has")), limit("pours", 0))),
+  ruled(aside(byTheClock("lights", "Dependencies, Red", "boss", 265, [], move("blink", "Blinks", "flame", strikes(7)), move("glare", "Glares", "flame", strikes(10)), move("blaze", "All red at once", "flame", strikes(3, each(0, 1, "red lamp")))), idle("dark", "Dark"))),
   aside(foe("lights_green", "Dependencies, Green", "boss", 105, [], move("shield", "Glows green", null, limit("greens", 6))), idle("dark", "Dark")),
   aside(foe("lights_white", "Dependencies, White", "boss", 69, [], move("add", "Glows white", null, limit("lamps", 1))), idle("dark", "Dark")),
-  byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))),
+  aside(byTheClock("queen", "Denial of Service", "boss", 240, [], move("call", "Calls them up", null, limit("ants", 4)), move("more", "Calls more", null, limit("ants", 5)), move("all", "Calls them all", null, limit("ants", 6))), idle("none", "No ants left to call")),
   byTheClock("ant", "The Road", "boss", 4 * ANT, [], move("carry", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("carry2", "Carry it off", "bite", strikes(each(0, 1, "ant on the road"))), move("rush", "Come all at once", "bite", strikes(each(0, 3, "ant on the road")))),
 ];
 
@@ -99,6 +101,9 @@ const toad: Way = {
 };
 
 const cracked = (glass: number): number => Math.max(DULL + 1, glass - CRACK);
+/** How many new forks can still come, at the end of this turn and in the whole fight. */
+const forksLeft = (es: EncSim): number => NEW - (now(es).forks ?? 0), forksNow = (es: EncSim): number => Math.min(FORKS - here(es, "fork").length, forksLeft(es));
+const antsLeft = (es: EncSim): number => NEST - (now(es).ants ?? 0);
 const road = (es: EncSim): number => here(es, "ant").reduce((n, e) => n + Math.ceil(e.hp / ANT), 0);
 
 export const WAYS: Readonly<Record<string, Way>> = {
@@ -132,7 +137,13 @@ export const WAYS: Readonly<Record<string, Way>> = {
   },
   fork: {
     // Only what has pricked becomes two: none that was kept from it.
-    after: (es) => { for (const e of here(es, "fork")) if ((now(es).kept[e.uid]?.moved ?? 0) > 0 && here(es, "fork").length < FORKS) comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp }); },
+    after: (es) => {
+      for (const e of here(es, "fork")) if ((now(es).kept[e.uid]?.moved ?? 0) > 0 && forksNow(es) > 0) {
+        comesIn(es, e.enemy, es.enc.enemies.findIndex((x) => x.uid === e.uid) + 1, { hp: e.maxHp });
+        set(es, { forks: (now(es).forks ?? 0) + 1 });
+      }
+    },
+    traits: (es) => { const n = forksLeft(es); return [{ id: "forks", name: "New ones", says: n === 0 ? "No new Fork comes any more." : `${n} more can come in this fight.` }]; },
   },
   stairs: {
     turn: (es, fresh) => {
@@ -184,19 +195,20 @@ export const WAYS: Readonly<Record<string, Way>> = {
   lights: string("lights"), lights_green: string("lights_green"), lights_white: string("lights_white"),
   queen: {
     reach: (es) => here(es, "ant").length === 0,
-    traits: (es) => (here(es, "ant").length > 0 ? [{ id: "behind", name: "At the end of the road", says: "You can hit her only while there are no ants on the road." }] : [{ id: "clear", name: "The way is clear", says: "There are no ants on the road, so you can hit her." }]),
+    move: (es, _, its) => (antsLeft(es) === 0 ? "none" : its),
+    traits: (es) => (here(es, "ant").length > 0 ? [{ id: "behind", name: "At the end of the road", says: `You can hit her only while there are no ants on the road. ${antsLeft(es) === 0 ? "No new ants come any more." : `${antsLeft(es)} more can come in this fight.`}` }] : [{ id: "clear", name: "The way is clear", says: "There are no ants on the road, so you can hit her." }]),
   },
   ant: { follows: true, traits: (es) => [{ id: "ants", name: "Ants on the road", says: `Each ant deals ${hitOf(es, "ant", "carry").per} damage a turn, and ${hitOf(es, "ant", "rush").per} on the dry turn. A hit kills 1 ant for every ${ANT} damage it deals.`, n: road(es) }] },
 };
 const wants = (es: EncSim): boolean => turnNow(now(es)) !== "dry";
 const cardIn = (payload: string) => Number(payload.split(":")[1]) as never;
 
-/** How many come this time: one more after each clock reset. */
-const coming = (es: EncSim, n: number): number => n + Math.max(0, now(es).resets - 1);
+/** How many come this time: one more after each clock reset, while she has any. */
+const coming = (es: EncSim, n: number): number => Math.min(n + Math.max(0, now(es).resets - 1), antsLeft(es));
 export const WORDS: Readonly<Record<string, Word>> = {
   passes: { does: (es, n) => loseHp(es, YOU, n, BY), says: (n) => `you lose ${n} health, and Block does not help` },
   // Each does so once they have all made their move (`fork.after`): the word is only for its sign.
-  splits: { does: () => undefined, now: (es, n, by) => (here(es, "fork").findIndex((e) => e.uid === by) < FORKS - here(es, "fork").length ? n : 0), says: (n) => (n === 0 ? NOTHING : "then it becomes two") },
+  splits: { does: () => undefined, now: (es, n, by) => (here(es, "fork").findIndex((e) => e.uid === by) < forksNow(es) ? n : 0), says: (n) => (n === 0 ? NOTHING : "then it becomes two") },
   couples: { does: (es, n) => set(es, { carriages: (now(es).carriages ?? 2) + n }), says: (n) => `then ${n} more ${n === 1 ? "carriage" : "carriages"}` },
   // What goes up has gone as his turn ended; what comes down does so once everybody is done.
   lifts: { does: () => undefined, says: () => "takes the most expensive card in your hand if you gave it none" },
@@ -206,7 +218,8 @@ export const WORDS: Readonly<Record<string, Word>> = {
   ants: {
     now: coming,
     does: (es, n) => {
-      const [road] = here(es, "ant"), more = coming(es, n) * ANT;
+      const [road] = here(es, "ant"), come = coming(es, n), more = come * ANT;
+      set(es, { ants: (now(es).ants ?? 0) + come });
       if (road === undefined) return comesIn(es, "ant", 0, { hp: more });
       road.maxHp += more;
       healEnemy(es, road.uid, more);
