@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
 import type { FallenFoe, MechanicId, PlayedTo } from "../mechanic.ts";
-import { aimedTo, initEncMech, mechAct, mechAimable, mechAtNobody, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
+import { aimedTo, initEncMech, mechAct, mechAimable, mechAtNobody, mechHeir, mechJunkFace, mechKeepsUp, mechPlayedTo, mechFoeStands, mechPlaying, mechRefusal, mechShort, payShort, runCardDone, runCardExhausted, runCardPlayed, runFightClose, runFoeCame, runFoeFell, runFoeGone } from "../mechanic.ts";
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Content, EnemyDef, EnemySlot, Mark, PatternSwap } from "../content.ts";
@@ -32,7 +32,7 @@ import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
-import { changeEnergy, paysGold } from "./energy.ts";
+import { changeEnergy, energySaid, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
@@ -311,7 +311,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (face.keywords.includes("unplayable")) return "it cannot be played";
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
-  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
+  if (cost > enc.player.energy && mechShort(es, cost - enc.player.energy) === null) return paysGold(es.game) ? `it costs ${sumSaid(wordsOf(es.game), cost)} and you have ${sumShort(wordsOf(es.game), enc.player.energy)}` : `it costs ${energySaid(es.game, cost)}${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
   // A module that says how a card is played (mechanic.ts Plays) says what it aims at too, and that it aims at nothing now.
   if ((favor || es.game.rules.mechanics.defining.plays === undefined) && needsTarget(face) && targetsOf(es, uid, face).length === 0 && (favor || !playsAlone(es, uid, face))) {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
@@ -382,11 +382,11 @@ export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?:
     // A Habit goes on happening twice for as long as it is in play. Regression (a player on Hard, 2026-12-24): only what it did as it was played did.
     if (!isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "habit") es.enc.habitsTwice = [...(es.enc.habitsTwice ?? []), uid];
   }
-  const { face, ctx, cost } = startCardPlay(es, uid, target, how);
+  const { face, ctx, cost, given } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
   if (es.enc.outcome !== null) return;
   const again = landsTwice(es, uid) && !hitsNobody(ctx);
-  const effect = mechPlaying(es, uid, cost, playedEffect(es, face));
+  const effect = mechPlaying(es, uid, cost, playedEffect(es, face), given);
   runEffect(es, twice || again ? [...effect, ...effect] : effect, ctx, { done: "cardPlayed", card: uid });
   // The case waited for a blow that whoever was held still by this card no longer has.
   if (es.enc.pending === null && closesAfterBlows(es)) settle(es);
@@ -412,7 +412,7 @@ export function playedEffect(es: EncSim, face: CardFace): Effect {
  * miss, from the very state its effect starts in (text/hand.ts). Nothing is
  * rolled here (rule 170): the marks were rolled as the card was drawn.
  */
-export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number } {
+export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): { readonly face: CardFace; readonly ctx: EffectCtx; readonly cost: number; /** It lay in the hand for nothing (`HandCard.free`), whatever else would have paid for it. */ readonly given: boolean } {
   const { enc, log } = es;
   const face = faceNow(es, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
@@ -422,7 +422,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     // He is asked now, so he owes you nothing from now on: what he does may end the fight, and no play finishes after that.
     useFavor(es, uid);
     runCardPlayed(es, uid, null);
-    return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
+    return { face, cost: 0, given: true, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
@@ -461,7 +461,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   };
   runCardPlayed(es, uid, next);
   const sweeps = misses ? missSweeps(es) : 0;
-  return { face, cost, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
+  return { face, cost, given: held.free === true, ctx: misses ? { ...ctx, misses: true, ...(sweeps === 0 ? {} : { sweeps }) } : ctx };
 }
 
 /**
@@ -578,7 +578,7 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
   }
   const gone = [...removed];
   // Ask T3-zero-say: a game whose module keeps them at 0 removes them itself (defeatEnemies).
-  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0);
+  const dead = staysAtZero(es.game) ? [] : enc.enemies.filter((e) => e.hp <= 0 && !mechFoeStands(es, e.uid));
   for (const e of dead) {
     defeatEnemy(es, e.uid, "killed");
     gone.push(e.uid);

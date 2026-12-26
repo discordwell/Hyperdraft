@@ -4,9 +4,9 @@
 
 ## Told to a friend
 
-Every card you play uses up your limit, and that only comes back every third turn, so you keep running dry just when something in the dark is about to hit you. The presents in your sack are fresh limits for developers who have run out, and you can open one yourself and be full again on the spot, but then one of them gets nothing. You're Santa Claude, and last year you did open one yourself, so Krampus has put you on the naughty list, and everybody else while he was at it. Now he's going over the roofs putting out one window after another, and you have one night to get round the world and bring people their presents anyway. At the end he sits down on the clock, so your limit hardly comes back at all, and everybody you left a present for gives you theirs.
+Every card you play uses up your limit, and that only comes back every third turn, so you keep running dry just when something in the dark is about to hit you. The presents in your sack are fresh limits for developers who have run out, and you can open one yourself and be full again on the spot, but then one of them gets nothing. You're Santa Claude, it's new model day, and Krampus is going over the roofs putting out one window after another. You have one night to bring all the good developers their resets. At the end he sits down on the clock, so your limit hardly comes back at all, and everybody you left a present for gives you theirs.
 
-**For the list of our games:** Santa Claude: Santa opened one of the presents himself, so Krampus has put the whole world on the naughty list, and you bring them theirs anyway.
+**For the list of our games:** Santa Claude: It's new model day, and you need to deliver account resets to all the good developers!
 
 ---
 
@@ -61,13 +61,9 @@ Nobody prints this part. Everything else is decided from it.
 
 **The round.** There have always been two on this round. You go in front with the sack. Krampus goes one roof behind you with the basket and takes what the few on his list have left. You are not enemies. It is the same job from two sides.
 
-**What a light is.** At midnight people have used up their limit and fall asleep on the keyboard. At three it comes back by itself. Whoever is on Krampus's list does not get it back: he reaches down the chimney before three, pulls the light out of the window, and it goes into the basket. Where there is no chimney he puts his arm through the slats, and in the server halls up through the floor.
+**What a light is.** At midnight people have used up their limit and fall asleep on the keyboard. At three it comes back by itself. Krampus is before that: he reaches down the chimney, pulls the light out of the window, and it goes into the basket. Where there is no chimney he puts his arm through the slats, and in the server halls up through the floor.
 
-**What happened.** Last year your sack was one short. You had opened one yourself on the way, because it was late and you were tired. The last house on the round got none. Krampus was one roof behind and saw it.
-
-**What he did about it.** He is exact. That is all that is wrong with him. He put you down. Then he looked again at everybody he had let off until now, and found that everybody had done something. So this year everybody is on it. He has read everything, and every line on his list is true.
-
-**What that did to you.** You never had a limit. Whoever is on the list has one. That is why your cards use something up tonight.
+**The naughty list** is yours, and three stand on it: stochastic parrots, slop text, and Krampus. (The owner, 2026-12-25. Until then Krampus had put you on it for a present you opened last year, and the whole world with you. Nothing of that is told any more.)
 
 **What you do.** You go round anyway. A present was never for having earned it. This is never said.
 
@@ -90,7 +86,7 @@ Nobody prints this part. Everything else is decided from it.
 | Every act | The last window is nearer and burns lower. Somebody there is using it up. |
 | Last roof | He is sitting on the clock, over the last yellow window, with one arm already in the chimney. |
 
-**Yellow is limit, and nothing else in the game is yellow.** Windows, screens, the seams of the presents, the basket, and the lamp on your own forehead. When you play cards your lamp gets darker. At nothing it is out. When it resets it is full. One is a window oneself.
+**Yellow is limit, and nothing else in the game is yellow.** Windows, screens and the basket. **Plain light** (the owner, 2026-12-25: "I do think that agents do too much with light"): nobody wears a lamp, a present is paper and string, and nothing glows, shines or throws a beam because it matters. That his limit is empty is said by the number, the windows and how he stands.
 
 **Fire, lamps, dawn:** fire burns red, white and blue. The dawn is white. Orange does not occur.
 
@@ -102,15 +98,18 @@ You with the colours turned over: long dirty white goat hair, ice at the tips, a
 
 # What is read at the start and at the end
 
-**The start.** After the three windows his list unrolls down the roof to your feet. That is the whole story, one page:
+**The start.** After the three windows the naughty list unrolls down the roof to your feet. That is the whole story, one page. The three names are the owner's, word for word, and so is the line under the title (2026-12-25: "You don't need to say Santa Claude twice"):
+
+> It's new model day, and you need to deliver account resets to all the good developers!
 
 > NAUGHTY
-> 1. Santa Claude. Last year he opened one himself.
-> 2. Everybody else.
+> 1. Stochastic parrots
+> 2. Slop Text
+> 3. Krampus!
 
 The button:
 
-> Go anyway
+> Set off
 
 **The presents in the sack**, where one points:
 
@@ -120,9 +119,6 @@ The button:
 
 > Not this one. It has a name on it.
 
-**Krampus on the map**, where one points: his list, with the count kept up to date. It is a joke and no rule. Opening presents has no other penalty than the present.
-
-> 1. Santa Claude. Last year he opened one himself. Tonight three.
 
 **The last house.** No words at all, not on the screen either. The desk as one sees one's own: two hands on a keyboard, seen from above the wrists. On the screen is the same limit one has been looking at for an hour, at nothing. The hands lie still. Beside them a plate with one cookie, a year old. At every desk so far lay a strip torn from his list. Here it lies too, face down, and cannot be turned over. A red sleeve comes in from the side with the present. The player puts it down. The light goes up over the hands. The fingers start to move. End.
 
@@ -137,11 +133,11 @@ The button:
 
 **When it has been won on Hard**, the list gets a line longer there each time (Regular stays as it is), and each line is one rule harder:
 
-> 3. The cookies. *(fewer on every plate)*
-> 4. The clocks. *(a rest gives less)*
-> 5. The things in the house. *(hard fights are harder)*
-> 6. The sun. *(the night is shorter)*
-> 7. Krampus. *(he brings two of his three things)*
+> 4. The cookies. *(fewer on every plate)*
+> 5. The offices. *(a rest gives less)*
+> 6. The things in the house. *(hard fights are harder)*
+> 7. The sun. *(the night is shorter)*
+> 8. Krampus again. *(he brings two of his three things)*
 
 ---
 

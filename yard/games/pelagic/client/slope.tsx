@@ -1,6 +1,7 @@
 // The slope of an act as the run page shows it: the drawing of the place over the whole of the page under its bar
 // (skin/slope.ts), alive; on it the map of the act, what lives at each stop and the currents between them (map.tsx); and
-// Maren, at the stop she stands on. A stop pointed at comes forward, the currents that lead to it light up and she turns to it. How the page comes in, whole the first time and at her stop when she is back from
+// Maren, at the stop she stands on. A stop pointed at comes forward, the currents that lead to it light up, those that go on
+// from it stay as they are and all the rest sinks back (map-ways.ts), and she turns to it. How the page comes in, whole the first time and at her stop when she is back from
 // it, is said by turns.ts and drawn here. Nothing waits for any of it: a stop takes a press from the first frame.
 
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, ReactNode } from "react";
@@ -11,6 +12,7 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
+import { waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
@@ -162,17 +164,6 @@ export function useSlopeReady(o: Ahead | null): void {
   }, [asked, it]);
 }
 
-/** The paths on some way from one of `from` to `to`, by their two stops. */
-export function waysTo(map: MapFacts, from: readonly string[], to: string): readonly (readonly [string, string])[] {
-  const reach = (starts: readonly string[], a: 0 | 1, b: 0 | 1): ReadonlySet<string> => {
-    const seen = new Set(starts);
-    for (const id of seen) for (const path of map.paths) if (path[a] === id) seen.add(path[b]);
-    return seen;
-  };
-  const down = reach(from, 0, 1), up = reach([to], 1, 0);
-  return map.paths.filter(([a, b]) => down.has(a) && up.has(b));
-}
-
 /**
  * The slope in `rect`, which is the page under its bar: the map in `inside` where every row is a finger apart, else in a
  * box that scrolls down with the key to its marks at its foot, opened on the stops open now (or where she stands), so the
@@ -228,8 +219,8 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
   const lean = her === null || to === null ? 0 : Math.max(-14, Math.min(24, (Math.atan2(to.y - her.y, Math.abs(to.x - her.x) + 60) * 180) / Math.PI / 2.4)) * face;
-  const ways = pointed === null ? [] : waysTo(map, map.at !== null ? [map.at] : next, pointed);
-  const first = pointed !== null && map.at === null && her !== null ? next.filter((id) => id === pointed || ways.some(([x]) => x === id)) : [];
+  const by = useMemo(() => (pointed === null ? null : waysBy(map, pointed)), [map, pointed]);
+  const ways = map.paths.filter(([a, b]) => by?.road(a, b) === "there"), first = by !== null && map.at === null && her !== null ? next.filter((id) => by.there.has(id)) : [];
   const lit = useMemo(() => [...first.map((id) => bent(her!, chart.at(id))), ...ways.map(([p, q]) => chart.way(p, q))], [pointed, chart, map, focus]);
   /** She goes down the current to the one pressed (turns.ts), in the window's px. */
   const pressing = (e: MouseEvent): void => {
@@ -246,7 +237,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
     // A mouse that still lies where it pressed the page before points at nothing: CONTINUE and END TURN lie where the boss does.
     const press = lastPress();
     if ("clientX" in e && press !== null && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 4) return;
-    const id = (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
+    const id = (e.target as Element).closest("[data-stop]")?.getAttribute("data-stop") ?? null;
     if (id === pointed) return;
     const s = id === null ? undefined : map.stops.find((x) => x.id === id);
     const ahead = s !== undefined && s.been === undefined && id !== map.at;
@@ -281,7 +272,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
         )}
         <div data-wipe="" style={{ position: "absolute", inset: 0 }}>
           <div style={{ position: "absolute", inset: 0 }}>
-            <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
+            <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} by={by} dark={ended !== undefined} />
           </div>
         </div>
         {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} small={!scrolls && w < 1200} style={scrolls ? /* Beside her health on the rope. */ { left: 56, right: 4, top: h, height: KEY_H - 8, columnGap: 11, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}

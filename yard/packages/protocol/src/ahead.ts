@@ -8,7 +8,7 @@
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
 import { SCREEN_SEED, inCommon, legalActions, observe, publicSample, redrawOtherwise, step, waysUnseen } from "@yard/core";
-import { actionNames, nameActions, parseCommand } from "./names.ts";
+import { actionNames, nameActions, parseCommand, refusedWhy } from "./names.ts";
 import { foundOutLater, narrate } from "./narrate.ts";
 
 /** The events short of a new turn. */
@@ -47,7 +47,7 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
       hiddenActs ||= es.enc.outcome === null && !e.justIn && e.hp > 0;
       e.intent = null;
     }) });
-    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? "illegal") : r.rejected.reason };
+    if (!r.ok) return { refused: r.rejected.reason === "illegal" ? (r.rejected.why ?? refusedWhy(next, before) ?? "illegal") : r.rejected.reason };
     const after = observe(game, r.state);
     finds ||= findsOut(thisTurn(r.events));
     out.push(...narrate(thisTurn(r.events), before, after, { unseen, content: game.content, asListed: true }));
@@ -60,27 +60,29 @@ function wayOf(game: Game, state: GameState, obs: Observation, action: Action, w
   return { lines: out, hiddenActs, finds };
 }
 
+/** What an act of the fight on the screen would do now, a line for each thing; or why the engine refuses it. */
+export function aheadOf(game: Game, state: GameState, obs: Observation, action: Action): readonly string[] | { readonly refused: string } {
+  const all: Way[] = [];
+  for (let way = 0; way < waysUnseen(state); way++) {
+    const went = wayOf(game, state, obs, action, way);
+    if ("refused" in went) return went;
+    all.push(went);
+  }
+  const ways = all.map((w) => w.lines), sure = inCommon(ways);
+  return [
+    ...(sure.length === 0 ? [ways.every((w) => w.length === 0) ? "Nothing would change." : "All of it turns on cards you have not seen."] : sure),
+    ...(sure.length > 0 && ways.some((w) => w.length > sure.length) ? ["What else comes turns on cards you have not seen."] : []),
+    // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
+    ...(all.some((w) => w.finds) ? ["You find out more as you do it, and it can change this."] : []),
+    ...(all.some((w) => w.hiddenActs) ? ["A foe whose intent is hidden acts too, and what it does is not told here."] : []),
+  ];
+}
+
 export function aheadText(game: Game, state: GameState, typed: string): string[] {
   const obs = observe(game, state);
   if (obs.screen.view !== "encounter") return ["There is no fight on the screen to try it in."];
   const parsed = parseCommand(typed, actionNames(obs), obs, game);
   if (!parsed.ok) return [parsed.error];
-  const { action } = parsed.legal;
-  const all: Way[] = [];
-  for (let way = 0; way < waysUnseen(state); way++) {
-    const went = wayOf(game, state, obs, action, way);
-    if ("refused" in went) return [`rejected: ${went.refused}`];
-    all.push(went);
-  }
-  const ways = all.map((w) => w.lines);
-  const sure = inCommon(ways);
-  const name = nameActions(game, state, [parsed.legal])[0]?.name ?? typed;
-  return [
-    `It would go so (nothing has changed): ${name}`,
-    ...(sure.length === 0 ? [ways.every((w) => w.length === 0) ? "Nothing would change." : "All of it turns on cards you have not seen."] : sure).map((l) => `  ${l}`),
-    ...(sure.length > 0 && ways.some((w) => w.length > sure.length) ? ["  What else comes turns on cards you have not seen."] : []),
-    // Regression (a test player of Harrow, 2026-12-25): "Case: foundOut 0."
-    ...(all.some((w) => w.finds) ? ["  You find out more as you do it, and it can change this."] : []),
-    ...(all.some((w) => w.hiddenActs) ? ["  A foe whose intent is hidden acts too, and what it does is not told here."] : []),
-  ];
+  const would = aheadOf(game, state, obs, parsed.legal.action);
+  return "refused" in would ? [`rejected: ${would.refused}`] : [`It would go so (nothing has changed): ${nameActions(game, state, [parsed.legal])[0]?.name ?? typed}`, ...would.map((l) => `  ${l}`)];
 }

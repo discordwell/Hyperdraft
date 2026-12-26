@@ -47,11 +47,11 @@ function Paid({ phone, style }: { readonly phone: boolean; readonly style: CSSPr
   return (
     <div data-region="limit-told" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 10 : 24, background: "var(--k)", color: "var(--sheet)", padding: phone ? "0 10px" : "0 22px", boxSizing: "border-box", ...style }}>
       <span style={half}>
-        <b className="display" style={{ color: "var(--glow)", fontSize: phone ? 25 : 54, lineHeight: 0.9 }}>{LIMIT}</b><LimitStrip left={LIMIT} h={phone ? 17 : 38} style={{ padding: 0 }} />{says("Your limit pays for your cards.")}
+        <b className="display" style={{ color: "var(--glow)", fontSize: phone ? 25 : 54, lineHeight: 0.9 }}>{LIMIT}</b><LimitStrip left={LIMIT} h={phone ? 17 : 38} style={{ padding: 0 }} />{says("You pay for cards with tokens.")}
       </span>
       <span style={half}>
         {TURNS.map((t, i) => <span key={t} style={{ display: "grid", justifyItems: "center", gap: 1 }}><Clock turn={i + 1} left={WINDOW - i} size={phone ? 21 : 44} />{!phone && <span className="display" style={{ fontSize: 15, lineHeight: 1 }}>{t}</span>}</span>)}
-        <LimitStrip left={1} of={1} h={phone ? 17 : 38} style={{ padding: 0 }} />{says("Every third turn it is whole again: a reset.")}
+        <LimitStrip left={1} of={1} h={phone ? 17 : 38} style={{ padding: 0 }} />{says(`Every third turn you have ${LIMIT} again: a reset.`)}
       </span>
     </div>
   );

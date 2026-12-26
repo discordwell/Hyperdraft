@@ -1,4 +1,4 @@
-// The night is won (under.md, "How it ends"): his basket tips over and the light runs back over all the roofs, then the last house (wonhouse.tsx),
+// The night is won (under.md, "How it ends"): his basket lies there empty and the windows go on over the whole valley, then the last house (wonhouse.tsx),
 // and then the page with everybody's windows (dawn.tsx). There is no word in it, on the page or on a button.
 
 import type { CSSProperties } from "react";
@@ -31,7 +31,7 @@ export function useWon(o: Observation | null): Step {
   return o?.screen.view !== "over" || o.screen.result !== "won" ? "page" : end === endOf(o) ? step : "roofs";
 }
 
-/** How long the light runs from the basket to the last house in the west, and how long the yellow world then stands, in ms. */
+/** How long the windows take from the last roof to the west, and how long the valley then stands with all of them lit, in ms. */
 const RUNS = 2600, STANDS = 2200;
 // The shell's own sign says UNDO, and there is no word here.
 const CSS = `
@@ -40,14 +40,14 @@ const CSS = `
 @media (prefers-reduced-motion: no-preference) { .won-light { animation: won-runs ${RUNS}ms cubic-bezier(.35,.1,.75,.8) both; } }
 @keyframes won-runs { from { clip-path: circle(0px at var(--x) var(--y)); } }
 `;
-/** On 1440 by 810: the mouth of his basket, and how far it is from there to the last house of the picture. */
-const MOUTH = { x: 740, y: 400, far: 860 };
+/** On 1440 by 810: where the first window goes on, below his feet, and how far it is from there to the last one of the picture. */
+const FIRST = { x: 1300, y: 720, far: 1420 };
 
-/** The whole world from the last roof: what was dark goes yellow, from his basket to the edge of the picture. */
+/** The whole valley from the last roof: its windows go on, the near ones first. */
 function Roofs({ size }: { readonly size: Size }) {
   // On a low page the foot of the picture goes, never his head.
   const k = Math.max(size.w / 1440, size.h / 810), left = (size.w - 1440 * k) / 2, cover: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" };
-  return <><img src={PICTURES["won.dark"]!.url} alt="" style={cover} /><img src={PICTURES["won"]!.url} alt="" className="won-light" style={{ ...cover, "--x": `${left + MOUTH.x * k}px`, "--y": `${MOUTH.y * k}px`, "--far": `${MOUTH.far * k}px` } as CSSProperties} /></>;
+  return <><img src={PICTURES["won.dark"]!.url} alt="" style={cover} /><img src={PICTURES["won"]!.url} alt="" className="won-light" style={{ ...cover, "--x": `${left + FIRST.x * k}px`, "--y": `${FIRST.y * k}px`, "--far": `${FIRST.far * k}px` } as CSSProperties} /></>;
 }
 
 export function WonPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly o: Observation; readonly step: Exclude<Step, "page">; readonly moves: boolean }) {
