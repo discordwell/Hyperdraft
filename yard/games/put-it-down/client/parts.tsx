@@ -16,7 +16,7 @@ import { ThingHeld, thingPage } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
 import { LIP, UNDO, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
@@ -192,8 +192,8 @@ export function Flights(props: Props) {
 
 /** UNDO, which says why there is nothing to take back where there is not. */
 export function Undo(props: { readonly style: CSSProperties }) {
-  const none = useSnap().shell.undoDepth === 0, kept = useStore().nothingToUndo() === "kept";
-  const tip = useTip({ title: UNDO.title, line: kept ? UNDO.kept : UNDO.none });
+  const none = useSnap().shell.undoDepth === 0, why = useStore().nothingToUndo();
+  const tip = useTip({ title: UNDO.title, line: why === "kept" ? UNDO.kept : why === "yet" ? UNDO.none : undoLine(null, why) });
   // What can't be pressed takes no pointer: what stands round it does.
   return none ? <span {...tip} data-why="undo" style={{ display: "inline-flex", ...(props.style.position === undefined ? {} : { position: props.style.position, left: props.style.left, right: props.style.right, top: props.style.top, bottom: props.style.bottom }) }}><span style={{ display: "inline-flex", pointerEvents: "none" }}><UndoButton style={{ ...props.style, position: undefined, left: undefined, right: undefined, top: undefined, bottom: undefined }} /></span></span> : <UndoButton style={props.style} />;
 }

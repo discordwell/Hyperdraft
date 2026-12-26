@@ -23,7 +23,7 @@ promise of the game, with the test that goes red when it is broken. A new test n
 |---|---|---|
 | The same four signs in the corner of every page of a run | 5.138 | `client/pages` |
 | A + behind the name of whatever is tuned, wherever it stands; everything can be looked up in the wiki | 5.143 | `client/pages` |
-| UNDO held has a line for every floor (how far UNDO goes is the shell's and packages/run's) | 5.145 | `client/whole-run` |
+| UNDO held ends with the place they came to and its floor (how far UNDO goes is the shell's and packages/run's) | 5.145 | `client/whole-run` |
 | REGULAR, HARD and TUTORIAL on the title, the tutorial lit for who has never played; a run is kept when asked | 5.147 | `client/pages`, `client/whole-run` |
 | What is picked up shows every place that takes it | 5.148 | `client/board` |
 | The wiki says what the game does: names and numbers are read where the rules read them, and its answers that were once wrong are held by `piano` | 5.84 | `piano` |

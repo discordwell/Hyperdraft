@@ -12,7 +12,7 @@ export const TELLS = {
   none: "You go on without a new key.", take: "It stands on the piano in every fight from now on.", leave: "You go on without it.", on: "Back to the stairs. You choose the next door there.",
   walk: "You take nothing and give nothing, and choose the next door.", out: "You choose a key of your deck. It is gone for the rest of the run.",
 } as const;
-/** UNDO: its name, and why there is nothing it could take back. */
+/** UNDO: its name, and why there is nothing it could take back. Where a fight or a stop began, the shell says it. */
 export const UNDO = { title: "Undo", none: "Nothing to take back yet.", kept: "Your last move can't be taken back: you drew a key, or saw something new." } as const;
 /** How often a thing can still be done where nobody is home, and why. */
 export const oftener = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 1 ? "Once more" : `Up to ${n} times`, line: "You can do this more than once. It takes its minutes each time." });

@@ -38,10 +38,14 @@ test("where they have climbed to they stand, whatever waits there, until the map
   expect(climbed).toBeGreaterThan(3);
 });
 
-// BRIEF 5.145. The game named no place, so after nine floors the list said "Now" and nothing else (12-24).
-test("UNDO held has a line for every floor gone through", () => {
-  const way: (Stood | null)[] = steps.map(({ was }) => stood(engine.observe(was))), said = linesOf(way, way.length - 1).map((l) => l.says);
-  for (let floor = 1; floor < last.path.length; floor++) expect(said.some((x) => x.includes(`on floor ${floor}:`)), `floor ${floor}`).toBe(true);
+// BRIEF 5.145. The game named no place, so after nine floors the list said "Now" and nothing else (12-24). It goes back to where they came in (5.196).
+test("UNDO held ends with the place they came to and its floor, on every floor gone through", () => {
+  const goes = steps.flatMap(({ key }, i) => (key.startsWith("go:") ? [i] : []));
+  goes.forEach((from, n) => {
+    const way: (Stood | null)[] = steps.slice(from, goes[n + 1]).map(({ is }) => stood(engine.observe(is)));
+    expect(linesOf(way, way.length - 1).at(-1)!.says).toContain(`on floor ${n + 1}:`);
+  });
+  expect(goes.length).toBeGreaterThan(3);
 });
 
 // BRIEF 5.147: a run is kept when the player asks for it. The page of one had the fights' names and nothing else (12-24).
