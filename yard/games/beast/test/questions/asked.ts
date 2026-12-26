@@ -52,7 +52,7 @@ export const PROOFS: Proofs = {
       let s = room("moths", ["duck"]);
       for (let i = 0; i < 3; i++, s = take(s, ends)) expect(legalActions(game, s).filter((l) => l.action.t !== "play" && l.action.t !== "endTurn")).toEqual([]);
       const after = take(won(onto("fight")), (a) => a.t === "takeCard");
-      const run = (await pageOf())(after), into = (l: { readonly action: Action }): GameState => take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action));
+      const run = (await pageOf())(after) as Pressed & { readonly obs: () => unknown }, into = (l: { readonly action: Action }): GameState => take(after, (a) => JSON.stringify(a) === JSON.stringify(l.action));
       const goes = legalActions(game, after).find((l) => l.action.t === "travel" && into(l).screen.screen === "encounter")!;
       expect(run.act(goes.key).ok).toBe(true);
       const began = JSON.stringify(run.obs());
