@@ -43,7 +43,7 @@ const heldBack = (s: GameState): readonly EnemyUid[] => (s.screen.screen === "en
 export type PageAt = (state: GameState, obs: Observation) => Page;
 const plainPage: PageAt = (_, obs) => pageOf(obs, { viewsSaid: true });
 
-/** The fight with everything that is hidden laid in one way, and its own page: what a page has of a thing that nobody can know yet is then the same before an act and after it. And the page that the plainest end of the turn brings. */
+/** The fight with everything that is hidden laid in one way, and the page before the act; and the page that the plainest end of the turn brings. */
 type Copy = { readonly state: GameState; readonly page: () => Page; readonly ended: () => Page | null };
 
 /** One way it could go: its lines, no card named that nobody has seen; what is another on the page `after` it (changes.ts); whether the next turn started; whether a foe acted whose move is hidden, whether it finds something out, and who was held back from a move and is no more. Or why the engine refuses it. */
@@ -62,6 +62,10 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       if (es.enc.outcome === null && !e.justIn && e.hp > 0) acts();
       e.intent = null;
     }) });
+  // The first way has its own page before the act, for what a page has of a thing that nobody can know yet is then the same after it.
+  // The others are held against the page that is on the screen, so that "(was 12)" is what stands there.
+  let shown: Page | undefined;
+  const onScreen = (): Page => (shown ??= pageAt(state, obs));
   const copies = new Map<number, Copy>();
   const copyOf = (way: number): Copy => {
     const had = copies.get(way);
@@ -80,7 +84,7 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
       const r = plainEnd === undefined ? undefined : stepOf(sample, plainEnd, () => {});
       return r?.ok === true ? pageOfIt(r.state) : null;
     };
-    const copy: Copy = { state: sample, page: () => (page ??= pageOfIt(sample)), ended: () => (ended === undefined ? (ended = end()) : ended) };
+    const copy: Copy = { state: sample, page: () => (way > 0 ? onScreen() : (page ??= pageOfIt(sample))), ended: () => (ended === undefined ? (ended = end()) : ended) };
     copies.set(way, copy);
     return copy;
   };
@@ -104,7 +108,8 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
     }
     const told: Told = { lines: out, unseen: [...unseen], over, ...(action.t === "play" ? { card: action.card } : "payload" in action ? { named: (action.payload.match(/\d+/g) ?? []).map(Number) } : {}) };
     // Every end of the turn brings the next turn with it. This one's own doing is what the plainest would not have brought.
-    const ended = over ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
+    // What the first way has left of it the others need only have too.
+    const ended = over && way === 0 ? copy.ended() : null, anyway = ended === null ? [] : changesOf(copy.page(), ended, told);
     // A foe that was held back from a move nobody sees would have made this another page.
     const after = pageAt(at, before), changes = hiddenActs ? [] : changesOf(copy.page(), after, told).filter((c) => !anyway.includes(c));
     const still = heldBack(at), freed = over || after.at.place !== "fight" ? [] : after.at.foes.filter((f) => heldBack(copy.state).some((uid) => uid === f.id) && !still.some((uid) => uid === f.id)).map((f) => f.name);
@@ -116,7 +121,7 @@ export function aheadIn(game: Game, state: GameState, obs: Observation, pageAt: 
     for (let way = 0; way < waysUnseen(state); way++) {
       const went = wayOf(action, way);
       if ("refused" in went) return went;
-      all.push(went);
+      all.push(way > 0 && went.over ? { ...went, changes: went.changes.filter((c) => all[0]!.changes.includes(c)) } : went);
     }
     const told = all.map((w) => w.lines.length + w.changes.length);
     const lines = inCommon(all.map((w) => w.lines)), changes = all[0]!.changes.filter((c) => all.every((w) => w.changes.includes(c)));
