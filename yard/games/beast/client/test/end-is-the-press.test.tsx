@@ -10,6 +10,7 @@ import { StoreContext, useSnap } from "../../../../packages/shell/src/app/contex
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { TIP_PRESS_MS, TipLayer, tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { GATES } from "../../content/act3/index.ts";
@@ -17,9 +18,10 @@ import { ONE_HAND, pieceCaseId } from "../../content/fights.ts";
 import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { RUN_ENDS, endLine } from "../../mechanics/cage/end-words.ts";
 import { act, cageIn, edit, flat, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { RUN_ENDS, SHUT_DOOR_WORDS, WALK_ON_WORDS, endLine, endWords } from "../cage.tsx";
+import { BEARS_LET_OUT, foeFight, press as pressed } from "../../test/helpers/foe-fight.ts";
+import { SHUT_DOOR_WORDS, WALK_ON_WORDS, endSays, endWords, signMarks } from "../cage.tsx";
 import { DRESS } from "../dress.tsx";
 import { Fight } from "../fight.tsx";
 import type { CageTurn, EndOffer, Model } from "../shape.tsx";
@@ -95,8 +97,8 @@ describe("what stands under END TURN and HOLD DOOR", () => {
             met.add(`${o.payload} ${o.does} ${o.costs > 0 ? "costs" : "free"}`);
             // The bonus of a room he clears by it may heal him at once.
             const costs = o.clears ? hurt(at, o.payload) : is.costs;
-            if (o.hits.unknown ? costs < o.costs : costs !== o.costs) wrong.push(`${say}says ${o.costs}, takes ${costs}`);
-            if (is.then !== null && o.does !== "shut" && !o.hits.unknown && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
+            if (o.hits.unknown > 0 ? costs < o.costs : costs !== o.costs) wrong.push(`${say}says ${o.costs}, takes ${costs}`);
+            if (is.then !== null && o.does !== "shut" && o.hits.unknown === 0 && is.bars !== o.barsLeft) wrong.push(`${say}${o.barsLeft} bars stay, and ${is.bars} do`);
             if (is.then !== null && o.does === "burst") for (const uid of o.out) {
               // One that is sorry for its hit has walked in again by then.
               const now = thing(is.then, uid);
@@ -142,18 +144,48 @@ describe("what stands under END TURN and HOLD DOOR", () => {
     const at = (row: Parameters<typeof foeFight>[0], trophies: readonly "padlock"[] = []) => foeFight(row, ["duck"], { bars: 12, trophies }).s, press = (s: GameState) => turn(s).ends.find((o) => o.payload === "press")!;
     const locked = at([{ key: "moth", in: true }, "moth"], ["padlock"]), left = did(locked, "press").bars!;
     expect([press(locked).barsLeft, left > 0, endLine(press(locked), { padlock: true } as never).includes(`so ${left} bars stay up`)]).toEqual([left, true, true]);
-    const rammed = at([{ key: "moth", in: true }, "third_chair"]);
-    expect([press(rammed).does, Number(/hit you for (\d+)/.exec(endLine(press(rammed)))?.[1])]).toEqual(["shut", did(rammed, "press").costs]);
+    // Where anybody hits after the ram it is in their one sum, and where nobody does it is all that hits.
+    for (const [move, more] of [["Elbow, Elbow", true], ["Take a Run-up", false]] as const) {
+      const rammed = at([{ key: "moth", in: true }, { key: "third_chair", move }]), says = endLine(press(rammed));
+      const [ram, all] = [/rams you for (\d+)/, /With that, the rest hit you for (\d+)/].map((is) => is.exec(says)?.[1]);
+      expect([press(rammed).does, all !== undefined, Number(all ?? ram), says.includes("hit you for")]).toEqual(["shut", more, did(rammed, "press").costs, more]);
+    }
     const cut = given(room("beast_a2_out_106" as CaseId, "regular"), { caged: 1, bars: 4 });
     expect([press(cut).does, press(cut).barsLeft < 4, press(cut).barsLeft]).toEqual(["burst", true, did(cut, "press").bars]);
     const held = given(room("beast_moths" as CaseId), { caged: 1, bars: 2, block: 300 }), takes = flat(act(held, "endTurn:hold", pack).events).reduce((n, e) => n + (e.e === "mech" && e.by === "cage" && e.ev === "held" ? e.n : 0), 0);
     expect([takes > 0, endLine(turn(held).ends.find((o) => o.payload === "hold")!).startsWith(`You lose ${takes} health, `)]).toEqual([true, true]);
   });
 
-  // 2026-12-22: Act 2, the room with two Left Hands: each card said 2, END TURN showed the shut door and no hit, and 4 health went.
+  // A reader, 2026-12-26: under "As your turn ends" stood what comes of a cage that bursts, over a door he could hold, behind which nobody shoots; and
+  // that he is rammed as a held door shuts, or that a bear lets one out behind it, was said nowhere.
+  it("says at the things what comes whichever end he takes and, by another name, what only the burst brings, and at HOLD DOOR what only that door does", () => {
+    const names = { burst: new Set<string>(), both: new Set<string>() }, doors = new Set<string>();
+    const bear = foeFight([{ key: "scp_1048", in: true }, { key: "monitor", in: true }, "bear"], ["duck"], { room: BEARS_LET_OUT }).s;
+    for (const id of ["beast_fire_door", "beast_small_arms", "beast_good_time", "beast_a2_mid", null] as (CaseId | null)[]) {
+      let s = id === null ? bear : room(id, "regular");
+      for (let t = 1; t <= 3 && inFight(s); t++, s = end(given(s, { block: 900 }))) {
+        const at = given(s, { caged: 1, bars: 2 }), now = turn(at), hold = now.ends.find((o) => o.payload === "hold");
+        if (hold === undefined) continue;
+        const [burst, held] = [pressed({ game: pack, s: at, things: [], hand: [] }), pressed({ game: pack, s: at, things: [], hand: [] }, "hold")];
+        const has = (log: typeof burst, x: object): boolean => log.signs.some((y) => JSON.stringify(y) === JSON.stringify(x));
+        for (const sign of now.signs) {
+          const { burst: only, ...x } = sign;
+          expect([id, t, x, has(burst, x), has(held, x)]).toEqual([id, t, x, true, only !== true]);
+          for (const m of signMarks({ ...now, signs: [sign] }, null, x.foe, () => "a card")) names[only === true ? "burst" : "both"].add(m.tip.title);
+        }
+        for (const [i, x] of held.signs.entries()) if (["rams", "letOut"].includes(x.kind) && !has(burst, x)) {
+          doors.add(x.kind);
+          expect(endSays(hold)).toContain(x.kind === "rams" ? `rams you for ${x.n}` : held.said[i]);
+        }
+      }
+    }
+    expect([names.burst.size > 0, names.both.size > 0, [...names.burst].filter((x) => names.both.has(x)), doors.size]).toEqual([true, true, [], 2]);
+  });
+
+  // 2026-12-22: Act 2, the room with two Left Hands: each card said 2, END TURN showed the shut door and no hit, and 4 health went. A reader, 2026-12-26: it said that one hides its move.
   it("says that a hidden move may add to it, and is lit only where nothing better is left to press", () => {
     const hidden = given(room("beast_crates" as CaseId, "regular"), {}), [o] = turn(hidden).ends;
-    expect(o!.hits.unknown).toBe(true);
+    expect(o!.hits.unknown).toBe(2);
     // 2026-12-24: the hand played out and the cage four bars short, END TURN was lit, which would have let the cage burst.
     const spent = (x: Setup): GameState => edit(given(room("beast_moths" as CaseId), x), (es) => void es.enc.piles.discard.push(...es.enc.piles.hand.splice(0).map((h) => h.uid)), pack);
     for (const form of FORMS) {
@@ -246,7 +278,7 @@ describe("with a card in the air", () => {
     });
     async function fight(form: Form) {
       const box = boxAt(form), store = storeAt(foeFight([{ key: "grey", in: true }, "moth", "moth"], ["duck", "stampede", "surprise"]).s), Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
-      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn))), model = (): Model => store.getSnapshot().model as Model;
+      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn), createElement(TipLayer))), model = (): Model => store.getSnapshot().model as Model;
       const hand = encounterOf(model().obs!)!.hand, at = hand.findIndex((h) => h.name === "Stampede");
       return { box, store, page, model, hand, at, uid: hand[at]!.uid, hp: (): number => model().obs!.run.hp };
     }
@@ -295,6 +327,27 @@ describe("with a card in the air", () => {
       expect([model().aim, hp(), says()], "the card is laid back, and nothing is spent").toEqual([null, whole, now]);
       await tap();
       expect(whole - hp()).toBe(Number(now));
+    });
+
+    // 2026-12-26: on every phone a finger held on either key showed what the turn leaves him, and shut the key's own words as they opened.
+    it.each(["end-turn", "hold-door"])("held by a finger says what it does, also once the finger is up (%s)", async (key) => {
+      setInputKind("touch");
+      vi.useFakeTimers();
+      // Words that open ask for the wiki's file, once for every page of this process: on a held clock that never ends.
+      vi.stubGlobal("fetch", undefined);
+      try {
+        const { page } = await fight("phone"), line = page.of("button").find((b) => b["data-control"] === key)!["data-tip-line"]!;
+        const how = { pointerId: 2, isPrimary: true, pointerType: "touch", button: 0, buttons: 1, clientX: 0, clientY: 0, timeStamp: performance.now() };
+        expect(page.says()).not.toContain(line);
+        await page.press("data-control", key, how);
+        await page.after(() => vi.advanceTimersByTime(2 * TIP_PRESS_MS));
+        expect(page.says()).toContain(line);
+        await page.tells("pointerup", { ...how, buttons: 0, timeStamp: performance.now() });
+        expect(page.says()).toContain(line);
+      } finally {
+        tips.clear();
+        vi.useRealTimers();
+      }
     });
   });
 });

@@ -328,7 +328,7 @@ export type How = {
   readonly hard?: readonly Step[];
   /** How a run goes. */
   readonly run?: readonly Step[];
-  /** What each run won on Hard adds to the next one there, in its order (the shell's `GameClient.harder`): the page says of each which one it is, "Hard +2". */
+  /** What runs won on Hard add to the next one there, one at a time, in their order (the shell's `GameClient.harder`): the page says of each which one it is, "Hard +2". */
   readonly harder?: readonly Step[];
 };
 

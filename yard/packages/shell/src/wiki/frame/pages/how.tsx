@@ -131,7 +131,7 @@ export function HowPage() {
           {(how.harder ?? []).length > 0 && (
             <>
               <h2>After a win on Hard</h2>
-              <p>Each run you win on Hard adds one more rule to Hard, in this order, and the ones before it stay. The minus and the plus under Hard on the title take them off and put them back.</p>
+              <p>Win on Hard, and it gets one more rule, in this order. The ones before it stay. The minus and the plus under Hard on the title take them off and put them back, but only a win with all the rules you have opened opens the next one.</p>
               <div className="wk-hards" data-region="harder">
                 {how.harder!.map((s, i) => (
                   <div key={s.head} style={{ alignItems: "flex-start" }}>

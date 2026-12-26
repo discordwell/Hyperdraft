@@ -18,6 +18,7 @@ import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays, takesHome } from "../mechanics/cage/words.ts";
+import { ASLEEP_LINE, BEHIND_LINE } from "../mechanics/cage/sign-tips.ts";
 import { SPARE, widthOf } from "./letters.ts";
 import { RowName } from "./plus.tsx";
 import { nameIn } from "./reads.ts";
@@ -30,8 +31,6 @@ import { SLIP, Strip } from "./taped.tsx";
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It hits nobody unless a card of yours frightens it. Noise doesn't wake it.";
-const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
 const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
 const NOTHING: Intent = { chips: [], unread: false };

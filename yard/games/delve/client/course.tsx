@@ -59,7 +59,8 @@ import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, carriedTo, LEAVES, MOVED_CSS
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { burntBlocks, rolledBy, HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { LAMP_WORDS, NOBODY, ROOM_LIFTS, TAKEN_LIGHT, jarLights, spikeLine } from "../mechanics/course/cards-now.ts";
+import { burntBlocks, rolledBy, HAND_WIDEST, READ, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import type { Dealt } from "./hand.tsx";
 import { Peekable } from "./peek.tsx";
@@ -182,7 +183,7 @@ function Block(props: {
   const does = standing === undefined || s === null ? null : standsDo(standing, s, props.o.inner, props.firesAt);
   // The seam's ore on the face: a chip with its words. On a phone the block's list holds them, so the block itself says only where it is (as asked, 2026-12-23: said once).
   const phone = isPhone(l), seamHere = (b.face || (seamEnd(course) === b.at && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null, props.diggers) : null;
-  const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, phone && seamHere !== null ? "" : props.diggers);
+  const rest = blockWords(b, course, does === null || s === null ? does : `${does}${wallHits(props.o, s.uid)}`, props.floor, phone && seamHere !== null ? "" : props.diggers, takenOff(props.o, b.at));
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : rest;
   // What stands here, each number of it a chip with its words.
@@ -369,15 +370,16 @@ export const UNDER_MAN = "It stands here for the fight. While the Hall Miner is 
 
 /**
  * A block's words at rest. A thing that stands says what it does as well (T7 r1 p1 fixer, 2026-12-09, looker-rules 6: a
- * standing Cairn said only that it stands and fires, so the course could not be read back).
+ * standing Cairn said only that it stands and fires, so the course could not be read back). One a laid card takes off its
+ * block this Work stands there no longer than that (`leaves`; 2026-12-26: it said for the fight all the same).
  */
-export function blockWords(b: CourseView["blocks"][number], course: CourseView, does: string | null, floor: number | null = null, diggers: string = STARTER_DIGGERS): TipWords {
+export function blockWords(b: CourseView["blocks"][number], course: CourseView, does: string | null, floor: number | null = null, diggers: string = STARTER_DIGGERS, leaves = false): TipWords {
   const title = `Block ${b.at + 1}`;
   const what = does === null ? "" : ` ${does}`;
   const covers = seamEnd(course) === b.at && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
   // A4 r3 (LN468): a wall that holds a Lamp Niche's light says so.
   const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : b.stands?.dark === true ? ` ${TAKEN_LIGHT}` : "";
-  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here sends it to the discard pile." : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : "It stands here for the fight and activates every turn.") + what + lamp + covers };
+  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. Every block is taken, so a card laid here " + (b.stands.piece === undefined ? "sends it to the discard pile." : "takes its place.") : b.stands.under === "man" ? UNDER_MAN : b.stands.under === "shield" ? UNDER_SHIELD : leaves ? "It stands here and activates in this Work." : "It stands here for the fight and activates every turn.") + what + lamp + covers };
   if (b.rime) return { title, line: ((said) => `Frozen: ${said.charAt(0).toLowerCase()}${said.slice(1)}`)(frozenLine(b.thaws)) };
   if (b.shut !== undefined) return { title, line: `${b.shut} holds this block. No card can be laid here this turn.` };
   if (b.face && course.seam.ore > 0) return { title, line: faceWords(floor, diggers) };
@@ -409,9 +411,6 @@ export const wallThen = (w: WallAfter): string | null =>
 
 /** What a Rob the Walls takes from a wall in the Work as laid, in words; empty where none does (2026-12-22). */
 const robbedLine = (w: WallAfter | null): string => (w?.robbed === undefined ? "" : ` The hit takes ${w.robbed} from it.`);
-
-/** What a spike that grows says of its number. */
-export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it activates, with no limit.`;
 
 /** What a thing standing on a block says by its chips: a wall's health and what the Work leaves of it, or that it lies flat and stands again, a spike's number where it grows. */
 export type BuiltSaid = { readonly health: Counted | null; readonly after: Counted | null; readonly flat: Counted | null; readonly lamp: (Counted & { readonly dark: boolean }) | null; readonly flatAfter: Counted | null; readonly spike: Counted | null; readonly back: Counted | null };
@@ -490,17 +489,6 @@ function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<type
     </>
   );
 }
-
-/**
- * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark
- * while it lies flat, gone when it breaks.
- */
-/** What a Lamp Cairn says while a foe holds its light (2026-12-22, `Built.dark`). */
-export const TAKEN_LIGHT = "A foe has its light. It burns again when that foe falls.";
-export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
-  title: `${name} holds a light`,
-  line: flat ? "A Lamp Niche put a light in it. Down, it gives no light; standing again, it does." : "A Lamp Niche put a light in it. While it stands it is one of the lights lit, so every foe is lit.",
-});
 
 /**
  * The box a laid card is laid out in, and the scale that fits it to its cell: never narrower than a card in the hand
@@ -609,7 +597,7 @@ export function laidWords(o: DelveObs, uid: number, said: TipWords | null, phone
   if (said === null) return { title: "A laid card", line: back };
   // Laid on a thing, what comes of it there (2026-12-24).
   const on = o.turn?.laidOn.find((x) => x.uid === uid), thing = on === undefined ? null : o.turn!.course.blocks[on.at]!.stands;
-  if (on !== undefined && thing !== null) return { title: said.title, line: `${isGiven(o, uid) ? "" : `${said.line} `}${laidOnNote(on, thing.name, said.title).line} ${back}` };
+  if (on !== undefined && thing !== null) return { title: said.title, line: `${isGiven(o, uid) ? "" : `${said.line} `}${laidOnNote(on, thing, said.title).line} ${back}` };
   const soft = faceSoft(o, uid);
   const hits = soft === null || soft.uid !== uid ? "" : ` ${softWords(soft)}`;
   const short = o.turn?.idle.find((x) => x.uid === uid && x.why === "short");
@@ -676,6 +664,8 @@ const turnsGuard = (o: DelveObs, uid: number): boolean => [...(o.turn?.dealt[uid
 
 /** Whether a laid card is given to the thing it lies on, and does nothing itself (Heaped Cairn, Anvil, 2026-12-24). */
 const isGiven = (o: DelveObs, uid: number): boolean => o.row.some((l) => l.uid === uid && o.turn?.onThing[uid]?.[l.at]?.given === true);
+/** Whether a card laid on what stands at `at` takes it off its block in this Work: One Last Job and Capstone, by their own words. */
+const takenOff = (o: DelveObs, at: number): boolean => o.row.some((l) => l.at === at && o.turn?.onThing[l.uid]?.[at] !== undefined && !isGiven(o, l.uid));
 /** What a card shows on the blocks, laid or held over them: one that does nothing itself is its picture alone. "Hit 5" stood on a Pick over the Anvil, and "Hit 0" on it laid there. */
 const laysDown = (o: DelveObs, face: CardFace): CardFace => (isGiven(o, face.uid) ? { ...face, first: "", text: "" } : face);
 
@@ -844,7 +834,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   stagger: "You have no wall.",
   lampWalls: "You have no wall.",
   wall: "You have no wall.",
-  putBack: "You have dug no ore yet.",
+  putBack: "You have no ore from this fight to put back.",
   bone: "Nothing sleeps here.",
   drop: "No foe stands in front.",
   lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
@@ -869,7 +859,7 @@ const STILL_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
  */
 export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   if (idle.why === "empty" || idle.why === "wants") {
-    if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug in this fight yet, so it has no health, and it breaks after this Work." };
+    if (data?.wall?.healthPer?.count === "oreDug") return { title: IDLE_WORDS.empty.title, line: "No ore is dug or shaken loose in this fight yet, so it has no health, and it breaks after this Work." };
     const line = data?.ops.map((x) => ("count" in x ? EMPTY_LINES[x.count] : EMPTY_LINES[x.op])).find((x) => x !== undefined);
     const kind = data?.ops.map(kindNamed).find((k) => k !== null) ?? null;
     return { title: IDLE_WORDS.empty.title, line: line ?? (kind === null ? IDLE_WORDS.empty.line : NOBODY[kind].idle) };
@@ -1040,10 +1030,10 @@ const NO_NOTES: readonly MarkNote[] = [];
 const NO_CRAWLERS: ReadonlyMap<number, OverIt> = new Map();
 
 /** What a card laid on a thing comes to, over the thing (2026-12-24). */
-function laidOnNote(on: LaidOn, thing: string, card: string): MarkNote {
-  if (on.does === "heaped") return { glyph: "cairn", n: on.n, title: `Counts as ${on.n} Cairns`, line: `${card} is gone for the fight, and the ${thing} counts as one Cairn more.` };
+function laidOnNote(on: LaidOn, thing: Pick<NonNullable<CourseView["blocks"][number]["stands"]>, "name" | "wall">, card: string): MarkNote {
+  if (on.does === "heaped") return { glyph: "cairn", n: on.n, title: `Counts as ${on.n} Cairns`, line: `${card} is gone for the fight, and the ${thing.name} counts as one Cairn more.` };
   if (on.does === "reworked") return { glyph: "tier", lead: "+", n: on.n, title: "Back next turn", line: `${card} does nothing this turn. It returns next turn, ${on.n === 1 ? "a level" : `${on.n} levels`} higher for the fight.` };
-  return { glyph: "width", lead: "+", n: on.n, title: "Goes beside the blocks", line: `After this Work the ${thing} stands beside the blocks. It activates and counts as a Cairn there, and its block is free.` };
+  return { glyph: "width", lead: "+", n: on.n, title: "Goes beside the blocks", line: `After this Work the ${thing.name} stands beside the blocks. It activates and counts as a Cairn there, and its block is free.${thing.wall ? " It is no wall there and stops no hits." : ""}` };
 }
 /** A Heaped Cairn with cards on it says how many Cairns it counts as. */
 const heapNote = (s: NonNullable<CourseView["blocks"][number]["stands"]>): MarkNote | null =>
@@ -1064,7 +1054,7 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "after"
   }
   for (const { at, stands } of course.blocks) {
     if (stands === null) continue;
-    const on = turn.laidOn.find((l) => l.at === at), note = on === undefined ? heapNote(stands) : laidOnNote(on, stands.name, names.thing(on.uid));
+    const on = turn.laidOn.find((l) => l.at === at), note = on === undefined ? heapNote(stands) : laidOnNote(on, stands, names.thing(on.uid));
     if (note !== null) out.set(at, [...(out.get(at) ?? []), note]);
   }
   // Where a Stone Hound will be once the turn is done, as asked (2026-12-22): "the row must show where each Hound stands
@@ -1108,20 +1098,22 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
  * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
  * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
+function besideWords(b: Pick<BesideShown, "name" | "look" | "lights" | "cairns"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
+  // Under a Capstone, whatever else it is (2026-12-26): what counts Cairns counts it there.
+  const cairn = b.cairns === null ? "" : ` It counts as ${b.cairns === 1 ? "a Cairn" : `${b.cairns} Cairns`} there.`;
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
-      return { title: b.name, line: `It stands beside the blocks and still lights every foe.${b.n === null ? "" : ` It is ${b.n === 1 ? "1 light" : `${b.n} lights`}: one, and one more for each foe fallen this fight.`}` };
+      return { title: b.name, line: `It stands beside the blocks and still lights every foe.${b.lights === null ? "" : ` ${jarLights(b.lights)}`}${cairn}` };
     case "light-room":
       // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
       // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
-      return { title: b.name, line: "It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts the card on your first block, and with three lights or more every card you lay." };
+      return { title: b.name, line: `It stands beside the blocks, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. ${ROOM_LIFTS}` };
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the blocks, and as each Work starts it raises the tools you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
       // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
-      return { title: b.name, line: `It stands beside the blocks for the rest of the fight. ${b.does ?? ""}`.trim() };
+      return { title: b.name, line: `It stands beside the blocks for the rest of the fight.${cairn} ${b.does ?? ""}`.trim() };
   }
 }
 
@@ -1273,18 +1265,18 @@ export function useDropUnder(): string | null {
 
 /**
  * Each road on a block and what it reads in the Work as laid, by its block: a thing standing there (not under a laid
- * card, which sends it to the discard pile), then each laid card on its first block, with the tier it fires at.
+ * card, which sends it to the discard pile), then each laid card on its first block, each with the tier it fires at.
  */
 export function scalesOnBlocks(course: CourseView, row: readonly Laid[], turn: Pick<CourseTurn, "scales" | "fires">, under: ReadonlySet<number>): ReadonlyMap<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }> {
   const out = new Map<number, { readonly uid: number; readonly scale: Scale; readonly tier: number | undefined }>();
+  const firesAt = (uid: number): number | undefined => ((tiers) => (tiers.length === 0 ? undefined : Math.max(...tiers)))(turn.fires.filter((f) => f.uid === uid).map((f) => f.tier));
   for (const b of course.blocks) {
     const s = b.stands === null ? undefined : turn.scales[b.stands.uid];
-    if (b.stands !== null && s !== undefined && !under.has(b.at)) out.set(b.at, { uid: b.stands.uid, scale: s, tier: b.stands.tier });
+    if (b.stands !== null && s !== undefined && !under.has(b.at)) out.set(b.at, { uid: b.stands.uid, scale: s, tier: firesAt(b.stands.uid) ?? b.stands.tier });
   }
   for (const x of row) {
     const s = turn.scales[x.uid];
-    const tiers = turn.fires.filter((f) => f.uid === x.uid).map((f) => f.tier);
-    if (s !== undefined) out.set(x.at, { uid: x.uid, scale: s, tier: tiers.length === 0 ? undefined : Math.max(...tiers) });
+    if (s !== undefined) out.set(x.at, { uid: x.uid, scale: s, tier: firesAt(x.uid) });
   }
   return out;
 }

@@ -42,10 +42,10 @@ this kind: [GENRE.md](GENRE.md).
 | Game | Interface | `look` and `weigh` |
 |---|---|---|
 | Harrow, Everybody Back In, Delve!, Last Train, Pelagic, Mothlight, Only Skating, Moult | `play:session --game ID` | yes |
-| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | to be tried |
+| Santa Claude | the same; five first runs were played through it, all won, three of them on Hard | yes |
 | HOLD FAST | `hold-session` | yes |
 | Put It Down | `put-it-down-session` | yes |
-| PONDEROUS | `broadside-session` | not yet |
+| PONDEROUS | `broadside-session` | yes |
 | The Runt | being made | being made |
 
 A new game has its interface before anybody plays it, and before its page is finished.

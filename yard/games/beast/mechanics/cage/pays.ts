@@ -2,9 +2,9 @@
 // fight is won (value.ts `cellPay`), so three things shut together pay 9 and three shut apart pay 3. A player who read
 // that on the reward page read it after he had chosen.
 
-import type { CaseTier, FightOffer, Game } from "../../../../packages/core/src/index.ts";
+import type { CaseTier, EncSim, FightOffer, Game } from "../../../../packages/core/src/index.ts";
 import { caseDef } from "../../../../packages/core/src/index.ts";
-import type { CagePort, CageState, RuleCtx, ThingView } from "../types.ts";
+import type { CagePort, CageState, RuleCtx } from "../types.ts";
 import { ruleCtx } from "./data.ts";
 import { foeStays } from "./foes/index.ts";
 import { isLetIn } from "./let-in.ts";
@@ -26,36 +26,33 @@ export type CagePays = {
   readonly free?: number;
 };
 
-export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
+/**
+ * What the cage pays. `goneIn`: the cage once a loose thing has run in (rules.ts `onceIn`), for that can change how many heads it counts as there.
+ * Regression (a reader, 2026-12-26): under Funhouse Mirror, where whoever runs in after the first counts as 2, one more was said to make it 4 and made it 9.
+ */
+export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx, goneIn: (uid: number, from: CageState) => CageState): CagePays {
   // A one-hand room pays by its own signs (one-hand.ts).
   if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
   // Those a card of his let in bring no money, so they make no rung (FREE PIZZA!).
   const all = port.things().filter((th) => !isLetIn(s, th.uid));
   const free = port.things().length - all.length;
   const inside = s.inCage.flatMap((uid) => (foeStays(s, uid) ? [] : all.filter((th) => th.uid === uid)));
-  const pay = (things: readonly ThingView[]): number => cellPay({ heads: things.reduce((n, th) => n + headsOf(s, th, ctx), 0) });
+  const rungs: Pay[] = [];
+  const rung = (least: number, most: number): void => void rungs.push({ least: cellPay({ heads: least }), most: cellPay({ heads: most }) });
+  let heads = 0;
+  for (const th of inside) {
+    heads += headsOf(s, th, ctx);
+    rung(heads, heads);
+  }
 
-  const rungs: Pay[] = inside.map((_, k) => {
-    const n = pay(inside.slice(0, k + 1));
-    return { least: n, most: n };
-  });
-  const more = loose(s, port).filter((th) => !isLetIn(s, th.uid));
+  // Of each that is loose, the heads it counts as where it is the next to run in, and where another has run in ahead of it.
+  const more = loose(s, port).filter((th) => !isLetIn(s, th.uid)), then = more.map((th) => goneIn(th.uid, s));
+  const next = more.map((th, i) => headsOf(then[i]!, th, ctx));
+  const after = more.map((th, i) => (more.length === 1 ? 0 : headsOf(goneIn(th.uid, then[i === 0 ? 1 : 0]!), th, ctx)));
+  /** The fewest or the most heads that `k` of them make: one of them first, then the smallest or the largest of the others. */
+  const sums = (k: number, by: 1 | -1): readonly number[] => next.map((n, first) => after.filter((_, i) => i !== first).sort((a, b) => by * (a - b)).slice(0, k - 1).reduce((a, b) => a + b, n));
+  more.forEach((_, k) => rung(heads + Math.min(...sums(k + 1, 1)), heads + Math.max(...sums(k + 1, -1))));
   const shut = s.cells.map(cellPay);
-  // One head each: any of them makes the same rung.
-  if (more.every((th) => headsOf(s, th, ctx) === 1)) {
-    more.forEach((_, k) => {
-      const n = pay([...inside, ...more.slice(0, k + 1)]);
-      rungs.push({ least: n, most: n });
-    });
-    return { at: inside.length, rungs, shut, ...(free === 0 ? {} : { free }) };
-  }
-  // Each way to add one more of what is loose to the ways before it, so rung k holds every choice of k.
-  let ways: readonly (readonly number[])[] = [[]];
-  for (let k = 1; k <= more.length; k++) {
-    ways = ways.flatMap((w) => more.flatMap((_, i) => (i > (w.at(-1) ?? -1) ? [[...w, i]] : [])));
-    const pays = ways.map((w) => pay([...inside, ...w.map((i) => more[i]!)]));
-    rungs.push({ least: Math.min(...pays), most: Math.max(...pays) });
-  }
   return { at: inside.length, rungs, shut, ...(free === 0 ? {} : { free }) };
 }
 
@@ -81,6 +78,12 @@ const spanOf = (game: Game, tier: CaseTier): { readonly least: number; readonly 
   const alone = game.content.economy.offerSize;
   return tier === "normal" ? CARDS : { least: alone, most: alone };
 };
+
+/** Whether the cards this fight gives grow with its fullest cell. */
+export function offerGrows(es: EncSim): boolean {
+  const { least, most } = spanOf(es.game, caseDef(es.game.content, es.enc.caseId).tier);
+  return least < most;
+}
 
 /** The cards a won fight gives (core `Mechanic.offer`): the fight's fan and the reward's cards are both this number. */
 export const cageOffer: FightOffer = {

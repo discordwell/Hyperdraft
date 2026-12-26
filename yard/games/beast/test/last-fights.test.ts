@@ -9,7 +9,7 @@ import { AFTER_FIVE, FIGHT_TURNS, SCRIPT } from "../content/act3/script.ts";
 import { SCP_3125_FIGHTS, foeId } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import { caseDataOf } from "../mechanics/cage/data.ts";
 import { fieldAhead } from "../mechanics/cage/field.ts";
 import { inThere } from "../mechanics/cage/gate.ts";
@@ -145,6 +145,26 @@ describe("SCP-3125's field", () => {
         s = r.state;
       }
     }
+  });
+
+  // A reader, 2026-12-26: with New Plan alone in his hand it was said to cost no other card, and the field took the one New Plan drew.
+  it("says of the last card in his hand what it costs him where that one brings him another, whichever card it is", () => {
+    const apart: string[] = [];
+    let drew = 0;
+    for (const kase of [FIRST, AGAIN]) for (const k of KIND_KEYS) {
+      const s = structuredClone(begin(kase, [k])), { piles } = sim(s).enc, uid = (Object.keys(s.run.deck).map(Number) as (keyof typeof s.run.deck)[]).at(-1)!;
+      [piles.hand, piles.discard, piles.window] = [[{ uid, paired: false }], [], []];
+      piles.unseen = (Object.keys(s.run.deck).map(Number) as (typeof uid)[]).filter((x) => x !== uid);
+      const says = fieldAhead(sim(s))!, l = legalActions(game, s).find((x) => x.action.t === "play");
+      if (l === undefined) continue;
+      let r = act(s, l.key), took = mech(r.events, "field").length;
+      while (r.state.screen.screen === "encounter" && sim(r.state).enc.pending !== null) (r = act(r.state, legalActions(game, r.state)[0]!.key)), (took += mech(r.events, "field").length);
+      // One whose draw counts what isn't there brings nothing, and nothing is taken.
+      if (says.next !== 0 || took > says.drawn) apart.push(`${kase}, ${k}: says ${says.next}, and ${says.drawn} where it brings one, and takes ${took}`);
+      if (took > 0) drew++;
+    }
+    expect(apart).toEqual([]);
+    expect(drew).toBeGreaterThan(5);
   });
 
   it("has its cards replaced from a pile shuffled anew where it is empty, and no card he lets go of for one of his own", () => {
