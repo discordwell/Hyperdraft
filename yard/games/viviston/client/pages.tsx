@@ -355,10 +355,10 @@ export function ArrivalPage(props: Props) {
   const { cargo, lights, flagship, again } = page;
   return (
     <StoryPage {...props} at="seam" slot="log/lastMeeting" last foot={<Go k="on">{ARRIVAL.fight}</Go>}>
-      <h1>{ARRIVAL.title}</h1>
-      {again === true && <p>{ARRIVAL.again}</p>}
-      <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
-      <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p>
+      <header><h1>{ARRIVAL.title}</h1>
+        {again === true && <p>{ARRIVAL.again}</p>}
+        <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
+        <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p></header>
     </StoryPage>
   );
 }
