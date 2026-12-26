@@ -56,9 +56,10 @@ An example: Moult, the first fight, after a card and a moult, with `--does`. Cut
   whether it was refused, what was not done) and then `page`, the page after it.
 - **What the page hides** is left out or stands as hidden, with why: a foe's move (`"is":"hidden"`, and `hides`), a stop
   of the map. The piles are sorted by name; how they lie is not in it, and neither is the seed.
-- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are. It is
-  asked for because it takes time: in the middle 0.03 to 0.5 seconds for a page, by game, and 8 seconds for the longest
-  hand we met (202 acts, Harrow).
+- **`--does`** plays each act on a copy, as `try` does, and says only what comes whatever the hidden things are: first
+  what happens, line by line, and then what is otherwise on the page after it, with what it was before ("(was 12)"). It
+  is asked for because it takes time: in the middle 0.1 to 1 second for a page, by game, and 12 seconds for the longest
+  hand we met (199 acts, Harrow).
 - **What one game alone has** stands under `own`, by its module's name, in sentences.
 - **`wiki`** has what the page's own wiki has: a foe with its turns, a card and what it becomes, a word, an event, or the
   answer to a question. Its first call in a run takes up to 40 seconds. A run begun with `--knows page` has none. A few
@@ -74,8 +75,15 @@ names each. Its `acts` are all there are. The text leaves out those that are `al
 are `unlisted` (another container, another cubicle: a choice of their own); one with `undoes` takes back the last act. An id
 belongs to its page: `home:c1` is another act at another stop, and a call stops where another page comes.
 
+**PONDEROUS** has one too, `node packages/players/bin/broadside-session.ts`, with the same options. A place there is
+`{"ahead":3,"starboard":-2}`, from the middle of her as she lies now. Bays, ships that are out, ways of torpedoes and what this
+End turn and the next bring stand in `at`, named in [`yard/packages/players/src/ship/page.ts`](../../../yard/packages/players/src/ship/page.ts).
+An order's `comes` is what the turn comes to otherwise with it; those `unlisted` or `alike` have it with `--does` alone, which
+takes 5 to 8 seconds in the middle of a fight and took 24 at most (607 acts). Every id is one command: what gives a thing back at
+a foundry has its own, `back:buy:x`, and a ship's has its kind behind its number, `send:s2.fighters:f1`, for after an Undo
+another ship can be s2. With a captain there, `after.damage` is the most that the game's own search has found (`searched`),
+and now and then he takes more.
+
 **Put It Down** too, `node packages/players/bin/put-it-down-session.ts`. What only this game has (who sits where on the lid and
 on which slope he slides, both ends with their rungs, who is still behind the doors, the lift, what ending the turn would break and who comes then) is
 named in [`yard/packages/players/src/pid/page.ts`](../../../yard/packages/players/src/pid/page.ts). `tried` has what a key or a pull would do, without `--does`.
-
-PONDEROUS has a session of its own and no `--json` yet.
