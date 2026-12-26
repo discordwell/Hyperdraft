@@ -11,8 +11,8 @@ import { type Bead, type Flat, Forge, type Hold, type Recipe, TAU, V, type Vec, 
 // His shapes are here, the furnace's too; how he stands, takes, strikes and goes out is ../scp_457.ts.
 const { sin, cos, abs, max, min, PI, sqrt, sign } = Math;
 
-export const SKIN = 5, VEST = 4;
-const IRON = 0, BRICK = 1, CHAR = 2, COAT = 3, HAIR = 6, TIE = 7, SHOE = 8, BRASS = 9, EYE = 10, LINEN = 11, TAIL = 12, PIPE = 13;
+export const SKIN = 5, EYE = 10, LINEN = 11;
+const IRON = 0, BRICK = 1, CHAR = 2, COAT = 3, VEST = 4, HAIR = 6, TIE = 7, SHOE = 8, BRASS = 9, TAIL = 12, PIPE = 13;
 
 /** The mouth of the furnace: half as wide as it is, its top and where its bow begins. */
 export const MOUTH = { half: 86, top: 266, side: 180 } as const;
@@ -261,8 +261,12 @@ function face(x: number, y: number): number {
   return nose - 2.5 * both(3.1, 173.6, 1.9, 1.35) + 1.1 * both(3.4, 176, 2.7, .95) + 1.0 * both(4.6, 170.6, 1.7, 1.5) - 1.5 * both(4.5, 166.8, 1.7, 2.2) + .7 * g(0, 165.6, 2.8, .7) + .8 * g(0, 163.9, 2.2, .6) - 1.0 * g(0, 164.75, 2.9, .28) - .5 * both(2.9, 164.6, .7, .7) + 1.1 * g(0, 161.9, 2.2, 1.1) - .4 * both(1.6, 167.6, .6, .6) - .5 * g(0, 180, 4, 1.4) * .4;
 }
 
-/** His shapes, on his bones. */
-export function man(it: Forge, b: Man457, pockets = true): void {
+/**
+ * His shapes, on his bones. `alone`: he is out of the furnace, where he is seen from his side and nearer: no pockets that stand off his coat,
+ * the top of his waistcoat drawn in and not cut off (cut off, its last rows lie on one another, face nowhere and are black), and his
+ * fingers, for the same reason, not brought to a point; both his hands are a little closed.
+ */
+export function man(it: Forge, b: Man457, alone = false): void {
   const { hips, chest, neck, head, hair, arms, legs, tails, tie, lids } = b, J = JOINTS, throwOf = dice(1945);
   const spine = (y: number): Hold => (y < 100 ? [[hips, 1]] : y < 124 ? [[hips, 1 - step(100, 124, y)], [chest, step(100, 124, y)]] : y < 150 ? [[chest, 1]] : [[chest, 1 - step(150, 158, y)], [neck, step(150, 158, y)]]);
   const over = (kind: number, g: THREE.BufferGeometry, id = 0): void => it.soft(kind, 0xffffff, g, (_x, y) => spine(y), { id });
@@ -285,7 +289,7 @@ export function man(it: Forge, b: Man457, pockets = true): void {
   const trunk: readonly Ring[] = [[92, 11.2, 7, 8, 0], [98, 10.9, 7, 7.6, 0], [104, 10, 6.8, 6.9, .2], [110, 9.8, 7, 6.6, .4], [118, 11.2, 7.9, 7, .4], [128, 14, 8.9, 7.8, 0], [138, 16.8, 9, 8, -.6], [146, 18.4, 7.8, 7.6, -1], [151, 15.2, 6.2, 6.4, -1.2], [155, 7.2, 4.8, 5.1, -1.2], [157, 5.2, 4.4, 4.6, -1]];
   const body = around(trunk, 2.35), vest = (a: number, v: number): Point => body(a, v);
   over(CHAR, skin(30, 6, (u, v) => { const [x, y, z] = body(u * TAU, v * .13); return [x * .98, y, z * .98]; }));
-  over(VEST, skin(36, 26, (u, v) => { const front = cos(u * TAU), [x, y, z] = vest(u * TAU, min(.10 + v * .82, .92 - .22 * step(.80, 1, front))); return [x * .97, y - (v < .08 && front > .3 ? 4.5 * (1 - abs(sin(u * TAU)) * 1.6) * (1 - v / .08) : 0), z * .97]; }));
+  over(VEST, skin(36, 26, (u, v) => { const front = cos(u * TAU), top = .92 - .22 * step(.80, 1, front), [x, y, z] = vest(u * TAU, alone ? mix(.10, top, v) : min(.10 + v * .82, top)); return [x * .97, y - (v < .08 && front > .3 ? 4.5 * (1 - abs(sin(u * TAU)) * 1.6) * (1 - v / .08) : 0), z * .97]; }));
   const coat = around(trunk.map(([y, w, f, k, z]) => [y, w + 1.5, f + 1.5, k + 1.4, z] as const), 2.35);
   /** How far its edge is from the middle of his front: open over the chest, closed at its one button, and cut away under that. */
   const opens = (v: number): number => (v > .42 ? .20 + .62 * step(.42, .86, v) - .4 * step(.86, 1, v) : .20 + 1.9 * ((.42 - v) / .42) ** 1.35);
@@ -300,7 +304,7 @@ export function man(it: Forge, b: Man457, pockets = true): void {
   // Its lapels: turned back from the button up to the shoulder, notched; and the collar round his neck.
   for (const s of [-1, 1]) {
     over(COAT, skin(6, 16, (u, v) => { const w = .42 + v * .43, o = opens(w), wide = .10 + .34 * sin(PI * min(1, v * .92 + .06)) * (v > .74 && v < .82 ? .72 : 1), a = s > 0 ? o + u * wide : -o - (1 - u) * wide, [x, y, z] = coat(a, w); return [x + sin(a) * 1.3, y, z + cos(a) * (1.7 + .9 * sin(PI * u))]; }, false), .9);
-    if (pockets) over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
+    if (!alone) over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
   }
   over(COAT, skin(30, 5, (u, v) => { const a = mix(.75, TAU - .75, u), r = 7.4 + 1.5 * sin(v * PI) + 1.6 * v; return [sin(a) * r, 151.5 + 7.4 * v + 1.2 * -cos(a), -1.2 + cos(a) * r * .86]; }, false), .9);
   over(LINEN, skin(30, 4, (u, v) => { const a = mix(.16, TAU - .16, u), r = 5.5 + .25 * v; return [sin(a) * r, 154.6 + 5 * v, -.6 + cos(a) * r * .95]; }, false));
@@ -341,8 +345,8 @@ export function man(it: Forge, b: Man457, pockets = true): void {
     for (let k = 0; k < 3; k++) { const way = w.clone().sub(e).normalize(), out = V(s, 0, .35).addScaledVector(way, -V(s, 0, .35).dot(way)).normalize(); it.put(fore, BRASS, 0xffffff, set(new THREE.SphereGeometry(.8, 8, 6), at(e, w, .93 - k * .07).addScaledVector(out, 4).sub(fore.position).toArray() as Point)); }
   });
   // The hand he holds on with, in the small of his back.
-  for (const g of hand('rests')) it.put(arms[1]![2], SKIN, 0xffffff, g);
-  for (const g of hand('flat')) it.put(arms[0]![2], SKIN, 0xffffff, g);
+  for (const g of hand('rests', alone)) it.put(arms[1]![2], SKIN, 0xffffff, g);
+  for (const g of hand(alone ? 'rests' : 'flat', alone)) it.put(arms[0]![2], SKIN, 0xffffff, g);
 
   // ---- what falls upwards: his tie, and the tails of his coat, a broad one and a narrow one to each side
   const blows = (v: number): Vec => through(TIED, min(2, Math.floor(v * 3 - 1e-6)), v * 3 - min(2, max(0, Math.floor(v * 3 - 1e-6))));
@@ -371,10 +375,10 @@ function through(line: readonly Vec[], i: number, u: number): Vec {
 type Hand = 'holds' | 'flat' | 'rests';
 /** A long hand, its wrist at 0. `holds`: two fingers up with something between their tips, straight over the wrist at `TIP`. */
 export const TIP = 18;
-export function hand(how: Hand): readonly THREE.BufferGeometry[] {
+export function hand(how: Hand, blunt = false): readonly THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], limb = (r: readonly number[], ...at: readonly Point[]): void => {
     const line = new THREE.CatmullRomCurve3(at.map(p => V(...p)), false, 'centripetal'), long = line.getLength(), last = r[r.length - 1]!;
-    out.push(skin(10, 16, (u, v) => { const p = line.getPointAt(v), t = line.getTangentAt(v), n = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), side = V().crossVectors(t, n), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU; return [p.x + (n.x * cos(a) + side.x * sin(a)) * w, p.y + (n.y * cos(a) + side.y * sin(a)) * w, p.z + (n.z * cos(a) + side.z * sin(a)) * w]; }));
+    out.push(skin(10, 16, (u, v) => { const p = line.getPointAt(v), t = line.getTangentAt(v), n = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), side = V().crossVectors(t, n), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(blunt ? .01 : 0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU; return [p.x + (n.x * cos(a) + side.x * sin(a)) * w, p.y + (n.y * cos(a) + side.y * sin(a)) * w, p.z + (n.z * cos(a) + side.z * sin(a)) * w]; }));
   };
   if (how === 'holds') {
     limb([2.6, 3.1, 3.4, 2.4], [0, -4, 0], [0, 0, 0], [.2, 4, .2], [.4, 8.6, .4]);

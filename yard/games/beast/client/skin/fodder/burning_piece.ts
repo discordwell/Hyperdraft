@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build } from '../kit.ts';
 import { Bend } from '../big/bend.ts';
 import { Forge, V, mix, step, turned } from '../big/forge.ts';
-import { FIRE, type Heat, JOINTS as J, SKIN, VEST, man as shapes, manOn } from '../big/scp_457.ts';
+import { EYE, FIRE, type Heat, JOINTS as J, LINEN, SKIN, man as shapes, manOn } from '../big/scp_457.ts';
 import { heave } from '../foe-pose.ts';
 import { BALL, BREAKS, Blaze, RIBBON, SMOKE, type Strip, TONGUE } from './blaze.ts';
 import { Spring } from './coats.ts';
@@ -18,8 +18,12 @@ const { sin, cos, min, max, abs, PI, sign } = Math;
 /** How far he is turned to the Beast as he stands. */
 const TURN = .44;
 
-/** The same fire with less in it: what was gold on him is orange, what was orange is ember. `fire.w`: how low he burns. */
-const LOW = { ...FIRE, made: `${FIRE.made}\n  m.lit *= mix(vec3(1.), kind == ${SKIN} ? vec3(.80, .47, .27) : vec3(.70, .34, .17), fire.w);` };
+/**
+ * The same fire with less in it: what was gold on him is orange, what was orange is ember. `fire.w`: how low he burns. And he is
+ * seen by himself, larger, on his page of the wiki: his eyes have a pupil, and look at whom he waits on.
+ */
+const LOW = { ...FIRE, made: `${FIRE.made}
+  if (kind == ${EYE}) m.lit = vec3(3.4, 1.9, .62) * fire.z * smoothstep(.45, .85, length(vec2(w.x - 3.1 * sign(w.x) + .35, w.y - 10.2)));\n  m.lit *= mix(vec3(1.), kind == ${SKIN} ? vec3(.80, .47, .27) : vec3(.70, .34, .17), fire.w);` };
 
 // ---- how he stands -----------------------------------------------------------------------------------------------------
 
@@ -92,9 +96,9 @@ export const burningPiece: Build = kit => {
   const heat: Heat = { fire: { value: new THREE.Vector4(.2, 0, 1, 1) }, clock_: { value: 0 } }, it = new Forge(kit, 'a piece of scp_457', TURN, { ...LOW, uniforms: heat }), stands = it.bone(), him = manOn(it, stands), { hips, chest, neck, head, hair, lids, arms, legs: limbs, tails, tie } = him;
   it.stands();
   if (it.first) {
-    // He is seen from his side here, where the big one never is: no pockets that stand off his coat, and no gap round his neck.
-    shapes(it, him, false);
-    it.soft(VEST, 0xffffff, turned([[5.4, 156.5], [6.2, 154.6], [9.4, 151.8], [13.4, 149], [15, 146]], 30, 2).scale(1, 1, .60).translate(0, 0, -1), () => [[chest, 1]]);
+    shapes(it, him, true);
+    // His shirt goes on under his waistcoat: from here one would see down past his collar.
+    it.soft(LINEN, 0xffffff, turned([[5.4, 156.5], [6.2, 154.6], [9.4, 151.8], [13.4, 149], [15, 146]], 30, 2).scale(1, 1, .60).translate(0, 0, -1), () => [[chest, 1]]);
   }
   it.material.side = THREE.DoubleSide;
   it.finish(52);
@@ -159,7 +163,7 @@ export const burningPiece: Build = kit => {
     chest.scale.set(1 + .008 * breath, 1, 1 + .012 * breath);
     neck.rotation.set(so[HEAD]! * .45, so[HEAD + 1]! * .4, so[HEAD + 2]! * .45);
     head.rotation.set(so[HEAD]! * .55, so[HEAD + 1]! * .6, so[HEAD + 2]! * .55);
-    lids.rotation.x = -.60 + .75 * max(0, sin(t * .7 + 1)) ** 240 + .9 * sleeps + .6 * hit - .25 * max(0, mood.eyes - 1);
+    lids.rotation.x = -.82 + .75 * max(0, sin(t * .7 + 1)) ** 240 + 1.1 * sleeps + .8 * hit - .25 * max(0, mood.eyes - 1);
     hips.updateMatrix(); chest.updateMatrix();
     whole.copy(hips.matrix).multiply(chest.matrix);
     for (let n = 0; n < 2; n++) {
