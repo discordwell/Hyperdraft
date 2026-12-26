@@ -661,6 +661,34 @@ export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly
   });
 }
 
+/** What her coat's pocket (pocket.tsx) takes of the hand's row: its cloth beside the cards in it, and how far from it the row begins. */
+export const POCKET = { desk: { side: 13, gap: 20 }, phone: { side: 6, gap: 9 } } as const;
+/** Where the hand's cards stand, and the pocket the first of them lie in, or none. */
+export type HandPlaces = { readonly spots: readonly Rect[]; readonly pocket: Rect | null };
+/** The box of the pocket round the cards it holds. */
+export const pocketRound = (first: Rect, last: Rect, side: number): Rect => ({ x: first.x - side, y: first.y, w: last.x + last.w - first.x + 2 * side, h: first.h });
+
+/**
+ * A row with the first `kept` of its cards in the pocket: `lay` lays so many cards in a row so much narrower. They lie in it whole,
+ * and with none left to lie in it the pocket stands empty, one block wide.
+ */
+export function pocketed(takes: readonly number[], kept: number | null, { side, gap }: { readonly side: number; readonly gap: number }, lay: (takes: readonly number[], less: number) => readonly Rect[]): HandPlaces {
+  if (kept === null) return { spots: lay(takes, 0), pocket: null };
+  const of = kept === 0 ? [1, ...takes] : takes, n = Math.max(1, kept), room = 2 * side + (of.length > n ? gap : 0);
+  let spots = lay(of, room), under = 0;
+  // Where the cards lie one over another, the last one in the pocket lies clear of the row.
+  for (let i = 0; i < 4 && spots[n] !== undefined; i++) {
+    under = Math.max(0, spots[n - 1]!.x + spots[n - 1]!.w - spots[n]!.x);
+    if (under > 0) spots = lay(of, room + under);
+  }
+  const stands = spots.map((r, i) => ({ ...r, x: Math.round(r.x + (i < n ? side : room + under)) }));
+  return { spots: kept === 0 ? stands.slice(1) : stands, pocket: pocketRound(stands[0]!, stands[n - 1]!, side) };
+}
+
+/** `handSlots` with the first `kept` cards in the pocket; null: there is none. */
+export const handPlaces = (l: Pick<FightLayout, "hand" | "card">, takes: readonly number[], kept: number | null, most?: number): HandPlaces =>
+  pocketed(takes, kept, POCKET.desk, (of, less) => handSlots({ card: l.card, hand: { ...l.hand, w: l.hand.w - less } }, of, most));
+
 // ---- the stage ----------------------------------------------------------------------------------------------------
 
 /** How heavy a foe moves, by its role. */

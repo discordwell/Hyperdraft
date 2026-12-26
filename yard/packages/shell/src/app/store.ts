@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, pageName, storageKey, undoStands } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, offeredAs, pageName, storageKey, undoStands } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -884,8 +884,8 @@ export class Store<G extends GameShape> {
     if (this.coachedOver()) return COACHED_OVER;
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
-    if (this.leftWith?.some((l) => l.key === key) === true && !this.staysOn(key)) {
-      if (this.lastCommitted?.key !== key) this.skip();
+    if (this.leftWith?.some((l) => l.key === offeredAs(key)) === true && !this.staysOn(key)) {
+      if (this.lastCommitted === null || offeredAs(this.lastCommitted.key) !== offeredAs(key)) this.skip();
       return "skipped";
     }
     // §6.10: during the player's own replay, a new action first jumps it to its end.

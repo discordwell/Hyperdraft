@@ -470,9 +470,9 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["gate_guard", { key: "moth", fright: 7 }], ["put_up_bars", "hello", "duck"], { bars: 20 });
     return [[f, null, { "data-pale": [] }], [f, 2, { "data-pale": [] }], [f, 1, { "data-pale": [""] }], [playIn(f, 1), null, { "data-pale": [""] }]];
   },
-  "the card Butler's Hand Bell keeps": () => {
+  "Mr. Deeds with his tray, while Butler's Hand Bell is held": () => {
     const at = (trophies: readonly TrophyKey[]) => foeFight(["kennel_dog"], ["surprise", "duck"], { bars: 8, trophies });
-    return [[at(["sticky_note"]), null, { "data-stays": [""] }], [at([]), null, { "data-stays": [] }]];
+    return [[at(["sticky_note"]), null, { "data-tray": [""] }], [at([]), null, { "data-tray": [] }]];
   },
   // 2026-12-24.
   "whom You Won a House! moves out, and in the next fight who came along": () => {

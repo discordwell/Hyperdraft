@@ -55,6 +55,8 @@ looked at in the running page.
 - A visit keeps the picture of every card and thing it has drawn once, 1.5 to 2 MB each: on a desk the
   page grows from 600 to 690 MB over forty rooms. Should a phone ever close the page by itself, begin
   there, and let an act's pictures go as the act ends.
+- Three painted pictures still tell the story of the broken camera, which BRIEF 5.170 took out: `intro-2` (one under a boot),
+  `bars-2` (one in his hand) and `a1-camera` (one torn off the wall, in his hand). They want painting anew.
 
 ## Numbers
 
@@ -71,3 +73,9 @@ They rest since 2026-12-25. For the day they move again, from forty runs of each
 - What takes a thing's move away is to be rare or used up, once a fight, and to cost something (BRIEF 5.179). Prize Nobody Asked For,
   Stampede and Cliffhanger are used up. Force It Shut is rare and Loud 1, but comes back with the deck: should it prove too strong, it
   is used up like the others.
+- Ten better cards only raise one number: Take Cover, Last to Leave, Don't Flinch, Stage Dive, Double Up, Scaffolding, Double Dare,
+  Bump in the Night, Cage Match and Brace Yourself. A better card is to change what something is counted by (BRIEF 5.77).
+- What halves a thing's push halves it once a turn, however many there are (`PUSH_HALVED` in mechanics/cage/words.ts). What a build adds
+  up to is to have no end (BRIEF 5.200): the second could take half of what is left.
+- Nobody gets rid of Buffering, the card that Hard puts into the deck. What the game puts on the player is to be paid off by
+  everybody who wants to (BRIEF 5.202).

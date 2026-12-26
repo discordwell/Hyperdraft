@@ -146,17 +146,22 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
 /** What the next practice at the shop costs. */
 export const practicePrice = (game: Game, r: FallRun | null): number => fallTuning(game).practice.price + fallTuning(game).practice.more * (r?.practised ?? 0);
 
-/** Each card she can leave at home or put back, as a setting between fights. */
+/** The act's least, and how many of her cards are over it. */
+export const needsSaid = (act: number, least: number, spare: number): string => `Act ${act} needs ${least} of your cards or more, so ${spare <= 0 ? "none" : spare === 1 ? "one" : spare} of these can stay home.`;
+
+/** Each card she can leave at home or put back, as a setting between fights; over them what the deck's page says of the whole: its sources, and the act's least. */
 export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] {
   if (!fallTuning(game).collection) return [];
   const all = owned(run).filter((c) => canStay(game, c));
-  const spare = all.filter((c) => counts(game, c) && !r.home.includes(c.uid)).length > leastIn(game, run.act);
-  return all.flatMap((c): SettingOffer[] => {
+  const least = leastIn(game, run.act), over = all.filter((c) => counts(game, c) && !r.home.includes(c.uid)).length - least, spare = over > 0;
+  const offers = all.flatMap((c): SettingOffer[] => {
     const name = nameOf(game, c);
     const now = `cast ${castOf(r, c)} ${castOf(r, c) === 1 ? "time" : "times"}`;
     if (r.home.includes(c.uid)) return [{ payload: `${DOWN}:${c.uid}`, name: `Put ${name} in the deck`, now }];
     return spare || !counts(game, c) ? [{ payload: `${HOME}:${c.uid}`, name: `Leave ${name} at home`, now }] : [];
   });
+  const whole = `${sourcesLine(game, owned(run).filter((c) => !r.home.includes(c.uid)))}. ${needsSaid(run.act, least, over)}`;
+  return offers.map((x, i) => (i === 0 ? { ...x, over: whole } : x));
 }
 
 /** The run's state after one of `homeMenu`'s. One sent home while she is asked stays for a card taken, and taking that back leaves her asked again. */

@@ -84,6 +84,10 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
+/** The ops that go along the hand from the left as a card fires: whom Set Aside keeps, what Bright as Day and Tool on Tool activate from it. */
+const ALONG: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["keep", "fireHand", "edgesFromHand"]);
+export const alongHand = (d: CourseCardData): boolean => allOps(d).some((o) => ALONG.has(o.op));
+
 /** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
 export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
