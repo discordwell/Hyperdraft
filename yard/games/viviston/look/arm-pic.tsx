@@ -9,7 +9,7 @@ import { boom } from './jib.ts';
 import type { Painting } from './softly.ts';
 
 /** All of it is laid out on a page so large, and is fitted into the room it gets, with its foot on the lower edge. */
-const PAGE = { w: 300, h: 190 } as const, /** so far everything is under the upper edge: the heel of its joint stands up there */ UNDER = 14, INK = '#231f2b', IRON = '#8d8580', IVORY = '#eadfc6';
+const PAGE = { w: 300, h: 197 } as const, /** so far everything is under the upper edge: the heel of its joint stands up there */ UNDER = 21, INK = '#231f2b', IRON = '#8d8580', IVORY = '#eadfc6';
 type Made = Readonly<Record<string, Painting>>;
 type Pen = CanvasRenderingContext2D;
 /** Which of her hands each has, what else is in it, and how it is drawn. */
@@ -23,8 +23,8 @@ function thing(g: Pen, im: Painting, { x, y }: Spot, wide: number, turn = 0): vo
 function piece(g: Pen, fill: string, goes: () => void, line = 2.6): void { g.lineJoin = g.lineCap = 'round'; g.beginPath(); goes(); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = line; g.stroke(); }
 const dot = (g: Pen, { x, y }: Spot, r: number, fill: string): void => piece(g, fill, () => g.arc(x, y, r, 0, 7), 2);
 /** The arm: from its foot up to its joint, and from there down to the wrist. `thick`: 1 as the others. Gives where its joint is, and any place of its post, 0 at the foot and 1 at the joint, so far to the side of its middle, with the way it goes there. */
-function arm(g: Pen, d: number, foot: number, wrist: Spot, high: number, thick = 1): { readonly joint: Spot; readonly on: (t: number, side?: number) => Spot; readonly way: number } {
-  const { a, e, f } = g.getTransform(), k = a / d, unit = 1.12 * thick, it = boom({ x: foot, y: PAGE.h + 14 }, { x: 0, y: -1 }, wrist, { x: 0, y: 1 }, Math.max(10, wrist.y - high), unit), all = it.line.map((p) => ({ x: p.x * k + e / d, y: p.y * k + f / d }));
+function arm(g: Pen, d: number, foot: number, wrist: Spot, high: number, thick = 1, { a, e, f } = g.getTransform()): { readonly joint: Spot; readonly on: (t: number, side?: number) => Spot; readonly way: number } {
+  const k = a / d, unit = 1.12 * thick, it = boom({ x: foot, y: g.canvas.height / a - f / a + 14 }, { x: 0, y: -1 }, wrist, { x: 0, y: 1 }, Math.max(10, wrist.y - high), unit), all = it.line.map((p) => ({ x: p.x * k + e / d, y: p.y * k + f / d }));
   g.save(); inkJib(g, d, { line: all, bend: it.bend, from: 0, unit: unit * k, her: () => 0, tones: TONES, hand: null, light: 1, spent: 0 }); g.restore();
   const b = it.line[0]!, joint = it.line[Math.round(it.bend)]!, way = Math.atan2(joint.y - b.y, joint.x - b.x); return { joint, way, on: (t, side = 0) => ({ x: b.x + t * (joint.x - b.x) - side * Math.sin(way), y: b.y + t * (joint.y - b.y) + side * Math.cos(way) }) };
 }
@@ -64,12 +64,14 @@ const KINDS: Readonly<Record<string, Kind>> = {
     for (const side of [-15, 15]) { strut(g, on(0.1, side * 0.9), on(0.78, side * 0.72), 4.6); } dot(g, joint, 22, '#8d96b1'); dot(g, joint, 9, IVORY); hand(g, m[HAND.hold]!, w, 62);
   } },
 };
+/** Where its foot is and where its hand, across the page it is laid out on, in shares of that; and how high that page is for its breadth. */
+export const STANDS = { foot: 100 / PAGE.w, hand: 188 / PAGE.w, high: PAGE.h / PAGE.w } as const;
 /** Whether it is drawn here. */
 export const isDrawn = (kind: string): boolean => KINDS[kind] !== undefined;
 /** Draws it on this sheet, so wide and so high in pixels of the page, once its pictures are here. */
-export async function drawn(c: HTMLCanvasElement, kind: string, w: number, h: number, still: () => boolean = () => true): Promise<void> {
+export async function drawn(c: HTMLCanvasElement, kind: string, w: number, h: number, still: () => boolean = () => true, /** so many pixels more of its post are seen under that */ post = 0): Promise<void> {
   const it = KINDS[kind]; if (it === undefined) return; const all = await Promise.all(it.pictures.map(async (name) => [name, await picture(name)] as const)), g = c.getContext('2d'); if (!still() || g === null) return;
-  const d = Math.min(3, Math.max(2, devicePixelRatio)), /* in a room that is no broader than high its hand is in the middle, and its foot is cut */ narrow = w < 1.3 * h, s = narrow ? h / PAGE.h : Math.min(w / PAGE.w, h / PAGE.h); c.width = Math.round(w * d); c.height = Math.round(h * d);
+  const d = Math.min(3, Math.max(2, devicePixelRatio)), /* in a room that is no broader than high its hand is in the middle, and its foot is cut */ narrow = w < 1.3 * h, s = narrow ? h / PAGE.h : Math.min(w / PAGE.w, h / PAGE.h); c.width = Math.round(w * d); c.height = Math.round((h + post) * d);
   g.imageSmoothingQuality = 'high'; g.setTransform(d * s, 0, 0, d * s, narrow ? d * (w / 2 - 184 * s) : (d * (w - PAGE.w * s)) / 2, d * (h - PAGE.h * s)); g.translate(0, UNDER); it.draws(g, d, Object.fromEntries(all));
 }
 export function ArmPic({ kind, w, h }: { readonly kind: string; readonly w: number; readonly h: number }) {

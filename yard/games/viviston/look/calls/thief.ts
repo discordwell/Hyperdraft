@@ -5,12 +5,13 @@ import { mix, rings, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
+import { inked } from '../dress.ts';
 import { bowed, type Call, hung, placed, shines } from './call.ts';
 
 /** In dots of the picture: how large one is, its middle, where the hand has it from below, and half as thick as it is there. */
 const LOOT = { k: 0.52, mid: [500, 312], hold: [470, 500], thick: 120 } as const;
 /** One of those it was taken from, far off: where he looks for it, and how large a dot of his ship is. */
-const OWNER = { picture: 'slick', at: [350, -150], k: 0.18 } as const;
+const OWNER = inked ? ({ picture: 'raider-ink', at: [380, -140], k: 0.14, mid: [600, 247], fires: [[1132, 166], [1122, 352]], fire: [190, 116] } as const) : ({ picture: 'slick', at: [350, -150], k: 0.18, mid: [600, 60], fires: [[1150, 60]], fire: [420, 100] } as const);
 export const thief: Call = {
   pictures: () => ['loot', OWNER.picture, 'fire'],
   hears: [{ at: AT.there, say: () => sound.skin() }],
@@ -29,7 +30,7 @@ export const thief: Call = {
       draw(g, art, _web, near) {
         const seen = soft(AT.there + 100, 1150, t), anger = Math.max(near('keep'), keeps === null ? 0 : 1), hunts = { x: mid.x + (OWNER.at[0] - 120 * anger) * unit, y: mid.y + (OWNER.at[1] + 30 * anger) * unit };
         // He is far off, and small, and turns this way.
-        g.globalAlpha = 0.85 * seen; shines(g, 0.62 + 0.3 * anger); hung(g, hunts, -0.1, OWNER.k * unit * (1 + 0.35 * anger), [600, 60], () => { g.drawImage(art('fire'), 1150, 10, 420, 100); g.drawImage(art(OWNER.picture), 0, 0); }); g.globalAlpha = 1;
+        g.globalAlpha = 0.85 * seen; shines(g, inked ? 1 : 0.62 + 0.3 * anger); hung(g, hunts, -0.1, OWNER.k * unit * (1 + 0.35 * anger), [...OWNER.mid], () => { for (const [x, y] of OWNER.fires) g.drawImage(art('fire'), x, y - OWNER.fire[1] / 2, OWNER.fire[0], OWNER.fire[1]); g.drawImage(art(OWNER.picture), 0, 0); }); g.globalAlpha = 1;
         shines(g, mix(0.5, 1, goes) * (1 + 0.16 * Math.max(near('keep'), near('send')))); hung(g, at, turn, k, LOOT.mid as P, () => g.drawImage(art('loot'), 0, 0)); g.filter = 'none';
       },
     };

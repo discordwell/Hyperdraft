@@ -67,7 +67,7 @@ export const SCENES: Partial<Readonly<Record<BeatId, (s: Slots) => readonly Scen
   tookIn: (s) => [inDoor("hatch", String(s["id"]), [0.5, 0.775], 0.5)],
   turnedAway: () => [{ of: "pod", keep: [[0.28, 0.28, 0.24, 0.28], [0.6, 0.54, 0.34, 0.46]], spare: [[0.14, 0.4, 0.2, 0.14]] }],
   wentHome: () => [{ of: "knee", mouths: { who: [0.63, 0.0] }, keep: [[0.26, 0.3, 0.42, 0.66]], wants: 1 }],
-  fullHouse: (s) => [{ of: "passage-lit", lays: slimFirst(DOORS.map((_, i) => String(s[`id${i}`]))).map((id, i) => stands(id, ...DOORS[i]!).lay).toReversed(), keep: [[0, 0.44, 0.4, 0.5], [0.6, 0.44, 0.4, 0.5]], wants: 1.5 }],
+  fullHouse: (s) => [{ of: "passage-lit", lays: slimFirst(DOORS.map((_, i) => String(s[`id${i}`]))).map((id, i) => stands(id, ...DOORS[i]!).lay).toReversed(), keep: [[0, 0.33, 0.24, 0.6], [0.24, 0.42, 0.16, 0.42], [0.6, 0.42, 0.16, 0.42], [0.76, 0.33, 0.24, 0.6]], wants: 1.5 }],
   justUs: () => [{ of: "passage" }],
   claireFound: () => [{ of: "container", mouths: { who: [0.515, 0.29], she: [0.8, 0.03] }, keep: [[0.4, 0.2, 0.22, 0.36]], spare: [[0.36, 0.56, 0.28, 0.24], [0.44, 0, 0.56, 0.17]] }],
   claireAsked: (s) => [s["stayed"] === 1 ? { of: "white-door", size: { w: 1524, h: 1016 }, mouths: { who: [0.68, 0.79] }, keep: [[0.62, 0.74, 0.14, 0.22], [0.42, 0.36, 0.1, 0.18]], wants: 1.5 } : { of: "claire-gone", size: { w: 1524, h: 1016 }, wants: 1.5, keep: [[0.36, 0.5, 0.28, 0.4]] }],

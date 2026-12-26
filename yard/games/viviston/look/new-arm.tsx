@@ -14,7 +14,9 @@ import { body } from '../client/ship.ts';
 import { Said } from '../client/steps/said.tsx';
 import { Named } from '../client/picked.tsx';
 import { ARM, PICKS } from '../client/words.ts';
+import { drawn, isDrawn, STANDS } from './arm-pic.tsx';
 import { clamp, url } from './art.ts';
+import { newBody } from './dress.ts';
 import { FLANK } from './flank.ts';
 import { fitted } from './calls/call.ts';
 import type { Deed } from './great.ts';
@@ -68,11 +70,29 @@ function grown(told: { readonly current: Told }): () => void {
   return () => { cancelAnimationFrame(frame); for (const a of [below, over]) a.dispose(); deep.remove(); high.remove(); };
 }
 
+/** In ink each is one picture, drawn once with the one thing it does on it, for two and two of them were alike (2026-12-26): so wide, in the pixels of the page it is laid for, and so much of its post is seen under it. It stands behind her, where the turrets are. */
+const PICTURE = 400, POST = 222, FOOT = 126;
+function stood(told: { readonly current: Told }): () => void {
+  const deep = Object.assign(document.createElement('div'), { className: 'hf-hold-layer' }); under().hold.append(deep);
+  const still = calm(), comes = opening(), began = performance.now(), all = new Map<string, { readonly c: HTMLCanvasElement; rises: number; k: number }>(); let frame = 0, last = began, left: number | null = null;
+  const draw = (now: number): void => {
+    frame = requestAnimationFrame(draw); const ship = her(), { kinds, laid, near, taken, far } = told.current, k = laid.scale, dt = Math.min(0.1, (now - last) / 1000); last = now; if (ship == null) return; if (taken !== null) left ??= now;
+    kinds.forEach((kind, i) => {
+      const root = (RIBS.length === 0 ? null : ship.place(`arm:${ribOf(i, kinds.length)}/${RIBS.length}`)) ?? ship.under(rootAt(i, kinds.length) * k + laid.offset.x); if (root === null) return;
+      let it = all.get(kind); if (it === undefined) { const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;left:0;top:0'; c.setAttribute('aria-hidden', 'true'); deep.append(c); all.set(kind, (it = { c, rises: 0, k: 0 })); }
+      const w = PICTURE * k, h = w * STANDS.high, post = POST * k; if (it.k !== k) { it.k = k; it.c.style.width = `${w}px`; it.c.style.height = `${h + post}px`; drawn(it.c, kind, w, h, undefined, post).catch((e: unknown) => console.warn('an arm was not drawn', e)); }
+      const up = still ? 1 : ease((now - began - i * AFTER * comes) / Math.max(1, COMES * comes)), gone = left === null || taken === kind ? 0 : still ? 1 : clamp((now - left) / Math.max(1, SINKS * pace())) ** 2, wants = (near === kind || taken === kind ? RISES : 0) + PULLED * far(kind); it.rises = still ? wants : it.rises + (wants - it.rises) * (1 - Math.exp(-dt * 11));
+      it.c.style.transform = `translate(${root.x - STANDS.foot * w}px, ${root.y + (FOOT - it.rises) * k - h - post + Math.max(1 - up, gone) * DEEP * k}px)`;
+    });
+  };
+  frame = requestAnimationFrame(draw); return () => { cancelAnimationFrame(frame); deep.remove(); };
+}
+
 export function NewArmPage(props: Props) {
   const { box, model } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'arm' ? (obs.page as AskOf<'arm'>) : null, root = useRef<HTMLDivElement>(null), kinds = page?.kinds ?? [], scene = fitted(box, { her: () => HER }), { k, box: laid } = scene;
   const pulled = usePull(props, root, Object.fromEntries(kinds.map((kind) => [kind, { open: true, skin: true, way: () => ({ x: 0, y: -PULLED * 1.3 * laid.scale }), tells: { will: {} } }])), { takes: () => STAYS * pace() }), { held, near, far } = pulled, taken = held?.is === 'done' ? held.id : null;
   const told = useRef<Told>({ kinds, laid, near, taken, far }); told.current = { kinds, laid, near, taken, far };
-  useEffect(() => grown(told), []);
+  useEffect(() => (newBody && told.current.kinds.every(isDrawn) ? stood(told) : grown(told)), []);
   if (page === null || obs === null) return null;
   return (
     <Page {...props} at="arm" made="arm" bare stand={scene.stand} rest={barOf(box)} without="touch">
