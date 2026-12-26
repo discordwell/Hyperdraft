@@ -46,4 +46,6 @@ first stop and `won` with every fight won. The types a game adds are said once, 
 
 A page plays the rules through the shell's `Engine`, and three of its lines are for a run saved by an earlier build: `schema: SCHEMA` refuses one saved in
 another form, `contentHash` is `printOf(book, run, FOES)`, and `migrateSave: (saved) => carried(book, run, saved)` goes on with it under the new numbers, or
-begins its fight again where the fight's own state has changed its form ([`src/carry.ts`](src/carry.ts)).
+begins its fight again where the fight's own state has changed its form ([`src/carry.ts`](src/carry.ts)). The form is told by the keys of the fight as it
+begins: a list by name in there (where each of them stands) keeps all those names until the fight is over, or a fight that has lost one begins again too.
+`node loops/carried.ts --game ID` plays runs and names what does not come back as it was.
