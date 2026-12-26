@@ -6,6 +6,8 @@ import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { inked } from "../look/dress.ts";
+import { Icon } from "../look/icon.tsx";
 import { Mark } from "./marks.tsx";
 import { BAR } from "./words.ts";
 
@@ -13,7 +15,7 @@ export function FourSigns({ phone }: { readonly phone: boolean }): ReactNode {
   const size = phone ? 21 : 22;
   return (
     <nav className="hf-signs" data-form={phone ? "phone" : "desk"}>
-      <DeckButton opens="her" tip={BAR.her} className="hf-open"><Mark name="her" size={size} /></DeckButton>
+      <DeckButton opens="her" tip={BAR.her} className="hf-open">{/* four of five never opened it: her own small shape said nothing of what is behind it, and her hands do (2026-12-26) */ inked ? <Icon id="draws" size={size} /> : <Mark name="her" size={size} />}</DeckButton>
       <MapButton tip={BAR.map} className="hf-open"><Mark name="map" size={size} /></MapButton>
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="rules" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       <SettingsButton className="hf-open"><Mark name="settings" size={size} /></SettingsButton>

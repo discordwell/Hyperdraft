@@ -25,7 +25,7 @@ const PICTURES = [0, 1, 2, 3, 4, 5].map((n) => `box-${n}`), ANSWERS = { desk: [[
 function row(out: number, pull: string | null, takes: string | null): Call {
   const lay = (form: 'desk' | 'phone'): Lay => {
     const { mid: [mx, my], unit } = MID[form], [first, second] = ANSWERS[form], seat = (from: number, n: number, y: number): readonly [number, number, number, number, number] => [mx + (xOf(from) - WIDE / 2 - 6) * unit, my + (y - TALL / 2 - 6) * unit, ((n - 1) * STACK.next + WIDE + 12) * unit, (TALL + 12) * unit, 0];
-    return { ...MID[form], ...(form === 'desk' ? { her: lies } : {}), answers: { ...(takes === null ? {} : { [takes]: { at: first, thing: seat(0, out, STACK.down) } }), ...(pull === null ? {} : { [pull]: { at: takes === null ? first : second, thing: seat(out, 1, 0) } }) } };
+    return { ...MID[form], ...(form === 'desk' ? { her: lies } : /* beside the first stack in a small window too (reported 2026-12-26) */ { words: 322 }), answers: { ...(takes === null ? {} : { [takes]: { at: first, thing: seat(0, out, STACK.down) } }), ...(pull === null ? {} : { [pull]: { at: takes === null ? first : second, thing: seat(out, 1, 0) } }) } };
   };
   return {
     pictures: () => PICTURES, desk: lay('desk'), phone: lay('phone'),

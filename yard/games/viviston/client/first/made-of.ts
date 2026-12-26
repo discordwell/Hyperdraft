@@ -2,12 +2,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { FLANK } from "../../look/flank.ts";
+import { styleA } from "../../look/dress.ts";
 import { STARTER_BODY } from "../start.ts";
 
-const ART = new URL("../../look/art/", import.meta.url);
+const END = styleA ? ".a.webp" : ".webp", ART = new URL("../../look/art/", import.meta.url);
 export function madeOf(): string {
-  const own = [FLANK.picture, FLANK.inside, FLANK.doors?.picture, FLANK.closed?.picture].flatMap((name) => (name === undefined ? [] : [`${name}.webp`])), hash = createHash("sha256");
-  for (const file of readdirSync(ART).filter((f) => own.includes(f) || /^(?:box|jib|jib-hand)-\d\.webp$/.test(f)).sort()) hash.update(file).update(readFileSync(new URL(file, ART)));
+  const own = [FLANK.picture, FLANK.inside, FLANK.doors?.picture, FLANK.closed?.picture].flatMap((name) => (name === undefined ? [] : [`${name}${END}`])), hash = createHash("sha256");
+  for (const file of readdirSync(ART).filter((f) => own.includes(f) || /^(?:box|jib|jib-hand)-\d$/.test(f.slice(0, -END.length)) && f.endsWith(END)).sort()) hash.update(file).update(readFileSync(new URL(file, ART)));
   const { containers, racks, arms } = STARTER_BODY;
   return hash.update(JSON.stringify([FLANK, containers, racks, arms])).digest("hex").slice(0, 16);
 }

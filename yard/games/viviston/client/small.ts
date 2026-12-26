@@ -27,5 +27,8 @@ const SIZES: readonly (readonly [RegExp, Size])[] = [
   // Who is aboard, as they stand in the bar.
   [/^face-/, [5, 40, 1]],
 ];
-export const copy = (name: string): Size | null => SIZES.find(([is]) => is.test(name))?.[1] ?? null;
+/** Which hand the page is drawn in: "a" takes the sister NAME.a of every picture that has one (`look/dress.ts` says it for the page, and this for the build, which reads this file by itself). */
+const HAND = (globalThis as { readonly process?: { readonly env?: Readonly<Record<string, string | undefined>> } }).process?.env?.["VITE_HOLDFAST_HAND"] ?? "a";
+/** `all`: every picture there is. Of two sisters only the one that is shown has a copy, by the row of NAME. */
+export const copy = (name: string, all: ReadonlySet<string> = new Set()): Size | null => { const plain = name.replace(/\.a$/, ""), shown = HAND === "a" && all.has(`${plain}.a`) ? `${plain}.a` : plain; return name !== shown ? null : (SIZES.find(([is]) => is.test(plain))?.[1] ?? null); };
 export default { from: "../look/art", copy };

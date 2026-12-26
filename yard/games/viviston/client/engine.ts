@@ -28,7 +28,7 @@ import { profiles } from "./streak.ts";
 import { ABOARD, ARM, ARRIVAL, CHART, FIGHT as FIGHT_WORDS, FURTHER, GRAVES, HOME, PARTS, PORT, QUIET, ROOM, SAID, SEAM, SIGNAL, STOPS, WRECKS, amid, goesWords } from "./words.ts";
 
 /** The numbers of the bar, which move while a step plays. */
-export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; readonly lights: number; readonly day: number };
+export type Purse = { readonly blood: number; readonly bloodMax: number; readonly containers: number; /** In a fight: the colour of each of them. */ readonly paints?: readonly (string | null)[]; readonly lights: number; readonly day: number };
 
 /** An act of the fight, with what the fight said it did: what the board plays. */
 export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean; readonly near: Near | null };

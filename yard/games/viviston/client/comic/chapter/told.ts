@@ -1,24 +1,23 @@
-// An act's end, from what was written of it to the page that opens. It comes with the reader (`album.ts` READER), since
-// nothing of it is wanted before.
+// An act's end, and a run's, from what was written of it to the pages that open. It comes with the reader (`album.ts`
+// READER), since nothing of it is wanted before.
 
-import { tongue } from "../../../content/game.ts";
+import { book, tongue } from "../../../content/game.ts";
 import type { Observation } from "../../../rules/observe.ts";
 import { arrival } from "../../../story/comic/pages/arrival.ts";
 import { lastPage } from "../../../story/comic/pages/last.ts";
 import type { Page } from "../page.ts";
-import { factsOf } from "./facts.ts";
-import { type Act, tells, used, uses } from "./keep.ts";
-import type { Ledger, Told } from "./ledger.ts";
-import { drawnFor, pageOf } from "./page.ts";
-import { tell } from "./tell.ts";
+import { type Log, foughtIn } from "../saga/log.ts";
+import { pagesOf } from "../saga/pages.ts";
+import { storyOf, waitsFor } from "../saga/story.ts";
+import { type Act, tells } from "./keep.ts";
 
-const TALOK = "talok";
-export const pageFor = (told: Told): Page => pageOf(told, told.last === undefined || told.last === null || told.last === TALOK);
-/** The page of the act that has just ended; it is remembered with the run, and its words with this device. */
-export function actEnds({ ledger, end }: Act): Page {
-  const told: Told = tell(factsOf(ledger, end), ledger.told, used(), drawnFor);
-  tells(told); uses(told);
-  return pageFor(told);
+/** What she sets out with: of these nobody could say which one it was that did it. */
+const STARTER: ReadonlySet<string> = new Set(book.starter);
+/** The pages of the act that has just ended; what they tell is remembered with the run. */
+export function actEnds({ log, end }: Act): readonly Page[] {
+  const told = storyOf(log, end, STARTER, waitsFor(end));
+  tells(told);
+  return pagesOf(told);
 }
 /** The last page: how it ended, as she stands on the page of the end. */
 function endOf(obs: Observation): Page | null {
@@ -27,10 +26,11 @@ function endOf(obs: Observation): Page | null {
   const group = obs.tally.lostTo, stop = obs.chart.stops.find((s) => s.group === group), first = stop?.foes[0]?.id;
   // Of a gang it is one that is named, of a ship with a name of its own that.
   const by = group === null ? null : { kind: first ?? group, name: tongue.name(stop?.kind === "fight" && first !== undefined ? first : group) };
-  return lastPage({ how: obs.lights <= -obs.lightsMax ? "taken" : "lost", lights: obs.lights, ...(by === null ? {} : { by }) });
+  return lastPage({ how: obs.lights <= -obs.lightsMax ? "taken" : "lost", lights: obs.lights, form: obs.city + obs.day, ...(by === null ? {} : { by }) });
 }
-/** All pages of a run, in the order it had them; the last one where it is over. */
-export function runPages({ told, came }: Pick<Ledger, "told" | "came">, obs: Observation | null): readonly Page[] {
-  const last = obs === null ? null : endOf(obs);
-  return [...told.map(pageFor), ...(came === undefined ? [] : arrival(came)), ...(last === null ? [] : [last])];
+/** All pages of a run, in the order it had them; where it is over, also how its last act went, and the last page. `at`: the first of those that were not seen yet. */
+export function runPages(log: Log, obs: Observation | null): { readonly pages: readonly Page[]; readonly at: number } {
+  const last = obs === null ? null : endOf(obs), before = [...log.told.flatMap(pagesOf), ...(log.came === undefined ? [] : arrival(log.came))];
+  const act = last === null || obs === null || foughtIn(log.steps, log.act).length === 0 ? [] : pagesOf(storyOf(log, obs, STARTER, null));
+  return { pages: [...before, ...act, ...(last === null ? [] : [last])], at: last === null ? 0 : before.length };
 }

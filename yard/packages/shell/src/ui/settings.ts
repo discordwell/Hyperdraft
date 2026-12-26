@@ -113,7 +113,8 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     { id: "record", title: "Record runs", note: RECORD_NOTE, options: ON_OFF("Each run is recorded.", "No run is sent."), value: s.record ? "on" : "off", pick: (v) => set({ record: v === "on" }) },
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];
-  const run = shell.mode === "run";
+  // Regression (two players' looks at a phone, 2026-12-26): the page of a run just lost said that Continue would return to it, and the title it led to had none.
+  const run = shell.mode === "run" && store.ended() === null;
   const ways: SettingWay[] = [
     ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...says, go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...tutorialTip(store), go: () => void store.openTutorial() }]),

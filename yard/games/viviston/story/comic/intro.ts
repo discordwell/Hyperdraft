@@ -8,5 +8,6 @@ import { PAGE_5 } from "./pages/5.ts";
 import { PAGE_6 } from "./pages/6.ts";
 import { PAGE_7 } from "./pages/7.ts";
 import { PAGE_8 } from "./pages/8.ts";
+import { PAGE_9 } from "./pages/9.ts";
 
-export const INTRO: readonly Page[] = [PAGE_1, PAGE_2, PAGE_3, PAGE_4, PAGE_5, PAGE_6, PAGE_7, PAGE_8];
+export const INTRO: readonly Page[] = [PAGE_1, PAGE_2, PAGE_3, PAGE_4, PAGE_5, PAGE_6, PAGE_7, PAGE_8, PAGE_9];

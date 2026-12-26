@@ -32,10 +32,12 @@ import { Her, Tendon, placeOf, useSea, useTouch, within } from "./her-layer.tsx"
 import type { MarkName } from "./marks.tsx";
 import { Box, Face, Figure, Mark } from "./marks.tsx";
 import { useNumbers } from "./move/arrive.tsx";
+import type { Rest } from "./mouse.ts";
+import { mouseAt, pointsAt } from "./mouse.ts";
 import { leaving } from "./move/leave.ts";
 import { Picked } from "./picked.tsx";
 import type { Will } from "./point.ts";
-import { point, usePoint } from "./point.ts";
+import { point, putsDown, usePoint, waits } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
 import { CityPicture } from "../look/city/picture.tsx";
 import { Icon } from "../look/icon.tsx";
@@ -169,6 +171,8 @@ export function Undo() {
   const both = on ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerLeave?.(e); tip.onPointerLeave(e); }, onPointerMove: (e: PointerEvent<HTMLButtonElement>) => { hold.onPointerMove?.(e); if (e.pointerType === "mouse") tip.onPointerMove(e); } } : {};
   const press = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
+    // Eat a container was tapped once, which only shows what it costs; Undo then went back into the signal before it, and the part left there was lost (found by a player on a phone, 2026-12-26).
+    if (putsDown()) return;
     point.leave();
     if (depth === 0 || (e.target as Element).closest("[data-way-arrow]") !== null) open(e.currentTarget); else store.send({ kind: "undo" });
   };
@@ -207,6 +211,9 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   // What cannot be had promises nothing: it only shows what it is.
   const over: Over = can?.open === false ? {} : props, picked = usePointed(el) && can?.open !== false && props.picks !== false;
   const { will } = over;
+  const rest = useRef<{ at: Rest; readonly k: string } | null>(null); if (rest.current?.k !== props.k) rest.current = { at: mouseAt(), k: props.k };
+  /** Of what came under a mouse that lay still nothing is picked before that points at it: the first press does that, and the next one takes it. */
+  const meant = (e: PointerEvent): boolean => { const is = pointsAt(rest.current!.at, e); if (is) rest.current!.at = null; return is; };
   const shows = peek || over.maybe !== undefined || will !== undefined || props.lit !== undefined || props.says === true;
   const enter = (): void => {
     const near = props.alike === undefined || el.current === null ? null : nearest(props.alike, el.current);
@@ -218,14 +225,14 @@ export function Choice(props: Over & { readonly k: string; readonly className?: 
   return (
     <span
       ref={el} className="hf-choice" data-solid="" data-can={can?.open !== false} data-why={can?.open === false ? (can.why ?? undefined) : undefined} data-short={props.short} style={props.style}
-      onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch") enter(); }}
+      onPointerEnter={(e: PointerEvent) => { if (e.pointerType !== "touch" && meant(e)) enter(); }}
       /* The browser does not say that a page came under a mouse that stood still. */
-      onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current) enter(); }}
+      onPointerMove={(e: PointerEvent) => { if (e.pointerType !== "touch" && e.buttons === 0 && shows && point.get().el !== el.current && meant(e)) enter(); }}
       onPointerLeave={(e: PointerEvent) => { if (e.pointerType !== "touch") point.leave(el.current); }}
       /* A button that is off hears no click. */
       onPointerUp={(e: PointerEvent) => { if (e.pointerType === "touch" && can?.open === false && shows) enter(); }}
       onFocus={(e) => { if ((e.target as Element).matches(":focus-visible")) enter(); }}
-      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); } }}
+      onClickCapture={(e: MouseEvent) => { if (e.detail > 0 && shows && point.get().el !== el.current) { e.stopPropagation(); e.preventDefault(); enter(); const on = el.current; waits(() => point.leave(on), () => on !== null && on.isConnected && point.get().el === on); } }}
       onContextMenu={(e: MouseEvent) => { if (card !== undefined && send !== undefined) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: card } }); } }}
     >
       <ActionButton actionKey={props.k} className={props.className ?? "hf-plain"} control={props.control} moveOn={props.moveOn} reason={why} tip={props.tip ?? null}><Picked.Provider value={picked}>{props.children}</Picked.Provider></ActionButton>
@@ -312,10 +319,10 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 }
 
 /** `has`: her containers, those in her hands too, which take no rack. */
-function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; readonly has: number; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
+function Racks({ obs, has, paints, will, small, wide }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly wide: number | undefined }) {
   const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
-  const racks = racksOf(body);
+  const racks = racksOf(body), hers = racks.flatMap((r, i) => (r.holds === "container" ? [i] : [])), paintOf = (i: number): string | undefined => (paints?.length === has ? (paints[hers.indexOf(i)] ?? undefined) : undefined);
   const { maybe } = usePoint();
   const next = maybe?.is === "card" || will?.rack === "take" ? nextRack(body) : null;
   const freed = maybe?.is === "home" ? racks.findIndex((r) => r.holds === "part" && r.card.uid === maybe.uid) : -1;
@@ -325,7 +332,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   const all = will?.racks ?? racks.length;
   const lost = new Set(racks.flatMap((r, i) => (r.holds === "nothing" ? [i] : [])).slice(0, Math.max(0, racks.length - all)));
   return (
-    <span className="hf-racks" {...tip} data-value-of="racks">
+    <span className="hf-racks" {...tip} data-value-of="racks" style={/* a container is broader than a narrow cubicle: the last one stood under the number (found 2026-12-26) */ small && wide !== undefined ? ({ "--over": `${Math.max(0, 15.5 - wide)}px` } as CSSProperties) : undefined}>
       {racks.map((r, i) => {
         // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
         if (r.holds === "part" && i !== freed && i !== will?.goes) return null;
@@ -333,7 +340,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (
           <i key={i} className="hf-rack" data-holds={r.holds} data-change={change} style={wide === undefined ? undefined : { width: wide }} onPointerEnter={r.holds === "part" ? () => point.at({ lit: cardPart(r.card.uid) }) : undefined} onPointerLeave={r.holds === "part" ? () => point.leave() : undefined}>
-            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
+            {r.holds === "container" || change === "comes" ? <Box i={i} racks={racks.length} paint={paintOf(i)} size={small ? 9 : 13} /> : r.holds === "part" || takes ? <i className="hf-bud" data-family={r.holds === "part" ? tongue.card(r.card.id, null).family : "grown"} /> : null}
           </i>
         );
       })}
@@ -427,7 +434,7 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
-      <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
+      <Racks obs={obs} has={purse.containers} paints={purse.paints} will={will} small={phone} wide={cubicleWide(obs.racks.all, phone, box.size.w)} />
       <Day now={purse.day} then={will?.day} dark={purse.lights <= 0} small={phone} />
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />

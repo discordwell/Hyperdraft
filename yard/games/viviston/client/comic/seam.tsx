@@ -29,3 +29,9 @@ export const afterTelling = (Crossing: ComponentType<Props>) => function Seam(pr
   }, [tells]);
   return tells ? null : <Crossing {...props} />;
 };
+/** The page of the end stands behind the comic of how it came, and is only made once that is read: what comes in on it comes then. Whoever opens a run that is over, or takes the last fight back and comes here again, has it at once. */
+export const afterLast = (End: ComponentType<Props>) => function Last(props: Props): ReactNode {
+  const [tells, setTells] = useState(actWaits);
+  useEffect(() => { if (tells) tellsAct(() => setTells(false)); }, []);
+  return tells ? null : <End {...props} />;
+};

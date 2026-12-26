@@ -197,6 +197,9 @@ type StoryComes = {
 export const EARLY = "data-early";
 /** On it for one who set the game's motion off: nothing the title itself moves does (node/early.ts `EARLY_CSS`). */
 export const STILL = "data-early-still";
+/** On the root: the names of all that the game keeps in this browser, without its own before them (`[data-early-knows~="comic"]`). */
+export const KNOWS = "data-early-knows";
+const namesIn = (store: KeyValueStore, ns: Namespace): readonly string[] => { const own = storageKey(ns, ""); try { return Object.keys(store).flatMap((k) => (k.startsWith(own) ? [k.slice(own.length)] : [])); } catch { return []; } };
 export const KEPT_PRESS = "data-kept-press";
 /** On what holds it while it fades off the page that has come. */
 export const GOES = "data-early-goes";
@@ -763,6 +766,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   }
   let goesOn: string | null = null;
   try {
+    // What the game keeps here, by name, for its own style sheet: a title can stand otherwise from the first paint for whoever has not seen something yet.
+    if (storage !== null) document.documentElement.setAttribute(KNOWS, namesIn(storage, t.ns).join(" "));
     kept = keptNow(t, storage);
     ask = kept === null ? null : askedNow(t, storage, kept);
     const slot = storage === null ? null : slotOf(t, storage);

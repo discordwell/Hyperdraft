@@ -70,6 +70,12 @@ They rest since 2026-12-25. For the day they move again, from forty runs of each
   in Act 1, and five of those seven at Something New.
 - On Regular a first run loses 6 health in a plain fight of Act 3 and 16 at its boss, on Hard 13 and 26: if Regular is to be harder,
   begin there, and never in Act 1.
+- Since 26 December the Doorman comes back as his second form in all three ways he fights, with more to frighten and somebody of his
+  own at the chains and at the fire. From the same forty starts, before and after: a strong program (`strongest --ahead 4,4,600`, the
+  quick form of the strongest) won 12 and 19 on Hard, 34 and 33 on Regular, a first run 7 and 5 on Hard, 21 and 20 on Regular. Why
+  his blows on Hard are what they are stands in content/hard.ts. On Regular nothing came off them, and two places are dearer than
+  they were: at the chains that program pays 18.5 health a fight after 12.7, and at the fire a first run lost 7 of 32 fights after 3.
+  If his gate is ever to be kinder on Regular, begin with those two.
 - What takes a thing's move away is to be rare or used up, once a fight, and to cost something (BRIEF 5.179). Prize Nobody Asked For,
   Stampede and Cliffhanger are used up. Force It Shut is rare and Loud 1, but comes back with the deck: should it prove too strong, it
   is used up like the others.
