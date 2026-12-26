@@ -15,8 +15,8 @@ export const PAGE_3: Page = {
       { who: WHO.captain, text: SAID["3.3"], at: [812, 628], to: [[836, 762]], wide: 440 },
     ] },
     { id: "3.4", box: [48, 984, 400, 568], picture: { of: "3.4" }, sees: "The Melk leader opens one hand. He has pushed an open box of metal bars across the table.", says: [
-      { who: WHO.talok, text: SAID["3.4"][0], at: [134, 984] },
-      { who: WHO.talok, text: SAID["3.4"][1], at: [200, 1073], to: [[246, 1204]], joins: true, wide: 330 },
+      { who: WHO.talok, text: SAID["3.4"][0], at: [132, 1013] },
+      { who: WHO.talok, text: SAID["3.4"][1], at: [238, 1080], to: [[254, 1206]], joins: true, wide: 370 },
       { who: WHO.talok, text: SAID["3.4"][2], at: [350, 1496], to: [[326, 1398]], bend: 0 },
     ] },
     { id: "3.5", box: [466, 984, 686, 568], picture: { of: "3.5" }, sees: "The four humans in a row: the captain, the first officer, the second mate, the third mate. All sit in the same way, with the same tilt of the head.", says: [

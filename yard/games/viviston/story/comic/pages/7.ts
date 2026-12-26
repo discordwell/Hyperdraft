@@ -18,7 +18,7 @@ export const PAGE_7: Page = {
       { who: WHO.chip, text: SAID["7.5"], kind: "print", at: [307, 1156], wide: 53, size: 0.165, turn: -3, faint: true },
     ] },
     { id: "7.5", box: [706, 974, 446, 578], picture: { of: "7.5" }, sees: "The chip, close. A label is printed on it; the lines after the first are under a smear of blood and cannot be read.", says: [
-      { who: WHO.chip, text: SAID["7.5"], kind: "print", at: [942, 1232], wide: 262, size: 0.82, turn: -3.2 },
+      { who: WHO.chip, text: SAID["7.5"], kind: "print", at: [928, 1200], wide: 310, size: 0.9 },
     ] },
   ],
 };

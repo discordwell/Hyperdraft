@@ -12,11 +12,11 @@ export const PAGE_4: Page = {
       { who: WHO.captain, text: SAID["4.2"][0], at: [820, 106], to: [[752, 212]] },
       { who: WHO.first, text: SAID["4.2"][1], at: [1040, 104], to: [[1032, 230]] },
     ] },
-    { id: "4.3", box: [48, 396, 300, 330], picture: { of: "4.3" }, sees: "The Melk leader raises one finger.", says: [
-      { who: WHO.talok, text: SAID["4.3"], at: [212, 443], to: [[186, 550]] },
+    { id: "4.3", box: [48, 396, 300, 330], picture: { of: "4.3", shows: [0.04, 0.12, 0.76, 0.76] }, sees: "The Melk leader raises one finger.", says: [
+      { who: WHO.talok, text: SAID["4.3"], at: [262, 660], to: [[206, 578]] },
     ] },
     { id: "4.4", box: [366, 396, 786, 330], picture: { of: "4.4" }, sees: "Viviston, a grown city in layers, all its lights on, forty mirrors in the sky above it. A doctor with very long fingers works on somebody who is chatting; people sit in a round bath; a child is chased by a living toy.", says: [
-      { who: WHO.talok, text: SAID["4.4"], at: [640, 470], to: [[324, 562]], wide: 460, bend: -0.04 },
+      { who: WHO.talok, text: SAID["4.4"], at: [640, 470], to: [[343, 562]], wide: 460, bend: -0.04 },
     ] },
     { id: "4.5", box: [48, 744, 543, 300], picture: { of: "4.5" }, sees: "The table from straight above. He has set three metal bars round one coin, and his hand lies at the coin.", says: [
       { who: WHO.talok, text: SAID["4.5"][0], at: [202, 806], wide: 290 },

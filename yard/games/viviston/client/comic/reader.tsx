@@ -95,6 +95,15 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   const el = useRef<HTMLDivElement>(null), section = useRef<HTMLElement>(null), was = useRef<{ readonly page: number; readonly x: number; readonly y: number; readonly s: number; readonly w: number } | null>(null), waits = useRef(0);
   const art = useMemo(() => drawn(page, { art: artOf }), [page]);
 
+  // A balloon that reaches over from the panel beside it would lie in the lit one as a scrap of white.
+  useLayoutEffect(() => {
+    const lit = look === null ? [] : page.panels.filter((p) => look.on.includes(p.id)).map((p) => p.box);
+    el.current?.querySelectorAll<SVGGElement>("g[data-panel] > [data-balloon]").forEach((g) => {
+      const { x: a, y: b, width: c, height: d } = g.getBBox(), mine = look === null || look.on.includes(g.parentElement!.getAttribute("data-panel")!);
+      g.style.visibility = !mine && lit.some(([x, y, w, h]) => a < x + w && a + c > x && b < y + h && b + d > y) ? "hidden" : "";
+    });
+  }, [art, page, look]);
+
   /** Goes there as soon as all of that page is here. */
   const go = useCallback((to: At, how: "on" | "back"): void => {
     const mine = ++waits.current, there = (): void => { if (waits.current === mine) { came.current = how; setAt(to); } };
