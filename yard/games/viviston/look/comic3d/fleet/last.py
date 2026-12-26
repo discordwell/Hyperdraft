@@ -136,7 +136,7 @@ def appeal_c():
         box('top', (c, 0, -11+H-t/2), (W, T, t), w); box('bot', (c, 0, -9.5), (W, T, t-1), w); box('l', (c-W/2+t/2, 0, z), (t, T, H-.02), w); box('r', (c+W/2-t/2, 0, z), (t, T, H-.02), w); box('back', (c, T/2-1, z), (W, 2, H-.02), sh)
         stands(c, -T*.12, z, .92+.14*i, i, g); x += W
 # ---- Absolute: the wall without an end. One shutter to the next is 1; it is so high, its shutters stand there, and under them is the slit behind which somebody runs
-WIDE, S0, S1, SLIT, HIGH, DEEP = .46, .50, 1.14, (.325, .362), 2.7, .10; DARKIN, LAMP = '#28303a', '#f3cf72'
+WIDE, S0, S1, SLIT, HIGH, DEEP = .46, .50, 1.14, (.325, .362), 3.4, .10; DARKIN, LAMP = '#28303a', '#f3cf72'
 def someone(put, x, m, k=.62):
     """the Provost, running behind the slit, bent forward; put(x, z) says where a place of the wall is"""
     F = [(-.05, .0), (-.02, .035), (.03, .012), (.035, .0), (.05, .02), (.012, .05), (.03, .072), (.018, .088), (-.0, .076), (-.022, .056)]; None if x is None else obj('someone', [put(x+u*k, SLIT[0]-.012+v*k) for u, v in F], [tuple(range(len(F)))], m)

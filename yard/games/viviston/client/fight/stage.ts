@@ -94,7 +94,7 @@ import { Arrival } from "./arrival.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
 import { berth, HAS_WALL, headSize, Niches, type Page, walled, wallFoot } from "./niches.ts";
-import { type Beam, comesFrom, footOf, GATE, gated, Gates, gateSize, HAS_GATES, laidOn, numberOn, numberOnPiece, offStone, ON_BLOCK, seatIn } from "./gates.ts";
+import { type Beam, comesFrom, footOf, GATE, gated, gatesOf, type Walls, gateSize, HAS_GATES, laidOn, numberOn, numberOnPiece, offStone, ON_BLOCK, seatIn } from "./gates.ts";
 import { Blocks, HANGS, left as until, type Room, slabIn } from "./blocks.ts";
 import { quick } from "../move/pace.ts";
 import { hangsAt, mouthOf } from "../../look/ships.ts";
@@ -761,7 +761,7 @@ export class Stage {
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
   private wall: Niches | null = null;
   /** Absolute: a wall, the shutters in it, and what light falls out of them in this picture (`gates.ts`). */
-  private gates: Gates | null = null; private readonly beams: Beam[] = [];
+  private gates: Walls | null = null; private readonly beams: Beam[] = [];
   /** It is that wall, or a shutter that has its place in it: one that hangs before a bay, or is on its way there, has none. */
   private inGates(v: Fight, f: Foe): boolean { return f.kind === HAS_GATES || (f.kind === GATE && gated(v) && !moved(f) && !this.drags(f.id)); }
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
@@ -809,7 +809,7 @@ export class Stage {
   private readonly landing = new Map<string, { readonly t: number; readonly as: string; readonly size: number; readonly from: Spot; /** It hung on the others until now, and had its light there. */ readonly lit?: true }>();
   /** Of the playing turn: whoever was to come later comes. */
   /** The next shutter of Absolute is brought round along its wall. False: this is none. */
-  bringsRound(id: string): boolean { const v = this.view, f = v === null ? undefined : foeOf(v, id); if (v === null || f === undefined || f.kind !== GATE || !gated(v)) return false; if (!this.o.calm) this.pos.set(id, { ...comesFrom(this.page), vx: 0, vy: 0, shake: 0, seen: this.now }); return true; }
+  bringsRound(id: string): boolean { const v = this.view, f = v === null ? undefined : foeOf(v, id); if (v === null || f === undefined || f.kind !== GATE || !gated(v)) return false; if (!this.o.calm) this.pos.set(id, { ...comesFrom(this.page, f), vx: 0, vy: 0, shake: 0, seen: this.now }); return true; }
   comesIn(id: string, slot: number): void {
     const as = lateAs(slot), from = this.p(as), size = this.backs_.get(as) ?? farSize(1); this.pos.set(id, { ...from, vx: 0, vy: 0, shake: 0, seen: this.now }); this.pos.delete(as); this.backs_.delete(as);
     if (!this.o.calm) this.landing.set(id, { t: this.now, as, size, from });
@@ -2990,7 +2990,7 @@ export class Stage {
     if (this.before_ !== null) { this.before_.taken(); if (!this.before_.draw(g, t, this.passed)) this.before_ = null; }
     if (walled(v)) this.wall ??= new Niches();
     if (this.wall !== null) { const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, !walled(v), this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); }
-    if (gated(v)) this.gates ??= new Gates();
+    if (gated(v)) this.gates ??= gatesOf();
     if (this.gates !== null) {
       const wall = v.foes.find((f) => f.kind === HAS_GATES), felt = this.felt(v), shakes = this.gates.draw(g, v, this.page, this.now, this.passed, this.o.calm, { there: wall !== undefined && (this.entry?.off(wall.id, true, this.now) ?? 0) < 1, alpha: 1, at: (id) => this.p(id), caught: (f) => rules.caught(felt, f), pieces: wall === undefined ? null : rules.pieces(v, wall), rams: (f) => (this.strikes.doing(f.id, this.now)?.p.near ?? 0) > 0.02, out: (f) => !this.inGates(v, f), beams: this.beams, jolt: wall === undefined ? { x: 0, y: 0 } : this.jitter(wall.id), hangs: wall === undefined || wall.rib === null ? null : this.frontOf(wall.rib), back: (x) => herBack.at(x), her: herBack.outline() }); if (shakes > 0) this.jolt(shakes);
     }
@@ -2998,7 +2998,7 @@ export class Stage {
     if (this.slabs.draw(g, slab, hung === null ? null : { x: hung.x + (shaken?.x ?? 0), y: hung.y + (shaken?.y ?? 0) }, this.sky, back, this.now, this.o.calm, { alpha: slab !== undefined && about !== null && !about.has(slab.id) ? 0.7 : 1, comes: this.entry?.drawn(this.now) ?? null }) && slab !== undefined) this.voice({ t: "sinks", id: slab.id, n: until(slab) });
     this.lates(t, v); this.ships(v, standing, lands, about);
     const weapons = (): void => {
-      this.gates?.rams(g, this.page, v.foes.flatMap((f) => { const does = this.inGates(v, f) ? this.strikes.doing(f.id, this.now) : null; return does === null ? [] : [{ ...does, id: f.id }]; }));
+      this.gates?.rams(g, this.page, v.foes.flatMap((f) => { const does = this.inGates(v, f) ? this.strikes.doing(f.id, this.now) : null; return does === null ? [] : [{ ...does, id: f.id }]; }), v);
       this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
       this.hauls.draw(g, t, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
     };

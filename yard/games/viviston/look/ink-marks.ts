@@ -5,7 +5,7 @@ const INK = '#26212c';
 /** Behind each engine two or three quick lines, that end where the numbers of the next ship begin, `clear`, in dots of its picture. */
 export function trails(g: CanvasRenderingContext2D, s: Ship, clear: number, seen: number, now: number): void {
   if (seen < 0.05) return; const was = g.globalAlpha, one = s.w / 1200; g.save(); g.strokeStyle = INK; g.lineCap = 'round';
-  for (const [n, [x, y, high]] of s.fires.entries()) for (const [aside, from, long, thick] of [[-0.3, 1.5, 1.9, 5], [0.05, 2.15, 1.5, 4], [0.34, 1.3, 2.3, 4]] as const) {
+  for (const [n, [x, y, high]] of s.fires.entries()) for (const [aside, from, long, thick] of [[-0.3, 1.4, 1.5, 6], [0.05, 1.9, 1.2, 5], [0.34, 1.2, 1.8, 5]] as const) {
     const a = x + high * (from + 0.16 * Math.sin(now * 9 + 3 * n + 7 * aside)), b = Math.min(clear, a + high * long * (0.9 + 0.2 * Math.sin(now * 13 + n + 5 * aside))); if (b - a < 0.5 * high) continue;
     g.globalAlpha = was * seen * 0.5; g.lineWidth = thick * one; g.beginPath(); g.moveTo(a, y + aside * high); g.lineTo(b, y + aside * high * 0.8); g.stroke();
   }

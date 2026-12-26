@@ -5,6 +5,8 @@
 // It breaks as it is painted broken (stone.ts): one piece after another, and last the one with the last light in it. The stage says when, and where her back is.
 
 import { inked } from "../../look/dress.ts";
+import { InkGates } from "../ink/gates.ts";
+import { SEATS } from "../ink/walls.ts";
 import type { Painting } from "../../look/softly.ts";
 import { type herBack, picture } from "../../look/art.ts";
 import type { Spot } from "./arms-types.ts";
@@ -50,36 +52,41 @@ const UNDER = 12;
 const SLITS: readonly P[] = Array.from({ length: BLOCK.slabs + 1 }, (_, i) => { const half = BLOCK.thick / 2 / BLOCK.open.w; return [i === 0 ? 0 : (i - 0.5) / BLOCK.slabs + half, i === BLOCK.slabs ? 1 : (i + 0.5) / BLOCK.slabs - half] as const; });
 const DARK = "#0a0410", LIGHT = "244,248,255";
 
+/** In the ink dress each of the five has a place and a size of its own (client/ink/walls.ts). */
+const seatX = (slot: number): number => (inked ? SEATS[Math.max(0, Math.min(4, slot - 1))]!.x : BLOCK.first + BLOCK.next * (slot - 1)), seatY = (slot: number): number => (inked ? SEATS[Math.max(0, Math.min(4, slot - 1))]!.y : BLOCK.y), large = (f: Foe): number => (inked ? SEATS[Math.max(0, Math.min(4, f.slot - 1))]!.k : 1), HALF_OF = inked ? { w: 1.1 * SEATS[2]!.wide, h: SEATS[2]!.high } : { w: BLOCK.w / 2, h: BLOCK.h / 2 }, OPEN = inked ? { w: 2.3 * SEATS[2]!.wide, h: 2 * SEATS[2]!.high } : BLOCK.open;
 export const wallAt = ({ w, bar, k }: Page, x: number, y: number): Spot => ({ x: w / 2 + x * k, y: bar + (y - WALL.up) * k });
 /** Down to here it is behind whatever is before it. */
 export const footOf = (page: Page): number => wallAt(page, 0, WALL.h).y;
 /** How large the board takes the wall itself for, and one of its shutters. */
-export const gateSize = (f: Foe, k: number): number => (f.kind === GATE ? BLOCK.r : HULL.r) * k;
+export const gateSize = (f: Foe, k: number): number => (f.kind === GATE ? BLOCK.r * large(f) : HULL.r) * k;
 /** How far a place of the page is from what is seen of it, its middle at `mid`; not above nought: on it. The wall goes on beyond the page on both sides (asked for so, 2026-12-24). */
-export const offStone = (f: Foe, at: Spot, mid: Spot, page: Page): number => (f.kind === GATE ? Math.hypot(Math.max(0, Math.abs(at.x - mid.x) - (BLOCK.w / 2) * page.k), Math.max(0, Math.abs(at.y - mid.y) - (BLOCK.h / 2) * page.k)) : /* it goes on beyond the page, but nobody points at it there */ Math.max(at.y - footOf(page), -at.y, -at.x, at.x - page.w));
+export const offStone = (f: Foe, at: Spot, mid: Spot, page: Page): number => (f.kind === GATE ? Math.hypot(Math.max(0, Math.abs(at.x - mid.x) - HALF_OF.w * page.k), Math.max(0, Math.abs(at.y - mid.y) - HALF_OF.h * page.k)) : /* it goes on beyond the page, but nobody points at it there */ Math.max(at.y - footOf(page), -at.y, -at.x, at.x - page.w));
 /** Where it has its place; null: it is no part of the wall. */
-export const seatIn = (f: Foe, page: Page): Spot | null => (f.kind === HAS_GATES ? wallAt(page, HULL.x, HULL.y) : f.kind === GATE ? wallAt(page, BLOCK.first + BLOCK.next * (f.slot - 1), BLOCK.y) : null);
+export const seatIn = (f: Foe, page: Page): Spot | null => (f.kind === HAS_GATES ? wallAt(page, HULL.x, HULL.y) : f.kind === GATE ? wallAt(page, seatX(f.slot), seatY(f.slot)) : null);
 /** Over the opening, on the course above it: there its hull stands, clear of the light and of the hands; the wall has its own in its middle. */
-export const numberOn = (f: Foe, at: Spot, k: number): Spot => (f.kind === GATE ? { x: at.x, y: at.y - 125 * k } : at);
+export const numberOn = (f: Foe, at: Spot, k: number): Spot => (f.kind === GATE ? { x: at.x, y: at.y - 125 * large(f) * k } : at);
 /** The number of the lit block has the colour of its edge: shutters have their numbers close to both sides of it. */
 export const ON_BLOCK = `rgb(${TOP.gold})`;
 /** So far to both sides of the middle of a shutter goes what is said of its hull, with what this turn leaves of it, and so wide is the great number of the wall; on a phone what is written is larger beside the stone. */
 const SAID = { desk: { from: 46, to: 98, big: 82 }, phone: { from: 44, to: 106, big: 66 } } as const;
 /** On Hard the number of the piece at stake stands on that block, at its left end; where the number of a shutter is over that, at the place of the block that has the most room (asked for so, 2026-12-24). `how`: how large it can be there, 1 as large as it is on Regular. Once the piece is gone it is where that was. */
 export function numberOnPiece(v: Fight, { many, gone, left }: Pieces, page: Page, phone: boolean): Spot & { readonly how: number } {
-  const half = page.w / 2 / page.k, [from, to] = lengthOf(left > 0 ? gone : gone - 1, many, half), said = SAID[phone ? "phone" : "desk"], over = v.foes.filter((f) => f.kind === GATE).map((f) => BLOCK.first + BLOCK.next * (f.slot - 1)).toSorted((p, q) => p - q), wide = ([at, end]: readonly [number, number]): number => Math.min(said.big, end - at);
-  const free = [-Infinity, ...over].map((x, i) => [Math.max(from + 10, x + said.to), Math.min(to, (over[i] ?? Infinity) - said.from)] as const), best = free.reduce((had, x) => (wide(x) > wide(had) ? x : had));
+  const half = page.w / 2 / page.k, [from, to] = lengthOf(left > 0 ? gone : gone - 1, many, half), said = SAID[phone ? "phone" : "desk"], over = v.foes.filter((f) => f.kind === GATE).map((f) => seatX(f.slot)).toSorted((p, q) => p - q), wide = ([at, end]: readonly [number, number]): number => Math.min(said.big, end - at);
+  /* in ink there is only wall so far to both sides */ const ends = inked ? 650 : Infinity, free = [-Infinity, ...over].map((x, i) => [Math.max(from + 10, x + said.to, -ends), Math.min(to, (over[i] ?? Infinity) - said.from, ends)] as const), best = free.reduce((had, x) => (wide(x) > wide(had) ? x : had));
   return { ...wallAt(page, best[0] + wide(best) / 2, 64), how: wide(best) / said.big };
 }
 /** From where to where on the wall one of its `many` pieces goes, `half` the breadth of the page. */
 const lengthOf = (col: number, many: number, half: number): readonly [number, number] => { const one = (2 * half) / many; return [col * one - half, (col + 1) * one - half]; };
 /** The i-th of `n` hands that hold it, `size` half the breadth of a palm, `long` how far before its heel the part is that it works with: they come from below and lie flat on the slabs, or on the wall under its number, side by side (asked for so by the lead, 2026-12-24). From its middle, as `grasp.ts` says it. */
 export function laidOn(f: Foe, i: number, n: number, size: number, k: number, long: number | null): { readonly at: Spot; readonly turn: number; readonly palm: number; readonly number: number; readonly thick: number; readonly under: boolean; readonly slim: boolean } {
-  const wide = f.kind === GATE ? BLOCK.open.w * k : 2 * HULL.r * k, step = n < 2 ? 0 : Math.min(3.4 * size, (wide - 1.6 * size) / (n - 1)), /* the tips of the longest fingers */ tips = f.kind === GATE ? (6 - BLOCK.open.h / 2) * k : 46 * k, far = 2.6 * size + (long === null ? 0 : Math.max(0, long - 1) * size);
+  const wide = f.kind === GATE ? OPEN.w * k : 2 * HULL.r * k, step = n < 2 ? 0 : Math.min(3.4 * size, (wide - 1.6 * size) / (n - 1)), /* the tips of the longest fingers */ tips = f.kind === GATE ? (inked ? 10 - 0.3 * OPEN.h : 6 - BLOCK.open.h / 2) * k : 46 * k, far = 2.6 * size + (long === null ? 0 : Math.max(0, long - 1) * size);
   return { at: { x: (i - (n - 1) / 2) * step, y: tips + size }, turn: Math.PI / 2, palm: far, number: far + 1.3 * size, thick: 0.1 * size, under: false, slim: false };
 }
 /** From there one comes that is brought round. */
-export const comesFrom = (page: Page): Spot => ({ x: page.w + BLOCK.w * page.k, y: wallAt(page, 0, BLOCK.y).y });
+export const comesFrom = (page: Page, f: Foe): Spot => (inked ? seatIn(f, page)! : { x: page.w + BLOCK.w * page.k, y: wallAt(page, 0, BLOCK.y).y });
+/** Whoever draws the wall: in ink another one (client/ink/gates.ts). */
+export type Walls = Pick<Gates, "draw" | "breaks"> & { rams(g: CanvasRenderingContext2D, page: Page, all: readonly (Doing & { readonly id: string })[], v?: Fight): void };
+export const gatesOf = (): Walls => (inked ? new InkGates() : new Gates());
 
 const strikes = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in ?? 0) <= 0), soon = (f: Foe): boolean => f.acts.some((a) => a.t === "load" || a.t === "shot");
 /** The light of an open one: where it falls, and how plainly it is seen. */
