@@ -3,6 +3,8 @@ import { type Painting, whenSharp } from './softly.ts';
 import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
+import { washed } from '../client/ink/marks.ts';
+import { inked } from './dress.ts';
 import { clamp, herBack, picture } from './art.ts';
 import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf, sharper } from './grips.ts';
@@ -166,7 +168,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const inward = how === 'point' ? -(k.into - PIERCED) * p.s : 0, way = p.aim + k.lean * p.flip * (how === 'flat' ? 1 : 0), c = Math.cos(way), z = Math.sin(way), x = at.x + Math.cos(p.aim) * inward, y = at.y + Math.sin(p.aim) * inward;
     g.save(); g.setTransform(d * c, d * z, -d * z, d * c, d * x, d * y); g.scale(how === 'flat' ? 0.34 : 0.7, 1); const dark = g.createRadialGradient(0, 0, half * 0.2, 0, 0, half * 1.5); dark.addColorStop(0, 'rgba(8,4,10,.85)'); dark.addColorStop(0.55, 'rgba(8,4,10,.5)'); dark.addColorStop(1, 'rgba(8,4,10,0)'); g.fillStyle = dark; g.fillRect(-half * 1.5, -half * 1.5, half * 3, half * 3); g.restore();
   }
-  const toned = (g: CanvasRenderingContext2D, p: Pose): void => { if (p.lit > 0.02 || p.spent > 0.02 || p.seen < 0.99) g.filter = `brightness(${(p.seen * bright(p.lit) * (1 - 0.24 * p.spent)).toFixed(2)}) saturate(${(/* the plain one is painted grey */ p.limp && p.hand !== 'hand-tired' ? 0.3 : 1 - 0.4 * p.spent).toFixed(2)})`; };
+  const toned = (g: CanvasRenderingContext2D, p: Pose): void => { if (inked && p.seen < 0.99) g.filter = `saturate(${(1 - 0.4 * p.spent).toFixed(2)})${washed(p.seen)}`; else if (p.lit > 0.02 || p.spent > 0.02 || p.seen < 0.99) g.filter = `brightness(${(p.seen * bright(p.lit) * (1 - 0.24 * p.spent)).toFixed(2)}) saturate(${(/* the plain one is painted grey */ p.limp && p.hand !== 'hand-tired' ? 0.3 : 1 - 0.4 * p.spent).toFixed(2)})`; };
   const lay = (g: CanvasRenderingContext2D, p: Pose, what: Painting, how: Held['how'] | null = null): void => {
     const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = grips[p.hand]!; g.save(); g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); toned(g, p);
     const k = how === null ? undefined : H.keeps, x = -H.palm[0], y = -H.palm[1]; if (k === undefined) { g.drawImage(what, x, y); return g.restore(); }

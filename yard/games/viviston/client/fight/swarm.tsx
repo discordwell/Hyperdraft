@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../look/icon.tsx";
 import { HER, WHOLE } from "../../rules/siege.ts";
+import { cloth } from "../ink/cloth.ts";
 import { BATTLE } from "../words.ts";
 import { rules } from "./rules.ts";
 import { type Fight, foeOf, isWound } from "./seam.ts";
@@ -71,7 +72,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const at = useSpots(stage, [...fight.foes.map((f) => f.id), ...fight.wounds.map((_, r) => `w${r}`), HER, "city"]), city = at.get("city");
   /** What is pointed at of the panel itself: it says what that is, under it. */
   const [asks, ask] = useState<"lights" | "who" | null>(null), asked = (what: "lights" | "who") => ({ onPointerEnter: () => ask(what), onPointerLeave: () => ask(null) });
-  useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: SWARM_CSS })); }, []);
+  useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: cloth(SWARM_CSS) })); }, []);
   if (battle === null || shown === null || city === undefined) return null;
   /** What of those they can go to is under the pointer. */
   const under = (x: number, y: number): string | null => [...to, battle.aim].flatMap((id) => { const p = at.get(id); return p === undefined ? [] : [{ id, far: Math.hypot(p.x - x, p.y - y) - Math.max(p.r, 30) }]; }).filter((q) => q.far < 12).sort((a, b) => a.far - b.far)[0]?.id ?? (stage()?.isOnHer({ x, y }) === true && to.includes(HER) ? HER : null);

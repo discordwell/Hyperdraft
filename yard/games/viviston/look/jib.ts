@@ -2,6 +2,7 @@
 import type { Painting } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import type { Colour, Tones } from './hide.ts';
+import { inked } from './dress.ts';
 
 /** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
 export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
@@ -48,7 +49,7 @@ export function jib(g: CanvasRenderingContext2D, d: number, { line, bend, from: 
   const ways = line.map((_, i) => { const a = line[Math.max(0, i - 1)]!, b = line[Math.min(n, i + 1)]!, l = away(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; });
   const half = (i: number): number => /* it grows thinner to its bend, and is even from there on */ 0.5 * unit * mix(post ? THICK.wrist : THICK.foot, THICK.wrist, smooth(((i - leaves) / first) * 0.9 + 0.05));
   const side = (i: number, k: number): Spot => ({ x: line[i]!.x - ways[i]!.y * k * half(i), y: line[i]!.y + ways[i]!.x * k * half(i) });
-  const lit = (i: number, t: number): number => t * (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y), tone = (q: number, pale: number): readonly number[] => { const shade = 1 - mix(0.34, 0.2, pale) * smooth((-q - 0.05) / 0.6); return [0, 1, 2].map((j) => mix(tones.dark[j]! * 1.42, tones.pale[j]! * 0.985, pale) * shade); }, rgb = (c: readonly number[]): string => { const bright = light * (1 - 0.24 * spent), grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgb(${c.map((v) => Math.round(255 * Math.max(0, Math.min(1, mix(v, grey, 0.4 * spent) * bright)))).join(' ')})`; }, edge = (pale: number): readonly number[] => [0, 1, 2].map((j) => mix([0.80, 0.47, 0.62][j]!, [0.98, 0.72, 0.68][j]!, pale));
+  const lit = (i: number, t: number): number => t * (-ways[i]!.y * LIGHT.x + ways[i]!.x * LIGHT.y), tone = (q: number, pale: number): readonly number[] => { const shade = 1 - mix(0.34, 0.2, pale) * smooth((-q - 0.05) / 0.6); return [0, 1, 2].map((j) => mix(tones.dark[j]! * 1.42, tones.pale[j]! * 0.985, pale) * shade); }, rgb = (c: readonly number[]): string => { const bright = light * (1 - 0.24 * spent), grey = 0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!; return `rgb(${c.map((v) => Math.round(255 * Math.max(0, Math.min(1, /* one that is not meant now is washed out in ink, and dark on the dark */ inked && bright < 1 ? mix(0.9, mix(v, grey, 0.4 * spent), 0.4 + 0.6 * bright) : mix(v, grey, 0.4 * spent) * bright)))).join(' ')})`; }, edge = (pale: number): readonly number[] => [0, 1, 2].map((j) => mix([0.80, 0.47, 0.62][j]!, [0.98, 0.72, 0.68][j]!, pale));
   g.save(); g.setTransform(d, 0, 0, d, 0, 0);
   // Her line goes over into it in a soft flare to both sides.
   const up = Math.min(n, leaves + Math.ceil(Math.min((FLARE.over * unit) / step, 0.8 * first))); if (!post && from < leaves && to >= up) for (const k of [-1, 1] as const) {
