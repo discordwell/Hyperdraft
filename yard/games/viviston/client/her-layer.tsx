@@ -9,7 +9,7 @@ import { Arrival } from "./arrive.ts";
 import type { Borne } from "./bears.ts";
 import { Bears, allRibs } from "./bears.ts";
 import { pictureLies } from "./first/first.tsx";
-import { belongs, pictureGoes, pictured } from "./first/stands.ts";
+import { belongs, pictureGoes, pictured, picturedShut } from "./first/stands.ts";
 import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
 import { wanted } from "../look/wanted.ts";
@@ -223,7 +223,7 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
     return () => clearTimeout(wait);
   }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
   // Until she is there her picture lies where she will. It shows her with her doors open, and stands on no other page, but while she waits there to set out from the last one.
-  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || (!opens && !travels.goes)) pictureGoes(); else if (travels.goes) picture(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
+  useLayoutEffect(() => { if (!pictured()) return; if (away || dead || (!opens && !travels.goes && !picturedShut())) pictureGoes(); else if (travels.goes) picture(); else pictureLies(inWindow(box, view), view.w * box.scale); }, [away, dead, opens, box, view.x, view.y, view.w]);
   // Who is dead lies as the fight left her: with her back shut.
   useLayoutEffect(() => { if (!away) bear({ open: opens && !dead, swings: opening() > 0 && swings, hold: racks }); }, [opens, dead, swings, racks, away]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
