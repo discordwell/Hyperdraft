@@ -148,7 +148,8 @@ describe.skipIf(!existsSync(new URL("fight/engine.ts", GAME)))("a model's run of
       for (const { id, says, does = [], ends, alike } of acts) {
         const [, verb, who] = id.split(":"), { state, reveals } = after(h, s, id);
         if (reveals && ends === undefined) met.shows++;
-        if (ends === undefined && verb !== "put" && does.includes("Nothing more than it says.") && (reveals || stands(state) !== stands(s))) wrong.push(`${says}: ${does.join(" ")}`);
+        // Putting something before a bay and taking back what a hand did are those very changes.
+        if (ends === undefined && verb !== "put" && verb !== "back" && does.includes("Nothing more than it says.") && (reveals || stands(state) !== stands(s))) wrong.push(`${says}: ${does.join(" ")}`);
         if (alike !== true) continue;
         met.alike++;
         const listed = acts.filter((a) => a.alike !== true && a.id.startsWith(`f:${verb}:`)), near = (a: { readonly id: string }): boolean => a.id.startsWith(`f:${verb}:${who}:`);
