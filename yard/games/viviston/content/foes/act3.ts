@@ -12,7 +12,7 @@ export const monitor = foe({
   text: "Strikes {bays:word} bays side by side. Shades the city: every {every:nth} turn a light goes out, caught or not.",
   plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), shades(turn, n)],
   hard: {
-    pieces: 2, hull: 122, pull: 28, n: { hit: 6 }, text: `${AS_IT_COMES} Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
+    pieces: 2, hull: 130, pull: 30, n: { hit: 7 }, text: `${AS_IT_COMES} Shades the city: every {every:nth} turn a light goes out, caught or not. ${IN_PIECES}`,
     plan: (f, turn, roll, n) => [...asItComes(f, turn, roll, n), shades(turn, n)],
   },
 });
@@ -22,7 +22,7 @@ export const open = (f: { readonly memo?: Readonly<Record<string, unknown>>; rea
 export const oyster = foe({
   act: 3, tells: true, blunt: true, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 7.8, every: 2, blows: 3 },
   text: "Shut, it can't be hurt. It opens to strike {blows:word} bays, and stays open while there's a hand on it.",
-  hard: { hull: 95, pull: 32, n: { hit: 12 } },
+  hard: { hull: 102, pull: 34, n: { hit: 13.5 } },
   plan: (f, turn, roll, n) => ((turn + f.slot) % n.every === 0 ? strewn(roll, n.blows, n.hit) : [{ t: "load", n: n.hit, in: 1 }]),
   on: {
     hurts: (_c, f, _n, x) => (open(f) ? x : 0),
@@ -34,7 +34,7 @@ export const oyster = foe({
 export const hospital = foe({
   act: 3, tells: true, hull: 55, pull: 15, wreck: 8, parts: CARRIES.hospital, n: { mend: 8 }, meek: true,
   text: "Mends the others by {mend} a turn, unless it's caught. Your hands don't hurt it, and you don't have to break it.",
-  hard: { hull: 82, pull: 24, n: { mend: 14 } },
+  hard: { hull: 88, pull: 26, n: { mend: 16 } },
   plan: (): readonly Act[] => [{ t: "nurse" }],
   does: { nurse: { text: "Mends the others.", run: (c, f, n) => { for (const g of c.s.foes.slice()) if (g.id !== f.id && g.kind !== f.kind && g.hull < g.max) c.mendFoe(g, Math.min(n.mend, g.max - g.hull)); } } },
   on: { squeezed: () => 0 },
@@ -57,7 +57,7 @@ export const blockship = foe({
 export const ram = foe({
   act: 3, blunt: true, hull: 92, pull: 21, wreck: 10, parts: CARRIES.ram, n: { hit: 26.5, turns: 3, tires: 2 },
   text: "Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn.",
-  hard: { pieces: 2, hull: 135, pull: 33, n: { hit: 42 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn. ${IN_PIECES}` },
+  hard: { pieces: 2, hull: 145, pull: 35, n: { hit: 46 }, text: `Strikes every {turns:word} turns, unless it's caught on that very turn. It pulls hard: hands on it tire by {tires} a turn. ${IN_PIECES}` },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, in: n.turns - 1 }],
   on: { tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0) },
 });
@@ -68,7 +68,7 @@ export const duellist = foe({
   act: 3, tells: true, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 20, bays: 1 },
   text: "Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not.",
   hard: {
-    pieces: 2, hull: 84, pull: 19, n: { hit: 6, bays: 2 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
+    pieces: 2, hull: 90, pull: 20, n: { hit: 7, bays: 2 }, plan: (f, turn, roll, n) => asItComes(f, turn, roll, n),
     text: `${AS_IT_COMES} Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not. ${IN_PIECES}`,
   },
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
@@ -84,7 +84,7 @@ export const lighter = foe({
   act: 3, blunt: true, hull: 71, pull: 17, wreck: 8, parts: CARRIES.lighter, n: { hit: 4, bays: 3 },
   text: "Strikes {bays:word} bays side by side. Lifts a container off you every turn. Broken, it drops everything it took.",
   hard: {
-    pieces: 2, hull: 105, pull: 27, n: { hit: 6, bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
+    pieces: 2, hull: 112, pull: 29, n: { hit: 7, bays: 2 }, text: `${AS_IT_COMES} Lifts a container off you every turn. Broken, it drops everything it took. ${IN_PIECES}`,
     plan: (f, turn, roll, n) => [{ t: "lift" }, ...asItComes(f, turn, roll, n)],
   },
   plan: (_f, _turn, roll, n) => [{ t: "lift" }, ...row(roll, n.bays, n.hit)],
@@ -96,7 +96,7 @@ const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram
 export const relief = foe({
   act: 3, tells: true, blunt: true, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 4, bays: 3 },
   text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops everything it took.",
-  hard: { pieces: 2, hull: 92, pull: 26, n: { hit: 6 }, text: `Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops everything it took. ${IN_PIECES}` },
+  hard: { pieces: 2, hull: 98, pull: 28, n: { hit: 7 }, text: `Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops everything it took. ${IN_PIECES}` },
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];
