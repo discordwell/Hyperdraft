@@ -39,14 +39,14 @@ photographers and the players find the ways by them. Do not write an `onClick` o
 
 - **`onward`** is null where no run waits. **`ending`** is the ending of a run that is over (null without one): a quiet button, never the first.
 - **`StartLine`** has the line under a word, in the room it needs at rest and as it asks, so that nothing moves between the two.
-  Give your button that room. Under Regular stands the owner's clause, `Undo as far back as the last boss.`, and before it a short line of
-  your own if you give one: `words.starts: { regular, hard, tutorial }`. `words.hard` and `words.regular` are what pointing at the button says.
+  Give your button that room. What stands there is your own short line, if you give one: `words.starts: { regular, hard, tutorial }`; else nothing.
+  How far UNDO goes is not said here (the owner, 2026-12-26); the wiki says it ([going-back.md](going-back.md)). `words.hard` and `words.regular` are what pointing at the button says.
 - **Over a saved run** the first press on Regular or Hard asks in the button's own place: "You have a run in act 2 on Hard. Press again to give
   it up". The second begins. A press within half a second is no answer; Escape, a press elsewhere and a press on another way take the question back.
   You write nothing for it. A run that is won or lost is nothing to give up.
 - **A way out of your own** (she rides out of her picture, and then the run begins): `useStarts({ goes: (begin) => rideOut(begin) })`. It is
-  handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under Regular?**
-  `useStarts({ under: false })`: `StartLine` is empty at rest, and how far UNDO goes is said with the rest as one points at Regular. While the
+  handed what begins the run once the question is answered; the page of deals on Hard comes at once. **No room for a line under them?**
+  `useStarts({ under: false })`: `StartLine` is empty at rest. While the
   title still stands for the run on its way, its ways are as they were; `useAsLeft` (`src/app/as-left.ts`) keeps anything else of yours so.
 - **More asked after every run won**: `GameClient.startsUnder` is handed the runs this browser remembers and the level, and says which of your
   named tunings the new run plays (Santa Claude, whose list grows on Hard). Such runs count as the game's own.

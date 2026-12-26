@@ -20,9 +20,9 @@ import { GivesUp, StreakLine } from "../ui/Past.tsx";
 import { useTip } from "../ui/Tip.tsx";
 import { useDesignBox, useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
-import { difficultyLine } from "./starts.ts";
+import { beside } from "./starts.ts";
 
-export { HARD_LINE, REGULAR_LINE, REGULAR_UNDO, difficultyLine } from "./starts.ts";
+export { HARD_LINE, REGULAR_LINE } from "./starts.ts";
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },
@@ -50,7 +50,7 @@ export function HowHard(props: { readonly difficulty: Difficulty; readonly onPic
   return (
     <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
       {DIFFICULTY.map((d) => {
-        const button = <DifficultyButton key={d.v} d={{ ...d, line: difficultyLine(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
+        const button = <DifficultyButton key={d.v} d={{ ...d, line: beside(words, d.v) }} on={props.difficulty === d.v} onPick={() => props.onPick(d.v)} style={props.look?.(props.difficulty === d.v)} />;
         return props.says === undefined ? button : (
           <div key={d.v} data-does={d.v}>
             {button}

@@ -31,10 +31,10 @@ const krampus = (c: Content): Record<string, TuningValue> => Object.assign({}, .
 }));
 
 export const LINES: NonEmpty<Line> = [
-  { name: "cookies", line: "4. The cookies.", says: "You get a quarter fewer cookies from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
-  { name: "clocks", line: "5. The offices.", says: "A rest gives you back a fifth of your maximum health.", sets: () => ({ "economy.restHeal": 2000 }) },
+  { name: "cookies", line: "4. The cookies.", says: "You get a quarter fewer from each fight.", sets: ({ economy: { gold } }) => Object.fromEntries((["normal", "elite"] as const).flatMap((k) => { const g = gold[k]; return typeof g === "number" ? [[`economy.gold.${k}`, part(g, 0.75)]] : [[`economy.gold.${k}.min`, part(g.min, 0.75)], [`economy.gold.${k}.max`, part(g.max, 0.75)]]; })) },
+  { name: "clocks", line: "5. The offices.", says: "A rest gives back a fifth of your health.", sets: () => ({ "economy.restHeal": 2000 }) },
   { name: "things", line: "6. The things in the house.", says: "Enemies in hacker houses hit harder and have more health.", sets: hardHouses },
-  { name: "sun", line: "7. The sun.", says: "It comes up earlier. You start with 60 health.", sets: () => ({ "economy.maxHp": 60 }) },
+  { name: "sun", line: "7. The sun.", says: "It comes up earlier: you start with 60 health.", sets: () => ({ "economy.maxHp": 60 }) },
   // (the owner, 2026-12-26: "the last one can be "KRAMPUS!!!" (since he appears on the "regular" naughty list) and he can be slightly ramped across the board. Generally high-HP enemies are a less fun
   // way of adding difficulty") Named for what it was before that day, all three of his things and a bar for each: runs that began under it keep the name.
   { name: "two-things", line: "8. KRAMPUS!!!", says: "He hits harder, has more health and gets angry faster.", sets: krampus },
