@@ -2,7 +2,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState, HubOffer, LegalAction, MapRules, Mechanic, RunState, Sim } from "@yard/core";
 import { addEnemy, cardId, cloneState, legalAction, newRun, observe, seed, step } from "@yard/core";
@@ -31,7 +31,7 @@ describe("what is laid into a build", () => {
     const stray = (f: string, sure: (from: string) => boolean): string[] =>
       [...codeOf(f).matchAll(/^(?:import\b[^;"]*|export [*{][^;"]*? from )"([^"]+)"|\bimport\("([^"]+)"\)/gm)].map((m) => m[1] ?? m[2]!).filter((x) => !(x === "@yard/core" || x === "@yard/protocol" || x.startsWith("node:") || sure(x))).map((x) => `${f} ${x}`);
     // A kit file reaches the build's own sim by ../src/, one in a folder by ../../src/, and looks first; a mend lies in that sim's folder.
-    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(x.replace("./", ""))))).toEqual([]);
+    expect(KIT.flatMap((f) => stray(f, (x) => new RegExp(`^${"\\.\\./".repeat(f.split("/").length)}src/[\\w-]+\\.ts$`).test(x) || (KIT as readonly string[]).includes(posix.join(posix.dirname(f), x))))).toEqual([]);
     expect(MENDS.slice(1).flatMap((f) => stray(f, (x) => [...MENDS, ...everyBuild].includes(x.replace("./", ""))))).toEqual([]);
   });
 
