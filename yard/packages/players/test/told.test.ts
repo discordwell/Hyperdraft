@@ -20,6 +20,7 @@ import { game as pelagic } from "../../../games/pelagic/content/index.ts";
 import { terms as pelagicTerms } from "../../../games/pelagic/wiki/terms.ts";
 import { game as beast } from "../../../games/beast/content/index.ts";
 import { terms as beastTerms } from "../../../games/beast/wiki/terms.ts";
+import { game as santa } from "../../../games/santa/content/index.ts";
 import type { Entries } from "../../wiki/src/entries.ts";
 import { noEntries } from "../../wiki/src/entries.ts";
 import { NOTHING_SHOWN, foeBookOf, pageNow, pageWords, sessionScreen, splitCommands, wikiOf } from "../src/index.ts";
@@ -279,6 +280,52 @@ describe("a hit", () => {
     expect(soft.some((l) => l.includes(" taken off"))).toBe(true);
     expect(soft.filter((l) => l.includes(word))).toEqual([]);
     expect(shares([], true).some((l) => l.includes(word))).toBe(true);
+  });
+});
+
+// 2026-12-26, somebody who held what `try` said on nine games against what then happened: "Nothing would change." stood under the
+// sight, which decides whom every carriage hits; a hit on Heisenbug said that felling it no longer wins; the act that wins a fight
+// was said to turn on cards nobody has seen, for what the fight pays is rolled; an end of the turn told how the next one would end.
+describe("what trying an act says", () => {
+  const tried = (game: Game, state: GameState, like: RegExp) => {
+    const obs = observe(game, state), at = pageNow(game, null);
+    return actionNames(obs).filter((n) => like.test(n.name)).map(({ name, legal: { action } }) => {
+      const lines = aheadOf(game, state, obs, action, at), r = step(game, state, action);
+      if ("refused" in lines || !r.ok) throw new Error(`${name} was not taken`);
+      return { name, lines, was: at(state, obs).at, is: at(r.state, observe(game, r.state)).at };
+    });
+  };
+
+  it("has whom the train hits then, where the sight is moved", () => {
+    const sights = tried(lastTrain, opens(lastTrain, "a1_rustlers", 1), /^Set the sight on /);
+    expect(sights.length).toBeGreaterThan(0);
+    for (const { name, lines } of sights) expect(lines.some((l) => l.startsWith(`${name.slice("Set the sight on ".length)}: `)), name).toBe(true);
+  });
+
+  it("has the same way to win while a foe can't be hit again this turn", () => {
+    const [hit] = tried(santa, opens(santa, "web", 2), / -> Heisenbug/);
+    const goal = (x: Fight | { place: string }) => ("goal" in x ? x.goal : undefined);
+    expect(goal(hit!.was)).toBeDefined();
+    expect(goal(hit!.is)).toEqual(goal(hit!.was));
+  });
+
+  it("casts no doubt on an act that wins the fight", () => {
+    const state = opens(moult, "a1_watchman", 1), [foe] = (state.screen as unknown as { enc: { enemies: [{ hp: number }] } }).enc.enemies;
+    foe.hp = 1;
+    const wins = tried(moult, state, / -> /).filter(({ is }) => is.place !== "fight");
+    expect(wins.length).toBeGreaterThan(0);
+    for (const { name, lines } of wins) expect(lines.filter((l) => l.includes("cards you have not seen")), name).toEqual([]);
+  });
+
+  it("tells of an end of the turn what it brings, and not how the next one would end", () => {
+    // Once some of hers are out, the turn can end in more than one way.
+    let state = opens(pelagic, "a1_tiger", 1), ends = tried(pelagic, state, /^End turn/);
+    for (let i = 0; i < 12 && ends.length < 6; i++) {
+      const legal = legalActions(pelagic, state), r = step(pelagic, state, (legal.find((l) => l.action.t !== "endTurn") ?? legal[0]!).action);
+      if (r.ok) [state, ends] = [r.state, tried(pelagic, r.state, /^End turn/)];
+    }
+    expect(ends.length).toBeGreaterThan(1);
+    for (const { name, lines } of ends) expect(lines.filter((l) => l.startsWith("If you end the turn")), name).toEqual([]);
   });
 });
 
