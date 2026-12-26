@@ -5,7 +5,7 @@ import { KINDS } from "../content/foes.ts";
 import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
 import { step } from "../fight/engine.ts";
-import type { State } from "../fight/types.ts";
+import { onHard, type State } from "../fight/types.ts";
 import { type Board, board, end, events, K, press } from "./board.ts";
 
 /** That board, on Hard and on Regular. */
