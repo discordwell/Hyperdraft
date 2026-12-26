@@ -10,6 +10,7 @@ import { bossesOf, drawChart, journeys, stopOf } from "./chart.ts";
 import { die, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
+import { grewBy } from "./plus.ts";
 import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, noLonger, promised } from "./returns.ts";
 import { WHOLE, fallen } from "./siege.ts";
@@ -658,9 +659,11 @@ class Work {
   days(n: number, why: keyof Tally["days"]): void {
     const { s } = this, was = s.lights;
     s.day += n;
+    const stronger = s.deck.filter((c) => { if (c.way === null) return false; const had = grewBy(c); c.fed = (c.fed ?? 0) + n; return grewBy(c) > had; }), first = stronger[0];
     s.lights = lightsIn(s, n);
     s.tally.days[why] += n;
     this.log.push({ e: "days", n, lights: was - s.lights });
+    if (first !== undefined) this.log.push({ e: "stronger", n: stronger.length, id: first.id, way: first.way, ...(first.both === true ? { both: true as const } : {}) });
     for (let i = 0; i < n; i++) this.moment("day");
     this.comeHome();
   }

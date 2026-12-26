@@ -76,7 +76,7 @@ export function door(book: FightBook): Door {
   return {
     known: k,
     start: (o) => start(k, {
-      seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), ...(o.back === undefined ? {} : { back: o.back }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
+      seed: o.seed, group: o.group, act: o.act, rank: o.rank, foes: o.foes, ...(o.arrives === undefined ? {} : { arrives: o.arrives }), ...(o.back === undefined ? {} : { back: o.back }), deck: o.deck.map((c) => ({ uid: c.uid, id: c.id, way: c.both ? "both" : c.way, ...(c.plus === undefined ? {} : { plus: c.plus }) })), people: o.people, places: o.arms, blood: o.blood, max: o.bloodMax,
       containers: o.containers, lights: o.lights, ...(o.battle === undefined ? {} : { battle: o.battle }), hits: o.rules.foeHits, hulls: o.rules.foeHull, hard: o.difficulty === "hard", ...(o.follows === undefined ? {} : { follows: o.follows }), ...(o.cubicles === undefined ? {} : { cubicles: o.cubicles }), ...(o.beaten === undefined ? {} : { beaten: o.beaten }), ...(o.habit === undefined ? {} : { habit: o.habit }), begins: o.begins, carry: o.carry,
     }),
     // All of them, each container of hers too: the page can do nothing else, and one that can't be pulled out says nothing (reported on 2026-12-23: only three of nine came).

@@ -8,6 +8,10 @@ export type Plus = "" | "+" | "++";
 /** The sign behind the name of a part. A fight keeps both ways in `way`, a deck in `both`. */
 export const plusOf = ({ way, both }: { readonly way?: Way | "both" | null | undefined; readonly both?: true | undefined }): Plus => (way == null ? "" : way === "both" || both === true ? "++" : "+");
 
+/** A part that was made better gets 1 stronger every so many days: it is what time buys on the road (asked for so by the lead, 2026-12-26). */
+export const FEEDS = 10;
+export const grewBy = (c: { readonly fed?: number | undefined }): number => Math.floor((c.fed ?? 0) / FEEDS);
+
 /** Words in which parts are named, in pieces, so that the sign can have a colour of its own: a word that has one stands by itself, with its sign. A number that is gained ("+9") has none. */
 export function signed(text: string): readonly { readonly text: string; readonly plus: Plus }[] {
   const all: { text: string; plus: Plus }[] = []; let from = 0;
