@@ -255,6 +255,8 @@ export const SEAM = {
 /** She has landed outside the city and unloaded, and the enemy sends its flagship: the plain page until the comic hangs its two there (asked for so by the owner, 2026-12-26). */
 export const ARRIVAL = {
   title: "Outside Viviston",
+  /** For one whose run was saved in the middle of that battle in a build before (these words asked for so, 2026-12-26). */
+  again: "The battle has changed since you left. It starts over here.",
   unloads: (cargo: number, before: number, after: number): string => { const is = (n: number): string => (n < 0 ? `${-n} black` : `${n} lit`); return cargo === 0 ? `You have nothing to unload. The city has ${after < 0 ? `${-after} of its lights black` : litOr(after)}.` : `You unload ${boxes(cargo)}. ${cargo === 1 ? "It puts" : "Each puts"} one light on: ${is(before)}, now ${is(after)}.`; },
   keeps: (cargo: number): string => (cargo === 0 ? "" : "The empty containers stay with you. They still stop a blow, and you can throw them."),
   comes: (name: string): string => `The enemy has seen you, and sends its flagship: ${name}.`,

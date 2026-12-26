@@ -57,7 +57,7 @@ test("a run in the middle of the last fight of an older build has unloaded at th
   for (const was of runs) {
     const slot = opened(was, hash); if (slot.kind !== "ok") throw new Error(slot.kind);
     const s = slot.envelope.state, ship = was.place.at === "fight" ? was.place.group : "";
-    expect([s.place, s.bosses.at(-1), s.blood, s.lights]).toEqual([expect.objectContaining({ at: "arrival", cargo: was.containers, flagship: ship }), ship, was.blood, was.lights]);
+    expect([s.place, s.bosses.at(-1), s.blood, s.lights]).toEqual([expect.objectContaining({ at: "arrival", cargo: was.containers, flagship: ship, again: true }), ship, was.blood, was.lights]);
     const fights = run.step(s, "on"); expect(fights.ok && fights.state.place.at === "fight" && [fights.state.place.group, (fights.state.place.fight as { readonly turn: number }).turn]).toEqual([ship, 1]);
     goesOn(s);
   }

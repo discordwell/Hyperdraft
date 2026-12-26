@@ -24,7 +24,7 @@ function landed(book: Book, s: RunState): void {
   if (was !== null && was.battle !== undefined) return;
   s.begins = [...(was?.begins ?? []), ...s.begins];
   s.landed = s.containers;
-  s.place = { at: "arrival", cargo: s.containers, lights: { before: Math.max(0, s.lights - s.containers * book.numbers.relights), after: s.lights }, flagship: place.group };
+  s.place = { at: "arrival", cargo: s.containers, lights: { before: Math.max(0, s.lights - s.containers * book.numbers.relights), after: s.lights }, flagship: place.group, ...(was === null ? {} : { again: true as const }) };
 }
 
 /** Until 2026-12-24 nobody wrote down which ship cost her how much. Whoever she has beaten did cost her something, and a hard one more: about so much blood for each ship, by the rank of its fight. */
