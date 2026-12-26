@@ -202,7 +202,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "foldMend": {
       // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
-      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
+      const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t, null) * sizeAt(t, { m: 1, plus: 0 }, tier);
       const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
@@ -1032,7 +1032,7 @@ export type CourseView = {
   /**
    * Things that stand beside the course and hold no block (standing.ts `goesBeside`: a Lampstone, Temper and Light the
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
-   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a Heaped Cairn counts as there, under its Capstone.
+   * thing is whose count grows (Glowworm Jar); `cairns` the Cairns a thing under a Capstone counts as there.
    */
   readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly cairns?: number; readonly lift?: number }[];
   /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
@@ -1233,7 +1233,8 @@ export function courseLines(view: Json): string[] {
       `  Beside the blocks: ${v.beside
         .map((b) => {
           const fired = b.lights === undefined ? firedLine(b.n, b.grows) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
-          return fired === null ? b.name : `${b.name} (${fired})`;
+          const said = [fired, b.cairns === undefined ? null : `counts as ${b.cairns === 1 ? "a Cairn" : `${b.cairns} Cairns`}`].filter((x) => x !== null);
+          return said.length === 0 ? b.name : `${b.name} (${said.join(", ")})`;
         })
         .join(", ")}`,
     );
@@ -1244,7 +1245,8 @@ export function courseLines(view: Json): string[] {
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
   const found = v.extra ?? 0, burnt = v.burnt ?? 0, back = v.putBack ?? 0;
-  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  const more = [...(v.loose > 0 ? [`${v.loose} shaken loose`] : []), ...(found > 0 ? [`${found} more found`] : [])];
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${v.dug} dug this fight${more.length > 1 ? `, ${more[0]!}` : ""}${more.length > 0 ? ` and ${more.at(-1)!}` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${back > 0 ? `, ${back} of it put back` : ""}${dug + found - burnt - back > 0 ? `, ${burnt + back > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

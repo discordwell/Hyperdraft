@@ -680,8 +680,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         // As it goes in the Work (`weighs`), so one the Work never reaches says nothing.
         break;
       case "foldMend": {
-        const folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
+        const self = c.built.find((b) => b.uid === uid) ?? null, folds = foldsStanding(c, r.data).filter((other) => other !== uid).length;
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data, self), gives: foldGives(op, c, r.data, r.t, self), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid), ...(folds > 0 ? { folds } : {}), ...(op.who === null ? { hitsNone: true as const } : {}) };
         break;
       }
       case "edgeTier": {

@@ -325,7 +325,7 @@ export type PoolOp =
   | { readonly op: "digMore"; readonly d: number }
   /** 2026-12-24: read from the hand, where its card stays (`CourseCardData.unlaid`): a card that digs does its own ops too, `n` times, so its hit lands beside its ore (Elbow Grease). Copies add. */
   | { readonly op: "digHits"; readonly n: Whole }
-  /** 2026-12-24: the ore dug and shaken loose this fight, less what went up in a blast, lies in the seam again and is won no more (`CourseState.putBack`), and Wren gains Guard of `size` for each (Put It Back). */
+  /** 2026-12-24: the ore dug and shaken loose this fight, less what went up in a blast, lies in the seam again and is won no more (`CourseState.putBack`), and Wren gains Guard of `size` for each, as often as a Mother Lode has it count (Put It Back). */
   | { readonly op: "putBack"; readonly size: Size }
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
@@ -485,7 +485,7 @@ export type CourseCardData = {
   readonly edgesAs?: number;
   /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
   readonly comesBack?: true;
-  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block: on any (One Last Job), or on a Cairn that is no wall (Capstone). Absent: on free blocks. Read by row.ts `under`. */
+  /** 2026-12-24: it is laid on a thing that has stood since before this turn, and on no free block: on any (One Last Job), or on a Cairn, a wall that is one too (Capstone). Absent: on free blocks. Read by row.ts `under`. */
   readonly on?: LaysOn;
   /** 2026-12-24: standing, it takes a card laid on it, one a turn: any (Heaped Cairn), or a tool (Anvil). That card does nothing itself, and the thing's own op reads it (`Slot.over`). Absent: none. */
   readonly takes?: Takes;
@@ -582,7 +582,7 @@ export type Built = {
   lamp?: true;
   /** 2026-12-22: its light is with a foe (course/foes): a thing that is more than a light, as a Lamp Cairn is, stands on and is no light until then. Absent: it burns. */
   dark?: true;
-  /** 2026-12-24: a Cairn under a Capstone: it went beside the course and is a Cairn there still. Absent: it is none beside it. */
+  /** 2026-12-24: a Cairn under a Capstone: it went beside the course and is a Cairn there still, and no wall if it was one (ops/counts.ts `besideBlocks`). Absent: it is none beside it. */
   capped?: true;
   /** 2026-12-22: it lies under a foe's shield (course/foes `shade`), where nothing does anything but dig: it neither fires nor counts until the shield is gone from it. Absent: it does. */
   under?: true;
@@ -628,6 +628,8 @@ export type CourseState = {
   beyond?: number;
   /** 2026-12-24: how often her cards count the ore dug this fight beyond its own once (Mother Lode). Absent: never. */
   again?: number;
+  /** 2026-12-26: of `again`, what was counted for ore that is hers no more: gone up in a blast, or put back (ops/dig.ts `putBack`). Absent: none. */
+  againGone?: number;
   /**
    * A3 r1 S28, S45: ore put in the pack beside what was dug (Ore Cart's, Lucky Find's): paid as the fight closes (P-rules)
    * and priced at the leaf (P-roads), heard by none and read by no count. Absent: 0. Written by families `dig` and `row`.
@@ -1004,7 +1006,7 @@ export type Laid = { readonly uid: number; readonly at: number };
 export type LaysOn = "standing" | "cairn";
 /** The cards a thing takes that are laid on it. */
 export type Takes = "card" | "tool";
-/** What has stood since before this turn, as a card laid on it finds it: the blocks it takes, whether it is a Cairn that is no wall, and the cards it takes. */
+/** What has stood since before this turn, as a card laid on it finds it: the blocks it takes, whether it is a Cairn, and the cards it takes. */
 export type Stand = { readonly width: number; readonly cairn?: true; readonly takes?: Takes };
 
 /** A card in the hand as the row sees it. A card with no course data (junk) is not in it. */

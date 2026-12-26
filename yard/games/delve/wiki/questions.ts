@@ -433,14 +433,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Ring Walls add up?",
-      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your other walls, and no Ring Wall.",
+      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Each counts the other as one of your other walls, and never itself.",
       also: [
         "Does Ring Wall stack?",
         "Do Ring Walls stack?",
         "Which walls does Ring Wall count?",
         "Is a second Ring Wall worth it?",
-        "Why does my Ring Wall count too few walls?",
-        "Why does it say one other wall stands when I have three walls?",
+        "Does a Ring Wall count another Ring Wall?",
       ],
     },
   ],
@@ -1009,7 +1008,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "capstone-where",
       q: "What does a Cairn do under a Capstone?",
-      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall that counts as one keeps its block, so no Capstone goes on it.",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall takes a Capstone only if it is also a Cairn, and beside the blocks it is no wall any more.",
       also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
     },
   ],
@@ -1137,7 +1136,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tailings-once",
       q: "Does Dirt Heap grow when I dig more ore later?",
-      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug this fight up to then. Ore you dig later adds nothing.`,
+      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug or shaken loose this fight up to then. Ore you get later adds nothing.`,
       also: ["Does Dirt Heap get more health when I keep digging?", "Does Dirt Heap heal?", "Should I lay Dirt Heap before I dig?"],
     },
   ],

@@ -225,7 +225,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   nears: { as: "ground", glyph: "bitten", title: "Comes here next", rank: 20 },
   digs: { as: "seam", glyph: "ore", title: "Digs your ore", rank: 9 },
-  loosens: { as: "seam", glyph: "ore", title: "Shakes ore loose", rank: 9, good: true },
+  loosens: { as: "seam", glyph: "ore", title: "Brings ore down", rank: 9, good: true },
   shakes: { as: "tag", glyph: "sack", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },

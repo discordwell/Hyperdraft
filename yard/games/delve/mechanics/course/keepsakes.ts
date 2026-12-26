@@ -25,7 +25,7 @@ import type { Built, CourseCardData, CourseState, LaidCard, NoiseState, Size, Wo
 import { acts } from "../acts.ts";
 import { setOn } from "./age.ts";
 import { trodden } from "./foes/steps.ts";
-import { fedCount, isWall } from "./ops/counts.ts";
+import { fedCount, isCairn, isWall } from "./ops/counts.ts";
 import { countedEdges, edgeAt } from "./ops/edges.ts";
 import type { WorkCtx } from "./ops/family.ts";
 import { temperTiers } from "./standing.ts";
@@ -206,8 +206,9 @@ export function keptData(held: readonly string[], d: CourseCardData, card?: stri
   }
   // A3 r2 fixer (the referee's F8; L52): under Mossy Cairn a Cairn that stands digs as a Pick does, so one on the last
   // block, which leaves the face open, digs it at every Work. Before it the face was left open where no card could be
-  // laid, and the keepsake's words promised nothing a player could use.
-  if (out.kind === "stands" && out.feeds === "cairn" && out.digs === undefined && held.includes(keepsakeId("mossy"))) out = { ...out, digs: 1 };
+  // laid, and the keepsake's words promised nothing a player could use. A wall that Cairn Mortar has count as one is one
+  // here too (2026-12-26, BRIEF 5.180).
+  if (isCairn(out) && out.digs === undefined && held.includes(keepsakeId("mossy"))) out = { ...out, digs: 1 };
   if (card !== undefined && out.digs !== undefined) {
     const digs = atPoint("digs", { held, c: null, n: out.digs, card, data: out });
     if (digs !== out.digs) {
@@ -385,7 +386,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
     case "reveal":
       return has("pocketmirror") && x.es !== undefined && x.es.enc.turn <= KEEP.pocketmirror.turns ? 1 : x.n;
     case "face":
-      return has("mossy") && x.data?.feeds === "cairn" ? 0 : x.n;
+      return has("mossy") && x.data !== undefined && isCairn(x.data) ? 0 : x.n;
     case "foldFrom":
       return has("masonplumb") ? Math.min(x.n, KEEP.masonplumb.from) : x.n;
     case "temper": {
