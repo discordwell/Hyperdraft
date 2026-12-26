@@ -47,7 +47,7 @@ export const cardOf = (c: CardFaceView | CardView, o: { readonly rarity?: boolea
     cost: c.head ?? c.cost ?? undefined,
     symbols: some(c.symbols),
     stays: c.type === "habit" ? true : undefined,
-    kind: o.kinds?.[c.type],
+    kind: o.kinds?.[c.card] ?? o.kinds?.[c.type],
     rarity: o.rarity === true && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare") ? c.rarity : undefined,
     says: o.told === true ? undefined : c.text,
     better: o.better === true ? betterOf(c) : undefined,
