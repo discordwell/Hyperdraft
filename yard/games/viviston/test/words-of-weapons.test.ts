@@ -7,9 +7,11 @@ const idle = { kind: "post", hull: 200, pull: 99, acts: [] };
 const grips = (s: ReturnType<typeof board>): readonly number[] => s.arms.map((a) => a.grip);
 
 describe("Holds on", () => {
-  test("it gets stronger beside another hand on the same ship, and tires alone", () => {
+  test("beside another hand on the same ship it doesn't tire and a new hand comes in its place; alone it tires and keeps it", () => {
     const s = board({ hand: ["pileUp", "palm", "pileUp"], foes: [idle, idle], on: { a0: "f1", a1: "f1", a2: "f2" } }), was = grips(s), now = grips(end(s));
-    expect([now[0], now[1], now[2]]).toEqual([was[0]! + 2, was[1]! - 1, was[2]! - 1]);
+    expect([now[0], now[1], now[2]]).toEqual([was[0]!, was[1]! - 1, was[2]! - 1]);
+    const next = (on: Record<string, string>): number => end(board({ hand: ["pileUp", "palm", "palm", "palm", "palm"], deck: Array.from({ length: 9 }, () => "palm"), foes: [idle], on })).arms.length;
+    expect([next({ a0: "f1", a1: "f1" }), next({ a0: "f1" })]).toEqual([6, 5]);
   });
   // Two of them on a container grew for as long as one waited, and a fight never ended (2026-12-26).
   test("on a container beside another hand it tires like any hand", () => {
