@@ -129,7 +129,8 @@ export function standSideways(ns: Namespace, root: HTMLElement, under: () => str
     lay();
     setTimeout(lay, SETTLE_MS);
   };
-  for (const of of [window, window.visualViewport]) of?.addEventListener("resize", turns);
+  addEventListener("resize", turns);
+  visualViewport?.addEventListener("resize", turns);
   addEventListener("orientationchange", turns);
   lay();
   // The page round it neither moves nor scrolls, and what stood in it goes once the game's own page covers it.
