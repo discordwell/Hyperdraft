@@ -85,8 +85,9 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return a.card === null ? `pay ${look.enemy(a.enemy)} ${gold == null ? moneyWord(w) : sumSaid(w, gold)}`.replace(/ +/g, " ") : `answer ${look.enemy(a.enemy)} with ${look.card(a.card)}${a.ahead === true ? " for next turn" : ""}`;
     }
     case "endTurn": {
-      // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
-      const said = obs.endTurnNames?.[actionKey({ t: "endTurn", payload: a.payload })] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
+      // The defining module's name for its payload, which the observation carries by the end's key (core observe
+      // endTurnNames), or by the key of the same end without the hand laid so.
+      const said = obs.endTurnNames?.[legal.key] ?? obs.endTurnNames?.[actionKey({ t: "endTurn", payload: a.payload })] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
       return a.hand === undefined ? said : `${said}, ${a.hand.map(look.card).join(" + ")} first`;
     }
     case "scryPlace": {
