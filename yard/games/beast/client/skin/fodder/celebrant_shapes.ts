@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Forge, type Hold, type Recipe, TAU, V, type Vec, bar, box, forged, mix, set, skin, step, turned } from '../big/forge.ts';
+import { type Forge, type Hold, type Recipe, TAU, V, type Vec, bar, box, mix, set, skin, step, turned } from '../big/forge.ts';
 import type { Piece, Point } from '../kit.ts';
 import { type Man, folds, loft } from '../man.ts';
 import { type Robe, hangs } from './robe.ts';
@@ -69,7 +69,7 @@ export const MADE: Recipe = {
     if (!gl_FrontFacing) m.c *= .5;
   } else if (kind == ${WATER}) {
     float rings = sin(length(w.xz) * 4. - water_.y * 9.);
-    m.c = vec3(.050, .085, .100); m.rough = .06; m.metal = .35; m.high = rings * .05; m.rim = 1.2; m.lit = vec3(.09, .15, .18) + vec3(.34, .46, .50) * step(1.1, dyed.r + dyed.g) * (.35 + .65 * smoothstep(-.6, .8, seen.y));
+    m.c = vec3(.050, .085, .100); m.rough = .06; m.metal = .35; m.high = rings * .05; m.rim = 1.2; m.lit = vec3(.05, .08, .10);
   } else {
     float blood = lumps(p * .5, px * .5); m.c = skin_ * (.84 + .24 * fine) * mix(vec3(1.), vec3(1.10, .86, .80), blood * .7) * mix(.6, 1., smoothstep(.2, .8, sunk.x)); m.rough = .58; m.high = fine * .10; m.rim = .55;
   }`,
@@ -272,7 +272,7 @@ function silver(it: Forge, { him, on, pail }: Bones): void {
   const { rim, foot, wide } = PAIL, low = 4.15, deep = foot + .7, side = (y: number): number => mix(low, wide, (y - foot) / (rim - foot)), put = (g: THREE.BufferGeometry, kind = SILVER, color = 0xffffff): void => it.put(pail, kind, color, g);
   put(turned([[wide - .35, rim], [wide - .15, rim + .32], [wide + .25, rim + .30], [wide + .42, rim - .05], [wide + .25, rim - .42], [side(rim - .5), rim - .5], [side(rim - 1.7), rim - 1.7], [side(rim - 1.9) + .16, rim - 1.95], [side(rim - 2.2), rim - 2.25], [side(foot + 1.3), foot + 1.3], [low - .15, foot + .7], [low + .35, foot + .25], [low + .35, foot], [0, foot + .15]], 40, .35));
   put(turned([[0, deep], [low - .5, deep], [side(foot + 1.5) - .4, foot + 1.5], [wide - .35, rim]], 36, .4), SILVER, 0x9a9a98);
-  it.put(pail, WATER, 0x808080, turned([[0, PAIL.water], [side(PAIL.water) - .38, PAIL.water]], 32));
+  it.put(pail, WATER, 0xffffff, turned([[0, PAIL.water], [side(PAIL.water) - .38, PAIL.water]], 32));
   // Its handle: a plain bow from ear to ear, a little thicker where one holds it.
   const bow = Array.from({ length: 33 }, (_, k) => { const a = k / 32 * PI; return V(-cos(a) * (wide + .1), rim - .2 + (0 - rim + .2) * sin(a) ** .82, 0); });
   it.rope(SILVER, 0xffffff, bow.map((p, k) => ({ at: p.applyMatrix4(pail.matrixWorld), r: .40 + .28 * step(.14, .04, abs(k / 32 - .5)), on: [[pail, 1]] as Hold })), 10, 2);
@@ -281,5 +281,14 @@ function silver(it: Forge, { him, on, pail }: Bones): void {
 
 /** All of it on its bones, once he stands as he is to be shaped. */
 export function celebrantShapes(it: Forge, bones: Bones): void { cloth(it, bones); suit(it, bones); helmet(it, bones); silver(it, bones); }
-/** A drop, its length along x. */
-export const drop = (): THREE.BufferGeometry => forged(skin(8, 10, (u, v) => { const x = v * 2 - 1, r = sqrt(max(0, 1 - x * x)) * (.62 + .38 * x), a = u * TAU; return [x, cos(a) * r, sin(a) * r]; }), WATER);
+/** A drop on its way along x, light above and blue below, so that it is seen against a dark wall and against a pale one. */
+export function drop(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 9, 8).rotateZ(-PI / 2), p = g.getAttribute('position'), tints = new Float32Array(p.count * 3), low = new THREE.Color(0x4f8aa8), high = new THREE.Color(0xf2fbff), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), thin = .60 + .40 * x, y = p.getY(i) * thin;
+    c.lerpColors(low, high, step(-.55, .55, y + .25 * x)).toArray(tints, i * 3); p.setXYZ(i, x, y, p.getZ(i) * thin);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(tints, 3));
+  g.deleteAttribute('uv');
+  return g;
+}

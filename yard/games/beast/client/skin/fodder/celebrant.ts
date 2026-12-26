@@ -7,6 +7,7 @@ import { BONES, type Hold, type Pose, man, toward } from '../man.ts';
 import { MADE, MOUTH, PAIL, TIP, celebrantShapes, drop, smooth } from './celebrant_shapes.ts';
 import { Clock, Penned } from './nap.ts';
 import { Robe, knot } from './robe.ts';
+import { Throws, toHim } from './throws.ts';
 
 // The Celebrant (2026-12-26, after SCP-2317's page: https://scp-wiki.wikidot.com/scp-2317). He is calm and exact and a little
 // absurd: he has been told what to do with the sprinkler and how often, and does it to whoever is before him. His bones are the
@@ -66,36 +67,6 @@ const LAP = 8.2, DIP = { over: [.5, 1.15], down: [1.15, 1.5], up: [2.15, 2.55], 
  * that his arm is out as each of them lands. Change the two together.
  */
 const APART = .17;
-/** How long before it lands the stage has the first of them set out (packages/shell/src/stage/weight.ts `ACT_LEAD`), in seconds. */
-const SETS_OUT = .105;
-/**
- * When each sprinkle lands. He throws from his place, and there the stage tells a blow by next to nothing: about a tenth as the first is on
- * its way, and .45 without a break from the moment the second lands till one more could have after the last (read off the page, 2026-12-26).
- * So the first is known by its setting out, the second by its landing, and the rest are counted from there for as long as he is held in it.
- */
-class Sprinkles {
-  /** How many have landed or are on their way, and seconds since the last of them landed, below 0 before it. */
-  many = 0;
-  since = 9;
-  private apart = APART; private off = 9; private kept = false;
-  at(blow: number, dt: number): void {
-    this.since += dt;
-    this.off = blow > .02 ? 0 : this.off + dt;
-    if (blow > .02 && this.many === 0) { this.many = 1; this.since = -SETS_OUT; this.kept = false; this.apart = APART; }
-    if (this.many === 0) return;
-    if (blow > .4 && !this.kept) { this.kept = true; if (this.since > .06) { this.apart = max(.1, min(.34, this.since)); this.many++; this.since = 0; } }
-    else if (blow > .4 && this.since >= this.apart) { this.since -= this.apart; this.many++; }
-    if (this.off > .25) this.many = 0;
-  }
-  /** How far his arm is out, 1 as one lands; it is drawn halfway back for the next. */
-  get out(): number {
-    if (this.many === 0) return 0;
-    const back = step(.055, .115, this.since), next = this.kept ? step(this.apart - .055, this.apart, this.since) : 0;
-    return max(step(-.075, .005, this.since) * (1 - back), next);
-  }
-  /** How far he is in it at all. */
-  get goes(): number { return this.many === 0 ? 0 : (this.many === 1 ? step(-SETS_OUT, -.05, this.since) : 1) * (1 - step(.30, .55, this.since)); }
-}
 
 const soft = (t: number, [from, to]: readonly [number, number]): number => step(from, to, t);
 
@@ -108,8 +79,8 @@ class Drops {
   private readonly all = new Float32Array(DROPS * WAY);
   private next = 0;
   private readonly m = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly way = V(); private readonly at = V(); private readonly size = V();
-  constructor(material: THREE.Material) {
-    this.mesh = new THREE.InstancedMesh(drop(), material, DROPS);
+  constructor() {
+    this.mesh = new THREE.InstancedMesh(drop(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .88, depthWrite: false }), DROPS);
     this.mesh.frustumCulled = false;
     this.mesh.getVertexPosition = (_k, to) => to.set(0, 50, 0);
     this.none();
@@ -144,14 +115,6 @@ class Drops {
 const X = V(1, 0, 0), Y = V(0, 1, 0);
 /** How many drops go at once. */
 const FAN = 20;
-/** How far before him the Beast stands, in his own measure: he throws from his place in the row, near or far. Where there is no Beast, an arm's length or two. */
-function toHim(body: THREE.Object3D): number {
-  let room = body; while (room.parent !== null) room = room.parent;
-  let him: THREE.Object3D | null = null; room.traverse(o => { if (him === null && (o.name === 'hero' || o.name.startsWith('hero/'))) him = o; });
-  if (him === null) return 112;
-  const { elements: b } = body.matrixWorld, { elements: a } = (him as THREE.Object3D).matrixWorld;
-  return max(70, min(420, (b[12]! - a[12]!) / (Math.hypot(b[4]!, b[5]!, b[6]!) || 1) - 34));
-}
 
 // ---- him ---------------------------------------------------------------------------------------------------------------------
 
@@ -184,9 +147,9 @@ export const celebrant: Build = kit => {
   kit.face(him.head);
   kit.reaches(-72);
 
-  const drops = new Drops(it.material), asShaped = new THREE.Matrix4().multiplyMatrices(him.pelvis.matrix, him.chest.matrix).invert(), chest = new THREE.Matrix4(), throws = dice(31 + who);
+  const drops = new Drops(), asShaped = new THREE.Matrix4().multiplyMatrices(him.pelvis.matrix, him.chest.matrix).invert(), chest = new THREE.Matrix4(), throws = dice(31 + who);
   body.add(drops.mesh);
-  const clock = new Clock(), pen = new Penned(), sprinkles = new Sprinkles(), sway = new THREE.Quaternion(), plain = new THREE.Quaternion(), air = V(), toe = V(), ball = V(), hold = V(), hugs = V(), bob = V(), fell = V(), up = V(), right = V(), ahead = V(), basis = new THREE.Matrix4();
+  const clock = new Clock(), pen = new Penned(), sprinkles = new Throws(APART), sway = new THREE.Quaternion(), plain = new THREE.Quaternion(), air = V(), toe = V(), ball = V(), hold = V(), hugs = V(), bob = V(), fell = V(), up = V(), right = V(), ahead = V(), basis = new THREE.Matrix4();
   let was = 0, dt = 0, t = 0, dips = 0, rests = 0, thrown = 0, caged = 0, sleeps = 0, idle = 0, drips = 0, slops = 0, sent = 0, thrown_ = 0, hung_ = false, lap = 0, away = 112;
 
   /** What he does of his own accord, over what his drill has him do. */
@@ -271,7 +234,7 @@ export const celebrant: Build = kit => {
     drips -= dt * wet * 3.4;
     if (drips < 0 && wet > .1) { drips += .8 + .5 * throws(); drops.goes(at.copy(ball).add(way.set(0, -3, 0)), 0, -20, 0, .95, 1); }
     // As one lands the water leaves the ball, all of it his way: a fan of it, the first highest. The first goes a little before, as it has the way to go.
-    if (sprinkles.many !== thrown_) { thrown_ = sprinkles.many; sent = 0; if (thrown_ === 1) away = toHim(body); }
+    if (sprinkles.many !== thrown_) { thrown_ = sprinkles.many; sent = 0; if (thrown_ === 1) away = toHim(body, 22, 112); }
     if (thrown_ > 0) for (const all = min(FAN, Math.ceil((sprinkles.since + (thrown_ === 1 ? .045 : .005)) / .035 * FAN)); sent < all; sent++) {
       const takes = (.075 + .05 * throws()) * (.5 + away / 220), high = 82 - 50 * (sent / FAN) + 20 * (throws() - .5), far = away - 16 * throws();
       drops.goes(at.copy(ball).add(way.set(6 * (throws() - .5), 6 * (throws() - .5), 3)), (-far - ball.x) / takes, (high - ball.y) / takes + 310 * takes, 60 * (throws() - .5), 1.0 + 1.1 * throws(), .5, -far);

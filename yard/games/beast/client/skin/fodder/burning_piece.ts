@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import type { Build } from '../kit.ts';
-import { Bend, Thrust } from '../big/bend.ts';
+import { Bend } from '../big/bend.ts';
 import { Forge, V, mix, step, turned } from '../big/forge.ts';
 import { FIRE, type Heat, JOINTS as J, SKIN, VEST, man as shapes, manOn } from '../big/scp_457.ts';
 import { heave } from '../foe-pose.ts';
 import { BALL, BREAKS, Blaze, RIBBON, SMOKE, type Strip, TONGUE } from './blaze.ts';
 import { Spring } from './coats.ts';
 import { Clock, Penned } from './nap.ts';
+import { Throws, toHim } from './throws.ts';
 
 // A piece of SCP-457 (2026-12-26, after its page: https://scp-wiki.wikidot.com/scp-457): when he has burned enough he splits in
 // two. This is the man out of the Doorman's furnace again, at half the size and on his own two feet: the same body on the same
@@ -106,18 +107,21 @@ export const burningPiece: Build = kit => {
   const inHips = J.hip.map(v => v.clone().sub(J.hips)), onChest = J.shoulder.map(v => v.clone().sub(J.chest)), root = V(), at = V(), pole = V(), whole = new THREE.Matrix4(), so = new Float32Array(ALL), roll = new THREE.Quaternion(), Y = V(0, 1, 0), inAir = new THREE.Matrix4(), P = V();
   /** Where a point of a bone is in the air about him. */
   const of = (bone: THREE.Object3D, x: number, y: number, z: number): THREE.Vector3 => P.set(x, y, z).applyMatrix4(bone.matrixWorld).applyMatrix4(inAir);
-  const clock = new Clock(), pen = new Penned(), thrust = new Thrust(), burnt = new Spring(.2), blown = new Spring(0), hand = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 0 };
+  const clock = new Clock(), pen = new Penned(), throws = new Throws(.266), burnt = new Spring(.2), blown = new Spring(0), hand = { x: 0, y: 0, z: 0 }, from = { x: 0, y: 0 };
   kit.face(kit.joint(body));
   kit.reaches(-104);
 
-  let was = 0, phase = who * 2, pace = 0, since = 9, own = who * 4.1;
+  let was = 0, phase = who * 2, pace = 0, since = 9, own = who * 4.1, many = 0, lands = -132;
   kit.move((raw, attack, hit) => {
     const time = clock.at(raw), dt = max(0, min(.1, time - was)), t = time === 0 ? 0 : time + own; was = time;
     const ready = kit.stands('braced', raw), sleeps = kit.stands('sleeps', raw), shoves = kit.stands('shoves', raw), flees = max(0, mood.flees), out = max(0, -mood.flees), runs = min(1, 1.3 * (flees + out)), caged = max(pen.now(kit.stands('penned', raw), mood.flees), shoves, mood.down);
     // Pressed to the bars of a cage that bursts, he does not begin a blow.
-    const blow = max(0, attack) * (1 - min(1, 3 * shoves)) * (1 - min(1, 4 * out)), thrown = time === 0 ? blow : thrust.at(blow, dt);
-    since = thrust.landed ? thrust.gone : since + dt;
-    const winds = max(step(0, -.5, attack), step(.02, .3, blow) * (1 - thrown));
+    const blow = max(0, attack) * (1 - min(1, 3 * shoves)) * (1 - min(1, 4 * out)), brought = step(.5, .95, blow);
+    if (time > 0) throws.at(blow, dt); else throws.many = 0;
+    const thrown = time === 0 ? blow : max(brought, throws.goes * throws.out), winds = max(step(0, -.5, attack), throws.goes * (1 - throws.out) * (1 - brought));
+    // It has left his hand by the time his arm is out, and is there as the blow lands.
+    if (throws.many !== many) { many = throws.many; if (many === 1) lands = -toHim(body, 56, 132); }
+    since = many > 0 ? throws.since + LEAVES : 9;
     const idle = (1 - ready) * (1 - sleeps) * (1 - caged) * (1 - max(thrown, winds)) * (1 - runs) * (1 - hit), breath = sin(t * 1.5), lap = ((t + 3) % 11) / 11;
 
     // ---- how he stands
@@ -218,12 +222,12 @@ export const burningPiece: Build = kit => {
     blaze.lay(HELD, hand.x, hand.y - 5, hand.z + 2, 0, 46 * lit, wx * .6 + 9 * winds, 0, 30 * (.5 + .5 * lit), lit, 2.5, t * 3.3);
     blaze.lay(HELD + 1, hand.x + 1, hand.y - 3, hand.z + 4, 0, 27 * lit, wx * .4 + 5 * winds, 0, 19 * (.5 + .5 * lit), lit, 1.5, t * 4.1);
     // Out of his hand and over to him, its tail behind it; and it breaks open on him.
-    const u = since / FLIGHT, goes = thrust.landed && u > 0 && u < 1 ? 1 : 0, opens = thrust.landed && u >= 1 ? (since - FLIGHT) / OPENING : 1;
-    if (u <= .05 || !thrust.landed) { from.x = hand.x; from.y = hand.y + 6; }
-    const far = mix(from.x, LANDS, min(1, u)), high = from.y + 7 * sin(min(1, u) * PI);
+    const u = since / FLIGHT, goes = u > 0 && u < 1 ? 1 : 0, opens = u >= 1 ? min(1, (since - FLIGHT) / OPENING) : 1;
+    if (u <= .05 || u > 9) { from.x = hand.x; from.y = hand.y + 6; }
+    const far = mix(from.x, lands, max(0, min(1, u))), high = from.y + 7 * sin(max(0, min(1, u)) * PI);
     blaze.lay(FLIES, far - 12, high - 1, 30, 62, 6 + 10 * (u - .5), 0, 4, 30, goes, 2, t * 9);
     const burst = opens < 1 ? 74 : 1;
-    blaze.lay(OPENS, LANDS, from.y - burst / 2, 31, 0, burst, 0, 0, burst, opens < 1 ? 1 : 0, 0, 0, max(0, opens));
+    blaze.lay(OPENS, lands, from.y - burst / 2, 31, 0, burst, 0, 0, burst, opens < 1 ? 1 : 0, 0, 0, max(0, opens));
     p = of(head, 0, 22, 4);
     blaze.lay(SMOKES, p.x, p.y, p.z + 8, 3, 84, 5, 0, 46, step(.6, 1, sleeps), 0, 0);
     blaze.laid();
@@ -236,5 +240,5 @@ export const burningPiece: Build = kit => {
     sparks.instanceMatrix.needsUpdate = true;
   });
 };
-/** How long his fire is on its way and how long it takes to break open, in seconds; and where it lands, in his own measure. */
-const FLIGHT = .17, OPENING = .36, LANDS = -132;
+/** How long before the blow lands his fire leaves his hand, how long it is on its way and how long it takes to break open, in seconds. */
+const LEAVES = .05, FLIGHT = .085, OPENING = .36;
