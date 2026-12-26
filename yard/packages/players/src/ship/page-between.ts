@@ -25,7 +25,7 @@ export function cardInDeck(g: Ship, id: string): ShipCard {
   return { ...cardOf(g, id), ...(refitted === undefined ? {} : { better: cardOf(g, refitted) }) };
 }
 const isPart = (g: Ship, id: string): boolean => id in g.run.PARTS;
-export const partIs = (g: Ship, id: string): Thing => ({ name: partName(g, id), says: g.words.parts[id]!.text });
+const partIs = (g: Ship, id: string): Thing => ({ name: partName(g, id), says: g.words.parts[id]!.text });
 /** A part of his, in the words that are said of him where there are any. */
 export const hisPart = (g: Ship, id: string): Thing => { const w = g.words.parts[id]; return { name: partName(g, id), says: w?.his ?? w?.text ?? "" }; };
 const nameOf = (g: Ship, id: string): string => (isPart(g, id) ? partName(g, id) : cardName(g, id));

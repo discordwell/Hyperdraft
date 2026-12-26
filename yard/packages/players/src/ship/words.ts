@@ -1,7 +1,7 @@
 // What can be done now, in the page's words, and the names of whoever and whatever is there. The way back from words to a key is
 // HOLD FAST's (../hold/words.ts `read`). A place is told from the middle of her as she lies now, for the grid's own numbers stand nowhere on the page.
 
-import { idOf, read } from "../hold/words.ts";
+import { idOf, IS_ID, read } from "../hold/words.ts";
 import type { Offer, Read } from "../hold/words.ts";
 import { cardName, inFight, partName } from "./game.ts";
 import type { Cell, Fight, Happening, Key, Run, RunSeen, Seen, Ship, Stop } from "./game.ts";
@@ -197,8 +197,37 @@ function isAt(v: Seen, said: string, to: NonNullable<Key["to"]>): boolean {
   if (him !== null && /\bhis\b/.test(said)) return i >= 0 ? him.bays[i]!.cells.some((c) => same(c, to.cell!)) : end !== undefined && same([him.at[0] + (end === "bow" ? 3 : -3) * him.facing[0], him.at[1] + (end === "bow" ? 3 : -3) * him.facing[1]], to.cell);
   return said === place(v, to.cell);
 }
-/** `read`, and for an order that can't be given the game's own reason, which the page shows over the place while a card or a ship is held there. */
+/** What begins an id in a fight and nowhere else. */
+const ORDERS: ReadonlySet<string> = new Set([...ACTORS, "end", "fire", "ring", "tugs", "wheel"]);
+/** Why the act of this id can't be done now. An id of a fight has the reason that its words would get. */
+function whyNot(g: Ship, kept: Kept, offers: readonly Choice[], id: string): string {
+  const s = kept.run, f = inFight(s), [verb = "", who = "", ...target] = id.split(":"), not = "that can't be done now", can = (x: string): boolean => offers.some((o) => o.id === x);
+  if (ORDERS.has(verb) && f === null) return "that is an order of a fight, and there is none now";
+  if (f === null) {
+    if (can(`back:${id}`)) return `that is chosen already: "back:${id}" takes it back`;
+    if (verb === "back" && can(id.slice(5))) return "that is not chosen, so there is nothing to take back";
+    return verb === "buy" && [...(s.here?.stock ?? []), ...(s.here?.goods ?? [])].some((x) => x.id === who) ? "she has not the steel for it" : not;
+  }
+  const v = g.fight.see(f), names = namesIn(g, v), at = /^c(-?\d+),(-?\d+)$/.exec(target[0] ?? ""), k: Key = { key: id, kind: verb, ...(at === null ? {} : { to: { cell: [Number(at[1]), Number(at[2])] } }) };
+  const words = (): string => {
+    switch (verb) {
+      case "card": { const said = cardSaid(g, cardName(g, v.hand.find((c) => c.uid === who)!.id), target, v, names, k); return `${said.head}${said.tail}`; }
+      case "send": { const said = sendSaid(g, target, v, names, k); return `${names(who)} ${said.head}${said.tail}`; }
+      case "load": return `load ${who}`;
+      case "wheel": return "swing";
+      default: return verb;
+    }
+  };
+  if (verb === "card" && !v.hand.some((c) => c.uid === who)) return `there is no card ${who} in her hand now`;
+  if ((verb === "send" || verb === "twice") && !v.ships.some((q) => q.mine && q.id === who)) return `there is no ship ${who} of hers out now`;
+  if (!ORDERS.has(verb)) return "that is no order of a fight, and she is in one now";
+  const r = readOn(g, kept, offers, words(), false);
+  return r.ok ? not : r.why;
+}
+/** `read`, and for an order that can't be given the game's own reason, which the page shows over the place while a card or a ship is held there. An id of the page's data is that act and never another. */
 export function readOn(g: Ship, kept: Kept, offers: readonly Choice[], typed: string, byNumber: boolean): Read {
+  const id = typed.trim();
+  if (IS_ID.test(id)) { const offer = offers.find((o) => o.id === id); return offer === undefined ? { ok: false, why: whyNot(g, kept, offers, id) } : { ok: true, offer }; }
   const r = read(offers, typed, byNumber), f = inFight(kept.run);
   if (r.ok || f === null) return r;
   const v = g.fight.see(f), names = namesIn(g, v), said = typed.trim().toLowerCase();

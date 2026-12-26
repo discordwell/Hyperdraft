@@ -8,7 +8,7 @@ export const of = <T>(xs: readonly T[] | undefined): readonly T[] => xs ?? [];
 export const names = (xs: readonly { readonly name: string }[]): string[] => xs.map((x) => x.name);
 
 /** A card without its name. What every game here calls common is plain in this one. */
-export const cardIs = (c: ShipCard): string => `${c.rarity === undefined ? "" : `${c.rarity === "common" ? "plain" : c.rarity}, `}${c.family === undefined ? "" : `${c.family}, `}costs ${count(Number(c.cost), "order")}. ${c.says}`;
+const cardIs = (c: ShipCard): string => `${c.rarity === undefined ? "" : `${c.rarity === "common" ? "plain" : c.rarity}, `}${c.family === undefined ? "" : `${c.family}, `}costs ${count(Number(c.cost), "order")}. ${c.says}`;
 export const cardLine = (c: ShipCard): string => `${c.name}: ${cardIs(c)}`;
 /** A card or a part with its words. */
 const itIs = ({ card, thing }: Pick<Offer, "card" | "thing">): string => (card !== undefined ? cardIs(card) : thing !== undefined ? `a part. ${thing.says}` : "");
@@ -98,12 +98,12 @@ export const top = (r: ShipPage["run"]): string => `${r.game}, ${r.difficulty ==
 export const parts = (r: ShipPage["run"]): string[] => of(r.relics).map((p) => `Part, ${p.bay === undefined ? "" : `${p.bay}: `}${p.name}: ${p.says}`);
 
 export const LIST = "WHAT CAN BE DONE. Type the words before the colon, one of those between the strokes; the number will do for the first command of a call.";
-/** Lines "3-5. Gun at port bow / port middle / port stern: ...": acts that differ only in where they go to and come to the same. */
+/** Lines "3-5. Gun at port bow / port middle / port stern: ...": acts that differ only in where they go to and come to the same. With `--does`, what an order brings at once stands beneath it. */
 export function joined(all: readonly { readonly act: ShipAct; readonly says: string; readonly at?: string }[]): string[] {
-  const out: { from: number; to: number; words: string; head: string; says: string }[] = [];
+  const out: { from: number; to: number; words: string; head: string; says: string; does: string }[] = [];
   for (const [i, { act, says, at = "" }] of all.entries()) {
-    const last = out.at(-1), to = act.to ?? "", head = act.says.slice(0, act.says.length - to.length), spot = at === "" ? "" : ` (${at})`;
-    if (last !== undefined && to !== "" && last.head === head && last.says === says) { last.to = i + 1; last.words += ` / ${to}${spot}`; } else out.push({ from: i + 1, to: i + 1, words: `${act.says}${spot}`, head, says });
+    const last = out.at(-1), does = of(act.does).map((x) => `\n     ${x}`).join(""), to = act.to ?? "", head = act.says.slice(0, act.says.length - to.length), spot = at === "" ? "" : ` (${at})`;
+    if (last !== undefined && to !== "" && last.head === head && last.says === says && last.does === does) { last.to = i + 1; last.words += ` / ${to}${spot}`; } else out.push({ from: i + 1, to: i + 1, words: `${act.says}${spot}`, head, says, does });
   }
-  return out.map((x) => `${x.from === x.to ? x.from : `${x.from}-${x.to}`}. ${x.words}${x.says === "" ? "" : `: ${x.says}`}`);
+  return out.map((x) => `${x.from === x.to ? x.from : `${x.from}-${x.to}`}. ${x.words}${x.says === "" ? "" : `: ${x.says}`}${x.does}`);
 }
