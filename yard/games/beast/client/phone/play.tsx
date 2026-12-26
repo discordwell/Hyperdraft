@@ -1281,7 +1281,7 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
         <span style={says ? strip : undefined}><RowName set={name} /></span>
       </span>
       <span style={{ paddingRight: marked }}>
-        <TabMarks numbers={gone !== undefined ? [{ glyph: "exhausted", n: gone.cards }, { glyph: "block", n: gone.block }] : says ? handNumbers(props.o, h) : []} loud={loud} struck={hushed !== undefined} w={r.w - TAB_IN - marked} most={2} paper={strip} />
+        <TabMarks numbers={gone !== undefined ? [{ glyph: "exhausted", n: gone.cards }, { glyph: "block", n: gone.block }] : handNumbers(props.o, h)} loud={loud} struck={hushed !== undefined} w={r.w - TAB_IN - marked} {...(says || gone !== undefined ? { most: 2 } : { most: 1, least: 0 })} paper={strip} />
       </span>
       {picture !== null && (
         <span aria-hidden="true" data-tab-picture="" style={{ position: "absolute", inset: 0, top: sky, overflow: "hidden", zIndex: -1 }}>
