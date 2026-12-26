@@ -1,14 +1,14 @@
 {
- "commit": "68d9b275d56e51b854b56a4d300e011e453dc82b",
+ "commit": "7591fa50d7369204a527d45d396db8d17506a96a",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-26T13:20:42Z",
+ "moved": "2026-12-26T15:07:04Z",
  "news": {
   "said": "The Doorman comes back stronger",
-  "at": "2026-12-26T13:20:42Z"
+  "at": "2026-12-26T15:07:04Z"
  }
 }
