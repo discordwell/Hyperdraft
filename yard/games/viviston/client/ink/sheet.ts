@@ -90,26 +90,26 @@ ${IN} [role="tooltip"] { border: 7px solid transparent !important; border-image:
 
 /* After a fight, on a wreck field, in the drift, at a new arm: what is said of a thing is a caption over it, and lies on paper. */
 ${IN} :is(.hf-hold-told, .lk-new-says, .hf-told, .hf-one-says, .lk-call > header, .lk-seam > p, .lk-seam > h1)::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; border-radius: 0; background: ${paper} padding-box; opacity: 1; }
-${IN} :is(.hf-told, .lk-new-says, .hf-one-says, .hf-hold-told) { isolation: isolate; text-shadow: none; } ${IN} .hf-hold-told { width: fit-content; max-width: 100%; margin-inline: auto; } ${IN} .hf-hold-told:empty::before { display: none; } ${IN} :is(.lk-call > header, .lk-seam > *) { isolation: isolate; } ${IN} .lk-call > header { width: fit-content; max-width: 540px; }
+${IN} :is(.hf-told, .lk-new-says, .hf-one-says, .hf-hold-told) { isolation: isolate; text-shadow: none; } ${IN} .hf-hold-told { width: fit-content; max-width: 100%; margin-inline: auto; } ${IN} .hf-hold-told:empty::before { display: none; } ${IN} :is(.lk-call > header, .lk-seam > *) { isolation: isolate; } ${IN} .lk-call > header { width: max-content; max-width: 540px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header { max-width: 620px; }
 /* What can be done is a slip of paper, and the one that is pointed at has a blue line. */
 ${IN} .hf .lk-answer { ${framed(FRAME)}; background: ${paper} padding-box; padding: 4px 11px 7px; text-shadow: none; } ${IN} .hf:not([data-form="phone"]) .lk-field-head { top: 1px; } ${IN} .hf:not([data-form="phone"]) .lk-field-head h1 { font-size: 29px; } ${IN} .hf .lk-find .lk-answer { padding: 1px 8px 4px; } ${IN} .hf[data-form="phone"] .lk-answer { padding: 0 3px 2px; } ${IN} .lk-find .hf-hands { color: ${black}; margin-bottom: 1px; }
 ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) { border-image-source: ${FRAME_BLUE}; } ${IN} .hf .lk-answer:is(:hover, :focus-visible):not(:disabled) > b { color: ${blue}; text-decoration: none; } ${IN} .hf .lk-answer:disabled { color: #5f5765; }
 /* A list of hers is a sheet out of a book, and what is pointed at is said on a slip under it. */
-${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .hf[data-form="phone"] .lk-more[data-on="true"] { background: ${paper}; box-shadow: 0 0 0 1.6px ${black}; width: fit-content; padding: 0 10px; margin-left: 38%; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
+${IN} .lk-list { background: ${paper}; box-shadow: 0 0 0 1.8px ${black}; mask-image: none; } ${IN} .lk-list + .lk-more, ${IN} .hf .lk-more { color: ${blue}; } ${IN} .hf[data-form="phone"] .lk-more[data-on="true"] { background: ${paper}; box-shadow: 0 -1.6px 0 ${black}; } ${IN} .lk-foot > div { ${framed(FRAME)}; background: ${paper} padding-box; padding: 2px 9px 5px; text-shadow: none; }
 /* Where something can go is ruled round, and where it is held to it is ruled once more. */
 ${IN} .hf-goes > i { mix-blend-mode: normal; background: none !important; border: 2.4px dashed ${blue}; box-sizing: border-box; } ${IN} .hf-goes[data-hot] > i { border-style: solid; border-width: 4px; } ${IN} .hf-goes > b { background: ${paper} !important; box-shadow: 0 0 0 1.6px ${black}; border-radius: 0; text-shadow: none; } ${IN} .hf-goes[data-hot] > b { box-shadow: 0 0 0 2.6px ${blue}; color: ${blue}; }
 ${IN} :is(.hf-hold-seen[data-lit], .hf-thing[data-lifted="true"] .hf-lying > :is(.hf-organ, .hf-find)) { filter: drop-shadow(2px 0 ${blue}) drop-shadow(-2px 0 ${blue}) drop-shadow(0 2px ${blue}) drop-shadow(0 -2px ${blue}); }
 ${IN} .hf-bud { background: #d98f7e; box-shadow: 0 0 0 1.4px ${black}; } ${IN} .hf-bud[data-family="taken"] { background: #8f8590; }
 /* A day is a light of the city. */ ${IN} .lk-days > i { background: #f0bd3e; box-shadow: 0 0 0 1.3px ${black}; } ${IN} [data-is="done"] .lk-days > i { background: ${paper}; }
 /* Broken ships far off are pale, and close by they are what they are; the dust is a wash. */
-${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.8) brightness(1.1); } ${IN} .hf-field::before { display: none; }
+${IN} .hf-hulks[data-far="far"] { opacity: .4; } ${IN} .hf-hulks[data-far="far"] > img { filter: contrast(.5) brightness(1.7); } ${IN} .hf-hulks[data-far="mid"] > img { filter: contrast(.62) brightness(1.4); } ${IN} .hf-hulks[data-far="near"] > img { filter: contrast(.6) brightness(1.5); } ${IN} .hf-field::before { display: none; }
 ${IN} .lk-dust { opacity: .42; filter: brightness(1.35) saturate(.7); } ${IN} .lk-dust[data-front] { opacity: .85; filter: brightness(1.3) saturate(.6); }
 ${IN} .hf-hold > .lk-cross { background: ${paper}; } ${IN} .lk-seam { text-shadow: none; }
 
 /* A card is a slip of paper with one ruled line, whoever its part comes from. */
 ${IN} .hf-hide .fill.fill.fill { fill: ${paper}; } ${IN} .hf-hide .rim.rim.rim { stroke: ${black}; stroke-width: 2; } ${IN} .hf-hide[data-family="taken"] .rim.rim.rim { stroke-width: 2.6; }
 /* On a phone the number of a hand stands right under its words. */
-${IN} .hf[data-form="phone"] .lk-rise .hf-hold-told { translate: 0 -9px; } ${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)::before { inset: -3px -7px -4px; }
+${IN} .hf[data-form="phone"] :is(.hf-hold-told, .lk-new-says, .lk-call > header)::before { inset: -3px -7px -7px; }
 /* The crossing from one act into the next is an old dark painting: paler, until it is painted anew. */
 ${IN} .lk-cross { background: ${paper}; } ${IN} .lk-cross :is(.lk-plain img, .lk-piece > canvas) { filter: brightness(1.7) contrast(.58) saturate(.8); }
 
@@ -119,7 +119,7 @@ ${IN} .hf-opens { background: ${paper}; } ${IN} .hf-opens .hf-water.hf-water, ${
 ${IN} [data-region^="drawer-"] button { border-radius: 0 !important; border: 1.6px solid ${black} !important; } ${IN} [data-region^="drawer-"] :is([aria-pressed="true"], [data-selected="true"], [aria-checked="true"]) { box-shadow: inset 0 0 0 2px ${blue} !important; color: ${blue} !important; border-color: ${blue} !important; } ${IN} input[type="range"] { accent-color: ${blue}; }
 
 /* What somebody calls for is told in a caption that ends above the first answer. */
-${IN} .lk-call > header::before { inset: -5px -13px -3px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > h1 { font-size: 40px; margin-bottom: 6px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > p { font-size: 19.5px; line-height: 1.26; }
+${IN} .lk-call > header::before { inset: -5px -13px -7px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > h1 { font-size: 40px; margin-bottom: 6px; } ${IN} .hf:not([data-form="phone"]) .lk-call > header > p { font-size: 19.5px; line-height: 1.26; }
 
 /* The wiki is a book printed on the same paper: black words, blue for numbers and for what one has open, red where it was red. */
 ${IN} :is(.hb, .hb-tip) { ${Object.entries({ stock: paper, "game-ink": black, "game-chalk": "#efe0c2", "game-deep": paper, "game-abyss": black, "game-wine": blue, "game-teal": blue, "game-steel": "#514a57", "game-faded": "#514a57", rule: "#8f8590", theirs: black, map: "#f3e6cb", "map-near": "#e9dabb", "map-at": paper, lies: "none", disc: paper, rim: black, red, redShade: "#6d1a11", slate: "#514a57", slateShade: black }).map(([name, is]) => `--${name}: ${is} !important;`).join(" ")} color: ${black}; background-color: ${paper}; }
@@ -129,5 +129,10 @@ ${IN} .hb :is(.hb-chance > i > i, .hb-far i) { background: ${blue}; border-radiu
 
 /* At the end the strip has nothing to say and only its buttons: there is no paper, for the words of the end begin where it was. */
 ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-bar::after { display: none; }
+
+/* No light of the city or of a planet is laid over her. */ ${IN} :is(.lk-shine, .lk-sheds, .lk-shines) { display: none; }
+/* The highest of what she can do at rest ran into the strip. */ ${IN} .lk-rise [data-deed] > .hf-hold-told { translate: 0 13px; } ${IN} .hf[data-form="phone"] .lk-rise [data-deed] > .hf-hold-told { translate: 0 0; }
+/* What was left behind is told on a slip of paper, and on a phone's list pages beside the list. */ ${IN} .hf-says { isolation: isolate; font-family: var(--font-body); font-style: normal; } ${IN} .hf-says::before { content: ""; position: absolute; z-index: -1; inset: -7px -13px -9px; ${framed(FRAME)}; background: ${paper} padding-box; } ${IN} .hf[data-form="phone"]:has(.lk-list) .hf-says { left: 66%; bottom: 124px; max-width: 24%; }
+/* Clear of her engines. */ ${IN} .hf[data-form="phone"] .lk-field-head { width: 82px; }
 `;
 export const INK_SHEET: string | null = inked ? SHEET : null;

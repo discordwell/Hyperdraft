@@ -3,6 +3,8 @@
 import { type Painting, whenSharp } from './softly.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { picture } from './art.ts';
+import { newBody } from './dress.ts';
+import { inkCranes, postsIn } from './ink-cranes.ts';
 import { type Along, type Laid, laid, type Strip } from './laid.ts';
 
 /** From a dot of the painting to a dot of her: times `k`, and so far along and down. */
@@ -16,14 +18,16 @@ type Jib = {
   /** along its middle, from its foot on: all of its picture, where its bend begins, and from where on it hangs */ readonly long: number; readonly turns: number; readonly hangs: number;
   /** how far it leans, at each step, in degrees: 0 it stands up, 180 it hangs down */ readonly leans: readonly number[];
 };
-/** From her tail on. */
-export const JIBS: readonly Jib[] = [
+/** From her tail on, as they are painted on her old body. */
+const PAINTED: readonly Jib[] = [
   { post: { x: 304, y: 379.7 }, beside: 128.5, wrist: 314, long: 294, turns: 210, hangs: 244.0, leans: [0, 0, 0, 0, 0, 0, 0, 4, 8, 11.1, 13.9, 16.9, 20.3, 24.3, 28.6, 33, 37.3, 41.4, 45.2, 48.3, 50.5, 51.8, 52.5, 52.9, 53.4, 53.9, 54.4, 54.9, 55.5, 56, 56.6, 57.2, 58.1, 59.4, 61, 62.4, 78.6, 105.4, 138.7, 163.9, 176.8, 179.1, 180] },
   { post: { x: 501.5, y: 366.2 }, beside: 109.5, wrist: 290, long: 294, turns: 204, hangs: 245.0, leans: [0, 0, 0, 0, 0, 0, 0, 2.8, 5.7, 8.2, 10.8, 13.3, 16.2, 19.5, 23, 26, 28.4, 30.4, 32.3, 34.1, 35.7, 36.9, 38, 38.9, 39.7, 40.5, 41.2, 42, 42.8, 43.7, 44.5, 45.4, 46.3, 47.2, 48.2, 58.1, 74.5, 99.6, 130.3, 156.4, 173, 178.9, 179.9, 180] },
   { post: { x: 689.2, y: 362.6 }, beside: 133.3, wrist: 274, long: 360, turns: 264, hangs: 307.0, leans: [0, 0, 0, 0, 0, 0, 0, 2.6, 5.2, 6.9, 8.7, 10.7, 12.8, 15, 16.9, 18.8, 20.6, 22.3, 23.9, 25.5, 27.1, 28.6, 30, 31.4, 32.7, 33.7, 34.7, 35.5, 36.2, 36.7, 37.1, 37.3, 37.4, 37.6, 37.9, 38.1, 38.4, 38.6, 38.9, 39.1, 39.6, 40.2, 41, 42.1, 43.3, 56.5, 76.4, 99.5, 129.2, 154.6, 170.8, 178.1, 180] },
   { post: { x: 878, y: 355.7 }, beside: 135.5, wrist: 342, long: 312, turns: 222, hangs: 264.5, leans: [0, 0, 0, 0, 0, 0, 0, 4.6, 9.2, 12.8, 16, 18.8, 21.3, 23.8, 26.3, 29, 32, 35.2, 38.1, 40.3, 41.8, 42.9, 44, 45, 45.8, 46.5, 47, 47.4, 47.7, 48, 48.3, 48.6, 49.1, 49.7, 50.3, 50.8, 51.3, 51.7, 60.4, 78.2, 101.9, 133.1, 157.3, 172.5, 176.7, 178.2, 180] },
   { post: { x: 1069.8, y: 343.6 }, beside: 53.7, wrist: 324, long: 282, turns: 180, hangs: 230.0, leans: [0, 0, 0, 0, 0, 0, 0, 2.3, 4.5, 5.5, 6, 6.6, 7.2, 7.7, 8, 8.3, 8.6, 9.1, 9.5, 9.9, 10.2, 10.3, 10.3, 10.5, 10.8, 11.4, 12.3, 13.5, 15.1, 17.1, 18.9, 33.7, 51.4, 73.4, 98.9, 124.6, 149.2, 166.9, 176.4, 179.6, 180] },
 ];
+/** From her tail on. On her new body they stand on its turrets, and hang as far down as they did. */
+export const JIBS: readonly Jib[] = newBody ? postsIn(HER).map((post, i) => { const j = PAINTED[i]!; return { ...j, post, wrist: j.wrist + post.y - j.post.y }; }) : PAINTED;
 /** Her painted hands: which are open and which grip from above, and how high each picture is. */
 const HANDS = [74, 78, 54, 84, 57] as const, OPEN = [0, 1, 1, 3, 0] as const, GRIPS = [2, 4, 2, 4, 4] as const, WIDE = 61, EYE = { x: 30.5, y: 10 };
 /** A hand that grips goes over the upper edge of a container that is so far under its wrist (asked for so, 2026-12-23). */
@@ -92,6 +96,7 @@ export function armed({ i, line: given, bend: at_, wrist, foot, under: deep }: A
 const sheet = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })!]; };
 const stripOf = (im: Painting): Strip => { const [, g] = sheet(im.width, im.height); g.drawImage(im, 0, 0); return { dots: g.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height, fine: FILE }; };
 export async function cranes(): Promise<Cranes> {
+  if (newBody) { const all = await Promise.all(HANDS.map((_, i) => picture(`jib-hand-${i + 1}`))), of = (which: readonly number[]): Painting[] => which.map((h) => all[h]!); return inkCranes({ open: of(OPEN), grips: of(GRIPS) }, { eye: EYE, wide: WIDE }); }
   const [jibs, hands] = await Promise.all([Promise.all(JIBS.map((_, i) => picture(`jib-${i + 1}`))), Promise.all(HANDS.map((_, i) => picture(`jib-hand-${i + 1}`)))]), strips = jibs.map(stripOf);
   /* each as it stood last: it is laid anew only when it stands otherwise */ const blank = () => { const [on, g] = sheet(1, 1); return { is: '', on, g, x: 0, y: 0, w: 0, h: 0, fine: 1 }; }, last = JIBS.map(blank), others = new Map<string, ReturnType<typeof blank>>();
   jibs.forEach((im, i) => whenSharp(im, () => { strips[i] = stripOf(im); last[i]!.is = ''; for (const it of others.values()) it.is = ''; }));
