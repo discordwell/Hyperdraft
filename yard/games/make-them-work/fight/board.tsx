@@ -6,6 +6,7 @@ import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts"
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { type Fight, type Foe, type Shown, door, hitOf, turnOver } from "./door.ts";
+import { Striver } from "../client/figure/index.tsx";
 import { PEOPLE } from "./people.ts";
 
 /** Each of them has a piece of the room as wide as the others': `room` is what is left of the page for them. */
@@ -40,21 +41,30 @@ function Week(props: { readonly name: string; readonly max: number; readonly ful
   );
 }
 
-function Someone(props: { readonly f: Fight; readonly foe: Foe; readonly left: number; readonly rect: Rect; readonly hit: boolean; readonly over: boolean }) {
-  const { f, foe, left, rect } = props, who = PEOPLE[foe.id]!, n = hitOf(f, foe), signed = foe.health <= 0, low = rect.h < 190;
+/** How high the words over and under somebody are in a tall cell; in a low one they stand beside them. */
+const WORDS = { tall: 176, low: 34 } as const;
+
+function Someone(props: { readonly f: Fight; readonly foe: Foe; readonly nth: number; readonly left: number; readonly rect: Rect; readonly hit: boolean; readonly over: boolean }) {
+  const { f, foe, left, rect } = props, who = PEOPLE[foe.id]!, n = hitOf(f, foe), signed = foe.health <= 0, low = rect.h < 240;
   const tip = useTip({ title: who.name, line: signed ? `Works for you now: ${who.job}.` : `${foe.max - foe.health} of the ${foe.max} hours in their week are full. ${n === 0 ? "Does nothing this turn." : `Costs you ${n} patience when you end your turn.`}` }, { page: `e:${foe.id}` });
   const text = low ? 13 : 16;
+  const says = <span className="display" style={{ whiteSpace: "nowrap", fontSize: low ? 13 : "var(--fs-lg)", background: signed ? "var(--game-week)" : n === 0 ? "var(--game-kerb)" : "var(--ink)", color: signed ? "var(--ink)" : "var(--paper)", padding: low ? "2px 6px" : "3px 10px" }}>{signed ? "Works for you" : n === 0 ? "Waits" : `${low ? "Patience" : "Your patience"} -${n}`}</span>;
+  const person = <Striver id={foe.id} free={foe.health / foe.max} seed={props.nth} {...(low ? { w: rect.w * 0.52, h: rect.h - WORDS.low } : { w: rect.w - 26, h: rect.h - WORDS.tall })} />, name = <b style={{ fontSize: text, lineHeight: 1.1, textAlign: "center" }}>{who.name}</b>;
+  const week = <Week name={who.name} max={foe.max} full={foe.max - foe.health} then={foe.max - left} low={low} />, job = <span style={{ fontSize: text, lineHeight: 1.15, textAlign: "center" }}>{who.job}</span>;
   return (
-    <div data-body={foe.uid} data-foe={foe.id} {...tip} style={at(rect, { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: low ? 3 : 8, boxSizing: "border-box", padding: low ? 4 : 10, background: props.hit ? "var(--hot)" : "var(--game-land)", border: `3px solid ${props.over ? "var(--focus)" : "var(--game-kerb)"}`, opacity: signed && !props.hit ? 0.6 : 1 })}>
-      <span className="display" style={{ fontSize: low ? 15 : "var(--fs-lg)", background: signed || n === 0 ? "var(--game-kerb)" : "var(--ink)", color: "var(--paper)", padding: "3px 10px" }}>{signed ? "Works for you" : n === 0 ? "Waits" : `Your patience -${n}`}</span>
-      <svg aria-hidden="true" viewBox="0 0 80 100" style={{ flex: "1 1 0", minHeight: 0 }}>
-        <circle cx="40" cy="20" r="15" fill="#bdbdbd" /><path d="M25 16Q26 2 40 3Q56 2 55 16Q40 8 25 16Z" fill="#3b3b3b" /><path d="M12 100V58Q14 40 40 40Q66 40 68 58V100Z" fill="#4f4f4f" /><path d="M32 40H48L40 58Z" fill="#ededed" /><path d="M40 44L44 50L41 76H39L36 50Z" fill={who.rung === "white" ? "#8d8d8d" : who.rung === "executive" ? "#222" : "#f5f5f5"} />
-      </svg>
-      <b style={{ fontSize: text, lineHeight: 1.1, textAlign: "center" }}>{who.name}</b>
-      {signed ? <span style={{ fontSize: text, textAlign: "center" }}>{who.job}</span> : (
+    <div data-body={foe.uid} data-foe={foe.id} {...tip} style={at(rect, { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: low ? 3 : 8, boxSizing: "border-box", overflow: "hidden", padding: low ? 4 : 10, background: props.hit ? "var(--hot)" : "var(--game-land)", border: `3px solid ${props.over ? "var(--focus)" : "var(--game-kerb)"}` })}>
+      {low ? (
         <>
-          {!low && <span style={{ fontSize: 16, lineHeight: 1.15, textAlign: "center" }}>{who.at}</span>}
-          <Week name={who.name} max={foe.max} full={foe.max - foe.health} then={foe.max - left} low={low} />
+          <div className="row" style={{ flex: "1 1 0", minHeight: 0, width: "100%", flexWrap: "nowrap", alignItems: "flex-end", gap: 4 }}>{person}<span className="col" style={{ flex: "1 1 0", minWidth: 0, alignSelf: "center", alignItems: "center", gap: 6 }}>{says}{name}{signed && job}</span></div>
+          {week}
+        </>
+      ) : (
+        <>
+          {says}
+          <span style={{ flex: "1 1 0", minHeight: 0, display: "grid", alignItems: "end" }}>{person}</span>
+          {name}
+          {signed ? job : <span style={{ fontSize: 16, lineHeight: 1.15, textAlign: "center" }}>{who.at}</span>}
+          {week}
         </>
       )}
     </div>
@@ -63,5 +73,5 @@ function Someone(props: { readonly f: Fight; readonly foe: Foe; readonly left: n
 
 export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; /** Whom the held card is over. */ readonly over: string | null }) {
   const { fight, hits } = props.shown, then = props.then?.fight ?? fight;
-  return <div data-region="board">{fight.foes.map((foe, i) => <Someone key={foe.uid} f={fight} foe={foe} left={then.foes[i]!.health} rect={placeOf(fight, props.rect, i)} hit={hits.includes(foe.uid) && !hits.includes("you")} over={props.over === foe.uid} />)}</div>;
+  return <div data-region="board">{fight.foes.map((foe, i) => <Someone key={foe.uid} f={fight} foe={foe} nth={i} left={then.foes[i]!.health} rect={placeOf(fight, props.rect, i)} hit={hits.includes(foe.uid) && !hits.includes("you")} over={props.over === foe.uid} />)}</div>;
 }

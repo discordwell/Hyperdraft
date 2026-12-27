@@ -1,0 +1,12 @@
+# The figures of Make Them Work!
+Plain JS with types, no imports from outside, nothing at import time, no state of its own: the same question gives the same picture, in a page or in node. Copy the folder whole (say to `client/figures/`) and import `./figures/index.js`.
+1. Him, living, on a canvas: `drawPerson(canvas, "doug", { day, gear, t, zoom: fit(230, 4), k: 4, grey: 1 })` in a loop with t in seconds. It returns false when nothing had to be drawn, so call it as often as you like (12 times a second is enough).
+2. `day` is `far`, `gear` is `Worn`, with the ids of `content/gear.ts`; all fifteen are drawn. Tag and sign come by themselves; `sign: false`, `tag: false` leave them away.
+3. The strivers by the ids of `fight/people.ts`: `drawPerson(canvas, "rival", { pose: "work" | "wait" | "signed", wait: 0..1, grey })`. `grey: 1` while they are against him, down to 0 when they sign. All 36 are drawn (`people()` lists them), and `tess`; an id nobody has heard of gets a stand-in and no error.
+4. Acts begin at t = 0 and end after `seconds` (see `POSES_DRAWN`): `give`, `shrug`, `fed` (loses patience), `sit`, `lie`, `hide`, `thumb`, `point`; the first three differ by themselves early and late.
+5. Whole pictures: `drawScene(canvas, "first" | "last" | "tag" | "bus" | "lost", { t, w, h, day, gear, strivers, k: 4 })`. 375 x 203 is the picture; with a larger w and h wall and floor go on, with a smaller one its middle is shown. `strivers`: `[...signed].reverse()`; nine are seen. "lost" is five in the morning, with the smoothie. "last" hangs what he wears on his torso on the hook.
+6. A piece on its hook: `piece("robe", { zoom: 1 })`. A face for a pillow, a photo or a talk: `portrait("doug", { day, mood: "angry", workShirt: true })`.
+7. All of these also come as pixels, without a canvas: `person`, `scene`, `piece`, `portrait` give `{ w, h, data, feet }`; `paint(canvas, picture, k)` puts one on a canvas.
+8. Keep k whole (3 or 4) and the same over a page; choose the size with `zoom`, by `fit(height, k)`. Under zoom 0.8 the face is a few dots, from 1.5 it is the near one.
+9. Cost on a fast core: a person 3 to 10 ms a drawing, at zoom 1.6 about 15; standing he needs one or two drawings a second, acting up to five, a striver at work up to twelve. A scene takes 0.03 to 0.15 s to begin, then 5 to 15 ms (11:40 with nine mowers), twelve times a second. Draw only what is in sight.
+10. Everything later (poses, more strivers) comes into the same folder under the same names; nothing here will be renamed.

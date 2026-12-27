@@ -63,8 +63,6 @@ const POSTS = [
 export const postOf = (signed: readonly string[]): string => POSTS[([...(signed[0] ?? "")].reduce((n, c) => n + c.charCodeAt(0), 0) + signed.length) % POSTS.length]!;
 /** What she says as he gets on for the first time. */
 export const FIRST_RIDE = `${PARTNER}: "You're in slippers."`;
-/** The tag on his shirt, and what the two say of it in the last picture (letter 692). */
-export const TAG = { word: "Trainee", asks: `${PARTNER}: "Who's this?"`, says: `${HERO}: "The trainee."` } as const;
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
  * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are

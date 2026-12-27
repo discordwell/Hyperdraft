@@ -1,8 +1,157 @@
-// The door to every picture he is in. A page asks for one of the six below with how far he is (`far`, from 0 to 1 with
-// all its decimals, content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never
-// asks what is drawn. Behind it stands a stub in flat greys (him.tsx, room.tsx). Whoever draws him for good puts his own
-// behind these six names, and changes no page.
+// The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
+// content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
+// Behind it stands drawn/, a folder from the owner's own machine (letters 695 and 696, 2026-12-27): it comes whole, is replaced
+// whole and is never edited here.
 
-export type { Looks } from "./him.tsx";
-export { FIRST_DAY, Hanging, Him } from "./him.tsx";
-export { BusWindow, Room, Tag } from "./room.tsx";
+import type { CSSProperties } from "react";
+import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import type { Worn } from "../../content/gear.ts";
+import { HERO as NAME } from "../../content/who.ts";
+import { PEOPLE } from "../../fight/people.ts";
+import { Painted, dotOf, useSharp } from "./canvas.tsx";
+import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
+import { HERO, POSES_DRAWN, SCENE_SIZE, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
+
+export type Looks = { /** From 0 to 1, with all its decimals. */ readonly far: number; readonly gear: Worn };
+/** The first day: nothing found yet, not one stop made. */
+export const FIRST_DAY: Looks = { far: 0, gear: {} };
+
+// ---------------------------------------------------------------------------
+// Somebody from head to foot.
+
+/** What somebody 1 dot to the point is high in drawn/, and the sheet they are drawn on: how wide, how high, and where their feet are. */
+const MAN = 98, SHEET = { w: 132, h: 142, feet: 132 } as const;
+const SECONDS: Readonly<Record<string, number>> = Object.fromEntries(POSES_DRAWN.map((x) => [x.id, x.seconds]));
+
+type Stands = {
+  /** From head to foot, in the page's points: the feet stand on the foot of the box. */
+  readonly h: number;
+  /** About how wide one dot is. */
+  readonly dot?: number;
+  readonly style?: CSSProperties | undefined;
+};
+type Asks = Omit<NonNullable<Parameters<typeof drawPerson>[2]>, "zoom" | "k" | "t">;
+/** `act`: a new one for each time a pose is taken up, for a pose that ends: after it they stand about as before. */
+function Person(props: Stands & { readonly who: string; readonly name: string; readonly asks: Asks; readonly act?: string | undefined }) {
+  const { who, h, asks } = props, phone = useForm() === "phone", dot = dotOf(useSharp(), props.dot ?? (phone ? 2 : 3)), zoom = h / (dot * MAN);
+  const size = (n: number): number => Math.round(n * zoom) * dot, ends = SECONDS[asks.pose ?? "idle"] ?? Infinity;
+  return (
+    <div role="img" aria-label={props.name} style={{ position: "relative", flex: "none", width: h / 2, height: h, ...props.style }}>
+      <Painted
+        act={props.act ?? asks.pose} style={{ position: "absolute", left: h / 4 - size(SHEET.w) / 2, top: h - size(SHEET.feet), width: size(SHEET.w), height: size(SHEET.h) }}
+        paint={(canvas, t) => drawPerson(canvas, who, { ...asks, zoom, ...(t < ends ? { t } : { t: t - ends, pose: "idle" }) })}
+      />
+    </div>
+  );
+}
+
+/** Him. The town has no colour, and he has more of his own with every stop. */
+export const Him = ({ far, gear, pose, act, sign, ...at }: Looks & Stands & { readonly pose?: string; readonly act?: string | undefined; /** False: he has put his sign down. */ readonly sign?: false }) => (
+  <Person {...at} who={HERO} name={NAME} act={act} asks={{ day: far, gear, grey: 1, ...(pose === undefined ? {} : { pose }), ...(sign === false ? { sign } : {}) }} />
+);
+/** How far over his head his sign is, for one point of his height: he comes to hold it up. */
+export const signOver = (far: number): number => 0.24 * Math.min(1, Math.max(0, (far - 0.25) / 0.4));
+
+type Takes = { readonly left: number; readonly right: number; readonly up: number; readonly down: number };
+const taken = new Map<string, Takes>();
+/** What somebody and their things take up on every side of their feet, for one point of their height: read once, off the drawing. */
+function takes(id: string): Takes {
+  const had = taken.get(id);
+  if (had !== undefined) return had;
+  const most = { left: 0, right: 0, up: 0, down: 0 };
+  for (const ask of [{ pose: "work", t: 0.5 }, { pose: "work", t: 1.6 }, { pose: "signed", t: 1 }]) {
+    const { w, h, data, feet: [x, y] } = person(id, ask);
+    for (let i = 3; i < w * h * 4; i += 4) if (data[i]! > 0) ((dx, up) => ((most.left = Math.max(most.left, -dx)), (most.right = Math.max(most.right, dx)), (most.up = Math.max(most.up, up)), (most.down = Math.max(most.down, -up))))(((i >> 2) % w) - x, y - Math.floor((i >> 2) / w));
+  }
+  const of = { left: (most.left + 2) / MAN, right: (most.right + 2) / MAN, up: (most.up + 1) / MAN, down: most.down / MAN };
+  taken.set(id, of);
+  return of;
+}
+/**
+ * One of the others at their work, by their name in fight/people.ts, as large as the box takes them with all their
+ * things. `free`: how much of their week they still have, from 1 to 0; the less of it, the more colour.
+ */
+export function Striver({ id, free, seed, w, h }: { readonly id: string; readonly free: number; readonly seed: number; readonly w: number; readonly h: number }) {
+  const { left, right, up, down } = takes(id), tall = Math.min(h / (up + down), w / (left + right));
+  return (
+    <div style={{ position: "relative", flex: "none", width: w, height: h }}>
+      <Person style={{ position: "absolute", bottom: down * tall, left: w / 2 + ((left - right) / 2) * tall - tall / 4 }} h={tall} who={id} name={PEOPLE[id]?.name ?? ""} asks={{ pose: free <= 0 ? "signed" : "work", grey: Math.max(0, free), seed }} />
+    </div>
+  );
+}
+
+/** Head and shoulders, `h` high. */
+export function Face(props: Partial<Looks> & { readonly who?: string; readonly h: number; readonly dot?: number; readonly mood?: Mood; /** In the shirt of the first day, as on the tag. */ readonly workShirt?: true; readonly style?: CSSProperties }) {
+  const { who = HERO, h, far = 0, gear = {}, mood = "calm", workShirt = false } = props, dot = dotOf(useSharp(), props.dot ?? 2), w = Math.round((h * 0.94) / dot), high = Math.round(h / dot);
+  return <Painted act={who} style={{ flex: "none", width: w * dot, height: high * dot, ...props.style }} paint={(canvas, t) => paint(canvas, portrait(who, { day: far, gear, mood, workShirt, w, h: high, zoom: high / 36, t: Math.floor(t * 4) / 4 }))} />;
+}
+
+// ---------------------------------------------------------------------------
+// A piece by itself, as it hangs on its hook: he is not in it.
+
+const cut = new Map<string, string>();
+/** It is made once, as a path for each of its colours, so that it can stand wherever the shell shows a picture. */
+export function hung(id: string, high: number | string = "100%"): string {
+  const sized = (made: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${high}" height="${high}"${made}`, had = cut.get(id);
+  if (had !== undefined) return sized(had);
+  const { w: all, h, data } = piece(id, { zoom: 1 }), by = new Map<string, string>();
+  // Two of a pair are drawn as far apart as his hands are; on the hook they hang side by side.
+  const full = (x: number): boolean => Array.from({ length: h }, (_, y) => data[(y * all + x) * 4 + 3]!).some((a) => a >= 128);
+  const columns = Array.from({ length: all }, (_, x) => x).filter((x) => [x, x - 1, x - 2].some((c) => c >= 0 && full(c))), w = columns.length;
+  const at = (x: number, y: number): string | null => ((i) => (x >= w || data[i + 3]! < 128 ? null : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`))((y * all + (columns[x] ?? 0)) * 4);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const ink = at(x, y), from = x;
+      if (ink === null) continue;
+      while (at(x + 1, y) === ink) x++;
+      by.set(ink, `${by.get(ink) ?? ""}M${from} ${y}h${x + 1 - from}v1H${from}Z`);
+    }
+  const side = Math.max(w, h) + 4, svg = ` viewBox="${(w - side) / 2} ${(h - side) / 2} ${side} ${side}" shape-rendering="crispEdges">${[...by].map(([ink, d]) => `<path fill="${ink}" d="${d}"/>`).join("")}</svg>`;
+  cut.set(id, svg);
+  return sized(svg);
+}
+export const Hanging = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: hung(props.id) }} />;
+
+// ---------------------------------------------------------------------------
+// The whole pictures.
+
+/** The part of a picture that has to be in sight, in its own dots: wall, floor and road go on round it. */
+type Part = { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number };
+/** So much bare wall is at each side of a picture. */
+const EDGE = 4;
+const WHOLE: Part = { x0: 0, x1: SCENE_SIZE.w, y0: 0, y1: SCENE_SIZE.h };
+
+/** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
+function Scene(props: { readonly name: SceneName; readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true; readonly asks?: SceneAsk }) {
+  const { name, w, h } = props, { x0, x1, y0, y1 } = { ...WHOLE, ...props.part }, sharp = useSharp();
+  const dot = dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor);
+  // Where the picture's middle stands in the box, and a sheet about it that is large enough on every side. A picture that is
+  // cut off at its right is cut off just there, whatever room is left.
+  const at = { x: x1 < SCENE_SIZE.w - EDGE ? w - (x1 - SCENE_SIZE.w / 2) * dot : w / 2 - ((x0 + x1 - SCENE_SIZE.w) / 2) * dot, y: props.low ? h - (SCENE_SIZE.h / 2) * dot : h / 2 - ((y0 + y1 - SCENE_SIZE.h) / 2) * dot };
+  const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = odd(Math.max(at.x, w - at.x)), high = odd(Math.max(at.y, h - at.y));
+  const left = (mid: number, n: number): number => Math.round((mid - (n * dot) / 2) * sharp) / sharp;
+  return (
+    <div role="img" aria-label={props.says} data-region={`picture-${name}`} style={{ position: "relative", flex: "none", overflow: "hidden", width: w, height: h }}>
+      <Painted act={name} style={{ position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot }} paint={(canvas, t) => drawScene(canvas, name, { ...props.asks, t, w: wide, h: high })} />
+    </div>
+  );
+}
+
+const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
+/** The window of the night bus and he behind it, and she at the wheel. */
+export const BusWindow = (props: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...props} name="bus" says="The night bus" asks={worn(props.him)} />;
+/** She holds up the tag from his shirt: his photograph of the first day, as large as the man beside it. */
+export const Tag = (props: { readonly w: number; readonly h: number; readonly him: Looks }) => <Scene {...props} name="tag" says="The tag with the old photograph, and he beside it" low asks={worn(props.him)} />;
+
+const ROOMS = {
+  "7:00": ["first", `${NAME} lies awake, and outside somebody mows`], "11:40": ["last", `${NAME} lies in bed and laughs, and outside they mow his lawn`], "5:00": ["lost", `${NAME} is up, and films himself with a smoothie`],
+} as const;
+/**
+ * His room. The owner, 2026-12-27: "The ending is a reference to the 4chan pic with the guy angry in bed while his boomer
+ * neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his
+ * lawn." `at` is what the clock says: "7:00" on the first Saturday, he awake and furious; "11:40" on the last, both in
+ * bed; "5:00" where he gave in. `mows`: who is out there, by who they are, the last first.
+ */
+export const Room = ({ at, him, mows, ...box }: { readonly at: keyof typeof ROOMS; readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
+  <Scene {...box} name={ROOMS[at][0]} says={ROOMS[at][1]} asks={{ ...worn(him), strivers: mows }} />
+);

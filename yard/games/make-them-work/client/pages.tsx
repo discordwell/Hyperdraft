@@ -1,7 +1,7 @@
 // The pages between the fights. Each draws `observe(s).page` and sends the run's own keys; a control whose key can't be
 // sent now is drawn and can't be pressed. A lead replaces them one at a time.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { IntroDrawn, MapFacts } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -19,13 +19,14 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, RARITIES, RESTS, SHUT, STOPS, TAG, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, RARITIES, RESTS, SHUT, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
-import { BusWindow, FIRST_DAY, Him, Room, Tag } from "./figure/index.tsx";
+import type { Looks } from "./figure/index.tsx";
+import { BusWindow, FIRST_DAY, Face, Him, Room, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import type { Props } from "./parts.tsx";
 import { Bar, Behind, CardButton, GoOn, Gold, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
@@ -39,35 +40,45 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 // ---------------------------------------------------------------------------
 // Before a run, and the map.
 
-/** How much of the first page and of the last is his room: the rest is for what can be pressed. */
-const ROOM = 0.6;
+/** Of the first picture beside the title: from his bed to the window she looks out of, and on a desk up to the foot of the bed. */
+const BESIDE_TITLE = { desk: { x1: 308 }, phone: { x1: 200 } } as const;
 /** The first page: his room, a Saturday at seven in the morning, and one mower outside. */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
-  // On a phone the shell's title is two columns, its name and what can be pressed.
-  const phone = useForm() === "phone", room = phone ? Math.min(w * 0.34, w - 540) : w * ROOM;
+  // The shell's title is a column of 440 on a desk, and on a phone two of them, its name and what can be pressed.
+  const phone = useForm() === "phone", room = phone ? Math.min(w * 0.36, w - 540) : w - 500;
   return (
     <>
-      <Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} phone={phone} />
+      <div style={{ position: "absolute", left: 0, top: 0 }}><Room at="7:00" w={room} h={h} him={FIRST_DAY} mows={[]} part={BESIDE_TITLE[phone ? "phone" : "desk"]} /></div>
       <div style={{ position: "absolute", left: room, right: 0, top: 0, bottom: 0, background: "var(--ground)" }}><Title /></div>
     </>
   );
 }
 
-/** The first screen of a run: the same morning, and what it means, over the whole page. */
-export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
-  const phone = h < 500, foot = phone ? 128 : 190;
+/** A picture over the whole width, and under it a band with what is said and what can be pressed: `left` and `right` of the words, so that neither ever moves. */
+function Told(props: { readonly w: number; readonly h: number; /** Where the picture begins. */ readonly top?: number; readonly picture: (w: number, h: number) => ReactNode; readonly left?: ReactNode; readonly right: ReactNode; readonly children: ReactNode }) {
+  const { w, h, top = 0 } = props, phone = useForm() === "phone", foot = phone ? 92 : 190, beside = { flex: "0 0 auto", minWidth: phone ? 104 : 200, display: "flex" } as const;
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <Room at="7:00" w={w} h={h - foot} him={FIRST_DAY} mows={[]} phone={phone} />
-      <div data-region="intro-foot" className="row" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot, boxSizing: "border-box", padding: phone ? "0 12px" : "0 40px", alignItems: "center", justifyContent: "space-between", gap: phone ? 12 : 40, flexWrap: "nowrap" }}>
-        <span style={{ flex: "none" }}>{skip}</span>
-        <div className="col" style={{ flex: "0 1 820px", gap: phone ? 4 : 10, alignItems: "center" }}>
-          {screen.lines.map((x) => ((text) => <p key={text} data-words="story" style={{ margin: 0, textAlign: "center", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{text}</p>)(typeof x === "string" ? x : x.text))}
-          {dots}
-        </div>
-        <span style={{ flex: "none" }}>{go}</span>
+      <div style={{ position: "absolute", left: 0, top }}>{props.picture(w, h - top - foot)}</div>
+      <div data-region="told" className="row" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot, boxSizing: "border-box", padding: phone ? "0 10px" : "0 40px", alignItems: "center", justifyContent: "space-between", gap: phone ? 10 : 40, flexWrap: "nowrap" }}>
+        <span style={beside}>{props.left}</span>
+        <div className="col" data-words="story" style={{ flex: "0 1 820px", gap: phone ? 2 : 10, alignItems: "center", textAlign: "center", fontSize: phone ? 14 : 20, lineHeight: 1.25 }}>{props.children}</div>
+        <span style={{ ...beside, justifyContent: "flex-end" }}>{props.right}</span>
       </div>
     </div>
+  );
+}
+/** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
+const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_BUS = { y0: 22, y1: 180 } as const;
+
+/** The first screen of a run: the same morning, and what it means. */
+export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
+  const phone = useForm() === "phone";
+  return (
+    <Told w={w} h={h} left={skip} right={go} picture={(w, h) => <Room at="7:00" w={w} h={h} him={FIRST_DAY} mows={[]} part={phone ? LOW_ROOM : undefined} />}>
+      {screen.lines.map((x) => ((text) => <p key={text} style={{ margin: 0 }}>{text}</p>)(typeof x === "string" ? x : x.text))}
+      {dots}
+    </Told>
   );
 }
 
@@ -111,7 +122,7 @@ export function MapPage(props: Props) {
       {!phone && <p data-words="story" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + 84, margin: 0, padding: "0 12px", boxSizing: "border-box", textAlign: "center", fontSize: 16, lineHeight: 1.25 }}>{DAYS[m.obs.act - 1]} in the calendar of {PEOPLE[GROUPS[m.obs.chart.boss]?.foes[0] ?? ""]?.name}.<br /><br />{CITIES[city]?.sight}</p>}
       <div className="col" style={{ position: "absolute", left: 0, width: side, bottom: phone ? 8 : 20, alignItems: "center", gap: phone ? 4 : 12 }}>
         <ActionButton actionKey="dress" control="dress" style={{ padding: phone ? 4 : 10, width: side - (phone ? 10 : 24), display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 2 : 8, textTransform: "none", fontSize: phone ? 13 : 16 }}>
-          <Him {...him} h={phone ? 130 : 230} />
+          <Him {...him} sign={false} h={phone ? 118 : 230} dot={phone ? 1.5 : 2} />
           {m.obs.own.bag.length === 0 ? "Look at yourself" : `Change (${m.obs.own.bag.length} in your bag)`}
         </ActionButton>
         <UndoButton />
@@ -126,13 +137,13 @@ export const MapDrawer = (props: Props) => ((map, him, o) => (map === undefined 
 // What a fight or a find leaves.
 
 export function OfferPage(props: Props) {
-  const page = askOf(props.model, "offer");
+  const page = askOf(props.model, "offer"), phone = useForm() === "phone";
   if (page === null) return null;
   const { cards, artifacts, gold } = page, signed = props.model.obs?.own.signed ?? [], last = PEOPLE[signed.at(-1) ?? ""];
   return (
     <Page
       {...props} region="reward" picture="bg/offer" title={cards === null ? "Before you go out" : "Applications"}
-      says={cards === null ? "Take one thing to wear." : <>{last !== undefined && <span style={{ display: "block", marginBottom: 6 }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span>}<span className="row" style={{ gap: 18, justifyContent: "center", alignItems: "center" }}><span>They lie on the empty desk. Take one on.</span>{gold > 0 && <Gold n={`+$${gold}`} />}</span></>}
+      says={cards === null ? "Take one thing to wear." : <>{last !== undefined && <span className="row" style={{ gap: 14, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", marginBottom: 6 }}><Face who={signed.at(-1)!} mood="glad" h={phone ? 48 : 84} /><span style={{ textAlign: "left" }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span></span>}<span className="row" style={{ gap: 18, justifyContent: "center", alignItems: "center" }}><span>They lie on the empty desk. Take one on.</span>{gold > 0 && <Gold n={`+$${gold}`} />}</span></>}
     >
       {cards !== null && (
         <>
@@ -276,60 +287,64 @@ export function EventPage(props: Props) {
 
 /** Between two cities: the bus at night, and he in its window. */
 export function SeamPage(props: Props) {
-  const page = placeOf(props.model, "seam"), him = looksOf(props.model), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "seam"), him = looksOf(props.model), phone = useForm() === "phone";
   if (page === null || him === null) return null;
-  const high = phone ? 170 : 380;
   return (
-    <Page {...props} region="seam" picture="bg/seam" title={WAY.seam} says={props.model.obs?.act === 1 ? <>{MENTOR}<br />{FIRST_RIDE}</> : MENTOR}>
-      <BusWindow w={high * 1.9} h={high} him={him} />
-      {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}><Glyph name="health" size={28} />You sleep: +{page.mends} patience</span>}
-      <GoOn at="on" word="GO ON" />
-    </Page>
+    <div data-region="seam">
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} part={phone ? LOW_BUS : undefined} />}>
+        {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
+        <p style={{ margin: 0 }}>{MENTOR}{props.model.obs?.act === 1 && <><br />{FIRST_RIDE}</>}</p>
+        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />You sleep: +{page.mends} patience</span>}
+      </Told>
+      <Bar {...props} />
+    </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 // The end, and what a drawer holds.
 
+/** How wide what is told of the end is, beside the last picture. */
+const TOLD = { desk: 430, phone: 318 } as const;
+/** So many of them are told by name under the picture; the others are round the back. */
+const NAMED = { desk: 10, phone: 4 } as const;
+
 export function EndPage(props: Props) {
-  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone";
+  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", form = phone ? "phone" : "desk";
   const page = placeOf(m, "end"), him = looksOf(m);
   if (page === null || m.obs === null || him === null) return null;
   const end = ENDINGS[page.won ? "won" : "lost"];
   // The run's rules tell of every fight won but the last, so whoever was in the last building is told here.
   const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
-  const story = { margin: 0, textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)" } as const;
+  const named = [...new Set(mows)].slice(0, NAMED[form]), more = mows.length - mows.filter((id) => named.includes(id)).length;
+  const wide = w - TOLD[form], under = !page.won ? 0 : phone ? 54 : 96;
   return (
-    <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
-      <Room at={page.won ? "11:40" : "5:00"} w={w * ROOM} h={h} him={him} mows={mows} phone={phone} />
-      <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: w * (1 - ROOM), boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 4 : 12, background: "var(--ground)", overflowY: "auto" }}>
-        {page.won && <PickedUp h={h * (phone ? 0.3 : 0.42)} beside={phone} from={{ x: -w * 0.2, y: h * 0.4 }} style={story} />}
-        <p data-words="story" style={story}>{end.says}</p>
+    <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
+      {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
+      <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)" }}>{end.says}</p>
         <EndingParts title={end.title} />
       </div>
     </div>
   );
 }
 
-/** How long the last picture stands before she picks up the tag, and how long that takes, ms. */
-const LOOKS = 1800, PICKS_UP = 700;
+/** Both sides of the last pictures are bare wall by a few dots, which may go to make them larger. */
+const ENDS = { x0: 3, x1: 372 } as const;
+/** How long the two of them laugh before she picks up the tag, and how long the two photographs' faces are side by side, ms. */
+const LAUGHS = 6500, LOOKS = 9500;
 /**
- * She picks the tag up from the night table, and the old photograph is as large as the man in the bed beside it: the one
- * place where both are seen (letter 692). Its place is kept from the start, so nothing else moves. `from`: where the
- * table is, from there.
+ * The last picture, and once in it the tag she picks up from the night table: the one place where the first day's face
+ * and today's are seen together (letter 692). Then it is Saturday again for as long as he likes.
  */
-function PickedUp(props: { readonly h: number; /** What they say stands beside it, where the page is low. */ readonly beside: boolean; readonly from: { readonly x: number; readonly y: number }; readonly style: CSSProperties }) {
-  const [up, setUp] = useState(false);
+function LastPicture(props: { readonly w: number; readonly h: number; readonly him: Looks; readonly mows: readonly string[] }) {
+  const [tag, setTag] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setUp(true), LOOKS);
-    return () => clearTimeout(t);
+    const waits = [setTimeout(() => setTag(true), LAUGHS), setTimeout(() => setTag(false), LAUGHS + LOOKS)];
+    return () => waits.forEach(clearTimeout);
   }, []);
-  return (
-    <div className={props.beside ? "row" : "col"} style={{ flex: "none", flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
-      <div style={{ flex: "none", zIndex: 1, transform: up ? undefined : `translate(${props.from.x}px, ${props.from.y}px) scale(0.24)`, transition: `transform ${PICKS_UP}ms` }}><Tag h={props.h} /></div>
-      <p data-words="story" style={{ ...props.style, opacity: up ? 1 : 0, transition: `opacity 200ms ${PICKS_UP}ms` }}>{TAG.asks}<br />{TAG.says}</p>
-    </div>
-  );
+  return tag ? <Tag {...props} /> : <Room at="11:40" {...props} part={ENDS} />;
 }
 
 export const DeckDrawer = (props: Props) => <Pile cards={props.model.obs?.deck ?? []} zone="deck" />;

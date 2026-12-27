@@ -62,7 +62,7 @@ export function DressPage(props: Props) {
       <Behind picture="bg/dress" w={w} h={h} />
       <Bar {...props} />
       <div ref={mirror} data-drop="him" style={{ position: "absolute", left: glass.x, top: glass.y, width: glass.w, height: glass.h, boxSizing: "border-box", border: `${phone ? 5 : 10}px solid ${held?.over === true ? "var(--hot)" : held === null ? "var(--game-kerb)" : "var(--paper)"}`, background: "var(--game-glass)", display: "grid", placeItems: "end center", overflow: "hidden" }}>
-        <Him {...looksOf(m)!} gear={held?.over === true ? { ...worn, [says!]: held.id } : worn} h={glass.h * 0.9} />
+        <Him {...looksOf(m)!} gear={held?.over === true ? { ...worn, [says!]: held.id } : worn} sign={false} h={glass.h * 0.88} dot={phone ? 2 : 4} />
         {held !== null && (
           <div className="col" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: phone ? 6 : 12, gap: 2, alignItems: "center", textAlign: "center", background: held.over ? "var(--hot)" : "var(--ink)", color: held.over ? "var(--on-hot)" : "var(--paper)", fontSize: small }}>
             <b className="display" style={{ fontSize: phone ? 15 : 22 }}>{SLOT_NAMES[says!]}: {words.name(held.id)}</b>
@@ -74,7 +74,7 @@ export function DressPage(props: Props) {
         <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}>You wear</h2>
         {SLOTS.map((slot) => ((id) => (
           <div key={slot} className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "center", background: "var(--ink)", color: "var(--paper)", padding: phone ? "3px 8px" : "10px 14px", minHeight: phone ? 40 : 74, boxSizing: "border-box" }}>
-            {id === undefined ? <span style={{ width: phone ? 28 : 52 }} /> : <span style={{ display: "grid", placeItems: "center", background: "var(--game-glass)", padding: 2 }}><Hanging id={id} h={phone ? 24 : 48} /></span>}
+            {id === undefined ? <span style={{ width: phone ? 28 : 52 }} /> : <span style={{ display: "grid", placeItems: "center", background: "var(--game-glass)", padding: 2 }}><Hanging id={id} h={phone ? 32 : 54} /></span>}
             <span className="col" style={{ gap: 1, fontSize: small, minWidth: 0 }}><b>{id === undefined ? SLOT_NAMES[slot] : words.name(id)}</b><span>{id === undefined ? "Your own" : words.artifactWords(id)}</span></span>
           </div>
         ))(worn[slot]))}
@@ -85,7 +85,7 @@ export function DressPage(props: Props) {
         {bag.map((id) => (
           <div key={id} data-gear={id} {...takes(id)} style={{ touchAction: "pan-y", opacity: held?.id === id ? 0.3 : 1 }}>
             <ActionButton actionKey={`wear:${id}`} style={{ width: "100%", display: "flex", gap: 10, alignItems: "center", textAlign: "left", textTransform: "none", whiteSpace: "normal", padding: phone ? "3px 8px" : "10px 14px", minHeight: phone ? 44 : 74, fontSize: small, cursor: "grab" }}>
-              <span style={{ display: "grid", placeItems: "center", background: "var(--game-glass)", padding: 2 }}><Hanging id={id} h={phone ? 24 : 48} /></span>
+              <span style={{ display: "grid", placeItems: "center", background: "var(--game-glass)", padding: 2 }}><Hanging id={id} h={phone ? 32 : 54} /></span>
               <span className="col" style={{ gap: 1, alignItems: "flex-start" }}><b>{words.name(id)} · {SLOT_NAMES[slotOf(id)]}</b><span>{words.artifactWords(id)}</span></span>
             </ActionButton>
           </div>

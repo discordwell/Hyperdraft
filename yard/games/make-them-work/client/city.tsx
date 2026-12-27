@@ -96,7 +96,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
     if (been.get(from) !== undefined || been.get(to) !== undefined) return { ink: "var(--paper)", w: 5, dim: 0.35 };
     return { ink: "var(--paper)", w: 9, dim: 1 };
   };
-  const size = phone ? 38 : 66, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
+  const size = phone ? 38 : 66, him = phone ? 64 : 104, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
       <svg aria-hidden="true" width={w} height={h} style={{ position: "absolute", inset: 0 }} shapeRendering="crispEdges">
@@ -128,7 +128,7 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
           {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 26, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 20 : 32} /></span>}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
-      {here !== null && <Him {...props.him} h={phone ? 52 : 74} style={{ position: "absolute", left: here[0] - (phone ? 42 : 60), top: here[1] - (phone ? 44 : 60), pointerEvents: "none" }} />}
+      {here !== null && <Him {...props.him} h={him} dot={phone ? 1 : 1.5} style={{ position: "absolute", left: Math.max(0, here[0] - size / 2 - him * 0.52), top: here[1] + size / 2 - him, pointerEvents: "none" }} />}
     </div>
   );
 }

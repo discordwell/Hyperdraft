@@ -5,6 +5,7 @@ import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/ga
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
 import { CARDS } from "../fight/cards.ts";
+import { hung } from "./figure/index.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
 
@@ -22,9 +23,8 @@ const GROUNDS: Readonly<Record<string, string>> = { starter: INK.ground, hand: I
 /** A sign on a plain ground: a card's is the first thing it does. */
 const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
 
-const PLACES: Readonly<Record<string, string>> = { head: "M18 60Q18 22 50 22Q82 22 82 60ZM10 60H90V72H10Z", torso: "M32 14H68L92 28L82 52L72 47V88H28V47L18 52L8 28Z", pants: "M26 12H74L80 90H58L50 42L42 90H20Z", feet: "M12 28H36V56L52 66V80H12ZM56 28H80V56L96 66V80H56Z", gloves: "M26 90V48L32 20L38 42L42 14L48 40L54 14L58 42L66 22L68 50L78 42L70 72V90Z" };
-/** What he can wear, by its place: the page he is dressed on draws each its own way (figure/index.tsx). */
-const piece = (id: string): Drawn => (size) => svg(size.w, size.h, "0 0 100 100", `<path d="${PLACES[GEAR[id]!.slot]}" fill="${INK.paper}" stroke="${INK.dark}" stroke-width="3" stroke-linejoin="round"/>`);
+/** What he can wear, as it hangs on its hook (figure/index.tsx). */
+const piece = (id: string): Drawn => (size) => hung(id, Math.round(Math.min(size.w, size.h)));
 
 /** Behind a page: a wall and the floor. The first morning is drawn by its page (pages.tsx `FirstMorning`). */
 const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.ground}"/><path d="M0 68h160v22H0Z" fill="${INK.house}"/>`, "xMidYMid slice");

@@ -20,11 +20,13 @@ import { Board, placesOf, playOf, tried } from "../fight/board.tsx";
 import { type Fight, cardOf } from "../fight/door.ts";
 import type { Model } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
-import { Him } from "./figure/index.tsx";
+import { Face, Him, signOver } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
 import { type Heard, Talk } from "./talk.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "./parts.tsx";
 
+/** Where she and her horn stand on a desk: between what he can count and his hand. */
+const HORN = { left: 132, w: 122 } as const;
 const SIZES = { desk: { hand: { h: 186, w: 156, whole: 140 }, side: 260, him: 190, title: 30 }, phone: { hand: { h: 118, w: 100, whole: 92 }, side: 150, him: 90, title: 0 } } as const;
 
 function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly small: boolean; readonly open?: () => void; readonly control?: string }) {
@@ -40,7 +42,7 @@ const heard = (f: Fight): Heard => ({ turn: f.turn, patience: f.you.health, most
 const AN_ACT = 4;
 const nth = (o: NonNullable<Model["obs"]>): number => (o.act - 1) * AN_ACT + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard")).length - 1;
 /** On a phone there is no room above his head: his line stands in the bar, between what it counts and its buttons. */
-const PHONE_TALK = { left: 332, right: 262, room: 760 } as const;
+const PHONE_TALK = { left: 340, right: 262, room: 760 } as const;
 
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"];
@@ -49,6 +51,13 @@ export function FightPage(props: Props) {
   const last = useRef(m.view?.moment ?? null);
   const shown = m.view?.moment ?? last.current, him = looksOf(m);
   last.current = shown;
+  // What he does as a moment comes: he hands something over, shrugs it off, or loses patience.
+  const doing = useRef<{ readonly of: typeof shown; readonly pose: string; readonly act: string }>({ of: shown, pose: "idle", act: "0" });
+  if (shown !== null && doing.current.of !== shown) {
+    const before = doing.current.of?.fight.you.health ?? shown.fight.you.health, me = shown.hits.includes("you");
+    if (shown.hits.length > 0) doing.current = { of: shown, pose: !me ? "give" : shown.fight.you.health < before ? "fed" : "shrug", act: String(Number(doing.current.act) + 1) };
+    else doing.current = { ...doing.current, of: shown };
+  }
   if (shown === null || him === null) return null;
   const f = shown.fight, page = m.obs?.page;
   // While a step plays, the room shows its moments; once the player can act, the turn as it would end now.
@@ -61,7 +70,8 @@ export function FightPage(props: Props) {
     const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid)), ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (tooDear(face.cost ?? 0, f.energy) ?? "There is nobody to say it to.") };
   });
-  const tall = Math.min(room.h - 8, z.him * 1.6);
+  // On a phone her horn is over his head, and he leaves his sign at the door.
+  const horn = f.horn !== null, bare = phone && horn, tall = Math.min(phone ? room.h - (horn ? 52 : 40) : 282, z.him * 1.55), sign = bare ? 0 : signOver(him.far) * tall;
   const leaves = (turn: typeof then): number => turn?.end.you.health ?? f.you.health;
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter small={phone} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   const shrug = then?.fight.you.shrug ?? f.you.shrug, at = held === null ? null : playOf(held.slice(FIGHT.length))?.at ?? null;
@@ -71,18 +81,18 @@ export function FightPage(props: Props) {
       <Bar {...props} />
       {!phone && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: room.x, width: room.w, top: under + 8, margin: 0, textAlign: "center", fontSize: "var(--fs-xl)" }}>{GROUP_NAMES[page.group]}</h1>}
       <div style={{ position: "absolute", left: 12, top: room.y, width: z.him, height: room.h, display: "grid", placeItems: "end center", background: shown.hits.includes("you") ? "var(--hot)" : undefined }}>
-        <Him {...him} h={tall} />
+        <Him {...him} {...(bare ? { sign: false } : {})} pose={doing.current.pose} act={doing.current.act} h={tall} />
         {shrug > 0 && <span className="display" style={{ position: "absolute", left: 0, bottom: 0, display: "inline-flex", alignItems: "center", gap: 6, background: "var(--ink)", color: "var(--paper)", padding: "3px 10px", fontSize: phone ? 15 : "var(--fs-lg)" }}><Glyph name="shrug" size={phone ? 16 : 22} />{shrug}</span>}
       </div>
       {m.obs !== null && (phone ? w > PHONE_TALK.room : true) && (
-        <div style={{ position: "absolute", ...(phone ? { left: PHONE_TALK.left, right: PHONE_TALK.right, top: 0, height: under, display: "grid", alignItems: "center" } : { left: 12, width: z.him + 16, bottom: h - room.y - room.h + tall + 12 }) }}>
+        <div style={{ position: "absolute", ...(phone ? { left: PHONE_TALK.left, right: PHONE_TALK.right, top: 0, height: under, display: "grid", alignItems: "center" } : { left: 12, width: z.him + 16, bottom: h - room.y - room.h + tall + sign + 12 }) }}>
           <Talk key={`${m.obs.act}:${m.obs.chart.at}`} nth={nth(m.obs)} act={m.obs.act} last={m.obs.chart.stops.find((x) => x.id === m.obs!.chart.at)?.kind === "boss"} far={him.far} now={heard(f)} phone={phone} />
         </div>
       )}
       {f.horn !== null && (
-        <div className="col" style={{ position: "absolute", left: 12, top: room.y, width: z.him, alignItems: "center", gap: 4 }}>
-          <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it." : "She has done it once."} style={{ width: "100%", minHeight: phone ? 40 : 56, padding: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: phone ? 14 : 18 }}><Glyph name="bus" size={phone ? 18 : 26} />{PARTNER}: HORN</ActionButton>
-        </div>
+        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it." : "She has done it once."} style={{ position: "absolute", ...(phone ? { left: 12, top: room.y, width: z.him, minHeight: 40 } : { left: HORN.left, bottom: 24, width: HORN.w }), padding: phone ? 4 : 8, display: "flex", flexDirection: phone ? "row" : "column", alignItems: "center", justifyContent: "center", gap: phone ? 6 : 8, fontSize: phone ? 14 : 17, whiteSpace: "nowrap" }}>
+          <span style={{ background: "var(--game-glass)" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 34 : 92} dot={phone ? 1 : 2} /></span>{phone ? "HORN" : `${PARTNER}: HORN`}
+        </ActionButton>
       )}
       <Board shown={shown} then={then} rect={room} over={at} />
       <div className="col" style={{ position: "absolute", left: phone ? 10 : 24, bottom: phone ? 8 : 24, gap: phone ? 2 : 10, alignItems: "flex-start" }}>
