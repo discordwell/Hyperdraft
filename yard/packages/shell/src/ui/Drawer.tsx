@@ -126,12 +126,12 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap", minHeight: PHONE.tap } : {}), ...(phone && corner ? { paddingRight: "calc(var(--corner-w, 4px) - 4px)" } : {}) }}>
             <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
             {/* A drawer covers the run bar's end: its Rules control and its speaker stand by the drawer's close (RunBar.tsx `BarEnd`). */}
-            {store.game.words.terms === undefined || props.rules === false || corner ? (
+            {corner ? (
               <CloseButton />
             ) : (
               <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
-                <RulesControl />
-                <SoundButton />
+                {store.game.words.terms !== undefined && props.rules !== false && <RulesControl />}
+                <SoundButton style={{ height: "auto" }} />
                 <CloseButton />
               </div>
             )}
