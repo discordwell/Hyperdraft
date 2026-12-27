@@ -21,8 +21,7 @@ import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } fro
 import { EXPLANATION } from "../ui/explain.ts";
 import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
-import { swallowReleaseClick, useOpenedByPress, usePageCame, useStepsOnce } from "../ui/click.ts";
-import { isKept } from "../ui/kept-press.ts";
+import { isKept, swallowReleaseClick, useOpenedByPress, usePageCame, useStepsOnce } from "../ui/click.ts";
 import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";

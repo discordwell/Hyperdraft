@@ -3,7 +3,8 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Pages } from "../src/ui/kept-press.ts";
-import { byHand, isKept, keepPresses } from "../src/ui/kept-press.ts";
+import { isKept } from "../src/ui/click.ts";
+import { byHand, keepPresses } from "../src/ui/kept-press.ts";
 
 /** A thing on a page: a control by its name, an action by its key, or bare ground; 40 px each way round `at`, 400. */
 class Thing extends EventTarget {
