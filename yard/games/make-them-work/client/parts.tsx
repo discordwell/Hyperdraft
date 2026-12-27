@@ -20,7 +20,7 @@ import { GOES, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
-import { Place } from "./figure/index.tsx";
+import { Board, Place } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
@@ -80,23 +80,26 @@ export function Fitted(props: { readonly room: number; readonly gap: number; rea
 /** What is read before the town stands on a plate: no grey of a street is dark enough for words. */
 export const PLATE: CSSProperties = { background: "var(--ink)", color: "var(--paper)", padding: "2px 10px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" };
 
-/** A page of the run: the place it is in, the bar over it, what it holds in the middle and UNDO in its corner. */
-export function Page(props: Props & Before & { readonly region: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean }) {
-  const { w, h } = props.box.size, phone = useForm() === "phone", top = barOf(phone);
+/** The board with a page's name: how wide it is with a line under the name and without, how high, and how far it hangs from the bar. */
+const BOARD = { desk: { wide: 840, bare: 480, h: 104, plain: 72, over: 16 }, phone: { wide: 770, bare: 330, h: 66, plain: 46, over: 6 } } as const;
+/** A page of the run: the place it is in, the bar over it, the town's board with its name, what it holds in the middle and UNDO in its corner. `foot`: what stands on the ground before it all, and how high that is. */
+export function Page(props: Props & Before & { readonly region: string; readonly title?: string; readonly says?: ReactNode; readonly children: ReactNode; readonly bare?: boolean; readonly foot?: { readonly h: number; readonly holds: ReactNode } | null }) {
+  const { w, h } = props.box.size, phone = useForm() === "phone", top = barOf(phone), b = BOARD[phone ? "phone" : "desk"], high = props.says === undefined ? b.plain : b.h, out = props.at === "street", foot = props.foot?.h ?? 0;
+  const under = props.title === undefined ? top : top + b.over + high, wide = props.says === undefined ? b.bare : b.wide;
   return (
     <>
       <Behind {...props} />
+      {props.title !== undefined && (
+        <div style={{ position: "absolute", left: (w - wide) / 2, top: under - high }}>
+          <Board words={props.title} w={wide} h={high} posts={out} over={out ? (h - under) * 0.7 : b.over}>
+            {props.says !== undefined && <p data-words="story" style={{ margin: 0, fontSize: phone ? 17 : 20, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.says}</p>}
+          </Board>
+        </div>
+      )}
       {props.bare !== true && <Bar {...props} />}
-      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        <Fitted room={h - top - (phone ? 16 : 48)} gap={phone ? 10 : 24}>
-          {props.title !== undefined && (
-            <div style={{ ...PLATE, textAlign: "center", padding: phone ? "4px 16px" : "14px 32px" }}>
-              <h1 className="display" style={{ fontSize: phone ? 28 : "var(--fs-title)", margin: 0 }}>{props.title}</h1>
-              {props.says !== undefined && <p data-words="story" style={{ margin: phone ? 0 : "8px auto 0", maxWidth: phone ? 780 : 640, fontSize: "var(--fs-lg)" }}>{props.says}</p>}
-            </div>
-          )}
-          {props.children}
-        </Fitted>
+      {foot > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot }}>{props.foot!.holds}</div>}
+      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: under, bottom: foot, alignItems: "center", justifyContent: "center" }}>
+        <Fitted room={h - under - foot - (phone ? 12 : 32)} gap={phone ? 10 : 24}>{props.children}</Fitted>
       </div>
       {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
     </>
@@ -104,11 +107,11 @@ export function Page(props: Props & Before & { readonly region: string; readonly
 }
 
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
-type Before = { readonly at: PlaceName; readonly part?: Parameters<typeof Place>[0]["part"] };
-export function Behind({ model: { obs }, box: { size: { w, h } }, at, part }: Props & Before) {
+type Before = { readonly at: PlaceName; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
+export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight }} part={part} w={w} h={h - top} /></div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight }} part={part} w={w} h={h - top} />{over}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */

@@ -12,6 +12,7 @@ import { dropOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { art, stage } from "./art.tsx";
+import { cues } from "./cues.ts";
 import type { Model, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
@@ -23,7 +24,7 @@ import { coached } from "../fight/lesson.ts";
 import { linesOf } from "./list.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
-import { audio, heardIn } from "./sound.ts";
+import { audio } from "./sound.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -85,9 +86,7 @@ export default defineGame<Shape>({
     onStep: () => ({ up: null, first: null }),
     cancel: (local) => (local.up === null ? null : local.first === null ? { up: null, first: null } : { ...local, first: null }),
   },
-  // The fight's moments stand as long as they say, and whatever comes after one waits until it has: without a beat of its own it is laid as the
-  // moment begins, and so the numbers a step ends with took every turn off the page before a frame of it was drawn (2026-12-27).
-  cues: { panels: () => [], beats: (cue, at) => (cue.t !== "event" ? [] : cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }, ...heardIn(cue.event.shown, at.obs?.own.far ?? 0)] : [{ beat: "hold", ms: 0 }]) },
+  cues,
   gestures: (l, o) => gesture(l.key, o),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },

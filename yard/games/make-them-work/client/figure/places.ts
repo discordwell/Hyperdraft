@@ -305,6 +305,17 @@ function bed(p: Pen, at: Scenery, t: number, him: Today): void {
 const PLACES: Readonly<Record<PlaceName, (p: Pen, at: Scenery) => void>> = {
   street, shop, office, apartment, terrace: (p, at) => terrace(p, at, false), roof: (p, at) => terrace(p, at, true), closet,
 };
+/** A board as the town puts up everywhere, with its words in the town's own letters, `k` dots to a dot of theirs, and room under them. It stands on two posts, or hangs from two strings that come from above: `over` dots of either. */
+export function paintBoard(canvas: HTMLCanvasElement, w: number, h: number, words: string, k: number, posts: boolean, over: number): void {
+  if (stale(canvas, w, h, words, k, posts, over)) return;
+  const p = sheet(canvas, w, h + over, { w, h: h + over }), y = posts ? 0 : over, foot = posts ? h : 0;
+  for (const x of [Math.round(w * 0.12), Math.round(w * 0.88)]) (p.rect(x - 2, foot, posts ? 5 : 2, over, G.line), posts && p.rect(x - 1, foot, 3, over, G.wood2));
+  p.box(1, y + 1, w - 2, h - 2, G.white, G.line);
+  p.rect(2, y + h - 3, w - 4, 1, G.white2);
+  for (const x of [Math.round(w * 0.12), Math.round(w * 0.88)]) p.rect(x - 1, y + 3, 2, 2, G.wood2);
+  p.text(words, (w - wide(words, k)) / 2, y + 4 + k, G.dark, k);
+}
+
 const drawn = new WeakMap<HTMLCanvasElement, string>();
 /** Whether a canvas has to be drawn again for `ask`: nothing in the town moves but he. */
 function stale(canvas: HTMLCanvasElement, ...ask: readonly unknown[]): boolean {
