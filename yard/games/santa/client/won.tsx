@@ -36,14 +36,28 @@ const RUNS = 2600, STANDS = 2200;
 const CSS = `
 [data-control="undo"] { visibility: hidden !important; }
 .won-light { clip-path: circle(var(--far) at var(--x) var(--y)); }
-@media (prefers-reduced-motion: no-preference) { .won-light { animation: won-runs ${RUNS}ms cubic-bezier(.35,.1,.75,.8) both; } }
+@media (prefers-reduced-motion: no-preference) { .won-rolls { animation: won-rolls 620ms var(--late) cubic-bezier(.3,.5,.4,1) both; } .won-light { animation: won-runs ${RUNS}ms cubic-bezier(.35,.1,.75,.8) both; } }
+@keyframes won-rolls { from { translate: var(--from); opacity: 0; } 12% { opacity: 1; } }
 @keyframes won-runs { from { clip-path: circle(0px at var(--x) var(--y)); } }
 `;
 /** On 1440 by 810: where the first window goes on, below his feet, and how far it is from there to the last one of the picture. */
 const FIRST = { x: 1300, y: 720, far: 1420 };
 
-/** He fell over the gutter, and Santa Claude has him by the hand (a reader of the breaks, 2026-12-27: how the two came to sit side by side was missing). */
-const Saved = ({ size }: { readonly size: Size }) => <img src={PICTURES["saved"]!.url} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: size.w / size.h > 1.9 ? "50% 38%" : "50% 50%" }} />;
+/** What rolls out of his basket, in the picture's pixels: where each token comes to lie on the tiles, or falls past the gutter, and how flat it lies. */
+const SPILL = [[520, 566, 0.5], [566, 524, 0.6], [604, 588, 0.5], [500, 632, 0.55], [566, 640, 0.5], [408, 662, 0.55], [456, 778, 0.95], [350, 842, 0.8], [560, 868, 0.9]] as const, MOUTH = { x: 446, y: 470 } as const;
+
+/** He fell over the gutter, and Santa Claude has him by the hand (a reader of the breaks, 2026-12-27: how the two came to sit side by side was missing); and what he had taken rolls home. */
+function Saved({ size: { w, h } }: { readonly size: Size }) {
+  const p = PICTURES["saved"]!, k = Math.max(w / p.w, h / p.h);
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", left: (w - p.w * k) / 2, top: (h - p.h * k) * (w / h > 1.9 ? 0.38 : 0.5), width: p.w * k, height: p.h * k }}>
+      <img src={p.url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      <svg viewBox={`0 0 ${p.w} ${p.h}`} width={p.w * k} height={p.h * k} style={{ position: "absolute", inset: 0 }}>{SPILL.map(([x, y, flat], i) => (
+        <g key={i} className="won-rolls" style={{ "--from": `${MOUTH.x - x}px ${MOUTH.y - y}px`, "--late": `${300 + i * 130}ms` } as CSSProperties}><ellipse cx={x} cy={y} rx="25" ry={25 * flat} fill="var(--glow)" stroke="var(--k)" strokeWidth="5" /><ellipse cx={x} cy={y} rx="14" ry={14 * flat} fill="none" stroke="var(--glow-2)" strokeWidth="4" /></g>
+      ))}</svg>
+    </div>
+  );
+}
 
 /** The whole valley from the last roof: its windows go on, the near ones first. */
 function Roofs({ size }: { readonly size: Size }) {
