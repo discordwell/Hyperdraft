@@ -2,7 +2,7 @@
 // comes, and ends on the events that say no click is coming (a new press, the pointer taken, a key), never on a clock.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { openedBy, pageCame, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
+import { keptClick, openedBy, pageCame, swallowAgain, swallowReleaseClick } from "../src/ui/click.ts";
 
 const click = (on: EventTarget): boolean => {
   const e = new Event("click", { cancelable: true });
@@ -85,4 +85,18 @@ describe("a press meant for the page before", () => {
     expect(press(came(), 604, 297, 5_600, "further")).toBe(false);
     expect(press(came(), 604, 297, 5_300, "pick:c1", 0)).toBe(false);
   });
+});
+
+// 2026-12-27, every game: the press kept for the page that comes (ui/kept-press.ts) is the last one made before it, and was swallowed there as its own second. In a browser: gfx/input/turn.touch.spec.ts.
+it("a press kept for the page that comes is that page's, whichever guard stands there", () => {
+  const PRESS = { x: 600, y: 300, at: 5_000 };
+  for (const guard of [(on: EventTarget) => pageCame(PRESS, null, on, (then) => then(5_020), () => "start"), (on: EventTarget) => swallowAgain(PRESS, on, (then) => then(5_020), true)]) {
+    for (const isKept of [true, false]) {
+      const on = new EventTarget(), e = Object.defineProperties(new Event("click", { cancelable: true }), { clientX: { value: 600 }, clientY: { value: 300 }, timeStamp: { value: 5_040 } });
+      guard(on);
+      if (isKept) keptClick(e);
+      on.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(!isKept);
+    }
+  }
 });

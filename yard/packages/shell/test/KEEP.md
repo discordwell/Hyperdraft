@@ -193,7 +193,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - What a game says a page needs is fetched in its order, and the page before stands meanwhile (START led to a bare page, 2026-12-23): turn, whole
 - A fight whose stage is on its way keeps the page he leaves alive, however long, and never a page that says it loads (2026-12-24): turn
 - The page that goes is seen going, whole, over the one that comes, which takes his press at once (2026-12-23): gfx/turn
-- A press made while a page turns is one of the page that comes; the second of two quick ones is not (2026-12-23): gfx/turn
+- A press made while a page turns is one of the page that comes; the second of two quick ones is not (2026-12-23; every one was lost again on 12-27): gfx/turn, click-guard
 - A turn is heard, and the next page begins, when that page is on the glass (2026-12-23, twice): turn
 - A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
