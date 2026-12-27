@@ -1,4 +1,4 @@
-// How a run ends (KEPT.md B22, B26, R21 to R23): the page after it names who felled her and leads on, the climb up to it is passed
+// How a run ends (KEPT.md B22, B26, B30, R21 to R23): the page after it names who felled her and leads on, the climb up to it is passed
 // by a press, the run can be kept, his wins in a row are told, and a lost fight can be asked about.
 
 import { createElement, useState } from "react";
