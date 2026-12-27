@@ -2603,7 +2603,7 @@ export class Stage {
     this.tightens(v); if (!this.o.calm) this.raises(this.sees(v), dt);
     if (this.flights.ids().length > 0) this.astray = new Map([...this.astray, ...this.flights.ids().map((id) => [id, { x: 0, y: 0, lean: this.o.calm ? 0 : this.flights.lean(id, this.now), how: 1 }] as const)]);
     if (pace.ratio() !== this.dots) this.sharp();
-    this.draw(v); this.victory?.draw(this.now);
+    this.draw(v); this.victory?.draw();
     pace.drew();
   };
   /** How hard this hand presses what it holds: by itself, or with all that hold it. */
@@ -3215,7 +3215,7 @@ export class Stage {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
     v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
-    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
+    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, hers);
   }
   /** The flagship breaks as large as it is, and not as any ship does; a house and a wall have a way of their own to go, and go it. Whether it is seen to here. */
   sunders(id: string, free: Ev | null): boolean {
