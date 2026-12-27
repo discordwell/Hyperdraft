@@ -8,6 +8,6 @@ export const INTRO: Extract<Intro, { readonly screens: unknown }> = {
   who: "Pip", doing: "relighting three beacons to guide the night ferry home",
   screens: [
     { picture: "panel/harbour", lines: ["You are Pip. The Eclipse put out the three beacons that guide your sister's ferry home."] },
-    { picture: "panel/eclipse", lines: ["Beat each beacon's keeper to relight it. The last keeper is the Eclipse."] },
+    { picture: "panel/eclipse", lines: ["Each beacon is guarded now. Beat its guard, and it burns again. The last guard is the Eclipse."] },
   ],
 };

@@ -193,7 +193,7 @@ function stamp(r: Raster, obj: Raster, x: number, y = 0) {
   });
 }
 
-/** The stone sky of the Old Country, low enough to touch, and the stars of ore in it. */
+/** The stone sky of the King's Country, low enough to touch, and the stars of ore in it. */
 function lowSky(r: Raster) {
   for (let i = 0; i < 13; i++) {
     const h = 9 + noise(i,9)%4;

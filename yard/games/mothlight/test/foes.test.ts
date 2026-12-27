@@ -204,7 +204,8 @@ it.each([["nothing", 0], ["exposed", 1], ["exposed", 2], ["shaken", 1]] as const
     if (mark !== "nothing") Object.assign((mark === "exposed" ? player : enemies[0]!).statuses, { [mark]: n });
     return withEnergy(s, 3);
   };
-  const plate = (s: GameState): string => page(s).enemies[0]!.intent!.text;
+  // "2×4" is two hits of 4, as the sign over a foe has it.
+  const plate = (s: GameState): string => page(s).enemies[0]!.intent!.text.replace(/(\d+)x(\d+)/g, "$2×$1");
   const dial = marked("3_compass"), ahead = /Next: (.+)\.$/.exec(sign(dial, "dial")!.says)![1]!.split(". Then: ");
   const one = play(dial, "play:1"), two = play(one, "play:3"), three = play(two, "play:4");
   expect([plate(one), plate(two), plate(three)]).toEqual(ahead);

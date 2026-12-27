@@ -41,4 +41,4 @@ Do not write what you think of the game: no praise, no marks, no verdict, no adv
 
 Read nothing but this paper, your pictures and your own files: no source code, no other folder, no web page but the one your browser shows. Never use git. Start no other agents. One command at a time, each short and plain; no program, neither in a file nor typed into the shell, no long chains, no `rm`. What was refused is not done in another way.
 
-If the page does not answer, wait a minute and give `look`; if it still does not, `again` loads it anew, and your run is still there. Your last message to me is one line: how your runs ended and how many points stand in your file.
+Others may be playing on the same machine: an answer can take a minute. If the page does not answer at all, wait a minute and give `look`; if it still does not, `again` loads it anew, and your run is still there. Your last message to me is one line: how your runs ended and how many points stand in your file.

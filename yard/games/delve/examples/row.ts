@@ -6,7 +6,7 @@
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers: M is 5 at stone, 8
 // at bluesilver, 12 at lake-iron and 24 at roots-metal, then 10 more a tier; D is 2 at stone and 3 at bluesilver
-// (mechanics/course/tuning.ts). The meadow's course has 4 blocks, the caves' 5 and the Old Country's 6. A deck smaller
+// (mechanics/course/tuning.ts). The meadow's course has 4 blocks, the caves' 5 and the King's Country's 6. A deck smaller
 // than the draw is drawn whole each turn, so most examples state only the shuffles they read. A foe that picks its moves
 // at random has each move it makes stated.
 

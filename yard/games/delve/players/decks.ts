@@ -132,7 +132,7 @@ function kindKey(k: string): KindKey {
 // ---- the pool's best decks (A3 r1; LN166) -------------------------------------------------------------------------------
 
 /**
- * One archetype's best deck at a run's end in the Old Country, after Tansy's removals (the pool's synthesis 10.3): its
+ * One archetype's best deck at a run's end in the King's Country, after Tansy's removals (the pool's synthesis 10.3): its
  * cards by the decided pool's keys (content/pool/skeleton.ts), what the forge raises first, and its keepsakes. LN166 (2):
  * a card worth its partner is measured as a pair, in a deck that holds the partner; these are the decks the routes and
  * the census read a road's cards in. A3 r1, author-2-p-rules, 2026-12-12; draft decks, tuned on the built pool.

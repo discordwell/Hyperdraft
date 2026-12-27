@@ -26,6 +26,8 @@ export const lessonStyle = `
 [data-region="lesson"] button { pointer-events: auto; box-sizing: border-box; min-height: ${u(48, 44)}; padding: 0 ${u(28, 20)}; line-height: 1; text-transform: none; font-size: ${u(22, 15)}; }
 [data-region="lesson"] button[data-is="on"] { margin-top: ${u(8, 4)}; animation: lesson-right 420ms ease-out 160ms both; }
 [data-region="lesson"] button[data-is="skip"] { position: absolute; right: ${u(24, 10)}; top: ${u(20, 6)}; }
+/* On a phone the speaker has the corner, and the button stands beside it. */
+[data-region="lesson"][data-form="phone"] :is(button[data-is="skip"], [data-control="lesson-back"]) { right: 82px !important; }
 /* After a wrong move the lantern is lit again by itself, with nothing to press; and after the last water Done and Skip are one. */
 [data-region="lesson"][data-good="false"] button:not([data-is="skip"]), [data-region="lesson"]:has([data-control="lesson-done"][data-is="on"]) [data-is="skip"] { display: none; }
 /* A water that is over takes no more cards, and none of them goes under for it. */

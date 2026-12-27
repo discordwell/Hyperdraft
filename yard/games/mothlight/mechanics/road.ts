@@ -98,19 +98,24 @@ export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed
   return { seed: chartSeed(map), ways: map.stops.flatMap(s => (opened.find(d => d.stop === s.id)?.ways ?? s.to).map(to => [s.id, to] as const)) };
 }
 
-/** The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left. */
-export function choiceAt(run: Pick<RunState, "map">, stop: Pick<MapStop, "id" | "kind">): Omit<Choice, "act"> | null {
+/**
+ * The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left.
+ * For a player who has met some, in the order the run was dealt: what they never met comes first, so a new run asks what no run before it did.
+ */
+export function choiceAt(run: Pick<RunState, "map" | "deal">, stop: Pick<MapStop, "id" | "kind">): Omit<Choice, "act"> | null {
   const map = run.map;
   if (map === undefined) return null;
   if (stop.kind === "wreck") return wreck;
   if (stop.kind !== "dark") return null;
-  const order = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act));
+  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act)), dealt = run.deal?.places[map.act]?.asks;
+  // One the build has and the run was not dealt was never met.
+  const order = dealt === undefined ? all : [...all].sort((a, b) => dealt.indexOf(a.id) - dealt.indexOf(b.id));
   const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
   return order[dark.findIndex(s => s.id === stop.id) % order.length] ?? null;
 }
 
 /** The choice in front of the run, unanswered: null anywhere else. */
-export function choiceHere(run: Pick<RunState, "map" | "act">, r: Json | null): { readonly stop: MapStop; readonly choice: Omit<Choice, "act"> } | null {
+export function choiceHere(run: Pick<RunState, "map" | "act" | "deal">, r: Json | null): { readonly stop: MapStop; readonly choice: Omit<Choice, "act"> } | null {
   const stop = run.map === undefined ? null : stopAt(run.map);
   if (stop === null || roadIn(r).done.some(d => d.act === run.act && d.stop === stop.id)) return null;
   const choice = choiceAt(run, stop);
@@ -528,6 +533,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
   let next: Lantern = { ...(r as Lantern) };
   for (const change of does) next = give(sim, next, litIn(r), stop, choice.name, change, burned);
   const road = roadIn(next);
+  if (stop.kind === "dark") run.asked = [...(run.asked ?? []), choice.id];
   return { ...next, road: { ...road, seen, best: Math.max(road.best, next.lit), done: [...road.done, { act: run.act, stop: stop.id, choice: choice.id, answer: id!, ...(does.some(change => change.do === "sail") ? { ways: stop.to } : {}) }] } };
 }
 

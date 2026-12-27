@@ -19,7 +19,7 @@ import type { DelveObs } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { GROUND, RUN } from "./skin.tsx";
 import type { Dug, Frame, Hollow, Stop } from "./skin/lastdig.ts";
-import { ACTS, ROWS, edgeOf, homeOf, lastDig, seatOf, unitOf } from "./skin/lastdig.ts";
+import { ACTS, edgeOf, homeOf, lastDig, placeOf, unitOf } from "./skin/lastdig.ts";
 import { playedGame } from "./table.tsx";
 import { LIP } from "./frame/room.ts";
 
@@ -151,7 +151,7 @@ function Spot(props: { readonly o: DelveObs; readonly stop: DugStop; readonly la
 export function DigSpots(props: { readonly o: DelveObs; readonly frame: Frame; readonly cell: number; readonly form: Form }) {
   const { o, frame, cell } = props, least = props.form === "phone" ? PHONE.tap : 0, stops = o.dig?.stops ?? [];
   return stops.map((s, i) => {
-    const at = seatOf(frame, s.act - 1, Math.min(s.row, ROWS)), h = Math.max(least, at.h * cell);
+    const at = placeOf(frame, { act: s.act - 1, row: s.row }), h = Math.max(least, at.h * cell);
     return <Spot key={`${s.act}.${s.row}`} o={o} stop={s} last={i === stops.length - 1} rect={{ x: at.x * cell, y: at.y * cell - (h - at.h * cell) / 2, w: at.w * cell, h }} />;
   });
 }
