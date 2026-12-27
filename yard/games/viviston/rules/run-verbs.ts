@@ -96,9 +96,9 @@ export type RunWords = {
   leads(to: readonly string[]): string;
   risk(to: string, of: number): string;
   parts(family: Exclude<Family, "start"> | null, rarity: Shown | null, n: number): string;
-  person(n: number, came?: Came | "then"): string;
+  person(n: number, came?: Came | "then", free?: boolean): string;
   off(name: string | null): string;
-  gain(name: string): string;
+  gain(name: string, free?: boolean): string;
   fight(rank: "fight" | "hard"): string;
   next(how: Begin, came?: Came | "then"): string;
   know(what: Known): string;
@@ -208,8 +208,8 @@ export const runVerbs = (say: RunWords) => ({
   home: verb<None, Hands>({ run: (c) => c.home(), can: (at) => at.deck.length > 1, words: () => say.home(), worth: () => HOME }),
   // `n`: how many to choose from; three, if nothing is said. Whoever may choose among three finds somebody better.
   parts: verb<{ readonly family: Exclude<Family, "start"> | null; readonly rarity: Shown | null; readonly n?: number }, Hands>({ run: (c, p) => c.parts(p.family, p.rarity, p.n ?? 3), words: (p) => say.parts(p.family, p.rarity, p.n ?? 3), worth: (p) => PARTS[p.rarity ?? "common"] }),
-  person: verb<{ readonly n?: number }, Hands>({ run: (c, p) => c.person(p.n ?? 1), words: (p, _t, came) => say.person(p.n ?? 1, came), worth: (p, at) => ((PERSON * (4 - at.act)) / 3) * ((p.n ?? 1) > 1 ? 1.4 : 1) }),
-  gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t) => say.gain(t.name(p.id)), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
+  person: verb<{ readonly n?: number }, Hands>({ run: (c, p) => c.person(p.n ?? 1), words: (p, _t, came, free) => say.person(p.n ?? 1, came, free), worth: (p, at) => ((PERSON * (4 - at.act)) / 3) * ((p.n ?? 1) > 1 ? 1.4 : 1) }),
+  gain: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.gain(p.id), can: (at, p) => !at.people.includes(p.id), words: (p, t, _came, free) => say.gain(t.name(p.id), free), worth: (p, at, t) => t.personWorth(p.id) * (4 - at.act) / 3 }),
   // Worth what such a fight pays, less what it costs her.
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),
   next: verb<{ readonly how: Begin }, Hands>({ run: (c, p) => c.next(p.how), words: (p, _, came) => say.next(p.how, came), worth: (p, at) => BEGIN[p.how] * (BEGIN[p.how] < 0 ? dear(at) : 1) }),
