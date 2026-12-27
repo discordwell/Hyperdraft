@@ -7,30 +7,14 @@ import { describe, expect, it } from "vitest";
 import type { Decided, GameClient, Speed } from "../src/game.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
 import { undoStands } from "../src/ui/UndoButton.tsx";
-import type { TinyShape, TinyState } from "./fixture/engine.ts";
-import { FIGHTS, engine, newRun } from "./fixture/engine.ts";
+import { ends as game } from "./fixture/ends.ts";
+import type { TinyShape } from "./fixture/engine.ts";
+import { nearItsEnd as save } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
 
-/** The fixture, whose run is won with the blow that wins its last fight. */
-const game: GameClient<TinyShape> = {
-  ...tiny,
-  words: { ...tiny.words, over: { won: "All gone home." } },
-  engine: {
-    ...engine,
-    step: (s, key) => {
-      const r = engine.step(s, key);
-      return r.ok && r.state.page === "reward" && r.state.fights === FIGHTS - 1 ? { ...r, state: { ...r.state, page: "over", result: "won" }, log: [...r.log, { e: "ended", result: "won" }] } : r;
-    },
-  },
-};
 /** With nothing to be seen of a step: no blow, no fall, no turn of the page. */
 const bare: GameClient<TinyShape> = { ...game, cues: { ...tiny.cues, beats: () => [] } };
-
-const start = newRun({ seed: 1, difficulty: "regular", variant: null });
-const weak = { ...start, foe: { ...start.foe!, hp: 6 }, hand: [{ uid: 1, card: "hit" }] } satisfies TinyState;
-/** One Hit from the end of its first fight or of its last, or one turn from the hero's. */
-const save = { fight: weak, won: { ...weak, fights: FIGHTS - 1 }, lost: { ...start, hp: 1 } } satisfies Record<string, TinyState>;
 
 type Seen = { readonly at: number; readonly page: string; readonly decided: Decided | undefined };
 /** What the page says of a fight's end from the press that brings it until the next one stands, each change of it once. `pressAt`: a press on the page after so many ms. */

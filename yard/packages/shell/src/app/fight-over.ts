@@ -1,5 +1,5 @@
 // The end of a fight, on the fight's own page (docs/yard/shell/ends.md; HOW.md section 6: "The end of a run is seen where it
-// happens"). With the blow that decides it what lay on the table leaves (theme/css.ts `data-decided`); where the run is over
+// happens"). With the blow that decides it what lay on the table leaves (theme/decided.ts); where the run is over
 // with it, a few large words say so there (app/Decided.tsx), and the page goes once they can have been read. The replay says
 // when that blow lands and asks whether the page may go (stage/timeline.ts); the store keeps one of these.
 // Regression (the players' films of eleven games, 2026-12-27; BRIEF 5.228): each game had this to do by itself, and in five

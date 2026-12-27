@@ -111,7 +111,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A won run's ending is reached again (G2-won-reload): won-reload
-- The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends
+- The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
 - A lesson never waits behind a page for good (2026-12-24): lesson
