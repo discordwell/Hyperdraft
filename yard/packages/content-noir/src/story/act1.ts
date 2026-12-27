@@ -29,7 +29,7 @@ const ragmanLoft = (picture: string | null) =>
     speaker: "bust/ragman",
     head: "bust/ragman",
     ...(picture === null ? {} : { picture: { cracked: picture } }),
-    cracked: ["It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill."],
+    cracked: ["It was never my money, Mr. Sloane. Ida Pruitt owes Mr. Ashworth, up on Crown Hill."],
     knows: [],
   }) as const;
 
