@@ -116,12 +116,12 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };
   const cup = aside ? (plan.wide ? 34 : 15) : plan.wide ? 46 : 20;
-  // The cups hang where neither the creature in front nor the shadow's own eyes are; over a small one's crown.
+  // The cups hang where neither the creature in front nor the shadow's own eyes are; over a small one's crown, those of two in one line: the lower ones lay in the flames.
   const [from, to, block] = [head.y - head.r * 1.25, head.y + head.r * 1.25, cup * 1.75];
   const lower = height - tall; // a shadow with wide wings is not so tall: its crown is further down the wall
   const [top, clear] = [free - lower, half.clear - lower];
   const middle = Math.max(top, half.clear * 0.5 - lower);
-  const hang = aside ? -block : middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
+  const hang = aside ? -lower - block : middle + block <= from || middle >= to ? middle : to + block <= clear ? Math.max(to, top) : Math.max(from - block, top);
   const drawn = s.h / (1 - 2 * m.pad); // the figure's picture has its rim round it
   const attack = known(b.attack), hit = known(attack?.damage), health = known(b.health);
   const style = {

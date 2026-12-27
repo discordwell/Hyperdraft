@@ -8,7 +8,7 @@ import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { dealLesson } from './lesson-steps';
-import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
+import { chosenAt, introSeen, keepChosen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
 import { levelFor } from './record';
@@ -47,12 +47,12 @@ export default function DoorPage() {
 /** `ahead`: put up where nobody sees it (rehearse.tsx). */
 export function Door({ game, served, ahead = false }: { game: GameModule; served: GameOnTable; ahead?: boolean }) {
   const [was] = useState(() => {
-    const last = lastPicked(game.id);
-    const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
+    const there = (decks?: { you: string; foe: string }) => (decks && [decks.you, decks.foe].every((deck) => served.decks.some((d) => d.id === deck)) ? decks : undefined);
+    return { ...served.first, level: levelFor(game.id), ...there(lastPicked(game.id)), ...there(chosenAt(game.id)) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
+  useEffect(() => { if (!ahead) keepChosen(game.id, { you, foe }); }, [ahead, game.id, you, foe]);
   const [asked] = useSearchParams(), hookUp = asked.get('guest') === 'foe'; // from the shelf's "Hook it up"
   const [watch, setWatch] = useState(false);
   const { busy, failed, come, open } = useOpening();

@@ -60,6 +60,9 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const point = front ? half.front : half.bench(spot);
   const cut = vast ? h * 0.1 : 0; // the vast stand behind the table: what is under its edge is not seen, however they lean
   const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
+  // How far up from its feet the table goes, and how much of it is its own: beyond that, under a wide wing or a hem behind the table's edge, lies the last
+  // place of the bench, and a card that was let go there was fed to it (2026-12-27).
+  const stand = [half.front[1] - half.edge, 2 * plan.ring.front] as const;
   const lights = c.lights ?? list((play.preview?.board.cards[id] as Card | undefined)?.lights) ?? []; // one still in the hand: what it would hold here, and not what its card gives when it is burnt
   const cups = cupsOf(lights, list(then?.lights));
   // What is held can be fed to it: an empty cup waits for each light that would come.
@@ -118,7 +121,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     >
       {/* Two of the vast overlap where they face each other: a wing is whose it is, and the empty corner of the other's picture is not in its way (2026-12-24).
           And whoever can grow has before him, on the wall, what he is to step into: what one sees of it past his head is the wall and not him (2026-12-24). */}
-      {(vast || (front && grows)) && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share)) }} />}
+      {(vast || (front && grows)) && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share), false, vast ? { from: 1 - cut / h, wide: stand[1] / (h * m.r) } : undefined) }} />}
       <i className="kin-foot" />
       {/* What it can become now looms behind it in the colour it has on the wall, which may be telling of another one. */}
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
@@ -156,7 +159,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], front ? Math.max(h * m.r, part[2]) : part[2]]} />}
+      {own && <Mouth id={id} halves={halves} stand={stand} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], front ? Math.max(h * m.r, part[2]) : part[2]]} />}
     </Place>
   );
 }

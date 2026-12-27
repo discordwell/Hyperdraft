@@ -2,7 +2,7 @@
 
 In the sunbeam nothing goes wrong for you: a cat of yours that loses there lies down in your sunbeam all the same. So more than half of your leads go there, with cats you want lying in your house: Tabitha is 7 points there, win or lose. In the matches you win, about seven cats lie there before the last round.
 
-Four in the sunbeam with Sir Reginald Loafington II among them, and each is worth 3.
+Four in the sunbeam with Sir Reginald Loafington II among them, and each is worth 1 more.
 
 ## What to keep
 
@@ -16,7 +16,7 @@ Knives leads for the sunbeam: when she loses, she still lies down in yours, and 
 
 Getting sick is no disaster here: let Doctor Naptime lie down anywhere, win or lose, and everyone at your bowl moves to the sunbeam. You win more often with a sick bowl on the way than without.
 
-Mister Whiskers takes a trick they lead for the couch and brings both cats to the sunbeam.
+Mister Whiskers takes a round they lead for the couch and brings both cats to the sunbeam.
 
 ## Traps
 
@@ -24,7 +24,7 @@ Losing for the sunbeam still gives them their own cat there. Two sure points for
 
 A full sunbeam is one place: Princess Mayhem the Fourth trades all of it for theirs. When she may still come, have an answer below 4, or something at the bowl too.
 
-Eclipse in your sunbeam costs 1 a cat. Lose the trick she leads.
+Eclipse in your sunbeam costs 1 a cat. Lose the round she leads.
 
 ## Against the other houses
 

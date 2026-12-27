@@ -135,6 +135,9 @@ export interface Told {
   form?: string;
   light?: Light;
   lights?: Light[];
+  /** A card drawn: by whose power, or for whose fall. */
+  gave?: string;
+  lost?: string;
 }
 
 /** What a creature still in the hand may become: its forms as they are printed. */
