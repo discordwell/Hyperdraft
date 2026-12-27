@@ -2,7 +2,7 @@
 
 import type { MapState, RunState } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, aheadOf, shuffled } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS, type Developer } from "./developers.ts";
+import { DEVELOPERS, type Developer, calledIn } from "./developers.ts";
 import { LAST_ACT, metBefore, nightOf } from "./night.ts";
 import type { Place } from "./stops.ts";
 
@@ -68,6 +68,9 @@ export function livesHere(run: RunState): ReadonlyMap<string, Developer> {
   if (last !== undefined && waits !== undefined) home.set(last.id, waits);
   const houses = map.stops.filter((s) => HOUSE.has(s.kind) && !home.has(s.id)).sort((a, b) => a.row - b.row), who = handOut(map, houses, people.length);
   for (const [i, house] of houses.entries()) { const d = people[who[i]!]; if (d !== undefined) home.set(house.id, d); }
+  // Nobody's name is on two houses of a night: another in each act, and another again for the second house of one of them.
+  const often = new Map<string, number>();
+  for (const [stop, d] of home) { const n = often.get(d.id) ?? 0; often.set(d.id, n + 1); home.set(stop, calledIn(d, run.act, n)); }
   kept = { of, home };
   return home;
 }
