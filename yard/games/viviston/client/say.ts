@@ -1,7 +1,9 @@
 // What the pages take from the story by a thing's id: the words of a signal, what somebody was, and which painting is shown.
 
+import { sayOf, saysOf } from "../content/about-words.ts";
 import { SIGNAL_NAMES } from "../content/names.ts";
 import { BEGIN_WORDS, COMES_BACK } from "../content/words.ts";
+import type { About } from "../rules/about.ts";
 import type { Observation } from "../rules/observe.ts";
 import { PEOPLE } from "../story/people.ts";
 import type { Signal } from "../story/signals.ts";
@@ -14,14 +16,14 @@ export const beginWords: Readonly<Record<string, string>> = BEGIN_WORDS;
 
 const plain = (id: string): string => id.charAt(0).toUpperCase() + id.slice(1);
 
-/** The signal's name, its picture in words, what we say of it, and what each choice is called. */
-export function signalWords(id: string): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
+/** The signal's name, its picture in words, what we say of it, and what each choice is called. `about`: what of this run it is about. */
+export function signalWords(id: string, about: About = {}): { readonly name: string; readonly picture: string; readonly says: readonly string[]; choice(id: string): string } {
   const s = (SIGNALS as Readonly<Record<string, Signal>>)[id];
   const name = (SIGNAL_NAMES as Readonly<Record<string, string>>)[id] ?? plain(id);
   if (s === undefined) return { name, picture: "", says: [], choice: plain };
   return {
-    name, picture: s.picture, says: s.says,
-    choice: (c) => s.choices.find((x) => x.id === c)?.label ?? plain(c),
+    name, picture: s.picture, says: saysOf(s, about),
+    choice: (c) => sayOf(s.choices.find((x) => x.id === c)?.label ?? plain(c), about),
   };
 }
 /** What somebody did before they come aboard. */

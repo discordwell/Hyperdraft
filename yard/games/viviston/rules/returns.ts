@@ -4,6 +4,7 @@ import type { Book } from "./book.ts";
 import { journeys, type Way, ways } from "./chart.ts";
 import { pick, rollAt } from "./dice.ts";
 import { type Had, freshest } from "./fresh.ts";
+import type { About } from "./about.ts";
 import type { Back, Coming, Meets, RunState, Stop, Use } from "./types.ts";
 
 /** Which rolls of the seed say where they stand: none is taken from the run's dice, so the chart and the fights roll as they would without them. */
@@ -29,9 +30,10 @@ function freeFor(s: RunState, { at }: Back): readonly string[] {
   return at.map((kind) => free.filter((x) => x.kind === kind)).find((of) => of.length > 0)?.map((x) => x.id) ?? [];
 }
 
-/** Whoever comes for somebody who is not aboard, does not come. */
+/** Whoever comes for somebody who is not aboard, or because of a hand that she has no more, does not come. */
 export function noLonger(book: Book, s: RunState): void {
-  const wants = ({ id }: { readonly id: string }): boolean => { const who = book.signals[id]?.needs; return who === undefined || book.people[who] === undefined || s.people.some((p) => p.id === who); };
+  const has = (uid: string | number): boolean => s.deck.some((c) => c.uid === uid) || (s.out ?? []).some((o) => o.card.uid === uid);
+  const wants = ({ id, about }: { readonly id: string; readonly about?: About }): boolean => { if (about?.uid !== undefined && !has(about.uid)) return false; const who = book.signals[id]?.needs; return who === undefined || book.people[who] === undefined || s.people.some((p) => p.id === who); };
   if (!s.promises.every(wants)) s.promises = s.promises.filter(wants);
   if (!s.returns.every(wants)) s.returns = s.returns.filter(wants);
 }
@@ -75,10 +77,11 @@ export const canCome = (book: Book, s: RunState, id: string): boolean => landing
 export const isOpen = (s: RunState): boolean => [...s.promises, ...s.returns].some((p) => p.act === s.act);
 
 /** Somebody is to come back: they stand on this chart at once, or wait for the next. */
-export function promised(book: Book, s: RunState, id: string): boolean {
+export function promised(book: Book, s: RunState, id: string, about?: About): boolean {
   const to = landing(book, s, id);
   if (to === null) return false;
-  if (to.stop === null) s.promises.push({ id, act: s.act }); else s.returns.push({ id, act: s.act, stop: to.stop });
+  const of = about === undefined ? {} : { about };
+  if (to.stop === null) s.promises.push({ id, act: s.act, ...of }); else s.returns.push({ id, act: s.act, stop: to.stop, ...of });
   return true;
 }
 
