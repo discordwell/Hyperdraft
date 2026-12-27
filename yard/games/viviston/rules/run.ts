@@ -5,7 +5,7 @@
 // and a queue of asks (wrecks in her hands, somebody who would come aboard, another arm, parts to choose from).
 // While an ask waits, it is the page; when none does, the place is.
 
-import { type About, choicesOf, settled } from "./about.ts";
+import { type About, aboutHere } from "./about.ts";
 import type { Book } from "./book.ts";
 import { bossesOf, drawChart, journeys, stopOf } from "./chart.ts";
 import { die, loose, newDice, pick, some, whole } from "./dice.ts";
@@ -13,7 +13,7 @@ import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { type Had, NOTHING as NOTHING_BEFORE } from "./fresh.ts";
 import { grewBy } from "./plus.ts";
-import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
+import { asked, choiceNo, daysMore, eatOf, fedBy, freeRacks, furtherable, grafted, healOf, homeFor, isCity, joinedParts, lightsIn, meetingOf, offersOf, pickable, relitAt, rulesOf, untold } from "./reckon.ts";
 import { comeBack, leaver, leaverOf, noLonger, promised } from "./returns.ts";
 import { WHOLE, fallen } from "./siege.ts";
 import { gripOf, type Hands, lastTaken, strongest } from "./run-verbs.ts";
@@ -108,7 +108,7 @@ export function runOf(book: Book): Run {
           { key: "done", do: "done" },
         ];
       case "signal": {
-        const choices = choicesOf(book.signals[place.id], place.about);
+        const choices = offersOf(book, s, place);
         return [...choices.filter((c) => choiceNo(book, s, c) === null).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), ...(choices.some((c) => c.must === true) ? [] : [leave])];
       }
       case "seam":
@@ -293,7 +293,7 @@ class Work {
       }
       case "choose": {
         const { id: signal, about } = s.place as PlaceOf<"signal">, of = about === undefined ? {} : { about };
-        const choice = choicesOf(book.signals[signal], about).find((c) => c.id === a.id);
+        const choice = offersOf(book, s, s.place as PlaceOf<"signal">).find((c) => c.id === a.id);
         s.chosen.push({ signal, choice: a.id, ...of, day: s.day });
         this.of = about;
         this.leave();
@@ -437,8 +437,7 @@ class Work {
   meetSignal(id: string, had?: About): void {
     const { s, book } = this;
     s.shown.signals.push(id);
-    // Its own die, out of the seed and the way she has come: no roll of the run goes for it.
-    const about = settled(book, s, id, loose(s.dice.seed + 7919 * s.day + s.shown.signals.length), had);
+    const about = aboutHere(book, s, id, had);
     s.place = { at: "signal", id, ...(about === undefined ? {} : { about }) };
     this.moment("signal");
   }
@@ -798,6 +797,11 @@ class Work {
 
   readonly hands: Hands = {
     containers: (n) => this.containers(n, n > 0 ? "gained" : "paid"),
+    cargo: (n) => {
+      const fit = Math.min(n, Math.max(0, freeRacks(this.s)));
+      this.containers(fit, "gained");
+      if (n > fit) this.hands.lights(n - fit);
+    },
     blood: (n) => (n > 0 ? this.heal(n, "other") : this.bleed(-n)),
     bloodMax: (n) => {
       const { s } = this;

@@ -16,7 +16,7 @@ export const NUMBERS: Numbers = {
   hulls: [1, 1.3, 1.3],
   mend: { hard: 0.5, regular: 0.5 },
   relights: 1,
-  stops: { fight: 4, hard: 2, port: 1, quiet: 2, lifeboat: 1, graveyard: 1, signal: 2 },
+  stops: { fight: 4, hard: 2, port: 1, quiet: 2, lifeboat: 1, graveyard: 1, signal: 3 },
   more: 1,
   extra: ["fight", "port"],
   shows: { fight: 2, hard: 3, boss: 3 },

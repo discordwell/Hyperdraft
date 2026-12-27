@@ -4,7 +4,8 @@
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
 import { freshest } from "./fresh.ts";
-import { comesTo, foesIn, rulesOf, standsIn } from "./reckon.ts";
+import { aboutHere } from "./about.ts";
+import { canChoose, comesTo, foesIn, joinedParts, offersOf, rulesOf, standsIn } from "./reckon.ts";
 import { isOpen } from "./returns.ts";
 import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
@@ -21,18 +22,26 @@ export function partsOf(book: Book, family: Exclude<Family, "start"> | null, rar
 /** Those of them that such a stop may show. */
 export const shownAt = (book: Book, at: Parameters<Book["mayShow"]>[1], family: Exclude<Family, "start"> | null, rarity: Shown | null): string[] => partsOf(book, family, rarity).filter((id) => book.mayShow(id, at));
 
+/**
+ * What goes with what she has begun: it is shown `leans` times as often, at docks, on wrecks, in quiet water and among those who ask to come aboard. (The lead, 2026-12-27, after the owner: "you just
+ * need to be able to actually make it happen!" Of 96 runs that wanted a chain of hands 62 ended without one part for it.) Somebody aboard counts twice, for they are in every fight, and so does a part that
+ * has grown further: on that she builds. Of several that are shown together the last one does not lean, so that something else can always come.
+ */
+export const withHers = (book: Book, s: RunState): ReturnType<Book["goesWith"]> =>
+  book.goesWith({ parts: joinedParts(s).flatMap((c) => (c.way === null ? [c.id] : [c.id, c.id])), people: s.people.flatMap((p) => [p.id, p.id]) });
+
 /** `n` different parts of a list, each as likely as its rarity makes it against the others still there. `grown`: the share that has grown further already. */
 export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number, grown = book.numbers.furthered[s.act - 1] ?? 0): CardOffer[] {
   const left = [...new Set(from)];
   const out: CardOffer[] = [];
-  while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, s, d, left), grown));
+  while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, s, d, left, [], n > 1 && out.length === n - 1), grown));
   return out;
 }
 /** What she may grow where she lies still: each comes better already, in her own way, as no part torn off a ship does. (2026-12-24: growing is to give what metal cannot.) */
 export const layGrown = (book: Book, s: RunState): CardOffer[] => show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown, 1).map((c) => (c.level === 1 ? { ...c, way: "own" } : c));
-/** Takes one out of `left`, each as likely as its rarity makes it, more if it goes with what she set out with, and less with each one of it that is in `deck` already. */
-function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = []): string {
-  const goWith = s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? []);
+/** Takes one out of `left`, each as likely as its rarity makes it, more if it goes with what she set out with or has begun, unless it is to be `free` of that, and less with each one of it that is in `deck` already. */
+function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = [], free = false): string {
+  const goWith = [...(s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? [])), ...(free ? [] : withHers(book, s).parts)];
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
     return isShown(r) ? book.numbers.weight[r] * (goWith.includes(id) ? book.numbers.leans : 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
@@ -90,9 +99,10 @@ const unlaid = (book: Book, s: RunState): number =>
 export const mayCome = (book: Pick<Book, "people">, unmet: readonly string[], ahead: number): string[] =>
   unmet.filter((id) => costless(book, id)).length > ahead ? [...unmet] : unmet.filter((id) => !costless(book, id));
 
-const meet = (s: RunState, d: Die, pool: readonly string[]): string | null => {
+/** One of these; whoever goes with what she has begun is met more often (`withHers`), unless there is somebody to be met whatever she has. */
+const meet = (book: Book, s: RunState, d: Die, pool: readonly string[], free = false): string | null => {
   if (pool.length === 0) return null;
-  const id = pick(d, pool);
+  const hers = free ? [] : withHers(book, s).people, id = pick(d, pool.flatMap((x) => Array.from({ length: hers.includes(x) ? book.numbers.leans : 1 }, () => x)));
   s.shown.people.push(id);
   return id;
 };
@@ -101,7 +111,7 @@ const next = (book: Book, s: RunState): string[] => mayCome(book, strangers(book
 /** So many this run has not met; fewer, or nobody, once it has met the others. */
 export const somebodies = (book: Book, s: RunState, n: number): string[] => Array.from({ length: n }, () => somebody(book, s)).filter((id) => id !== null);
 /** Somebody this run has not met, or null when there is nobody left who may come. */
-export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), freshest(next(book, s), s.before?.people));
+export const somebody = (book: Book, s: RunState): string | null => meet(book, s, die(s.dice, "people"), freshest(next(book, s), s.before?.people));
 /**
  * Who asks to come aboard once such a group is beaten; null: nobody. Whoever is locked up in one of its ships, unless this run has met
  * them already, aboard or left behind, or the run before had them. A prison ship always holds something: without such a name it is a stranger, whom the dice choose
@@ -120,7 +130,7 @@ export function prisoner(book: Book, s: RunState, rank: Rank, group: string): Pr
  * always, so that one can be taken every time. (Asked for so, 2026-12-23.)
  */
 export function layLifeboat(book: Book, s: RunState): string[] {
-  const d = die(s.dice, "people"), one = meet(s, d, freshest(strangers(book, s).filter((id) => costless(book, id)), s.before?.people));
+  const d = die(s.dice, "people"), one = meet(book, s, d, freshest(strangers(book, s).filter((id) => costless(book, id)), s.before?.people), true);
   const others = Array.from({ length: book.numbers.lifeboat - (one === null ? 0 : 1) }, () => somebody(book, s));
   return some(d, [one, ...others].filter((id) => id !== null), book.numbers.lifeboat);
 }
@@ -132,9 +142,10 @@ const bringsBack = (book: Book, id: string): boolean => book.signals[id]?.choice
  * A signal this run has not shown, of those for the act she is in; null when none is left. As long as somebody is to come back for a
  * choice of this act, none is drawn that brings another back: sooner one of another act that is whole in itself (asked for so, 2026-12-24).
  * Of those that may come, one that no run before this had, or the one that was the longest ago (`fresh.ts`).
+ * Never one in which she could do nothing as she is now (asked for so, 2026-12-27: "in every state an event can be met in, at least one choice can be paid and does something").
  */
 export function anySignal(book: Book, s: RunState): string | null {
-  const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => !s.shown.signals.includes(id));
+  const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => { if (s.shown.signals.includes(id)) return false; const about = aboutHere(book, s, id); return canChoose(book, s, offersOf(book, s, about === undefined ? { id } : { id, about })); });
   const here = fresh.filter((id) => (book.signals[id]?.acts ?? [s.act]).includes(s.act));
   const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
   const pools = isOpen(s) ? [whole(here), whole(fresh), here] : [here];
