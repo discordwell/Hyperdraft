@@ -37,6 +37,11 @@ export default defineGame<KinBoard>({
   ],
   lesson,
   terms: TERMS,
+  // What it lacks to grow stands on the wall: it was said first to whoever asked why it cannot attack (2026-12-27).
+  refusal: (own) => {
+    const those = own.some((m) => m.kind !== 'grow') ? own.filter((m) => m.kind !== 'grow') : own, whys = new Set(those.map((m) => m.why_not!));
+    return whys.size === 1 ? [...whys][0] : [...new Set(those.map((m) => `${m.label}: ${m.why_not}`))].join('\n');
+  },
   signs,
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,

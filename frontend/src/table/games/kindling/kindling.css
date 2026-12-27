@@ -229,6 +229,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
 .kin-will[data-way=up] { color: #2f6b3c; }
+.kin-spot[data-front] .kin-being[data-who=foe] .kin-heart ~ .kin-will { left: auto; right: 74%; } /* on the side of its creature: whoever sits on the last place of the bench stood over it (2026-12-27) */
 .kin-will[data-last] { font-size: calc(var(--s) * .5); padding: .14em .16em; background: #221c32; color: #fbf1d9; }
 .kin-will svg { display: block; width: 1em; height: 1em; }
 .kin-will[data-went] { animation: t-goes-in .2s ease-in both; }
@@ -338,6 +339,7 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 .kin-asks[data-holding] { opacity: .5; pointer-events: none; }
 .kin-asks:is([data-of=open], [data-of=promote]) { transform: translate(-50%, -100%); pointer-events: none; text-align: center; transition: opacity .15s .2s; }
 .kin-asks:is([data-of=open], [data-of=promote])[data-holding] { opacity: 0; transition-delay: 0s; }
+.kin-asks:is([data-of=open], [data-of=promote]):not([data-holding]) > b { pointer-events: auto; } /* pointed at, it says what the choice costs later */
 .kin-asks small { display: block; padding-top: .3em; font: 500 .68em/1.1 var(--t-font); }
 .kin-asks > b { animation: kin-asks .2s ease-out; }
 @keyframes kin-asks { from { opacity: 0; translate: 0 -10px; } }
@@ -469,6 +471,8 @@ button.kin-verb:disabled, .kin-cast:disabled { pointer-events: none; }
 /* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
 .kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
 .kin-spot[data-front] { --late: .38s; }
+/* With it goes all that told of it: hearts and paws stood over an empty bench, and a shadow of nobody (2026-12-27). */
+.kin[data-won=you] .kin-being[data-who=foe] > :not(.kin-body, .kin-behind), .kin[data-won=foe] .kin-being[data-who=you] > :not(.kin-body, .kin-behind) { opacity: 0; transition: opacity .3s .5s; }
 @keyframes kin-topples { 0% { transform: perspective(1100px) rotateX(0); animation-timing-function: cubic-bezier(.3, 0, .5, 1); } 22% { transform: perspective(1100px) rotateX(-7deg); animation-timing-function: cubic-bezier(.6, 0, .95, .6); } 74% { transform: perspective(1100px) rotateX(86deg); animation-timing-function: ease-out; } 86% { transform: perspective(1100px) rotateX(80deg); } 100% { transform: perspective(1100px) rotateX(87deg); } }
 .kin[data-won=you] .kin-form[data-who=foe], .kin[data-won=foe] .kin-form[data-who=you], .kin[data-won] .kin-wants { opacity: 0; animation: none; transition: opacity .7s .3s; }
 .kin[data-won=you] .kin-spot[data-front]:has([data-who=you]) .kin-body, .kin[data-won=foe] .kin-spot[data-front]:has([data-who=foe]) .kin-body { animation: kin-cheers .46s .75s 2 both; }
