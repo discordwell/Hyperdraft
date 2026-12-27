@@ -94,6 +94,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F104. With thousands both buttons run over: "+2,271 H BOSS 9,613 H", the plus and the last H cut by the edge of the screen. (F98; phone2, 4.9)
 - F105. The end of a day: patience falls from 38 to 14, the largest loss of an act, between two pictures. The new day and its cards stand there at once, and nobody is seen handing him anything. (phone2, 4.5)
 - F106. A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3)
+- F110. STILL UPSTAIRS with seven: three small windows in a row, the fourth alone under the first, a grey hole beside it, and "next" and the arrows cover half of the small ones. (desk2 0797, with F99)
+- F111. The last night: NEXT WEEK, the one word for Vivian beginning again, is written across the top bar over what he wears, for a second, while her number lies over the BOSS tag. It was won before it was read, and the two who came with her stand there half a second. (desk2 0866-film, with F95)
+- F112. "+3,484 H" and "+3,744 H" over two who sit side by side touch and read as one long number. (desk2 0826)
+- F113. "the Vivian 10" in the note of OVERTIME: she has a name, so no "the". (desk2 0826)
+- F105, seen by both: at a desk it is a small dark −40 at the left edge of the hand, half gone already; 59 patience fall to 19, Doug does not stir and says "And?". (desk2 0784-film)
 
 ## The fight: not understood
 
@@ -128,6 +133,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F107. "BOSS 1,800 H" on both buttons: only when it fell to 1,513 and 1,355 was it seen that it is what will be left of the boss's week. With Vivian it says 9,398 while her plate says 5,049 > 3,998: the week still to come is in the one and not in the other. (phone2, 4.7 and 4.9)
 - F108. END TURN's note names who does it, "the Thought Leader 26", and the button says −11: that 16 is shrugged off and 1 is Doug's own work is left out. (F44; phone2, 4.7)
 - F109. "taken back" stands in red over the Run Club Captain, and held they say only "Brings 2 Interns along. Only one desk is free." (F30; phone2, 4.7)
+- F114. Over Vivian, whose first of two weeks the night fills, stands "fails" in green where everybody else has "signs": who fails, she or I? That she begins again and brings two new people, who would have cost 46 of 43 patience, only the note of OVERTIME says, after YOU GIVE IN had frightened. (desk2 0826)
+- F115. The last night: Conference Call+ on the Chief Efficiency Officer took every desk from 10 to 18 cans, and OVERTIME stayed at +7,228 to the hour, tried twice. The note says "a can for each round, until nobody has one left"; if a night has an end, no page says so. (desk2, 4.8)
 
 ## The figure (main's drawing, client/figure/drawn/)
 
@@ -136,6 +143,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - D4. With the Bathrobe on, whatever gloves he puts on are hidden in its sleeves: nothing changes in the mirror at the one moment one looks for it.
 - D3. ~~The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture.~~ mended
 - D5. The last night ("pass"): he has none of the staff cards at his neck there, in the mirror and on the map a moment later the whole bunch. SceneAsk takes no lanyards.
+- D6. The staff card with the old photograph on the last page ("tag"): WHO'S THIS? THE TRAINEE. comes 7 s after the page, and its words are the smallest on it. Who had not waited took the near picture without words for a mistake. (desk2)
 
 ## The pages
 
@@ -203,6 +211,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P60. ~~The last page named four who mow, and not Bryce, nor Vivian, nor who came along to the end; in the smallest print of the page.~~ mended: they come first, in 20 px
 - P61. ~~Forty Boxes: CARRY SOME, and nobody carried.~~ mended: he holds one, one stands by the door, and the pile is smaller
 - P62. ~~Every elevator of every city stopped between 7 and 8.~~ mended: higher from city to city
+- P63. ~~The last night bus: none of the three who came along sat in it, and "Intern, who drives" had lost its article.~~ mended
+- P64. ~~Phone, the lesson: with a sentence of any length SKIP lay wholly under the deck's button, and a finger there opened the list. Nobody could leave.~~ mended here: the sentence has the room the signs at the right leave, and wraps
+- Read under this and not wrong any more: "the night bus did not come after the win" and "in 61 days" were the page as it had been loaded at 22:37.
 
 ## Great turns, and what they had cost
 
@@ -223,3 +234,7 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Tricks that win by themselves, seen by both: cans for everybody from the Chief Efficiency Officer (Conference Call+ or One More Thing on them), the Thought Leader on step 2 or 3 outdoing the Run Club Captain, Doug sits, and one night on day 2 or 3. With Reply All and Cc Everybody nothing in act 3 or 4 is large enough. Six fights of one run.
 - Hard, phone, act 4: the Team Lead makes the two before them work again; outdoing the Thought Leader, one Promotion on them: END TURN 76, 122, 855, a night of 2,210 on day 2 of an apartment, for two energy and one day of saved cans. The same row carried the last building: +1,435 on day 1, all eight signed, and 10,449 hours in the night of day 2, 45 of 45 patience left (Reply All+, Block Party, Titles for All, two Senior Partners, 99 emails). **The last fight was the easiest of the act: Vivian's own act had nobody left to make work.** Part of the ease may be the hint's, which this player read in every fight.
 - Hard, phone, act 4's Apartment with the Pool, the one fight of the act with a price: Stock Options+, Titles for All and Everybody, Now+ took END TURN from +26 to +419 and cost 26 patience; on day 2 he hands over 4 hours for each of ten, END TURN reads YOU GIVE IN, OVERTIME beside it WINS, 14 of 45 left. Earned.
+- Regular, desk, the last building: OVERTIME said YOU GIVE IN, 3,788 hours short. Conference Call+ on the Consultant left 24 calls (+9,148), then Mine Too on the Chief of Staff, who lets somebody work twice for each call: emails 66 to 240, +9,436, WINS. Two cards and two energy on two people never looked at before; three days of building and 13 patience. Earned, "the best minute of the run". The whole run is won, 112 signed in 61 days, no hint asked.
+- Regular, desk, act 4's Garden on the Roof: "taken back" stood on whoever the Philanthropist would take, before anything was pressed; so the step went to Doug, who can't be taken, and a Job Offer hired the Captain back. Earned.
+
+**Whole runs counted beside them** (`heads`, 60 each, on f681b3a0a8, before the bosses of acts 3 and 4 got weeks a tenth shorter): Regular: the newcomer wins 23, whoever knows it 100. Hard: 0 and 60. The builder's count after that change is in own.md: 36 and 99, 2 and 63. The aims are 35 to 40 for a first run on Regular, 5 to 10 on Hard, and about half for the strongest on Hard. Both strong test players and both people win by the same row.
