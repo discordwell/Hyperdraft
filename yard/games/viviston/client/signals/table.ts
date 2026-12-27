@@ -23,6 +23,8 @@ export type Told = { readonly happens: Happens; readonly calls: boolean };
 const lies = (id: string, { does = "lies", calls = true }: { readonly does?: "lies" | "drifts"; readonly calls?: boolean } = {}): Told => ({ happens: { is: "alongside", who: "ship", id, does }, calls });
 const comes = (id: string): Told => ({ happens: { is: "alongside", who: "person", id }, calls: true });
 export const HAPPENS: Readonly<Record<SignalId, Told>> = {
+  // One painting each: what comes is heard, and nothing is drawn of it; what is said of one below goes before it.
+  ...Object.fromEntries((Object.keys(EVENTS) as EventId[]).map((id) => [id, comes(id)])) as Record<EventId, Told>,
   knocking: { happens: { is: "container", does: "knocks" }, calls: false },
   ticking: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
   wilfWrites: { happens: { is: "hands", does: "takes", with: "letter" }, calls: false },
@@ -45,8 +47,6 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   wantsOff: lies("passenger"), before: lies("start", { does: "drifts", calls: false }), beforeCrew: { happens: { is: "container", does: "falls open" }, calls: false }, beforeCargo: { happens: { is: "container", does: "falls open" }, calls: false },
   trial: lies("court1"), trialWon: lies("court1"), trialLost: lies("court1"), shadow: { happens: { is: "mirrors", on: "craft" }, calls: false }, sunk: lies("court2", { calls: false }), stuck: lies("picket"),
   bait: { happens: { is: "container", does: "knocks" }, calls: false }, baitOne: { happens: { is: "container", does: "falls open" }, calls: false }, baitTwo: { happens: { is: "container", does: "falls open" }, calls: false }, baitAll: { happens: { is: "container", does: "falls open" }, calls: false }, baitBlast: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
-  // One painting each: what comes is heard, and nothing is drawn of it.
-  ...Object.fromEntries((Object.keys(EVENTS) as EventId[]).map((id) => [id, comes(id)])) as Record<EventId, Told>,
   ...Object.fromEntries((["nadiaWrites", "ferdieOwes", "inesWeds", "brunoCooks", "mirelaHeld"] as const).map((id) => [id, { happens: { is: "hands", does: "takes", with: "letter" }, calls: false }])) as Record<"nadiaWrites" | "ferdieOwes" | "inesWeds" | "brunoCooks" | "mirelaHeld", Told>,
   nadiaBack: lies("court2"), ferdieSold: lies("passenger"), inesKin: lies("picket"), brunoMoves: lies("passenger"), mirelaOut: lies("passenger"),
   onYourBack: { happens: { is: "hands", does: "disagree" }, calls: false }, claireAsked: lies("court1"),
