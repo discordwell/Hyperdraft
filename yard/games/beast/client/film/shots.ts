@@ -58,6 +58,14 @@ const SHOTS: readonly Shot[] = [
     breathes: [],
   },
   {
+    // From the two of them back, until one sees which cell is the open one.
+    key: "scene/a3-end-last",
+    from: { at: [0.6, 0.45], near: 1.45 },
+    to: { at: [0.52, 0.48], near: 1.01 },
+    goes: [700, 7000],
+    breathes: [],
+  },
+  {
     key: "scene/a3-end-grass",
     from: { at: [0.5, 0.45], near: 1 },
     to: { at: [0.58, 0.42], near: 1.45 },
