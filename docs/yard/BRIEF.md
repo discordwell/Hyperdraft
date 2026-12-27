@@ -6638,3 +6638,20 @@ the private copy of his words and in no file of this repository.)
 ### 5.219 Sound has a mute button (2026-12-27)
 
 - "if you're adding sound, it needs to have a mute button". On every page of every game, the title, the story and the last page too, a speaker stands in the corner before the menu; one press and nothing is heard, S does the same.
+
+### 5.220 A game that is played many times (2026-12-27)
+
+After he had won HOLD FAST. What each of these means for every game stands below it.
+
+- "We need some more variety in events. [...] it's not bad. We just need more. I just don't want to get it every time." And: "There are still repetitions. [...] If I'm going to play this a lot, the events and your essentially crew that joins will need variety. They're good scenes but we need more."
+  - The profile remembers which events, people and scenes a player has had. A new run brings first what was never seen, then what was seen longest ago. Nothing that is "always the first" may be the same in every run.
+- "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together. I kind of tried to do this with Harrow. I don't know. Maybe it doesn't quite work out."
+  - A piece is connected when it takes up something this run already had (who is there, whom one has beaten, what one chose), says so in its first sentence, and leaves something that a later piece takes up.
+- Of a last battle: "a slog"; "if you had a position where you could get all 40 lights on, you were basically about to win. and no we are just starting phase 2 of fucking 5"; "damage that you do to his shutters should be done to him".
+  - Two ways to win move one and the same bar. What hits a part of the boss hits the boss. No rule limits what one great turn may do: a combination that somebody has built up has to pay. The way to win that a player is on is said, with how far it is.
+- "Something that has your ship in HP": a blow as large as all one's health, which can be answered, is remembered. "I don't want you to over-index on that."
+- "This actually feels like a pretty good example of kind of the game design school that I told you, where everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." Single cards that stop a whole attack are part of it and are not made weaker because they are strong.
+- "The idea behind the lights is that they essentially represent the strength of the human resistance, like when you land you're basically delivering them a bunch of weapons and being like, 'All right go throw off your oppressors now, we'll prevent you from being orbital bombarded.'" Of a part that did not belong to that: it "feels like a Victorian holdover". A number of the game stands for one thing in its world, and everything that touches the number belongs to that thing.
+- "I have no idea who the fuck the Sixtieth is supposed to be. Most of the others at least kinda make sense." Whoever comes aboard is understood at the first look: what they are, and what they are there for. A name is a name.
+- "I do like the variety on the pictures [...] but some of those illustrations are just kind of janky still." Many hands, and every picture is looked at in the size it is shown: hands, eyes, things that hang in the air.
+- "If you want variety in final bosses, you could have a whole Bitaxi giant habitat mothership."

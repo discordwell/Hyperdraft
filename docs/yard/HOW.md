@@ -82,6 +82,10 @@ The pool is as large as its jobs.
   when it comes back. Anybody can pay it off; whoever invests in it makes it a weapon, one part at a time.
 - **A people is known by how it fights** (BRIEF 5.208): one way for each, felt in the hand. A puzzle one solves once is a fight on the way, never the last boss.
 
+- **Made to be played many times** (BRIEF 5.220): the profile remembers events, people and scenes; what was never seen comes first, then what was seen longest ago (HOLD FAST has it: ten runs in a row
+  without one event twice in a row; the kit takes it over from there). Each event takes up something this run already had and leaves something for a later one.
+- **One bar in a last battle:** every way to win moves it, and no rule caps a great turn.
+
 ## 3. Balance
 
 **Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: eleven things to have in mind and the numbers to begin with. The second is for

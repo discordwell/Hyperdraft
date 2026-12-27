@@ -54,6 +54,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   "are often just kinda there": an act gets several, "to give players some variety". (12-23)
 - A last boss that takes his cards is "the right kind of frustrating"; one that is a "huge sack of HP" is not. (12-25)
 - "If [the last boss] is tough then we need more damage scaling options!" (12-25)
+- Of a last battle that was "a slog": two ways to win move one bar, what hits a boss's parts hits the boss, and a great turn may do all it can. (12-27, BRIEF 5.220)
 - "Ordinary hallway fights should cost health and often can cost a lot of health." (12-04)
 - A deck that plays fifteen cards a turn needs a foe that minds: "some sort of a time eater". (12-12, to Codex)
 
@@ -66,6 +67,11 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - The strongest player wins "about 25% of the time" (12-02, "I'm just guessing"), "20% of the time" (12-12, to Codex).
 - Balance is tested by "agents that see an api-like interface for what the player-visible gamestate is + tools. Mouse play is for like a final quality pass." (12-25) How: [players/README.md](players/README.md).
 - A strong card that no test player takes "is a failure of the agent harness". (12-25) A thin deck has a worth too: "if you have an idea of how good each card is and you're drawing your more valuable cards every turn it increases value".
+
+**Played many times**
+- "If I'm going to play this a lot, the events and [...] crew that joins will need variety. They're good scenes but we need more." (12-27) What a player has not seen comes first.
+- "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together." (12-27)
+- The feeling to aim at: "everything feels broken. Like you, the player, are absolutely ripping the game to shreds even if it really isn't." (12-27)
 
 **Screens and words**
 - "Make the mechanic something that a human will infer, without text, simply from how the visual elements work." (12-21)
