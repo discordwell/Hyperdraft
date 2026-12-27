@@ -100,7 +100,7 @@ import { Bodies } from "./numbers.tsx";
 import { AboutMark, PlaceMark } from "./place-mark.tsx";
 import { usePlacesWorth } from "./worth.ts";
 import { GroundCount, HandTab, PhoneBandGround, PhoneChoice, PhoneDone, PhoneNotch, PhoneSheet, tabGhost } from "./phone/band.tsx";
-import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, PLATE_GAP, PLATE_ROW, TAB_SIGN, wordsBy, TAB_REACH, phoneTaken } from "./phone/fight.tsx";
+import { BAR_PARTS, INTENT as PHONE_INTENT, PHONE_CAPTION, captionNamePx, isPhoneLayout, phoneCaptionRoom, phoneIdleRoom, phoneTipRoom, PLATE_GAP, PLATE_ROW, TAB_SIGN, wordsBy, TAB_REACH, phoneTaken } from "./phone/fight.tsx";
 import { CHOOSE_LINE, TAKE_BACK, freeFlatcarLine, heldTabLine, touchHandLine } from "./phone/words.tsx";
 import { pressed } from "./phone/rect.tsx";
 import { NameBoard } from "./board.tsx";
@@ -1271,8 +1271,10 @@ export function Fight(props: Props) {
   const settled = m.ending === undefined && choice === null && onNewestTurn(m);
   // The tutorial's lesson comes first; the sight's line waits for the end of it.
   const lesson = m.lesson === undefined || m.lesson.over === true ? null : m.lesson;
-  const sightLine = !settled || taught.off || lesson !== null || !hits || taught.told.includes("sight") ? null : sightLesson({ l, phone: phone !== null, lever, box: box.size, aims: [...aims.keys()], drawn }, tx);
-  stood.current = [...stood.current.filter((turn) => turn !== turnNow), ...(turnNow !== null && sightLine !== null ? [turnNow] : [])];
+  const sightLine = !settled || taught.off || lesson !== null || !hits || taught.told.includes("sight") ? null : sightLesson({ l, phone: phone !== null, lever, box: box.size, aims: [...aims.keys()], drawn, bar: phone === null ? null : phoneTipRoom(phone, o.inner.run.relics.length) }, tx);
+  // While the turn plays out, the line gone with it, that it stood as the turn was ended still counts. Regression (a player by
+  // finger, 2026-12-27): it never did, and the line lay over the foes turn after turn.
+  if (settled) stood.current = [...stood.current.filter((turn) => turn !== turnNow), ...(turnNow !== null && sightLine !== null ? [turnNow] : [])];
   /** The step it speaks of: the one the last turn was ended without, else the one that stands. */
   const speaks = lesson?.missed ?? lesson?.step ?? null;
   const aimed = lesson === null ? [] : held.hand.flatMap((h) => playsOf(m.legal, h.uid).flatMap((p) => (p.target === null ? [] : [{ card: h.uid, foe: p.target }])));
@@ -1779,16 +1781,27 @@ function AimSight(props: { readonly foe: EnemyView; readonly says: TipWords; rea
 /** Where Daisy's health after the turn is written on her plate: at its right, under the bar on a desk, on its row on a phone. */
 const afterRect = (row: Rect): Rect => ({ x: row.x + row.w - 46, y: row.y + 3, w: 42, h: row.h - 6 });
 
-type LessonAt = { readonly line: string; readonly px: number; readonly rect: Rect; readonly points: Points };
+type LessonAt = { readonly line: string; readonly px: number; readonly rect: Rect; readonly points: Points | null };
 
-/** Where the sight's line stands, while there is another foe to set it on: by that foe, clear of what is drawn round it. */
-function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; readonly lever: LeverPlace; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[] }, tx: TextPx = DRAWN_PX): LessonAt | null {
+/** The sight's line in one row in the run bar, where it covers nothing drawn there. */
+function onBar(bar: Rect | null, drawn: readonly Rect[], line: string, px: number): { readonly rect: Rect; readonly points: null } | null {
+  // As wide as the row is drawn: a sentence of small letters is narrower than the measure of a card's words.
+  const w = Math.ceil(line.length * px * 0.42) + 24, h = px * 1.28 + 18;
+  const rect = bar === null ? null : { x: bar.x, y: bar.y + (bar.h - h) / 2, w, h };
+  return rect === null || w > bar!.w || drawn.some((r) => meets(r, rect)) ? null : { rect, points: null };
+}
+
+/**
+ * Where the sight's line stands, while there is another foe to set it on: by that foe, clear of what is drawn round it; on a
+ * phone with no such place in the run bar (`bar`), where it covers nobody.
+ */
+function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; readonly bar: Rect | null; readonly lever: LeverPlace; readonly box: { readonly w: number; readonly h: number }; readonly aims: readonly number[]; readonly drawn: readonly Rect[] }, tx: TextPx = DRAWN_PX): LessonAt | null {
   const drawnPx = p.phone ? 13 : 15;
   const px = tx(drawnPx);
   const line = p.phone ? SIGHT_LESSON.touch : SIGHT_LESSON.mouse;
   const w = ((p.phone ? 140 : 168) * px) / drawnPx;
   const h = Math.ceil(line.length / Math.floor((w - 24) / (px * 0.52))) * px * 1.28 + 18;
-  const rowW = Math.ceil(line.length * px * 0.5) + 24;
+  const rowW = Math.ceil(line.length * px * 0.5) + 24, tall = px * 1.28 + 18;
   const taken = [...p.drawn, leverRect(p.lever)];
   for (const uid of p.aims) {
     const f = p.l.foes.find((x) => x.uid === uid);
@@ -1801,8 +1814,9 @@ function sightLesson(p: { readonly l: TrainLayout; readonly phone: boolean; read
       { rect: { x: f.box.x + f.box.w + 12, y, w, h }, points: { side: "left", at: h / 2 - 8 } as Points },
       { rect: { x: f.feet.x - w / 2, y: f.intent.y - INTENT.h - 14 - h, w, h }, points: { side: "down", at: w / 2 - 8 } as Points },
     ], [...taken, ...others], p.box)
+      ?? onBar(p.bar, p.drawn, line, px)
       // Over the foes themselves, in one row, where the ground round them is full: a press goes through the line.
-      ?? firstClear([{ rect: { x: rowX, y: f.box.y + 2, w: rowW, h: px * 1.28 + 18 }, points: { side: "down", at: f.feet.x - rowX - 8 } as Points }], taken, p.box);
+      ?? firstClear([{ rect: { x: rowX, y: f.box.y + 2, w: rowW, h: tall }, points: { side: "down", at: f.feet.x - rowX - 8 } as Points }], taken, p.box);
     if (found !== null) return { line, px, ...found };
   }
   return px > drawnPx ? sightLesson(p) : null;

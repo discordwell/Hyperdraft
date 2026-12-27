@@ -95,18 +95,11 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
-  const chip = (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : MISSES } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
+  return (
+    <ChipFace glyph={c.glyph} u={props.u} lead={c.then === true && <Then u={props.u} />} dashed={c.later === true} struck={c.misses === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(reached(c) ? { face: LIT } : {})} {...(c.idle === true || c.misses === true ? { style: c.idle === true ? IDLE : MISSES } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
       <ChipNumber chip={c} u={props.u} />
       {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
     </ChipFace>
-  );
-  if (c.then !== true) return chip;
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 3 * props.u }}>
-      <Then u={props.u} />
-      {chip}
-    </span>
   );
 }
 

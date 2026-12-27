@@ -78,7 +78,7 @@ export function Offer(props: Props) {
           <div {...his}>
             <NearCar r={L.car} />
           </div>
-          {L.side !== null ? <OnItsSide at={L.side} px={won === null ? namePx(foundAt(o), L.side) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
+          {L.side !== null && L.named !== null ? <OnItsSide at={won === null ? L.named : L.side} px={won === null ? namePx(foundAt(o), L.named) : L.side.px}>{won === null ? <span style={{ whiteSpace: "normal" }}>{foundAt(o)}</span> : <Paid won={won} o={o} px={L.side.px} phone={L.phone} />}</OnItsSide> : won !== null && <PaidUnseen won={won} />}
           <div {...his} data-zone={ZONE.reward} data-at-once="">
             {cards.map((face, i) => (
               <Ticket key={`${face.card}-${i}`} face={face} needs={needs(face)} uid={1000 + i} actionKey={keyOf(face.card)} r={L.tickets[i]!} phone={L.phone} />

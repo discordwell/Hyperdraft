@@ -690,6 +690,11 @@ const barItem = (chars: number, sign = 18): number => sign + 5 + Math.ceil(textW
  */
 export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: (1 + CORNER_SIGNS) * TAP + 14 + (CORNER_SIGNS - 1) * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
 
+/** DETAILS on the bar, and the gap beside it. */
+const DETAILS_W = 62 + 14;
+/** Where a tip of one row stands on the bar, between the day and DETAILS, so that it lies over nobody. */
+export const phoneTipRoom = (l: PhoneTrainLayout, fittings: number): Rect => ({ x: BAR_PARTS.left, y: 0, w: l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting - DETAILS_W, h: l.bar.h });
+
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
   return lines.reduce<Said[]>((out, s) => (s.by === null && out.length > 0 ? [...out.slice(0, -1), { ...out.at(-1)!, text: `${out.at(-1)!.text} ${s.text}` }] : [...out, s]), []);
