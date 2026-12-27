@@ -5,7 +5,7 @@ import { book, tongue } from "../../../content/game.ts";
 import { ROOM_SEEN, type RoomId, SEES, WAITS } from "../../../story/comic/saga.ts";
 import { peopleOf } from "../../peoples.ts";
 import { WAITING } from "../chapter/waits.ts";
-import { broadOf, slimFirst, stands } from "../chapter/figures.ts";
+import { broadOf, isLow, slimFirst, stands } from "../chapter/figures.ts";
 import { boxOf, lay, shaken } from "../draw.ts";
 import type { Balloon, Box, Panel, Picture, Point } from "../page.ts";
 import type { Turn, Who } from "./log.ts";
@@ -82,7 +82,7 @@ type Make = { readonly of: string | Picture; readonly sees: string; /** Where it
 /** A door that is higher than wide has no room beside a face: there the words stand at their feet, and they in the middle. */
 const slimDoor = ({ w, h, cut }: How): boolean => cut !== true && w < 420 && h > 1.05 * w;
 /** Whoever comes through a door has a face, and the words stand at their feet. */
-const atFeet = (how: How): Places => (how.cut === true ? { at: ["tl"], wide: 0.36 } : { at: ["bl"], ...(slimDoor(how) ? {} : { wide: 0.66 }), high: 0.36 });
+const atFeet = (how: How, id: string): Places => (how.cut === true ? { at: ["tl"], wide: 0.36 } : { at: [/* over the head of whoever is low (Oksana had them on her face, 2026-12-27) */ isLow(id) ? "tl" : "bl"], ...(slimDoor(how) ? {} : { wide: 0.66 }), high: 0.36 });
 function inDoor(of: "cell" | "hatch", id: string, how: How): Picture {
   const { w, h, cut } = how;
   const [mid, sill, tall] = of === "cell" ? [0.56, 0.81, 0.52] : [0.5, 0.8, 0.46], shape = 1.25, seen = Math.min(1, 1.12 * tall + 0.12), rw = Math.min(1, (seen * (w / h)) / shape), rh = (rw * shape) / (w / h), y = Math.max(0, Math.min(1 - rh, sill + 0.07 * Math.min(1, rh / 0.6) - rh)), x = Math.max(0, Math.min(1 - rw, mid - (cut === true ? 0.46 : slimDoor(how) ? 0.52 : 0.68) * rw));
@@ -169,7 +169,7 @@ export function make(x: Scene, how: How): Make {
       const id = x.who.slice(2), sees = SEES.joins.replace("{who}", nameOf(x.who));
       if (x.who.startsWith("p:")) {
         const cell = x.from === "hard" || x.from === "boss";
-        return { of: inDoor(cell ? "cell" : "hatch", id, how), says: atFeet(how), sees };
+        return { of: inDoor(cell ? "cell" : "hatch", id, how), says: atFeet(how, id), sees };
       }
       return { of: shot(how, { sky: skyOf(x.act), at: [0, -20], k: fits(how, 760, 560), things: [...(x.of === undefined ? [] : [{ t: "ship", kind: faceOf(x.of), at: [250, -190], long: 760, turn: 16, as: "stern" } as Thing, { t: "bits", at: [130, -60], n: 9, far: 330, of: whose(x.of), size: 54, seed } as Thing]), { t: "hand", part: id, from: [-470, 330], bend: [-330, 130], to: [-170, 60], turn: -14, size: 220 }] }), says: { at: ["tl"], wide: 0.94 }, sees };
     }
@@ -252,7 +252,7 @@ export function make(x: Scene, how: How): Make {
     }
     // In a narrow panel it is the chair that is seen, with what sits in it whole.
     case "cabin": return { of: x.how === "tossed" ? { of: "cabin-tossed", ...((share) => (share > 0.86 ? {} : { shows: [0.07, 0, share, 1] as const }))((w / h) * (941 / 1672)) } : calm(how), sees: SEES[x.how], says: { at: ["tl"], one: x.how === "calm" ? "bl" : "tl" } };
-    case "cell": { const id = x.who.slice(2); return { of: inDoor("cell", id, how), says: atFeet(how), sees: SEES.cell.replace("{who}", nameOf(x.who)) }; }
+    case "cell": { const id = x.who.slice(2); return { of: inDoor("cell", id, how), says: atFeet(how, id), sees: SEES.cell.replace("{who}", nameOf(x.who)) }; }
     case "rests": return { of: shot(how, { sky: "night", at: [700, 262], k: fits(how, 2500, 700), things: [her({ shut: true, lid: 0 })] }), says: { at: ["tl"], wide: 0.46, high: 0.8 }, sees: SEES.rests };
     case "boss": {
       const kind = faceOf(x.group in book.foes ? x.group : x.kind), long = isCourt(kind) ? 2100 : 1560, high = (shapeOf(kind)?.high ?? 0.5) * long, by = x.box === true ? "box" : x.by, k = covers(how, 1900, Math.min(820, Math.max(560, high)));
