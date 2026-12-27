@@ -1,14 +1,14 @@
 {
- "commit": "4bd278317c782c12be526882320af5cd52635667",
+ "commit": "5111e5294b1f073bc2d8ae94654d229e88fe7088",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T15:51:38Z",
+ "moved": "2026-12-27T16:03:03Z",
  "news": {
-  "said": "The choices beside a hand no longer flicker when the pointer rests near them.",
-  "at": "2026-12-27T15:51:38Z"
+  "said": "What you carry no longer swings to and fro when the mouse trembles.",
+  "at": "2026-12-27T16:03:03Z"
  }
 }
