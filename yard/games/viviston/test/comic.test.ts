@@ -47,7 +47,7 @@ const tellAll = (told: Told): readonly string[] => pagesOf(told).flatMap((p) => 
 /** Whole runs of the game's own players, each played once however many of these ask for it. */
 const RUNS = new Map<string, ReturnType<typeof sagaOf>>();
 const runOf = (seed: number, who: "QUICK" | "FAIR" | "PLAIN"): ReturnType<typeof sagaOf> => { const key = `${seed} ${who}`, had = RUNS.get(key) ?? sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14); RUNS.set(key, had); return had; };
-const SEEDS = [[301, "QUICK"], /* won by the lights */ [316, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [723, "QUICK"], [213, "FAIR"], [728, "FAIR"], [513, "PLAIN"], [518, "PLAIN"]] as const;
+const SEEDS = [[301, "QUICK"], [316, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [723, "QUICK"], [213, "FAIR"], [728, "FAIR"], [513, "PLAIN"], [518, "PLAIN"]] as const;
 
 describe("the comic of a run", () => {
   it("tells of a fight nothing that was taken back", () => {
@@ -78,7 +78,7 @@ describe("the comic of a run", () => {
     for (let seed = 300; seed < 320; seed++) {
       const { told, worst } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (worst.n === 0) continue;
       const hurt = told.scenes.filter((x) => ["worst", "beat", "lowest", "bleeds", "blow"].includes(x.s) || (x.s === "earns" && x.took === true)); if (hurt.length === 0) missing.push(`run ${seed}: nobody hurt her, and ${worst.kinds.join(", ")} took ${worst.n}`);
-      if (worst.n >= 7 && !(hurt.some((x) => "turn" in x && x.turn?.blood === worst.left) || hurt.some((x) => x.s === "earns"))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${told.scenes.map((x) => x.s).join(" ")}`);
+      if (worst.n >= 7 && !(hurt.some((x) => "turn" in x && x.turn != null && (x.turn.blood === worst.left || /* of two that took as much it is the rougher one */ x.turn.was - x.turn.blood >= worst.n)) || hurt.some((x) => x.s === "earns"))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${told.scenes.map((x) => x.s).join(" ")}`);
     }
     expect(missing).toEqual([]);
   }, 120_000);
@@ -137,19 +137,32 @@ describe("the comic of a run", () => {
 
   // It had one picture among the others, and how it was won was told nowhere (ruled on 2026-12-27): the last battle of a won run is the main scene, whichever way it was won.
   it("a won run's last battle has a page to itself, which ends the way it was won", () => {
-    const wrong: string[] = []; const ways = new Set<string>();
+    const wrong: string[] = []; let won_ = 0;
+    // Every won run both ways, whichever way it went: with its ship broken by a hand of hers, and with the ship still there and all lights on.
+    const as = (l: Log, group: string, force: boolean): Log => ({ ...l, steps: l.steps.map((s, i, all) => ({ ...s, notes: (s.notes ?? []).flatMap((x) => { const it = x.n !== "act" ? x : { ...x, broke: (x.broke ?? []).filter((k) => k !== group), ends: (x.ends ?? []).filter(([k]) => k !== group) }; return force && x.n === "won" && i === all.findLastIndex((q) => q.notes?.some((y) => y.n === "won") === true) ? [{ n: "act" as const, broke: [group], ends: [[group, "c:greatArm"] as const] }, x] : [it]; }) })) });
     for (const [seed, who] of SEEDS) {
-      const { won, acts, end } = runOf(seed, who), { told, fights } = acts.at(-1)!, last = fights.at(-1)!, at = `run ${seed}, ${who}`; if (!won) { if (told.crown !== undefined) wrong.push(`${at}: was lost`); continue; }
-      const force = last.broke.includes(last.group), sheets = sheetsOf(told), page = sheets.at(-1)!.places.map((q) => q.scene), drawn = pagesOf(told).at(-1)!, area = (p: Panel): number => p.box[2] * p.box[3]; ways.add(force ? "force" : "lights");
-      if (page.length < 3 || page.length > 5) wrong.push(`${at}: ${page.length} pictures`); if (page[0]!.s !== "meets" || !page.some((x) => x.s === "earns")) wrong.push(`${at}: ${page.map((x) => x.s).join(" ")}`);
-      if (sheets.slice(0, -1).some((x) => x.places.some((q) => "day" in q.scene && q.scene.day === last.day))) wrong.push(`${at}: it is told on another page too`);
-      const over = page.findLast((x) => x.s !== "bleeds")!; if (force ? over.s !== "breaks" || over.kind !== last.group || over.crown?.lights !== end.lights : over.s !== "allLit") wrong.push(`${at}: by ${force ? "force" : "lights"}, and it ends with ${over.s}`);
-      if (!drawn.panels.every((p) => area(p) <= area(drawn.panels.at(-1)!))) wrong.push(`${at}: its end is not the largest picture`);
+      const { won, acts, end, log } = runOf(seed, who), last = acts.at(-1)!.fights.at(-1)!; if (!won) { if (acts.at(-1)!.told.crown !== undefined) wrong.push(`run ${seed}, ${who}: was lost`); continue; }
+      won_++; for (const force of [true, false]) {
+        const at = `run ${seed}, ${who}, by ${force ? "force" : "lights"}`, told = storyOf(as(log, last.group, force), end, STARTER, null), sheets = sheetsOf(told), page = sheets.at(-1)!.places.map((q) => q.scene), drawn = pagesOf(told).at(-1)!, area = (p: Panel): number => p.box[2] * p.box[3];
+        if (page.length < 3 || page.length > 5) wrong.push(`${at}: ${page.length} pictures`); if (page[0]!.s !== "meets" || !page.some((x) => x.s === "earns")) wrong.push(`${at}: ${page.map((x) => x.s).join(" ")}`);
+        if (sheets.slice(0, -1).some((x) => x.places.some((q) => "day" in q.scene && q.scene.s !== "event" && q.scene.day === last.day))) wrong.push(`${at}: it is told on another page too`);
+        const over = page.findLast((x) => x.s !== "bleeds")!; if (force ? over.s !== "breaks" || over.kind !== last.group || over.crown?.lights !== end.lights : over.s !== "allLit") wrong.push(`${at}: it ends with ${over.s}`);
+        if (!drawn.panels.every((p) => area(p) <= area(drawn.panels.at(-1)!))) wrong.push(`${at}: its end is not the largest picture`);
+      }
     }
-    expect(wrong).toEqual([]); expect([...ways].sort()).toEqual(["force", "lights"]);
+    expect(wrong).toEqual([]); expect(won_).toBeGreaterThan(0);
   }, 300_000);
 
-  // The City Mirror strikes "by the city", and a thrown container was praised for it: whatever began with a "c" was taken for one (found 2026-12-27). What a shutter took its wall took too, and was counted twice; what the districts fire is nobody's aboard.
+  // "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together" (the owner, 2026-12-27).
+  it("takes up what was chosen between the fights, with people who were aboard by then", () => {
+    const wrong: string[] = []; let told_ = 0;
+    for (const [seed, who] of SEEDS) { const { acts, end } = runOf(seed, who), chose = new Set(end.chosen.flatMap((c) => (c.choice === null ? [] : [`${c.signal}.${c.choice}`]))), came = new Map(end.story.flatMap((l) => (l.what === "aboard" ? [[l.id, l.day] as const] : [])));
+      for (const { told } of acts) for (const x of told.scenes) if (x.s === "event") { told_++; const at = `run ${seed}, act ${told.act}, ${x.id}`; if (!chose.has(x.id)) wrong.push(`${at}: was not chosen`); for (const p of x.people) if ((came.get(p) ?? 99) > x.day) wrong.push(`${at}: ${p} came later`); }
+    }
+    expect(told_).toBeGreaterThan(8); expect(wrong).toEqual([]);
+  }, 300_000);
+
+  // The City Mirror (Rebel Radio since) strikes "by the city", and a thrown container was praised for it: whatever began with a "c" was taken for one (found 2026-12-27). What a shutter took its wall took too, and was counted twice; what the districts fire is nobody's aboard.
   it("who broke a ship is who did it: a container only where one was thrown, and the city where the city fired", () => {
     const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY;
     for (let key = go(s); key !== "f:end"; key = go(s)) [l, s] = write(l, s, key);
@@ -270,8 +283,8 @@ describe("the comic of a run", () => {
       const [x0, y0, w, h] = q.box, shot = shotOf(q.picture.of), told = `run ${seed}, act ${act.act}, ${q.id}: “${(q.says ?? []).map((b) => b.text).join(" ")}”`;
       if (shot !== null) for (const t of shot.things) { if (t.t !== "person") continue; const { mouth: [mx, my] } = stands(t.id, [0, 0], 1, 1); if (on(q, [x0 + w / 2 + (t.at[0] + mx * t.high - shot.at[0]) * shot.k, y0 + h / 2 + (t.at[1] + my * t.high - shot.at[1]) * shot.k], 0.03 * t.high * shot.k)) wrong.push(`${told} on ${t.id}`); }
       else for (const l of q.picture.lays ?? []) {
-        // Only the cabin and the passage: at a door the words are at somebody's feet.
-        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
+        // Only the cabin, the passage and her rooms: at a door the words are at somebody's feet.
+        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage|room)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
         if (on(q, [x0 + ((l.at[0] + (mx * high) / wide - sx) / sw) * w, y0 + ((l.at[1] + high / 2 + my * high - sy) / sh) * h], (0.03 * high * h) / sh)) wrong.push(`${told} on ${id}`);
       }
     }

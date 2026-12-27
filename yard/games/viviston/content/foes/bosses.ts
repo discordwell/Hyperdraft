@@ -129,7 +129,7 @@ const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.f
  * broken. There are more of them the longer it takes, so one sees the end coming: the wall is down by then, or the city is lit, or he is at all of them.
  */
 export const everythingInItsPlace = foe({
-  act: 3, hull: 850, storms: "itself", pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes around.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, ...MARKS },
+  act: 3, hull: 1000, storms: "itself", pull: 99, wreck: 20, /* It is its open shutters that fire on the city. */ shades: 0, parts: [], calls: "As the turn ends, another shutter comes around.", n: { lit: 2, every: 3, most: 5, shuts: 1, turns: 1, ...MARKS },
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The open shutters strike: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. What hurts a shutter hurts the Absolute as much. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it. " + STORMED,
   hard: {
@@ -176,7 +176,7 @@ const HELD = {
 } satisfies FoeHooks<{ hit: number; times: number }>;
 /** One of ninety. */
 export const station = foe({
-  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 18, times: 1 }, meek: true,
+  act: 0, blunt: true, hull: 28, pull: 12, wreck: 6, shades: (f) => (f.acts.some((a) => a.t === "shot") ? 1 : 0), parts: [], n: { hit: 20, times: 1 }, meek: true,
   // A player asked on the last day whether the shutters have to go too (2026-12-22).
   text: "Strikes when it's open. A hand or Swarmers on a shut one hold it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?

@@ -8,6 +8,9 @@
 
 import { book } from "../../../content/game.ts";
 import type { Observation } from "../../../rules/observe.ts";
+import { ROOM_SEEN, type RoomId } from "../../../story/comic/saga.ts";
+import { isUpright } from "../chapter/figures.ts";
+import { gainOf, happenedIn } from "./events.ts";
 import type { Foe, Fought, Log, Turn, Who } from "./log.ts";
 import { type Note, boxesOn, cutsIn, foughtIn, restsIn } from "./log.ts";
 import { CALM, type Earned, type Joined, THREAD, type Worth, busiest, doneBy, drama, earned, joinedIn, mostIn, ownIn, type Spared, sparedTurn, type Worst, worstIn, worstOf, worstTurn, worth } from "./reckon.ts";
@@ -35,6 +38,8 @@ export type Scene =
   | { readonly s: "breaks"; readonly kind: string; readonly by: Who | null; readonly boxes: number; readonly many: boolean; readonly act: number; readonly wreck?: true; /** With it the run was won: so many quarters of the city were lit then. */ readonly crown?: { readonly lights: number; readonly boxes: readonly number[] } }
   /** The last battle can be won without breaking the ship: while hands hold what would put them out the lights of the city come on, `lit` of them by then; and when all are lit it is over, and the ship is still there. */
   | { readonly s: "shone"; readonly lit: number; /** So many when it began. */ readonly from: number; readonly kind: string; readonly turn: Turn | null }
+  /** What was chosen at a signal, talked over by those who were aboard. */
+  | { readonly s: "event"; readonly day: number; readonly id: string; /** Whoever it is about, where they are aboard: with that they are told of. */ readonly who?: Who; readonly room: RoomId; readonly people: readonly string[]; readonly about?: Readonly<Record<string, string>> }
   /** The districts that have risen, so many by then, fire together at the ship over them; `times`: so often in all. */
   | { readonly s: "storm"; readonly lit: number; readonly times: number; readonly kind: string; readonly turn: Turn | null }
   | { readonly s: "allLit"; readonly from: number; readonly kind: string; readonly turn: Turn | null }
@@ -43,7 +48,7 @@ export type Scene =
   | { readonly s: "rests"; readonly day: number; readonly days: number }
   | { readonly s: "boss"; readonly day: number; readonly kind: string; readonly group: string; readonly cost: number; /** The hand that did most. */ readonly by: Who | null; /** A container dealt the last blow. */ readonly box: boolean; readonly boxes: number; readonly turn: Turn | null; readonly small?: true; readonly helps?: Who }
   | { readonly s: "easy"; readonly day: number; readonly foes: readonly string[]; /** The largest of them. */ readonly worst: string; readonly nth: number; readonly of: number; readonly boxes: readonly number[]; /** Which way this act tells it, and all the ships that lie behind her by then. */ readonly way: number; readonly trail: readonly string[]; /** Who had come aboard by then and stands on her back; whether they were let out of this very ship, and whether their rule was called in that fight. */ readonly with?: { readonly who: Who; readonly out: boolean; readonly did?: true } }
-  | { readonly s: "sum"; readonly way: number; readonly people: readonly string[]; /** Who came aboard and is on no other picture, and by what way: this is the first that is seen of them. */ readonly guests?: readonly Who[]; readonly by?: readonly string[]; /** Somebody of this act who has been seen before: how life goes on with them. */ readonly seen?: Who; /** Only that: who came aboard and is not told of elsewhere. */ readonly stays?: true }
+  | { readonly s: "sum"; readonly way: number; readonly people: readonly string[]; /** Who came aboard and is on no other picture, and by what way: this is the first that is seen of them. */ readonly guests?: readonly Who[]; readonly by?: readonly string[]; /** Somebody of this act who has been seen before: how life goes on with them. */ readonly seen?: Who; /** Where on her they are: one of her rooms; none: the captain's cabin, or the long passage. */ readonly room?: RoomId; /** Only that: who came aboard and is not told of elsewhere. */ readonly stays?: true }
   | { readonly s: "thrown"; readonly n: number; readonly left: number }
   /** The last ship is broken, and the wounds go on. */
   | { readonly s: "bleeds"; readonly turn: Turn; /** Whose pieces lie about her. */ readonly kind: string }
@@ -92,6 +97,17 @@ export const heldWreck = (turns: readonly Turn[], who: Who | null): boolean => t
 /** What is told of one day, or of one fight. An act is these, by their days: whoever reads it never goes back in time, and a fight stands there once (main, 2026-12-26, after days had run 2, 6, 8, 6, 8, 11). */
 type Block = { readonly day: number; readonly of: readonly Scene[] };
 const inOrder = (blocks: readonly Block[]): readonly Block[] => blocks.toSorted((a, b) => a.day - b.day);
+/** A room of hers that the pages of this run have not been in; when they were in all of them, any. */
+function roomFor(l: Log, seed: number, not?: RoomId): RoomId {
+  const all = (Object.keys(ROOM_SEEN) as RoomId[]).filter((r) => r !== not), been = new Set(l.told.filter((t) => t.act < l.act).flatMap((t) => t.scenes.flatMap((x) => ("room" in x && x.room !== undefined ? [x.room] : [])))), left = all.filter((r) => !been.has(r)), from = left.length > 0 ? left : all; return from[seed % from.length]!;
+}
+/** What happened between the fights: one of it in an act, before the fight of its day, with two of those who were aboard; whoever it is about first, then whoever came last. */
+function between(l: Log, joined: readonly Joined[], room: RoomId): readonly Block[] {
+  const it = happenedIn(l.steps)[0]; if (it === undefined) return [];
+  const aboard = joined.filter((j) => j.who.startsWith("p:") && j.day <= it.day).map((j) => j.who.slice(2)).toReversed(), who = [it.about?.["who"], gainOf(it.id)].find((id) => id !== undefined && aboard.includes(id)), people = [...new Set([...(who === undefined ? [] : [who]), ...aboard])].slice(0, 2);
+  // It stands before the fight of its day: half a day is only for the order.
+  return [{ day: it.day - 0.5, of: [{ s: "event", day: it.day, id: it.id, ...(who === undefined ? {} : { who: `p:${who}` }), room, people, ...(it.about === undefined ? {} : { about: it.about }) }] }];
+}
 /** The ship a fight is told of: one that was there from the first, for the words that it comes stand under its picture. */
 function kindOf(f: Fought): string {
   if (f.rank !== "fight") return f.group; const first = (f.turns[0]?.foes ?? []).toSorted((a, b) => b[3] - a[3]).map((q) => q[1]);
@@ -167,8 +183,9 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
     if (who !== null) blocks.push(...joins(who));
     const shown = new Set<Fought | undefined>([worst?.fight, near?.fight, who?.fight, from]);
     if (boss !== null && !shown.has(boss)) { shown.add(boss); blocks.push({ day: boss.day, of: [quick(boss)] }); }
+    const talk = between(l, joined, roomFor(l, seed + 3)); blocks.push(...talk);
     // The other fights are small pictures, each where its day is. Between how somebody came aboard and how they earned their keep stands only one that let somebody else out. In the others whoever came aboard since stands on her back as it drifts by.
-    const others = people.filter((j) => j.who !== who?.joined.who), here = new Set<Who>([worst?.fight, near?.fight, who?.fight, from].flatMap((f) => (f === undefined ? [] : out(f))).flatMap((x) => (x.s === "cell" ? [x.who] : []))), small = fights.filter((f) => !shown.has(f) && (came === null || f.day < came || f.day > who!.fight.day || freedFrom(f) !== undefined));
+    const others = people.filter((j) => j.who !== who?.joined.who), here = new Set<Who>([worst?.fight, near?.fight, who?.fight, from].flatMap((f) => (f === undefined ? [] : out(f))).concat(talk.flatMap((b) => b.of)).flatMap((x) => ((x.s === "cell" || x.s === "event") && x.who !== undefined ? [x.who] : []))), small = fights.filter((f) => !shown.has(f) && (came === null || f.day < came || f.day > who!.fight.day || freedFrom(f) !== undefined));
     const riders = new Map<Fought, { readonly who: Who; readonly out: boolean; readonly did?: true }>(), letOut = new Set(small.flatMap((f) => { const j = freedFrom(f); if (j !== undefined) riders.set(f, { who: j.who, out: true }); return j === undefined ? [] : [j.who]; }));
     // Whoever did something by their own rule is told where they did it: three readers said that people come aboard and do nothing after (2026-12-27).
     const helped = helpers(fights.filter((f) => freedFrom(f) === undefined || shown.has(f)), joined, new Set(who === null ? [] : [who.joined.who]), l.act);
@@ -183,7 +200,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
     });
     for (const [i, b] of blocks.entries()) { const f = fights.find((q) => q.day === b.day), j = f === undefined ? undefined : helped.get(f); if (j !== undefined) blocks[i] = { ...b, of: helpsIn(b.of, j) }; }
     const new_ = others.filter((j) => !here.has(j.who)), guests = new_.map((j) => j.who), known = people.filter((j) => here.has(j.who) || j.who === who?.joined.who).at(-1)?.who;
-    return told("stroll", Math.min(fights[0]!.day, ...blocks.map((b) => b.day)), [...inOrder(blocks).flatMap((b) => b.of), { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }]);
+    return told("stroll", Math.min(fights[0]!.day, ...blocks.map(({ day }) => Math.ceil(day))), [...inOrder(blocks).flatMap((b) => b.of), { s: "sum", /* the cabin has room for three */ way: guests.length > 3 ? 1 : way, ...(guests.length > 3 || (seed % 4 === 0 && way === 0 && [...guests, ...(known === undefined ? [] : [known])].every((g) => isUpright(g.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), ...(guests.length === 0 ? (known === undefined ? {} : { seen: known }) : { guests, by: new_.map((j) => j.from) }) }]);
   }
 
   // The fight that the act is about, from its first picture to its last.
@@ -214,8 +231,9 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   if (one !== null) blocks.push(...joins(one));
   const rest = restsIn(l.steps).find((r) => r.day > main.day); if (rest !== undefined && how >= THREAD) blocks.push({ day: rest.day, of: [{ s: "rests", day: rest.day, days: rest.days }] });
   // Whoever else came aboard is seen once at least, at a door of the long passage; at a lost run's end they are all in the pods.
-  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns") && x.who === j.who)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [{ s: "sum", way: 1, people: end.people.map((p) => p.id), guests: left.map((j) => j.who), by: left.map((j) => j.from), stays: true }] });
-  const all = inOrder(blocks); return told(over ? "lost" : mine !== null ? "keep" : how >= THREAD ? "thread" : "fair", all[0]!.day, all.flatMap((b) => b.of));
+  if (!over && blocks.reduce((n, b) => n + b.of.length, 0) < 11) blocks.push(...between(l, joined, roomFor(l, seed + 3)));
+  const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns" || x.s === "event") && x.who === j.who)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [{ s: "sum", way: 1, ...(left.length > 3 || (seed % 3 === 0 && left.every((j) => isUpright(j.who.slice(2)))) ? {} : { room: roomFor(l, seed, roomFor(l, seed + 3)) }), people: end.people.map((p) => p.id), guests: left.map((j) => j.who), by: left.map((j) => j.from), stays: true }] });
+  const all = inOrder(blocks); return told(over ? "lost" : mine !== null ? "keep" : how >= THREAD ? "thread" : "fair", Math.ceil(all[0]!.day), all.flatMap((b) => b.of));
 }
 /** From here on (`roughOf`) a blow or a close call is told beside a fight that was worse: 10 blood of a full 70 that it cost, or 40 that never came. */
 const CLOSE = 0.02;

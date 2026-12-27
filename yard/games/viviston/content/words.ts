@@ -21,17 +21,20 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
 
 const NTH = ["Second", "Third", "Fourth", "Fifth"] as const;
 
-/** One sentence after the other; but what is said of the same fight is one sentence, and so is what is the same in two fights on end (asked for so, 2026-12-24). */
+const FIGHTS = ["Next", ...NTH] as const, MANY = ["", "", "two", "three", "four", "five"] as const;
+/** One sentence after the other; but what is said of the same fight is one sentence, and so is what is the same in several fights on end (asked for so, 2026-12-24). */
 export function told(lines: readonly string[]): string {
-  const of = (line: string) => /^(\w+)( fight(?: from now)?): (.+)$/.exec(line), all: string[] = [];
+  type Of = { readonly from: number; to: number; says: string };
+  const all: (string | Of)[] = [];
   for (const line of lines) {
-    const last = all.at(-1), was = last === undefined ? null : of(last), is = of(line);
-    if (was === null || is === null) all.push(line);
-    else if (was[1] === is[1]) all[all.length - 1] = `${last}, and ${is[3]}`;
-    else if (was[3] === is[3]) all[all.length - 1] = `${was[1] === "Next" ? "Next two fights" : `${was[1]} and ${small(is[1] as string)}${was[2]}`}: ${is[3]}`;
-    else all.push(line);
+    const [, which = "", says = ""] = /^(\w+) fight(?: from now)?: (.+)$/.exec(line) ?? [], at = (FIGHTS as readonly string[]).indexOf(which), last = all.at(-1);
+    if (at < 0) all.push(line);
+    else if (typeof last === "object" && last.from === at && last.to === at) last.says += `, and ${says}`;
+    else if (typeof last === "object" && last.says === says && last.to + 1 === at) last.to = at;
+    else all.push({ from: at, to: at, says });
   }
-  return all.map((line) => `${line}.`).join(" ");
+  const fights = ({ from, to }: Of): string => (from === to ? `${FIGHTS[from]} fight${from === 0 ? "" : " from now"}` : from === 0 ? `Next ${MANY[to + 1]} fights` : `${both(FIGHTS.slice(from, to + 1).map((x, i) => (i === 0 ? x : small(x))))} fight from now`);
+  return all.map((x) => `${typeof x === "string" ? x : `${fights(x)}: ${x.says}`}.`).join(" ");
 }
 
 const KNOW_WORDS: Readonly<Record<Known, string>> = {
@@ -103,7 +106,7 @@ export const RUN_WORDS: RunWords = {
   hurt: (n) => `Lose ${n} blood`,
   // "10 more blood at most" was read as "up to 10". The wording is the lead's, 2026-12-22.
   // What she can hold more comes full, and an offer says so.
-  bloodMax: (n, came) => `You can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood${(now(came)?.blood ?? 0) > 0 ? `, and get ${now(came)?.blood} now` : ""}`,
+  bloodMax: (n, came) => `You can hold ${Math.abs(n)} ${n > 0 ? "more" : "less"} blood${((got) => (got === 0 ? "" : got > 0 ? `, and get ${got} now` : `, and lose ${-got} now`))(now(came)?.blood ?? 0)}`,
   racks: (n, came) => `${many(Math.abs(n), "cubicle")} ${n > 0 ? "more" : "fewer"}${(now(came)?.over ?? 0) > 0 ? `: ${goes(now(came)?.over ?? 0)}` : ""}`,
   days: (n, came) => `${many(n, "day")}${(now(came)?.blood ?? 0) < 0 ? `, and ${-(now(came)?.blood ?? 0)} blood, for no light is lit` : ""}`,
   lights: (n, came) => {
@@ -117,9 +120,11 @@ export const RUN_WORDS: RunWords = {
   fuse: () => "One part gets better in both ways. Another one, which you choose, is used up for it",
   twin: () => "You also keep the old one",
   home: () => "You leave one part here, and choose which",
-  away: (n, whose, name) => `${name ?? (whose === "strongest" ? "Your strongest hand" : "One hand, which you choose,")} is away for ${many(n, "day")}`,
+  away: (n, whose, name) => `${name ?? (whose === "strongest" ? "Your strongest hand" : whose === "chosen" ? "One hand, which you choose," : "That hand")} is away for ${many(n, "day")}`,
   brings: (gives) => `When it is back: ${gives.length === 1 ? small(gives[0] ?? "") : `${either(gives.map(small))}. Nobody knows which`}`,
   wins: (per, came) => { const got = now(came)?.containers; return got === undefined ? `Take on 1 container for every ${per} of its grip` : got === 0 ? `${now(came)?.free === 0 ? "No cubicle is free: no" : "Its grip is too small: no"} container` : `Take on ${many(got, "container")}`; },
+  arm: () => "One arm more, for the rest of the run",
+  landing: (gives) => `As you land at Viviston: ${small(gives)}`,
   giveBack: (name) => `${name ?? "The part you took off a wreck last"} leaves you`,
   wreck: (names) => `The whole wreck${names.length === 1 ? "" : "s"} of ${names.map(aShip).join(" and ")}, with every part ${names.length === 1 ? "it" : "they"} can have`,
   leads: (to) => (to.length === 1 ? `Else ${outcome(to[0] as string)}` : `${sentence(either(to.map(outcome)))}. Nobody knows which`),

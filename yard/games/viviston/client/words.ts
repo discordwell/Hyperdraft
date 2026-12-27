@@ -7,7 +7,7 @@
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
-import { EACH, PER, WHOLE, swarmersAt } from "../rules/siege.ts";
+import { EACH, PER, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
 import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
@@ -22,7 +22,7 @@ export const litOr = (n: number): string => (n < 0 ? `${-n} black` : `${lights(n
 
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
-  hook: "You are a living freight ship, bringing containers to Viviston, a city under siege. One of its lights goes out each day.",
+  hook: "You are a living freight ship, bringing weapons to Viviston, a city under siege. One of its lights goes out each day.",
   /** On the page of another way to set out, in place of the hook. */
   begins: (parts: readonly string[]): string => `You begin with ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)} beside your usual parts. A run from here counts in no row of wins.`,
   /** No line stands over them: pointing at one, or a finger held on it, says what it is (asked for so, 2026-12-23). */
@@ -51,10 +51,10 @@ export const BAR = {
   /** What a throw costs, beside what is thrown while it is still in the hand; `more`: under what the throw does. */
   price: (lights: number, more: boolean): string => `${more ? "Costs" : "Thrown, it costs"} Viviston ${lights === 1 ? "a light" : `${lights} lights`}.`,
   /** What her containers are for, and that none thrown is a fault: where they are pointed at, and beside them the first time one is gone (asked for so, 2026-12-23). */
-  cargo: (relights: number): string => `Throw them, pay with them: each one you bring to Viviston is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
+  cargo: (relights: number): string => `Weapons for Viviston. Throw them, pay with them: each one you deliver is ${relights === 1 ? "one more light" : `${relights} more lights`} for the city.`,
   racks: (relights: number): { readonly title: string; readonly line: string } => ({ title: "Containers", line: `${BAR.cargo(relights)} Each takes a cubicle, and so does a part that joins you: when none is free, you say what is cut loose.` }),
   // What they are, what a day does to them and what they do in the last battle (the owner's rules, 2026-12-26).
-  lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
+  lights: { title: "The lights of Viviston", line: (n: number): string => n > 0 ? `${litOr(n)}, each a district that still fights. One goes out each day. In the last battle every ${EACH} of them are one Swarmer, who fights for you.`
     : `${n === 0 ? "No light is left." : `${litOr(n)}.`} Each day one more turns black, and with ${WHOLE} black the city has fallen. In the last battle every ${EACH} black ones are one Swarmer against you.` },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
   siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? (i === 0 ? "no" : "none") : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
@@ -132,6 +132,7 @@ export const CHART = {
   left: (n: number): string => litOr(n),
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what you carry`,
+  lands: (what: string): string => `As you land: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
@@ -294,8 +295,11 @@ export const BATTLE = {
   first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
   city: "Each turn more lights come on, and each loose ship puts some out.",
   none: "No Swarmers. With so few lights nothing grows.",
-  lights: `With all ${WHOLE} lit you win, whatever still stands. With all ${WHOLE} black the city has fallen.`,
-  grows: (by: number, out: number): string => `As this turn ends ${by} ${by === 1 ? "comes" : "come"} on${out > 0 ? `, and loose ships put out ${out}` : ""}.`,
+  lights: (itsShips: boolean): string => `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes ${itsShips ? "the Appeal's ships" : "the flagship"}, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
+  /** Whoever puts lights out by name, for that is whom one catches: he had not seen how quickly they went (the owner, 2026-12-27). */
+  grows: (by: number, out: readonly { readonly name: string; readonly n: number }[]): string => `As this turn ends ${lights(by)} ${by === 1 ? "comes" : "come"} on${out.length === 0 ? "." : `, and ${lights(out.reduce((n, x) => n + x.n, 0))} ${out.length === 1 && out[0]!.n === 1 ? "goes" : "go"} out: ${out.map((x) => `${x.name} ${x.n}`).join(", ")}. A ship you catch puts out none.`}`,
+  /** Above her blood in the battle over the city. */
+  count: "The lights of Viviston",
   blackens: (by: number): string => `As this turn ends ${by} more ${by === 1 ? "turns" : "turn"} black.`,
   still: "Nothing changes as this turn ends.",
   /** What he is ready for, on his ship; behind the arrow what he will be ready for next turn; and that he is hurt more now. */

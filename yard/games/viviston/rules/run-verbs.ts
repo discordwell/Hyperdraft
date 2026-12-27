@@ -33,6 +33,10 @@ export type Hands = {
   away(days: number, whose: Whose): void;
   /** What the hand that went last brings when it is back: one of these. */
   brings(gives: readonly (readonly Use[])[]): void;
+  /** One arm more, a plain one, for the rest of the run. */
+  arm(): void;
+  /** What comes only as she lands at the city: for the last battle. */
+  landing(gives: readonly Use[]): void;
   /** A container for every `per` of the grip of the hand that went last. */
   wins(per: number): void;
   /** The part she took off a wreck last leaves her. */
@@ -57,7 +61,8 @@ export type Hands = {
   /** One time in `of` it goes on at that page, and what this choice gives beside it does not come. */
   risk(to: string, of: number): void;
 };
-export type Whose = "strongest" | "chosen";
+/** Her strongest, one she chooses, or this very one, by its uid. */
+export type Whose = "strongest" | "chosen" | (string & {});
 
 /** How each verb is said: as it is written, or, with `came`, as it will come out on this press. `then`: that hangs on a later one. */
 export type RunWords = {
@@ -80,6 +85,9 @@ export type RunWords = {
   /** What each of these is, in words. */
   brings(gives: readonly string[]): string;
   wins(per: number, came?: Came | "then"): string;
+  arm(): string;
+  /** What it gives, in words. */
+  landing(gives: string): string;
   giveBack(name: string | null): string;
   wreck(names: readonly string[]): string;
   leads(to: readonly string[]): string;
@@ -114,6 +122,8 @@ const HOME = 18;
 const AWAY = 2.5;
 /** Every part of a wreck to choose from, and otherwise a meal. */
 const WRECK = 18;
+/** One hand more in every turn of every fight. */
+const ARM = 60;
 const FUSE = 38;
 /** What the parts she took last are worth beyond a place in the deck. */
 const TAKEN = 6;
@@ -170,6 +180,8 @@ export const runVerbs = (say: RunWords) => ({
   away: verb<{ readonly days: number; readonly whose: Whose }, Hands>({ run: (c, p) => c.away(p.days, p.whose), can: spare, words: (p, t, came) => say.away(p.days, p.whose, nameOf(t, came)), worth: (p) => -p.days * AWAY }),
   brings: verb<{ readonly gives: readonly (readonly Use[])[] }, Hands>({ run: (c, p) => c.brings(p.gives), words: (p, t) => say.brings(p.gives.map((uses) => t.words(uses))), worth: (p, at, t) => p.gives.reduce((sum, uses) => sum + t.worth(uses, at), 0) / p.gives.length }),
   wins: verb<{ readonly per: number }, Hands>({ run: (c, p) => c.wins(p.per), words: (p, _t, came) => say.wins(p.per, came), worth: (p, at, t) => { const best = strongest(at.deck, t); return best === undefined ? 0 : Math.floor(gripOf(best, t) / p.per) * CONTAINER; } }),
+  arm: verb<None, Hands>({ run: (c) => c.arm(), words: () => say.arm(), worth: (_p, at) => (ARM * (4 - at.act)) / 3 }),
+  landing: verb<{ readonly gives: readonly Use[] }, Hands>({ run: (c, p) => c.landing(p.gives), words: (p, t) => say.landing(t.words(p.gives)), worth: (p, at, t) => t.worth(p.gives, at) }),
   giveBack: verb<None, Hands>({ run: (c) => c.giveBack(), can: (at, _p, t) => spare(at) && lastTaken(at.deck, t) !== undefined, words: (_p, t, came) => say.giveBack(nameOf(t, came)), worth: () => -TAKEN }),
   wreck: verb<{ readonly foes: readonly string[] }, Hands>({ run: (c, p) => c.wreck(p.foes), words: (p, t) => say.wreck(p.foes.map((id) => t.name(id))), worth: (p) => p.foes.length * WRECK }),
   off: verb<{ readonly id?: string }, Hands>({ run: (c, p) => c.off(p.id), can: (at, p) => (p.id === undefined ? at.people.length > 0 : at.people.includes(p.id)), words: (p, t, came) => say.off(p.id === undefined ? nameOf(t, came) : t.name(p.id)), worth: (p, at, t) => (-t.personWorth(p.id ?? (at.people[0] as string)) * (4 - at.act)) / 3 }),

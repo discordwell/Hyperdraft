@@ -2,6 +2,8 @@
 
 import type { Dice } from "./dice.ts";
 import type { Habit, Since } from "./fight-door.ts";
+import type { About, AboutKind } from "./about.ts";
+import type { Had } from "./fresh.ts";
 
 // ---------------------------------------------------------------------------
 // Verbs in use: the one language of cards, people, arms, things and signals.
@@ -113,6 +115,8 @@ export type Arm<U extends Use = Use> = {
 export type Foe = {
   /** Card ids, 2 to 5: a wreck shows some of these. */
   readonly parts: readonly string[];
+  /** Nobody is in it, or it is a piece of another ship: no event is about it (`about.ts`). */
+  readonly empty?: true;
   /** How many wrecks it leaves as it breaks. `more`: it calls others. */
   readonly wrecks: 0 | 1 | "more";
   /** Who is locked up in it. A hard ship that names nobody frees a stranger. */
@@ -148,7 +152,7 @@ export type ComesBack = { readonly kind: string; readonly blood: number; readonl
 /** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
 export type Arrives = { readonly foe: number; readonly turn: number; /** Its blow that takes turns to come has had them by then: it lands in the turn the ship comes (asked for so, 2026-12-24). */ readonly ready?: true };
 
-export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[]; /** What has happened, and is no offer: where one stands nothing can be passed by, and it can always be pressed. */ readonly must?: true };
+export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[]; /** Only where the event is about one, or only where it is not (`Signal.about`). */ readonly needs?: AboutKind; readonly lacks?: AboutKind; /** What has happened, and is no offer: where one stands nothing can be passed by, and it can always be pressed. */ readonly must?: true };
 
 /** How a fight begins, because of what was done at a stop. The first three are prices, the others gains. All tell in the next fight, but `weak` waits for the act's boss. */
 export type Begin = "seen" | "tired" | "wounded" | "unseen" | "rested" | "weak";
@@ -177,8 +181,10 @@ export type Signal<U extends Use = Use> = {
   readonly needs?: Needs;
   /** Not before this day of the run. */
   readonly day?: number;
-  /** Or because somebody went home, the first time anybody does. */
+  /** Or because somebody went home, the first time anybody does: one of those that have this (`leaver`, rules/returns.ts). */
   readonly orHome?: true;
+  /** What of this run it is about: settled as she comes to it (`about.ts`). */
+  readonly about?: readonly AboutKind[];
   readonly choices: readonly Choice<U>[];
 } & ({ readonly after?: undefined; readonly back?: undefined } | {
   /** It comes for a promise made at another signal and never by itself. */
@@ -216,7 +222,7 @@ export type Stop = {
 
 export type Chart = { readonly stops: readonly Stop[] };
 /** Somebody who has come back, by the signal they are met with, the act that was chosen in, and the stop they stand at. Some runs of 2026-12-24 were saved without the act: it was an earlier one. */
-export type Returned = { readonly id: string; readonly act?: number; readonly stop: string };
+export type Returned = { readonly id: string; readonly act?: number; readonly stop: string; /** What it was about when she chose that. */ readonly about?: About };
 /** What a choice says of whoever it brings back: the act, the days until then where it is in this one, and the kind of stop. */
 export type Coming = { readonly id: string; readonly act: number; readonly days: number | null; readonly at: Meets };
 /** A stop that was made, as it is remembered at the end. */
@@ -321,14 +327,14 @@ export type Place =
   /** Keys: `lift:<i>`, `down:<i>`, `done`. */
   | { readonly at: "graveyard"; readonly things: Thing[] }
   /** Keys: `choose:<id>`, `leave`. */
-  | { readonly at: "signal"; readonly id: string }
+  | { readonly at: "signal"; readonly id: string; readonly about?: About }
   /** Between two acts. Key: `on`. */
   | { readonly at: "seam" }
   /**
    * The last stop of the run: she has landed outside the city and unloaded, and the enemy sends its flagship (asked for so by the owner, 2026-12-26). `cargo`: the
    * containers she had aboard; they stay aboard, empty, and are hers to throw. `lights`: the city's before each of them put one on, and after. `flagship`: the group that comes. Key: `on`.
    */
-  | { readonly at: "arrival"; readonly cargo: number; readonly lights: { readonly before: number; readonly after: number }; readonly flagship: string; /** She was in the middle of this battle in a build before, and begins it again. */ readonly again?: true }
+  | { readonly at: "arrival"; readonly cargo: number; /** What was promised her for this day (`landing`). */ readonly comes?: readonly { readonly signal: string; readonly choice: string; readonly gives: readonly Use[] }[]; readonly lights: { readonly before: number; readonly after: number }; readonly flagship: string; /** She was in the middle of this battle in a build before, and begins it again. */ readonly again?: true }
   /** `wounds`: what she died with, bow to stern; none where she arrived. */
   | { readonly at: "end"; readonly won: boolean; readonly wounds: readonly number[] };
 
@@ -383,6 +389,10 @@ export type RunState = {
   /** The other way of setting out that it was begun with (content/starts.ts); none: the usual one. */
   readonly start?: string;
   readonly dice: Dice;
+  /** What the runs before it had, as its profile said when it began. None: an older build began it, and its dice choose alone. */
+  readonly before?: Had;
+  /** Who writes once the first of them has gone home, by the signal they are met with. None: an older build began it, and it is Wilf. */
+  readonly leaver?: string;
   /** The group at the end of each act, the first act's first, known from the first day (asked for so, 2026-12-24 for the last of them and 2026-12-26 for all). */
   readonly bosses: readonly string[];
   /** From 1. */
@@ -420,7 +430,7 @@ export type RunState = {
   /** What she was told of the next act's, because this act has none left. */
   awaits: Exclude<Known, "weak">[];
   /** Who is to come back in a later act, by the signal they are met with, and the act that was chosen in. */
-  promises: { readonly id: string; readonly act: number }[];
+  promises: { readonly id: string; readonly act: number; readonly about?: About }[];
   /** Who has come back, and the stop of this chart they stand at. She meets them there before the stop's own business, which waits as long as they stand where she is. */
   returns: Returned[];
   /** What the last fight left for the next one, which only the fight reads. */
@@ -432,9 +442,11 @@ export type RunState = {
   /** How many turns the last fight took in which each kind of ship stood. A run saved before 2026-12-26 has none for the fights before that. */
   lasted?: Readonly<Record<string, number>>;
   /** What was chosen at each signal, in order; null: passed by. */
-  chosen: { readonly signal: string; readonly choice: string | null }[];
+  chosen: { readonly signal: string; readonly choice: string | null; /** What it was about, and its day. A run saved before 2026-12-27 has neither. */ readonly about?: About; readonly day?: number }[];
+  /** What comes as she lands at the city, for the last battle, and the choice it came of. None: a run saved before 2026-12-27, or nothing. */
+  landing?: { readonly signal: string; readonly choice: string; readonly gives: readonly Use[] }[];
   /** What this run has shown already: signals, people, traders and arms never repeat, groups not within an act. */
-  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
+  shown: { signals: string[]; people: string[]; traders: string[]; arms: string[]; groups: string[]; /** Every prison ship that a chart of this run had. A run saved before 2026-12-27 has none until its next act. */ ships?: string[]; /** Not again before all of it has been seen. */ salvage: string[]; /** Parts she left lying on wrecks in this act, and how often. A run saved before 2026-12-23 has none. */ left?: Record<string, number> };
   story: Line[];
   /** The number of the next part to join. */
   nextUid: number;

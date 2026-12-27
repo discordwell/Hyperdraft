@@ -88,7 +88,7 @@ describe("What six weapons lacked", () => {
     const then = end(press(press(s, `grab:${held}:${blade}`), `throw:${blade}:f1`));
     expect([then.things.filter((x) => x.card?.card === "paperweight").map((x) => x.n), then.arms.length]).toEqual([[14], before + 1]);
   });
-  test("City Mirror can hurt a ship in the turn it grabs it, once a fight", () => {
+  test("Rebel Radio can hurt a ship in the turn it grabs it, once a fight", () => {
     const s = press(board({ hand: ["burningGlass"], foes: [idle], lights: 12 }), "grab:a0:f1"), after = press(s, "use:a0:f1");
     expect([after.foes[0]!.hull, after.lights]).toEqual([188, 9]);
     expect(() => press(after, "use:a0:f1")).toThrow();

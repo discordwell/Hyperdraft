@@ -5,6 +5,7 @@
 
 import type { Book, Numbers, Range } from "./book.ts";
 import { type Die, pick, rollAt, some } from "./dice.ts";
+import { freshLast } from "./fresh.ts";
 import type { Chart, Group, Rank, Stop, StopKind } from "./types.ts";
 
 /** How many times as wide as it is high the chart was measured. */
@@ -335,8 +336,8 @@ export const bossesOf = (seed: number, book: Pick<Book, "groups" | "numbers">): 
 /** Tries before new water is thrown, and before the drawing gives up: it never has. */
 const TRIES = { kinds: 60, water: 4000 };
 
-/** `known`: who lies across the end of it, if that is known already. The die is rolled for him all the same, so that everything else on the chart is as it was. */
-export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: number, known?: string): Chart {
+/** `known`: who lies across the end of it, if that is known already. The die is rolled for him all the same, so that everything else on the chart is as it was. `had`: the prison ships of the runs before, one line a run. */
+export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: number, known?: string, had?: readonly string[]): Chart {
   const of = (rank: Rank, soft?: boolean): string[] => ofAct(book.groups, act, rank).filter((id) => soft === undefined || (book.groups[id]?.soft === true) === soft);
   const rolled = pick(d, of("boss")), boss = known ?? rolled;
   for (let i = 0; i < TRIES.water; i++) {
@@ -354,7 +355,7 @@ export function drawChart(d: Die, book: Pick<Book, "groups" | "numbers">, act: n
       const softs = some(d, of("fight", true), needSoft);
       if (softs.length < needSoft) continue;
       const others = apart(some(d, of("fight").filter((id) => !softs.includes(id)), placed.length), book.groups);
-      const hards = some(d, of("hard"), placed.length);
+      const hards = freshLast(some(d, of("hard"), placed.length), had);
       const chart = {
         stops: placed.map((s): Stop => ({
           ...s,

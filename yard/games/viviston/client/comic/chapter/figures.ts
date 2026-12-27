@@ -18,7 +18,7 @@ const MOST = 1.05;
 export const isSomebody = (id: string): boolean => Object.hasOwn(HEADS, id);
 
 /** The slim ones first: in the long passage they stand in the nearest doors, or whoever is broad would hide all behind them. */
-export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
+export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => Number(isLow(a)) - Number(isLow(b)) || (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
 
 /** The figure's own size and place in its frame: its feet are on the lower edge. */
 export function fitted(id: string, w: number, h: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
@@ -36,3 +36,9 @@ export function stands(id: string, foot: Point, high: number, shape = 1.25): { r
   const w = (high * FIGURE.w) / FIGURE.h / shape, broad = BROAD[id] ?? 0.38, f = fitted(id, broad * FIGURE.h, FIGURE.h), [x, y, wide] = HEADS[id] ?? [0.5, 0.25, 0.5];
   return { lay: { put: `person:${id}`, at: [foot[0], foot[1] - high / 2], w }, mouth: [foot[0] + (((f.x + x * f.w) / FIGURE.w) - 0.5) * w, foot[1] - high + ((f.y + (y + 0.24 * wide) * f.w) / FIGURE.h) * high] };
 }
+/** Hardly half as high as the others: in a door their face is where the words of others stand. */
+export const isLow = (id: string): boolean => (TALL[id] ?? 1) < 0.75;
+/** How broad somebody is, by their height. */
+export const broadOf = (id: string): number => (BROAD[id] ?? 0.38) * (TALL[id] ?? 1);
+/** Of a common build. The cabin and the long passage are made for such: whoever is low has their face among the words there, or outside the picture (Oksana, 2026-12-27), and whoever is very broad hides the others. */
+export const isUpright = (id: string): boolean => !isLow(id) && broadOf(id) <= 0.85;

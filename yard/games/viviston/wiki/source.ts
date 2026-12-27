@@ -3,6 +3,7 @@
 import { FOES, KINDS } from "../content/foes.ts";
 import { BERTH } from "../client/words.ts";
 import { book, tongue } from "../content/game.ts";
+import { kindly } from "../content/about-words.ts";
 import { ACT_NAMES, NAMES, SIGNAL_NAMES, STOP_NAMES, TITLE } from "../content/names.ts";
 import { PEOPLE as TOLD } from "../story/people.ts";
 import { SIGNALS as TALES } from "../story/signals.ts";
@@ -72,7 +73,7 @@ export const signalName = (id: string): string => (SIGNAL_NAMES as Readonly<Reco
 export function taleOf(id: string): Tale {
   const told = (TALES as Readonly<Record<string, TaleTold>>)[id];
   if (told === undefined) return { says: "", choices: Object.fromEntries((book.signals[id]?.choices ?? []).map((c) => [c.id, c.id.charAt(0).toUpperCase() + c.id.slice(1)])) };
-  return { says: told.says.join(" "), choices: Object.fromEntries(told.choices.map((c) => [c.id, c.label])) };
+  return { says: told.says.map(kindly).join(" "), choices: Object.fromEntries(told.choices.map((c) => [c.id, kindly(c.label)])) };
 }
 /** What somebody was before; null until the story says. */
 export const wasOf = (id: string): string | null => (TOLD as Readonly<Record<string, { readonly was: string }>>)[id]?.was ?? null;

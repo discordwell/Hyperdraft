@@ -17,10 +17,17 @@ export const SEES = {
   opens: "She is on her way, small under a wide sky.", joins: "{who}.", meets: "{Foe} comes at her.", worst: "{Foe} strikes her.", spared: "{Foe} strikes at her and does not reach her.", holds: "Her hands close on {foe}.", beat: "{Foe} cuts into her side. Pieces of her fly.", bleeds: "No ship is left. She lies torn open, her hands on her wounds.", lowest: "She lies torn open under {foe}, her hands on it and on her wounds.", breaks: "{Foe} breaks in two.", earns: "{who} at work on {foe}.",
   tossed: "The captain's cabin after the blow. His armchair has slid to the wall, with his brain in it, whole. Three spare captains have tumbled out of the wardrobe and sleep in a heap.", calm: "The captain's cabin. His brain sits at its ease in a large armchair. In the open wardrobe hang his spare bodies, asleep.",
   cell: "{who} stands in the open door of a cell.", rests: "She lies still, every roof shut, her eye closed.", boss: "{Foe}, close by.", easy: "{Foe} drifts past her in two halves. Her eye follows it.", lost: "The last blow.", before: "{Foe} at her side.",
+  event: "What had happened on the way.",
   storm: "Viviston, some of its quarters lit. Out of them a volley goes up, and pieces fly off {foe}.",
   shone: "Viviston from above, many of its quarters lit. Over it her arms go up to {foe}.", allLit: "Viviston, every quarter of it lit. She is over it, all her hands up. {Foe} hangs above her, whole.",
 } as const;
 
+/** Rooms of hers in which people meet. */
+export const ROOM_SEEN = {
+  mess: "The mess: one long table, laid for people with very different bodies.", "arm-root": "The warm chamber where one of her arms is rooted. A hammock hangs between two of the bolts.", "window-seats": "The gallery behind a great round window, with old cinema seats before it.",
+  roof: "Her back, outside. Between two masts hangs the washing of everybody aboard.", tanks: "The room where bodies are grown: five tall cylinders of green water, and a pair of slippers before each.",
+} as const;
+export type RoomId = keyof typeof ROOM_SEEN;
 /** What waits: the last picture of an act, by the boss the next one has in this run. Never more than a trace of it. */
 export const WAITS: Readonly<Record<string, { readonly sees: string; readonly tells?: string }>> = {
   properDistance: { sees: "A green leaf lies on the back of her hand." },

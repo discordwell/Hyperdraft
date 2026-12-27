@@ -7,8 +7,8 @@ What had no honest reason when this page was begun has been changed: its name, i
 ## Three things that explain most of the rest
 
 1. **Bodies are built.** Flesh is made to order here as ships are: an arm can be grown, bought, hired, lent, taken off and joined on again. She is a freighter built that way, and so is everybody aboard.
-2. **Feedstock.** Every container is full of it: sugar, fat and iron, what bodies are grown from and fed on. It is food, money and building material at once, and the siege lets none through to Viviston.
-3. **The mirrors.** Viviston has no sun of its own. Forty grown mirrors in high orbit send it one, a quarter of the city to each. Each is a flat disc of living membrane in a ring of bone. Muscle round the ring holds it taut and aims it, and that muscle has to be fed, and to be looked after by people. A light on the chart is one mirror that is still open.
+2. **Weapons in steel boxes** (the owner, 2026-12-27: "you're basically delivering them a bunch of weapons"). Every container is full of them, one gun for everybody in Viviston; the papers call it feedstock, and the siege lets none of it through. Out here everybody wants some, so a container buys blood, a person or a surgeon. The box itself is what stops a blow and what hurts when it is thrown, full or empty. One among them has the crew's rations in it, and one spare limbs for the wounded.
+3. **The lights** (the owner, 2026-12-27: "they essentially represent the strength of the human resistance"). The siege has ordered Viviston dark, and has its own people in the streets. The city has forty districts, and each has a searchlight on a mast. A district that still fights keeps its lights on, for all the others to see. A light on the chart is one district that still fights.
 
 ## Her
 
@@ -48,14 +48,14 @@ What she is for and why she works so. How her body is built is not said here: it
 
 | What | Why |
 |---|---|
-| Containers are money | Everything living out here is grown from feedstock and the war has stopped the supply. |
-| Days put the lights out | The city has run out of feedstock, and each day one more mirror is too weak to stay open. |
-| A container aboard at the last stop lights a light | It is fed to the nearest mirror as soon as we are in reach. |
-| People we send to the city light lights | A mirror also wants a crew to look after it, and the city is short of people as well. |
-| The city's lights burn the last ship | Up close, every open mirror can be turned on it. |
-| Their blows are larger the fewer lights are left | The mirrors shine on the siege from afar, a hot ship has to spare its engines, and every ten that close let the rest push harder. |
-| No light left: each day costs blood | The mirrors shine on us as well and keep us warm; without them she burns her own blood for heat. |
-| From the ninth turn of a fight a light goes out each turn | The city holds its mirrors on the ships we fight, and after eight turns the muscle that aims them gives out, one mirror a turn. |
+| Containers are money | There is a war on, and everybody out here wants to be able to shoot back. |
+| Days put the lights out | No food and no weapons come through, and each day one more district is overrun and has to go dark. |
+| A container aboard at the last stop lights lights | Whoever has weapons and something to eat gets up again: what she unloads goes straight to the districts around the field. |
+| People we send to the city light lights | A district rises when somebody is there who knows the ships and the guards of the siege. |
+| The city's lights send Swarmers against the last ship | The free districts send people up in whatever flies; the dark ones have to send theirs for the siege. |
+| Their blows are larger the fewer lights are left | Every district that fights ties down ships of the siege, and every ten that go dark leave the rest free to strike harder. |
+| No light left: each day turns one black | A dark district only hides. In a black one the siege has put its own people in charge, and they work for it. |
+| From the ninth turn of a fight a light goes out each turn | While she fights, the city keeps the reinforcements of the siege busy; after eight turns that costs one district a turn. |
 | Three acts, and no way back to the one before | She falls towards Corrigan, and has not the mass to climb out again. |
 | In an act she can go back to where she was | All stops of an act go round Corrigan at about the same height, so crossing between them costs days and little mass. |
 | A stop is empty once she has left | Whoever was there has gone on or been warned. |
@@ -66,7 +66,7 @@ What she is for and why she works so. How her body is built is not said here: it
 | Nobody who works for us takes a rack | They live in the crew's quarters, joined to her by one nerve. |
 | A dock | A clinic, for whoever lives in a body that was built has to have it mended, fed and changed; it treats and sells to anybody, because it lives on what passes. |
 | People at a dock cost containers | Nobody leaves a dock who owes it for air and food, and we pay what they owe. |
-| Blood for a container | She takes feedstock slowly; a donor has turned it into blood already. |
+| Blood for a container | A donor has blood to spare and no gun. |
 | A surgeon needs no day | A dock's surgeon has a theatre, staff and stored tissue; alone in the drift she has to grow it. |
 | The drift | Tissue grows back only with everything else switched off, and then nothing on her glows and nobody finds her. |
 | A wreck field | Where a convoy was broken early in the siege, and everything still falls along the same line. |
@@ -94,7 +94,7 @@ What she is for and why she works so. How her body is built is not said here: it
 
 ## Traders
 
-All of them want feedstock. The question is only why they have what they sell.
+All of them want weapons, or can sell them on. The question is only why they have what they sell.
 
 | Trader | What they give, and why they have it |
 |---|---|
@@ -146,7 +146,7 @@ All of them want feedstock. The question is only why they have what they sell.
 | A Siege Code Book | The next ships do nothing on their first turn. We answer their call sign and they let us come close. |
 | An Operating Room | A part grows further: the tables and the instruments still work. |
 | A Blood Tank | She can hold more: it is joined to her own vessels. |
-| A Relay Mirror | Two lights: a spare mirror of the city's, and we open it and send it on. |
+| A Rack of Rifles | Two lights: rifles that were on their way to Viviston when the ship was sunk, and we send them on. |
 | A part of a ship | It was a warship. |
 
 ## The signals
@@ -164,13 +164,13 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | A Worn-Out Crew (`vote`) | Our crew is worn out, and half want to stop and half want to press on. |
 | A Pilot without a Ship (`afloat`) | The pilot who holed our bow lost his ship, and holds on to our finger; there are others in his wreck. |
 | A Deserted Ship (`tableLaid`) | A ship of the Court whose crew has deserted to the city, with everything left as it was. |
-| A Bitaxi Captain (`dinner`) | A Bitaxi captain writes that she would rather talk than fight: her people want the mirrors' light, not our blood. |
+| A Bitaxi Captain (`dinner`) | A Bitaxi captain writes that she would rather talk than fight: her people want the city's light for their gardens, not our blood. |
 | The Fair Exchange (`fairExchange`) | Another ship built like us, with too few people left to work her heart. |
-| Ten Deserters (`directions`) | Ten young Bitaxi who closed the city's mirrors for the siege, and can open them again. |
+| Ten Deserters (`directions`) | Ten young Bitaxi who stood guard in Viviston for the siege: whoever knows every guard post can free the streets between them. |
 | The School Ship (`school`) | A school ship of the Court with a dead engine; the children have never seen a body that was chosen. |
 | The Pilot (`pilot`) | A pilot of Viviston's who has never been near anything with arms that size. |
-| The Paymaster (`wages`) | The pay for the crew of the last ship, in feedstock, which nobody has fetched because nobody is left there. |
-| A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the crews of five mirrors, which then close. |
+| The Paymaster (`wages`) | The pay for the crew of the last ship, in the only thing everybody takes, which nobody has fetched because nobody is left there. |
+| A Captured Weapon (`eastSide`) | Viviston has a captured weapon for us, and to haul it out it needs the fighters of five districts, which then fall. |
 | The Owner of the Arm (`maudBack`) | Maud, whose arm we paid for, has seen our idle arms and wants to put them to work. |
 | A Letter from Home (`wilfWrites`) | The first of ours to go home has a body to himself again, and is lonely in it; his blood is still ours. |
 | Back from Home (`wilfBack`) | The same man has come after us in a pod, for his old place. |
@@ -179,23 +179,66 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | The Stowaway's Loot (`supperPaid`) | The stowaway whom we fed through the wall has got off, and left what they had stolen. |
 | The Sentry Again (`blanketBack`) | The sentry whom we left food and blankets now guards our way, and owes us. |
 | The Dock Master Again (`armBack`) | The dock master who had our arm wants it again, and has brought his surgeon. |
-| The Teacher (`register`) | The teacher of the children we waved to: they have run off to Viviston to be like us, and work its mirrors. |
+| The Teacher (`register`) | The teacher of the children we waved to: they have run off to Viviston to be like us, and work its searchlights. |
 | A Bet (`bet`) | A Melk crew has nothing to do before the siege closes, and wants to know whether their new engines pull off a hand of ours; the hand stays out on their bow for two days. |
 | Two Gangs (`gangs`) | The Melk are gangs, each with its own debts, and two of them have the same address: ours. The one whose ship we do not hold strips the other, takes the crew, and leaves the hull. |
-| An Arm in the Cargo (`sprout`) | Feedstock is what arms are grown from; it only has to be kept cold, and one container was not. |
+| An Arm in the Cargo (`sprout`) | One container has spare limbs for the wounded of Viviston in it. They have to be kept cold, and this one was not. |
 | The Captain You Beat (`hisPiece`) | The part is the last piece of his ship there is; without it he has no claim to a new one. |
 | Bait (`bait`, and its pages `baitOne`, `baitTwo`, `baitAll`, `baitBlast`) | A Melk trap for whoever is hungry enough: three stacks have to be good, or nobody would touch the fourth. |
 | A Hand That Steals (`thief`) | A hand is worked by the ten who are grown into it, and those ten are hungry too; they have done it at night, from the ships we lay beside. |
 | Two Hands into One (`twoIntoOne`) | An army surgeon has more wounded than hands to give them, and has learned to join what is left of two. |
 | A Dummy (`dummy`) | The city wants the siege to waste its blows, but the siege looks for what is warm, and there is no blood to spare in the city. |
-| A Nest (`nest`) | A Bitaxi fleet carries its children with it, and the light that kept them warm was the city's; whoever saves them gives some of it back. |
+| A Nest (`nest`) | A Bitaxi fleet carries its children with it. Whoever saves them is paid in kind: its guards look away, and six districts get up again. |
 | The Whale Calf (`calf`) | The city has to choose whom it feeds; the zoo has sent its animals away to anybody who can. |
-| A Seat in a Pod (`wantsOff`) | The mirrors need hands, and a city pod picks up whoever wants to work one. |
+| A Seat in a Pod (`wantsOff`) | The city needs fighters, and a city pod picks up whoever wants to be one. |
 | The One Before You (`before`, and its pages `beforeCrew`, `beforeCargo`) | We are not the first freighter that Viviston has sent for; she came as far as this. |
 | A Hand on Trial (`trial`, and its pages `trialWon`, `trialLost`) | To the Court whoever did it is guilty and nobody else, and it was the hand that did it. |
-| The Shadow of a Hand (`shadow`) | A mirror can be lent, and a supply crew far behind the lines has never seen us, only heard. |
+| The Shadow of a Hand (`shadow`) | A searchlight can be lent, and a supply crew far behind the lines has never seen us, only heard. |
 | Listed as Sunk (`sunk`) | A Court ship has reported us sunk rather than admit that we got away; what stands on the list is so. |
 | Stuck Together (`stuck`) | A Melk ship is all bow and brakes badly, and the Court's stands where it stands. |
+
+### The first to go home (27 December 2026)
+
+Ten of the four hundred work an arm and are grown into it; when it is taken off they are single people again, and the first of them writes. It is one of six, and never the one of the run before.
+
+| Signal | The reason it gets |
+|---|---|
+| Nadia (`nadiaWrites`, `nadiaBack`) | She has spent years in a crew that never leaves anybody behind, so she goes where people are being left behind. A district that gets weapons fights on; the ship she steals is one of those whose crews have gone over to the city. |
+| Ferdie (`ferdieOwes`, `ferdieSold`) | He has not had a room to himself in years, and wants a whole house. The bank believes that four hundred people in one body are good for the money. Whoever can pays any price to live away from the siege. |
+| Ines (`inesWeds`, `inesKin`) | One meets people when one lives alone. A Melk clan is a family with ships, and hers is owed its pay by the siege; to land in Viviston and fight on the other side is no step at all for people who fight for whoever pays. |
+| Bruno (`brunoCooks`, `brunoMoves`) | He was the cook of four hundred and knows no smaller pot. People who are hungry can't fight, so a kitchen is worth as much to a street as a load of weapons. |
+| Mirela (`mirelaHeld`, `mirelaOut`) | The Court wants to know how four hundred can be one, and arrests whoever was. It may not lie, so its law books are exact, and whoever reads them finds what it has forgotten; those she gets out go back to fighting. |
+
+### The twenty-four of 27 December 2026
+
+Each takes up something that this very run has had, by its name. Where lights come on, a district can fight again, and the event says who fights there and why they can.
+
+| Signal | The reason it gets |
+|---|---|
+| The Captain's Head (`theHead`) | The captain's bodies are worked from the ship by radio, and the chip in each says where it belongs. A Melk who boarded us has read it and is poor. The body still works, and the chip goes on recording as long as it has power. |
+| The Plumber (`plumberSpy`, `plumberRises`, `plumberKhan`) | Viviston had one spy made over into a Melk. Melk ships are patched together and leak everywhere, and whoever can mend a pipe is asked for by name and never asked where he comes from. A khan is elected, and everybody knows only one person whom nobody hates. |
+| Somebody Else's Present (`khanMother`, `sonsLetPass`) | The station loaded us in a hurry and at night. The Melk fight everybody but their mothers. |
+| The Strike (`strike`, `unionHelps`) | Crews that work in open space have one union for all peoples, and the siege has cut their pay with their work. The same union loads the ships of the siege. |
+| Love Letters (`loveLetters`, `pilotStays`) | A hand is worked by the ten who are grown into it, and one of them has fallen in love. A pilot without a ship has much time to write. |
+| The Radio Play (`radioOne`, `radioTwo`, `radioThree`) | The siege has ordered Viviston dark and silent, so everybody listens in secret, and what they hear is that somebody gets through. News is what a district needs to go on; weapons come second. |
+| Three Times the Bribe (`bribe`, `bribePaid`) | Nobody at the Court may lie, and it pays its people so well for reporting a bribe that a bribe is the best thing that can happen to them. He said that he would share, so he has to. |
+| The Window (`window`) | Rahul keeps his bar open to everybody, because he collects stories; a window is dear where every pane keeps the air in. |
+| The Man Who Did It (`boaster`) | In a dock one believes whoever was there. Whoever is known to have done it is also the one they come for. |
+| Strawberries (`strawberries`, `harvest`) | Feedstock is what living things are grown from; a farm that was packed beside it helped itself. Whoever fights on an empty stomach stops soon. |
+| An Empty Chair (`leftBehind`) | Everybody whom no ship had room for went the same way in the end, to the one city that takes all, and those who know what it is to be left fight for each other. |
+| A Visit (`motherVisits`, `motherLeads`) | She has brought up her child alone, on a freighter. A district has nobody who tells people what to do next, and she can do nothing else. |
+| The Band Plays On (`shipsBand`) | Every great Melk ship has a band, for boarding is done to music. Theirs was on deck when the ship broke. People who have sat in the dark for weeks come out for music, and stay out. |
+| The Shoulder on the Shelf (`shoulder`) | She was ordered with one shoulder more, and whoever ordered it ran out of money. The yard keeps what is not paid for. It needs an artery of its own, and that is dear. |
+| The Oldest Human Alive (`oldestHuman`) | He has outlived everybody who would play with him, and buys the recordings of every fight there is. |
+| The Model Builder (`models`, `jennifer`) | Jennifer's husband trades in the only thing that no customs law names. The siege holds everybody who wants to go to Viviston. |
+| A Khan Nobody Obeys (`khanCourt`) | He has lost his ship, his people and his arm, so he alone has nothing to gain by a verdict, and all of them take theirs to him. |
+| The Odds on You (`bets`) | A siege is dull for those who only watch it. The bookmaker pays out at the winner's, and in Viviston one spends it on weapons. |
+| The Bill (`theBill`) | At the Court whoever breaks a thing pays for it, and that holds for the Court too, if one sends it a bill. |
+| The Cleaner (`cleaner`) | Somebody has to keep the shutters running, and one does not talk to them at the Court. The outside of the ship is the only place from which one sees the city. |
+| A Drawing (`drawing`) | They have seen us from the roofs, far off, and what one sees first of us are the hands. |
+| A Hand Short (`ballGame`) | Both sides have been in the same trenches for weeks and are bored. Whoever has played with somebody in the evening shoots worse in the morning. |
+| The Harbor and the Hill (`twoDistricts`) | The siege takes the districts one by one, and always at the same hour. |
+| Seven Curtains (`judge`) | A judge has to say what he has found, whatever it is. The Court's people are tall pleated ribbons, and hide best in a room with curtains. |
 
 Whoever comes aboard by "somebody" at a signal is drawn from everybody still to be met. So no signal may describe the one who comes: they are a stowaway, a survivor, a passenger.
 
@@ -212,7 +255,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Orrek | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and when they break he has hold of one of them still, and puts it back. |
 | The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
 | Miss Lunt | heard where a hull was thin | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
-| Bashir Noor | carried light into dark quarters | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
+| Bashir Noor | lit dark districts with his hands | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. She sees at once which of ours is due, so the first is born as she comes aboard. |
 | Bernadette Sloan | rigger, lifted whole ships by herself | A rigger with four tentacles as thick as mooring posts lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
@@ -260,7 +303,7 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Anvil | Plate on plate on plate: a light hit does nothing to it, and only a heavy one goes through. |
 | Leech | It lives on what it has drunk, so it gets better the more we bleed. |
 | Strongarm | It takes the best arm first, and hits us with it. |
-| Eclipse | It is here for the city: it slides between a mirror and its quarter. |
+| Eclipse | It is here for the city: it slides in front of a district until nobody can see its lights any more. |
 | Conclave | A vault: it has to open to strike, and a hand in the door keeps it open. |
 | Successor | At the Court every post has a deputy, and when one falls he takes it over, and what is left of him. |
 | Pardon | The Court undoes harm done to its own: it mends the others and never strikes. |
