@@ -27,7 +27,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import type { Model, Shape, Tried } from "./engine.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { DEVELOPERS } from "../content/developers.ts";
+import { devOf } from "../content/developers.ts";
 import { DeskPage, TakeIt, deskOf, firstOf, sleeperOf } from "./desk.tsx";
 import { EventPage, eventOf } from "./event.tsx";
 import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
@@ -41,7 +41,7 @@ import { BarStrip } from "./promo.tsx";
 import { TitlePage } from "./ridge.tsx";
 import { Roofs } from "./roofs.tsx";
 import { StablePage, isStable } from "./stable.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, standsNow, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -141,12 +141,13 @@ function Layer(props: Dressed) {
 }
 
 /** A new act: where he is now, on its map, before anything is chosen there. */
-function ActOver(props: Dressed) {
-  const { map } = layerOf(props.model), o = pageObs(props.model), phone = props.box.form === "phone", health = props.model.came?.health ?? 0;
+function ActOver({ model, ...props }: Dressed) {
+  // The new act's from its first frame, and not what the step began with. Regression (a reader, 2026-12-27): "The Village. On the way here you got 27 health back.", and then the same under The Suburbs.
+  const now = { ...model, shown: null }, { map } = layerOf(now), o = now.obs, phone = props.box.form === "phone", health = model.came?.health ?? 0;
   if (map === undefined || o === null) return null;
   return (
     <div data-region="act" style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" as never }}>
-      <Roofs map={map} open={{}} size={props.box.size} act={o.run.act} night={nightOf(o)} phone={phone} moves={moves(levelOf(props.model.shell.settings.motion))} gifts={giftsOf(props)} still>
+      <Roofs map={map} open={{}} size={props.box.size} act={o.run.act} night={nightOf(o)} phone={phone} moves={moves(levelOf(model.shell.settings.motion))} gifts={giftsOf({ ...props, model })} still>
         <div className="i-note" style={{ position: "absolute", left: "50%", bottom: phone ? 14 : 40, transform: "translateX(-50%)", zIndex: 173, display: "flex", alignItems: "center", gap: phone ? 18 : 40, padding: phone ? "6px 14px 8px" : "16px 28px 18px", whiteSpace: "nowrap" }}>
           <div>
             <h1 className="display" style={{ margin: 0, fontSize: phone ? 28 : 56, lineHeight: 1 }}>{game.content.acts.find((a) => a.act === o.run.act)?.name}</h1>
@@ -175,8 +176,8 @@ const deskProps = (p: Props) => ({ size: p.box.size, phone: p.box.form === "phon
 
 /** A present was left: the desk as it happens, over whatever page comes next. It goes by itself, or by a press. */
 function LeftOver(props: Dressed) {
-  const { left, shell } = props.model, who = DEVELOPERS.find((d) => d.id === left?.who);
-  if (left === null || who === undefined) return null;
+  const { left, shell } = props.model, o = (props.model.shown ?? props.model.obs) as unknown as { readonly names?: Readonly<Record<string, string>> } | null, who = devOf(left?.who, o?.names);
+  if (left === null || who === null) return null;
   return <DeskPage {...deskProps(props)} who={who} sack={0} phase={{ at: "left", gives: left.gives, moves: moves(levelOf(shell.settings.motion)), onGo: () => props.send({ kind: "local", msg: { t: "leftSeen" } }) }} />;
 }
 
@@ -387,7 +388,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = standsNow(enc, v);
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   return {

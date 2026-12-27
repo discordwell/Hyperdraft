@@ -104,6 +104,12 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
   };
 }
 
+/** The foes that stand there now, as the replay has folded it. Krampus's basket goes with him: he fell, and the page had him sit there again with it, a stride from where he had been. */
+export const standsNow = (enc: EncounterView, v: View["encounter"] | undefined): readonly EnemyView[] => {
+  const here = enc.enemies.filter((e) => v?.enemies.some((x) => x.uid === e.uid) === true);
+  return here.some((e) => e.enemy.startsWith("krampus_")) ? here : here.filter((e) => e.enemy !== "basket");
+};
+
 /** The encounter the page draws: the presented observation's. */
 export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
