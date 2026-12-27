@@ -16,15 +16,15 @@ export const DESK_EDGE = `clamp(${MARGIN.narrow}px, calc((100% - ${NARROW}px) * 
 
 /**
  * The five signs at the top right of every page of a run (corner.tsx), in design px: `sign` the size its pictures go by, the
- * deck's board and its number, what is between them, and the box all five stand in, ending at `foot`. What a page draws up
+ * deck's board and its number, on a phone under it, what is between them, and the box all five stand in, ending at `foot`. What a page draws up
  * there begins under it, or ends before it.
  */
 export type CornerSizes = { readonly sign: number; readonly deck: number; readonly n: number; readonly off: number; readonly gap: number; readonly edge: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly foot: number };
 /** The width of each and their heights, the map's and the wiki's `paper`, the speaker's and the radio's `high`, in `sign`. */
 export const SIGNS = { map: 1.13, wiki: 0.84, sound: 1.2, paper: 1.08, radio: 1.74, high: 1.24 } as const;
 export function cornerSizes(wide: number, phone: boolean): CornerSizes {
-  const k = Math.min(1, Math.max(0.8, wide / 1665)), s = phone ? { sign: 24, deck: 40, n: 20, off: 4, gap: 0, h: 38 } : { sign: 38 * k, deck: 104 * k, n: 38 * k, off: 7, gap: 14 * k, h: 48 * k };
-  const w = s.deck + s.off + 0.84 * s.n + (phone ? 4 * PHONE.tap : 4 * s.gap + (SIGNS.map + SIGNS.wiki + SIGNS.sound + SIGNS.radio) * s.sign), y = phone ? 0 : 8, edge = phone ? 6 : marginOf(wide, false);
+  const k = Math.min(1, Math.max(0.8, wide / 1665)), s = phone ? { sign: 24, deck: 40, n: 19, off: 0, gap: 0, h: 38 } : { sign: 38 * k, deck: 104 * k, n: 38 * k, off: 7, gap: 14 * k, h: 48 * k };
+  const w = phone ? 5 * PHONE.tap : s.deck + s.off + 0.84 * s.n + (4 * s.gap + (SIGNS.map + SIGNS.wiki + SIGNS.sound + SIGNS.radio) * s.sign), y = phone ? 0 : 8, edge = phone ? 2 : marginOf(wide, false);
   return { ...s, w, y, edge, x: wide - edge - w, foot: Math.round(y + s.h + (phone ? 2 : 4)) };
 }
 

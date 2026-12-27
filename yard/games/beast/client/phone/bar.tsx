@@ -44,8 +44,8 @@ export const BAR_ITEM = {
   healthShort: 138,
 } as const;
 export const BAR_GAP = 4;
-/** Under this width a phone's row is short of room (660 px is the narrowest). */
-const SHORT = 700;
+/** Under this width a phone's row is short of room: with a hard room walked past the eye had none beside the five signs. */
+const SHORT = 900;
 
 /** What stands there at the moment. */
 export type BarNeeds = {

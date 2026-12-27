@@ -91,7 +91,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
     <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
       <PaperOf />
       {phone && <style>{lookHead(props.box.size.w)}</style>}
-      <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={bare(phone, s.off)}>
+      <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={{ ...bare(phone, s.off), ...(phone ? { flexDirection: "column" } : {}) }}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
       </DeckButton>

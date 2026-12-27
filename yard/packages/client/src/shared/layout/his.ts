@@ -27,11 +27,11 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
   const phone = form === "phone";
   const k = phone ? 0.52 : Math.min(1.1, Math.max(0.7, size.w / 1728));
   const b = phone ? 0.44 : k;
-  // A finger presses them on a phone: none is under 44 px wide.
+  // A finger presses them on a phone: none is under 44 px wide, and they hang close, for there are five.
   const t = phone ? 0.735 : Math.max(0.74, k);
   const x = phone ? 12 : LEAF.x * k;
   const foot = phone ? 10 : BLOCK.foot * k;
-  const tab = { w: TAB.w * t, h: TAB.h * t, gap: TAB.gap * t, right: phone ? 4 : TAB.right * k };
+  const tab = { w: TAB.w * t, h: TAB.h * t, gap: phone ? 2 : TAB.gap * t, right: phone ? 4 : TAB.right * k };
   const wide = (n: number) => n * tab.w + (n - 1) * tab.gap + tab.right;
   return {
     k,

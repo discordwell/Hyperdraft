@@ -21,7 +21,7 @@ import { testStore } from "../shared/store-runs.ts";
 
 beforeAll(assets);
 
-const FOUR = ["deck", "map", "rules", "settings"], DESK = frameAt(1728, 934);
+const FIVE = ["deck", "map", "rules", "sound", "settings"], DESK = frameAt(1728, 934);
 
 /** The page as App draws it: the screen, the corner, and what is open. */
 function page(store: Store, frame: Frame = DESK): string {
@@ -34,7 +34,7 @@ const corner = (markup: string): string[] => [...markup.slice(markup.indexOf('da
 const kindOf = ({ screen: s }: Observation): string => (s.view === "reward" ? `reward: ${s.choice.choice}` : s.view === "board" ? (s.caller !== undefined ? "caller" : "morning") : s.view === "encounter" && s.pending !== null ? "case, asked" : s.view);
 
 // The owner, 2026-12-23: the signs stand on every page of a run, in this order.
-it("has the deck, the map, the wiki and the menu on every kind of page, and the map over it shows where he is, offers nothing, and leaves the page as it was", () => {
+it("has the deck, the map, the wiki, the sound and the menu on every kind of page, and the map over it shows where he is, offers nothing, and leaves the page as it was", () => {
   const seen = new Set<string>();
   for (const { session, obs } of frameSessions((o) => o.screen.view !== "over")) {
     const kind = kindOf(obs);
@@ -49,13 +49,13 @@ it("has the deck, the map, the wiki and the menu on every kind of page, and the 
     if (obs.screen.view === "encounter" && obs.screen.pending === null) store.select(obs.screen.hand[0]?.uid ?? null);
     else if (obs.screen.view === "reward" && pick !== undefined) store.pickUp(pick.key);
     const drawn = page(store), was = store.getSnapshot();
-    expect([corner(drawn).slice(-4), corner(page(store, phoneFrame())).slice(-4)], kind).toEqual([FOUR, FOUR]);
+    expect([corner(drawn).slice(-5), corner(page(store, phoneFrame())).slice(-5)], kind).toEqual([FIVE, FIVE]);
     store.toggleMap();
     // Between two cases it is the wall map itself.
     if (kind === "morning") expect(store.getSnapshot().hub.at).toBe("map");
     else {
       const up = page(store), map = up.slice(up.indexOf('data-region="map-over"'));
-      expect([up.split('data-region="map-over"').length, up.split('data-here="').length, corner(up).slice(-4)], kind).toEqual([2, 2, FOUR]);
+      expect([up.split('data-region="map-over"').length, up.split('data-here="').length, corner(up).slice(-5)], kind).toEqual([2, 2, FIVE]);
       expect(map, `${kind}: nothing on it can be chosen`).not.toMatch(/data-action|data-ask-off|data-move-on/);
     }
     store.toggleMap();
@@ -71,7 +71,7 @@ it("lies over whatever is open, on a phone as on a desk, and what is open leaves
   const { store } = testStore();
   store.load(firstTurnSession(noir, "the_tin_derby"));
   const z = (markup: string) => /z-index:([^;"]+)/.exec(tagsWith(markup, { "data-region": "corner" })[0]!)![1]!;
-  expect([corner(page(store)), corner(page(store, phoneFrame()))]).toEqual([["casebook", ...FOUR], FOUR]);
+  expect([corner(page(store)), corner(page(store, phoneFrame()))]).toEqual([["casebook", ...FIVE], FIVE]);
   for (const frame of [DESK, phoneFrame()])
     for (const kind of [null, "deck", "draw", "casebook", "help", "settings", "map"] as const) {
       store.openDrawer(kind);
