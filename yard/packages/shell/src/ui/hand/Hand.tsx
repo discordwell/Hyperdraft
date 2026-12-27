@@ -1313,7 +1313,8 @@ export function Hand(props: HandProps) {
   const size = typeof props.look === "object" ? props.look : RAISED;
   const looked = lookCard === null || lookSpot === undefined || !looks(lookSpot) ? null : lookCard;
   const isHeld = looked !== null && looked.uid === held?.uid;
-  const clear = isHeld ? open.filter((s) => s.name !== TABLE).map((s) => s.rect) : (props.places ?? []).map((p) => p.rect);
+  // One that goes to the table leaves everybody who stands there in sight. Regression (a newcomer on a phone, 2026-12-27): a card that gives Block, taken up to be read, stood on the foe whose hits it is weighed against.
+  const aimsAt = isHeld ? open.filter((s) => s.name !== TABLE).map((s) => s.rect) : [], clear = aimsAt.length > 0 ? aimsAt : (props.places ?? []).map((p) => p.rect);
   // Along the row, clear of what stands at its ends (the energy, the piles, END TURN), where the row is wide enough.
   const along: Rect = row.w >= size.w + 8 ? { ...page, x: row.x - 4, w: row.w + 8 } : page;
   const lookAt = looked === null || typeof props.look === "function" ? null : placeLook(rectOf(looked.uid), size, along, finger !== null || tapped !== null ? row.y - 8 : row.y + row.h, clear, isHeld ? Number.POSITIVE_INFINITY : size.w * 0.7);
