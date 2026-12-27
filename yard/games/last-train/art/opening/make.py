@@ -93,6 +93,14 @@ def a1_close(im):
     im.paste(Image.fromarray(a.astype("uint8")))
 
 
+def a2_open(im):
+    # The six men came along: the caboose of the fights behind Buck's wagon, its wheels as large as the wagon's.
+    car = Image.open(RUN / "final/night-line/char.car_caboose.idle.webp").convert("RGBA")
+    wide = 396
+    car = car.resize((wide, round(car.height * wide / car.width)), Image.LANCZOS)
+    im.paste(car, (934, 792 - car.height), car)
+
+
 def a3_camp(im):
     # A second mug hung in the air before the engine, on a pipe: what is left of it goes on up to the boiler.
     a = np.asarray(im).astype(float)
@@ -106,21 +114,20 @@ def a3_mid(im):
     im.paste(ImageOps.mirror(im))
 
 
-def a3_end_1(im):
-    # He has his hat on: the other one on the sleepers goes. The line repeats every 81 px.
-    for x0, x1, off in ((1480, 1510, 162), (1510, 1588, 81)):
-        im.paste(im.crop((x0 + off, 530, x1 + off, 594)), (x0, 530))
-
-
 def a3_end_5(im):
+    # Why they lie outside it: it was full before the first line of the story, and it still is.
+    words(im, box(100, 97, 328, 137), ["COW HEAVEN"], fill=0.96, high=0.8, wide=1.25)
+    words(im, box(168, 162, 263, 181), ["FULL"], fill=0.9, high=0.82, wide=1.25, color="#b3164f")
     # What she was called all along.
     words(im, box(380, 655, 411, 689), ["Daisy"], face="words", color="#4a2a3f", fill=0.92, high=0.9)
 
 
 # Her number on the pictures that have nothing else to be set: where the lower half of her tag is.
-TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691)}
+TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691),
+        "a1_desk": (1504, 371, 1523, 389), "a1_points": (1540, 298, 1563, 317), "a2_bar": (265, 413, 297, 444), "a3_auction": (146, 262, 161, 276), "a3_tent": (131, 338, 148, 355),
+        "a1_deal": (530, 262, 551, 281), "a1_form": (578, 380, 599, 397), "a1_sorry": (510, 301, 532, 320), "a2_store": (241, 440, 263, 459)}
 
-PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a3_camp, a3_mid, a3_end_1, a3_end_5)}
+PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a2_open, a3_camp, a3_mid, a3_end_5)}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or [*PICTURES, *(n for n in TAGS if n not in PICTURES)]:
