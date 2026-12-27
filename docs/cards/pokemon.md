@@ -69,3 +69,21 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 | **Gardevoir** (Psychic) | Energy in the discard pile is its battery: Gardevoir ex attaches any number of them, at 20 damage each, to Pokémon that hit harder the more they are hurt. Mimikyu stands in front where only an ex attacks | Secret Box |
 | **Dragapult** (Dragon) | Phantom Dive hits the front for 200 and puts six damage counters anywhere behind it, so that several fall at once later | Sparkling Crystal |
 | **Festival** (Grass) | Small Pokémon worth one Prize card that attack twice while Festival Grounds is in play, each blow 20 for every Pokémon on the own Bench | Hyper Aroma |
+
+## For whoever builds on
+
+- **What the bot never thinks of is cut away by card names.** `options()` in `src/ai/pokemon/think.py` drops moves before the policy sees them, on both levels and in every play-on; `MAIN` in `facts.py` names the attack a Pokémon is built up to where that is not its strongest. A new card needs a look at both, or the bot plays it badly and the deck looks weak: Chien-Pao once counted 20 points too low for it.
+- **Hard's Energy goes to whoever needs none when it is stalled and losing, and the cause is not in `weigh`.** All its play-ons are lost there, so every move is worth 0 and the policy's first thought decides. That policy does not know how to stall; it would have to be taught.
+- **Dragapult plays two Dragapult ex and three Night Stretcher, not three and two.** With the third it won 64 of 100 against Festival, so 57 (500 matches).
+- **For a first count of a list let the policy play alone:** `hard:deals=0` in `scripts/pokemon_lab.py`, 2,000 matches in 40 seconds compiled. For a single card it is a hint only, up to ten points off: prove a swap on Hard.
+- **A question with one answer is answered by the table** (`Pokemon.only`), but two kinds stay questions on purpose: whatever lays a Pokémon on the Bench, since its Prize cards lie there from then on, and "up to two".
+- **Charizard ex is a Darkness Pokémon, weak to Grass, in a deck of Fire Energy.** That is the printed card, and no slip.
+- **A new card whose picture stands in a frame goes into `FRAMED` in `Ground.tsx`,** with how far across the Pokémon stands. One that is missing there is cut and laid out as a picture that fills the card.
+
+**Tried, and did not work**
+
+- More thinking for Hard: four times the deals 48 of 100, twice the first moves 51, four turns ahead 54 (76 to 120 matches).
+- Weights fitted to who won, for a bot that adds up what lies on the table: 32 of 100 against the ones set by hand. What worked was a policy that learns from its own matches move by move (`pokemon_teach.py climb`).
+- One Mimikyu for the third Dragapult ex: Festival came to 56, and Charizard fell to 35. One bad pairing for another.
+- Mending Festival against Dragapult in Festival's own list: Precious Trolley 38, an Iono for a Nest Ball 38, two Iono 32, Fezandipiti ex for Arven 39, as served 36 (240 matches each). Its thin Bench of small Pokémon is what loses.
+- A rule that keeps Regular from standing with an empty Bench: 47 of 100 against the bot without it (440 matches).
