@@ -145,7 +145,7 @@ const comesTo = (w: Water): "won" | "lost" | null => {
   return winsOf(o, UID.hunter) ? "won" : o?.after?.hp === 0 ? "lost" : null;
 };
 /** For the hand that drags; with the keys nothing is dragged. */
-const by = (says: string): string => (inputKind() === "keys" ? says.replace("Drag", "Put") : says);
+const by = (says: string): string => (inputKind() === "keys" ? says.replace("Drag", "Put") : inputKind() === "touch" ? says.replace("Point at an ink", "Hold a finger on an ink") : says);
 /** The water she has just tried and lost: why is said with what it asks again, not before. */
 let missed: string | null = null;
 export const misses = (over: string | null): void => void (missed = over);
@@ -167,7 +167,9 @@ const steps = (): readonly Taught[] => {
       moves: /^order:/,
       also: /^order:/,
       given: (w) => sent(w, "s"),
-      asks: () => by("Drag your fish up to strike the hunter."),
+      // Where it strikes is at the top of a phone's page, and the fish that was sent there.
+      low: true,
+      asks: () => by("You are Maren, the octopus. Drag your fish up to strike the hunter."),
       then: ["End your turn."],
       good: () => true,
       answer: "",
@@ -225,12 +227,12 @@ const steps = (): readonly Taught[] => {
       // Closed only where her turn would neither win nor lose it: the squids are dazzled, and not everyone strikes yet.
       given: (w) => !inked(w) || comesTo(w) !== null,
       // END TURN is shut meanwhile: what is left to do is said. Heat has left none of them.
-      asks: (w) => `${squids(w) ? "Dazzled squids neither strike nor block." : "No squid is left."} Strike with both fish.`,
+      asks: (w) => `${squids(w) ? "Dazzled squids neither strike nor block." : "No squid is left."} Strike now.`,
       then: [(w) => {
-        if (inked(w)) return comesTo(w) === "lost" ? "Three guards, four squids. Press UNDO." : "";
-        return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Drag the card to Maren as ink.");
+        if (inked(w)) return comesTo(w) === "lost" ? "Three guards, four squids. Press UNDO." : "End your turn to win. This was the last lesson.";
+        return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Give up this card for ink: drag it to Maren.");
       }],
-      inArm: () => (missed === "Ink" ? "Glow stops every squid. Heat kills every squid." : "This card has no colour: pick what its ink does."),
+      inArm: () => (missed === "Ink" ? "Glow stops every squid. Heat kills every squid." : by("Point at an ink to read what it does. Pick one.")),
       good: beaten,
       answer: "",
       move: (w) => {

@@ -106,9 +106,9 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
   }));
   const least = new Map<string, number>();
   for (const { worth: w } of all) if (w !== null) least.set(w.word, Math.min(w.sum, least.get(w.word) ?? Infinity));
-  // What stands is there for the turns to come: this Work alone does not say of it that it changes nothing.
+  // What stands is there for the turns to come: this Work alone does not say of it that it changes nothing, but where none come after it.
   const data = dataOf(o, uid), stands = data?.kind === "stands" || data?.kind === "spike";
-  const idles = all.map(({ at, then, width }) => ({ at, width, idle: stands ? undefined : then.turn!.idle.find((x) => x.uid === uid) }));
+  const idles = all.map(({ at, then, width }) => ({ at, width, idle: then.turn!.idle.find((x) => x.uid === uid && (!stands || x.why === "unfired")) }));
   // Where it would change nothing on any block yet, that tells no block apart: what it is for may still be laid.
   const tells = idles.some((x) => x.idle === undefined || x.idle.why === "falls" || x.idle.why === "wants");
   const idle = new Map(turn.course.blocks.flatMap((b): readonly (readonly [number, TipWords])[] => {

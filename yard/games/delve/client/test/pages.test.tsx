@@ -36,6 +36,7 @@ import type { DelveObs, DelveState, NightWork, Shape } from "../shape.tsx";
 import { DRAWER, FRAME, KEY, VALUE, foeFigure } from "../shape.tsx";
 import { WHY, stallOf } from "../stall.tsx";
 import { courseOf, encounterOf } from "../table.tsx";
+import { runParts } from "../views.tsx";
 import { controlAt } from "./control-of.ts";
 import type { El, Form } from "./drawn.tsx";
 import { FORMS, around, boxOf, draw, html, frame, pageOf, readOf, storeAt, valuesOf, words, wrongOn } from "./drawn.tsx";
@@ -223,6 +224,19 @@ describe("a control that refuses", () => {
         expect(controlAt(page, `pick-out:${uid}` as never), form).toBe(-1);
       }
     }
+  });
+
+  // Regression (a player by hand, 2026-12-27): the night's list opened with its first card framed and the raise of it beside, and
+  // a press on that raise did nothing.
+  it("has whatever is framed on the night's list picked: the raise beside the list is that card's own button, from the first look on", () => {
+    const store = storeAt(frame(FRAME.rest));
+    store.send({ kind: "local", msg: openNight("sit") });
+    const { nights } = runParts(store.getSnapshot().model!), last = nights!.cards.sit.at(-1)!;
+    const read = () => ((page, pane) => ({ of: pane.split('"')[0], raises: nights!.cards.sit.filter((p) => controlAt(pane, p.key) >= 0).map((p) => `${p.card.uid}`), framed: [...page.matchAll(/data-list-card="" style="[^"]*outline:4px[^"]*"[\s\S]*?data-night-card="(\d+)"/g)].map((m) => m[1]) }))(pageOf(store), pageOf(store).split('data-night-pane="')[1]!);
+    const first = `${nights!.cards.sit[0]!.card.uid}`;
+    expect(read()).toEqual({ of: first, raises: [first], framed: [first] });
+    store.send({ kind: "local", msg: { t: "night", open: "sit", pick: last.card.uid as unknown as number } });
+    expect(read()).toEqual({ of: `${last.card.uid}`, raises: [`${last.card.uid}`], framed: [`${last.card.uid}`] });
   });
 
   // A first player, 2026-12-22: from afar the Lampstone's words were only that she must dig to it.

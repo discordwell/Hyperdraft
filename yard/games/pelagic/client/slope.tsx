@@ -45,6 +45,8 @@ const ROAD_AT = 620;
 const ROAD_MS = 900;
 /** The room of the key under a phone's map. */
 const KEY_H = 56;
+/** What UNDO takes of that row on a phone (undo.tsx `roadUndo`): the last of the key's words lay under it (by hand, 2026-12-27). */
+const PHONE_UNDO = 104 + PHONE.edge + 6;
 /** How far round her the dark is thinner there. */
 const SEEN = { desk: 600, phone: 320 } as const;
 /** How wide Maren is on the slope. */
@@ -276,7 +278,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} by={by} dark={ended !== undefined} />
           </div>
         </div>
-        {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} small={!scrolls && w < 1200} style={scrolls ? /* Beside her health on the rope. */ { left: 56, right: 4, top: h, height: KEY_H - 8, columnGap: 11, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}
+        {ended === undefined && keyed && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} small={scrolls || w < 1200} style={scrolls ? /* Beside her health on the rope. */ { left: 56, right: PHONE_UNDO, top: h, height: KEY_H - 8, columnGap: 7, justifyContent: "center" } : { right: w < 1200 ? 12 : 24, top: cornerRoom(false).foot + 12 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}
