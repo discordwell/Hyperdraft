@@ -1,6 +1,6 @@
 // The King's Miner (2026-12-22): the one nearest Wren lays his pick on a free block as each of her turns starts. It
 // fires at her in her own Work as a Pick laid there would fire, so what raises her cards raises it, and that is his whole
-// turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall on her second turn and on her fourth:
+// turn. The Miners behind him make their moves. In the King's Country he digs under her thickest wall on her second turn and on her fourth:
 // one wall laid on turn one took his every blow, and half the fights at Miner, Hound and Mender, in the Horn Hall and at the
 // Fountain cost nothing (as asked: "one thing its foes do that changes what she lays on turn two or three"). The
 // fourth since 2026-12-23: after a fight's third Work the strongest player lost next to nothing in the act's rooms, on Hard.
@@ -15,7 +15,7 @@ import { struckInWork } from "./foe.ts";
 const MOVE = "Pick";
 /** Where he lays it, by turns, from 0. */
 const PLACES: readonly number[] = [3, 2, 4];
-/** The turns he digs under a wall of hers in the Old Country. */
+/** The turns he digs under a wall of hers in the King's Country. */
 const DIGS: readonly number[] = [2, 4];
 const digsUnder = (x: FoeCtx, turn: number): boolean => x.c.place === "hall" && DIGS.includes(turn) && !rests(x, turn);
 /**
@@ -52,7 +52,7 @@ export const household: Foe = {
   more: [
     "The King's Miner nearest Wren lays it as the fight opens and as each foes' turn ends: on block 4, then block 3, then block 5, by turns, or on the nearest block that is free. No card can be laid there while he stands.",
     "Where two of them open a fight, he lays it on turns 1, 3, 5 and so on while both stand. On the turns between he makes his move.",
-    "In the Old Country the pick he lays on turns 2 and 4 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
+    "In the King's Country the pick he lays on turns 2 and 4 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It activates when the Work comes to its block, for ${from[0]} and ${tier[0]} more a level, at most ${most[0]} in one Work${[from, tier, most].every(([regular, hard]) => regular === hard) ? "" : `; on Hard for ${from[1]} and ${tier[1]} more a level, at most ${most[1]} in one Work`}. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one activate twice doubles it, up to the same most. It is no tool of yours, so Temper lifts it and does not count it.",
     "On Regular that most goes up by the Rise the dark has given him, once it has drawn in.",

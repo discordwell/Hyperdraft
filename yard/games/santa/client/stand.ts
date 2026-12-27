@@ -56,14 +56,14 @@ const MANY: Readonly<Record<string, Many>> = {
  * stands (theatre.tsx), and each part has its signs and its plate where it is on it. `at`: the part's middle and its height over the floor as shares
  * of the thing's height, by its place among them; `side`: which side of the thing its plate and signs stand on, or under and over it.
  */
-type Whole = { readonly tall: number; /** Drawn as a picture in this state. */ readonly looks?: string; readonly part: (b: Body, i: number) => number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1 }[] };
+type Whole = { readonly tall: number; /** Drawn as a picture in this state. */ readonly looks?: string; readonly part: (b: Body, i: number) => number; /** The part whose thing it is, by its place: beaten, it takes all of it along. */ readonly body?: number; readonly at: readonly { readonly x: number; readonly up: number; readonly side?: -1 | 1 }[] };
 export const WHOLES: Readonly<Record<string, Whole>> = {
   merge: { tall: 1.12, part: (b) => (b.enemy === "merge" ? 0 : 1), at: [{ x: -0.36, up: 0.82 }, { x: 0.36, up: 1 }] },
   lights: { tall: 1.26, part: (b) => ["lights", "lights_green", "lights_white"].indexOf(b.enemy), at: [{ x: -0.44, up: 1 }, { x: 0, up: 0.82 }, { x: 0.44, up: 0.64 }] },
   // The two crabs with their claws shut on each other, until one is hit.
   deadlock: { tall: 0.5, looks: "both", part: (_, i) => i, at: [{ x: -0.72, up: 1 }, { x: 0.72, up: 1 }] },
   // He and the basket between his knees; its signs stand in the air left of him, over its rim.
-  krampus_basket: { tall: 1.2, part: (b) => (b.enemy === "basket" ? 1 : 0), at: [{ x: 0.06, up: 1.01 }, { x: -0.24, up: 0.7 }] },
+  krampus_basket: { tall: 1.2, body: 0, part: (b) => (b.enemy === "basket" ? 1 : 0), at: [{ x: 0.06, up: 1.01 }, { x: -0.24, up: 0.7 }] },
   legacy: { tall: 1.3, part: (b) => b.uid % 4, at: [{ x: -0.2, up: 0.74, side: -1 }, { x: 0.2, up: 0.74, side: 1 }, { x: -0.2, up: 0.34, side: -1 }, { x: 0.2, up: 0.34, side: 1 }] },
 };
 export const wholeOf = (enemy: string): string | null => (enemy === "merge2" ? "merge" : enemy === "basket" ? "krampus_basket" : enemy.startsWith("lights_") ? "lights" : enemy in WHOLES ? enemy : null);

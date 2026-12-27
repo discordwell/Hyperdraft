@@ -1469,9 +1469,10 @@ export type StageTable = {
     readonly rigid?: true;
     /**
      * Left behind (`slides`), it goes past whoever stands on its line in its way, on the ground nearer the eye: a beast that
-     * has sat down. Absent: it falls off its line there, out of the picture's foot.
+     * has sat down. Absent: it falls off its line there, out of the picture's foot. `"off"`: it falls off it whoever stands
+     * there, one who sat at the edge of a roof.
      */
-    readonly passes?: true;
+    readonly passes?: true | "off";
     /**
      * Its attack picture is of the blow as it lands, the burst painted in: it stands this many ms from the contact, and the
      * figure goes there, winds up and comes home in its rest picture. Absent: it is held through the wind-up and the blow.

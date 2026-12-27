@@ -77,7 +77,7 @@ export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "
  */
 export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number; readonly fight: string };
 /**
- * A fight of the King's Stair or of the Old Country (2026-12-23, as asked: "A fight stands in the place its name tells"): in
+ * A fight of the King's Stair or of the King's Country (2026-12-23, as asked: "A fight stands in the place its name tells"): in
  * the place that skin/places/index.ts has for `fight`, or in the act's own room where it has none.
  */
 export type InPlace = { readonly gone: 0; readonly round: "place"; readonly fight: string };
@@ -91,7 +91,7 @@ export const bedrockOf = (ground: Ground): Exclude<Ground, "ice"> => (ground ===
 export const DUSK: Hour = { gone: 0, round: "meadow" };
 
 /** The scene with the middle of each block of the course, across the stage in its own pixels, and how far down it the blocks begin. */
-export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; /** See `ridesOf`. */ readonly rides: readonly FigureId[]; readonly hour: Hour; /** In the Work that wins the fight: where whoever falls last lies on the page after it, and how tall he stood there (last-fell.tsx). */ readonly lies?: LiesAt; /** A board of the lesson (next-board.ts). */ readonly board?: Board };
+export type CourseScene = StageScene & { /** Where what moves means something: each foe with what is said over him, and his plate. The room lies still there (skin/alive.ts). */ readonly told: readonly Rect[]; readonly spots: readonly number[]; readonly row: number; /** Where the blocks themselves begin under their cards, and how wide one is. */ readonly tread?: { readonly y: number; readonly w: number }; readonly hollow: { readonly x: number; readonly y: number }; /** It is the Mason's room, his cut stone about it. */ readonly yard: boolean; /** Wren has little health left. */ readonly low: boolean; readonly boss: BossSeen | null; /** The step that plays, or has just played, ends the fight. */ readonly over: boolean; readonly hole: HoleSeen | null; /** See `belowOf`; the shell's own `below` is how far the ground goes on under the stage. */ readonly climbedDown: readonly FigureId[]; /** See `ridesOf`. */ readonly rides: readonly FigureId[]; readonly hour: Hour; /** In the Work that wins the fight: where whoever falls last lies on the page after it, and how tall he stood there (last-fell.tsx). */ readonly lies?: LiesAt; /** A board of the lesson (next-board.ts). */ readonly board?: Board };
 /** Which board of the lesson a stage is, counted by the shell's sessions; whether its mark is full, so that nothing of it is still to come; and while it is won, who stands on the next one. */
 export type Board = { readonly nth: number; readonly done: boolean; readonly next: readonly StageFigure[] };
 export const boardOf = (s: StageScene): Board | null => (s as Partial<CourseScene>).board ?? null;
@@ -119,6 +119,7 @@ export const hourOf = (s: StageScene): Hour => (s as Partial<CourseScene>).hour 
 export const lowOf = (s: StageScene): boolean => (s as Partial<CourseScene>).low === true;
 export const yardOf = (s: StageScene): boolean => (s as Partial<CourseScene>).yard === true;
 export const bossOf = (s: StageScene): BossSeen | null => (s as Partial<CourseScene>).boss ?? null;
+export const overOf = (s: StageScene): boolean => (s as Partial<CourseScene>).over === true;
 export const holeOf = (s: StageScene): HoleSeen | null => (s as Partial<CourseScene>).hole ?? null;
 /** The page's own picture over the tops of the blocks, where the stage's does not reach (course.tsx `data-row-dust`): it begins so many of the stage's cells over the row, and is so many high. */
 export const OVER_ROW = { up: 14, high: 26 } as const;

@@ -21,7 +21,7 @@ export const areaOf = (act: number): Area => (act === 2 ? "suburb" : act === 3 ?
 /** How large the kinds of piece are drawn at most, wide and high, in px of a page 1440 wide; a thing is `THING` of its own px. */
 const LARGE: Readonly<Record<Exclude<Piece["kind"], "thing" | "lamp" | "station">, readonly [number, number]>> = { low: [109, 84], tall: [119, 112], office: [105, 78], skylight: [106, 78], machine: [66, 76], last: [230, 174] };
 /** The very last house, with the roof the last fight is on (painted/lastroof): not of town.py. */
-const LAST_HOUSE: Piece = ((url) => ({ kind: "last", w: 520, h: 239, foot: 231, window: [395, 137, 25, 34], lit: url, dark: url }))(new URL("./town/last-house.webp", import.meta.url).href);
+export const LAST_HOUSE: Piece = ((url) => ({ kind: "last", w: 520, h: 239, foot: 231, window: [395, 137, 25, 34], lit: url, dark: url }))(new URL("./town/last-house.webp", import.meta.url).href);
 /** The street, wide without its edges. */
 const WIDE = 24;
 /** So far apart two columns stand at least, in u, and so much further where two streets climb between them. */

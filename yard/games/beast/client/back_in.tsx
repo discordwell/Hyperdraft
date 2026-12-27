@@ -78,7 +78,7 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
   }, []);
   const inside = whoIsIn(props.block);
   const plan = seats(inside.length, size);
-  const behind = blockWall(size, [...plan.cells, ...plan.spare]) + plan.spare.map(spareCell).join("") + plan.cells.map(cellBehind).join("");
+  const behind = blockWall(size) + plan.spare.map(spareCell).join("") + plan.cells.map(cellBehind).join("");
   const his = dayOneCell();
   const { his: h } = plan;
   return (
@@ -91,23 +91,13 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
             <stop offset="0" stopColor={LAMP.near} />
             <stop offset="1" stopColor={LAMP.far} />
           </linearGradient>
-          {/* The dark line round each figure that every painted one has. */}
-          <filter id="back-in-line" x="-5%" y="-5%" width="110%" height="110%">
-            <feMorphology in="SourceAlpha" operator="dilate" radius={Math.max(0.6, size.h / 560)} result="wide" />
-            <feFlood floodColor={PALETTE.ink} />
-            <feComposite in2="wide" operator="in" />
-            <feMerge>
-              <feMergeNode />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
         <g dangerouslySetInnerHTML={{ __html: behind }} />
         {inside.map((c, k) => {
           const stand = crowdIn(plan.cells[k]!, c.things.length);
           return c.things.map((id, j) => {
             const s = stand[j]!;
-            return <image key={`${c.i}.${j}`} data-caught={id} href={pictureNow(look.figureArt(id))} x={s.x} y={s.y} width={s.w} height={s.h} filter="url(#back-in-line)" />;
+            return <image key={`${c.i}.${j}`} data-caught={id} href={pictureNow(look.figureArt(id))} x={s.x} y={s.y} width={s.w} height={s.h} />;
           });
         })}
         <g dangerouslySetInnerHTML={{ __html: plan.cells.map(cellBars).join("") }} />
@@ -134,7 +124,7 @@ function Block(props: { readonly block: readonly BlockCell[]; readonly game: Gam
 type Shown = { readonly block: readonly BlockCell[]; readonly game: Game; /** About how large its place is, until it is measured. */ readonly at: Size; /** How far its lamps have come. */ readonly lit: Lit };
 
 /** The block with its lamps off. */
-const NIGHT = "#04121c";
+const NIGHT = "#0a0b08";
 
 /** The picture at the desk: each cell says who is in it. */
 export const BackIn = (props: Shown) => (

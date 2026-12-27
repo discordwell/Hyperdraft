@@ -14,7 +14,8 @@ One job, one page, one agent. Copy what stands under the line and fill it in. Th
 
 **Ours:** (a question; an idea; nothing)
 
-**What is there today:** (the files, the pictures, the address where one sees it)
+**What is there today:** (the files, the pictures, the address where one sees it. For a page or a picture of the story also what one sees right before it and right after it,
+mostly a fight)
 
 **Not in this game:** (that line of its `own.md`, as it stands there)
 

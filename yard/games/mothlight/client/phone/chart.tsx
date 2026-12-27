@@ -11,7 +11,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { waysBy } from "../../../../packages/shell/src/ui/map-ways.ts";
 import type { ChartProps, Spots } from "../road/chart.tsx";
 import { lightSaid } from "../../mechanics/tells.ts";
-import { Ahead, Arrives, SWEEP_MS, Sailed, beaconOf, course, onFrom, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
+import { Ahead, Arrives, SWEEP_MS, Sailed, beaconOf, course, onFrom, useFound, usePaintedAhead, useSweep, wordsOf } from "../road/chart.tsx";
 import type { Coast, StopSeen, Way as Under } from "../road/relief.tsx";
 import { ChartSea, StopThing, useRelief } from "../road/relief.tsx";
 import { useSail } from "../road/sail.ts";
@@ -94,7 +94,7 @@ export function phoneCoast(map: MapView, { seed, ways }: ChartProps["road"]["dra
 }
 
 export function PhoneChart(props: ChartProps & { /** The way back from a chart held open over a page. */ readonly close?: () => void }): ReactNode {
-  const { box, map, road, act } = props;
+  const { box, road, act } = props, { map, found } = useFound(props.map, road.drawn.seed, props.moving);
   const store = useStore();
   const spots = useMemo(() => phoneSpots(map, box), [map.stops.map((s) => s.id).join(), box.size.w, box.size.h]);
   const start = startOf(box);
@@ -148,7 +148,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         </svg>
         {!relief && <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />}
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} title={wordsOf(s, map, road, act).title} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked} relief={relief}
+          <Stop key={s.id} stop={s} found={found.has(s.id)} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} title={wordsOf(s, map, road, act).title} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked} relief={relief}
             dim={s.been !== "taken" && (!ahead.has(s.id) || off(s.id))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <Arrives at={pip} size={84} />
@@ -180,7 +180,7 @@ function Way(props: { readonly d: string; readonly path?: string; readonly gone:
 /** How large a stop's mark is. */
 const sizeOf = (s: MapStopView, open: boolean): number => (s.been === "taken" ? 24 : s.kind === "hard" ? 36 : open ? 34 : 29);
 
-function Stop(props: { readonly stop: MapStopView; readonly word: string; /** What a press on it says first: "Fight: Bottlecap". Its page is that one's (yardkit, 2026-12-24: it was the kind's). */ readonly title: string; /** The name of who keeps the beacon. */ readonly boss: string | null; readonly at: Point; readonly side: number; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly picked: boolean; readonly dim: boolean; /** Its thing stands on the water, and the ring round it is on that. */ readonly relief: boolean; readonly onPress: (key: ActionKey | undefined) => void }) {
+function Stop(props: { readonly stop: MapStopView; readonly found: boolean; readonly word: string; /** What a press on it says first: "Fight: Bottlecap". Its page is that one's (yardkit, 2026-12-24: it was the kind's). */ readonly title: string; /** The name of who keeps the beacon. */ readonly boss: string | null; readonly at: Point; readonly side: number; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly picked: boolean; readonly dim: boolean; /** Its thing stands on the water, and the ring round it is on that. */ readonly relief: boolean; readonly onPress: (key: ActionKey | undefined) => void }) {
   const { stop: s, side, boss } = props;
   const open = props.actionKey !== undefined, gone = s.been === "taken";
   const harder = s.kind === "hard" || s.kind === "ambush";
@@ -192,6 +192,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Wh
   return (
     <button type="button" className="ph-stop" data-thing={thingPage(props.title) ?? stopPage(s.kind) ?? undefined} {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
       aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
+      {props.found && <i className="road-found" />}
       {!props.relief && (gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} data-relief={props.relief ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}
       {!props.relief && boss === null && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} />}

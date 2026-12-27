@@ -12,7 +12,7 @@ import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
-import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { TAP_WHOLE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
@@ -260,10 +260,11 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
 function AnswerRow({ n, answer, given, picked, pick }: { readonly n: number; readonly answer: AnswerView; readonly given: boolean; readonly picked: boolean; readonly pick: () => void }) {
   const relic = answer.lines.find((l) => l.relic !== undefined)?.relic, only = answer.lines.length === 1 ? relic : undefined;
   return (
-    <button type="button" className="ph-answer planked" data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} {...whyNot(answer.not)} onClick={pick}>
+    <button type="button" className="ph-answer planked" {...{ [TAP_WHOLE]: "" }} data-opens={answer.burns === null ? answerKey(answer.id) : `ask-${answer.id}`} aria-pressed={picked} data-picked={picked ? "" : undefined} data-given={given ? "" : undefined} disabled={answer.not !== null} {...whyNot(answer.not)} onClick={pick}>
       <Plank n={n} off={answer.not !== null} loose k={0.55} />
       <b className="display">{nameOfAnswer(answer)}</b>
-      {only !== undefined ? <small>{only.text}</small> : <span className="tokens">{answer.lines.map((l) => <Line key={l.text} line={l} size={17} />)}</span>}
+      {/* Picked, it says in words what it does, and a tap on a sign picks it too. Regression (a new player, 2026-12-27): the tap opened a note over the other answers. */}
+      {only !== undefined ? <small>{only.text}</small> : picked ? <small>{answer.lines.map((l) => `${l.text}.`).join(" ")}</small> : <span className="tokens">{answer.lines.map((l) => <Line key={l.text} line={l} size={17} />)}</span>}
       {relic !== undefined && <i><RelicPicture relic={relic.relic} size={52} /></i>}
     </button>
   );

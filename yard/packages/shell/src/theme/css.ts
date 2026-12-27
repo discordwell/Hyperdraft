@@ -272,6 +272,9 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
 /* Between two steps the page goes dark and opens on who stands there now. */
+/* What to do next with a card that goes with the mouse (ui/hand/Hand.tsx): only once the mouse has stood still over the hand. */
+[data-where-it-goes="rests"] { animation: yard-hint 140ms ease-out 550ms both; }
+@keyframes yard-hint { from { opacity: 0; } }
 @keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
 :where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
