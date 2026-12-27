@@ -350,3 +350,25 @@ test.each(phones)("a Chain Flail brought to another ship throws its chain there,
   let s = board({ hand: ["palm:9", "palm:9", "somebodysAnchor:9"], deck: ["palm"], foes: [{ kind: "picket", hull: 90, pull: 60, acts: [] }, { kind: "bumboat", hull: 70, pull: 9, acts: [] }], crates: 3, turn: 3 }); for (const key of ["grab:a0:f1", "grab:a1:a0", "grab:a2:a1", "end"]) s = step(K, s, key).state;
   const { stage, done } = await page(s, { phone }), to = spot(stage.p("f2")); goes(stage, spot(stage.p("a2")), to); draw(20); expect(stage.over()?.key).toBe("use:a2:f2"); stage.up(to); expect(done.splice(0)).toEqual(["use:a2:f2"]); stage.dispose();
 });
+
+// Of the pulls at a container in a bay that bleeds none took it at once: all of that bay was the wound's (counted 2026-12-27).
+test.each(phones)("in a bay that bleeds a container is had right on it, and the wound everywhere else, and each stands beside the other, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates: 4, wounds: { 1: 6 }, turn: 3 }), { stage, done } = await page(s, { phone }), box = s.things.find((q) => q.home !== null && q.home % 5 === 1)!, on = spot(stage.p(box.id)), hurt = stage.spot(stage.legalFor("a0").find((m) => m.to === "w1")!)!;
+  goes(stage, spot(stage.p("a0")), on); draw(2); expect(stage.over()?.key).toBe(`grab:a0:${box.id}`); draw(20); expect(stage.pop?.choices.map((c) => c.title)).toEqual(["Close the wound", "Take the container"]); stage.up(on); expect(done.splice(0)).toEqual([`grab:a0:${box.id}`]); stage.cancel(); draw(20);
+  goes(stage, spot(stage.p("a0")), hurt); draw(2); expect(stage.over()?.key).toBe("grab:a0:w1"); stage.dispose();
+});
+
+// "a chain that goes on for as long as the deck lasts": the hand that comes is where the last one was let go of, and goes on to the chain at the next pull.
+test.each(phones)("the hand that a Grasp Reflex brings hangs beside the chain, and joins it from there; and a Trapeze swings the chain on to a ship or a wound, on %s", async (_, phone) => {
+  const s = board({ hand: ["graspReflex", "palm", "palm"], deck: ["palm", "palm", "palm"], foes: [{ kind: "picket", hull: 90, pull: 60 }, "bumboat"], crates: 4, turn: 3, on: { a0: "f1" } }), { stage, done, shows } = await page(s, { phone }), joins = (id: string, to: string): void => { const q = spot(stage.drawn.get(to)!.palm); goes(stage, spot(stage.p(id)), q); draw(20); stage.up(q); };
+  joins("a1", "a0"); expect(done.splice(0)).toEqual(["grab:a1:a0"]); const r = step(K, s, "grab:a1:a0"), fresh = r.state.arms.find((a) => !s.arms.some((b) => b.id === a.id))!.id; shows(r.state, { played: { n: 5, key: "grab:a1:a0", events: r.events as readonly Ev[] } }); draw(30);
+  const end = stage.drawn.get("a1")!.palm, at = stage.p(fresh); expect(Math.hypot(at.x - end.x, at.y - end.y)).toBeLessThan(phone ? 130 : 180); expect(stage.under(spot(at))).toBe(fresh); joins(fresh, "a1"); expect(done.splice(0)).toEqual([`grab:${fresh}:a1`]); stage.dispose();
+  let t = board({ hand: ["palm", "trapeze", "palm"], foes: [{ kind: "picket", hull: 90, pull: 60 }, "bumboat"], crates: 3, wounds: { 2: 6 }, turn: 3 }); for (const key of ["grab:a0:f1", "grab:a1:a0", "grab:a2:a1"]) t = step(K, t, key).state; const two = await page(t, { phone }); draw(20);
+  for (const to of ["f2", "w2"]) { const q = to === "f2" ? spot(two.stage.p("f2")) : two.stage.spot(two.stage.legalFor("a1").find((m) => m.to === "w2")!) ?? spot(two.stage.p("w2")); goes(two.stage, spot(two.stage.drawn.get("a1")!.palm), spot(q)); draw(20); two.stage.up(spot(q)); expect(two.done.splice(0)).toEqual([`use:a1:${to}`]); two.stage.cancel(); draw(20); } two.stage.dispose();
+});
+
+// On a phone a container before the wall hid the shutter behind it whole, and no finger got a hand on to that (found 2026-12-27).
+test("a ship that is seen beside a thing is had there, though the thing has a finger's width round it", async () => {
+  const s = board({ hand: ["palm", "palm"], foes: ["everythingInItsPlace", "station", "station", "station", "station", "station"], things: [{ kind: "crate", in: "a1" }], crates: 4, turn: 3 }), { stage } = await page(s, { phone: true }); stage.down(spot(stage.p("a0"))); const had = new Set<string>();
+  for (let y = 40; y < 180; y += 4) for (let x = 200; x < 660; x += 6) { stage.move({ x, y }); const key = stage.over()?.key; if (key !== undefined) had.add(key); } expect(["f2", "f3", "f4", "f5", "f6"].filter((f) => !had.has(`grab:a0:${f}`))).toEqual([]); stage.dispose();
+});

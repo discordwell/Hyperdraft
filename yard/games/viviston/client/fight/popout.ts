@@ -16,6 +16,8 @@ export type Popped = { readonly of: string; readonly at: Spot; readonly choices:
 export const OPENS = 0.1, SWITCHES = 0.4;
 /** Whoever goes further than this meanwhile is still on the way, px; with areas out it is a rest only where the pointer hardly moves, or those of the next hand came to whoever went slowly. */
 export const PASSES = 20, RESTS = 4;
+/** So long a hand rests on its own ship, never off it yet, before what it can do there comes out, s. */
+export const RESTED = 0.6;
 /** How far they stand off, and from one another, px. */
 const OFF = { desk: 58, phone: 46 } as const, GAP = 8, EDGE = 6;
 
