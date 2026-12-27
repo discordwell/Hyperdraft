@@ -14,6 +14,8 @@ export type Open = {
   readonly on: string;
   /** The page it opens at; left out, the first. */
   readonly at?: number;
+  /** Told of each page as it stands there. */
+  readonly sees?: (id: string) => void;
   /** It can be saved, under this name. */
   readonly saves?: string;
   /** What comes after it, however it was left; `read`: the last page was turned, and it was not put away before. */
