@@ -56,18 +56,18 @@ export function corners(size: Size): { readonly battery: Rect; readonly after: R
 /** What the hand's band gives the corner at its left, and takes back of the turn's end at its right, so that a hand hangs as wide as it did. */
 export const handSides = (size: Size): { readonly left: number; readonly right: number } => ({ left: sideOf(size) + TAPE.w + 6, right: size.w < 1200 ? 36 : 8 });
 
-/** How far down the four signs of the corner reach with the battery beside them (run-corner.tsx): a desk's drawer hangs under them. */
+/** How far down the five signs of the corner reach with the battery beside them (run-corner.tsx): a desk's drawer hangs under them. */
 export const SIGNS_H = 64;
-/** The four signs' row: from its left end to the picture's right edge, and how far the row ends before that. */
+/** The five signs' row: from its left end to the picture's right edge, and how far the row ends before that. */
 export function signsRow(size: Size): { readonly w: number; readonly right: number; readonly y: number; readonly h: number } {
   const { battery } = corners(size), right = size.w - battery.x + 10;
-  return { w: right + 4 * ROW.key + 3 * ROW.keyGap, right, y: battery.y, h: battery.h };
+  return { w: right + 5 * ROW.key + 4 * ROW.keyGap, right, y: battery.y, h: battery.h };
 }
 
 /** The least room the row of the counts and the trophies takes: every count a run can have, and the trophies' one chip. */
 const COUNTS = 300;
 /**
- * How far from the picture's right edge that row ends: under the four signs, left of what a card held would leave him
+ * How far from the picture's right edge that row ends: under the five signs, left of what a card held would leave him
  * (`corners` `after`), which stood on the trophies (seen 2026-12-24). At the edge only where the words at the left, which reach `to`, leave no room for it there.
  */
 export function countsEnd(size: Size, to: number, textPx: TextPx = AS_IT_IS): number {
@@ -102,9 +102,9 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.", UNSAVED_P
 
 /**
  * How the words at the top left give way in a picture `w` wide: a deal's name folds into its mark where it would reach
- * the `n` keys (between fights UNDO's place is a fifth, run-corner.tsx); and where the row under it ends at its left (`to`), for the counts and the trophies at its right (`countsEnd`), which fold by themselves (fight.tsx `Held`).
+ * the `n` keys (between fights UNDO's place is a sixth, run-corner.tsx); and where the row under it ends at its left (`to`), for the counts and the trophies at its right (`countsEnd`), which fold by themselves (fight.tsx `Held`).
  */
-export function headOf(w: number, need: HeadNeeds, n = 4, textPx: TextPx = AS_IT_IS): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
+export function headOf(w: number, need: HeadNeeds, n = 5, textPx: TextPx = AS_IT_IS): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
   const keys = corners({ w, h: 768 }).battery.x - 10 - n * (ROW.key + ROW.keyGap) - ROW.keyGap;
   const large = textPx(ROW.chapter), small = textPx(ROW.words);
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, large);

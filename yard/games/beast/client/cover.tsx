@@ -46,6 +46,7 @@ import { CHALK, useLarger } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
 import { LineHold, TitlePicture } from "./title-line.tsx";
+import { SoundKey } from "./sound-key.tsx";
 import { Ways } from "./title-ways.tsx";
 import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
@@ -266,6 +267,7 @@ export function Cover(props: ViewProps<Shape>) {
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
           <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
+            <SoundKey style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />
             {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
             {starts.ending !== null && (
               <StartButton way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>

@@ -649,12 +649,20 @@ export type Views<G extends GameShape> = {
    */
   keepsOffers?(model: ModelOf<G>, box: DesignBox): boolean;
   /**
-   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * The corner at the top right of every page of a run: deck, map, wiki, sound, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
-   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * over an open drawer, the game leaves the five out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
    * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
    */
   readonly corner?: View<G>;
+  /**
+   * The speaker as it stands by itself at the top right of a page where no corner of the game's stands and nothing of its
+   * own has one: the introduction, a scene over the page (ui/Sound.tsx `SoundLayer`, app/sound.ts). Made of ui/Sound.tsx's
+   * `SoundButton` in the drawing its corner has. The shell's plain one when absent.
+   */
+  readonly sound?: View<G>;
+  /** S is a key of the game's own, and does not switch the sound (app/sound.ts). */
+  readonly keepsS?: true;
   /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).

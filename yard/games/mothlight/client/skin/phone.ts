@@ -298,7 +298,7 @@ const CSS = `
 }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
-[data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 64px; min-height: 48px; }
+[data-form="phone"] :is([data-region="page-rules"], [data-region="sound"], .left-corner) button { min-width: 64px; min-height: 48px; }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-control="rules"]:not(.string-quay *) { min-width: 48px !important; min-height: 48px !important; }

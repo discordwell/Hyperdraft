@@ -34,14 +34,14 @@ const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen
 };
 
 /** The title's buttons in their order, the lit one marked, as the game draws them; and as the first script does, before it. */
-const buttons = (markup: string): string[] => [...markup.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map((m) => (m[0].includes("data-first") ? `[${m[1]}]` : m[1]!)).filter((c) => !["wiki", "settings", "credits"].includes(c));
+const buttons = (markup: string): string[] => [...markup.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map((m) => (m[0].includes("data-first") ? `[${m[1]}]` : m[1]!)).filter((c) => !["wiki", "settings", "credits", "sound"].includes(c));
 const drawn = (storage: Kept): string[] => buttons(render(open(storage)));
 const early = (storage: Kept): string[] => buttons(first(storage));
 /** What the first script draws. */
 const first = (storage: Kept): string => {
   const facts = storedFacts(storage as unknown as Storage, new URLSearchParams());
   const frame = frameAt(1440, 900);
-  return renderToStaticMarkup(createElement(DesignBox, { frame, ask: null, past: facts.past, children: createElement(TitlePage, { ...facts, still: true, behind: null, press: () => {} }) }));
+  return renderToStaticMarkup(createElement(DesignBox, { frame, ask: null, past: facts.past, children: createElement(TitlePage, { ...facts, still: true, behind: null, press: () => {}, sound: true, onSound: () => {} }) }));
 };
 
 beforeAll(assets);

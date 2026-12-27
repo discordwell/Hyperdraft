@@ -18,7 +18,7 @@ export type His = {
   /** The width of the column the leaf and the block take, and the height the tabs take. */
   readonly column: number;
   readonly head: number;
-  /** What the four signs every page has take of the top's right end, and what they take with the casebook beside them. */
+  /** What the five signs every page has take of the top's right end, and what they take with the casebook beside them. */
   readonly signs: number;
   readonly tabs: number;
 };
@@ -40,8 +40,8 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
     tab,
     column: phone ? 130 : (LEAF.x + LEAF.w + 14) * k,
     head: tab.h,
-    signs: wide(4),
-    tabs: wide(5),
+    signs: wide(5),
+    tabs: wide(6),
   };
 }
 

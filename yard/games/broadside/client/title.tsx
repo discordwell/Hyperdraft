@@ -15,7 +15,9 @@ import { StartLine, useStarts } from "../../../packages/shell/src/app/Starts.tsx
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
+import { Drawn, SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import type { Shape } from "./engine.ts";
+import { DRAWN } from "../play/grid/board/drawn.js";
 import { lettered } from "../play/grid/board/letters.js";
 import { INK } from "../play/grid/pieces/palette.js";
 import { plate } from "../play/grid/pieces/plate.js";
@@ -63,6 +65,7 @@ ${plate(".sa-title button")}
 /* What is not a way to begin is smaller, and stands under them. */
 .sa-title .sa-foot{display:flex;align-items:center;gap:clamp(10px,1.2vw,20px);min-height:44px;max-width:clamp(520px,49vw,900px)}
 .sa-title .sa-foot button{font:600 clamp(16px,1.05vw,18px)/1.1 var(--font-display);padding:8px 14px;min-height:40px;--plate:var(--game-deep);--cut:8px;flex:none}
+.sa-title .sa-foot .sa-horn{padding:0 11px}.sa-horn .a{fill:currentColor}.sa-horn .b{fill:currentColor;fill-opacity:.62}
 .sa-title [data-region=record-notice]{font-size:clamp(14px,1vw,16px)}
 @media (max-height:480px){
 /* All of it stands clear of the two ships and of the freighters: her bow lies beside Continue, so that is shorter than the row under it. */
@@ -166,6 +169,7 @@ export function Title({ model, send, flat }: ViewProps<Shape> & { readonly flat:
         {save.kind === "stale" && <SaveRefused save={save} />}
         <div className="sa-foot">
           <button type="button" data-control="settings" onClick={() => send({ kind: "drawer", open: MENU })}>Settings</button>
+          <SoundButton row own className="sa-horn"><Drawn size={22} box="0 0 32 32" on={DRAWN["sound"]!} off={DRAWN["mute"]!} /></SoundButton>
           <RecordNotice holds style={{ maxWidth: "none", textAlign: "left", textWrap: "wrap" }} />
         </div>
       </div>

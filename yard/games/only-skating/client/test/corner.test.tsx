@@ -1,4 +1,4 @@
-// The deck, the map, the wiki and the menu on every page of a run (corner.tsx): always the four, in that order, and the map
+// The deck, the map, the wiki, the sound and the menu on every page of a run (corner.tsx): always the five, in that order, and the map
 // opens over any of them and leaves it as it was (map-over.tsx). The pages are every kind the scripted frames come to, so a
 // page added later is asked for them too.
 
@@ -10,6 +10,7 @@ import { DrawerLayer, Page } from "../../../../packages/shell/src/app/App.tsx";
 import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import type { KeyPress } from "../../../../packages/shell/src/app/keys.ts";
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
+import { SOUND_CONTROL } from "../../../../packages/shell/src/app/sound.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
@@ -25,7 +26,7 @@ import { CONTROL, DRAWER, offerOf, pageObs } from "../shape.tsx";
 import type { Form } from "./page.tsx";
 import { FORMS, boxAt, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
-const FOUR = [CONTROL.deck, CONTROL.map, CONTROL.wiki, CONTROL.settings];
+const FIVE = [CONTROL.deck, CONTROL.map, CONTROL.wiki, SOUND_CONTROL, CONTROL.settings];
 type Model = ReturnType<Store<Shape>["getSnapshot"]>["model"];
 /** Whether a scene's pictures stand over the page. */
 const inScene = (m: Model): boolean => m.scene < overPictures(m).length;
@@ -60,11 +61,11 @@ const PAGES = [...new Map(scripted().flatMap((f) => {
   return s.view === "over" ? [] : [[[r.view, "service" in r ? r.service : "", s.choice?.choice ?? "", inScene(m) ? "scene" : (client.views.over(m)?.name ?? "")].join(" ").trim(), f.save as GameState] as const];
 }).reverse())];
 
-it.each(PAGES.flatMap(([kind, save]) => FORMS.map((form) => [kind, form, save] as const)))("%s (%s) has the four in their order, and the map over it, whole, and stands as it was after", (_, form, save) => {
+it.each(PAGES.flatMap(([kind, save]) => FORMS.map((form) => [kind, form, save] as const)))("%s (%s) has the five in their order, and the map over it, whole, and stands as it was after", (_, form, save) => {
   const store = storeAt(save), send = sendOf(store), before = drawn(store, form), { obs, model } = store.getSnapshot(), open = () => store.getSnapshot().shell.drawer;
-  expect([...before.corner.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1])).toEqual(FOUR);
+  expect([...before.corner.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1])).toEqual(FIVE);
   expect(before.corner).not.toMatch(/<div data-region="corner"[^>]*\binert/);
-  for (const name of FOUR) expect(before.page, name).not.toContain(`data-control="${name}"`);
+  for (const name of FIVE) expect(before.page, name).not.toContain(`data-control="${name}"`);
   if (isMap(model, form)) {
     // This page is the map: its sign stands there pressed, and its key lays no other over it.
     expect(sign(before.corner, CONTROL.map)).toContain('aria-pressed="true"');

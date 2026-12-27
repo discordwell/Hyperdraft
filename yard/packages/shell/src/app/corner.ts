@@ -1,4 +1,4 @@
-// The corner of every page of a run: deck, map, wiki, menu. Here its order, its names and its two keys; ui/Corner.tsx
+// The corner of every page of a run: deck, map, wiki, sound, menu. Here its order, its names and its two keys; ui/Corner.tsx
 // draws it, and the shell lays it over the page (app/App.tsx).
 //
 // The owner, 2026-12-24, in the middle of a run: "Similar logic with a wiki button. You should always have a map button
@@ -6,16 +6,19 @@
 // same day: the same four signs in the same order on every page of a run, at the same place in every game; D for the deck
 // and M for the map; the map goes away with the same press, Escape or a press beside it, and the page under it stands as
 // it was.
+//
+// The speaker came between the wiki and the menu on 2026-12-27 (app/sound.ts has the owner's words, and its key).
 
 import type { GameShape, Views } from "../game.ts";
+import { SOUND_CONTROL } from "./sound.ts";
 import type { Snapshot } from "./store.ts";
 
 /** The signs from left to right; the menu's is the outermost. */
-export const CORNER = ["deck", "map", "wiki", "menu"] as const;
+export const CORNER = ["deck", "map", "wiki", "sound", "menu"] as const;
 export type CornerSign = (typeof CORNER)[number];
 
 /** What each is called on the page (`data-control`): the wiki's and the menu's have the names they had on the run bar. */
-export const CORNER_CONTROL: Readonly<Record<CornerSign, string>> = { deck: "deck", map: "map", wiki: "rules", menu: "settings" };
+export const CORNER_CONTROL: Readonly<Record<CornerSign, string>> = { deck: "deck", map: "map", wiki: "rules", sound: SOUND_CONTROL, menu: "settings" };
 
 /** The drawers of the corner's signs. One of them shut, a drawer of the page's own that it was opened over lies there again (app/store.ts `openDrawer`). */
 export const CORNER_DRAWERS: ReadonlySet<string> = new Set([CORNER_CONTROL.deck, CORNER_CONTROL.map, CORNER_CONTROL.menu]);
