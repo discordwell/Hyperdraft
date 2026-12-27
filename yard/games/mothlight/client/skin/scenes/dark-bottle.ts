@@ -7,7 +7,7 @@ import type { Pose, V3 } from "../poses.ts";
 import { POSES } from "../poses.ts";
 import { motes, moths } from "./cove-air.ts";
 import { Heap, PI, TAU, cos, exp, max, mix, ramp, sin } from "./cove-stuff.ts";
-import { CORK, HERS, HIS, bottle as glass, glint, greenlight, letter, lies, puts } from "./dark-letter.ts";
+import { CORK, HERS, HIS, NECK, REST, STOPS, bottle as glass, glint, greenlight, inside, letter, lies, now, puts } from "./dark-letter.ts";
 import type { Lies } from "./dark-letter.ts";
 import { rock, shells, wash, weed } from "./dark-sea.ts";
 import type { Making, Now, Scene } from "./scene.ts";
@@ -23,13 +23,7 @@ const goes = (far: number, time: number): Lies => { const x = EYE[0] + (MOON[0] 
 const IN = 270, SHUT = 370, AWAY = 1900;
 const out = (f: Now): number => { const ms = f.since("write"); return ms < SHUT ? 0 : 1 - (1 - ramp(ms, SHUT, SHUT + AWAY * 1.6) ** 0.6) ** 2; };
 
-/** The letters lie in it slantwise, and go in and out by its neck. */
-const REST: Lies = { at: [-0.025, 0.42, 0.03], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, PI / 2 + 0.17)), size: 1 }, NECK: Lies = { at: [0, 1.02, 0], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, PI / 2)), size: 0.92 };
-
-const STOPS: Lies = { at: [0, CORK, 0], turn: new THREE.Quaternion(), size: 1 }, ACROSS = new THREE.Vector3(0, 0, 1);
-/** Where a thing is now. */
-const now = (o: THREE.Object3D): Lies => ({ at: o.position.toArray(), turn: o.quaternion.clone(), size: o.scale.x });
-
+const ACROSS = new THREE.Vector3(0, 0, 1);
 function found(it: Making): void {
   const { far, near, light, maps, onFrame } = it, b = glass(it), hers = letter(light, { tie: HERS.wing, ink: "#16383e" }), his = letter(light, { tie: HIS, ink: "#6b3a1e", seed: 4 }), flash = glint(maps, "#ffd27a");
   far.add(b.root, hers.root, his.root, b.cork);
@@ -37,9 +31,7 @@ function found(it: Making): void {
   // The green it gives back to him and to the stones.
   const green = new THREE.PointLight("#4dff8a", 0, 0, 2.2);
   far.add(green);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), mouth = new THREE.Vector3();
-  /** Puts a letter where it is in the bottle's own measure. */
-  const inside = (o: THREE.Object3D, from: Lies, to: Lies, k: number) => { puts(o, from, to, k); o.updateMatrix(); m.multiplyMatrices(b.root.matrix, o.matrix).decompose(o.position, o.quaternion, o.scale); };
+  const q = new THREE.Quaternion(), size = new THREE.Vector3(), mouth = new THREE.Vector3();
   const READ: Lies = { at: [0.27, 0.86, 0.92], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.05, -0.26, -0.05)), size: 1.1 }, KEPT: Lies = { at: [-0.36, 0.5, 0.18], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.3, 0.7)), size: 0.95 }, PEN: Lies = { at: [-0.12, 1.12, 0.62], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 1.2)), size: 1.25 };
   onFrame((f) => {
     const { time, dark, did, since } = f, gone = out(f), taken = did("sell", 40, 380), shuts = did("write", IN, SHUT);
@@ -52,19 +44,19 @@ function found(it: Making): void {
     b.dark.value = dark;
     // The cork: out for a letter, and in again; or it drops in the sea and floats there.
     const pulls = did("read", 0, 150) + did("write", 0, 90) * (1 - did("write", IN - 40, SHUT - 10)), falls = did("read", 140, 560);
-    inside(b.cork, STOPS, { at: [0.2, CORK + 0.17, 0.12], turn: new THREE.Quaternion().setFromAxisAngle(ACROSS, -0.6), size: 1 }, pulls);
+    inside(b, b.cork, STOPS, { at: [0.2, CORK + 0.17, 0.12], turn: new THREE.Quaternion().setFromAxisAngle(ACROSS, -0.6), size: 1 }, pulls);
     if (falls > 0) puts(b.cork, now(b.cork), { at: [0.94, 0.02 + 0.012 * sin(time * 1.7), 1.12], turn: q.setFromEuler(new THREE.Euler(0.4, 0.3, -1.35 + 0.06 * sin(time * 1.3))).clone(), size: LONG }, falls, 0.22);
     // Hers: in it, up to him, open before his lantern; or put by, for his own to go in.
     const reads = did("read", 110, 330), opens = did("read", 330, 640), lifts = did("read", 300, 600), by = did("write", 40, 170), kept = did("write", 150, 330);
     hers.opens(opens);
-    inside(hers.root, REST, NECK, max(reads, by));
+    inside(b, hers.root, REST, NECK, max(reads, by));
     if (lifts > 0 || kept > 0) puts(hers.root, now(hers.root), lifts > 0 ? READ : KEPT, max(lifts, kept), 0.12);
     if (lifts > 0) { hers.root.rotateX(0.03 * sin(time * 1.9)); hers.root.rotateZ(0.02 * sin(time * 1.3)); }
     // His own, that is in his hand at once.
     his.root.visible = since("write") > 0;
     if (his.root.visible) {
       const goesIn = did("write", 110, 200), drops = did("write", 190, IN);
-      inside(his.root, NECK, REST, drops);
+      inside(b, his.root, NECK, REST, drops);
       if (goesIn < 1) puts(his.root, PEN, now(his.root), goesIn);
     }
     mouth.set(0, 0.8, 0.09).applyMatrix4(b.root.matrix);
@@ -77,8 +69,7 @@ function found(it: Making): void {
     sent.set(b.root.position.x + 0.1, b.root.position.z, ramp(gone, 0.02, 0.2) * (1 - dark));
     if (gone > 0) for (const i of [0, 1, 2]) { const age = since("write") - SHUT - i * 210; if (age > 0) { const u = age / 1500, at = goes(mix(2.5, 17, out({ ...f, since: () => SHUT + i * 210 })), time).at; if (u < 1) f.rings.push({ x: at[0], z: at[2], r: 0.25 + 1.3 * Math.sqrt(u), power: 1.1 * (1 - u) ** 1.5 }); } }
   });
-  greenlight(it, b, 0.012, [0.55, 1.9], 4, "water", () => 1 - did_(it));
-  function did_(_: Making): number { return hers.root.position.y > 0.7 ? 1 : 0; }
+  greenlight(it, b, 0.012, [0.55, 1.9], [4, 4, 0], "water", () => (hers.root.position.y > 0.7 ? 0 : 1));
 }
 
 function stones({ put, near, light, roll, stuff }: Making): void {

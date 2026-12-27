@@ -39,7 +39,7 @@ function pane(light: Light, much: { readonly dark: THREE.IUniform<number>; reado
         vec3 v = normalize(cameraPosition - p), m = normalize(n); if (dot(m, v) < 0.) m = -m;
         float mark = seal() * step(0., o.z);
         m = leaned(m, blown() + mark * .009);
-        float face = clamp(dot(m, v), 0., 1.), edge = 1. - face, crust = old * smoothstep(.52, .72, k3(o * 7.) * .7 + k3(o * 19.) * .3);
+        float face = clamp(dot(m, v), 0., 1.), edge = 1. - face, crust = old * .7 * smoothstep(.56, .74, k3(o * 8.) * .55 + k3(o * 27.) * .45);
         ${adds ? `
         vec3 to = lampAt - p; float d2 = dot(to, to); vec3 l = to / sqrt(d2), r = reflect(-v, m);
         // The night on it: the sky's paler foot, the moon and the lantern, each where it is reflected.
@@ -50,7 +50,7 @@ function pane(light: Light, much: { readonly dark: THREE.IUniform<number>; reado
         // The lantern through it: the glass bends it, and it stands in the wall as a long bright flame, green where the wall is thick.
         vec3 bent = normalize(-v - m * .34 * face); float behind = max(dot(bent, l), 0.), near_ = power / (1. + d2 * .9);
         vec3 green = vec3(.07, .60, .17), gold = vec3(1., .80, .24);
-        c += near_ * (green * (.008 + .034 * pow(behind, 9.) + .10 * pow(behind, 50.)) + gold * (pow(behind, 60.) * .13 + pow(behind, 500.) * .6)) * (1. - .7 * crust);
+        c += near_ * (green * (.008 + .016 * old + .034 * pow(behind, 9.) + .10 * pow(behind, 50.)) + gold * (pow(behind, 60.) * .13 + pow(behind, 500.) * .6)) * (1. - .7 * crust);
         // The light runs along inside the wall, and comes out where that turns away.
         c += green * near_ * (.95 * pow(edge, 4.) * smoothstep(1., .86, edge) + .10 * mark * (.4 + behind)) * (.25 + .75 * behind);
         // So does the moon, once it is out on the sea with the moon behind it.
@@ -79,7 +79,7 @@ export type Bottle = {
 export const CORK = 0.94;
 /** `old`: how much the sea has left on it, 0 as he first finds it. */
 export function bottle({ light, stuff }: Pick<Making, "light" | "stuff">, old = 0): Bottle {
-  const root = new THREE.Group(), cork = new THREE.Group(), within = new THREE.Group(), dark = { value: 0 }, curve = new THREE.CatmullRomCurve3(PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, "centripetal"), shape = new THREE.LatheGeometry(curve.getPoints(64).map((q) => new THREE.Vector2(max(0.001, q.x), q.y)), 48);
+  const root = new THREE.Group(), cork = new THREE.Group(), within = new THREE.Group(), dark = { value: 0 }, curve = new THREE.CatmullRomCurve3(PROFILE.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, "centripetal"), shape = new THREE.LatheGeometry(curve.getPoints(42).map((q) => new THREE.Vector2(max(0.001, q.x), q.y)), 38);
   [[THREE.BackSide, false], [THREE.BackSide, true], [THREE.FrontSide, false], [THREE.FrontSide, true]].forEach(([side, adds], i) => { const m = new THREE.Mesh(shape, pane(light, { dark, old }, side as THREE.Side, adds as boolean)); m.renderOrder = 34 + i; root.add(m); });
   const heap = new Heap();
   heap.turned({ color: old > 0 ? "#8a6a4c" : "#c08d5c", under: "#5c3c24", of: "stone", rough: 0.95 }, [[0, -0.09], [0.058, -0.088], [0.064, -0.04], [0.068, 0.03], [0.072, 0.075], [0.066, 0.088], [0, 0.092]], 0, 0, 0, 20);
@@ -162,13 +162,13 @@ export function letter(light: Light, { tie, ink, slant = 0.35, seed = 1, wide = 
 /**
  * What the lantern throws through the bottle on what lies flat at `high`: a green light with a bright line down its middle,
  * the shadow of the letter in it, and a hard edge. `on`: on water it is what is seen there, broken up by the ripples; on
- * wood it colours the wood. Its middle, and how far it reaches.
+ * wood it colours the wood. Its middle; how wide and how deep the place is that it may lie on, and how that is turned.
  */
-export function greenlight({ near, light, maps, onFrame }: Making, of: Bottle, high: number, at: readonly [x: number, z: number], size: number, on: "water" | "wood", holds: () => number): THREE.Mesh {
+export function greenlight({ near, light, maps, onFrame }: Making, of: Bottle, high: number, at: readonly [x: number, z: number], [wide, deep, turn]: V3, on: "water" | "wood", holds: () => number): THREE.Mesh {
   const foot = { value: new THREE.Vector3() }, top = { value: new THREE.Vector3() }, scale = { value: 1 }, full = { value: 1 }, wet = on === "water";
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-PI / 2), new THREE.ShaderMaterial({
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wide, deep).rotateX(-PI / 2).rotateY(turn), new THREE.ShaderMaterial({
     uniforms: { lampAt: light.lamp, warmth: light.warm, power: light.power, clock: light.clock, ripples: { value: maps.ripples }, foot, top, scale, full, dark: of.dark }, transparent: true, depthWrite: false,
-    blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...(wet ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : { blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor }),
+    blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, ...(wet ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : { blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor }),
     vertexShader: "varying vec3 p; void main() { p = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }",
     fragmentShader: /* glsl */ `uniform vec3 lampAt, warmth, foot, top; uniform float power, clock, scale, full, dark; uniform sampler2D ripples; varying vec3 p;
       // Where the way from the lantern to here passes the line from a to b closest: how far along that, and how far beside it.
@@ -186,7 +186,10 @@ export function greenlight({ near, light, maps, onFrame }: Making, of: Bottle, h
         float bright = (.34 + 1.15 * middle + .55 * lines + .55 * rim) * (1. - .62 * letter_);
         vec3 green = mix(vec3(.05, .62, .20), vec3(.50, .95, .32), clamp(middle * .8 + lines * .35, 0., 1.));
         ${wet ? `float glint = smoothstep(.50, .86, a.b * .45 + b.b * .55); vec3 c = green * bright * falls * (.30 + 1.25 * glint) * in_ * (1. - dark); gl_FragColor = vec4(c / (1. + .35 * c.g), in_ * .55 * min(1., falls * 1.6) * (1. - dark));
-        #include <colorspace_fragment>` : `vec3 c = mix(vec3(.5), vec3(.5) * mix(vec3(.30, .92, .42), vec3(1.05, 1.75, .85), clamp(bright * .8 - .12, 0., 1.)), in_ * min(1., falls * 1.8) * (1. - dark)); gl_FragColor = vec4(c, 1.);`}
+        #include <colorspace_fragment>` : `float past = length(p - lampAt) * (1. - s), much = in_ * smoothstep(.95, .12, past) * min(1., power * 1.9 / (1. + dot(to, to) * 1.1)) * (1. - dark), burns = (.05 + .75 * middle + .95 * lines + .25 * rim) * (1. - .7 * letter_);
+        gl_FragColor = vec4(mix(vec3(.001, .022, .006), vec3(.16, .50, .10), clamp(burns, 0., 1.)) * much, 1.);
+        #include <colorspace_fragment>
+        gl_FragColor.a = 1. - .58 * much;`}
       }`,
   }));
   m.position.set(at[0], high, at[1]);
@@ -216,4 +219,15 @@ export function puts(o: THREE.Object3D, a: Lies, b: Lies, k: number, over = 0): 
   o.position.set(mix(a.at[0], b.at[0], k), mix(a.at[1], b.at[1], k) + over * sin(k * PI), mix(a.at[2], b.at[2], k));
   o.quaternion.copy(a.turn).slerp(b.turn, k);
   o.scale.setScalar(mix(a.size, b.size, k));
+}
+/** Where a thing is now. */
+export const now = (o: THREE.Object3D): Lies => ({ at: o.position.toArray(), turn: o.quaternion.clone(), size: o.scale.x });
+const turned = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)), mine = new THREE.Matrix4();
+/** In the bottle's own measure: how a letter lies in it slantwise, how it goes in and out by its neck, and where the cork sits. */
+export const REST: Lies = { at: [-0.025, 0.42, 0.03], turn: turned(0, 0, PI / 2 + 0.17), size: 1 }, NECK: Lies = { at: [0, 1.02, 0], turn: turned(0, 0, PI / 2), size: 0.92 }, STOPS: Lies = { at: [0, CORK, 0], turn: turned(0, 0, 0), size: 1 };
+/** Puts a thing that is not of the bottle where it is in the bottle's own measure, `k` of the way. */
+export function inside(b: Bottle, o: THREE.Object3D, from: Lies, to: Lies, k: number): void {
+  puts(o, from, to, k);
+  o.updateMatrix();
+  mine.multiplyMatrices(b.root.matrix, o.matrix).decompose(o.position, o.quaternion, o.scale);
 }
