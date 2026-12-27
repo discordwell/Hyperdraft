@@ -358,6 +358,7 @@ export function Ink(props: Props) {
       arms: given,
       open,
       gives: fall.ink.gives,
+      parts: fall.ink.parts,
       idle,
       look,
       held: held === null ? null : { card: held.view.card, clouds: held.view.clouds, over: over !== undefined, as, fills: held.view.fills },

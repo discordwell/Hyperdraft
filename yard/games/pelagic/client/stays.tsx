@@ -1,7 +1,7 @@
 // Who stays home for a card she has just taken (the critic of 2026-12-23: the game picked one by itself, and nothing is
 // chosen for the player). Those she started with come out of her cards, one of each kind, and wait beside them on the page
 // she is on, each with its words beside it; pointing at one shows its card, always in the same place over the bank's left
-// end. The question is the one who came and "instead of one you began with?", and the row answers it. A press sends it home, and it is seen to swim off. None is marked, and nothing
+// end. The question is the one who came and "for one you began with, if you like", and the row answers it. A press sends it home, and it is seen to swim off. None is marked, and nothing
 // waits for an answer: as she goes on, everyone comes along. Who may stay is the module's to say (mechanics/fall/home.ts).
 // They and the question lie on a bank of the hand's sand at the page's foot (bank.tsx), which covers nothing one goes for.
 

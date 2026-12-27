@@ -112,8 +112,8 @@ type Page = Props & { readonly f: FenceView; readonly removes: readonly Removal[
 
 /** What stands under the cleaners' cards on a desk: the shrimp's line, a row of keepsakes and the clean-out. */
 const REST = 240;
-/** What stands under each card, its price. */
-const PRICED = 28;
+/** What stands under each card, its price, and a little water under that: the sand of the swap question lay over its lower edge (a player, 2026-12-27). */
+const PRICED = 34;
 /**
  * A card for sale on a phone, where the title stands in the foot: a row stands whole with its prices over the strip that
  * says there is more below, wherever its words still have the room, and narrow, so the eyes and the mouth are seen round it.
@@ -292,8 +292,9 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const place: CSSProperties = { display: "flex", flex: `0 1 ${tile}px`, minWidth: 0 };
   const faint = props.sold ? { "data-faint": "" } : {};
   const inner = (
-    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "17px 22px 24px" : "18px 30px 30px", paddingTop: `calc(${phone ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 24 : 30}px + 24px * var(--text-more, 0))` }}>
-      <Shell w={tile} h={phone ? 116 : wide ? 150 : 124} seed={props.relic} />
+    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "21px 22px 26px" : "18px 30px 30px", paddingTop: `calc(${phone ? 21 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 26 : 30}px + 24px * var(--text-more, 0))` }}>
+      {/* On a phone it is drawn as high as its words make it: a low one drawn out had a rim twice as thick, and that crossed its name (a player, 2026-12-27). */}
+      <Shell w={tile} h={phone ? 90 + 18 * Math.ceil(props.text.length / 24) : wide ? 150 : 124} seed={props.relic} />
       <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
           <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />

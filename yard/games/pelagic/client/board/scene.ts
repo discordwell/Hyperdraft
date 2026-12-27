@@ -667,6 +667,8 @@ export class Scene {
   private tidy(): void {
     this.told = false;
     const { board: b } = this;
+    // Who struck, was met or ate for a card has its turn still before it: a Rockfish that Moray had sent lost the current of the strike it was ordered to (a player, 2026-12-27).
+    if (b.planning) for (const s of [this.past.met, this.past.struck, this.past.fed]) s.clear();
     keepBoss(this.boss, b);
     const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     for (const [id, a] of [...this.actors]) {

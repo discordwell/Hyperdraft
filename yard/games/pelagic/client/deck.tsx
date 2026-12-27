@@ -51,11 +51,11 @@ export const DECK_WORDS = {
   always: (name: string) => `${name} always goes down.`,
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
-  back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back from home.`,
+  back: (names: readonly string[], act: number, least: number) => `You need ${least} cards in Act ${act}, so ${listed(names)} ${names.length === 1 ? "is" : "are"} back in your deck.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   come: (names: readonly string[]) => `${listed(names)} will be beside you against Carmine.`,
-  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
-  insteadOf: ["instead of one", "you began with?"],
+  /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. A third could not tell whether one must go (2026-12-27). And one kind of those who may, `n` of them going down. */
+  insteadOf: ["for one you began", "with, if you like"],
   /** The rest of those who may stay home, where a low window has no room for them all. */
   more: "More",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),

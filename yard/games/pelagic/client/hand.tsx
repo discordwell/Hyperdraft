@@ -193,6 +193,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
       // arrow"). Whoever swims out, and what the open water takes, goes with the pointer.
       ...(view.kind !== "follower" && any === undefined && !at.has(DROP.stage) && namesOf(view).length > 0 ? { aims: true } : {}),
       says: leaves(h.uid, playsIn(o.legal, h.uid)),
+      ...(view.places.length > 0 && view.aims.followers.length === 0 ? { next: "No room: pick who sinks." } : {}),
       ways: [...at].filter(([drop]) => mine !== null || (drop !== DROP.pool && drop !== DROP.rule)).map(([drop, key]) => ({ key, at: drop })),
       ...(any === undefined ? {} : { any }),
       // Let go on an empty place, one that has more to be told waits there.
