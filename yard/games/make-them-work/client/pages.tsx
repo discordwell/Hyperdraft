@@ -29,7 +29,7 @@ import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARITIES, RESTS, SHUT, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
-import { GROUPS, PEOPLE } from "../fight/people.ts";
+import { GROUPS, PEOPLE, inSentence } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
 import type { Looks } from "./figure/index.tsx";
@@ -131,7 +131,7 @@ export function MapPage(props: Props) {
       </div>
       <Bar {...props} />
       <h1 className="display" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 16), margin: 0, padding: "0 8px", boxSizing: "border-box", textAlign: "center", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
-      {!phone && <div data-words="story" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + 84, margin: 0, padding: "0 12px", boxSizing: "border-box", textAlign: "center", fontSize: 16, lineHeight: 1.25 }}>{DAYS[m.obs.act - 1]} in the calendar of {PEOPLE[owns]?.name}.<span style={{ display: "grid", placeItems: "center", margin: "6px 0" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>{CITIES[city]?.sight}</div>}
+      {!phone && <div data-words="story" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + 84, margin: 0, padding: "0 12px", boxSizing: "border-box", textAlign: "center", fontSize: 16, lineHeight: 1.25 }}>{DAYS[m.obs.act - 1]} in the calendar of {inSentence(owns).replace(/^The /, "the ")}.<span style={{ display: "grid", placeItems: "center", margin: "6px 0" }}><Striver id={owns} free={1} seed={1} w={side - 24} h={BESIDE.boss} /></span>{CITIES[city]?.sight}</div>}
       <div className="col" style={{ position: "absolute", left: 0, width: side, bottom: phone ? 8 : 20, alignItems: "center", gap: phone ? 4 : 12 }}>
         <ActionButton actionKey="dress" control="dress" style={{ padding: phone ? 4 : 10, width: side - (phone ? 10 : 24), display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 2 : 8, textTransform: "none", fontSize: phone ? 13 : 16 }}>
           <Him {...him} sign={false} h={phone ? 118 : 230} dot={phone ? 1.5 : 2} />

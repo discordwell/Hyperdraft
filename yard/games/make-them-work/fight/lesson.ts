@@ -20,7 +20,7 @@ function room(theirs: readonly Who[], his: readonly Who[], hand: readonly string
   const man = ({ who, free, week = PEOPLE[who]!.week, cans = 0 }: Who, i: number, from: number): Man => ({ id: from + i, who, step: 1, free: free ?? week, week, cans, asleep: false, rivals: [], more: 0, full: false });
   const uids = deck.map((c) => c.uid), crew = [f.crew[0]!, ...his.map((x, i) => man(x, i, 100))], here = theirs.map((x, i) => man(x, i, 200));
   // Whoever sits at the top stays upstairs, and so do two more, so that nobody new comes between two steps of the lesson.
-  const lift = [man({ who: "consultant" }, 0, 300), man({ who: "morning" }, 1, 300), f.lift.find((m) => m.top === true)!];
+  const lift = [man({ who: "consultant" }, 0, 300), man({ who: "morning" }, 1, 300), [...f.lift, ...f.room].find((m) => m.top === true)!];
   return standing({ ...f, ids: 400, crew, room: here, lift, aim: here.map((m) => m.id), hand: uids.slice(0, hand.length), draw: uids.slice(hand.length), used: [], came: 0 });
 }
 
