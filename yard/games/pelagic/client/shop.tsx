@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { withMore } from "../content/more.ts";
 import { TERM } from "../content/term-ids.ts";
 import { answers } from "./carried.ts";
+import { HOVER } from "./hover.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import { Shell, toldIn } from "./shell.tsx";
 import { STONE, STONE_LIT } from "./stone.ts";
@@ -126,7 +127,7 @@ const SHORT = `
 [data-short] button:disabled { opacity: 1; }
 [data-tile][data-short] [data-told] > img { filter: brightness(.86) saturate(.6); }
 [data-region="removal"] button { ${STONE} padding: 4px 26px 8px; }
-[data-region="removal"] button:enabled:hover { ${STONE_LIT} }
+[data-region="removal"] button:enabled${HOVER} { ${STONE_LIT} }
 [data-region="removal"] button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 [data-part="eye"] { transition: transform 190ms cubic-bezier(.2,.8,.3,1); }
 [data-part^="reach-"] { opacity: 0; }

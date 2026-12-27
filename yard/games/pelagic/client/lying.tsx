@@ -13,6 +13,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { crest } from "../skin/stops/frame.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
+import { HOVER } from "./hover.ts";
 import { Place } from "./place.tsx";
 import { moreOf } from "../content/more.ts";
 import type { Model, Shape } from "./shape.tsx";
@@ -24,10 +25,10 @@ import { Foot, MoveOn, ON_WATER, STOP_WORDS, at, isWide, stopLayout } from "./st
 const DRESS = `${toldIn("button[data-lying]")}
 button[data-lying]:disabled { opacity: 1; }
 [data-lying]:disabled > [data-told], [data-lying]:disabled > [data-it] > :first-child { opacity: 0; transition: opacity 160ms ease-out; }
-button[data-lying]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+button[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
 [data-lying] > [data-it] { transition: transform 140ms ease-out; }
-[data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }
-[data-lying]:is(:hover, :focus-visible):not(:disabled) > [data-it] > :last-child { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 18px var(--focus)); }
+[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) > [data-it] { transform: translateY(-6%); }
+[data-lying]:is(${HOVER}, :focus-visible):not(:disabled) > [data-it] > :last-child { filter: drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 2px var(--focus)) drop-shadow(0 0 18px var(--focus)); }
 `;
 
 /** How each of a row comes to its place, where it does not only lie there: what its own element wears. */

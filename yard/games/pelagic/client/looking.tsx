@@ -18,6 +18,7 @@ import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { faceOf } from "./cards.tsx";
+import { HOVER } from "./hover.ts";
 import { useCardTip } from "./meant.ts";
 import { readable } from "./letters.ts";
 import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, setAway, swim } from "./offered.tsx";
@@ -130,7 +131,7 @@ const CSS = `
 [data-words="prompt"] small{margin-left:.7em;font-family:var(--font-body);font-size:.8em;letter-spacing:0;text-transform:none}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
-[data-looked]:is(:hover,:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
+[data-looked]:is(${HOVER},:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}
 [data-looked]{outline:none!important}
 [data-looked]:focus-visible [data-side="face"]{outline:4px solid var(--focus);outline-offset:3px;border-radius:var(--radius-card)}
 [data-looked] [data-side]{position:absolute;inset:0;display:block;backface-visibility:hidden;-webkit-backface-visibility:hidden}
