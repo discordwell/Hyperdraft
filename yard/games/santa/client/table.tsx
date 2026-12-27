@@ -53,7 +53,7 @@ export type Layout = {
 
 /** What a card gives, as its words say it, for a hand too large for the words. */
 const MARKS: readonly MarkRule[] = [
-  { find: /deal (\d+) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => (m[2] === undefined ? m[1]! : `${m[1]}×${m[2]}`) },
+  { find: /deal (\d+(?: to \d+)?) damage(?: (\d+) times)?/i, glyph: "hit", text: (m) => ((n) => (m[2] === undefined ? n : `${n}×${m[2]}`))(m[1]!.replace(" to ", "-")) },
   { find: /gain (\d+) Block/i, glyph: "guard" },
   { find: /draw (\d+) (?:more )?card/i, glyph: "draw" },
   { find: /gain (\d+) tokens?/i, glyph: "energy" },
