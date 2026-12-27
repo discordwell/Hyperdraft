@@ -31,6 +31,8 @@ export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries(fights.flatMap(([id, g]) => Object.entries(ARMED).map(([name, who]) => [`${name}-${id}`, () => armed(at(g.act, (x) => ({ ...x, kind: g.rank, group: id })), who)]))),
   ...Object.fromEntries(fights.map(([id, g]) => [`road-${id}`, () => at(g.act, (x) => ({ ...x, kind: g.rank, group: id }))])),
   ...Object.fromEntries(fives.map((ids, i) => [`own-${i}`, () => grown(ids)])),
+  // With the arm more that the Shoulder on the Shelf gives: eight in the last act, the most there are.
+  ...Object.fromEntries(fights.filter(([, g]) => g.act === 3).map(([id, g]) => [`eight-${id}`, (): RunState => { const s = at(3, (x) => ({ ...x, kind: g.rank, group: id })); return { ...s, arms: [...s.arms, "plain"] }; }])),
   // Quiet water, a dock and a field, late in the run, with parts that she has fed for long.
   ...Object.fromEntries((["quiet", "port", "graveyard"] as const).map((kind) => [`road-${kind}`, (): RunState => { const run = at(3, (x) => ({ ...x, kind, group: null })); return { ...run, day: 40, lights: 0, blood: 40, deck: run.deck.map((c, i) => (c.way === null ? c : { ...c, fed: 4 * (i + 1) })) }; }])),
   ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); if (s.back === undefined) return { ...run, shown: { ...run.shown, signals: Object.entries(SIGNALS).flatMap(([x, { after }]) => (x === id || after !== undefined ? [] : [x])) } };

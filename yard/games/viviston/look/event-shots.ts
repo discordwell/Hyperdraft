@@ -45,7 +45,7 @@ export const EVENTS = {
   radioTwo: { file: 'event-radio-two', size: [1536, 1024], round: [0.417, 0.055, 0.2] },
   radioThree: { file: 'event-radio-three', size: [1024, 1536], round: [0.552, 0.625, 0.24] },
   bribePaid: { file: 'event-bribe-paid', size: [1536, 1024], round: [0.45, 0.17, 0.19] },
-  harvest: { file: 'event-harvest', size: [1536, 1024], round: [0.5, 0.3, 0.3] },
+  harvest: { file: 'event-harvest', size: [1536, 1024], round: [0.495, 0.16, 0.15] },
   motherLeads: { file: 'event-mother-leads', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
   jennifer: { file: 'event-jennifer', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
 } as const satisfies Readonly<Record<string, EventShot>>;

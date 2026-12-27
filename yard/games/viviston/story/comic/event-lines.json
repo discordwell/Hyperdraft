@@ -100,5 +100,13 @@
 {"slot":"event","key":"theHead.chip","say":["A Melk brought the captain's lost head back. The chip in it had seen much."],"dry":false},
 {"slot":"event","key":"theHead.chip","say":["The captain watched what his lost head had seen. Mostly it was a bag."],"dry":true},
 {"slot":"event","key":"theHead.decoy","say":["We sewed the captain's lost head on a dummy and sent it ahead of us."],"dry":false},
-{"slot":"event","key":"theHead.decoy","say":["The dummy with the captain's head drew everybody's fire. The captain took it personally."],"dry":true}
+{"slot":"event","key":"theHead.decoy","say":["The dummy with the captain's head drew everybody's fire. The captain took it personally."],"dry":true},
+{"slot":"event","key":"strawberries.eat","say":["One of our containers turned out to be a strawberry farm. We ate it."],"dry":false},
+{"slot":"event","key":"strawberries.eat","say":["The strawberries had started on the next container. We started on the strawberries."],"dry":true},
+{"slot":"event","key":"strawberries.grow","say":["A strawberry farm had grown out of its container, and we gave it a cubicle."],"dry":false},
+{"slot":"event","key":"strawberries.grow","say":["We gave a cubicle to some strawberries. They had not asked, they had simply arrived."],"dry":true},
+{"slot":"event","key":"harvest.city","say":["The strawberries were ripe, nine tons of them, and hungry people in Viviston got them all."],"dry":false},
+{"slot":"event","key":"harvest.city","say":["We sent nine tons of strawberries to a war. Somebody wrote back to ask for cream."],"dry":true},
+{"slot":"event","key":"harvest.sell","say":["The strawberries were ripe. We picked for a day and sold them by the container."],"dry":false},
+{"slot":"event","key":"harvest.sell","say":["We picked strawberries for a day. The captain is still finding them in his chair."],"dry":true}
 ]

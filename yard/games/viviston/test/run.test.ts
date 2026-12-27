@@ -274,7 +274,7 @@ describe("what an offer says before the press is what comes of it", () => {
   // What a hand brings when it is back comes on that day, and what is for the landing on that one, and not with this press.
   const promised = (whole: string, text = whole.replace(/(?:When it is back|As you land at Viviston): .*$/, "").replace(/away for \d+ days?/, "away")) => ({
     containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
-    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
+    blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and lose (\d+) now/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
     over: sum(text, /(\d+) containers or parts are cut loose/g) + [...text.matchAll(/one container or part is cut loose/g)].length,
   });

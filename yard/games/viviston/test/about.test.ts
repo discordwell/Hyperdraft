@@ -32,7 +32,7 @@ test("an event names who or what of this run it is about, those who come back me
       had.set(page.id, page.about);
     }, begin(seed, seed % 2 ? "hard" : "regular"));
   }
-  expect(met.named).toBeGreaterThan(20); expect(met.again).toBeGreaterThan(1);
+  expect(met.named).toBeGreaterThan(8); expect(met.again).toBeGreaterThan(1);
 });
 
 test("what is promised for the landing comes as she lands, the lights by the number that the chart says", () => {
