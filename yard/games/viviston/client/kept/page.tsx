@@ -119,9 +119,9 @@ function Ship({ story, id, n, cost, w }: { readonly story: Story; readonly id: s
   const name = nameIn(story, id), tip = useTip({ title: `${name}${n > 1 ? ` \u00d7${n}` : ""}`, line: KEPT.took(cost) });
   return <span {...tip} className="kp-ship" role="img" aria-label={`${name}. ${KEPT.took(cost)}`}>{has(KINDS, id) ? <Craft id={id} w={w} own /> : <b>{name}</b>}{(n > 1 || cost > 0) && <span className="kp-of">{n > 1 && <i>&times;{n}</i>}{cost > 0 && <em><Icon id="bleeds" size={14} />{cost}</em>}</span>}</span>;
 }
-function Turn({ story, turn }: { readonly story: Story; readonly turn: TurnTold }) {
+function Turn({ story, turn, lost }: { readonly story: Story; readonly turn: TurnTold; /** She was lost in it. */ readonly lost: boolean }) {
   const by = turn.by.filter(([, n]) => n > 0).map(([id, n]) => KEPT.by(nameIn(story, id), n));
-  const tip = useTip({ title: KEPT.turn(turn.n), line: [KEPT.did(turn.did), KEPT.cost(turn.cost, by, turn.by.reduce((sum, [, n]) => sum + Math.max(0, n), 0))].filter((x) => x !== "").join(" ") });
+  const tip = useTip({ title: KEPT.turn(turn.n), line: [KEPT.did(turn.did), KEPT.cost(turn.cost, by, turn.by.reduce((sum, [, n]) => sum + Math.max(0, n), 0), lost)].filter((x) => x !== "").join(" ") });
   return <span {...tip} className="kp-turn" data-kept-turn={turn.n} data-cost={turn.cost > 0 || undefined}><small>{turn.n}</small><b>{turn.cost === 0 ? "\u00b7" : signed(-turn.cost)}</b></span>;
 }
 function Fight({ story, fight, phone }: { readonly story: Story; readonly fight: FightTold; readonly phone: boolean }) {
@@ -132,7 +132,7 @@ function Fight({ story, fight, phone }: { readonly story: Story; readonly fight:
         {fight.ships.map((s) => <Ship key={s.id} story={story} {...s} w={phone ? 58 : 88} />)}
         <span className="kp-took"><Num icon={cost < 0 ? "gives" : "bleeds"} n={-cost} says={KEPT.fight(fight.from, fight.to, fight.turns.length)} />{fight.containers > 0 && <Num icon="box" n={-fight.containers} says={KEPT.thrown(fight.containers)} />}{fight.lights > 0 && <Num icon="dims" n={-fight.lights} says={KEPT.gains.lights(-fight.lights)} />}</span>
       </div>
-      <div className="kp-turns" role="group" aria-label={KEPT.turns(fight.turns.length)}>{fight.turns.map((t) => <Turn key={t.n} story={story} turn={t} />)}</div>
+      <div className="kp-turns" role="group" aria-label={KEPT.turns(fight.turns.length)}>{fight.turns.map((t, i) => <Turn key={t.n} story={story} turn={t} lost={fight.end === "lost" && i === fight.turns.length - 1} />)}</div>
     </div>
   );
 }

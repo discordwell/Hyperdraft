@@ -10,5 +10,3 @@ export const Icon = ({ id, size = 20, className }: { readonly id: Id; readonly s
     </svg>
   );
 };
-/** A dot for each turn that something still waits, after its number. */
-export const Turns = ({ n, size = 20 }: { readonly n: number; readonly size?: number }) => <svg viewBox={`0 0 ${10 * n} 24`} width={(size * 10 * n) / 24} height={size} aria-hidden="true" style={{ overflow: 'visible', flex: 'none' }}>{Array.from({ length: n }, (_, i) => <circle key={i} cx={5 + 10 * i} cy={13} r={2.7} fill="currentColor" stroke="rgba(4,6,10,.9)" strokeWidth={2.2} paintOrder="stroke" />)}</svg>;

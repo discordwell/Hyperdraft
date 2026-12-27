@@ -28,7 +28,7 @@
     "test/voice.test.ts",
     "test/pages.test.ts",
     "test/chart-card.test.ts", "test/city.test.ts",
-    "test/lesson.test.ts", "test/appeal.test.ts", "test/cut-once.test.ts", "test/onward.test.ts", "test/waits-not.test.ts",
+    "test/first-turns.test.ts", "test/lesson.test.ts", "test/appeal.test.ts", "test/cut-once.test.ts", "test/onward.test.ts", "test/waits-not.test.ts",
     "players/retell.ts", "players/sagas.ts", "test/comic.test.ts"
   ]
 }

@@ -14,7 +14,7 @@ import { ALBUM_CSS } from "./css.ts";
 import { FACE, drawn } from "./draw.ts";
 import { Lay, useLaid } from "./layout.tsx";
 import letters from "./letters.woff2";
-import { type Look, looks, readsWhole, scaleOf } from "./looks.ts";
+import { type Look, looks, meantBy, readsWhole, scaleOf } from "./looks.ts";
 import { type Box, PAGE, type Page, type Panel, plain } from "./page.ts";
 
 const face = typeof document === "undefined" ? null : new FontFace(FACE, `url("${letters}")`);
@@ -171,10 +171,13 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   const lets = (e: PointerEvent): void => {
     const from = down.current; down.current = null; swept.current = false;
     if (from === null || laid.on) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-    swept.current = true; if (dx > 0) back(); else next();
+    const meant = meantBy(e.clientX - from.x, e.clientY - from.y, e.pointerType === "touch"); if (meant === null) return;
+    if (meant === "tap") press(e); else if (meant === "back") back(); else onward();
+    // What click still comes of it is passed over.
+    swept.current = true;
   };
+  /** At the end only its button goes on: a tap too many had closed the last picture, unread (found by players, 2026-12-26). It shows itself. */
+  const onward = (): void => { if (last) { if (motion > 0) all.current?.querySelector(".hf-album-on")?.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 260 * motion }); return; } next(); };
   const press = (e: MouseEvent): void => {
     if (laid.on || leaves || swept.current || (e.target instanceof Element && e.target.closest("button") !== null)) return;
     if (mode === "tall" && stop === null) {
@@ -183,7 +186,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       // All of a picture that fills the page is seen already: going into it goes closer.
       if (hit !== undefined && to >= 0) return setAt({ page: at.page, stop: hit.line === "bare" ? Math.min(to + 1, stops.length - 1) : to });
     }
-    next();
+    onward();
   };
   const last = at.page + 1 === given.length && (stop === null || stop + 1 === stops.length), first = at.page === 0 && (stop === null || (stop === 0 && mode === "across"));
   return createPortal(

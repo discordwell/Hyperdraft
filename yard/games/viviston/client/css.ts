@@ -70,10 +70,10 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-vessel > i[data-to="good"] { background: #a9e3d3; border-radius: 0 9px 9px 0; animation: hf-breathe 1s infinite alternate; }
 .hf-vessel > i[data-to="bad"] { background: var(--game-hurt); border-radius: 0 9px 9px 0; animation: hf-breathe 1s infinite alternate; }
 @keyframes hf-breathe { from { opacity: .55; } to { opacity: 1; } }
-.hf-racks { gap: 3px !important; }
-.hf-racks .hf-turns { margin-left: calc(6px + var(--over, 0px)); } .hf-bar[data-wide="true"] .hf-racks > .hf-turns { min-width: 60px; } .hf-bar[data-wide="true"] .hf-day > .hf-turns { min-width: 66px; }
-.hf-rack { position: relative; width: 24px; height: 20px; display: grid; place-items: center; border-bottom: 2px solid ${T("flesh", 55)}; border-left: 1px solid ${T("flesh", 24)}; border-right: 1px solid ${T("flesh", 24)}; }
-.hf-bud { width: 17px; height: 14px; border-radius: 58% 46% 52% 44%; background: radial-gradient(circle at 34% 28%, #fbeee4, #d49a98 55%, #7c3b52); }
+.hf-racks { gap: 0 !important; } .hf-quay { display: grid; grid-auto-flow: column; gap: 2px 3px; } .hf[data-form="phone"] .hf-quay { gap: 1px; }
+.hf-racks .hf-turns { margin-left: 8px; } .hf-bar[data-wide="true"] .hf-racks > .hf-turns { min-width: 60px; } .hf-bar[data-wide="true"] .hf-day > .hf-turns { min-width: 66px; }
+.hf-rack { position: relative; box-sizing: border-box; display: grid; place-items: center; border: 1px solid ${T("flesh", 40)}; } .hf-rack[data-holds="container"], .hf-rack[data-change="comes"] { border: 0; }
+.hf-bud { width: 15px; height: 10px; border-radius: 58% 46% 52% 44%; background: radial-gradient(circle at 34% 28%, #fbeee4, #d49a98 55%, #7c3b52); }
 .hf-bud[data-family="taken"] { border-radius: 2px 5px 1px 4px; background: linear-gradient(150deg, #8da0b3, #2b333d 50%, #14171c); }
 .hf-rack[data-change="take"] { border-color: #a9e3d3; } .hf-rack[data-change="take"] .hf-bud { animation: hf-breathe .7s infinite alternate; }
 .hf-rack[data-change="more"] { border-color: #a9e3d3; animation: hf-breathe .7s infinite alternate; } .hf-rack[data-change="lost"] { border-color: var(--game-hurt); animation: hf-breathe .7s infinite alternate; }
@@ -93,6 +93,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-open:hover, .hf-open[data-selected="true"], :root[data-opens] .hf-open.hf-open:is([data-control="wiki"], [data-control="rules"]) { opacity: 1; color: var(--game-lamp); }
 /* The corner, on every page of a run at the same place, and in the bar as much room as it takes. Each of the four is as large as a finger needs (asked for so by the owner, 2026-12-24). */
 .hf-signs { display: flex; flex: none; box-sizing: border-box; width: 188px; height: 54px; padding-right: 12px; color: #fbefe3; } .hf-signs[data-form="phone"] { width: 180px; height: 44px; padding-right: 4px; }
+/* On the narrowest phones what a stop costs pushed the last number onto the first sign (2026-12-26). */ @media (max-width: 700px) { .hf[data-form="phone"] .hf-bar[data-costs] { gap: 5px; } .hf[data-form="phone"] .hf-bar[data-costs] .hf-vessel { width: 30px; } }
 .hf-bar > .hf-signs { margin: 0 -18px 0 0; } .hf[data-form="phone"] .hf-bar > .hf-signs { margin: 0 -8px 0 0; align-self: flex-start; }
 .hf-signs .hf-open.hf-open { flex: 1; width: auto; min-width: 0 !important; height: 100% !important; min-height: 0; margin: 0 !important; padding: 0 !important; align-self: stretch; font-family: var(--font-display); font-weight: 700; letter-spacing: 0; color: inherit; background: none; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; } .hf-signs .hf-open.hf-open b { font-size: 21px; line-height: 1; } .hf-signs .hf-open svg { display: block; }
 .hf-signs .hf-open.hf-open:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { outline: none; opacity: 1; color: var(--game-lamp); } .hf-signs .hf-open[aria-pressed="true"] { cursor: default; } .hf-signs .hf-open.hf-open:focus-visible { outline: 2.5px solid var(--game-lamp); outline-offset: -5px; }
@@ -123,7 +124,7 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .hf-go.hf-next:not(:disabled)::before { opacity: 1; transition: opacity .9s .15s; } .hf-go.hf-next:not(:disabled) { animation: hf-warms .9s .15s ease-in-out; } .hf-go.hf-next:hover:not(:disabled)::before { filter: brightness(1.1); } @keyframes hf-warms { 45% { transform: scale(1.045); } }
 .hf .hf-plain, .hf .hf-undo { color: var(--game-ink); background: linear-gradient(174deg, var(--game-chalk), var(--game-linen)); box-shadow: inset 0 1px 0 var(--game-white), 0 4px 12px ${T("abyss", 42)}; }
 /* No stronger than the button itself: where a page draws it dark, its light words stood on this and could not be read as it was pointed at (seen 2026-12-24). */ .hf .hf-plain:where(:hover:not(:disabled)) { background: linear-gradient(174deg, var(--game-white), #e6ddd0); }
-.hf-bleeds { display: inline-flex; align-items: center; gap: 4px; color: #ffc9bd; } .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
+.hf-bleeds { color: #ffc9bd; } .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { display: flex; justify-content: center; gap: 9px; white-space: nowrap; font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 4px 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
 .hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .42; }
@@ -276,7 +277,7 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 /* A finger has 44 px to press, however small the picture is (asked for so, 2026-12-23). */
 :where(.hf[data-form="phone"] :is(.hf-go, .hf-plain)) { position: relative; } .hf[data-form="phone"] :is(.hf-go, .hf-plain)::after { content: ""; position: absolute; inset: calc(50% - 22px) 0; }
 .hf[data-form="phone"] .hf-bar { gap: 9px; padding: 0 8px; } .hf[data-form="phone"] .hf-bar b { font-size: 15px; } .hf[data-form="phone"] .hf-blood { width: auto; } .hf[data-form="phone"] .hf-blood .hf-vessel { flex: none; width: 44px; } .hf[data-form="phone"] .hf-blood small { display: none; } /* with both of them about to change the faces came over the words beside them (asked for so, 2026-12-23) */ .hf[data-form="phone"] .hf-bar:has(.hf-racks [data-turns]):has(.hf-blood [data-turns]) .hf-vessel { width: 20px; }
-.hf[data-form="phone"] .hf-rack { width: 15.5px; height: 14px; } .hf[data-form="phone"] .hf-racks { gap: 1px !important; } .hf[data-form="phone"] .hf-bud { width: min(10px, 96%); height: 9px; }
+.hf[data-form="phone"] .hf-bud { width: 10px; height: 7px; }
 .hf[data-form="phone"] .hf-more { font-size: 12px; } .hf[data-form="phone"] .hf-day { font-size: 12px; } .hf[data-form="phone"] .hf-open { width: 44px; min-width: 44px !important; height: 44px; padding: 0 0 4px; align-self: flex-start; }
 .hf[data-form="phone"] .hf-head { top: 0; height: 24px; flex-direction: row; justify-content: center; align-items: baseline; gap: 12px; } .hf[data-form="phone"] .hf-head h1 { font-size: 18px; } .hf[data-form="phone"] .hf-head p { font-size: 12px; }
 .hf[data-form="phone"] .hf-foot { bottom: 5px; gap: 10px; } .hf[data-form="phone"][data-page="lifeboat"] .hf-foot button { min-width: 168px; } .hf[data-form="phone"] :is(.hf-go, .hf-plain, .hf-undo) { min-height: 38px; font-size: 15px; padding: 2px 15px 3px; } .hf[data-form="phone"] .hf-undo { left: 6px; bottom: 1px; min-height: 44px; padding: 2px 8px 3px; } .hf[data-form="phone"] .hf-undo small { display: none; } .hf[data-form="phone"][data-page="chart"] .hf-undo { bottom: 1px; }

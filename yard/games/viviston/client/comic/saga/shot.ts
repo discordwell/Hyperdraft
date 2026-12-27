@@ -4,6 +4,7 @@
 //
 // A place is said in dots of her picture (1736 by 493, bow at the right, `look/body/comic.ts`), also where she is not seen.
 
+import { boxPaint, paintNumber } from "../../racks.ts";
 import { has, url } from "../../../look/art.ts";
 import { FLANK } from "../../../look/flank.ts";
 import { gripPicture } from "../../../look/grips.ts";
@@ -54,6 +55,8 @@ const PEN = 2.6;
 const HERS = { skin: "#8a94ac", shade: "#5c6576", rose: "#e3a297", cream: "#fff0d6", blood: "#c3202c", deep: "#7c0f1c" } as const;
 const PIECES = { hers: ["#8a94ac", "#e3a297", "#fff0d6", "#5c6576", "#8a94ac"], melk: ["#8a7466", "#6c5a50", "#c8562f", "#f3cf9a", "#7d8a55", "#d9a23c"], bitaxi: ["#efe3c4", "#d9826a", "#93a86a", "#9db7c9", "#efe3c4"], court: ["#eef0ec", "#d8dfe2", "#c2ccd3", "#f8f8f4"] } as const;
 /** Paint of her containers, by their number. */
+/** The game's six colours of containers (`racks.ts`), by their number, as they are in `PAINT`. */
+const OURS = [2, 0, 1, 4, 5, 3] as const;
 const PAINT = ["#7e8a4a", "#c4474e", "#4a6db0", "#e0b13e", "#ea8a4a", "#5b9ccf"] as const;
 /** Her eye in her picture: the middle of its glass and how wide that is. */
 const EYE = { at: [1360.5, 333], r: 30.5 } as const;
@@ -79,7 +82,8 @@ function hullOf(kind: string, as: "strikes" | "bow" | "stern" | undefined): { re
     if (both !== undefined) return { name: both[0], w: both[3], h: both[4], mid: [both[3] / 2, both[4] / 2], whole: w };
     if ("bowAt" in left) { const name = as === "bow" ? left.bow : left.hull; return { name, w: left.size[0], h: left.size[1], mid: [left.size[0] / 2, left.size[1] / 2], whole: w }; }
   }
-  const page = "page" in made && typeof made.page === "string" ? made.page : null, rest = "rest" in made && typeof made.rest === "string" ? made.rest : page, strikes = "strikes" in made && typeof made.strikes === "string" ? made.strikes : null;
+  // The Shieldwall is one frame, and its nine bows are another picture, that has the frame in it.
+  const page = "page" in made && typeof made.page === "string" ? made.page : made.t === "panes" ? made.glass : null, rest = "rest" in made && typeof made.rest === "string" ? made.rest : page, strikes = "strikes" in made && typeof made.strikes === "string" ? made.strikes : null;
   const name = as === "strikes" && strikes !== null ? strikes : (page ?? rest);
   return name === null || !has(name) ? null : { name, w, h: h ?? w, mid: [w / 2, (h ?? w) / 2], whole: w };
 }
@@ -112,7 +116,8 @@ function tear(x: number, y: number, deep: number, k: number, seed: string): stri
 function her({ at = [0, 0], k: s = 1, turn = 0, boxes = [], wounds = [], shut, lid, looks, arms = [] }: Extract<Thing, { t: "her" }>, d: Draws): string {
   const k = d.k * s, { w, h } = FLANK, all: string[] = arms.map((a) => hand(a, { ...d, k }, "post"));
   if (FLANK.inside !== undefined) all.push(image(url(FLANK.inside), 0, 0, w, h));
-  for (const c of boxes) { const room = FLANK.bays!.cubicles[c]; if (room !== undefined) all.push(crate(c % 6, room.x, room.y + 1, 70, 72, k)); }
+  // Each container has the colour that it has in the game, wherever it stands (`log.ts` Stood).
+  for (const c of boxes) { const room = FLANK.bays!.cubicles[c % 100]; if (room !== undefined) all.push(crate(c < 100 ? c % 6 : (OURS[paintNumber(boxPaint(Math.floor(c / 100) - 1))] ?? 0), room.x, room.y + 1, 70, 72, k)); }
   all.push(image(url(FLANK.picture), 0, 0, w, h), image(url(FLANK.moments![shut === true ? 0 : 3]!), 0, 0, w, h));
   FLANK.wounds.forEach(({ x, y }, i) => { const deep = wounds[i] ?? 0; if (deep > 0) all.push(tear(x, y, deep, k, `${d.uid}w${i}`)); });
   if (lid !== undefined) {

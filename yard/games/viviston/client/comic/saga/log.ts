@@ -6,6 +6,10 @@
 
 import type { Observation } from "../../../rules/observe.ts";
 import type { Rank } from "../../../rules/types.ts";
+import type { Door } from "../../../fight/door.ts";
+import { forecast } from "../../../fight/engine.ts";
+import type { State } from "../../../fight/types.ts";
+import { book } from "../../../content/game.ts";
 import type { Seen } from "../../../fight/types.ts";
 import type { PageEvent } from "../../engine.ts";
 import type { Arrival } from "../../../story/comic/pages/arrival.ts";
@@ -13,12 +17,15 @@ import type { Told } from "./story.ts";
 
 /** Who did it: `c:<card>` a part, by its id; `p:<id>` somebody aboard; `box` a container that was thrown; `ship` a ship of theirs, thrown or held in the way. */
 export type Who = string;
-/** `hull` taken off ships; `broke` a ship; `stopped` of their blows, by whatever or whoever stood in the way or kept that ship from striking; `closed` of her wounds, or kept from bleeding; `blows` so many of theirs that came to nothing; `hands` so many more of hers that came. */
-export type Deed = "hull" | "broke" | "stopped" | "closed" | "blows" | "hands";
+/** `hull` taken off ships; `broke` a ship; `stopped` of their blows, by whatever or whoever stood in the way or kept that ship from striking; `closed` of her wounds, or kept from bleeding; `blows` so many of theirs that came to nothing; `hands` so many more of hers that came; `once` the most ships that broke by it in one go. */
+export type Deed = "hull" | "broke" | "stopped" | "closed" | "blows" | "hands" | "once";
 export type Did = readonly [who: Who, deed: Deed, n: number];
 
 /** A ship of theirs as it stood: its kind, what was left of its hull, and of how much. */
 export type Foe = readonly [id: string, kind: string, hull: number, max: number];
+/** A container and the cubicle it stands in: the cubicle's number, and by the hundreds which container of the fight it is, from 1 on, for it has a colour of its own. Under 100: an older build wrote down the cubicle alone. */
+export type Stood = number;
+const stoodIn = (f: Seen): readonly Stood[] => f.things.flatMap((x) => (x.kind === "crate" && x.rack !== undefined && x.home !== null ? [x.rack + (/^c\d+$/.test(x.id) ? 100 * (Number(x.id.slice(1)) + 1) : 0)] : []));
 /** A turn as she ended it, and what came of it. */
 export type Turn = {
   readonly n: number;
@@ -30,17 +37,27 @@ export type Turn = {
   /** Her hands, each with what it had hold of: a ship's id, `w2` a wound, another thing, or nothing. */
   readonly hands: readonly (readonly [card: string, on: string | null])[];
   /** The cubicles in which a container stood. */
-  readonly boxes: readonly number[];
+  readonly boxes: readonly Stood[];
   /** Blows that came through: whose, on which bay, how hard; 1: a blunt one, that leaves no wound. */
   readonly hits: readonly (readonly [kind: string, rib: number | null, n: number, blunt: 0 | 1])[];
+  /** What the turn cost her, by the kind of ship whose doing it was, the most first: how much, and in how many blows or wounds. The fight counts it so itself, also what bleeds later and what a missile does whose ship is gone. Not in a run that an older build wrote down. */
+  readonly cost?: readonly (readonly [kind: string, n: number, times: number])[];
   /** What the next turn would bring if she did nothing: her wounds and every blow that is shown. */
   readonly due: number;
+  /** The last ship was broken before any of this blood was lost: the wounds went on (one did, from 48 to 17, and that was the story; 2026-12-26). */
+  readonly after?: true;
+  /** As the next turn began: the blood it would have cost her to end it as it stood, as the page says it over the button; how many of her hands had hold of a ship then, and how many she had. */
+  readonly next?: Looming;
+  /** The same of this turn, and what was done in it: put here when the fights are read. */
+  readonly loomed?: Looming; readonly did?: readonly Did[]; /** The kinds of ship that were broken in it. */ readonly fell?: readonly string[];
 };
+/** `by`: whose doing it would have been, by kind, once for each ship that struck, the most first; `held`: the kinds of ship that her hands had hold of. Neither is in a run that an older build wrote down. */
+export type Looming = readonly [blood: number, tied: number, hands: number, by?: readonly string[], held?: readonly string[]];
 /** What was thrown: a kind of ship, `box`, `wreck` or `missile`; and at which kind. */
 export type Throw = readonly [what: string, at: string];
 
 export type Note =
-  | { readonly n: "begun"; readonly group: string; readonly rank: Rank; readonly day: number; readonly blood: number; readonly max: number; readonly boxes?: number }
+  | { readonly n: "begun"; readonly group: string; readonly rank: Rank; readonly day: number; readonly blood: number; readonly max: number; readonly boxes?: number; /** Where they stood as it began. */ readonly at?: readonly Stood[]; readonly next?: Looming }
   /** What a step of a fight did. */
   | { readonly n: "act"; readonly did?: readonly Did[]; readonly broke?: readonly string[]; readonly threw?: readonly Throw[]; readonly robbed?: readonly string[] }
   | { readonly n: "turn"; readonly it: Turn }
@@ -68,6 +85,8 @@ export type Fought = {
   readonly last: { readonly who: Who; readonly kind: string } | null;
   /** Containers that were aboard as it began and as it was over. */
   readonly boxes: number;
+  /** Where they stood then. */
+  readonly at?: readonly Stood[];
 };
 
 export type Log = {
@@ -118,7 +137,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   const hand = (arm: string | undefined | null): Who | null => { const card = arm == null ? undefined : arms.get(arm); return card === undefined ? null : `c:${card}`; };
   const on = (id: string): readonly string[] => [...holds].flatMap(([arm, what]) => (what === id ? [arm] : [])), put = (who: Who | null, deed: Deed, n: number): void => { if (who !== null && n > 0) did.push([who, deed, n]); };
   const share = (id: string, deed: Deed, n: number, ids = on(id)): void => { const all = ids.reduce((s, a) => s + Math.max(1, grip.get(a) ?? 1), 0); for (const a of ids) put(hand(a), deed, (n * Math.max(1, grip.get(a) ?? 1)) / all); };
-  let person: string | null = null, squeezed: Ev | null = null, thrower: string | null = null, struck: { readonly id: string; readonly by: Who | null } | null = null; const fired = new Set<string>();
+  let person: string | null = null, squeezed: Ev | null = null, thrower: string | null = null, struck: { readonly id: string; readonly by: Who | null } | null = null; const fell = new Map<string, Who | null>(), fired = new Set<string>();
   for (const [i, e] of said.entries()) {
     if (e.t === "person") { person = e.id ?? null; continue; }
     if (["part", "aim", "act", "draw", "spent", "bleed", "foe"].includes(e.t)) person = null;
@@ -129,7 +148,8 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       case "throw": { const what = kinds.get(e.id ?? "") ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(e.id ?? "") ?? ""], at = kinds.get(e.to ?? ""); thrower = on(e.id ?? "")[0] ?? null; if (what !== undefined && at !== undefined) threw.push([what, at]); break; }
       case "hurt": {
         const by = e.by ?? "", n = e.n ?? 0, first = by[0] ?? "";
-        if (by === "hands" && squeezed !== null && squeezed.id === e.id) {
+        // What hands do to the Winch's chain is taken off the Winch: it counts for them whichever ship it is that is hurt by it.
+        if (by === "hands" && squeezed !== null) {
           const all = squeezed.hands ?? [], sum = all.reduce((s, [, x]) => s + x, 0) || 1;
           for (const [arm, x] of all) put(arm === null ? (was.people.some((p) => p.id === "ulla") ? "p:ulla" : null) : hand(arm), "hull", (n * x) / sum);
           if (person !== null) put(`p:${person}`, "hull", n);
@@ -140,9 +160,10 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
           const what: Who | null = first === "f" ? "ship" : things.get(by) === "crate" || first === "c" ? "box" : null;
           put(what, "hull", n); if (thrower !== null) put(hand(thrower), "hull", n); struck = { id: e.id ?? "", by: what ?? hand(thrower) };
         }
+        fell.set(struck.id, struck.by);
         break;
       }
-      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); put(e.arm !== undefined ? hand(e.arm) : struck?.id === e.id ? struck!.by : null, "broke", 1); } break; }
+      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); put(e.arm !== undefined ? hand(e.arm) : (fell.get(e.id ?? "") ?? null), "broke", 1); } break; }
       case "block": { fired.add(e.by ?? ""); const id = e.id ?? ""; if (kinds.has(id)) put("ship", "stopped", e.n ?? 0); else if (things.get(id) === "crate") put("box", "stopped", e.n ?? 0); if (on(id).length > 0) share(id, "stopped", e.n ?? 0); break; }
       case "blank": fired.add(e.by ?? ""); /* what comes right after somebody's name is theirs; a blow later in the same breath may be nothing of theirs */ if (person !== null && ["person", "blank"].includes(said[i - 1]?.t ?? "")) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
       case "still": if (person !== null) put(`p:${person}`, "blows", 1); break;
@@ -159,17 +180,37 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   if (ends) for (const f of was.foes) { const ids = was.arms.filter((a) => a.on === f.id).map((a) => a.id), n = shots(f); if (n > 0 && ids.length > 0 && !fired.has(f.id)) share(f.id, "stopped", n, ids); }
   // What one did several times is one entry, and rounded only here.
   const all = new Map<string, Did>(); for (const [who, deed, n] of did) { const k = `${who} ${deed}`; all.set(k, [who, deed, (all.get(k)?.[2] ?? 0) + n]); }
+  for (const [who, deed, n] of [...all.values()]) if (deed === "broke") all.set(`${who} once`, [who, "once", n]);
   const it = { ...(all.size === 0 ? {} : { did: [...all.values()].map(([w, d, n]): Did => [w, d, Math.round(n * 10) / 10]) }), ...(broke.length === 0 ? {} : { broke }), ...(threw.length === 0 ? {} : { threw }), ...(robbed.length === 0 ? {} : { robbed }) };
   return Object.keys(it).length === 0 ? null : { n: "act", ...it };
 }
 
+type Costs = Readonly<Record<string, number>>;
+/** What a turn cost by the kind of ship whose doing it was: what the fight had counted after it, less what it had before. `over`: what the run has counted of the whole fight, where that ended with it. */
+function costOf(was: Seen, now: Seen | null, over: Costs, said: readonly Ev[]): NonNullable<Turn["cost"]> {
+  const then: Costs = now?.cost ?? over, had: Costs = was.cost ?? {}, kinds = new Map(was.foes.map((f) => [f.id, f.kind])), times = (kind: string): number => said.filter((e) => (e.t === "batter" && kinds.get(e.by ?? "") === kind) || (e.t === "bleed" && e.rib != null && was.wounds[e.rib]?.of === kind)).length;
+  return Object.entries(then).flatMap(([kind, n]): (readonly [string, number, number])[] => (n > (had[kind] ?? 0) ? [[kind, n - (had[kind] ?? 0), Math.max(1, times(kind))]] : [])).sort((a, b) => b[1] - a[1]);
+}
+const door = book.door as Door;
+/** What a turn would cost if it ended as it begins: the engine's own reckoning, on what the player sees. */
+function loomsIn(now: Seen): Looming {
+  const { state: then, events } = forecast(door.known, now as unknown as State), out = now.arms.filter((a) => a.out <= 0), kinds = new Map(now.foes.map((f) => [f.id, f.kind])), held = out.flatMap((a) => kinds.get(a.on ?? "") ?? []);
+  const struck = new Set((events as readonly Ev[]).flatMap((e) => (["batter", "wound", "aim"].includes(e.t) && kinds.has(e.by ?? "") ? [e.by!] : []))), had: Costs = now.cost ?? {};
+  const by = Object.entries(then.cost ?? {}).map(([kind, n]) => [kind, n - (had[kind] ?? 0)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).flatMap(([kind]) => Array.from({ length: Math.max(1, [...struck].filter((id) => kinds.get(id) === kind).length) }, () => kind));
+  return [Math.max(0, now.blood - Math.max(0, then.blood)), held.length, out.length, by, [...new Set(held)]];
+}
+/** Whether she bled only when no ship was left. */
+function bled(was: Seen, now: Seen | null, said: readonly Ev[]): boolean {
+  const first = said.findIndex((e) => e.t === "bleed" && (e.n ?? 0) > 0); if (first < 0 || (now !== null && now.foes.length > 0)) return false;
+  return was.foes.length === 0 || (said.some((e) => e.t === "break") && said.findLastIndex((e) => e.t === "break") < first && !said.some((e) => e.t === "batter" || e.t === "wound"));
+}
 /** The turn as she ended it. */
-function turnOf(was: Seen, now: Seen | null, blood: number, said: readonly Ev[]): Turn {
+function turnOf(was: Seen, now: Seen | null, blood: number, said: readonly Ev[], over: Costs): Turn {
   const kinds = new Map(was.foes.map((f) => [f.id, f.kind])), open = was.wounds.map((w) => w.n);
   const hits = said.flatMap((e): Turn["hits"] => ((e.t === "wound" || e.t === "batter") && kinds.has(e.by ?? "") ? [[kinds.get(e.by!)!, e.rib ?? null, e.n ?? 0, e.t === "batter" ? 1 : 0]] : []));
   return {
     n: was.turn, was: was.blood, blood, max: was.max, open, cut: now?.wounds.map((w) => w.n) ?? open, foes: was.foes.map((f): Foe => [f.id, f.kind, f.hull, f.max]), hands: was.arms.filter((a) => a.out <= 0).map((a) => [a.card, a.on]),
-    boxes: was.things.flatMap((x) => (x.kind === "crate" && x.rack !== undefined && x.home !== null ? [x.rack] : [])), hits, due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0),
+    boxes: stoodIn(was), hits, cost: costOf(was, now, over, said), due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0), ...(now === null || now.over !== null ? {} : { next: loomsIn(now) }), ...(bled(was, now, said) ? { after: true } : {}),
   };
 }
 
@@ -187,10 +228,10 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
   if (was !== null && said.length > 0) {
     const ends = key === "f:end" && was.over === null, act = actOf(was, now, said, ends);
     if (act !== null) notes.push(act);
-    if (ends) notes.push({ n: "turn", it: turnOf(was, now, now?.blood ?? after.blood, said) });
+    if (ends) notes.push({ n: "turn", it: turnOf(was, now, now?.blood ?? after.blood, said, Object.fromEntries(Object.entries(after.cost).map(([kind, n]) => [kind, n - (before.cost[kind] ?? 0)]))) });
   }
   for (const e of events) {
-    if (e.e === "fightBegun") notes.push({ n: "begun", group: e.group, rank: e.rank, day: after.day, blood: after.blood, max: after.bloodMax, boxes: after.containers });
+    if (e.e === "fightBegun") notes.push({ n: "begun", group: e.group, rank: e.rank, day: after.day, blood: after.blood, max: after.bloodMax, boxes: after.containers, ...(now === null ? {} : { at: stoodIn(now), next: loomsIn(now) }) });
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
@@ -205,14 +246,14 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
 export function foughtIn(steps: Log["steps"], act: number): readonly Fought[] {
   const all: Fought[] = [];
   type Open = { -readonly [K in keyof Fought]: Fought[K] extends readonly (infer T)[] ? T[] : Fought[K] };
-  let open: Open | null = null;
+  let open: Open | null = null, looms: Looming | undefined, did: Did[] = [], fell: string[] = [];
   const shut = (more: Partial<Open>): void => { if (open !== null) all.push({ ...open, ...more, did: summed(open.did) }); open = null; };
   for (const x of steps.flatMap((s) => s.notes ?? [])) {
-    if (x.n === "begun") { shut({}); open = { group: x.group, rank: x.rank, act, day: x.day, blood: x.blood, max: x.max, low: x.blood, left: x.blood, turns: [], long: 0, end: "on", did: [], broke: [], threw: [], robbed: [], last: null, boxes: x.boxes ?? 0 }; continue; }
+    if (x.n === "begun") { shut({}); looms = x.next; did = []; fell = []; open = { group: x.group, rank: x.rank, act, day: x.day, blood: x.blood, max: x.max, low: x.blood, left: x.blood, turns: [], long: 0, end: "on", did: [], broke: [], threw: [], robbed: [], last: null, boxes: x.boxes ?? 0, ...(x.at === undefined ? {} : { at: x.at }) }; continue; }
     if (open === null) continue;
     const it: Open = open;
-    if (x.n === "act") { it.did.push(...(x.did ?? [])); it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
-    if (x.n === "turn") { it.turns.push(x.it); it.long = x.it.n; it.low = Math.min(it.low, x.it.blood); it.left = x.it.blood; }
+    if (x.n === "act") { it.did.push(...(x.did ?? [])); did.push(...(x.did ?? [])); fell.push(...(x.broke ?? [])); it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
+    if (x.n === "turn") { it.turns.push({ ...x.it, ...(looms === undefined ? {} : { loomed: looms }), did: summed(did), fell }); looms = x.it.next; did = []; fell = []; it.long = x.it.n; it.low = Math.min(it.low, x.it.blood); it.left = x.it.blood; }
     // An older build wrote down only how a fight began and ended: then its end is its one turn, and of a ship with a name of its own we know who it was.
     if (x.n === "won" && it.turns.length === 0) it.turns.push({ n: x.turns, was: it.blood, blood: x.blood, max: it.max, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: it.rank === "fight" ? [] : [["f1", it.group, 0, 1]], hands: [], boxes: [], hits: [], due: 0 });
     if (x.n === "won") shut({ end: "won", long: x.turns, left: x.blood, low: Math.min(it.low, x.blood) });
@@ -221,7 +262,7 @@ export function foughtIn(steps: Log["steps"], act: number): readonly Fought[] {
   shut({});
   return all;
 }
-function summed(did: readonly Did[]): Did[] { const all = new Map<string, Did>(); for (const [who, deed, n] of did) { const k = `${who} ${deed}`; all.set(k, [who, deed, Math.round(((all.get(k)?.[2] ?? 0) + n) * 10) / 10]); } return [...all.values()]; }
+function summed(did: readonly Did[]): Did[] { const all = new Map<string, Did>(); for (const [who, deed, n] of did) { const k = `${who} ${deed}`, had = all.get(k)?.[2] ?? 0; all.set(k, [who, deed, deed === "once" ? Math.max(had, n) : Math.round((had + n) * 10) / 10]); } return [...all.values()]; }
 export const restsIn = (steps: Log["steps"]): readonly Extract<Note, { n: "rest" }>[] => steps.flatMap((s) => s.notes ?? []).filter((x): x is Extract<Note, { n: "rest" }> => x.n === "rest");
 
 export const cutsIn = (l: Log): Log["cuts"] => [...l.cuts, ...l.steps.flatMap((s) => s.notes ?? []).filter((x): x is Log["cuts"][number] => x.n === "cut")];

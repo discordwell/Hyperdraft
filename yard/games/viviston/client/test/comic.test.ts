@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { INTRO } from "../../story/comic/intro.ts";
 import { drawn, nameOf } from "../comic/draw.ts";
 import { stand } from "../comic/stand/pictures.ts";
+import { meantBy } from "../comic/looks.ts";
 
 /** The pictures on their way: each comes when it is told to. */
 const line = new Map<string, () => void>();
@@ -39,4 +40,10 @@ describe("the last page that was read", () => {
     expect(album()).toBeNull();
   });
   it("goes at once where nothing comes after it", () => { openAlbum({ pages: INTRO, why: "again", on: "Close" }); closeAlbum(); expect(album()).toBeNull(); });
+});
+
+// Regression (2026-12-26): a tap that slipped 15 px or more was neither a click nor a sweep, and the comic stood still at about every second one.
+it("a tap that slips a little is a tap, and a sweep goes on or back", () => {
+  expect([[14, 8], [-25, 12], [8, 30], [38, 0]].map(([x, y]) => meantBy(x!, y!, true))).toEqual(["tap", "tap", "tap", "tap"]);
+  expect([meantBy(-60, 4, true), meantBy(60, 4, true), meantBy(2, 1, true), meantBy(20, 0, false)]).toEqual(["on", "back", null, null]);
 });

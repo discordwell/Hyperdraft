@@ -63,7 +63,7 @@ const BOTH: readonly Difficulty[] = ["hard", "regular"];
 function Does({ id }: { readonly id: string }) {
   const sheet = sheetOf(id), hard = hardSheetOf(id), own = `e:${id}`, turns = holdsBack(id) === "turns";
   const say = (text: string) => <Say text={text} own={own} inFight />;
-  const size = (it: Sheet) => <dl className="hb-stats">{([["hull", it.hull], ["pull", it.pull], ["wreck", it.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={`t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>;
+  const size = (it: Sheet) => <dl className="hb-stats">{([["hull", it.hull], ["pull", it.pull], ["wreck", it.wreck]] as const).map(([k, n]) => <div key={k}><dt><To to={k === "pull" ? "t:caught" : `t:${k}`}>{SHIPS_SAY[k]}</To></dt><dd>{k === "pull" && !holdable(id) ? SHIPS_SAY.never : n}</dd></div>)}</dl>;
   /** One size for both stands over all of it. */
   const one = hard === null || sameSize(sheet, hard);
   const told = (it: Sheet, on: readonly Difficulty[]) => <>

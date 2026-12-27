@@ -13,6 +13,7 @@ import { box, line, oval, path, soft } from "../stand/kit.ts";
 import { painted } from "../../art.ts";
 import { turnOf } from "./city.ts";
 import { FIGURE, fitted, isSomebody, shadow } from "./figures.ts";
+import { HEADS } from "../../heads.ts";
 
 /** The jagged line a thing is torn along, from the top down, in shares of its width and height. */
 const TORN: readonly Point[] = [[0.52, -0.1], [0.47, 0.12], [0.55, 0.26], [0.46, 0.4], [0.54, 0.55], [0.45, 0.7], [0.53, 0.86], [0.48, 1.1]];
@@ -41,7 +42,7 @@ function tornOf(half: string, kind: string): { readonly src: string; readonly at
 /** The pictures a thing is made of, the lowest first; none for one that is drawn. */
 export function madeOf(name: string): readonly string[] {
   const [what, id] = cut(name);
-  if (what === "person" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
+  if (what === "person" || what === "window" || (what === "any" && isSomebody(id))) { const src = painted(`whole/${id}`); return src === null ? [] : [src]; }
   if (what === "half") { const [half, whole] = cut(id), it = tornOf(half, cut(whole)[1]); return it === null ? madeOf(whole) : [it.src]; }
   if (what === "ship") { const own = shipInHand(id); if (own !== null) return [own]; }
   if (what === "ship") return smallShip(id, 0, true)?.toReversed() ?? [];
@@ -66,6 +67,11 @@ export function thing(name: string, size: (src: string) => { readonly w: number;
     if (own === null || src === undefined) return null;
     const f = fitted(id, own.w, own.h);
     return { w: FIGURE.w, h: FIGURE.h, svg: `${what === "person" ? shadow(id, own.w, own.h) : ""}<image href="${src}" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}"/>` };
+  }
+  // Somebody at the round window of a pod, on its light: it is laid over whoever was painted there.
+  if (what === "window") {
+    const [src] = madeOf(name), own = src === undefined ? null : size(src), [x, y, wide] = HEADS[id] ?? [0.5, 0.2, 0.5]; if (own === null || src === undefined) return null;
+    const k = 168 / wide, high = (k * own.h) / own.w; return { w: 200, h: 200, svg: `<clipPath id="hf-window-${id}"><circle cx="100" cy="100" r="99"/></clipPath><g clip-path="url(#hf-window-${id})"><rect width="200" height="200" fill="#fce18c"/><image href="${src}" x="${(100 - x * k).toFixed(1)}" y="${(104 - y * k).toFixed(1)}" width="${k.toFixed(1)}" height="${high.toFixed(1)}"/></g>` };
   }
   if (what === "name") return { w: 150, h: 46, svg: `${box(4, 4, 142, 38, "#dcb44e", 1.4)}${oval(12, 23, 2.6, 2.6, "#a9852f", 0.7)}${oval(138, 23, 2.6, 2.6, "#a9852f", 0.7)}${label(tongue.name(id) || id, 75, 31, Math.min(24, 200 / (tongue.name(id) || id).length))}` };
   if (what === "city" || what === "quarters") return { w: 1000, h: 400, svg: city(Number(id)) };

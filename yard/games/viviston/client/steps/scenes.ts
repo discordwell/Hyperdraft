@@ -239,12 +239,12 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { b: "greatArm", f: [40, 9], places: true }, steps: [
       { says: "A hand takes places", acts: ["grab:b:f"] },
       { says: "Held, it takes none", acts: ["grab:me:b"] },
-      { says: "And does not tire", acts: ["end"] },
+      { says: "And keeps its grip", acts: ["end"] },
     ] },
     own: { cast: { b: "palm", c: "greatArm", f: [40, 9], places: true }, steps: [
       { says: "A chain takes places", acts: ["grab:c:f", "grab:b:c"] },
       { says: "Held, none does", acts: ["grab:me:b"] },
-      { says: "And none tires", acts: ["end"] },
+      { says: "And all keep their grip", acts: ["end"] },
     ] },
     metal: { cast: { b: "greatArm", f: [40, 9], places: true }, steps: [
       { says: "A hand takes places", acts: ["grab:b:f"] },

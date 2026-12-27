@@ -11,7 +11,7 @@ export const ARMS = {
     // After the second boss: with a Ship Hook in it one ship is caught for a whole fight, and the Hook may come in the first act (2026-12-23).
     boss: 2, looks: "hook",
     fight: rule({
-      n: {}, text: "The hand in it never tires, and lets go only by throwing or when what it holds is gone.",
+      n: {}, text: "The hand in it keeps its grip from turn to turn, and lets go only by throwing or when what it holds is gone.",
       on: { tire: (_c, _a, _n, t) => Math.min(0, t), slip: () => true, canDrop: () => false },
     }),
   },

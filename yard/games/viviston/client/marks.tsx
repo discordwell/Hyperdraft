@@ -32,6 +32,12 @@ const Hollow = ({ paint, size }: { readonly paint: string; readonly size: number
     {[0, 1].map((n) => <g key={n} className="hf-leaf" data-side={n}><rect x={0.6 + 16.4 * n} y={0.6} width={16.4} height={18.8} fill={paint} /><path d={[4, 7.6, 11.2, 14.8].map((x) => `M${x + 16.2 * n} 3.5V16.5`).join("")} stroke="#00000038" strokeWidth={1.3} /><path d={`M${0.6 + 16.4 * n} 1.6h16.4`} stroke="#ffffff50" strokeWidth={1.6} /></g>)}
   </svg>
 );
+/** A container as it lies in the bar, long, with its doors at the right end. */
+export const Lying = ({ paint, w, h }: { readonly paint: string; readonly w: number; readonly h: number }) => (
+  <svg className="hf-box" viewBox="0 0 66 26" width={w} height={h} preserveAspectRatio="none" aria-hidden="true">
+    <rect width={66} height={26} fill={paint} /><path d="M0 2.4H66" stroke="#ffffff50" strokeWidth={3} /><path d="M7 6V21M13.5 6V21M20 6V21M26.5 6V21M33 6V21M39.5 6V21M46 6V21" stroke="#00000040" strokeWidth={2.4} /><path d="M53 1V25M59.5 5V21" stroke="#00000058" strokeWidth={1.8} />
+  </svg>
+);
 /** A shipping container, seen from its side: the one in this rack of so many. */
 export function Box({ i, racks, paint: own, size = 20, gone = false, lacks = false }: { readonly i: number; readonly racks?: number | undefined; /** Not the colour of that rack but this one. */ readonly paint?: string | undefined; readonly size?: number; readonly gone?: boolean; /** She has not got it (`short.tsx`). */ readonly lacks?: boolean }) {
   const paint = own ?? boxPaint(i, racks);

@@ -77,10 +77,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "which-hand", q: "Can I choose which hand goes into the new arm I took at a way out?", a: `Yes. ${WHICH_HAND}`, also: ["which hand is in an arm I chose", "seat move swap special davit boss"] },
   ],
   "t:let-go": [
-    { id: "open-hand", q: "How do I make a hand let go?", a: "Pull it off what it holds, to where there is nothing. It lets go even if it has had its act, is limp until the turn ends, and next turn a new hand comes in its place.", also: ["how do I take my hand off a ship", "can I drop what I'm holding", "when does a new hand come after I let go"] },
+    { id: "open-hand", q: "How do I make a hand let go?", a: "Pull it off what it holds, to where there is nothing. It lets go even if it has had its act, does nothing more this turn, and next turn a new hand comes in its place.", also: ["how do I take my hand off a ship", "can I drop what I'm holding", "when does a new hand come after I let go"] },
+    { id: "out-of-grip-on-the-last-turn", q: "My hand on the wreck is at 1 when the last ship breaks. Do I lose the wreck?", a: "No. The fight is won before your hands lose any grip, so that hand still holds the wreck, and it is yours.", also: ["does a hand still slip when the fight is won", "will I drop my loot on the last turn", "my hand slips this turn, is the wreck gone"] },
   ],
   "t:grab": [
-    { id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is limp.", also: ["move switch swap change release full"] },
+    { id: "changes", q: "A hand holds something I no longer need held. Can it take something else in the same turn?", a: "Yes, if it has not acted yet: bring it straight there. If you let go first, it is done for this turn.", also: ["move switch swap change release full"] },
   ],
   "t:grip": [
     { id: "grip-lasts", q: "Does a hand that got stronger in the fight stay stronger?", a: "Only for that fight. Every hand begins the next one with the grip on its card.", also: ["do I keep the extra grip", "is the grip from The Haul permanent", "does the bonus carry over to the next fight"] },
@@ -88,19 +89,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
 
   // ---- holding, catching, throwing ------------------------------------------------------------------------------------
   "t:held": [
-    { id: "held-not-caught", q: "I have two hands on the ship. Why did it still strike me?", a: "It strikes until it is caught, and a hand on it is not enough for that. All the grip on it together has to reach its pull, the number beside its hull.", also: ["why did it still hit me", "I'm holding it and it still shoots", "why does a ship attack while I hold it", "isn't a ship I hold caught"] },
+    { id: "held-not-caught", q: "I have two hands on the ship. Why did it still strike me?", a: "It strikes until it is caught, and a hand on it is not enough for that. All the grip on it together has to fill the ring around its number.", also: ["why did it still hit me", "I'm holding it and it still shoots", "why does a ship attack while I hold it", "isn't a ship I hold caught"] },
     { id: "top-hand-on-ship", q: "A hand of mine holds another one that is on a ship. Is it on the ship, too?", a: `No. Only a hand that holds the ship itself is on it. ${triple}, ${flaying}, ${override} and ${nameOf("wiebke")} all leave out one that holds another hand.`, also: ["is a hand on top of my hand on the ship, too", "does a hand on top of my hand count as a hand on the ship", `does ${perch} count as holding the ship`, `does ${feeder} count for ${override}`, "does Wiebke count a hand on a hand"] },
   ],
-  "t:pull": [
-    { id: "next-turns-grip", q: `There is a small ${NEXT.grip}/${NEXT.pull} beside a ship I've caught. Is it loose?`, a: `No, this turn it is caught and doesn't strike. The small numbers are next turn's: your hands will have a grip of ${NEXT.grip} on it then, and it takes ${NEXT.pull} to hold it.`, also: ["what is the red number next to a caught ship", "what does the arrow with 9/12 mean", "it says 10 of 12 but it is caught"] },
-  ],
   "t:caught": [
-    { id: "caught-how-long", q: "How long does a ship stay caught?", a: `As long as the grip of all hands on it is at least its pull, and each hand loses 1 grip as the turn ends. ${up(word(HOLD.hands))} hands with a grip of ${HOLD.grip} each keep a ship with a pull of ${HOLD.pull} caught for ${word(holdsFor(HOLD))} turns.`, also: ["when does a caught ship get loose again", "is it still caught next turn", "why did the enemy break free"] },
+    { id: "next-turns-grip", q: `There is a small ${NEXT.grip}/${NEXT.pull} beside a ship I've caught. Is it loose?`, a: `No, this turn it is caught and doesn't strike. The small numbers are next turn's: your hands will have a grip of ${NEXT.grip} on it then, and it takes ${NEXT.pull} to hold it.`, also: ["what is the red number next to a caught ship", "what does the arrow with 9/12 mean", "it says 10 of 12 but it is caught"] },
+    { id: "caught-how-long", q: "How long does a ship stay caught?", a: `As long as the grip of all hands on it is enough to catch it, and each hand loses 1 as the turn ends. ${up(word(HOLD.hands))} hands with a grip of ${HOLD.grip} each keep a ship that takes ${HOLD.pull} caught for ${word(holdsFor(HOLD))} turns.`, also: ["when does a caught ship get loose again", "is it still caught next turn", "why did the enemy break free"] },
     { id: "last-grip", q: "A hand with 1 grip left is what catches a ship. Does the ship act this turn?", a: "No. Hands lose grip after the ships have acted.", also: ["tire order last turn"] },
     { id: "squeeze-only", q: "A hand squeezes for more than its grip, or more than once a turn. Does it also catch better?", a: "No. It catches with the number that stands on the hand, and only once. A card that makes a hand catch better says \"grip\" and not only \"squeeze\".", also: ["multiply times damage catch slow crush spur"] },
   ],
   "t:squeeze": [
-    { id: "more-than-the-pull", q: "Is grip wasted once a ship is caught?", a: "No. As the turn ends the ship loses as much hull as all the grip on it, however low its pull is.", also: ["do more hands on a caught ship do anything", "is extra grip lost when the ring is full", "is 13 grip on a pull of 8 too much"] },
+    { id: "more-than-the-pull", q: "Is grip wasted once a ship is caught?", a: "No. As the turn ends the ship loses as much hull as all the grip on it, however little is enough to catch it.", also: ["do more hands on a caught ship do anything", "is extra grip lost when the ring is full", "is 13 grip on a pull of 8 too much"] },
     { id: "breaks-first", q: "A ship breaks as the turn ends. Does it still strike?", a: "No. The hands work before the ships act.", also: ["dies before it shoots order"] },
   ],
   "t:throw": [
@@ -108,7 +107,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "just-caught", q: "Why can't I throw the ship I just caught?", a: "It has to stay caught in your hands through the end of a turn first. You can throw it next turn, if it is caught then too.", also: ["the caught ship won't fly", "how long do I have to hold a ship before I can throw it", "can I catch and throw in the same turn"] },
     { id: "last-throw", q: "I broke the last ship with a container. Have I lost it?", a: "No. Every container that you threw at a ship in that turn comes back, whether it broke the ship or not, with the number it had before. A wreck, a missile or a ship that you threw does not.", also: ["do I lose the container I win with", "is it better to squeeze the last ship so I keep my containers", "should I stay a turn longer to save my containers", "which throws come back"] },
     { id: "lives-through", q: "I throw a ship and it lives. Do I still hold it?", a: "No. It is free, and does what it showed.", also: ["thrown ship survives"] },
-    { id: "others-on-it", q: "Two hands hold the same container and one throws it. What about the other?", a: "It has let go too, and is limp.", also: ["both hands throw", "does throwing count as letting go", "do let go cards work when I throw"] },
+    { id: "others-on-it", q: "Two hands hold the same container and one throws it. What about the other?", a: "It has let go too, and is done for this turn.", also: ["both hands throw", "does throwing count as letting go", "do let go cards work when I throw"] },
   ],
   "t:hit": [
     { id: "what-is-a-hit", q: "Is a throw or a squeeze a hit, too?", a: `No. A hit is what a hand does to a ship by its own words, as ${ram} and ${PARTS["palm"]!.metal!.name} do. A hurt is whatever takes hull off a ship: a squeeze, a throw or a hit.`, also: ["what counts as a hit", "is a throw a hit", "is squeezing a hit", "what is the difference between a hit and a hurt"] },
@@ -182,23 +181,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "struck-wreck", q: "Does a wreck still give me a part after I blocked with it?", a: "Yes. What is left of it gives as much as a whole one, if you still have it when the fight ends. One that is down to 0 is gone, and so is one you threw.", also: ["is a damaged wreck worth less", "can I use a wreck as a shield", "do I still get a part for a wreck I threw"] },
     { id: "one-fate", q: "Can I cut a part out of a wreck and eat the rest?", a: "No. One thing for each wreck.", also: ["both graft eat strip"] },
   ],
-  "t:slip": [
-    { id: "slip-on-the-last-turn", q: "My hand on the wreck is at 1 when the last ship breaks. Do I lose the wreck?", a: "No. The fight is won before your hands lose any grip, so that hand still holds the wreck, and it is yours.", also: ["does a hand still slip when the fight is won", "will I drop my loot on the last turn", "my hand slips this turn, is the wreck gone"] },
-  ],
   "t:pays": [
     { id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] },
   ],
 
   // ---- parts ------------------------------------------------------------------------------------------------------------
   "c:sorryGun": [
-    { id: "no-parting-blow", q: `Why did my ${parting} not strike?`, a: "It strikes for the grip the other hand had left, and a hand that slips has none. It also has to be holding something itself when the other lets go.", also: [`does ${parting} hit when a hand slips`, "my hand let go and nothing was hit"] },
+    { id: "no-parting-blow", q: `Why did my ${parting} not strike?`, a: "It strikes for the grip the other hand had left, and a hand whose grip ran out has none. It also has to be holding something itself when the other lets go.", also: [`does ${parting} hit when a hand slips`, "my hand let go and nothing was hit"] },
     { id: "parting-every-hand", q: `Three hands hold a ship and I throw it. Does ${parting} strike three times?`, a: `Yes, if ${parting} itself holds something else. All three let go, and each strikes the ship with the least hull for the grip it had left.`, also: [`does ${parting} work when I throw a ship`, `does ${parting} count every hand on what I throw`, "do all hands let go when I throw", "who counts as the one that threw"] },
   ],
   "c:breastbone": [
-    { id: "breastbone-uncaught", q: `Do I have to catch a ship first for ${breastbone}?`, a: `No, not with this hand. Drag the ship it holds in front of the middle bay, and there half the pull catches it. For a ship in your other hands you do.`, also: [`how do I get a ship in front of the middle bay`, `does the ship have to be caught for ${breastbone}`, `how do I catch a strong ship with ${breastbone}`] },
-    { id: "breastbone-other-hand", q: `Does ${breastbone} have to hold the ship itself?`, a: `No. While it holds anything, a container too, any ship in front of the middle bay has half its pull, whichever hands are on it.`, also: [`where do I put ${breastbone}`, `does ${breastbone} work on a ship in another hand`, `can ${breastbone} hold a container`] },
-    { id: "breastbone-taken-away", q: "What happens if I drag the ship away from the middle bay?", a: `It has its whole pull again at once. If the grip on it is less than that, it comes loose, and it is also loose if a container changes places with it.`, also: [`why did my ship come loose with ${breastbone}`, "does the ship stay caught at another bay", "half the pull is gone"] },
-    { id: "breastbone-twice", q: `Do two of ${breastbone} leave a quarter of the pull?`, a: "No. A ship's pull is halved once, however many of them hold.", also: [`does ${breastbone} stack`, `two ${breastbone}`] },
+    { id: "breastbone-uncaught", q: `Do I have to catch a ship first for ${breastbone}?`, a: `No, not with this hand. Drag the ship it holds in front of the middle bay, and there half the grip catches it. For a ship in your other hands you do.`, also: [`how do I get a ship in front of the middle bay`, `does the ship have to be caught for ${breastbone}`, `how do I catch a strong ship with ${breastbone}`] },
+    { id: "breastbone-other-hand", q: `Does ${breastbone} have to hold the ship itself?`, a: `No. While it holds anything, a container too, half the grip catches any ship in front of the middle bay, whichever hands are on it.`, also: [`where do I put ${breastbone}`, `does ${breastbone} work on a ship in another hand`, `can ${breastbone} hold a container`] },
+    { id: "breastbone-taken-away", q: "What happens if I drag the ship away from the middle bay?", a: `It takes the whole grip again at once. If your hands have less on it, it comes loose, and it is also loose if a container changes places with it.`, also: [`why did my ship come loose with ${breastbone}`, "does the ship stay caught at another bay", "half the pull is gone"] },
+    { id: "breastbone-twice", q: `Do two of ${breastbone} leave a quarter of the grip?`, a: "No. It is halved once, however many of them hold.", also: [`does ${breastbone} stack`, `two ${breastbone}`] },
   ],
   "c:cargoVise": [
     { id: "vise-used-up", q: `Are the containers used up when ${vise} squeezes?`, a: "No. They keep their number and guard their bays, and make it squeeze harder again next turn.", also: [`does ${vise} break my containers`, `do the containers beside the ship lose anything`] },
@@ -207,7 +203,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:keelhaul": [
     { id: "keelhaul-way", q: `How do I get the longest way out of ${keelhaul}?`, a: "Set the ship down at one end of your bays and drag it to the other. Setting it down is free and squeezes nothing; the way to the other end goes past four bays.", also: [`why did ${keelhaul} do nothing`, `how do I use ${keelhaul}`, "where do I put the ship first", `how many bays does ${keelhaul} squeeze`] },
-    { id: "keelhaul-loose", q: "Why did the ship come loose after I dragged it?", a: `Every hand on it loses grip at each bay, and at the end what was left was less than its pull. On the way it can't come loose, so it still went past every bay. A shorter way leaves your hands more grip.`, also: [`why did my ship come loose with ${keelhaul}`, `does the ship come loose on the way with ${keelhaul}`, "my hands slipped after I dragged the ship"] },
+    { id: "keelhaul-loose", q: "Why did the ship come loose after I dragged it?", a: `Every hand on it loses grip at each bay, and at the end what was left was too little to catch it. On the way it can't come loose, so it still went past every bay. A shorter way leaves your hands more grip.`, also: [`why did my ship come loose with ${keelhaul}`, `does the ship come loose on the way with ${keelhaul}`, "my hands slipped after I dragged the ship"] },
     { id: "keelhaul-guards", q: "Do my containers get out of the way when I drag a ship past them?", a: `No. They stay at their bays, and ${vise} squeezes harder by them on the way. Only the one at the bay where you let go of the ship changes places with it.`, also: [`does ${keelhaul} break my containers`, `can I drag a ship past a container`, `does ${vise} work with ${keelhaul}`] },
   ],
   "c:inTow": [
@@ -216,7 +212,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:coldHands": [
     { id: "stopper-emptied", q: `How do I get something out of a ${stopper}?`, a: `Grab the same ship, container or wreck with another hand, and throw it next turn. The ${stopper} is off it then, too. A container or a wreck it can also stow itself, but not on the turn it grabbed it.`, also: [`my ${stopper} is stuck on a wreck`, `can another hand throw the ship my ${stopper} holds`, `${stopper} can't throw, is the ship stuck`, `does ${stopper} ever let go`, `can I ever free ${stopper}`] },
-    { id: "stopper-shaken-off", q: `Can a ship make my ${stopper} let go?`, a: `No. It stays when ${nameOf("wipeYourFeet")} passes over you, and when a ${slick} slides out of your other hands. But at no grip it slips, a ${snatcher} can take the container out of it, and a ${nameOf("pressBoat")} the hand itself.`, also: [`does ${nameOf("wipeYourFeet")} open ${stopper}`, `does ${stopper} slide off a ${slick}`, `does ${harrow} shake off ${stopper}`] },
+    { id: "stopper-shaken-off", q: `Can a ship make my ${stopper} let go?`, a: `No. It stays when ${nameOf("wipeYourFeet")} passes over you, and when a ${slick} slides out of your other hands. But at no grip it lets go, a ${snatcher} can take the container out of it, and a ${nameOf("pressBoat")} the hand itself.`, also: [`does ${nameOf("wipeYourFeet")} open ${stopper}`, `does ${stopper} slide off a ${slick}`, `does ${harrow} shake off ${stopper}`] },
   ],
   "c:goodBoots": [
     { id: "engine-comes-back", q: `Does a hand that comes back as the turn ends make ${engine} squeeze?`, a: "Yes. It lets go of its ship as the turn ends, and that is a letting go like any other.", also: [`what makes ${engine} squeeze`, `does ${engine} work with Bitaxi weapons`] },
@@ -234,7 +230,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "suture-and-feeder", q: `Does ${suture} triple the grip it gets from ${feeder}?`, a: `No. Only its own grip is worth ${times(of("seam", "x"))} as much on a wound, and the rest is added after that: ${grip("seam")} grip closes ${grip("seam") * of("seam", "x")}, and a ${feeder} with ${grip("mother")} grip adds ${of("mother", "x") * grip("mother")}.`, also: ["what comes first, adding grip or tripling it", `does ${suture} times three count extra grip`, `does ${feeder} work on a wound`] },
   ],
   "c:gullet": [
-    { id: "gullet-hull", q: `Can ${gullet} digest a ship with a very large hull, too?`, a: "Yes. The hull makes no difference, at the way out neither. The ship only has to stay caught before that bay for two turns, so you need hands for its pull.", also: [`does ${gullet} work on a boss`, "is there a limit to how large a ship it can swallow", `does ${gullet} kill at once`] },
+    { id: "gullet-hull", q: `Can ${gullet} digest a ship with a very large hull, too?`, a: "Yes. The hull makes no difference, at the way out neither. The ship only has to stay caught before that bay for two turns, so you need the grip for that.", also: [`does ${gullet} work on a boss`, "is there a limit to how large a ship it can swallow", `does ${gullet} kill at once`] },
     { id: "gullet-hand", q: "Is a bay empty when I hold its only container in a hand?", a: `Yes. Only what is stored in the bay makes it full. ${gullet} puts a new container into that cubicle, too, and the one in your hand goes to another free cubicle.`, also: ["how do I get an empty bay", `where does ${gullet} work`, "how do I empty a bay"] },
     { id: "gullet-prisoner", q: `If ${gullet} digests a prison ship, is whoever was in it lost?`, a: "No. They ask to come aboard once the fight is won. Only the wreck is lost, with its parts.", also: [`do I still get the person if I use ${gullet}`, "what do I lose when a ship is swallowed"] },
   ],
@@ -251,7 +247,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "flaying-and-command", q: `${command} makes my hands squeeze. Does ${flaying} add its damage for each of them?`, a: "Yes. Each hand's squeeze is a hurt of its own then. Only as the turn ends do all of them make one hurt together, and it adds its damage once.", also: [`does ${flaying} add its damage for every hand that squeezes, or only once`, "are three hands squeezing one hurt or three", `does each squeeze count for ${flaying}`, `what is a hurt for ${flaying}`] },
   ],
   "c:lastGasp": [
-    { id: "cramp-one-turn", q: `Does ${cramp} keep its grip of ${of("lastGasp", "x")} for more than one turn?`, a: `No. At a grip of ${of("lastGasp", "last")} it holds and squeezes with ${of("lastGasp", "x")}, and as that turn ends it slips. Only with another hand on it does it stay so, because then it doesn't tire.`, also: [`how long does ${cramp} hold with ${of("lastGasp", "x")}`, `does ${perch} keep ${cramp} at ${of("lastGasp", "x")}`, `does ${cramp} go from ${of("lastGasp", "x")} down to ${of("lastGasp", "x") - 1}`] },
+    { id: "cramp-one-turn", q: `Does ${cramp} keep its grip of ${of("lastGasp", "x")} for more than one turn?`, a: `No. At a grip of ${of("lastGasp", "last")} it holds and squeezes with ${of("lastGasp", "x")}, and as that turn ends it lets go. Only with another hand on it does it stay so, because then it loses no grip.`, also: [`how long does ${cramp} hold with ${of("lastGasp", "x")}`, `does ${perch} keep ${cramp} at ${of("lastGasp", "x")}`, `does ${cramp} go from ${of("lastGasp", "x")} down to ${of("lastGasp", "x") - 1}`] },
   ],
   "c:tinOpener": [
     { id: "shears-two-wrecks", q: `Can I get two wrecks from one ship with ${shears}?`, a: "Yes, if the ship was unhurt as it tore. The piece is one, and when the ship breaks later it leaves its own. Off a ship that has lost hull before, the piece pays nothing. If the tear itself breaks the ship, there is only the ship's own wreck.", also: [`does the piece from ${shears} count as the wreck`, `does a ship still leave a wreck after ${shears}`, `do I get paid twice with ${shears}`] },
@@ -263,7 +259,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "override-idle-ship", q: `Does ${override} work on a turn when the ship would not strike?`, a: `No. The ship strikes with the blows it shows for this turn. A ${raider} that is only getting ready strikes nobody.`, also: [`does ${override} make a ${raider} strike every turn`, `what does ${override} strike with`, `why did ${override} do nothing this turn`] },
   ],
   "c:phantomLimb": [
-    { id: "phantom-no-slip", q: `Has ${phantom} slipped when it holds on at ${of("phantomLimb", "one")}?`, a: `No, so nothing happens that answers a slip: ${nameOf("luis")} adds no grip, and ${nameOf("ulla")} leaves no line.`, also: [`does ${phantom} count as a slip`, `does Luis work with ${phantom}`, `does Ulla leave a line for ${phantom}`] },
+    { id: "phantom-holds-on", q: `Has ${phantom} let go when it holds on at ${of("phantomLimb", "one")}?`, a: `No, so nothing happens that answers that: ${nameOf("luis")} adds no grip, and ${nameOf("ulla")} leaves no line.`, also: [`does ${phantom} count as a slip`, `does Luis work with ${phantom}`, `does Ulla leave a line for ${phantom}`] },
   ],
   "c:deadAhead": [
     { id: "ram-uncaught", q: `Does the ship have to be caught for ${ahead}?`, a: `No. Drag any ship it holds in front of the bay nearest your head, and it is rammed each turn. A ship that is not caught still strikes, and it stands in front of no other bay.`, also: [`why does ${ahead} not ram`, `how do I get a ship in front of the bay at my head`, `does a ship that ${ahead} rams still strike`] },
@@ -282,8 +278,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pile-kept-blow", q: `Does the ship that ${pileUp} stopped strike twice as hard next turn?`, a: "No. The blow it had for this turn is gone, and next turn it does what it would have done anyway.", also: ["is the blow only put off", "when does the stopped ship strike again"] },
   ],
   "c:convoyLine": [
-    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes. The one it holds then has half its pull, and each other one is caught if your hands have that much grip on it. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
-    { id: "convoy-small-breaks", q: `What happens when the ship that ${convoy} holds breaks?`, a: "Every other ship has its own pull again at once. One that your hands hold with less grip than that is loose, and strikes.", also: ["should I keep the small ship alive", `what if ${convoy} lets go`, "my ships came loose"] },
+    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes. The one it holds takes half its grip then, and each other one is caught if your hands have that much on it. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
+    { id: "convoy-small-breaks", q: `What happens when the ship that ${convoy} holds breaks?`, a: "Every other ship takes its own grip again at once. One on which your hands have less is loose, and strikes.", also: ["should I keep the small ship alive", `what if ${convoy} lets go`, "my ships came loose"] },
     { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
   ],
   "c:burningGlass": [
@@ -296,7 +292,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "a:davit": [
     { id: "joint-out", q: `How do I get a hand out of the ${joint}?`, a: "Throw what it holds, or stow it if it's a container or a wreck. The hand also comes free when what it holds is gone, like a wound that has closed.", also: ["why can't I let go with this hand", `can the hand in the ${joint} go to another ship`, "is my hand stuck in there forever"] },
-    { id: "hook-in-the-joint", q: `Does ${hook} still slip in the ${joint}?`, a: "No. There it holds on, so its ship stays caught turn after turn, and it costs you no new hand.", also: [`can I keep a ship caught with ${hook} and ${joint}`, `which wins, ${hook} or ${joint}`, `does ${hook} cost a new hand in the ${joint}`] },
+    { id: "hook-in-the-joint", q: `Does ${hook} still let go each turn in the ${joint}?`, a: "No. There it holds on, so its ship stays caught turn after turn, and it costs you no new hand.", also: [`can I keep a ship caught with ${hook} and ${joint}`, `which wins, ${hook} or ${joint}`, `does ${hook} cost a new hand in the ${joint}`] },
   ],
 
   // ---- the ships by name ------------------------------------------------------------------------------------------------
@@ -378,7 +374,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pod-nobody", q: "Can I leave the escape pod without taking anybody?", a: `No. One of the ${word(NUMBERS.lifeboat)} comes aboard, and you choose who. At least one of them costs you nothing.`, also: ["can I refuse all three", "do I have to take one of them", "can I skip the escape pod"] },
   ],
   "t:graveyard": [
-    { id: "arms-in-a-wreck-field", q: "I have more than ten hands. Why can I only carry with five in a wreck field?", a: `There you carry with your arms, and not with your parts. You set out with ${word(start.arms)}, and none of your parts is tired or missing in the next fight.`, also: ["what does '2 hands' mean in the wreck field", "are my hands tired after a wreck field", "how much can I take from a wreck field"] },
+    { id: "arms-in-a-wreck-field", q: "I have more than ten hands. Why can I only carry with five in a wreck field?", a: `There you carry with your arms, and not with your parts. You set out with ${word(start.arms)}, and none of your parts is weaker or missing in the next fight.`, also: ["what does '2 hands' mean in the wreck field", "are my hands tired after a wreck field", "how much can I take from a wreck field"] },
   ],
   "t:signal": [
     { id: "waiting-missed", q: "Somebody is waiting for me at a stop. What if I never go there?", a: "They are gone when the act ends, and don't wait in the next one. What the choice cost you stays paid.", also: ["do they come back in the next act if I miss them", "is it bad to skip the face on the map", "do I lose what I paid for them"] },
