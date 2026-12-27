@@ -32,8 +32,9 @@ import { Board, type Scene, placeOf, placesOf } from "./board.tsx";
 import { dropOn } from "./cards.ts";
 import type { Shown } from "./door.ts";
 import { Flying } from "./fx.ts";
+import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
-import { ME, PEOPLE, readWho } from "./people.ts";
+import { PEOPLE, readWho } from "./people.ts";
 import { usePlay } from "./play.tsx";
 import { type Ahead, type Turn, ahead, moved, tried } from "./read.ts";
 import { DESKS, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf } from "./rules.ts";
@@ -121,6 +122,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const plain = of(sums), turn = over !== null ? of(over) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, at_!.id) : plain;
   const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can };
 
+  useShown(can, send);
+
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = B.who.flat().length - Math.min(B.first, B.who.flat().length);
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
@@ -144,13 +147,33 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   );
 }
 
+/** The great turn plays itself (great.ts), a key at a time, until somebody presses anything else. */
+const FIRST = 2600, BEFORE = 1300, BEFORE_NIGHT = 2200;
+function useShown(can: boolean, send: Props["send"]): void {
+  const next = useRef(typeof location !== "undefined" && new URLSearchParams(location.search).get("start") === GREAT ? 0 : GREAT_KEYS.length);
+  useEffect(() => {
+    const own = (): void => void (next.current = GREAT_KEYS.length);
+    window.addEventListener("pointerdown", own);
+    return () => window.removeEventListener("pointerdown", own);
+  }, []);
+  useEffect(() => {
+    const press = GREAT_KEYS[next.current];
+    if (!can || press === undefined) return;
+    const wait = setTimeout(() => {
+      next.current++;
+      send({ kind: "act", key: key(`${FIGHT}${press}`) });
+    }, next.current === 0 ? FIRST : press === "ot" ? BEFORE_NIGHT : BEFORE);
+    return () => clearTimeout(wait);
+  }, [can]);
+}
+
 /** What he can count: his patience and what the turn leaves of it, his energy, his piles, and her horn where she is outside. */
 function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly send: Props["send"] }) {
   const { phone } = l, left = turn?.end.patience ?? f.patience, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
   const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: "At 0 he gives in, and the run is over." }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
-    <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9 })}>
+    <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
       <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 8, fontSize: phone ? 21 : 40, lineHeight: 1, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 34} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.62em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
@@ -295,4 +318,3 @@ function Over({ l, f, w }: { readonly l: Lay; readonly f: Fight; readonly w: num
     </div>
   );
 }
-export { ME };
