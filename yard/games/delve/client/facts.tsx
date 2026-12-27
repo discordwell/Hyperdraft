@@ -56,7 +56,7 @@ export const PIECE: CaseId = fightId(4);
 
 /** The metals ore is kept in: each place's seam metal, as a tier (course tuning `seamMetal`). */
 const METALS: readonly number[] = [...new Set(courseTuning(game).seamMetal)];
-/** The places' metals by name, the meadow's, the Stair's and the Old Country's (course tuning `seamMetal`), for the forge's frames. */
+/** The places' metals by name, the meadow's, the Stair's and the King's Country's (course tuning `seamMetal`), for the forge's frames. */
 const [BLUESILVER, LAKE_IRON, ROOTS_METAL] = courseTuning(game).seamMetal as readonly [number, number, number];
 /**
  * The uid the reward page draws its first offered card under (views.tsx `Reward`: an offer has no uid of the deck's, so
@@ -966,7 +966,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.twoFolds, fill(s));
   });
 
-  // The King's Stair and the Old Country, each first turn with a row laid; and the Old Country widened to the course's
+  // The King's Stair and the King's Country, each first turn with a row laid; and the King's Country widened to the course's
   // cap by Set a Prop, so the next hand is the hand's cap: the most the fight's page holds (T3-course-screen-r2), bare
   // and laid full.
   moment("the King's Stair", () => push("salt-row", fill(enter(fight(8), { variant }))));
@@ -974,7 +974,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // in the caves' own teal until they are built, and on them the composed screen read 3.55 hues against the accepted
   // screens' 3.83 and the eels lost their outline on their ground (T7 r9 integrator, 2026-12-11, art.screens).
   moment("the King's Stair's crawlers", () => push("salt-crawlers", fill(enter(fight(10), { variant })), [composeTag("stair")]));
-  moment("the Old Country", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("old-country")]));
+  moment("the King's Country", () => push("hall-row", fill(enter(fight(15), { variant })), [composeTag("old-country")]));
   // G1 (2026-12-11): the cast of Acts 2 and 3, built; each composed on its own fight's first turn with a row laid.
   for (const [n, id, name] of [
     [11, "salt-watch", "stair-watch"],

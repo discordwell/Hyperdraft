@@ -45,8 +45,10 @@ import { ACT_ONE_ENEMIES, actOneFoeId } from "./foes.ts";
 /** The act's place, as the course and the noise name it. */
 const PLACE = "fell" as const;
 
-/** The act's title, and every fight's scene: the place's name (content/fights.ts `PLACE_NAMES.fell`). */
+/** The scene of every fight of the act: its place. */
 export const MEADOW = "The Long Meadow";
+/** The act's title, on its map (content/fights.ts `PLACE_NAMES.fell`): she goes down from the meadow, and to whom. */
+export const ACT_ONE_NAME = "Down to the King";
 
 /** What the meadow's noise sends: a Starving Wolf (6.2; content/fights.ts `SENDS.fell`). */
 const SENDS: EnemyId = foeId("wolf");
@@ -281,7 +283,7 @@ const poolLeads = pool.map((c) => leadOf(c, "pool"));
 
 const ACT: ActDef = {
   act: 1,
-  name: MEADOW,
+  name: ACT_ONE_NAME,
   coldOpens: opens.map((c) => c.id) as [CaseId, ...CaseId[]],
   // 2026-12-23: thirty runs on Hard by a player with a person's habits lost 32 of 70 health to the wolves as their first
   // fight, before anything was chosen, and 8 and 10 to the two others. A run on Hard meets wolves from the second row on
