@@ -218,6 +218,8 @@ export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
   const q: Q = { g, up, at, bay: bayOf(g, at.x) };
   const its = zoneAt(g, at);
   const meant = (z: Zone): Field | null => { for (const rule of TABLE[up.what][z]) { const f = rule(q); if (f !== null) return from(f, q); } return null; }, f = meant(its);
+  // Nothing can be done here, and a ship is seen that has a use for it: a great one before a bay hangs over the next bay, and there it was that bay (counted 2026-12-27).
+  if (f !== null && f.move === null && f.key !== "back" && f.on !== "n" && f.on !== up.own && g.ships.some((s) => s.id !== up.id && s.id !== up.own && s.off(at) <= 0 && doable(q, s.id).length > 0)) { const s = ship(q); if (s?.move != null) return from(s, q); }
   // Just over the strip, where the sky has no use for it: it is still brought before the bay.
   if (its === "them" && (f === null || (f.move === null && f.key !== "back")) && at.y > g.top - 0.55 * g.least && !g.ships.some((s) => s.id !== up.id && s.off(at) <= 0.3 * g.least) && up.moves.some((m) => m.verb === "put") && zoneAt({ ...g, top: g.top - 0.55 * g.least }, at) === "cover") { const under = meant("cover"); if (under?.move?.verb === "put") return under; }
   return f;
