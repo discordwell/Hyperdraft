@@ -103,7 +103,7 @@ const fallsThrough = (next: PressAt, on: string | null): boolean => come !== nul
  * A page has come: a press meant for the one before chooses nothing on it. Two quick ones are told apart by `swallowAgain`; this is for whoever presses once more
  * because nothing seemed to happen, or because the last thing wanted two presses. It ends with a press anywhere else, and by itself.
  *
- * Regression (HOLD FAST, two of four new players, 2026-12-27): a second press where the first had opened the choice of a part fell on that page and chose the part that
+ * Regression (two of four who had never played a game, 2026-12-27): a second press where the first had opened the choice of a part fell on that page and chose the part that
  * had come to lie there. The rule of every game is that a click never spends or chooses anything by accident.
  */
 export function pageCame(press: PressAt, on: string | null, to: EventTarget = window, frames: (then: (at: number) => void) => void = nextFrames, controlAt: (e: Event) => string | null = (e) => controlOf(e.target)): void {
