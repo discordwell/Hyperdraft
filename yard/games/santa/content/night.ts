@@ -85,7 +85,7 @@ export type Fight = {
 export type Night = {
   readonly met: readonly { readonly act: number; readonly stop: string; readonly event: string }[];
   readonly sack: number; readonly gave: readonly string[]; readonly desk: string | null; readonly been: readonly string[]; readonly before: readonly string[];
-  readonly first?: CardUid | "choose"; readonly all?: true; readonly better?: true; readonly stamp?: 4; readonly bested?: CardUid; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
+  readonly first?: CardUid | "choose"; readonly all?: true; readonly better?: true; readonly stamp?: 4; readonly bested?: CardUid; /** What those he has met are called, by id, where it is not the first name of theirs (developers.ts `calledIn`). */ readonly names?: Readonly<Record<string, string>>; readonly moved?: true; readonly fills?: true; readonly ends?: { readonly act: number; readonly before: readonly string[] };
   /** The first house was won when there were 34 developers (houses.ts `everybody`). */
   readonly all34?: true;
 };

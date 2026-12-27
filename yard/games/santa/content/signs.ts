@@ -85,6 +85,8 @@ export const homeOf = (out: Out): Sign => ({ title: `${out.name}${out.n > 1 ? `,
 export const presentsIn = (n: number, opened: { readonly gives: number; readonly cards: number }): Sign => ({ title: `${n} ${n === 1 ? "present" : "presents"}`, line: n === 0 ? "The sack is empty but for one, and that one has a name on it." : `Open one: you have ${tokens(opened.gives)}, and you discard your hand and draw ${opened.cards} new cards.` });
 /** The one at the bottom that cannot be opened. */
 export const NAMED: Sign = { title: "Not this one", line: "It has a name on it." };
+/** The same at a desk, where nothing else is left: pointed at, it and the grey button say so (a reader, 2026-12-27: the sack said 0, and a present lay in it). */
+export const NOT_HERE: Sign = { title: NAMED.line, line: "The last present is for another house." };
 /** The sack between two fights. */
 export const presentsLeft = (n: number): Sign => ({ title: n === 1 ? "1 present left" : `${n} presents left`, line: "Open one in a fight, and you have 10 tokens and 5 new cards. Or give it away after a fight." });
 /** How many go with the next health he loses, and halves of one that nobody has opened yet. */

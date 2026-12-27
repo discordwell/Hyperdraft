@@ -6,7 +6,8 @@
 // Environment: GAME; SEED (the run's seed; without it chance decides); KEPT (a save to begin with). It closes by itself after 90 minutes without an order.
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, tmpdir } from "node:os";
 import { launch } from "../../packages/client/gfx/browser.ts";
 
 const [port, url, size, dir] = process.argv.slice(2) as [string, string, string, string];
@@ -25,12 +26,25 @@ const drawing = (): number[] => {
   const under = (pid: number): typeof all => all.filter((p) => p.of === pid).flatMap((p) => [p, ...under(p.pid)]);
   return under(process.pid).filter((p) => p.command.includes("--type=renderer")).map((p) => p.pid);
 };
-const sleep = (): void => { asleep = drawing(); signal(asleep, "SIGSTOP"); };
+const sleep = (): void => { asleep = drawing(); signal(asleep, "SIGSTOP"); leave(); };
 const wake = (): void => { signal(asleep, "SIGCONT"); asleep = []; };
+/** So many pages of this machine draw at once (HANDS_AWAKE; a quarter of its cores): more slow one another down, and a slow page shows a player what nobody else sees. The others wait their turn. */
+const SLOTS = `${tmpdir()}/yard-hands`, many = Math.max(1, Number(process.env["HANDS_AWAKE"] ?? Math.floor(cpus().length / 4)));
+let slot: string | null = null;
+const gone = (pid: number): boolean => { try { process.kill(pid, 0); return false; } catch { return pid > 0; } };
+const turn = async (): Promise<void> => {
+  mkdirSync(SLOTS, { recursive: true });
+  while (slot === null) {
+    for (let i = 0; i < many && slot === null; i++) try { writeFileSync(`${SLOTS}/${i}`, String(process.pid), { flag: "wx" }); slot = `${SLOTS}/${i}`; } catch { try { if (gone(Number(readFileSync(`${SLOTS}/${i}`, "utf8")))) rmSync(`${SLOTS}/${i}`, { force: true }); } catch { /* let go of just now */ } }
+    if (slot === null) await new Promise((r) => setTimeout(r, 120));
+  }
+};
+const leave = (): void => { if (slot !== null) rmSync(slot, { force: true }); slot = null; };
 // A renderer left stopped would outlive its browser.
-process.on("exit", wake);
+process.on("exit", () => { wake(); leave(); });
 for (const s of ["SIGHUP", "SIGTERM", "SIGINT"] as const) process.on(s, () => process.exit(0));
 
+await turn();
 const browser = await launch();
 const context = await browser.newContext(phone === null ? { viewport: { width: Number(desk![1]), height: Number(desk![2]) } } : { viewport: { width: Number(phone[1]), height: Number(phone[2]) }, deviceScaleFactor: dots, isMobile: true, hasTouch: true });
 await context.route("**/*", (r) => (["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.fulfill({ status: 204, body: "" })));
@@ -120,10 +134,11 @@ createServer((req, res) => {
   req.on("data", (x) => (body += x));
   req.on("end", () => void (async () => {
     last = Date.now(); busy++;
+    await turn();
     if (asleep.length > 0) { wake(); await page.waitForTimeout(500); }
     const said = await answer(body).catch((e: Error) => `not done: ${e.message.split("\n")[0]}\n`);
     if (--busy === 0 && body.trim() !== "close") sleep();
     res.end(said);
   })());
-}).listen(Number(port), "127.0.0.1", () => { console.log(`open on ${port}`); if (existsSync(dir)) sleep(); });
+}).listen(Number(port), "127.0.0.1", () => { console.log(`open on ${port}`); sleep(); });
 setInterval(() => { if (Date.now() - last > 90 * 60_000) void end(); }, 30_000);

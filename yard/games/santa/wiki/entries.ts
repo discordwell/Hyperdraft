@@ -5,7 +5,7 @@
 import { caseId, createLog, newRun, observe, seed, startEncounter } from "../../../packages/core/src/index.ts";
 import type { Address } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
-import { DEVELOPERS } from "../content/developers.ts";
+import { DEVELOPERS, namesOf } from "../content/developers.ts";
 import { isForNow } from "../content/given.ts";
 import { game } from "../content/index.ts";
 import { RULES } from "../content/levels.ts";
@@ -148,8 +148,8 @@ const lineOf = (foe: string, { sign, rule }: Told): string => [...(sign === unde
 const gift = (id: string): boolean => content.relics[id as never] !== undefined;
 /** Everybody the presents are for: what they did, and what one gets. */
 const PEOPLE: OwnEntries["pages"] = DEVELOPERS.map((d) => ({
-  id: d.id, name: d.name, under: "Who is asleep in the houses", pic: sleeper(d.id), asks: ["developer", "who sleeps there", "desk"],
-  text: [d.did, `For a present: ${d.gets.charAt(0).toLowerCase()}${d.gets.slice(1)}${gift(d.id) ? ` The artifact: [r:${d.id}].` : ""}`],
+  id: d.id, name: d.name, under: "Who is asleep in the houses", pic: sleeper(d.id), asks: ["developer", "who sleeps there", "desk", ...namesOf(d).slice(1)],
+  text: [d.did, `For a present: ${d.gets.charAt(0).toLowerCase()}${d.gets.slice(1)}${gift(d.id) ? ` The artifact: [r:${d.id}].` : ""}`, `In another house the one at this desk is called ${namesOf(d).slice(1, -1).join(", ")} or ${namesOf(d).at(-1)}.`],
 }));
 
 /** A name of its own for each where two are called alike. */
