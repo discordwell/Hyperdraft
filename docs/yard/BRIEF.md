@@ -6791,3 +6791,9 @@ About 23:40 UTC, of the proposal that whoever beats a captain can set out in his
 > Yes on ponderous, though if there are like starter & boss varieties can we make it so that if you beat the boss (actboss, maybe miniboss), you get to start in the starter version?
 >
 > b/c if the boss ships are turbo-upgraded we'll need to balance for that
+
+### 5.236 A great item may come early (every game, 2026-12-27)
+
+About 23:48 UTC, of a proposal for Only Skating: a rare thing "from act 2 on" that brings an endless turn back.
+
+> okay I think that we should be careful about the "when can you find an item" restrictions! It's completely different in a run if you find a great item early vs. late; if you find a combo enabler early you can build your run around it. I mean you still have to earn that dead branch or ice cream win; it's totally fine to allow a skilled player to just get lucky! Combo pieces that *only* come in lategame are generally kinda meh because you will likely have already established your deck's identity; at the very least it's difficult to switch gears
