@@ -44,6 +44,8 @@ type Size = DesignBox["size"];
 const EDGE = 6;
 /** What of the leaf is left beside the picture's frame. */
 const RIM = 8;
+/** How far one that stands at the frame's edge moves toward it as it stirs. */
+const STIRS = 5;
 const TAP = PHONE.tap;
 /** What the edge of the book and its tabs take at the right. */
 const EDGE_W = PHONE_EDGE;
@@ -162,9 +164,12 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     });
     x += slot + gap;
   });
-  // Nothing of them goes past the frame's outer edge.
-  const back = p.upright ? 0 : backBy(sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), W - RIM);
-  if (back > 0) for (const [uid, q] of placed) placed.set(uid, { ...q, feet: { ...q.feet, x: q.feet.x - back }, plate: { ...q.plate, x: q.plate.x - back }, intent: { ...q.intent, x: q.intent.x - back } });
+  // Nothing of them goes past the frame's outer edge; and whoever stands at it has room there to stir: its tail was cut off (a player, 2026-12-27).
+  const standing = sized.map((e) => ({ enemy: e.enemy, x: placed.get(e.uid)!.feet.x, height: placed.get(e.uid)!.height })), back = backBy(standing, W - RIM);
+  if (!p.upright) for (const [i, e] of sized.entries()) {
+    const q = placed.get(e.uid)!, at = standing[i]!, by = back + backBy([{ ...at, x: at.x - back }], W - RIM - STIRS);
+    if (by > 0) placed.set(e.uid, { ...q, feet: { ...q.feet, x: q.feet.x - by }, plate: { ...q.plate, x: q.plate.x - by }, intent: { ...q.intent, x: q.intent.x - by } });
+  }
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
