@@ -7,10 +7,14 @@ import { IT, PRONOUN, type Says } from "../../../story/comic/saga.ts";
 import type { Who } from "./log.ts";
 
 const ONES = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"] as const, TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"] as const;
-export const spell = (n: number): string => ONES[n] ?? (n < 100 && n > 0 ? `${TENS[Math.floor(n / 10)]}${n % 10 === 0 ? "" : `-${ONES[n % 10]}`}` : String(n));
+/** A number in words, whatever it is handed: "we had -undefined drops" was said of three and a half (found by a player, 2026-12-27). */
+export function spell(x: number): string {
+  const n = Number.isNaN(x) ? 0 : Math.min(999, Math.max(0, Math.round(x))), rest = n % 100, hundreds = Math.floor(n / 100), small = ONES[rest] ?? `${TENS[Math.floor(rest / 10)]}${rest % 10 === 0 ? "" : `-${ONES[rest % 10]}`}`;
+  return hundreds === 0 ? small : `${hundreds === 1 ? "a" : ONES[hundreds]} hundred${rest === 0 ? "" : ` and ${small}`}`;
+}
 const NTH: Readonly<Record<string, string>> = { one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth" };
 /** "twenty-first". */
-export const nth = (n: number): string => { const all = spell(n).split("-"), end = all.pop()!; return [...all, NTH[end] ?? (end.endsWith("y") ? `${end.slice(0, -1)}ieth` : `${end}th`)].join("-"); };
+export const nth = (n: number): string => spell(n).replace(/^a /, "").replace(/[a-z]+$/, (end) => NTH[end] ?? (end.endsWith("y") ? `${end.slice(0, -1)}ieth` : `${end}th`));
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** Bosses and ships with a name of their own go without an article, or bring their own. */
 const OWN: ReadonlySet<string> = new Set(["everythingInItsPlace", "appeal", "talok", "knowYourStation"]), ONE: ReadonlySet<string> = new Set(["turretA", "turretB", "turretC", "turretD", "clerk", "chain", "cable"]);
@@ -36,8 +40,8 @@ export function whenOf(day: number, since: number | null, n: number): string {
   if (since === 1) return n % 2 === 0 ? "The next day" : "The next morning";
   return since === 7 ? "A week later" : since === 10 || since === 11 ? "A week and a half later" : since === 14 ? "Two weeks later" : since === 21 ? "Three weeks later" : `${upper(spell(since))} days later`;
 }
-/** What blood was left, as one says it: drops while one can count them, and then how much of it. */
-export function leftOf(blood: number, max: number): string {
-  const share = blood / Math.max(1, max); if (blood <= 12) return blood === 1 ? "one drop of blood" : `${spell(blood)} drops`;
+/** What blood was left, as one says it: drops while one can count them, and then how much of it. Some ships strike in fractions: a drop that was begun is a drop. */
+export function leftOf(exact: number, max: number): string {
+  const blood = Math.max(1, Math.ceil(exact)), share = blood / Math.max(1, max); if (blood <= 12) return blood === 1 ? "one drop of blood" : `${spell(blood)} drops`;
   return share < 0.22 ? "less than a quarter of our blood" : share < 0.29 ? "a quarter of our blood" : share < 0.36 ? "barely a third of our blood" : share < 0.45 ? "less than half of our blood" : share < 0.56 ? "half of our blood" : "most of our blood";
 }

@@ -132,6 +132,8 @@ const LOG_MAX = 5_000;
 
 /** Drawn loops kept past their page: enough that the pages between two fights draw nothing again. */
 const LOOPS_KEPT = 5;
+/** How long the whole page takes to fall silent, and to be heard again, in s. */
+const MUTE = { off: 0.012, on: 0.5 } as const;
 /** The beds through a wall (game.ts `GameAudio.muffled`): what of them passes it, Hz, and in the open; and how fast it is between them, a time constant, s. */
 const WALL = { behind: 480, open: 18_000, opens: 0.12, shuts: 0.2 } as const;
 /**
@@ -400,11 +402,27 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     return bus === "music" ? this.settings.music : this.settings.effects;
   }
 
+  /** How loud the whole page was last told to be; null: it has not been heard yet. */
+  private master: number | null = null;
+  /**
+   * Off is off at once, whatever still rings, and only so soft that it does not click; on again the page's sound comes in from nothing, for its
+   * loops have gone on unheard and would jump in at full height (the owner, 2026-12-27: "it needs to have a mute button").
+   */
+  private setMaster(to: number): void {
+    const { gain } = this.buses!.master, was = this.master, now = this.ctx!.currentTime;
+    if (was === to) return;
+    this.master = to;
+    if (was === null) return void (gain.value = to);
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(to, now + (to === 0 ? MUTE.off : MUTE.on));
+  }
+
   private applyVolumes(): void {
     const b = this.buses;
     if (b === null) return;
     const g = this.mix.gain;
-    b.master.gain.value = this.settings.sound ? dbToGain(g.master) : 0;
+    this.setMaster(this.settings.sound ? dbToGain(g.master) : 0);
     b.music.gain.value = dbToGain(g.music) * this.settings.music;
     b.effects.gain.value = dbToGain(g.effects) * this.settings.effects;
     b.under.gain.value = dbToGain(g.music) * this.settings.effects;

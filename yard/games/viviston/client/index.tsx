@@ -13,7 +13,8 @@ import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts"
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
-import { FourSigns, openedBy } from "./corner.tsx";
+import { Signs, openedBy } from "./corner.tsx";
+import { useSoundKey } from "./mute.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
@@ -89,7 +90,7 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
-    dress();
+    dress(); useSoundKey(props);
     // What a finger opened on the last page and left open is over with that page: the words about the city lay over the map of act 2 (reported 2026-12-26).
     useLayoutEffect(() => tips.clear(), []);
     speaksOf(props.model.obs?.deck ?? null);
@@ -97,13 +98,13 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album on={lies || !before} />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album on={lies || !before} model={props.model} send={props.send} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
 /** All of her, and the chart, as they lie open over a page. */
 const HerOpen = fitted(late((from) => from.HerOpen)), ChartOpen = fitted(late((from) => from.ChartOpen));
-const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
+const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><Signs phone={isPhone(props.box)} model={props.model} send={props.send} /></span>);
 const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
 
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
