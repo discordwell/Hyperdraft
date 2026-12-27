@@ -20,6 +20,8 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   ambrose: { home: scene('who-ambrose-omelet', 1448, 1086, [0.115, 0.31, 0.225]) },
   gwen: { home: scene('who-gwen-vote', 1536, 1024, [0.503, 0.077, 0.15]) },
   buzz: { home: scene('who-buzz-breakfast', 1536, 1024, [0.775, 0.29, 0.23]) },
+  verity: { home: scene('who-verity-asleep', 1766, 880, [0.592, 0.112, 0.085]) },
+  moira: { home: scene('who-moira-bench', 1024, 1536, [0.452, 1.135, 0.19]) },
   dot: { home: scene('who-dot-glasses', 1536, 1024, [0.545, 0.232, 0.13]) },
   // Whoever is met most often: two scenes more for each.
   esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19])] },
