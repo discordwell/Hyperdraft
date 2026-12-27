@@ -165,6 +165,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F143. ~~As a boss comes down the large THE BOSS lies on their own yellow sign BOSS, and CLUNK CLUNK stays written across them for the rest of the fight. (phone3 0165-film, 0171)~~ e9e74a049b
 - F144. ~~Both buttons say WINS, 1,080 with the boss pressed first and 1,196 without: with the second four more would have signed and could have been asked along; with the first only one card stood there afterwards. The price of winning fast is told neither before nor after. (desk3 0289, 0290, 0296)~~ e9e74a049b (a win says how many have signed by then)
 - F145. ~~The boss's last line on the green band lies over the heads of two others, and its tail points at the wrong one. (With F116, seen on f91ec00e69; desk4 0226-film)~~ e9e74a049b
+- F146. On the morning after a night the chip ALL NIGHT covers the plus of Doug's own "+4 H" (and of "+12 H"), and his picket sign runs into the number from the right. Seen by two, in acts 3 and 4. (desk5 0030, desk4 0271)
+- F147. The number that climbs over the boss lies on his face, on the BOSS sign and on the sign above him; in the last night FULL and BOSS are both half under it. (phone3 0233, 0235-film)
+- F148. The Passive Income Man's first line lies over his own flip chart and into the frame of STILL UPSTAIRS for the whole first turn, in act 3 and again in act 4. (desk4 0290)
+- F149. The Brand Coach raises whoever is lowest; with only a Networker beside her she does no harm at all, day after day, and one could have stacked cans for ever. (desk5, act 3)
+- F150. In a night that went from 332 to 1,390 hours in a second nobody could see who had done it. It was the First-Year Lawyer, raised by the coach and fed by a Note Taker who had just signed. (desk5 0077-film)
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -175,6 +180,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - D3. ~~The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture.~~ mended
 - D5. The last night ("pass"): he has none of the staff cards at his neck there, in the mirror and on the map a moment later the whole bunch. SceneAsk takes no lanyards.
 - D6. The staff card with the old photograph on the last page ("tag"): WHO'S THIS? THE TRAINEE. comes 7 s after the page, and its words are the smallest on it. Who had not waited took the near picture without words for a mistake. (desk2)
+- D7. The Bathrobe's white cuffs end like two clubs, without hands; of the pink Dish Gloves one small corner is left at the left hand. (With D4; desk3 0429)
 
 ## The pages
 
@@ -258,6 +264,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P75. ~~The heart said +3 after the boss of an act: a poor prize for the largest win, when it was all that was missing.~~ mended: "all of it back"
 - P76. ~~The night bus on a desk 1728 wide: the right arm of whoever stands at the stop was cut off by the screen.~~ mended
 - P77. ~~Outdo: "Whoever outdoes somebody works whenever that one works, but not when that one only works along with somebody else." Read three times and not understood; when does somebody outdo somebody? So all such cards were left lying, in two acts.~~ mended: "A card makes one of yours outdo another. From then on, whenever that one works, the first works too."
+- P78. ~~Two of the five executives could not be met before the second act, and no card on offer in the first had its plus.~~ mended (a rule of the owner's, 27 December: whoever finds a combo's piece early may build the whole run round it): the Chief of Staff and the Team Lead have a house each in the first act (`phones`, `boxes`), and one card in ten there has its plus
+- P79. A strip under the box "52 staff cards" at the mirror sticks out a pixel to the right and below. Seen three times. (desk3 0401)
 
 ## Great turns, and what they had cost
 
@@ -306,4 +314,29 @@ On b7d3e764fb, 60 each: Regular: the newcomer wins 32, whoever knows it 100. Har
 | the Thought Leader | 70 |
 | the Senior Partner, the First-Year Lawyer and the Thought Leader | 37 |
 
+(Counted before 7f8dc4dc56. Since no boss is met twice on one way, the strongest wins 58 of 100, 70 of 120 runs; compare what follows with that.)
+
 So it is one engine more than one card: emails, and people who hand over hours for each of them. 55 of 60 runs end with the same three on the chairs. A player on Hard, after four fights of act 2 with 12 patience lost: "No enemy touches the emails, the cans, the row or the hand, so nothing has to be answered; I only wait until the button turns green."
+
+**One rule changed at a time, in a copy that goes nowhere** (60 whole runs each on Hard, the strongest; as it is, 58 on the same seeds):
+
+| What is changed | Won | Won without the Senior Partner |
+|---|---|---|
+| each time she works, half of his emails count for her | 43 | 37 |
+| half of his emails are gone every morning | 55 | 33 |
+| all of them are gone every morning | 32 | not counted |
+| each time she works, half of his emails are gone | 20 | 37 |
+| her calls use the emails up | 12 | 35 |
+
+How long the fights take hardly changes with any of them. No number of the game was changed for it.
+
+**How early a run meets what it can be built round** (120 whole runs on Hard, by the strongest; share of runs that have been offered it before the first boss): a rare 100, since every way of the first act has a sale with one on the shelf; a piece of theirs to wear 48; one of the five executives 36. The Chief of Staff, the Team Lead and a card with its plus: 0, now 7, 8 and 67. Whoever knows the game wins 58 before and 63 after, which is chance.
+
+Great turns and tricks of the third round, second half:
+
+- Hard, desk, act 4's Waiting List: won on DAY 1, 1,985 hours against 1,600, three energy, four cards, no patience, nothing saved: Titles for All+ and The Seating Plan+ with a Networker before the Senior Partner. "Too cheap." The third fight running by the same pair.
+- Hard, desk, act 3's Kindergarten Office, by a player who had sworn off emails: Stock Options and Promotion+ on the Brand Coach who came along. Each step makes her work, her work raises whoever is lowest, that one works too: +1,390 on day 2 for two energy. "It fell into my lap." A second engine that wins by itself.
+- Hard, desk, act 4's Summit: Senior Partner on step 3, 15 emails, 12 calls, +1,196 in one round on day 3. Six cards, a whole day asleep, set up the day before. Earned.
+- Regular, phone, act 2's Standing Desks: Everybody, Now turned "boss 97 h left" into WINS on day 6, five days and 15 patience. Earned, "but never in danger".
+- What the good fights had: a boss who turned against the player's own row. The Passive Income Man (2 hours for each in it) "at last a price for signing people"; the Philanthropist, who takes back whoever is highest, "what all bosses of this act should be, and he never got to do it".
+- A prize of act 3, the Red Beret (3 hours more for a card), loses to the bike helmet of the first minute.
