@@ -17,7 +17,7 @@ Rewritten 2026-12-23, asked for so: the story is what is true, and it is seen in
 **Whom one meets again.** What is done at one signal comes back an act later, and the later one says in a sentence who they are and what we did.
 
 1. *Low Fever* (`usher`, `usherAgain`, `usherLast`), an officer of the Court who is too warm for it and was put off his ship. Towed home, he is sent to stop us and would rather not; let off, he deserts, and can come aboard.
-2. *Wilf* (`wilfWrites`, `wilfBack`), the first of us to go home, whoever that is in the rules. He is lonely in a body of his own, and can come back.
+2. The first of us to go home, whichever part that is in the rules: *Wilf* (`wilfWrites`, `wilfBack`), who is lonely in a body of his own and can come back, or one of five others (`signals-3.ts`): *Nadia*, who fights in Viviston; *Ferdie*, who buys a house in our name; *Ines*, who marries a Melk; *Bruno*, who can only cook for four hundred; *Mirela*, whom the Court locks up. Never the one of the run before (the owner, 2026-12-27).
 3. *Maud* (`sister`, `maudBack`), who hires out arms. One of us never gave hers back. Paid for it, she comes to see what our arms are doing, and can come aboard.
 4. *The sentry* (`asleep`, `blanketBack`), whom nobody relieved. Left food and blankets, he later guards our way and looks aside.
 5. *The stowaway* (`knocking`, `supperPaid`), fed through the wall of a container, who leaves what they had stolen.

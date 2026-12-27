@@ -15,6 +15,7 @@
 import type { TakenId } from "./names.ts"
 import type { ShipId } from "./ships.ts"
 import { NEW_TALES } from "./signals-2.ts"
+import { MORE_TALES } from "./signals-3.ts"
 import type { PersonId } from "./people.ts"
 
 export type Use =
@@ -58,7 +59,7 @@ export type Signal = {
   readonly needs?: "taken" | "person" | PersonId
   /** Not before this day of the run. */
   readonly day?: number
-  /** Or because somebody has gone home, anywhere: the first to go in a run is always Wilf. */
+  /** Or because somebody has gone home, anywhere: the first to go in a run is one of those that have this, and never the one of the run before (asked for so by the owner, 2026-12-27; it was always Wilf). */
   readonly orHome?: true
   readonly picture: string
   readonly says: readonly string[]
@@ -78,7 +79,7 @@ export const SIGNALS = {
     choices: [
       { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
       { id: "look", label: "Let her look for it and treat you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
-      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }, { v: "promise", id: "wilfWrites" }] },
+      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }] },
     ],
   },
   usher: {
@@ -332,6 +333,7 @@ export const SIGNALS = {
     ],
   },
   ...NEW_TALES,
+  ...MORE_TALES,
 } as const satisfies Record<string, Signal>
 /** Those that come back, by the signal they are met with. */
 export type BackId = { [K in keyof typeof SIGNALS]: (typeof SIGNALS)[K] extends { readonly back: Back } ? K : never }[keyof typeof SIGNALS]

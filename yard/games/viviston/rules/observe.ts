@@ -217,7 +217,8 @@ const after = (s: RunState, days: number): { lights: number; blood: number; hard
 };
 
 const arriving = (book: Book, s: RunState, stop: Stop, days: number): SeenStop["after"] => {
-  const then = after(s, days), lost = fallen(lightsIn(s, days)), relit = lost ? 0 : relitAt(book, s, stop, then.lights);
+  // A hand that comes back on the way brings its lights in time: the chart said that the run would be lost, and it was not (found 2026-12-27).
+  const then = after(s, days), lost = fallen(then.lights), relit = lost ? 0 : relitAt(book, s, stop, then.lights);
   return { ...then, lights: then.lights + relit, harder: harderAt(then.lights + relit), relit, fallen: lost };
 };
 

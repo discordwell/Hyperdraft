@@ -179,7 +179,9 @@ export const FOLLOWS_SAY = {
   spare: "It cannot be chosen while you have no more parts than hands come in one turn.",
   fight: "It is with ships of this act, those you have not met first, and pays like any other.",
   shut: (act: string): string => `In ${inside(act)} it cannot be chosen, for no act comes after.`, nothing: (act: string): string => `In ${inside(act)} nothing follows.`,
-  from: (name: string, orHome: boolean): string => `It follows from a choice at ${name}${orHome ? ", or when you leave a part behind for the first time in a run" : ""}.`,
+  from: (name: string, orHome: boolean): string => (orHome ? "It comes once you have left a part behind for the first time in a run. One of several writes then, and seldom the same one as in the run before." : `It follows from a choice at ${name}.`),
+  oneWrites: (n: number): string => `Only one of these ${count(n)} writes, and seldom the same one as in the run before.`,
+  writes: (n: number, name: string): string => `If you have left no part behind before in this run, one of ${count(n)} people writes to you in the next act. They stand under ${name}.`,
   when: ({ ifFirst, at, there = "" }: { readonly ifFirst: boolean; readonly at?: { readonly of: number | null }; /** At which stop somebody who comes back stands, and when. */ readonly there?: string }): string => (at !== undefined ? (at.of === null ? "At once, if it goes well" : `At once, 1 time in ${at.of}`) : `${there.charAt(0).toUpperCase()}${there.slice(1)}${ifFirst ? ", if you have left no part behind before in this run" : ""}`),
   /** What a search says of a word that stands behind a signal's press. The lead's words, 2026-12-22. */
   found: (name: string): string => `In a signal: ${name}`, says: (typed: string): string => `It says "${typed}". Press to read.`,
