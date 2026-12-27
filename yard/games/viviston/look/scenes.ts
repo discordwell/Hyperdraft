@@ -25,7 +25,7 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19])] },
   obuya: { home: [scene('who-obuya-soup', 1536, 1024, [0.478, 0.325, 0.17])] },
   luis: { home: [scene('who-luis-needle', 1448, 1086, [0.222, 0.09, 0.12])] },
-  bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.98, 0.32]), home: scene('who-bernadette-home', 1672, 941, [0.49, 0.19, 0.16]) },
+  bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.8, 0.27]), home: scene('who-bernadette-home', 1672, 941, [0.4985, 0.066, 0.13]) },
 };
 /** All of them round one table, and who of ours is there. */
 export const CARDS = { shot: scene('who-card-night', 1536, 1024, [0.75, 0.17, 0.24]), who: ['ulla', 'norm'] } as const;

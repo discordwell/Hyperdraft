@@ -5,7 +5,7 @@
 // that a copy of the state is one level deep.
 
 import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
-import { type Field, HER, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOutAt, spread, swarmersAt } from "../rules/siege.ts";
+import { type Field, HER, STORMS, WHOLE, fallen, growsAt, harderAt, lightsAfter, putsOutAt, spread, stormOf, stormedAt, swarmersAt } from "../rules/siege.ts";
 import type { Arrives, ComesBack, Json, Use, Way } from "../rules/types.ts";
 import type { Habit } from "../rules/fight-door.ts";
 import { habitOf } from "./habit.ts";
@@ -433,11 +433,13 @@ export class Fight implements C {
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
     if (p < NEVER) for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pullMost !== undefined) p = Math.min(p, d.on.pullMost(this, a, d.n, f));
     const k = this.kind(f);
-    if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
+    if (this.guarded(f)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
   }
+  /** Another ship says that nothing catches it. */
+  private guarded(f: SeenFoe): boolean { return this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true); }
   caught(f: SeenFoe, without: readonly string[] = NONE): boolean {
-    let yes = f.kept > 0;
+    let yes = f.kept > 0 && !this.guarded(f);
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
     if (!yes) {
@@ -912,6 +914,10 @@ export class Fight implements C {
     (f as Foe).kept = Math.max(f.kept, turns);
     this.ev.push({ t: "keep", id: f.id, n: turns });
   }
+  catches(f: SeenFoe): void {
+    this.keep(f, 1);
+    if (this.locked !== null && this.caught(f)) this.locked = new Set([...this.locked, f.id]);
+  }
   weaken(g: SeenFoe, x: number): void {
     const f = g as Foe;
     f.weak += x;
@@ -948,6 +954,7 @@ export class Fight implements C {
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, hullHere(k, s, x));
     if (s.turn > 1) f.since = s.turn;
+    if (x?.storms !== undefined) f.hull = Math.max(1, f.hull - x.storms * stormOf(f.max));
     if (x !== undefined && blood !== undefined) f.memo = { blood, ...(x.harder === undefined ? {} : { harder: x.harder }), ...(x.armour === undefined ? {} : { armour: x.armour }), ...(x.turns === undefined ? {} : { turns: x.turns }) };
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
@@ -2309,7 +2316,7 @@ export class Fight implements C {
       }
       // It costs nothing and can be said again. A ship they leave, and no hand has caught, has been loose since: it can't be thrown this turn, or they would hold one after the other for that.
       case "swarm": {
-        s.battle = { aim: who };
+        s.battle = { ...s.battle, aim: who };
         for (const f of s.foes) if (f.tame && !this.caught(f)) { f.tame = false; f.rib = null; }
         return void this.ev.push({ t: "swarm", to: who });
       }
@@ -2453,8 +2460,24 @@ export class Fight implements C {
     this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
     if (s.lights >= WHOLE) this.won();
+    else if (this.storms(was)) this.won();
     else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
     return s.over === null;
+  }
+  /** The city storms at each mark that its lights have reached for the first time. true: the battle is won by it. */
+  private storms(was: number): boolean {
+    const { s } = this, had = s.battle?.stormed ?? stormedAt(was), now = stormedAt(s.lights);
+    if (s.battle === undefined || now <= had) return false;
+    s.battle = { ...s.battle, stormed: now };
+    for (const at of STORMS.filter((mark) => mark > had && mark <= now)) {
+      const ship = s.foes.find((f) => this.kind(f).storms !== undefined); if (ship === undefined) return false;
+      const all = this.kind(ship).storms === "itself" ? [ship] : s.foes.filter((f) => f.memo["blood"] !== undefined), goes = all.map((f) => Math.min(f.hull, stormOf(f.max)));
+      this.ev.push({ t: "storm", id: ship.id, at, to: all.map((f) => f.id), n: goes.reduce((a, b) => a + b, 0) });
+      // It is nobody's hit: no word of a ship or of a hand makes it more or less.
+      all.forEach((f, i) => { const n = goes[i]!; f.hull -= n; f.lost += n; f.hurt = true; this.ev.push({ t: "hurt", id: f.id, n, by: "storm", left: f.hull }); if (f.hull <= 0) this.breaks(f, "storm"); });
+      if (this.kind(ship).storms === "its ships" && s.comes !== undefined) s.comes = s.comes.map((x) => (x.blood === undefined ? x : { ...x, storms: (x.storms ?? 0) + 1 }));
+    }
+    return this.isWon();
   }
   /** Steps 1 to 7. */
   night(): void {
@@ -2642,6 +2665,7 @@ export class Fight implements C {
   }
   /** Where a shot at this rib would go now. */
   aimedAt(rib: number, f: SeenFoe): number {
+    if (this.kind(f).aims === true) return rib;
     let r = this.s.lure ?? rib;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.aimed !== undefined) r = d.on.aimed(this, a, d.n, r, f);
     for (const m of this.crew) if (m.d.on.aimed !== undefined) r = m.d.on.aimed(this, null, m.d.n, r, f);
@@ -2840,7 +2864,7 @@ export class Fight implements C {
     const { s } = this;
     if (!first) s.turn++;
     if (!first) this.arrive();
-    if (s.battle !== undefined) s.battle = { aim: this.aimsAt() };
+    if (s.battle !== undefined) s.battle = { stormed: stormedAt(s.lights), ...s.battle, aim: this.aimsAt() };
     this.late();
     const room = this.room(first, (by, n) => this.ev.push({ t: "room", by, n }));
     s.more = 0;

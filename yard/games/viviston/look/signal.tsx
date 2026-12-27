@@ -28,6 +28,7 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { type Fitted, fitted, LAID, type Somebody } from './calls/call.ts';
 import { footAt } from './calls/foot.ts';
 import { CALLS } from './calls/index.ts';
+import { inked } from './dress.ts';
 import { whale } from './index.ts';
 import { shotOf } from './people.ts';
 import { Scene } from './scene.tsx';
@@ -97,8 +98,12 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
 
 /** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
 const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
+/** What color the panel is that somebody stands in. */
+const PANEL: Readonly<Record<string, string>> = { 'whole-dock-master': '#efc9a6', 'whole-surgeon': '#c3dcd4' };
 /** Who has come (`Somebody`): cut free under her hands, and a painting behind her, so that an arm reaches over it and not only its hand. `foot`: how high the page is under its bar. */
 function Comes({ who, box, scene: { x, y, k }, rest, foot, phone, first }: { readonly who: Somebody; /** Whoever came aboard first. */ readonly first: string | null; readonly box: DesignBox; readonly scene: Fitted; readonly rest: number; readonly foot: number; readonly phone: boolean }) {
+  // Whoever is painted only down to the hips stands in a panel of the comic, and its lower edge cuts them: faded out they hung in the air (the owner, 2026-12-27: "janky").
+  if ('cut' in who && inked && who.whole === undefined) { const [left, top, high] = who.at; return <span className="lk-call-who" data-cut="panel" style={{ left: x + k * left, top: y - rest + k * top, height: k * high, '--panel': PANEL[who.cut] ?? '#f3d9b4' } as CSSProperties}><img src={url(who.cut)} alt="" draggable={false} decoding="sync" style={who.turned === undefined ? {} : { transform: 'scaleX(-1)' }} /></span>; }
   if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut={who.whole === undefined ? 'fades' : 'whole'} style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
   const id = 'aboard' in who ? first : who.id, shot = id === null ? null : shotOf(id); if (id === null || shot === null) return null; const [sw, sh] = shot.size;
   const lies = (): readonly [left: number, top: number, w: number, h: number] => {

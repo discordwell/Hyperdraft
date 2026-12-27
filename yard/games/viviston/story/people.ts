@@ -20,7 +20,7 @@ export const PEOPLE = {
   // Asked for so by the owner, 2026-12-27: that she is a Bitaxi is read at once, and her name is one as they have them (Poy Ty Ruy). She was "The Sixtieth".
   sixtieth: { name: "Koy Ra Tey", was: "a Bitaxi, told ships when to strike", from: "hard" },
   lunt: { name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere" },
-  bashir: { name: "Bashir Noor", was: "carried light into dark quarters", from: "hard" },
+  bashir: { name: "Bashir Noor", was: "lit dark districts with his hands", from: "hard" },
   colin: { name: "Colin", was: "grew green skin for burn wards", from: "hard" },
   esperanza: { name: "Esperanza Quiroga", was: "midwife, who also delivered arms", from: "boss" },
 

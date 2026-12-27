@@ -10,7 +10,7 @@ export const EVENTS = {
   inesWeds: { file: 'event-ines-weds', size: [1536, 1024], round: [0.45, 0.3, 0.2] },
   inesKin: { file: 'event-ines-kin', size: [1672, 941], round: [0.33, 0.165, 0.13] },
   brunoCooks: { file: 'event-bruno-cooks', size: [1536, 1024], round: [0.517, 0.2, 0.15] },
-  brunoMoves: { file: 'event-bruno-moves', size: [1024, 1536], round: [0.555, 0.235, 0.24] },
+  brunoMoves: { file: 'event-bruno-moves', size: [1024, 1536], round: [0.555, 0.35, 0.24] },
   mirelaHeld: { file: 'event-mirela-held', size: [887, 1774], round: [0.55, 0.15, 0.36] },
   mirelaOut: { file: 'event-mirela-out', size: [1536, 1024], round: [0.385, 0.15, 0.24] },
 } as const satisfies Readonly<Record<string, EventShot>>;
