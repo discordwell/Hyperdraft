@@ -171,7 +171,7 @@ export function Log({ table, game, tell, onClose }: { table: Table; game: GameMo
   // What is on the table was last told of here: the step itself may say nothing, or be the taking back of another.
   const now = told.filter(({ s }) => s.n <= (step?.n ?? 0)).pop()?.s;
   useEffect(() => {
-    list.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
+    list.current?.querySelector('[aria-current]')?.closest('li')?.scrollIntoView?.({ block: 'nearest' }); // with what came of it, which stands under it
   }, [count, step]);
   let turn: string | null = null;
   return (
