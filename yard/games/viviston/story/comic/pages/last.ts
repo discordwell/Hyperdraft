@@ -1,6 +1,7 @@
 // The last page of a run. Won: the city, and one small panel by whom she beat. Lost on the way: the pods, each with one
 // person in it and a light on, and then the four again, somewhere, with a pencil. The city taken: the shelter from inside.
 
+import { boxOf, lay } from "../../../client/comic/draw.ts";
 import type { Balloon, Box, Lay, Page, Panel } from "../../../client/comic/page.ts";
 
 export type Last = {
@@ -10,6 +11,8 @@ export type Last = {
   /** The flagship that was beaten. */
   readonly flagship?: string;
   readonly lights: number;
+  /** What is said over the pods. */
+  readonly out?: string;
   /** Who was aboard in the end, by id and name: they are at the windows of the nearest pods (two players looked for them there, 2026-12-26). */
   readonly aboard?: readonly { readonly id: string; readonly name: string }[];
   /** Which of its pictures a lost run has: any number of its own. */
@@ -30,7 +33,7 @@ function manned(panel: Panel, at: readonly Window[], aboard: NonNullable<Last["a
   const says = all.flatMap(({ who, window: [cx, cy, r] }): Balloon[] => { const at_ = [left + cx * k, top + (cy + r * 1.36) * k] as const; return r * k < 48 || at_[0] < x + 70 || at_[0] > x + w - 70 || at_[1] > y + h - 22 || at_[1] < y + 20 ? [] : [{ who: "", kind: "tell", text: who.name, at: at_, wide: 300, size: small }]; });
   return { ...panel, picture: { ...panel.picture, lays: [...lays, ...(panel.picture.lays ?? [])] }, says: [...(panel.says ?? []), ...says] };
 }
-export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = [] }: Last): Page {
+export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = [], out: said = "Everybody got out." }: Last): Page {
   if (how === "won") {
     const beaten = WON[flagship];
     return { id: "Z", comes: "settles", panels: [
@@ -39,12 +42,12 @@ export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = []
     ] };
   }
   if (how === "taken") return { id: "Z", comes: "settles", panels: [{ id: "Z1", box: [48, 48, 1104, 1504], picture: { of: "last-door" }, near: [[180, 170, 790, 640]], sees: "The red double door of the shelter, from inside, bent and barred. Everybody is in there, wrapped in blankets, and Brock Johnson sits before the door like a cork. Jennifer Holdstal stands with him, her back to us.", says: [{ who: "Jennifer Holdstal", text: "Give us a minute.", at: [440, 246], to: [[486, 640]] }] }] };
-  const off = by === undefined ? "" : ` The ${by.name.replace(/^The /, "")} goes off, small already.`, out = { who: "", kind: "tell", text: "Everybody got out.", wide: 420 } as const, going = (at: readonly [number, number], w: number) => (by === undefined ? [] : [{ put: `ship:${by.kind}`, at, w, turn: -8, flip: true as const }]);
+  const off = by === undefined ? "" : ` The ${by.name.replace(/^The /, "")} goes off, small already.`, out: Balloon = ((it: Balloon): Balloon => { const [, , w, h] = boxOf(lay(it)); return { ...it, at: [61 + w / 2, 61 + h / 2] }; })({ who: "", kind: "tell", text: said, at: [0, 0], wide: 430 }), going = (at: readonly [number, number], w: number) => (by === undefined ? [] : [{ put: `ship:${by.kind}`, at, w, turn: -8, flip: true as const }]);
   // Whoever loses three runs in an evening sees this picture three times: all of it, a strip of them with two seen close, or a few from nearby.
   const PODS: readonly (readonly Panel[])[] = [
-    [{ id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", lays: going([0.84, 0.2], 0.15) }, near: [[48, 262, 1104, 420], [200, 556, 952, 372]], sees: `Dozens of pods, each with one person in it and a light on.${off}`, says: [{ ...out, at: [212, 90] }] }],
-    [{ id: "Z1", box: [48, 48, 1104, 420], picture: { of: "last-pods", shows: [0, 0.14, 1, 0.477], lays: going([0.5, 0.2], 0.11) }, sees: `Dozens of pods, each with one person in it and a light on.${off}`, says: [{ ...out, at: [212, 90] }] }, { id: "Z1b", box: [48, 486, 543, 442], picture: { of: "last-pods", shows: [0.555, 0.632, 0.36, 0.368] }, sees: "A bald man with a black mustache looks out of one." }, { id: "Z1c", box: [609, 486, 543, 442], picture: { of: "last-pods", shows: [0.135, 0.69, 0.3, 0.3065] }, sees: "Out of another looks somebody who fills all of it, half asleep." }],
-    [{ id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", shows: [0.02, 0.24, 0.62, 0.62], lays: going([0.52, 0.31], 0.1) }, near: [[48, 60, 1104, 440], [48, 420, 1104, 440]], sees: `Pods from close by, each with one person in it and a light on.${off}`, says: [{ ...out, at: [212, 90] }] }],
+    [{ id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", lays: going([0.84, 0.2], 0.15) }, near: [[48, 262, 1104, 420], [200, 556, 952, 372]], sees: `Dozens of pods, each with one person in it and a light on.${off}`, says: [out] }],
+    [{ id: "Z1", box: [48, 48, 1104, 420], picture: { of: "last-pods", shows: [0, 0.14, 1, 0.477], lays: going([0.5, 0.2], 0.11) }, sees: `Dozens of pods, each with one person in it and a light on.${off}`, says: [out] }, { id: "Z1b", box: [48, 486, 543, 442], picture: { of: "last-pods", shows: [0.555, 0.632, 0.36, 0.368] }, sees: "A bald man with a black mustache looks out of one." }, { id: "Z1c", box: [609, 486, 543, 442], picture: { of: "last-pods", shows: [0.135, 0.69, 0.3, 0.3065] }, sees: "Out of another looks somebody who fills all of it, half asleep." }],
+    [{ id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", shows: [0.02, 0.24, 0.62, 0.62], lays: going([0.52, 0.31], 0.1) }, near: [[48, 60, 1104, 440], [48, 420, 1104, 440]], sees: `Pods from close by, each with one person in it and a light on.${off}`, says: [out] }],
   ];
   // From nearby one sees only a few: with many aboard it is one of the two that show them all.
   const which = form % (aboard.length > 4 ? 2 : PODS.length), pods = which === 0 ? [manned(PODS[0]![0]!, ["bald", "bob", "gray", "broad", "knits", "reads", "green", "scarf", "bearded", "cap", "mustache"], aboard)]

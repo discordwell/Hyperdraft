@@ -350,6 +350,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       let far = 0; for (let n = 0; n <= 0.75 * s.thick; n += ROUGH) if (it.there(x + n * c, y + n * z)) far = n; /* caught, its bow and its stern hang down */ return (far + 0.09 * (near.get(id) ?? 0) * Math.abs(x - s.mid[0]) * z) * k;
     },
     off(id, at) {
+      const link = links.off(id, at); if (link !== null) return link;
       const q = seen.get(id); if (q === undefined) return all.off?.(id, at) ?? null; if (q.wreck) return null;
       const s = ship(q), large = swells(q, s), near = own(q, at), x = s.bow[0] + (near[0] - s.bow[0]) / large, /* held, its bow and its stern hang down */ y = s.bow[1] + (near[1] - s.bow[1]) / large - sags(q, s) * sagAt(s, x) - buckles(q, s) * Math.abs(x - s.mid[0]);
       return Math.min(...rimOf(s, jaws.get(id) ?? 0).map(([cx, top, foot]) => Math.hypot(Math.max(0, Math.abs(x - cx) - ROUGH / 2), Math.max(top - y - ROUGH / 2, 0, y - foot - ROUGH / 2)))) * size(q) * large;

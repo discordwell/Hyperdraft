@@ -53,7 +53,7 @@ export function called(m: Move, f: Fight, rules: Rules): string {
 }
 
 /** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
-export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => goesIn(e) && e.by === foe && e.rib === rib);
+export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => goesIn(e) && e.by === foe && e.rib === rib) && /* what is left of a blow that it met itself is told as with any other */ !end.events.some((e) => e.t === "block" && e.id === foe && e.by === foe && e.rib === rib && (e.n ?? 0) !== 0);
 
 /** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
 function louder(was: Foe, is: Foe, caught: boolean): string {
