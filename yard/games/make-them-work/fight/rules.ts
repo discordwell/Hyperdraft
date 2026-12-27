@@ -19,8 +19,10 @@ const TIRED = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 3;
 const GIFT = { energy: 3, cards: 2 } as const;
-/** From this day on everybody in the room goes up a step each morning. */
+/** From this day on it takes too long, and every evening costs him patience, one more each time, whatever he shrugs off. */
 export const LATE = 10;
+/** What this evening costs him for how long it takes. A player's row and room that could only shrug stood there for good (day 2,910; 2026-12-27). */
+export const lateBy = (f: Pick<Fight, "day" | "rules">): number => Math.max(0, f.day - (f.rules["late"] ?? Infinity) + 1);
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
@@ -511,8 +513,6 @@ function morning(f: Fight, ev: Log): void {
     if (m !== null) up(f, m, 1, ev);
   }
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
-  // Whoever is kept waiting for so long gets up even earlier. Without it a row that only shrugs, and a room that can't hurt it, stand there for good.
-  if (f.day >= (f.rules["late"] ?? Infinity)) for (const m of f.room) if (oddOf(m) !== "rises" && m.step < TOP) up(f, m, 1, ev);
   for (const m of f.room.slice()) {
     if (m.top === true && oddOf(m) === "fails" && f.day > f.came) {
       const week = Math.round(m.week * GROWS);
@@ -563,6 +563,11 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   f.desk[1] = table();
   ev?.push({ t: "theirs" });
   if (f.horn?.now !== true) for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
+  if (f.over === null && lateBy(f) > 0) {
+    f.patience = Math.max(0, f.patience - lateBy(f));
+    ev?.push({ t: "tired", n: lateBy(f), left: f.patience });
+    if (f.patience <= 0) f.over = "lost";
+  }
   if (f.over !== null) return;
   for (const m of f.room) m.asleep = false;
   const [, theirs] = f.desk;

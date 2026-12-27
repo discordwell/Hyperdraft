@@ -63,6 +63,12 @@ export class Flying {
     el.animate([{ transform: way(0.3, -14) }, { transform: way(1.1, -6), offset: 0.15 }, { transform: way(1, -8), offset: 0.3 }, { transform: way(1.04, -6), offset: 0.6 }, { transform: way(1, -7), offset: 0.85, opacity: 1 }, { transform: way(1, -7), opacity: 0 }], { duration: 1300 }).onfinish = () => el.remove();
   }
 
+  /** Where somebody is drawn now, also one who has just left; null for whoever is not. */
+  placed(id: number): At | null {
+    const at = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(this.layer.parentElement?.querySelector<HTMLElement>(`[data-man="${id}"]`)?.style.transform ?? "");
+    return at === null ? null : [Number(at[1]), Number(at[2])];
+  }
+
   /** Somebody of the board, by their id, does something. */
   move(id: number, how: "works" | "hit" | "step" | "anew" | "fails"): void {
     const el = this.layer.parentElement?.querySelector<HTMLElement>(`[data-man="${id}"] [data-figure]`);

@@ -42,7 +42,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 `cards.ts` the cards as verbs with numbers. What the page promises is `step` played ahead (`read.ts`), never a second reckoning.
 - A fight is won when the week of the boss is full, in an office as in the last building. Hours that are too much for one go on to the next.
 - A boss whose own job only sets others off hands over 5 hours a step once nobody else is left in the room.
-- From day 10 on everybody in the room goes up a step each morning, so that no fight stands still for ever.
+- From day 10 on every evening costs him patience besides, 1, then 2, then 3, whatever he shrugs off, so that no fight stands still for ever.
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.

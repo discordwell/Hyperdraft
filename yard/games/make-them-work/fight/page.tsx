@@ -37,7 +37,7 @@ import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { ME, PEOPLE, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
 import { type Ahead, type Turn, ahead, moved, tried } from "./read.ts";
-import { DESKS, DUE, type Ev, type Fight, type Man, type Missing, NIGHT, buildingOf, cardOf, idle } from "./rules.ts";
+import { DESKS, DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, idle, lateBy } from "./rules.ts";
 import type { Sign } from "./says.ts";
 
 /** What this page keeps of the hand: the card that is up, and for one that takes two of his, the first of them. */
@@ -100,8 +100,6 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     follows(e, v, shown);
     if (e.t === "strike" && e.side === 1) does(e.n > e.held ? "fed" : "shrug");
     else if (e.t === "card") does(dropOn(cardOf(v, e.uid).id) === "none" ? "shrug" : "give");
-    // Whoever goes home is off the board already when it is told: where they stood is read as they sign, or off the row.
-    if (e.t === "signs") went.current = spotOf(v, l, e.id);
     const fly = flying.current;
     if (fly === null || quiet || late) return;
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
@@ -120,7 +118,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     } else if (e.t === "poach") {
       fly.word("TAKEN BACK!", [Math.max(l.x0, spot(e.man.id)[0] - (phone ? 60 : 150)), l.theirs.y + l.number * (phone ? 1 : 0.8)], phone ? 24 : 54);
       fly.move(e.man.id, "anew");
-    } else if (e.t === "home") fly.word("GOES HOME", went.current, phone ? 15 : 30);
+    } else if (e.t === "home") ((p) => p !== null && fly.word("GOES HOME", [p[0], p[1] + l.number * 1.1], phone ? 15 : 30))(fly.placed(e.id));
     else if (e.t === "make" && e.n > 0) fly.fly(FLIES[e.what]!, e.by === 0 ? hand : spot(e.by), tray(e.side), ms);
     else if (e.t === "step") fly.move(e.id, "step");
     else if (e.t === "anew") {
@@ -130,7 +128,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     }
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
-  const [horn, setHorn] = useState(0), went = useRef<readonly [number, number]>([w * 0.7, l.his.y + l.number]);
+  const [horn, setHorn] = useState(0);
   const now = usePlay(shown, each), night = now.night !== null, f = now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
   // What would happen: with the card that is held, or with whoever is pointed at next to the others in his row.
@@ -153,7 +151,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Behind {...props} at={placeOfFight(f.group)} building={f.group} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
-      {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}
+      {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}{lateBy(f) > 0 ? `. It takes too long: −${lateBy(f)}` : ""}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
@@ -204,7 +202,7 @@ function useShown(can: boolean, send: Props["send"]): void {
 /** What he can count: his patience and what the turn leaves of it, his energy, his piles, and her horn where she is outside. */
 function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly send: Props["send"] }) {
   const { phone } = l, left = turn?.end.patience ?? f.patience, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
-  const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: "At 0 he gives in, and the run is over." }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
+  const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: `At 0 he gives in, and the run is over. From day ${LATE} on every evening costs patience besides: 1, then 2, then 3.` }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
   const horn = useTip({ title: `${PARTNER} leans on the horn`, line: "Everybody up there forgets what they were about to do: nobody costs you any patience today. Once in this fight." });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
@@ -293,7 +291,7 @@ function costOf(t: Turn | undefined, f: Fight): string {
   if (t === undefined || (t.end.over !== "lost" && t.end.patience >= f.patience)) return "";
   const his = new Set(f.crew.map((m) => m.id)), all = [...f.room, ...f.lift, ...t.end.room, ...t.end.lift];
   const by = [...t.by].flatMap(([id, n]) => ((m) => (m === undefined || his.has(id) || n === 0 ? [] : [{ n, says: `the ${PEOPLE[m.who]!.name} ${count(n)}${f.room.includes(m) ? "" : ", who comes down in the night"}` }]))(all.find((x) => x.id === id))).sort((a, b) => b.n - a.n).slice(0, 4);
-  return by.length === 0 ? "" : `\nWhat they do to you: ${by.map((x) => x.says).join("; ")}.`;
+  return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.map((x) => x.says).join("; ")}.`}${lateBy(f) > 0 ? `\nAnd ${lateBy(f)} patience for how long it takes.` : ""}`;
 }
 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */

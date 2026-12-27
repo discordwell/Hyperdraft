@@ -60,6 +60,16 @@ test("whatever is played: what the page says before a press is what happens, no 
   expect(ids.flatMap((id) => [`${id}+0`, `${id}+1`]).filter((x) => !played.has(x))).toEqual([]);
 });
 
+/** 2026-12-27: a test player and a room that could only shrug stood there on day 2,910. */
+test("a fight in which nobody can do anything to anybody ends all the same", () => {
+  let f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 100, most: 100, sits: true });
+  f = { ...f, lift: [], room: f.room.slice(0, 1).map((m) => ({ ...m, who: "morning", top: true as const })), aim: [f.room[0]!.id] };
+  // On step 0 a boss who is alone hands over nothing either.
+  f.room[0]!.step = 0;
+  while (f.over === null && f.day < 60) f = step(f, "end").state;
+  expect(f.over).toBe("lost");
+});
+
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */
 test("whoever signed in a won fight may take a chair, in the order he gives them, and sits in his row from the next first day", () => {
   const run = game.rules;
