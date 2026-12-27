@@ -163,8 +163,8 @@ export const MORE_TALES = {
     acts: [1],
     about: ["who"],
     picture: "Fifteen small boats tied side by side across the way, and forty people in them, arm in arm, singing.",
-    says: ["{Who} is in the union of the space crews, and the union has gone on strike.", "Its boats lie across your way, and the people in them are singing."],
-    plain: ["Half of your crew is in the union of the space crews, and the union has gone on strike.", "Its boats lie across your way, and the people in them are singing."],
+    says: ["The union of the space crews has gone on strike, and {who} voted for it.", "Its boats lie across your way, and the people in them are singing."],
+    plain: ["The union of the space crews has gone on strike, and half of your crew voted for it.", "Its boats lie across your way, and the people in them are singing."],
     choices: [
       { id: "join", label: "Strike with them for two days", price: [{ v: "days", n: 2 }], gain: [{ v: "next", how: "rested" }, { v: "promise", id: "unionHelps" }] },
       { id: "fund", label: "Pay into the fund; they hide you", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
@@ -245,7 +245,7 @@ export const MORE_TALES = {
     acts: [2],
     about: ["left"],
     picture: "A wall painting of twenty fighters shoulder to shoulder, and in the middle of the first row an empty chair.",
-    says: ["{Left}, whom you did not take along, fights in Viviston now.", "There are forty of them, all people for whom nobody had room."],
+    says: ["You did not take {left} along, and they fight in Viviston now.", "There are forty in their group, all people for whom nobody had room."],
     plain: ["Forty people for whom no ship had room fight in Viviston now.", "One of them asked you, too, and you never heard it."],
     choices: [
       { id: "send", label: "Send them weapons, and say you're sorry", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },

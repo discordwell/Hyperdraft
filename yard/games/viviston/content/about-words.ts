@@ -2,21 +2,22 @@
 
 import type { About, AboutKind } from "../rules/about.ts";
 import type { Signal } from "../story/signals.ts";
-import { BOSSES } from "../story/ships.ts";
 import { PEOPLE } from "../story/people.ts";
 import { CARDS } from "./cards.ts";
 import { FOE_NAMES } from "./foes.ts";
 
 const amid = (name: string): string => name.replace(/^The /, "the ");
-/** "The Flayer", and of the great ones "Appeal" and "The Forty", as they are called everywhere. */
-const ship = (id: string): string => { const name = FOE_NAMES[id] ?? id; return id in BOSSES || name.startsWith("The ") ? name : `The ${name}`; };
+/** The Court's great ships are words of its law and have no article. */
+const BARE: ReadonlySet<string> = new Set(["everythingInItsPlace", "appeal"]);
+/** "The Flayer", "The Forty", "The Infernal Course", "Absolute". */
+const ship = (id: string): string => { const name = FOE_NAMES[id] ?? id; return BARE.has(id) || name.startsWith("The ") ? name : `The ${name}`; };
 const person = (id: string): string => (PEOPLE as Readonly<Record<string, { readonly name: string }>>)[id]?.name ?? id;
 const NAMED: Readonly<Record<AboutKind, (what: string) => string>> = {
   who: person, left: person, foe: ship, boss: ship, ahead: ship, flagship: ship, part: (id) => CARDS[id]?.name ?? id, best: (id) => CARDS[id]?.name ?? id, boxes: String, day: String, broken: String,
 };
 /** What stands there in the wiki. */
 const KIND: Readonly<Record<AboutKind, string>> = {
-  who: "Somebody aboard", left: "Somebody you did not take along", foe: "A ship you broke", boss: "The great ship of the act before", ahead: "The great ship of this act", flagship: "The last ship", part: "newest hand", best: "strongest hand", boxes: "", day: "so and so", broken: "",
+  who: "Somebody aboard", left: "Somebody", foe: "One of their ships", boss: "The great ship of the act before", ahead: "The great ship of this act", flagship: "The last ship", part: "newest hand", best: "strongest hand", boxes: "", day: "so and so", broken: "",
 };
 const HOLE = /\{(\w)(\w*)\}( ?)/g;
 const filled = (text: string, say: (kind: AboutKind) => string | null): string =>
@@ -34,4 +35,4 @@ export function saysOf({ about: kinds = [], says, plain }: Pick<Signal, "about" 
 /** One line of it. */
 export const sayOf = (line: string, about: About = {}): string => filled(line, (kind) => { const id = about[kind]; return id === undefined || !(kind in NAMED) ? null : NAMED[kind](String(id)); });
 /** The same for whoever looks it up. */
-export const kindly = (line: string): string => filled(line, (kind) => { const name = KIND[kind]; return name === undefined ? null : name === "" ? "" : name.replace(/^(Somebody|A) /, (x) => x.toLowerCase()); }).replace(/^./, (c) => c.toUpperCase());
+export const kindly = (line: string): string => filled(line, (kind) => { const name = KIND[kind]; return name === undefined ? null : name === "" ? "" : name.replace(/^(Somebody|One|The)\b/, (x) => x.toLowerCase()); }).replace(/^./, (c) => c.toUpperCase());

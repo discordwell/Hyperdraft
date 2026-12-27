@@ -12,6 +12,9 @@ test("an event names who or what of this run it is about, those who come back me
   for (let seed = 1; seed <= 40; seed++) {
     const had = new Map<string, RunState["chosen"][number]["about"]>();
     wander(seed, (s) => {
+      // Whoever is to come back means the one that it was about.
+      const last = s.chosen.at(-1);
+      if (last?.about !== undefined) for (const p of [...s.promises, ...s.returns]) if (book.signals[p.id]?.after === last.signal) { expect(p.about, p.id).toEqual(last.about); met.again++; }
       const { page, legal } = quick.observe(s);
       if (!("at" in page) || page.at !== "signal") return;
       const signal = book.signals[page.id]!, words = signalWords(page.id, page.about), all = [...words.says, ...page.choices.flatMap((c) => [words.choice(c.id), c.price, c.gain])].join(" ");
