@@ -78,6 +78,11 @@ export function earned(fights: readonly Fought[], joined: readonly Joined[], sta
   const least = (person: boolean): number => (person ? 0.2 : 0.4) * (easy ? 0.5 : 1), fits = all.filter(({ joined: j, did }) => { const person = j.who.startsWith("p:"); return did.all >= least(person) && counts(did, person); });
   return fits.reduce<Earned | null>((best, x) => (best === null || x.how > best.how ? x : best), null);
 }
+/** Whoever did most in one fight, a person or a hand, and whoever did it with what she set out with; of a part she has several of only as much as makes it one of them. In the last battle it is this one that is told, and nobody is passed over because they were told of before. */
+export function mostIn(f: Fought, deck: readonly { readonly id: string }[], not: readonly (Who | undefined)[] = []): { readonly who: Who; readonly how: number } | null {
+  const all = [...new Set(f.did.map(([who]) => who))].filter((who) => (who.startsWith("p:") || who.startsWith("c:")) && !not.includes(who)).map((who) => ({ who, did: worth(f, who), many: Math.max(1, deck.filter((c) => `c:${c.id}` === who).length) })).filter(({ who, did }) => counts(did, who.startsWith("p:"))).map((x) => ({ ...x, how: (x.did.all * (x.who.startsWith("p:") ? 1.3 : 1)) / Math.sqrt(x.many) }));
+  return all.reduce<(typeof all)[number] | null>((a, x) => (a === null || x.how > a.how ? x : a), null);
+}
 /** Whichever of her hands did most in a fight: that is the one a picture of it shows. Null: none did anything. */
 export function busiest(f: Fought): Who | null {
   const hands = [...new Set(f.did.map(([who]) => who))].filter((who) => who.startsWith("c:")).map((who) => worth(f, who)); return hands.reduce<Worth | null>((a, w) => (a === null || w.all > a.all ? w : a), null)?.who ?? null;
