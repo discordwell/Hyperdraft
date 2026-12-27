@@ -54,8 +54,10 @@ export const broughtBy = (s: RunState, day: number): number =>
 
 /** Whether a stop is the last of the run: the city. */
 export const isCity = (book: Book, s: Pick<RunState, "act">, stop: Pick<Stop, "kind">): boolean => stop.kind === "boss" && s.act === book.numbers.acts;
-/** The lights that come on as she reaches a stop with so many left: at the city, for the containers she unloads. */
-export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number => (isCity(book, s, stop) ? Math.max(0, Math.min(s.containers * book.numbers.relights, WHOLE - lights)) : 0);
+/** The lights that were promised her for the day she lands. */
+const landsWith = (s: RunState): number => (s.landing ?? []).flatMap((l) => l.gives).reduce((n, u) => (u.v === "lights" ? n + Number(u["n"]) : n), 0);
+/** The lights that come on as she reaches a stop with so many left: at the city, for the containers she unloads, and those that were promised her for this day. */
+export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number => (isCity(book, s, stop) ? Math.max(0, Math.min(s.containers * book.numbers.relights + landsWith(s), WHOLE - lights)) : 0);
 
 /** A group as it stands on that difficulty (`Group.hard`). */
 export function groupOn(group: Group, difficulty: Difficulty): Group {

@@ -2,6 +2,7 @@
 // wreck will show, what a port will want) is not in the state either, until it is shown.
 
 import type { Book } from "./book.ts";
+import { type About, choicesOf } from "./about.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
@@ -142,7 +143,7 @@ export type Page =
       readonly grow: Room & { readonly n: number };
     }
   | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** What `done` does with what is lifted now, all of it together, racks first. `overboard`: so many times she is asked what goes. `behind`: containers that find no rack and stay here. */ readonly overboard: number; readonly behind: number }
-  | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null; /** Who comes back because of it: `gain` does not say so again. */ readonly brings: readonly Coming[] } & Can)[] }
+  | { readonly at: "signal"; readonly id: string; readonly about?: About; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null; /** Who comes back because of it: `gain` does not say so again. */ readonly brings: readonly Coming[] } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
   | Extract<Place, { at: "arrival" }>
@@ -376,8 +377,8 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
     }
     case "signal":
       return {
-        at: "signal", id: place.id,
-        choices: (book.signals[place.id]?.choices ?? []).map((c) => {
+        at: "signal", id: place.id, ...(place.about === undefined ? {} : { about: place.about }),
+        choices: choicesOf(book.signals[place.id], place.about).map((c) => {
           const r = press(`choose:${c.id}`);
           const no = choiceNo(book, s, c), gain = atOnce(c.gain);
           return { id: c.id, brings: comingBy(book, s, [...c.price, ...c.gain]), price: comes(book, press, r, c.price), gain: no === "nothing" ? tongue.words(gain, gain.map(() => CAME_TO_NOTHING)) : comes(book, press, r, gain), pays: c.price, gives: c.gain, after: afterPress(r), ...can(no) };

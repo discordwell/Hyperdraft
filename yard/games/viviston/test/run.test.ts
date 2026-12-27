@@ -271,8 +271,8 @@ describe("what an offer says before the press is what comes of it", () => {
   const STANDS = [[0, 0, 0], [1, 5, 1], [6, 60, 12]] as const;
   const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
   /** What the words promise, read as a player reads them. */
-  // What a hand brings when it is back comes on that day, and not with this press.
-  const promised = (whole: string, text = whole.replace(/When it is back: .*$/, "").replace(/away for \d+ days?/, "away")) => ({
+  // What a hand brings when it is back comes on that day, and what is for the landing on that one, and not with this press.
+  const promised = (whole: string, text = whole.replace(/(?:When it is back|As you land at Viviston): .*$/, "").replace(/away for \d+ days?/, "away")) => ({
     containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
     blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
@@ -389,9 +389,9 @@ describe("what an offer says before the press is what comes of it", () => {
       const [fresh, again, third] = [words([]), words([how]), words([how, how])];
       if (fresh === null || again === null || third === null) continue;
       seen++;
-      const says = (w: string) => ["Next fight", "Next two fights", "Second fight from now", "Second and third fight from now", "Third fight from now", "Third and fourth fight from now", "that was so already"].filter((x) => w.includes(x));
-      const twice = [...(choice.price ?? []), ...choice.gain].filter((x) => x.v === "next" && x["how"] === how).length === 2, others = [...(choice.price ?? []), ...choice.gain].some((x) => x.v === "next" && x["how"] !== how) ? ["Next fight"] : [];
-      expect([fresh, again, third].map(says), `${id}, ${choice.id}`).toEqual(how === "weak" ? [[], ["that was so already"], ["that was so already"]] : twice ? [["Next two fights"], ["Second and third fight from now"], ["Third and fourth fight from now"]] : [["Next fight"], [...others, "Second fight from now"], [...others, "Third fight from now"]]);
+      const says = (w: string) => ["Next fight", "Next two fights", "Next three fights", "Second fight from now", "Second and third fight from now", "Second, third and fourth fight from now", "Third fight from now", "Third and fourth fight from now", "Third, fourth and fifth fight from now", "that was so already"].filter((x) => w.includes(x));
+      const times = [...(choice.price ?? []), ...choice.gain].filter((x) => x.v === "next" && x["how"] === how).length, others = [...(choice.price ?? []), ...choice.gain].some((x) => x.v === "next" && x["how"] !== how) ? ["Next fight"] : [];
+      expect([fresh, again, third].map(says), `${id}, ${choice.id}`).toEqual(how === "weak" ? [[], ["that was so already"], ["that was so already"]] : times === 3 ? [["Next three fights"], ["Second, third and fourth fight from now"], ["Third, fourth and fifth fight from now"]] : times === 2 ? [["Next two fights"], ["Second and third fight from now"], ["Third and fourth fight from now"]] : [["Next fight"], [...others, "Second fight from now"], [...others, "Third fight from now"]]);
     }
     expect(seen).toBeGreaterThan(5);
   });

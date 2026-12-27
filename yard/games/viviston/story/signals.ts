@@ -17,6 +17,7 @@ import type { ShipId } from "./ships.ts"
 import { NEW_TALES } from "./signals-2.ts"
 import { MORE_TALES } from "./signals-3.ts"
 import type { PersonId } from "./people.ts"
+import type { AboutKind } from "../rules/about.ts"
 
 export type Use =
   | { readonly v: "containers" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
@@ -24,18 +25,24 @@ export type Use =
   | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null; readonly n?: number }
   | { readonly v: "home" | "fuse" | "giveBack" }
   /** Somebody leaves her: whoever came aboard first, or this one. */
-  | { readonly v: "off"; readonly id?: PersonId }
+  | { readonly v: "off"; readonly id?: PersonId | "{who}" }
   | { readonly v: "further"; /** The part she took off a wreck last. */ readonly taken?: true }
   | { readonly v: "person"; /** So many ask, and one may come; one, if nothing is said. */ readonly n?: number }
-  | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" }
+  | { readonly v: "away"; readonly days: number; readonly whose: "strongest" | "chosen" | /** The hand it is about. */ "{uid}" }
+  /** The hand it is about leaves her for good. */
+  | { readonly v: "lose"; readonly id: "{part}" | "{best}"; readonly uid: "{uid}" }
+  /** One arm more, for the rest of the run. */
+  | { readonly v: "arm" }
+  /** What comes only as she lands at Viviston, for the last battle. */
+  | { readonly v: "landing"; readonly gives: readonly Use[] }
   /** Beside `away`: what that hand brings when it is back, one of these; or at once so much for its grip. */
   | { readonly v: "brings"; readonly gives: readonly (readonly Use[])[] }
   | { readonly v: "wins"; readonly per: number }
-  | { readonly v: "wreck"; readonly foes: readonly ShipId[] }
+  | { readonly v: "wreck"; readonly foes: readonly (ShipId | "{foe}")[] }
   /** The event goes on at one of these pages (`inside`). A risk comes first, one time in `of`, and then nothing else of the choice comes. */
   | { readonly v: "leads"; readonly to: readonly string[] }
   | { readonly v: "risk"; readonly to: string; readonly of: number }
-  | { readonly v: "gain"; readonly id: PersonId }
+  | { readonly v: "gain"; readonly id: PersonId | "{left}" }
   | { readonly v: "fight"; readonly rank: "fight" | "hard" }
   | { readonly v: "next"; readonly how: "seen" | "tired" | "wounded" | "unseen" | "rested" }
   | { readonly v: "know"; readonly what: "lifeboat" | "ports" | "graveyard" | "weak" }
@@ -50,7 +57,7 @@ export type Use =
 export type Back = { readonly when: "act" | number; readonly at: readonly [Where, ...Where[]]; readonly who: string; readonly line: string }
 type Where = "fight" | "hard" | "port" | "quiet" | "lifeboat" | "graveyard"
 
-export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
+export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** Only where the event is about one, or only where it is not (`about`). */ readonly needs?: AboutKind; readonly lacks?: AboutKind; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
 export type Signal = {
   readonly acts?: readonly number[]
   /** A page of the event of that name: only a choice there leads to it. */
@@ -61,8 +68,12 @@ export type Signal = {
   readonly day?: number
   /** Or because somebody has gone home, anywhere: the first to go in a run is one of those that have this, and never the one of the run before (asked for so by the owner, 2026-12-27; it was always Wilf). */
   readonly orHome?: true
+  /** What of this very run it is about, settled as she comes to it (rules/about.ts), and said by its name in the first sentence: `{who}`, and `{Who}` where a sentence begins with it. */
+  readonly about?: readonly AboutKind[]
   readonly picture: string
   readonly says: readonly string[]
+  /** What it says to whoever has nothing of the kind yet. */
+  readonly plain?: readonly string[]
   readonly choices: readonly Choice[]
 } & ({ readonly after?: undefined; readonly back?: undefined } | {
   /** Comes only because it was promised there. */
