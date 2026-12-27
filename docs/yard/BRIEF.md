@@ -6735,3 +6735,27 @@ Of the reasons why staff stand beside an SCP in Everybody Back In (5.226):
 
 - Every fight, thing and place has its reason in the world. The picture and the rules show it, nothing explains it, and nobody who misses it lacks anything.
 - Whoever looks for it finds it in the game's wiki.
+
+### 5.228 Last Train's opening, and faults that come back (2026-12-27)
+
+> Last Train's cutscenes and story need some work. It's worth noting down common issues if they crop up across multiple games because that indicates a harness failure!
+> Your character would be a ghost, at best, in the beginning. You're not alive, you're hamburger!
+>
+> we need a little bit more color around the whole "you got sent to human hell and then you stole a train" thing.
+>
+> The Devil can say "You're in hell. Human Hell, to be precise. Cow Heaven was too crowded and, well, you are what you eat." "Though in your case it's kinda the other way round."
+>
+> LOSERTOWN has a "bullied for enjoying trains" and it's all [...] guys with a bull demon mocking them. The bull demon sees you and has little hearts for eyes. You're like "hey big guy. wanna blow this popsicle stand?"
+> and he's like "do you have any idea how hard it is working 996? / As a dom? / I wanna eat grass and smoke weed, not be forced to learn about the politics of Napoleonic-era Sweden and what a Touhou is!"
+
+- A picture and its words say the same: whoever was eaten does not stand there alive.
+- The step that carries the joke is never the one left out: how the train was stolen, and with whom.
+- What comes back in several games is written down once, with its cause in the harness, and mended there: `AGAIN.md`.
+
+### 5.229 Built different (Everybody Back In, 2026-12-27)
+
+Of the last boss, which kills whoever sees all of it, so that only one burnt-out arm would ever be in the picture:
+
+> Not for you, you're the Beast of Youtube you're built different!
+
+- What nobody can bear is what the hero can, once, at the moment that decides the last fight. The rule that holds for everybody else makes it a joke and an ending.
