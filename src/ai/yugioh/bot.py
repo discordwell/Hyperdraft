@@ -219,7 +219,7 @@ def only_its_own(d: Duel, seat: int, move: Move) -> bool:
     """Whether all that a card would do is to clear ``seat``'s own cards off the field: Hard laid Ring of Destruction and then
     played Heavy Storm on it (the owner's critic, 2026-12-25). Where that wins the match, ``win.winning`` finds it."""
     verb, cid, picks = move
-    if verb not in ("play", "answer", "use", "pick") or verb == "pick" and not picks:
+    if verb not in ("play", "answer", "use", "pick") or verb == "pick" and not (cid and picks):  # no card asks for what is over the hand's limit
         return False
     card, foe = d.card(cid), 1 - seat
     hit = [d.side(c) for c in (card.hits(d, seat, cid, picks) if verb in ("play", "answer") and card.hits is not None else picks) if c != cid]

@@ -360,6 +360,22 @@ describe('a finger', () => {
     expect(read()).toBe('Imp');
   });
 
+  // 27, Depths: the card that is read is not seen, and lay over the one beside it: held there, the finger read the first one again.
+  it('reads the card that is seen beside the one that is read', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, bolt = el('bolt');
+    lies(bolt, 0, 180, 90, 60);
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade, bolt] : []), el('rock')];
+    under(el('rock'));
+    point('pointerdown', shade, 80, 200, 'touch');
+    await later(600);
+    expect(read()).toBe('Rock');
+  });
+
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.
   it('is known by when it went up and where it went, not by when the page hears of it', async () => {
     await sit();
