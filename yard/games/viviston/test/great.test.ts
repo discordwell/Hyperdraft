@@ -50,7 +50,7 @@ it("Absolute breaks a piece at a time, on Regular as on Hard", () => {
     for (let i = 1; i < 20; i++) { s = end({ ...s, blood: 500, arms: s.arms.map((a) => ({ ...a, on: "f1", grip: 999 })) }); if (s.over !== null) return i; }
     throw new Error("it stands");
   };
-  expect([turns(true), turns(false)]).toEqual([KINDS["everythingInItsPlace"]!.pieces, KINDS["everythingInItsPlace"]!.pieces]);
+  expect([turns(true), turns(false)]).toEqual([KINDS["everythingInItsPlace"]!.hard!.pieces, KINDS["everythingInItsPlace"]!.pieces]);
 });
 
 it("a shutter pulls harder with each turn that a hand holds it, and as at first after a turn without one", () => {

@@ -221,7 +221,7 @@ export const paperweight = part({
   id: "paperweight", name: "Returning Blade", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
   // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
   // Two hands for one throw: the one that throws it is free again (asked for so by the lead, 2026-12-26).
-  text: "Can't grab. Another hand can grab it and throw it at once, like a missile of {x}, and act again. It comes back {more} larger for each ship it hits.",
+  text: "Can't grab. Another hand can grab it and throw it at once, like a missile of {x}, and act again. It comes back beside your new hands, {more} larger for each ship it hits.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
@@ -234,6 +234,8 @@ export const paperweight = part({
     goesHome: (c, card, n, { hit, broke, by }, back) => {
       // One that keeps it has had its act: it would throw it for ever.
       if (by && back === null) c.again(by);
+      // It took the place of a new hand each time it came: as the other weapons of its people do, it comes besides (asked for so by the lead, 2026-12-27; it then saves 4.4 blood where a Palm does nothing, and 2.9 before).
+      if (back === null) c.more(1, card.id);
       const more = n.more * hit + (has(card, "paperweight", "metal") ? broke : 0);
       c.ever(card, "soon", 1);
       c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + more);

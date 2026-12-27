@@ -46,6 +46,14 @@ describe("Comes back", () => {
   });
 });
 
+describe("The Absolute", () => {
+  // It lay free the next turn and three new hands beside it, though it had been shut in (found 2026-12-27).
+  test("what it shuts in stays there for its turns, whoever made it", () => {
+    const now = end(board({ hand: ["looseOne:6", "palm"], foes: ["everythingInItsPlace", "station"], on: { a0: "f1" }, blood: 500 })).arms.find((a) => a.id === "a0");
+    expect([now?.on, now?.stuck]).toEqual(["f1", "f1"]);
+  });
+});
+
 describe("Gives orders", () => {
   test("put on a hand that has acted, that hand gets 3 stronger and can act again, each once a turn, and two of them end", () => {
     const start = board({ hand: ["kettleLid", "palm", "oneWithButtons", "kettleLid"], foes: [idle, idle] }), acted = press(start, "grab:a1:f1");
@@ -68,6 +76,11 @@ describe("What six weapons lacked", () => {
     expect([palm.foes[0]!.hull, palm.arms.find((a) => a.id === "a0")?.acted]).toEqual([200 - 3 - 7, false]);
     const lance = thrown("longNose", "grab");
     expect(lance.arms.find((a) => a.id === "a0")?.acted ?? true).toBe(true);
+  });
+  test("the Returning Blade is there next turn beside as many new hands as without it", () => {
+    const hand = ["palm", "palm", "palm", "palm", "palm"], s = end(board({ hand, deck: [...deck, "paperweight"], foes: [idle], on: { a0: "f1" } })), blade = s.things.find((x) => x.card?.card === "paperweight")!.id, before = s.arms.length, held = s.arms.find((a) => a.on === null)!.id;
+    const then = end(press(press(s, `grab:${held}:${blade}`), `throw:${blade}:f1`));
+    expect([then.things.filter((x) => x.card?.card === "paperweight").map((x) => x.n), then.arms.length]).toEqual([[14], before + 1]);
   });
   test("City Mirror can hurt a ship in the turn it grabs it, once a fight", () => {
     const s = press(board({ hand: ["burningGlass"], foes: [idle], lights: 12 }), "grab:a0:f1"), after = press(s, "use:a0:f1");

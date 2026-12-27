@@ -6,6 +6,7 @@ import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
 import { step } from "../fight/engine.ts";
 import { onHard, type State } from "../fight/types.ts";
+import { harderAt } from "../rules/siege.ts";
 import { type Board, board, end, events, K, press } from "./board.ts";
 
 /** That board, on Hard and on Regular. */
@@ -26,7 +27,7 @@ describe("the Auditor", () => {
   // Let out by Appeal in the dark it struck twelve times for 68, and two runs of five that were lost there ended by it (found 2026-12-27).
   it("what the dark city and Appeal add is on its first blow only", () => {
     const s = board({ ...held, hard: true, lights: 0 }), f = s.foes[0]!, n = (x: State): readonly (number | undefined)[] => shots(x).map((a) => a.n), plain = n(grabs(board({ ...held, hard: true, lights: 40 }), 4))[0]!;
-    expect(n(grabs({ ...s, foes: [{ ...f, memo: { ...f.memo, harder: 50 } }] }, 4))).toEqual([plain + 7 + 50, plain, plain]);
+    expect(n(grabs({ ...s, foes: [{ ...f, memo: { ...f.memo, harder: 50 } }] }, 4))).toEqual([plain + harderAt(0) + 50, plain, plain]);
   });
 
 });

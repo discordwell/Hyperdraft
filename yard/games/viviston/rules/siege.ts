@@ -21,9 +21,9 @@ export const SIEGE: readonly Tightening[] = [
   { lights: 30, harder: 1 },
   { lights: 20, harder: 2 },
   { lights: 10, harder: 4 },
-  { lights: 0, harder: 7 },
-  { lights: -10, harder: 10 },
-  { lights: -20, harder: 14 },
+  { lights: 0, harder: 8 },
+  { lights: -10, harder: 14 },
+  { lights: -20, harder: 20 },
 ];
 
 /** How much harder the first blow of each foe in a turn is with so many quarters lit. */

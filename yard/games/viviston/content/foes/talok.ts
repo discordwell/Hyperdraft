@@ -18,7 +18,8 @@ export const talok = foe({
   act: 3, hull: 380, pieces: 5, pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 11.5, blows: 2, every: 3, first: 2, twice: 2, most: 3, pieces: 5 },
   text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {every:nth} turn he calls a Raider, up to {most:word}. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   // These, and those of the other two on Hard: one last ship and no longer two, and the expert wins about 55 to 60 of 100 (asked for so, counted 2026-12-26).
-  hard: { hull: 1100, n: { hit: 29, every: 2 } },
+  // More hull did nothing to a strong deck, which breaks a piece a turn whatever it has: so its pieces are more, and who breaks less than one a turn has as much to do as before (asked for so by the lead, 2026-12-27).
+  hard: { hull: 1190, pieces: 7, n: { hit: 29, every: 2, pieces: 7 } },
   plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.
     // Whoever came late and strong had both his blows and their Swarmers on her from the first turn, and was dead by the fourth: so more of them come with the turns (counted 2026-12-26).
