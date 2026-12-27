@@ -134,14 +134,19 @@ export const PAINTED_LOW: Readonly<Record<string, number>> = {
   "panel/a2_union": 0.3,
   "panel/a3_auction": 0,
   "panel/a1_mid": 0,
-  "panel/a1_close": 0.65,
+  "panel/a1_close": 0.15,
   "panel/a2_mid": 0.35,
   "panel/a2_close": 0.25,
   "panel/act3_open": 0,
   "panel/a3_late": 0.35,
   "panel/a3_end_3": 0.7,
-  "panel/a3_end_5": 0,
+  "panel/a3_end_4": 0.1,
+  "panel/a3_end_5": 0.1,
 };
+/** The same on a phone, where so much less of its height is seen that another part of it has to be kept. */
+export const PHONE_LOW: Readonly<Record<string, number>> = { "panel/a3_end_5": 0.75 };
+/** Whether a painting is shown on a phone. */
+export const OnPhone = createContext(false);
 const LOW = 0.5;
 
 /**
@@ -167,7 +172,7 @@ export const standsStill = (s: Staging): Staging => ({ ...s, stood: s.stood.map(
 /** The figures of a staging in front of its picture, the picture laid again with them: the layer of `ScenePicture.front`. It fills its window, and is cut to it. */
 export function Front(props: { readonly s: Staging }) {
   const { stood, picture } = props.s;
-  const low = props.s.low ?? LOW;
+  const low = (useContext(OnPhone) ? PHONE_LOW[picture] : undefined) ?? props.s.low ?? LOW;
   const focus = props.s.focus ?? FOCUS;
   const moving = useContext(Moving);
   const goes = moving && stood.some((f) => f.goes !== undefined);
