@@ -449,6 +449,8 @@ export const sound = {
   take: (how?: How): void => say("take", how),
   lay: (how?: How): void => say("lay", how),
   undo: (how?: How): void => say("undo", how),
+  /** A light of the city comes on. */
+  lamp: (how: How = {}): void => say("lights.on", how),
   /** A light of the city goes out: the music draws back for it. */
   day: (how: How = {}): void => { dims(how.after); say("day", how); },
   choice: (how?: How): void => say("choice", how),

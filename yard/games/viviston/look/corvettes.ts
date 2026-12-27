@@ -184,12 +184,14 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** So many dots of a picture kept for a ship there are to one on the page: twice as many, and it is as sharp as painted there. */
   const FINE = 2;
+  /** The same light, for a sheet that has so many dots for one of the page. */
+  const lined = (q: Hull, fine: number): string => bright(q).replace(/(-?[\d.]+)px/g, (_, n: string) => `${(Number(n) * fine).toFixed(2)}px`);
   /** How it stands, in words, or null while something of it is on its way: then it is painted as it goes. */
   const settled = (q: Hull, how: Stands, k: number, edge: string): string | null => (q.blow != null || q.takes != null || q.load != null || q.knocks != null || how.out != null || how.pieces != null || how.noose?.at != null || how.load != null || how.spears != null || how.knives != null ? null : `${edge} ${k.toFixed(4)} ${JSON.stringify(how, (name, v: unknown) => name === 'teeth' ? 0 : (typeof v === 'number' ? Math.round(v * 200) / 200 : v))}`);
   function whitened(q: Hull, s: Ship, k: number, how: Stands, edge: string, key: string): { readonly im: HTMLCanvasElement; readonly dots: number } {
     const had = whites.get(q.id), dots = Math.min(1, FINE * k * d); if (had?.key === key) return had;
     const im = had?.im ?? document.createElement('canvas'), c = im.getContext('2d')!, fine = dots / (k * d); im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((Math.max(2 * s.mid[1], s.high ?? 0) + 2 * EDGE) * dots); c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE);
-    c.filter = edge.replace(/(-?[\d.]+)px/g, (_, n: string) => `${(Number(n) * fine).toFixed(2)}px`); paintShip(c, art, s, how); const it = { key, dots, im }; whites.set(q.id, it); return it;
+    c.filter = lined(q, fine); paintShip(c, art, s, how); const it = { key, dots, im }; whites.set(q.id, it); return it;
   }
   /** Where a white one is as it goes, with all that it sends out: a filter costs as much as the place it may draw on. */
   function within(q: Hull, s: Ship): void {
@@ -360,6 +362,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     block(id) {
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q === undefined || s?.made.t !== 'stone') return null; const [x, y, w, h] = s.made.body, k = size(q), from = ([a, b]: P): Spot => ({ x: (a - s.mid[0]) * k, y: (b - s.mid[1]) * k }), mid = from([x, y + h / 2]);
       return { left: mid.x, right: mid.x + w * k, y: mid.y, thick: (h / 2) * k, hollows: (s.made.holds ?? []).map(from) };
+    },
+    portrait(id) {
+      const q = seen.get(id); if (q === undefined || q.wreck || !mine(q) || !ready.has(q.kind)) return null; const s = ship(q), k = size(q) * swells(q, s), dots = Math.min(1, FINE * k * d), im = document.createElement('canvas'), c = im.getContext('2d')!; im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((Math.max(2 * s.mid[1], s.high ?? 0) + 2 * EDGE) * dots);
+      c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE); if (q.white === true) c.filter = lined({ ...q, lit: 0, shake: 0 }, dots / (k * d)); paintShip(c, art, s, { ...QUIET, open: jaws.get(id) ?? 0, dark: 0 });
+      return { im, mid: [(s.mid[0] + EDGE) * dots, (s.mid[1] + EDGE) * dots], at: q.at, turn: turned(q), k: k / dots, fires: s.fires.map(([x, y, high]) => [(x + EDGE) * dots, (y + EDGE) * dots, high * dots] as const) };
     },
     landed: () => { const all = landed; landed = []; return all; },
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },

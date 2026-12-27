@@ -1,4 +1,4 @@
-// The events of 27 December 2026 (asked for so by the owner: "We need some more variety in events. I feel like every time I've played I've gotten that Will event chain, it's not bad. We just need more.").
+// The events of 27 December 2026 (asked for so by the owner: "We need some more variety in events.").
 // What stands at the head of `signals.ts` holds here as well. The reasons: story/REASONS.md.
 //
 // The first of the crew to go home writes, and it is one of six: Wilf (`signals.ts`), or one of these five, each with a story and choices of their own. Which of them it is: `leaver` in rules/returns.ts.

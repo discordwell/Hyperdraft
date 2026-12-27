@@ -24,7 +24,7 @@ export const SWARM_CSS = `
 .hf-forty i[data-is="lit"] { background: #ffd98f; } .hf-forty i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
 .hf-forty i[data-will="on"] { background: #b98a4c; box-shadow: inset 0 0 0 1.5px #ffe6a3; } .hf-forty i[data-will="out"] { background: #6b5560; box-shadow: inset 0 0 0 1.5px #ff9384; } .hf-forty i[data-will="black"] { background: #2a1720; box-shadow: inset 0 0 0 1.5px #ff9384; }
 .hf-lights small { margin-left: 4px; font-size: .72em; } #hf-slip { display: inline-flex; margin-left: 9px; } .hf-bar:has(.hf-forty) .hf-rack[data-holds="part"] { display: none; }
-.hfs-city { position: absolute; right: 14px; bottom: 132px; } .hfs[data-form="phone"] .hfs-city { right: 6px; bottom: 82px; }
+.hfs-city { position: absolute; z-index: 1; right: 14px; bottom: 132px; } .hfs[data-form="phone"] .hfs-city { right: 6px; bottom: 82px; }
 .hfs-chip { display: flex; align-items: center; gap: 8px; padding: 6px 13px 7px 10px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 18px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
 .hfs-chip b { font-size: 25px; } .hfs-chip[data-on="true"] { background: #fff6df; box-shadow: 0 0 0 3px #a9ecc6; } .hfs-chip[data-theirs="true"] { background: #1a0b12; color: #ffb3a5; box-shadow: 0 0 0 1.5px #ff9384; cursor: default; } .hfs-chip:disabled { cursor: default; }
 :root:not([data-dress="ink"]) .hf .hfs-in .hfs-chip { display: flex; align-items: center; gap: 6px; padding: 3px 11px 4px 8px; border: 0; border-radius: 9px; background: #f4dcae; color: #22141c; font: 700 17px/1.1 "Averia Serif", serif; cursor: grab; touch-action: none; text-transform: none; letter-spacing: 0; box-shadow: 0 2px 9px rgb(13 3 16 / .6); }
@@ -40,18 +40,18 @@ export const SWARM_CSS = `
 .hfs-over { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: none; } .hfs[data-by="field"] .hfs-ring:not(:focus-visible) { opacity: 0; } .hfs[data-by="field"] .hfs-ring { pointer-events: none; }
 .hfs-says { margin: 0; max-width: 260px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: left; }
 .hfs-says[data-wins] { max-width: none; margin-top: 8px; font-weight: 700; } .hfs[data-form="phone"] .hfs-says[data-wins] { max-width: 170px; margin-top: 4px; }
-.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-tag[data-of="ready"] { font-size: 12px; padding: 3px 6px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
+.hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs-tag[data-of="ready"] strong { font-weight: inherit; } .hfs-tag[data-of="ready"] span { font-size: .84em; font-weight: 400; } .hfs[data-form="phone"] .hfs-tag[data-of="ready"] { font-size: 12px; padding: 2px 5px 3px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
 :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; justify-content: center; padding: 0 5px; } :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip b { font-size: 18px; }
 `;
 
-type Spot = { readonly x: number; readonly y: number; readonly r: number; readonly free?: { readonly x: number; readonly y: number } };
+type Spot = { readonly x: number; readonly y: number; readonly r: number; readonly free?: { readonly x: number; readonly y: number; readonly top: number; readonly loses: boolean } };
 /** Where the things are now: asked anew for every frame, for ships sway and are pulled about. */
 function useSpots(stage: () => Stage | null, ids: readonly string[]): ReadonlyMap<string, Spot> {
   const [at, set] = useState<ReadonlyMap<string, Spot>>(new Map()), key = ids.join();
   useEffect(() => {
     let frame = 0, was = "";
     const look = (): void => {
-      const it = stage(), all = new Map(ids.flatMap((id) => { const p = it?.spotOf(id) ?? null; return p === null ? [] : [[id, p] as const]; })), says = [...all].map(([id, p]) => `${id} ${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.r)} ${Math.round(p.free?.x ?? 0)} ${Math.round(p.free?.y ?? 0)}`).join();
+      const it = stage(), all = new Map(ids.flatMap((id) => { const p = it?.spotOf(id) ?? null; return p === null ? [] : [[id, p] as const]; })), says = [...all].map(([id, p]) => `${id} ${Math.round(p.x)} ${Math.round(p.y)} ${Math.round(p.r)} ${Math.round(p.free?.x ?? 0)} ${Math.round(p.free?.y ?? 0)} ${p.free?.loses === true}`).join();
       if (says !== was) { was = says; set(all); }
       frame = requestAnimationFrame(look);
     };
@@ -67,7 +67,11 @@ function Tag({ of, style, title, line, onPress, control, children }: { readonly 
   return onPress === undefined ? <span {...tip} className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style}>{children}</span> : <button {...tip} type="button" className="hfs-tag" data-of={of} data-asks="" data-control={control} style={style} onClick={onPress}>{children}</button>;
 }
 /** To the left of a ship's number and its blows, as wide as there is room: it lay on both (a player, 2026-12-27). */
-const besideNumber = ({ x, y, r, free = { x: x - r, y: y - r } }: Spot, phone: boolean): CSSProperties => { const right = phone ? Math.max(100, x - 2.1 * r) : Math.max(140, free.x - 12); return { right: innerWidth - right, /* on a phone what it has just lost stands before its number */ top: free.y + (phone ? 42 : -16), maxWidth: Math.min(phone ? 96 : 210, right - 6) }; };
+const besideNumber = ({ x, y, r, free = { x: x - r, y: y - r, top: 0, loses: false } }: Spot, phone: boolean): CSSProperties => {
+  // On a phone it stands in the corner over his bow and her engines, and comes when what he has just lost is gone from there.
+  if (phone) { const right = Math.max(84, Math.min(108, free.x - 8)); return { right: innerWidth - right, top: free.top + 5, maxWidth: right - 4, visibility: free.loses ? "hidden" : "visible" }; }
+  const right = Math.max(140, free.x - 12); return { right: innerWidth - right, top: free.y - 16, maxWidth: Math.min(210, right - 6) };
+};
 /** `busy`: a turn plays, and nothing can be sent. */
 export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonly fight: Fight; /** The turn that plays is the last: nothing is taught over her death or her victory (2026-12-27). */ readonly ends: boolean; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
@@ -78,6 +82,8 @@ export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonl
   /** Whoever knows the game of before finds Swarmers and squares here for the first time: who they are is said in the first turn, and what the lights do in the second, once and never again. */
   const [first, tells] = useState<"who" | "city" | null>(null), mineNow = (battle?.n ?? 0) > 0;
   useEffect(() => { const what = !mineNow ? null : !known("swarmers") ? "who" : !known("lights of the city") ? "city" : null; if (what !== null) learnt(what === "who" ? "swarmers" : "lights of the city"); tells(what); }, [fight.turn, mineNow]);
+  // On a phone what is taught lies on her nose, so it goes with the first touch after it could be read; at the Swarmers it can be read again (2026-12-27).
+  useEffect(() => { if (!phone || first === null) return; const from = performance.now(), read = (): void => { if (performance.now() - from > 1200) tells(null); }; addEventListener("pointerdown", read, true); return () => removeEventListener("pointerdown", read, true); }, [phone, first]);
   /** What they can be sent to, as the board divides the window for it (`fields.ts`). */
   const moves = useMemo<readonly Move[]>(() => to.flatMap((id) => moveOf(`swarm:${id}`) ?? []), [to]), byField = stage()?.byFields === true;
   const drop = (): void => { take(false); drags(null); heats(null); from.current = null; stage()?.guest(null, null); };
@@ -109,7 +115,9 @@ export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonl
   const mine = battle.n > 0, name = (id: string): string => (id === HER ? BATTLE.you : isWound(id) ? "wound" : rules.who(foeOf(fight, id)?.kind ?? ""));
   const takes = (id: string): number | null => { const foe = foeOf(fight, id); return foe === undefined ? null : rules.pull(fight, foe); };
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship(battle.n, takes(id), shown.at.get(id) ?? 0)), theirs = BATTLE.theirs.line(-battle.n);
-  const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
+  /** On a phone the numbers of the blows are right under a ship, and the tags lay on them (2026-12-27). A wall has its own number in the middle, and there they stay under that. */
+  const low = ({ y, r, free }: Spot): number => (phone && (free === undefined || free.y < y - 0.5 * r) ? 0.2 : 0.66);
+  const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + low(p) * p.r });
   const says = up ? (hot === null ? BATTLE.who.line : to.includes(hot) ? aims(hot) : hot === battle.aim ? `${BATTLE.already} ${aims(hot)}` : hot === HER ? BATTLE.whole : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null, flagship = fight.foes.find((f) => rules.crown(f.kind));
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy} data-by={byField ? "field" : undefined}>
@@ -133,7 +141,7 @@ export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonl
         {!busy && <Tag of="ready" title={`${BATTLE.readyFor} ${BATTLE.ready[ready.now]}`} line={`${ready.says} ${BATTLE.otherwise}`}><strong>{BATTLE.readyFor} {BATTLE.ready[ready.now]}</strong><span>{BATTLE.means[ready.now]}</span>{ready.next !== null && ready.next !== ready.now && <small>{BATTLE.next(BATTLE.ready[ready.next])}</small>}{ready.times > 1 && <b>{BATTLE.hurt(ready.times)}</b>}</Tag>}
       </div>}
       {fight.foes.map((f) => { const p = at.get(f.id); return f.id === ready?.id || !speaks(f) || p === undefined ? null : <span key={`says ${f.id}`} className="hfs-tag" data-of="says" style={{ left: p.x, top: p.y - p.r - (phone ? 14 : 26) }}>{BATTLE.there}</span>; })}
-      {shown.shades.map(({ id, n }) => { const p = at.get(id); return p === undefined ? null : <Tag key={id} of="out" style={/* beside what it did before, where that is said: its own signs stand in the ring */ back.some((q) => q.id === id) ? { left: p.x + (phone ? 58 : 82), top: p.y + p.r + (phone ? 12 : 20) } : { left: p.x + 0.62 * p.r, top: p.y + 0.66 * p.r }} title={BATTLE.out.title} line={BATTLE.shades(n)}>−{n}<Icon id="light" size={phone ? 14 : 18} /></Tag>; })}
+      {shown.shades.map(({ id, n }) => { const p = at.get(id); return p === undefined ? null : <Tag key={id} of="out" style={/* beside what it did before, where that is said: its own signs stand in the ring */ back.some((q) => q.id === id) ? { left: p.x + (phone ? 58 : 82), top: p.y + p.r + (phone ? 12 : 20) } : { left: p.x + 0.62 * p.r, top: p.y + low(p) * p.r }} title={BATTLE.out.title} line={BATTLE.shades(n)}>−{n}<Icon id="light" size={phone ? 14 : 18} /></Tag>; })}
       {up && [...to, battle.aim].map((id) => { const p = at.get(id); if (p === undefined) return null; const wide = Math.max(phone ? 44 : 60, 2 * p.r); return <button key={id} type="button" className="hfs-ring" data-is={id === HER ? "her" : "thing"} data-control={`swarm-${id}`} data-hot={hot === id} aria-label={name(id)} style={{ left: p.x, top: p.y, width: id === HER ? (phone ? 90 : 130) : wide, height: id === HER ? (phone ? 40 : 52) : wide }} onPointerEnter={() => heats(id)} onPointerLeave={() => heats((was) => (was === id ? null : was))} onClick={() => send(id)}>{id === HER ? BATTLE.you : null}</button>; })}
       {drag !== null && <span className="hfs-tag" data-of="ours" style={{ left: drag.x, top: drag.y - 26 }}><Icon id="swarm" size={22} />{battle.n}</span>}
     </div>, document.body);

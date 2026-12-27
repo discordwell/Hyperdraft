@@ -170,7 +170,7 @@ export function FightPage(props: Props) {
         living={(now, { blood: _, ...goes }) => { counts.says(now); tell({ now, goes }); }}
       />
       {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} ends={fight.over !== null || (next !== undefined && !("at" in next && next.at === "fight"))} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
-      {fight !== null && <Doers key={page.group} fight={fight} played={model.local.played === null ? null : { n: model.local.played.n, key: model.local.played.step.key, events: model.local.played.step.events as readonly Ev[] }} stage={stageNow} phone={phone} />}
+      {fight !== null && <Doers key={`does ${page.group}`} fight={fight} played={model.local.played === null ? null : { n: model.local.played.n, key: model.local.played.step.key, events: model.local.played.step.events as readonly Ev[] }} stage={stageNow} phone={phone} />}
       <Dark of={model.obs} up={up} lift={clears} />
       <Numbers />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}

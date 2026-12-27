@@ -4,7 +4,7 @@ import { createCovers } from "../ship-painted/covers.ts";
 import { withCorvettes } from "../look/index.ts";
 import { createHulls } from "../ship-painted/hulls.ts";
 
-// A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found on the owner's kind of machine, 2026-12-22).
+// A graphics card makes a program ready when it is drawn for the first time: the first "End the turn" of a fight stood still for three quarters of a second when the first gun fired (found 2026-12-22).
 test("draws nothing for the first time when a ship strikes, a line parts or a ship breaks", async () => {
   const met = new Set<unknown>(); let using: unknown = null;
   const does: Record<string, unknown> = { useProgram: (p: unknown) => { using = p; }, drawElements: () => void met.add(using), getParameter: () => [0, 0, 1, 1], getShaderParameter: () => true, getProgramParameter: () => true };
