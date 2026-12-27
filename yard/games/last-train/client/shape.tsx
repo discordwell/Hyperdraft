@@ -497,6 +497,8 @@ export const atStation = (o: LtObs): boolean => o.inner.screen.view === "board" 
 /** Figure ids: one per thing on the stage, stable while the fight stands (LN330). */
 export const FIG = {
   hero: "hero",
+  /** Clinker, at the coal behind her. */
+  stoker: "stoker",
   engine: "engine",
   caboose: "caboose",
   /** The title's goods cars, by what each is lettered with (front.ts `BoardId`). */
@@ -519,6 +521,7 @@ export const flatcarOfFigure = (id: FigureId): number | null => (/^car:([1-9][0-
  */
 export const ART = {
   hero: "player",
+  stoker: "stoker",
   engine: "engine",
   caboose: "car_caboose",
   empty: "car_empty",

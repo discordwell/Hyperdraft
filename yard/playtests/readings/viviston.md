@@ -1,9 +1,9 @@
-# HOLD FAST: the comic with its new events and people, on e70c87d4b1 (live since 27 December 2026, 10:59 UTC), read by 11:34 UTC
+# HOLD FAST: the comic with its third signal stop and the new last ships, on 000c4ab9e9 (live on 27 December 2026 till 17:36 UTC), read by 17:31 UTC
 
-- **Whoever lands with more lights wins more often.** On Hard the strongest won 7 of the 19 last battles it began with fewer than ten lights, 29 of 39 with ten to nineteen, and 18 of 21 with twenty or more. One who plays by habit won 1 of 8, 10 of 24 and 10 of 12.
-- **Hard:** the strongest won 54 of 96 runs, one who plays by habit 21 of 96, a first run 17 of 200. **Regular:** a first run won 85 of 200. On 290aae7a84, the last build counted whole, it was 66, 23, 16 and 89.
-- **Act 2 ends more than half of the first runs on Hard,** 110 of 200. On Regular it ends 61 of 200.
-- **Won last battles are short,** 5 or 6 turns in the middle. The five of 160 that took more than 12 turns were all against Appeal.
-- **A run meets one or two of the 24 new events, and one run in four meets none.** 18 of the 24 have a choice that none of our players ever takes. At "House for Sale" both choices were too dear in 18 of 36 meetings, so it brought nothing.
-- **A deck of hands that hold hands doesn't come about by itself, and going for it costs runs.** The strongest won 35 of 96 when it tried, against 54. Oksana and Achille were both aboard in 10 of those runs. At its best a chain of four hands took 808 of the Auditor's hull in one turn.
-- How: whole runs from the same starts as on the builds before. All see only what a player sees. The build live since 14:44 UTC, 49c396f648, has six new parts for hands that hold hands, two old ones back and a third signal stop in each act; it isn't counted here, the next one will be. Every game beside the others: [hard.md](hard.md).
+- **Hard:** the strongest won 277 of 384 runs, one who plays by habit 35 of 96, a first run 15 of 200. **Regular:** a first run won 97 of 200. On e70c87d4b1 it was 54 of 96, 21 of 96, 17 of 200 and 85 of 200. So those who know the game win more than before, and a first run on Hard does not.
+- **Runs come to the last battle with more lights,** 20 in the middle for the strongest where it was 14. With the same number of lights they win it about as often as before. The third signal stop and the cargo that lights a light came with this build; which of them does it isn't counted.
+- **A player who refuses every chain part stands where the game stood before there were any:** 241 of 384 won, and 239 of 384 in the old game on the same starts. Taking them as they come won 277. The runs are lost on the way, in ordinary fights of Acts 2 and 3, and not against the last ships.
+- **Going for the chain wins about as often as the usual way,** 69 of 96, and 74 on the same starts.
+- **Talok's last battle is short now,** 3 turns in the middle where it was 5; Appeal takes 6 or 7, Absolute 4. Of 277 battles the strongest won, 15 were over in one turn.
+- **Act 2 ends more than half of the first runs on Hard,** 110 of 200. On Regular it ends 52 of 200.
+- How: whole runs, all see only what a player sees. The third signal stop draws other charts, so the runs aren't the same as on the builds before, only as many. The build live since 17:36 UTC, 6eaead3d09, brings the chain's parts up less often until one has the first; that isn't counted here. Every game beside the others: [hard.md](hard.md).
