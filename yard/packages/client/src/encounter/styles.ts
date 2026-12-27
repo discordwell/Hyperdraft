@@ -108,9 +108,9 @@ button.enc-block { --tick: 1.05; }
 [data-ends="lost"] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
-[data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
 [data-ends="lost"] { --gone: -300px; }
-[data-ends="lost"] [data-region="player-plate"] { --gone: 420px; }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"]) { --gone: 420px; }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }

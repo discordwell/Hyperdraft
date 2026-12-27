@@ -58,6 +58,7 @@ import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
 import { needsStage } from "./turn.ts";
+import { DecidedWords, decidedRoot } from "./Decided.tsx";
 import { BoxContext, boxNow, keepBox } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
@@ -739,6 +740,8 @@ export function App() {
         </>
       )}
       {!waits && intro === null && s.screen === "game" && !hasCorner(views, snap) && (kind !== "ending" || s.undoDepth > 0) && over === null && <UndoAlone box={f} fight={kind === "fight"} inert={inert.page} />}
+      {/* How the run ended, on its last fight's own page. */}
+      <DecidedWords decided={s.decided} form={f.form} />
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
@@ -784,9 +787,10 @@ export function App() {
       <TipLayer />
       {/* And one refusal, said where the press was. */}
       <RefusedLayer w={f.size.w} />
-      <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
+      <LiveRegion lines={over?.says ?? (s.decided?.says === undefined ? s.announce : [s.decided.says])} status={s.status} />
     </BoxContext.Provider>
   );
+  const { style: ends, ...decided } = decidedRoot(s.decided, s.settings, motionOn && !store.clock.frozen());
   // The ask is drawn over the page, never in its place (AskLayer; box.ts `boxNow`).
   return (
     <>
@@ -797,10 +801,11 @@ export function App() {
       // as it leaves has that look. Regression (filmed 2026-12-24): the ways he had not pressed lit up again as they went.
       {...(store.passing ? { [EARLY]: "" } : {})}
       data-form={f.form ?? "desk"}
+      {...decided}
       data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
-      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible" }}
+      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible", ...ends }}
       onPointerDownCapture={(e) => {
         // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
         // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right

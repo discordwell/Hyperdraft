@@ -146,7 +146,7 @@ export function standsOn(now: Shown | null, last: Shown | null, glides: boolean)
 function Breath({ e, left, at }: { readonly e: End; readonly left: number; readonly at: Rect | undefined }) {
   const tip = useTip({ title: e === 0 ? "His keys" : "Her keys", line: `The black keys on a key are what it costs. ${e === 0 ? "He" : "She"} can spend ${BREATH[e]} each turn. What is not spent is gone.` });
   return (
-    <div {...tip} data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", ...(at === undefined ? { bottom: 136, [e === 0 ? "left" : "right"]: 24, gap: left > 2 ? 4 : 7, padding: 8 } : { left: at.x, top: at.y, width: at.w, height: at.h, gap: 4, padding: 4, boxSizing: "border-box", justifyContent: "center" }), display: "flex", background: INK.ivory, borderRadius: at === undefined ? 10 : 6 }}>
+    <div {...tip} data-table="" data-breath={e} role="img" aria-label={`${left} of ${BREATH[e]} left for ${e === 0 ? "his" : "her"} keys`} style={{ position: "absolute", ...(at === undefined ? { bottom: 136, [e === 0 ? "left" : "right"]: 24, gap: left > 2 ? 4 : 7, padding: 8 } : { left: at.x, top: at.y, width: at.w, height: at.h, gap: 4, padding: 4, boxSizing: "border-box", justifyContent: "center" }), display: "flex", background: INK.ivory, borderRadius: at === undefined ? 10 : 6 }}>
       {Array.from({ length: Math.max(left, BREATH[e]) }, (_, i) => <span key={i} style={{ ...(at === undefined ? { width: left > 2 ? Math.floor((72 - 4 * (left - 1)) / left) : 24, height: 58 } : { flex: "0 1 13px" }), borderRadius: "0 0 5px 5px", boxSizing: "border-box", background: i < left ? `linear-gradient(${INK.lacquer} 62%, ${HUE[e]} 62%)` : "transparent", border: i < left ? "none" : `2px solid ${INK.dust}` }} />)}
     </div>
   );
@@ -326,7 +326,7 @@ export function FightPage(props: Props) {
       <Points phone={on !== null} />
       <Behind picture={picture} w={w} h={h} />
       <Bar {...props} clear={on !== null} />
-      <Board shown={shown} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
+      <Board shown={shown} ends={m.newest != null && "won" in m.newest.page} then={seen} taken={taken} seats={seats} bids={bids} maybe={maybe} rect={board} picture={picture} glides={glides} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} {...(on === null ? {} : { phone: { fit: on.fit, page: on.page, bar: BAR_READS / on.fit.k, free: freeOfBar(w, m.obs?.artifacts.length ?? 0).map((x) => x / on.fit.k) as unknown as readonly [number, number], opens: setLaid } })} />
       <Bed top={top - 2 + (f.lesson && on === null ? 100 : 0)} phone={on !== null} />
       {ENDS.map((e) => <Breath key={e} e={e} left={(then?.fight ?? f).breath[e]} at={on?.breath[e]} />)}
       {on !== null && laid !== null && now && <Rungs f={f} e={laid} size={{ w, h }} legal={m.legal} close={() => setLaid(null)} />}

@@ -26,7 +26,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, FLASH, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, DOWN, FILE, FLASH, HAND_OUT_EVERY, LAID, LOST_MS, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
@@ -300,7 +300,7 @@ export class EncounterFx {
   /** Since when the table is being laid under Augie's way into a case (stage/reach.ts `wayIn`), and whether that has been told to the ear. */
   private lays: { readonly t0: number; told: boolean } | null = null;
   private readonly deeds = new Map<number, Deed>();
-  /** The fight is ending, and once its case closes: when that began, and the words of its stamp. */
+  /** The fight is ending, and once its case closes, or he is down: when that began, and the words of its stamp, or those under him. */
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null } | null = null;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
@@ -548,6 +548,20 @@ export class EncounterFx {
     return { file: f, stamp: this.still ? (falls >= 1 ? { words, scale: 1 } : null) : falls < 0 ? null : { words, scale: falls >= 1 ? 1 : 1.8 - 0.8 * falls * falls } };
   }
 
+  /** He is down, and the run with him: the words under him while the dark holds round him, how plain they stand, 0 to 1, and over which place of the page; null before and after. */
+  down(): { readonly words: string; readonly shows: number; readonly x: number | null } | null {
+    const c = this.getEnding() === "lost" ? this.ending!.closes : null;
+    if (c === null) return null;
+    const t = this.now() - c.t0 - DOWN.dark;
+    const shows = this.still ? Number(t >= 0 && t < DOWN.holds) : ease(t / 160) * (1 - ease((t - DOWN.holds) / DOWN.shuts));
+    return shows === 0 ? null : { words: c.words, shows, x: stageReach(this.store).get()?.chest("augie")?.x ?? null };
+  }
+
+  /** Whether the run ends with what plays. */
+  private endsTheRun(): boolean {
+    return this.store.timeline.pending().some(({ cue }) => cue.t === "event" && cue.event.e === "runEnded");
+  }
+
   /** What a cue tells of the end: the blow that fells the last man or Augie, the stamp after which the case only closes, or the end itself. */
   private ends(d: Delivered): Ending | null {
     const c = d.cue;
@@ -654,7 +668,7 @@ export class EncounterFx {
       this.goesOut();
       this.bump();
       const closing = this.ending?.closes ?? null;
-      if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
+      if (this.boss === null && this.lays === null && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + (this.getEnding() === "lost" ? LOST_MS : CLOSED_AT + 100))) {
         this.looping = false;
         return false;
       }
@@ -1042,7 +1056,11 @@ export class EncounterFx {
         return;
       }
       case "closed": {
-        if (this.ending !== null) this.ending.closes = { t0, words: req.words };
+        if (this.ending !== null) this.ending.closes = { t0, words: this.endsTheRun() ? req.last : req.words };
+        return;
+      }
+      case "down": {
+        if (this.ending !== null && this.endsTheRun()) this.ending.closes = { t0, words: req.words };
         return;
       }
       case "coins": {

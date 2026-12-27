@@ -66,6 +66,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before any other opens. A lost run's next page is the same picture gone on, and says YOU LOST in it.
+  over: { won: "You set Velvet free.", lost: null },
   // The map is "Map", never the zine (VOICE.md: a control's words stay plain).
   drawers: { deck: "Deck", draw: "Draw pile", discard: "Discard pile", map: "Map" },
   keywords: {},

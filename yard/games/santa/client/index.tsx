@@ -61,6 +61,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
+    // The page that follows says it, on the same roof (won.tsx).
+    over: { won: null, lost: null },
     drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile" },
     keywords: {},
     terms,

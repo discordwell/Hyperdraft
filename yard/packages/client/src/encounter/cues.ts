@@ -37,8 +37,10 @@ export type FxRequest =
    * opens the beat mid-turn (game2-check: "Held: 3 on Out the rag chute").
    */
   | { readonly fx: "held"; readonly added: number }
-  /** The case is closed: its file comes to the middle and is stamped with these words. */
-  | { readonly fx: "closed"; readonly words: string }
+  /** The case is closed: its file comes to the middle and is stamped with these words, or with `last` where the run ends with it. */
+  | { readonly fx: "closed"; readonly words: string; readonly last: string }
+  /** He is down, and the run with him: these words under him while the dark holds round him. */
+  | { readonly fx: "down"; readonly words: string }
   /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
   | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number; /** As large as one of so many points. */ readonly as?: number }
   /** Block goes from one of you to the other. */
@@ -126,7 +128,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   encounterStarted: null,
   turnStarted: null,
   // Rule 181: one passed by fighting, or whose last step filled, is CASE CLOSED; one whose pay had gone is not.
-  encounterEnded: (e) => (e.result !== "victory" ? null : { fx: "closed", words: e.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED" }),
+  encounterEnded: (e) => (e.result === "victory" ? { fx: "closed", words: e.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED", last: "CASE CLOSED FOR GOOD" } : { fx: "down", words: "YOU DIDN'T GET UP." }),
   gold: (e, d) => (e.delta > 0 && d.cue.t === "event" && d.cue.within.includes("reward") ? { fx: "coins", gold: e.delta } : null),
   flag: null,
   // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
