@@ -421,7 +421,7 @@ export const rules: Rules = {
   relieves: (f, a) => new Engine(door.known, state(f)).relieves(a as unknown as Arm),
   orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   word: (a) => PARTS[(a as unknown as Arm).card]?.trait?.name ?? null,
-  // The Override hung on the last ship, and nothing came of it and no word said so (the owner, 2026-12-27). Which these are was found by trying every part beside a Palm of the same grip, on every kind of thing, for three turns.
+  // The Override hung on the last ship, and nothing came of it and no word said so (found 2026-12-27). Which these are was found by trying every part beside a Palm of the same grip, on every kind of thing, for three turns.
   idle(f, id, to) {
     const a = f.arms.find((q) => q.id === id) as unknown as (Hand & { readonly way: string | null }) | undefined, foe = foeOf(f, to); if (a === undefined || to === null) return null;
     if (foe === undefined) return FOR_SHIPS.has(a.card) && (isWound(to) || (thingOf(f, to) !== undefined && !(a.card === "captainsChair" && has(a.way, "metal")))) ? "ships" : null;

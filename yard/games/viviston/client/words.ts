@@ -303,7 +303,7 @@ export const BATTLE = {
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   /** Said once each, in the first and in the second turn of the first such battle. */
   /* "one thing each turn" was said, and then they went to several (a player, 2026-12-27) */ first: fill("Every {each:word} lights are one Swarmer for you. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }),
-  /** The two ways to win, in sight for the whole battle: one had broken his ship and did not know whether that wins, and the owner had won by the lights without knowing it (asked for so by the lead, 2026-12-27). */
+  /** The two ways to win, in sight for the whole battle: one had broken his ship and did not know whether that wins, and another had won by the lights without knowing it (asked for so, 2026-12-27). */
   wins: (kind: string): string => `Break ${kind === "talok" ? "his ship" : kind === "appeal" ? "all of its ships" : "Absolute itself"} or light all ${WHOLE}: either wins.`,
   city: "As each turn ends more lights come on by themselves, and the more are lit, the more come on. Each loose ship puts one out.",
   /** The city's strike, as it comes in the middle of the battle: two of four took it for their own hands (2026-12-27). `at`: the mark it has reached; undefined: before the first turn. */
@@ -315,7 +315,7 @@ export const BATTLE = {
   goesOut: (n: number): string => (n === 1 ? "One loose ship puts a light out as this turn ends. Caught, it puts out none." : `${n} go out as this turn ends, 1 for each loose ship. One you catch puts out none.`),
   none: "No Swarmers. With so few lights nothing grows.",
   lights: (itsShips: boolean): string => `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes ${itsShips ? "the Appeal's ships" : "the flagship"}, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
-  /** Whoever puts lights out by name, for that is whom one catches: he had not seen how quickly they went (the owner, 2026-12-27). */
+  /** Whoever puts lights out by name, for that is whom one catches: how quickly they went was not seen (asked for so, 2026-12-27). */
   grows: (by: number, out: readonly { readonly name: string; readonly n: number }[]): string => `As this turn ends ${lights(by)} ${by === 1 ? "comes" : "come"} on${out.length === 0 ? "." : `, and ${lights(out.reduce((n, x) => n + x.n, 0))} ${out.length === 1 && out[0]!.n === 1 ? "goes" : "go"} out: ${out.map((x) => `${x.name} ${x.n}`).join(", ")}. A ship you catch puts out none.`}`,
   /** Above her blood in the battle over the city. */
   count: "The lights of Viviston",

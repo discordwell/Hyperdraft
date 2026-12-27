@@ -17,7 +17,7 @@ function mayBe(people: readonly string[], late: boolean): readonly Shot[] {
 /** The third act, and the second half of the one before it: of its way, not of its stops. */
 const isLate = ({ act, chart }: Observation): boolean => act >= 3 || (act === 2 && (chart.stops.find((s) => s.id === chart.at)?.x ?? 0) >= 0.5);
 const KEY = ownKey('home');
-/** The stop where the last one was seen, and every picture that this browser has shown, in all runs, the newest last (the owner, 2026-12-27: "I've seen the poker scene and the shower scene a lot"). A build before that day kept only the last one, by who it was of. */
+/** The stop where the last one was seen, and every picture that this browser has shown, in all runs, the newest last (asked for so by the owner, 2026-12-27). A build before that day kept only the last one, by who it was of. */
 type Kept = { readonly at: string; readonly seen: readonly string[] };
 const kept = (): Kept => { try { const was = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Kept> | null; return { at: was?.seen === undefined ? '' : (was.at ?? ''), seen: was?.seen ?? [] }; } catch { return { at: '', seen: [] }; } };
 /** At this stop, whenever its page is opened: one that was never seen, or the one that was the longest ago. Where the browser keeps nothing the dice alone choose. */

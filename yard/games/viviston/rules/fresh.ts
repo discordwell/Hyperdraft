@@ -1,4 +1,4 @@
-// Never the same set twice (the owner, 2026-12-27: "I just don't want to get it every time"). The player's profile keeps which events, people and prison ships the runs before had, and a
+// Never the same set twice (asked for so by the owner, 2026-12-27). The player's profile keeps which events, people and prison ships the runs before had, and a
 // new run takes what was never seen first, then what was seen the longest ago, of all that may come there. Between those that are alike the dice choose, as they always did.
 
 import type { RunState } from "./types.ts";
