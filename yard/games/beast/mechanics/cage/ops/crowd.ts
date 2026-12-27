@@ -405,7 +405,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `swap ${who === "a thing" ? "a loose thing" : who} with whatever ran in last, ${ev === "swap" ? "halfway to" : `${num} short of`} breaking. Nobody in? You hide: bars are ${said.block}`;
     // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
     case "stampede":
-      return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
+      return `this turn, if the cage bursts, frighten everything by ${k === 100 ? "its push" : share(k, "its push", "")}. What gets out loses its move`;
     // In these words as asked, 2026-12-24: "it needs" and not "it still needs", which took its picture's room on the better face.
     case "payIn":
       return `pay ${who} 1 prize money for every ${num} Fright it needs to break, and it walks into your cage`;
