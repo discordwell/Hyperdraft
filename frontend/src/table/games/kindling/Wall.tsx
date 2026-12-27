@@ -11,7 +11,7 @@ import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
 import type { Points } from './Kin';
 import { formOf } from './words';
-import { known, list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
+import { foretold, known, list, type Become, type Card, type KinBoard, type Light, type Need } from './types';
 
 export const TINTS: Record<Need, string> = { ember: '#a83a30', rain: '#2a56a8', leaf: '#3d7046', sun: '#a5701c', moon: '#5b3f94', any: '#54506e' };
 
@@ -42,7 +42,7 @@ export function Wall({ who, id, onPoint }: { who: Who; id: string | null; onPoin
   const plan = usePlan();
   const now = id ? play.board.cards[id] : undefined;
   const seen = play.preview && play.preview.move.kind !== 'grow' ? (play.preview.board.cards[id ?? ''] as Card | undefined) : undefined;
-  const become = (seen?.form === now?.form && list(seen?.can_become)) || now?.can_become || [];
+  const become = (seen?.form === now?.form && list(seen?.can_become)) || now?.can_become || foretold(now, play.board.cards);
   if (!id || !now) return null;
   const forms = become.map((b) => play.card(b.form));
   const { front } = play.board[who], aside = !!front && front !== id && play.board.cards[front]?.size === 'vast';
@@ -127,8 +127,17 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   const style = {
     ...at(plan, [cx, half.edge]), width: u(wide), height: u(tall), '--tint': tint, '--share': needs.length ? 1 - short.length / needs.length : 1,
   } as CSSProperties;
-  const inside = (
+  const dark = outline(b.form, mirror, (share) => u(tall * share), true);
+  const own = useFading(b.form), lit = move && play.aimed === move ? move : null;
+  return (
     <>
+    {/* While the word stands on it, a finger presses all of the shadow, also what whoever is to step into it hides: his crest is just under its face, and
+        the second touch there put him away again (2026-12-24). */}
+    {lit && play.pointer.current.touch && <Press move={lit} className="kin-cast" aria-hidden style={{ ...style, clipPath: dark }} />}
+    <i ref={own} hidden />
+    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} data-under={`What ${who === 'you' ? 'yours' : 'theirs'} can become`} style={style}
+      label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
+      data-look={b.look ?? b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
       <i className="kin-shade" data-turned={mirror ? '' : undefined} style={{ WebkitMaskImage: `url(${shadow(b.form)})`, maskImage: `url(${shadow(b.form)})` }} />
       <span className="kin-eyes" data-turned={mirror ? '' : undefined} aria-hidden>
         <img src={paper(b.form)} alt="" draggable={false} style={{
@@ -136,20 +145,9 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
           '--fx': `${(((m.pad / m.r + (1 - (2 * m.pad) / m.r) * fx)) * 100).toFixed(2)}%`, '--fy': `${((m.pad + (1 - 2 * m.pad) * fy) * 100).toFixed(2)}%`, '--fr': u(head.r),
         } as CSSProperties} />
       </span>
-    </>
-  );
-  const own = useFading(b.form), lit = move && play.aimed === move ? move : null;
-  return (
-    <>
-    {/* While the word stands on it, a finger presses all of the shadow, also what whoever is to step into it hides: his crest is just under its face, and
-        the second touch there put him away again (2026-12-24). */}
-    {lit && play.pointer.current.touch && <Press move={lit} className="kin-cast" aria-hidden style={{ ...style, clipPath: outline(b.form, mirror, (share) => u(tall * share), true) }} />}
-    <i ref={own} hidden />
-    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} data-under={`What ${who === 'you' ? 'yours' : 'theirs'} can become`} style={style}
-      label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
-      data-look={b.look ?? b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
-      {/* As with every creature here, the first click shows what comes of it and the second does it. */}
-      {move && !move.why_not ? <MoveButton move={move} twice="card" className="kin-step-in">{inside}</MoveButton> : inside}
+      <i className="kin-hit" style={{ clipPath: dark }} />
+      {/* As with every creature here, what comes of it is shown first and then done: a finger's first touch shows it, a mouse has seen it when it presses. */}
+      {move && !move.why_not && <MoveButton move={move} twice={lit && !play.pointer.current.touch ? false : 'card'} className="kin-step-in"><i className="kin-hit" style={{ clipPath: dark }} /></MoveButton>}
     </Place>
     <span className="kin-wants" data-aside={aside ? '' : undefined} style={{ ...at(plan, [cx, half.edge - tall + hang]), '--c': u(cup * (needs.length > 3 && !plan.wide ? 0.9 : 1)) } as CSSProperties}>
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>

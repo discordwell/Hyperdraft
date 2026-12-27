@@ -264,7 +264,7 @@
 .clk-load > div { position: relative; transition: width .14s, height .14s, margin .14s; filter: drop-shadow(0 calc(var(--s) * 14px) calc(var(--s) * 9px) rgb(30 24 32 / .4)); }
 .clk-load[data-over] > div { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-load .clk-photo { width: 100%; height: 100%; border: calc(var(--s) * 6px) solid #fbf4e0; }
-.clk-load .clk-price { position: absolute; left: 0; top: 0; translate: -50% -50%; }
+.clk-load .clk-price { position: absolute; left: 13%; top: 15%; translate: -50% -50%; } /* at the corner of its box it hung in the air beside whatever is not square */
 /* the order for what comes, on the chain; and a program of theirs, which is its own order */
 .clk-load > .clk-bill { box-sizing: border-box; border: max(1px, calc(var(--s) * 1.6px)) solid #6f6247; border-radius: 4px; background: #f7f0db; color: #2a2624; padding: .4em .6em .5em; font: 500 max(14px, calc(var(--s) * 17px))/1.24 var(--t-font); filter: none; box-shadow: 0 .3em .7em rgb(30 24 32 / .4); }
 .clk-plate > b, .clk-bill > b { display: flex; align-items: center; gap: .4em; font: 700 1.12em/1.1 var(--t-display); }
@@ -287,11 +287,13 @@
 .clk-plate::before { content: ''; position: absolute; left: 12%; right: 12%; bottom: 100%; height: calc(var(--s) * 38px); border: solid #2c3336; border-width: 0 calc(var(--s) * 4px); }
 .clk-plate > svg { width: 100%; height: 100%; }
 .clk-plate > svg path { fill: none; stroke: #fff6e2; stroke-width: 4.4; }
+/* Nothing to say: it is drawn up on its chains, over the girder. */
+.clk-plate { transition: transform .5s cubic-bezier(.4, 0, .3, 1), opacity .12s .02s; } .clk-plate[data-up] { transform: translateY(calc(var(--s) * -130px)); opacity: 0; transition-delay: 0s, .34s; }
 .clk-plate[data-asks] { width: max-content; padding: .5em .95em .56em; animation: clk-swing .5s; }
 /* What they build or weld: its price and its name to be seen from afar, its rule in two lines, and the longest three of all in three (Mass-Production Line ended in "on it if..."; critic-14e, 2026-12-24). */
 .clk-plate[data-order] { z-index: 2109; box-sizing: border-box; display: block; width: max-content; min-width: calc(var(--s) * 260px); max-width: max(330px, calc(var(--s) * 470px)); padding: .5em .9em .6em; pointer-events: auto; animation: clk-swing .5s; font: 500 max(16px, calc(var(--s) * 18px))/1.25 var(--t-font); }
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
-.clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-align: center; text-wrap: balance; }
+.clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: -.3em; padding-top: .55em; text-align: center; text-wrap: balance; } /* the disc on its sign stands over the first line, and is not cut off with what is too long */
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
 .clk-guards .clk-does { margin: 0; font-size: 1.15em; filter: none; } /* who blocks, asked */
 .clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
@@ -307,6 +309,7 @@
 .clk-bench .t-hand-card { aspect-ratio: auto; height: calc(var(--s) * 158px); bottom: calc(var(--s) * 10px); touch-action: none; }
 .clk-bench .t-hand-card[data-held] { transform: translate(var(--x), 0); opacity: .16; } /* the crane has it */
 .clk-bench .t-hand-card:is([data-raised], :focus-visible):not([data-held]) { transform: translate(var(--up-x), -13%) scale(1.2); }
+.t-play[data-holding] .clk-bench .t-hand-card:not([data-held]) { translate: 0 0; } /* their numbers stand at its lower edge: a step back took them off the page */
 .clk-item { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
 .clk-lies { position: relative; display: block; }
 .clk-lies .clk-under { position: absolute; inset: 0; opacity: .4; translate: 3% 7%; }

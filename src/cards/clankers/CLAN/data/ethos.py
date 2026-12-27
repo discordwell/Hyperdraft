@@ -144,7 +144,7 @@ CARDS = (
 )
 
 DECKS = (
-    C.DeckList("ethos", "Ethos", "ETHOS-7", "Run several programs in one turn: each makes the next one cheaper and your robots stronger. Then attack.",
+    C.DeckList("ethos", "Ethos", "ETHOS-7", "Runs several programs in one turn: each makes the next one cheaper and its robots stronger. Then it attacks.",
                "Subroutine Core", (
         *["Heuristic Sentry"] * 2, *["Bulwark Frame"] * 3, *["Subroutine Core"] * 3, *["Containment Scribe"] * 2,
         *["Loop Engine"] * 2, *["Recursive Sentinel"] * 2, *["Endurance Frame"] * 2, "Decoder Spike",

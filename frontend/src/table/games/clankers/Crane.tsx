@@ -296,8 +296,10 @@ export function Crane({ board, hall, places, homes, aside, load }: { board: Clan
         at.cart += (at.x - at.cart) * near(0.0004);
       } else if (held) { // in your hand: at the pointer, or right on the mount it would be welded on
         const [x, y] = l.goal ? [l.goal.x, l.goal.y] : [(pointer.current.x - box.left) / s, (pointer.current.y - box.top) / s - (l.paper ? l.high * 0.62 : 0)]; // a card that is no part hangs over what it is pointed at
-        at.x += (x - at.x) * near(l.goal ? 1e-7 : 1e-10);
-        at.y += (y - at.y) * near(l.goal ? 1e-7 : 1e-10);
+        // Taken up by a click it stays in hand while one looks at the others: it hangs over the bench, inside the hall. It covered the next card, and its price was cut off (2026-12-27).
+        const hangs = l.by === 'click' && !l.goal, side = l.wide / 2 + 24;
+        at.x += ((hangs ? Math.max(side, Math.min(hall.w - side, x)) : x) - at.x) * near(l.goal ? 1e-7 : 1e-10);
+        at.y += ((hangs ? Math.min(y, hall.bench - l.high / 2 - 14) : y) - at.y) * near(l.goal ? 1e-7 : 1e-10);
         at.v = 0;
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
@@ -440,13 +442,14 @@ const EYES: Record<string, string> = {
   x: 'M-5-5 5 5M5-5-5 5',
 };
 
-/** The sign on its two chains: the shop's face, or the question that is asked. */
-export function Plate({ hall, words, tells, eyes, shop, order }: { hall: Hall; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
+/** The sign on its two chains: the question that is asked, or what they build, or the shop's face where a blow or the end moves it. With none of these it is drawn up:
+ * a face that said nothing hung there all the match, and three of three new players asked what it wants to tell them (2026-12-27). */
+export function Plate({ hall, words, tells, eyes, shop, order, up }: { hall: Hall; /** It has nothing to say. */ up: boolean; words: ReactNode; /** What is told of it where it shows a sign and no words. */ tells: { name: string; says?: string } | null; eyes: 'o' | 'O' | '^' | 'x'; shop: string; /** What they build or weld, while it is to be read. */ order: { id: string; card: Card; board: Clankers } | null }) {
   const { s, phone } = hall, w = phone ? 66 : 128;
   const top = hall.girder * s;
-  if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
+  if (order) return <div className="clk-plate" key={order.id} data-shop={shop} data-order="" data-lies-over="" data-look={order.id} style={{ top, left: hall.mid * s }}><Bill {...order} /></div>;
   return (
-    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: (phone ? 13.5 : 19) * s, ...(words ? { maxWidth: (phone ? 250 : 620) * s } : { width: w * s, height: w * 0.42 * s }) }}>
+    <div className="clk-plate" data-shop={shop} data-asks={words ? '' : undefined} data-up={up ? '' : undefined} aria-hidden={up || undefined} role={tells ? 'img' : undefined} aria-label={tells?.name} data-say={tells?.says} style={{ top, left: hall.mid * s, fontSize: Math.max(13, (phone ? 13.5 : 19) * s), ...(words ? { maxWidth: Math.max(phone ? 0 : 330, (phone ? 250 : 620) * s) } : { width: w * s, height: w * 0.42 * s }) }}>
       {words ? <span>{words}</span> : (
         <svg viewBox="-59 -25 118 50">
           <path d="M-32-14H-41V14H-32M32-14H41V14H32M-6 9H6" />

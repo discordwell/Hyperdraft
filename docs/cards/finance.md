@@ -61,3 +61,22 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 - A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
 
 The balloons are pictures in `frontend/src/table/games/finance/art/`, drawn by `scripts/art/finance/make.py` from the models beside it, a Trader at four fillings. A new card needs a drawing there under its name (`draw`, "loan-shark"). The wiki (`src/wiki/finance.py`) shows the same files through `/api/pic/finance/`.
+
+## For whoever builds on
+
+- **The bot's judge is older than the rules it judges.** `src/ai/finance/judge.json` was learned with 1 Cash on the first turn (`FIRST_CASH` is 2). A card that is not in the file looks worthless to the bot, in the hand and on the floor: after a new card run `scripts/table/learn.py play finance` and `fit finance`, and let the new judge play the old one.
+- **Regular blocks by a simple rule on purpose.** This is its weakness against Hard, chosen because it costs all six decks about the same. When it tried every block as Hard does, the decks that attack fell behind, Quick Money to 42 of 100. Hard wins 75 against it.
+- **A change to a deck has to be counted on both levels,** which play the same lists as two different games: a swap that made Hard's table more even put Bear Raid at 61 on Regular. The lists in `DECKS` were picked for both at once.
+- **Hard with 60 tries stands in for the site's Hard when decks are counted:** `python scripts/yardstick.py finance hard:tries=60`. Fewer tries are good for a first look only.
+- **A Trader's Credit is at most one below its cost, and tokens have none.** With more a Trader pays for itself and a hand is empty on the second turn. The four exceptions are meant: Day Trader, Bull Calf, Unicorn, Zombie Company.
+- **The pump and the coin are the only places with `meant`** (`Till.tsx`, `Place` in `kit/things.tsx`). A finger reaches 34 px round itself, so a Trader the coin would not have went to the pump beside it, and borrowed instead of paying back. `meant` says: what is pointed at is meant, also when it refuses.
+- **The files in `assets/card_art/finance/fina/` are coloured squares that hold a place.** Every card that is served is drawn by `scripts/art/finance/make.py`.
+
+**Tried, and did not work**
+
+- Foreclose in Vulture Fund for its two Crash: 80 of 100 against Old Money, 77 against Bear Raid. No Crash at all is wrong too: 30 against the Deep End.
+- Monopoly with a rent of 2, two copies, to lift Old Money: 62 over all, 76 against Bear Raid. One copy was never counted.
+- A second Compound Interest in Bear Raid: it helps on Hard, and on Regular Bear Raid then wins 69 against Old Money.
+- Choosing a list by 45 matches a pairing: three that looked mended fell back by 10 to 25 points on fresh deals. Take 100, and prove the pick on deals it was not picked by.
+- A mood for Regular, its weights a little off in each match: the table no more even over 9,000 matches, and Regular weaker.
+- More care before a face-down order on Hard: sending the cheapest Trader first is worth 6.7 points of chance less than what it does.

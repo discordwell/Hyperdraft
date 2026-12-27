@@ -199,7 +199,7 @@ MANUAL = (
         ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign.",
          "the sign of my chassis is gone", "sign on the robot disappeared", "robot had a sign in my hand and now not"),
         ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now.", "pictures on the wall", "photos behind the workshop", "what hangs on the wall"),
-        ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it only has a face.",
+        ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it is drawn up.",
          "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
     ), "test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
@@ -254,7 +254,7 @@ def _card(c: C.Card) -> schema.WikiCard:
 
 # What a store of a side says, to you of yours; of theirs it says the same of them.
 SIDES = {
-    "compute": "It pays for everything, and what you do not spend is gone.",
+    "compute": "It pays for everything, and what you do not spend is gone. Each turn brings one more, up to {CAP}. Whoever goes second has one extra in each of the first two turns.",
     "deck": "As your turn begins you draw until you hold {HAND}, and at least one card. When the deck is empty you draw no more.",
 }
 

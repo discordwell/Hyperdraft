@@ -15,8 +15,8 @@
   "stands": "As the attack stands, {what}."
  },
  "compute": {
-  "you": "It pays for everything, and what you do not spend is gone.",
-  "foe": "It pays for everything, and what they do not spend is gone."
+  "you": "It pays for everything, and what you do not spend is gone. Each turn brings one more, up to 10. Whoever goes second has one extra in each of the first two turns.",
+  "foe": "It pays for everything, and what they do not spend is gone. Each turn brings one more, up to 10. Whoever goes second has one extra in each of the first two turns."
  },
  "deck": {
   "you": "As your turn begins you draw until you hold six, and at least one card. When the deck is empty you draw no more.",
