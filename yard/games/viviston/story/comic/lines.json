@@ -5344,5 +5344,8 @@
 {"slot":"landed","key":"","say":["{Foe} was waiting above the city, and we went up."],"dry":false},
 {"slot":"landed","key":"","say":["It is a short way from the field up to {foe}. We took it slowly."],"dry":true},
 {"slot":"landed","key":"","say":["We would have liked to stay the night. {Foe} would not hear of it."],"dry":true},
-{"slot":"landed","key":"","say":["Everybody on the field waved. We waved back, with all we had, and went up to {foe}."],"dry":true}
+{"slot":"landed","key":"","say":["Everybody on the field waved. We waved back, with all we had, and went up to {foe}."],"dry":true},
+{"slot":"breaksOther","key":"","say":["closed on {foe}, and…"],"dry":false},
+{"slot":"breaksOther","key":"","say":["got {foe} by one end, and…"],"dry":false},
+{"slot":"breaksOther","key":"","say":["turned to {foe}, and…"],"dry":false}
 ]
