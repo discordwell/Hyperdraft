@@ -98,27 +98,46 @@ export function chartDrawn(run: Pick<RunState, "map" | "mech">): { readonly seed
   return { seed: chartSeed(map), ways: map.stops.flatMap(s => (opened.find(d => d.stop === s.id)?.ways ?? s.to).map(to => [s.id, to] as const)) };
 }
 
+/** Whom at most a run meets again in one act. */
+const RETURNS = 2;
+
 /**
- * The choice at a stop of the chart; null at a stop that asks nothing. Row by row through the act's choices, so a way meets none twice while any is left.
- * For a player who has met some, in the order the run was dealt: what they never met comes first, so a new run asks what no run before it did.
+ * The choice at a stop of the chart; null at a stop that asks nothing. What this run has earned by an answer in an act before (`Choice.after`) comes first: it
+ * waits at every stop of the first rows, so whoever sails into dark water there meets it, and once it is met the others hold what they were dealt.
+ * That is dealt row by row, so that a way meets none twice, and no row is without one the player never met (`Deal`) while there are any; those they
+ * have come after, longest ago first. An answered stop keeps what it asked.
  */
-export function choiceAt(run: Pick<RunState, "map" | "deal">, stop: Pick<MapStop, "id" | "kind">): Omit<Choice, "act"> | null {
+export function choiceAt(run: Pick<RunState, "map" | "deal">, r: Json | null, stop: Pick<MapStop, "id" | "kind" | "row">): Omit<Choice, "act"> | null {
   const map = run.map;
   if (map === undefined) return null;
   if (stop.kind === "wreck") return wreck;
   if (stop.kind !== "dark") return null;
-  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act)), dealt = run.deal?.places[map.act]?.asks;
-  // One the build has and the run was not dealt was never met.
-  const order = dealt === undefined ? all : [...all].sort((a, b) => dealt.indexOf(a.id) - dealt.indexOf(b.id));
-  const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
-  return order[dark.findIndex(s => s.id === stop.id) % order.length] ?? null;
+  const { done } = roadIn(r), here = done.filter(d => d.act === map.act);
+  const all = shuffled(chartSeed(map), rngKeys.event(map.act, "chart", "order"), choices.filter(c => c.act === map.act));
+  const asked = here.find(d => d.stop === stop.id), was = asked === undefined ? undefined : all.find(c => c.id === asked.choice);
+  if (was !== undefined) return was;
+  const met = run.deal?.places[map.act]?.asks ?? [];
+  const dark = map.stops.filter(s => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col), rows = [...new Set(dark.map(s => s.row))], row = rows.indexOf(stop.row);
+  const back = all.filter(c => Object.entries(c.after ?? {}).some(([of, answers]) => done.some(d => d.choice === of && answers.includes(d.answer))))
+    .sort((a, b) => met.indexOf(a.id) - met.indexOf(b.id)).slice(0, RETURNS);
+  const waits = back.find(c => !here.some(d => d.choice === c.id));
+  if (waits !== undefined && row <= back.length) return waits;
+  const dealt = all.filter(c => c.after === undefined), fresh = dealt.filter(c => !met.includes(c.id)), old = met.flatMap(id => dealt.filter(c => c.id === id));
+  for (const [i, at] of rows.entries()) {
+    const stops = dark.filter(s => s.row === at), n = Math.min(stops.length, Math.max(1, Math.floor(fresh.length / (rows.length - i))));
+    const holds = fresh.splice(0, n);
+    holds.push(...old.splice(0, stops.length - holds.length));
+    holds.push(...fresh.splice(0, stops.length - holds.length));
+    if (at === stop.row) return holds[stops.findIndex(s => s.id === stop.id) % holds.length] ?? null;
+  }
+  return null;
 }
 
 /** The choice in front of the run, unanswered: null anywhere else. */
 export function choiceHere(run: Pick<RunState, "map" | "act" | "deal">, r: Json | null): { readonly stop: MapStop; readonly choice: Omit<Choice, "act"> } | null {
   const stop = run.map === undefined ? null : stopAt(run.map);
   if (stop === null || roadIn(r).done.some(d => d.act === run.act && d.stop === stop.id)) return null;
-  const choice = choiceAt(run, stop);
+  const choice = choiceAt(run, r, stop);
   return choice === null ? null : { stop, choice };
 }
 
@@ -184,7 +203,7 @@ export type Sum = readonly [sign: "gold" | "health" | "most" | "lantern" | "dark
 const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** One line of an answer. `sums`: the same in signs. `cost`: it takes something. `n`: how much is given or got, below 0 what is given. `card`, `relic`: what it names, for the page to show. */
-export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings"; readonly text: string; readonly sums: readonly Sum[]; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
+export type Told = { readonly cost: boolean; readonly icon: "gold" | "health" | "most" | "lantern" | "dark" | "card" | "relic" | "soot" | "burn" | "better" | "sail" | "bleeding" | "flame" | "wings" | "later"; readonly text: string; readonly sums: readonly Sum[]; readonly n?: number; readonly card?: { readonly id: string; readonly tier: number }; readonly relic?: string };
 
 export const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 const cards = (n: number): string => (n === 1 ? "card" : "cards");
@@ -256,6 +275,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     }
     case "sail": return [{ cost: false, icon: "sail", sums: [["sail", "any"]], text: "Go on to any stop of the next row" }];
     case "omen": return omenTold(game, run, change.omen);
+    case "later": return [{ cost: false, icon: "later", sums: [["later", change.says]], text: change.says }];
   }
 }
 
@@ -364,7 +384,7 @@ function ruleOf(game: Game, run: RunState, { relic, card }: Told): string[] {
 
 /** What a stop asks, for the chart's page: its name, its answers one to a line, with what stands in the way of one, and what the things they give do; at a fight, who waits there. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
-  const choice = choiceAt(run, stop);
+  const choice = choiceAt(run, r, stop);
   if (choice === null) {
     const foes = waitingAt(game, run, r, stop);
     if (foes === null && stop.kind !== "ambush") return null;
@@ -400,6 +420,7 @@ function worth(game: Game, run: RunState, r: Json | null, stop: MapStop, change:
     case "better":
     case "everyBetter": return bettered(game, run, stop, change).length * 5;
     case "sail": return 3;
+    case "later": return 8;
     case "omen": {
       const { fights, foes = {}, you = {} } = change.omen;
       const n = fights === "beacon" ? 1 : fights;
@@ -495,6 +516,7 @@ function give(sim: Sim, r: Lantern, lit: number, stop: MapStop, name: string, ch
       run.map = { ...map, stops: map.stops.map(s => (s.id === stop.id ? { ...s, to: all } : s)) };
       return r;
     }
+    case "later": return r;
     case "omen": return { ...r, road: { ...roadIn(r), omens: [...roadIn(r).omens, { ...change.omen, from: name, act: run.act }] } };
   }
 }
