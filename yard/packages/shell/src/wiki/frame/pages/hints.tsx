@@ -11,8 +11,8 @@ import { CARD_W, CardBox, Copy, Head, Pic, Plain, SmallAsks, To, Txt, cls } from
 import { entry, headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
-/** How many of a way's first cards stand beside it, laid over each other. */
-const BEGINS = 3;
+/** How many of a way's first cards stand with it, and the room between them: each is whole, for its words are read here (a player by hand, 27 December 2026). */
+const BEGINS = 3, BETWEEN = 8;
 
 /** `asked`: the place of the hint that led here, which stands lit and in sight. */
 export function HintsPage(props: { readonly asked: string | null }) {
@@ -37,7 +37,7 @@ export function HintsPage(props: { readonly asked: string | null }) {
             const n = p.group === undefined ? 0 : w.e.cards.filter((c) => c.group === p.group).length;
             return (
               <div key={p.name} {...marks(p.name, "wk-aboutc")}>
-                <div className="wk-begin" style={{ width: wide + (BEGINS - 1) * (wide - 34), height: Math.round(wide / draw.shape) }}>
+                <div className="wk-begin" style={{ gap: BETWEEN, width: BEGINS * wide + (BEGINS - 1) * BETWEEN, height: Math.round(wide / draw.shape) }}>
                   {cards.map((to) => (
                     <CardBox key={to} id={to.slice(2)} at="step" />
                   ))}

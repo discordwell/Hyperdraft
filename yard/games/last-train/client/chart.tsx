@@ -438,7 +438,9 @@ function BarOf(props: Parameters<typeof TrainBar>[0] & { readonly o: Observation
   );
 }
 
-const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: m.view?.inner.hp ?? o.run.hp, deck: keptDeck(o.run.deck).length });
+// The run's last page has the health it ended with. Regression (a reader, 2026-12-27): the pictures of the end hold the last
+// fight's replay, so the bar said 68 of 80 under all five of them and the page after them 71, with what the win had healed.
+const barNumbers = (m: Model, o: Observation): BarNumbers => ({ gold: o.run.gold, hp: o.screen.view === "over" ? o.run.hp : (m.view?.inner.hp ?? o.run.hp), deck: keptDeck(o.run.deck).length });
 
 /**
  * The same bar over a page that is a panel's (Buck's cab, gift.tsx), whose own stands under it and takes no press.

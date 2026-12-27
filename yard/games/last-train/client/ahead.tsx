@@ -286,7 +286,8 @@ const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy
 export function givesInAll(pulled: TurnAhead | null, till: "foes" | "next" = "next"): readonly Given[] {
   const by = pulled === null ? null : givenBy(pulled, till);
   const all = GIVES.map(([glyph, of]) => ({ glyph, ...(by?.[of] ?? { n: 0, sure: true }) }));
-  const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
+  // A card that may come up and may not is not said at all: "?" cards tells nobody anything.
+  const some = all.filter((g) => g.n !== 0 || (!g.sure && g.glyph !== "draw")).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
 }
 
