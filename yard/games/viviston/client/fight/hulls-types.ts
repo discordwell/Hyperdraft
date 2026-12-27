@@ -83,7 +83,11 @@ export type Hull = {
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
+/** A ship by itself, as it hangs there now: its picture, the middle of it and its engines (left, middle, how high) in the picture's dots, and where that middle is, how it is turned and how large one dot is on the page. */
+export type Portrait = { readonly im: HTMLCanvasElement; readonly mid: readonly [number, number]; readonly at: Spot; readonly turn: number; readonly k: number; readonly fires: readonly (readonly [number, number, number])[] };
 export type Hulls = {
+  /** That one, for whoever goes on drawing it when the fight is over. Null: it is not there, or the board draws it. */
+  portrait?(id: string): Portrait | null;
   draw(hulls: readonly Hull[], now: number, calm: boolean): void;
   /** Its shield goes out in `after` seconds, because it is about to break. */
   falls?(id: string, after: number): void;
