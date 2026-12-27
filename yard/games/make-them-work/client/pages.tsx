@@ -402,7 +402,7 @@ export function EventPage(props: Props) {
   const top = barOf(phone), wide = Math.round(w * LIFT[phone ? "phone" : "desk"]), pad = phone ? 12 : 32;
   return (
     <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top }}><Elevator holds={page.id} him={him} w={wide} h={h - top} part={INSIDE} /></div>
+      <div style={{ position: "absolute", left: 0, top }}><Elevator holds={page.id} chosen={chosen} him={him} w={wide} h={h - top} part={INSIDE} /></div>
       <Bar {...props} />
       <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 8 : 24}>
@@ -416,7 +416,7 @@ export function EventPage(props: Props) {
           <span style={{ visibility: chosen === null ? undefined : "hidden" }}><GoOn at="leave" word="WAIT IT OUT" /></span>
         </Fitted>
       </div>
-      {chosen === null && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}
+      <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />
     </div>
   );
 }

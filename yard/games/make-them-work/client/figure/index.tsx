@@ -250,9 +250,9 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 );
 /** The clock in that room, where drawn/ has it: its hands stand still there, and here they say the hour of the stop. */
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
-/** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name. */
-export const Elevator = ({ holds, him, ...box }: { readonly holds: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, today(him))} />
+/** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
+export const Elevator = ({ holds, chosen, him, ...box }: { readonly holds: string; readonly chosen: string | null; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him))} />
 );
 /** The ground under the map, `w` by `h`: one cell of it is `cell` of the page's points wide. */
 export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; readonly cell: number; readonly w: number; readonly h: number }) {

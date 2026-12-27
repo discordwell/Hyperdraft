@@ -16,7 +16,7 @@ export const terms: GameTerms = {
     word("row", "Your row", ["[Yy]our row"], `Everybody who works for you, with ${HERO} at the left. Each of them works once when you end your turn, from left to right.`),
     word("sign", "Sign", ["[Ss]igns?", "[Ss]igned"], "Somebody whose week is full signs: they sit down in your row and do for you what they did to you."),
     word("boss", "Boss", ["[Bb]oss", "BOSS"], "Has the longest week in the building. When it is full, the fight is won.", "Some buildings have more than one, and some of them come down only on a later day."),
-    word("can", "Can", ["an? can", "cans"], "An energy drink. In OVERTIME somebody works once more for each can they have saved.", "Everybody in your row gets one each morning, and keeps it until they drink it."),
+    word("can", "Can", ["an? can", "one more can", "cans"], "An energy drink. In OVERTIME somebody works once more for each can they have saved.", "Everybody in your row gets one each morning, and keeps it until they drink it."),
     word("overtime", "Overtime", ["[Oo]vertime", "OVERTIME"], "Ends your turn like END TURN, but your row does not stop: each works once more for every can they have.", `There are ${NIGHT} more rounds at most. Whoever has no can left then sleeps through the next day, and does nothing.`, `${HERO} never sleeps in.`),
     word("step", "Step", ["steps?"], "How far up somebody is. On step 2 they do twice as much, on step 3 three times as much.", `Step ${TOP} is the highest.`),
     word("email", "Email", ["emails?"], "Some people write them, and some people and cards hand over more hours the more there are.", `Yours stay until the fight is over, for ${HERO} never answers one.`),

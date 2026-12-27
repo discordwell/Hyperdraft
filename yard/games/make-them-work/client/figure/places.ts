@@ -239,12 +239,17 @@ function girl(p: Pen, x: number, y: number, t: number): void {
 }
 /** One of them at what they are at, as in a fight; those with things of their own bring them along. */
 const busy = (p: Pen, who: string, t: number, x: number, yaw = 0, zoom = 1): void => p.put(person(who, { grey: 1, pose: "work", t, yaw, zoom }), x, 197);
+const many = (p: Pen): void => { for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line); };
+function clock(p: Pen, x: number, y: number, rings: boolean): void {
+  for (const s of [-1, 1]) (p.disc(x + s * 4, y - 12, 2, G.line), p.rect(x + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
+  p.disc(x, y - 6, 6, G.line), p.disc(x, y - 6, 5, rings ? G.lit : G.white), p.line(x, y - 6, x, y - 9, G.line), p.line(x, y - 6, x + 2, y - 6, G.line);
+}
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
 const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
   mirror: (p) => (p.line(236, 134, 236, 142, G.line), p.poly([[222, 144], [250, 144], [254, 196], [218, 196]], G.line), p.poly([[223, 145], [249, 145], [253, 195], [219, 195]], G.dark), p.rect(236, 146, 1, 48, G.steel)),
   movers(p, t) {
-    for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line);
+    many(p);
     other(p, "stand-1", t);
     p.box(192, 126, 32, 26, G.stone, G.line);
     p.rect(192, 137, 32, 3, G.stone2);
@@ -273,9 +278,8 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197);
     // Six of them round the chair, and in turn one goes off.
     [[176, 203], [190, 208], [206, 206], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0], i) => {
-      const rings = Math.floor(t / 1.5) % 6 === i, dx = rings ? (Math.floor(t * 4) % 2) * 2 - 1 : 0;
-      for (const s of [-1, 1]) (p.disc(x + dx + s * 4, y - 12, 2, G.line), p.rect(x + dx + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
-      p.disc(x + dx, y - 6, 6, G.line), p.disc(x + dx, y - 6, 5, rings ? G.lit : G.white), p.line(x + dx, y - 6, x + dx, y - 9, G.line), p.line(x + dx, y - 6, x + dx + 2, y - 6, G.line);
+      const rings = Math.floor(t / 1.5) % 6 === i;
+      clock(p, x + (rings ? (Math.floor(t * 4) % 2) * 2 - 1 : 0), y, rings);
     });
   },
   retired: (p, t) => busy(p, "retired", t, 216),
@@ -291,8 +295,29 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   },
   club: (p, t) => busy(p, "club", t, 214),
 };
+/**
+ * The same elevator once he has chosen, by the event and the choice, where what is then said can be seen (a player by hand,
+ * 2026-12-27: "The one joke of the page is told and not shown"). Where nothing stands here all stays as it was.
+ */
+const AFTER: Readonly<Record<string, (p: Pen, t: number) => void>> = {
+  "accounts yours": (p, t) => (other(p, "stand-2", t), p.box(228, 150, 22, 4, G.dark, G.line)),
+  "mirror bag": (p) => (p.line(236, 134, 236, 140, G.line), p.line(236, 140, 226, 147, G.line), p.line(236, 140, 246, 147, G.line), p.line(226, 147, 246, 147, G.line)),
+  "movers carry": (p, t) => (many(p), other(p, "stand-1", t)),
+  "movers sort": (p, t) => (many(p), other(p, "stand-1", t), p.box(192, 126, 32, 26, G.stone, G.line), p.rect(195, 133, 26, 11, G.white), p.text("MISC", 208 - Math.ceil(wide("MISC") / 2), 136, G.dark)),
+  "voice climb": (p) => (p.box(202, -8, 44, 12, G.line, G.near), p.poly([[202, 4], [206, 4], [202, 26], [198, 25]], G.line), p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206), p.box(174, 184, 20, 14, G.near, G.line)),
+  "pitch what": (p, t) => p.put(person("growth", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60 }), 190, 197),
+  "leaving slice": (p) => (INSIDE["leaving"]!(p, 0), p.poly([[206, 168], [222, 168], [216, 192], [210, 192]], G.steel), p.line(206, 170, 211, 191, G.line), p.line(222, 170, 216, 191, G.line)),
+  "alarms off": (p) => (p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197), [[176, 203], [190, 208], [206, 206], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0]) => clock(p, x, y, false))),
+  "alarms take": (p) => (p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197), [[176, 203], [190, 208], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0]) => clock(p, x, y, false))),
+  "retired after": (p) => p.put(person("retired", { grey: 1, pose: "lie", t: 1.4 }), 226, 206),
+  "sleep buy": (p, t) => other(p, "rest", t), "sleep show": (p, t) => other(p, "rest", t),
+  "bet stay": (p, t) => other(p, "fund", t), "bet plug": (p, t) => other(p, "fund", t),
+  "club past": (p, t) => p.put(person("club", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: 150 }), 214, 197), "club know": (p, t) => other(p, "club", t),
+};
+/** What he does himself then: he sleeps, or his legs still hang out of the ceiling. */
+const HE_THEN: Readonly<Record<string, "lies" | "climbs">> = { "voice climb": "climbs", "sleep buy": "lies", "sleep show": "lies" };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
-function elevator(p: Pen, t: number, holds: string, him: Today): void {
+function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
@@ -309,8 +334,10 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   // Between two floors.
   p.box(155, 0, 42, 15, G.dark, G.line);
   p.text("7-8", 165, 3, G.lit, 2);
-  INSIDE[holds]?.(p, t);
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), holds === "pitch" ? 122 : 138, 197);
+  const then = `${holds} ${chosen}`, he = HE_THEN[then];
+  (AFTER[then] ?? INSIDE[holds])?.(p, t);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : "stand", t: he === "lies" ? 1.4 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
+  if (he === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
 function closet(p: Pen, at: Scenery): void {
@@ -408,6 +435,6 @@ export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name
 export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
   if (stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him, lies);
 }
-export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, him: Today): void {
-  if (stale(canvas, w, h, holds, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, him);
+export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
+  if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
 }

@@ -21,7 +21,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F21. Act 3 on Regular: the Biohacker, the Chief Efficiency Officer and the Team Lead in the row end the first fight on day 1 with 1,276 hours, not a patience lost.
 - F46. OVERTIME says "84 H, AND IT IS OVER" and no more, and the night takes 33 of 39 patience: also where it wins, the button gives the price.
 - F40. Stand-Up can be played when nobody in the row outdoes anybody: the energy and the card go, not an hour is handed over, and no word says that it was for nothing. As with F2, it should go back to the hand and say why. The same for every card that counts what is not there. Met by hand since: Everybody, Now+ when all of his sleep, Titles for All+ when nobody is on step 1; the Vending Machine gives sleepers no can and does not say so.
-- F39. (Counted again in e464d837ab9, with F61 mended, Regular, 60 runs: 5 and 70.) Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
+- F39. (Counted again in e464d837ab9, with F61 mended, 60 runs each: Regular 5 and 70, Hard 2 and 48.) Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
 - F17. Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.
 
 - F61. ~~Ten in the row: whenever an Intern goes home for somebody who signs during the turn, another one further right is skipped. No number over them, and END TURN counts 3 h less for each (29 in place of 32; two gone home, two skipped). Seen three times on day 2 and 3 of act 1's last fight; the hours that then come are the lower number.~~ mended in the rules: a round goes by who has worked, and no longer by places, of which one falls away. A test stands for it
@@ -108,6 +108,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 - D1. ~~Once many have signed, the staff cards at his neck read as one red rag that ends in a white crumpled lump with a single card on it, "a mop or a wound", large in the mirror. Three or four square cards, fanned, would be read as cards.~~ The module of 21:14. His cards are now the people's own, in the fight too: `looks.signed` holds their ids and no longer a count. (`fight/page.tsx` and `fight/crowd.tsx` were changed for it by the harness, this once; there a mower goes grey by itself now, without a filter.)
 - D2. The Pressed Chinos have the very colour of his hands: in the mirror, and more so in the small pictures, he looks as if he had no trousers on. And they are as creased as his old ones.
+- D4. With the Bathrobe on, whatever gloves he puts on are hidden in its sleeves: nothing changes in the mirror at the one moment one looks for it.
 - D3. ~~The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture.~~ mended
 
 ## The pages
@@ -141,6 +142,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P25. ~~The mirror: his soles stood on the very frame, FOUND: GOLF VISOR and then Golf Visor again, and under it nothing.~~ mended: he stands on a floor, and the page says what comes off for it
 - P26. ~~At a bed and in an elevator he had one staff card at his neck, on the map and in the mirror the whole bunch.~~ mended
 - P27. ~~Phone, under the mirror: "Change (1" and "in your bag)" on the next line.~~ mended
+- P28. ~~In an elevator the joke was told and not shown: "Then he sits down on the floor", and he stood there and went on stretching.~~ mended: sixteen of the 24 choices have a picture of what comes of them
+- P29. ~~In an elevator UNDO jumped up into the bar once one had chosen.~~ mended
+- P30. ~~"Everybody has a can more."~~ mended
 
 ## Great turns, and what they had cost
 
