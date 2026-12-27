@@ -88,6 +88,8 @@ function stood(told: { readonly current: Told }): () => void {
   frame = requestAnimationFrame(draw); return () => { cancelAnimationFrame(frame); deep.remove(); };
 }
 
+/** Where the heading begins and ends, in the scene's own pixels (`new-arm-css.ts`). */
+const HEAD = { left: 52, low: 62 + 35 + 4 + 24 } as const;
 export function NewArmPage(props: Props) {
   const { box, model } = props, { obs } = model, page = obs !== null && 'ask' in obs.page && obs.page.ask === 'arm' ? (obs.page as AskOf<'arm'>) : null, root = useRef<HTMLDivElement>(null), kinds = page?.kinds ?? [], scene = fitted(box, { her: () => HER }), { k, box: laid } = scene;
   const pulled = usePull(props, root, Object.fromEntries(kinds.map((kind) => [kind, { open: true, skin: true, way: () => ({ x: 0, y: -PULLED * 1.3 * laid.scale }), tells: { will: {} } }])), { takes: () => STAYS * pace() }), { held, near, far } = pulled, taken = held?.is === 'done' ? held.id : null;
@@ -97,6 +99,7 @@ export function NewArmPage(props: Props) {
   return (
     <Page {...props} at="arm" made="arm" bare stand={scene.stand} rest={barOf(box)} without="touch">
       <div ref={root} className="lk-new-arm" data-near={near !== null} style={{ left: scene.x, top: scene.y - barOf(box), width: laid.size.w, height: laid.size.h, scale: `${k}` } as CSSProperties} onClickCapture={pulled.catches}>
+        {/* Undo is under these words, however large the window makes them: at 1728 by 1000 it lay on them (found by two players, 2026-12-26). */ <style>{`.hf[data-page="arm"] { --under: ${(scene.y + HEAD.low * k + 2).toFixed(1)}px; --beside: ${Math.max(6, scene.x + HEAD.left * k - 14).toFixed(1)}px; }`}</style>}
         <header><h1>{ARM.title}</h1><p>{ARM.under(obs.arms.length + 1, true)}</p></header>
         {/* She is not told of an arm that is pointed at: it stands here itself, and on her it would only light a ring at its root. */}
         {kinds.map((kind, i) => (

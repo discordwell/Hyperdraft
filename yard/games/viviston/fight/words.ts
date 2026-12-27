@@ -1,7 +1,7 @@
 // The words of a fight: a part's text with its numbers, what an act is called, and what there is to say of anything on
 // the board now. No number is typed here or in a record: each is printed from where the rule reads it.
 
-import { fill } from "../rules/fill.ts";
+import { fill, inTurns } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
 import { HER } from "../rules/siege.ts";
 import type { Kind, Known } from "./engine.ts";
@@ -9,7 +9,7 @@ import { bruise, due, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
 import { hullHere, repays } from "./types.ts";
 import type { Act, Card, Coming, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
-export { fill };
+export { fill, inTurns };
 
 const INSTEAD = "Instead:";
 const waysOf = (p: Part, way: Face) => (way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]]);
@@ -136,8 +136,7 @@ function full(k: Known, s: State, x: Act): boolean {
   const f = new Fight(k, s);
   return s.foes.filter((g) => g.kind === x.of && g.hull > f.gripOn(g.id)).length >= (x.most ?? RULES.foes);
 }
-/** When something comes that waits so many turns: counted alike for a blow, a missile, a ship and what drifts. A container that was gone with the next turn was gone "in 2 turns", and a blow of the same turn came "next turn" (2026-12-26). */
-export const inTurns = (waits: number): string => (waits <= 0 ? "as this turn ends" : waits === 1 ? "next turn" : `in ${waits} turns`);
+const up = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** What a blow does that nothing stops. `soft`: the hand that makes a wound of a blunt one (`bruises`). */
 export const getsIn = (blunt: boolean, soft: string | null = null): string => (blunt && soft !== null ? `What gets through takes no blood: ${soft} makes a wound of half of it.` : /* "takes the blood at once and leaves no wound" was understood by nobody who had not seen a wound yet (2026-12-26) */ `What gets through ${blunt ? "costs you that much blood" : "opens a wound, and that bleeds"}.`);
 /** The name of the hand that makes a wound of a blunt blow just now; null: none does. */
@@ -145,14 +144,14 @@ export const softBy = (k: Known, s: State): string | null => { const it = bruise
 /** An act of a foe in words. */
 function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const at = x.rib === null || x.rib === undefined ? "nobody knows where" : `at ${RIB[x.rib]}`;
-  const later = x.t !== "load" && (x.in ?? 0) > 0 ? ` in ${x.in} ${x.in === 1 ? "turn" : "turns"}` : "";
+  const later = x.t !== "load" && (x.in ?? 0) > 0 ? `, ${inTurns(x.in ?? 0)}` : "";
   // Which of the two kinds it is decides whether a hand is needed there next turn (asked for so, 2026-12-23).
   const gets = getsIn(new Fight(k, s).blunt(f as Foe, x), softBy(k, s));
   switch (x.t) {
     case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
     case "lob": { const own = k.foes.get(f.kind)?.lobs; return `${own === undefined ? `Lets a missile of ${x.n} go` : `Throws a ${own.toLowerCase()} of ${x.n}`}, ${at}${later}. ${gets}`; }
     case "blast": return `Goes off for ${x.n}, ${at}${later}. ${gets}`;
-    case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : x.in <= 1 ? "Next turn" : `In ${x.in} turns`} it strikes for ${x.n}.`;
+    case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : up(inTurns(Math.max(1, x.in)))} it strikes for ${x.n}.`;
     case "call": {
       const own = kindIn(k, s, f.kind, f.memo["blood"]);
       return full(k, s, x) ? "" : own?.calls !== undefined ? fill(own.calls, own.n) : x.of === undefined ? "Calls for help." : `Calls ${oneOf(k.book.name(x.of))}.`;
@@ -197,7 +196,7 @@ export function comesWith(k: Known, s: State, x: Coming): Act | null {
 function late(k: Known, s: State, x: Coming): Told {
   const kind = kindIn(k, s, x.kind, x.blood); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
   const { it, acts } = comer(k, s, x, kind), does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, acts(n).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
-  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [...(x.sent === true && (x.blood ?? 0) > 0 ? [`Took ${x.blood} blood from you in this run. You get ${repays(x.blood ?? 0)} back when it breaks.`] : []), x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
+  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [...(x.sent === true && (x.blood ?? 0) > 0 ? [`Took ${x.blood} blood from you in this run. You get ${repays(x.blood ?? 0)} back when it breaks.`] : []), `Comes ${inTurns(Math.max(1, x.in))}.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
 }
 
 /** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person; `late` and its place: who is still to come. */

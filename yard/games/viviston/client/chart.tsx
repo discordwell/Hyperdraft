@@ -51,6 +51,7 @@ import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
 import { grown, kept, placeOf } from "./place.ts";
 import { point, waits } from "./point.ts";
+import { UNREAD, tapOn } from "./tapped.ts";
 import { COMES_BACK, beginWords } from "./say.ts";
 import { floats } from "./rocks.ts";
 import { Said } from "./steps/said.tsx";
@@ -64,7 +65,7 @@ import { HAND, SPINE_CSS } from "./spine.ts";
 import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
-import { goes, went } from "./went.ts";
+import { went } from "./went.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
@@ -161,6 +162,20 @@ function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit,
   );
 }
 
+/** What lies there in the bar, on a slip that hangs from it, on the very first map: whoever saw that row for the first time took it for their cards (found by eight of eight, 2026-12-26). */
+function Cargo({ box, n }: { readonly box: DesignBox; readonly n: number }) {
+  const at = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = at.current, quay = document.querySelector(".hf-bar .hf-quay")?.getBoundingClientRect(), head = document.querySelector(".pl-head span")?.getBoundingClientRect(); if (el === null || quay === undefined) return;
+    /* against the page, that is still on its way in */ const page = el.offsetParent?.getBoundingClientRect(), x = (px: number): number => (px - (page?.left ?? 0)) / box.scale, from = Math.max(x(quay.left), head === undefined ? 0 : x(head.right) + 26), /* the page begins under the bar */ top = isPhone(box) ? 6 : 12;
+    el.style.top = `${top}px`;
+    // Along the row it hangs where no ship of the map is under it.
+    const there = [...document.querySelectorAll(".pl-craft, .pl-stop")].map((q) => q.getBoundingClientRect()), last = x(quay.right) - 18, bare = (at: number): boolean => { el.style.left = `${at}px`; const r = el.getBoundingClientRect(); return there.every((q) => q.width === 0 || q.right < r.left || q.left > r.right || q.top > r.bottom + 3 || q.bottom < r.top); };
+    if (!Array.from({ length: Math.max(1, Math.ceil((last - from) / 12)) }, (_, i) => from + 12 * i).some(bare)) el.style.left = `${from}px`; el.style.setProperty("--up", `${top - (quay.bottom - (page?.top ?? 0)) / box.scale}px`);
+  }, [box, n]);
+  return <p ref={at} className="pl-cargo">{CHART.cargo(n)}</p>;
+}
+type Tapped = { readonly open: string | null; readonly under: string | null; readonly ms: number };
 /** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
 /** The stop that a finger is on, or on the ships that lie there: resting on them it got no word, and tapping on them neither (found by both who played on a phone, 2026-12-26). */
 function stopUnder({ currentTarget: on, clientX: x, clientY: y }: { readonly currentTarget: Element; readonly clientX: number; readonly clientY: number }): string | null {
@@ -199,7 +214,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
-  useEffect(() => { if (gone) goes(); }, [gone]);
+  const first = obs !== null && seen === undefined && obs.act === 1 && !went() && !gone;
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -242,7 +257,8 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   useLayoutEffect(() => { rest.current = mouseAt(); }, [live]);
   useReckoning(stops);
   const passing = useRef<Passing | null>(null);
-  /* A finger has rested on a stop: the click that some browsers give as it is lifted would set out for what it has just picked. */ const held = useRef(false);
+  /* Where a finger has come down, and what stood there then. It has rested ("held"): the click that some browsers give as it is lifted would set out for what it has just picked. */ const press = useRef<Tapped | "held" | null>(null);
+  const sheet = useRef({ of: stopAt, at: -Infinity }); if (sheet.current.of !== stopAt) sheet.current = { of: stopAt, at: performance.now() }; const stood = (): number => performance.now() - sheet.current.at;
   useEffect(() => () => { passing.current = null; }, [live]);
   const looked = stops.find((s) => s.id === stopAt && !s.been) ?? null;
   // The card of a stop goes when the mouse has left both of them, or at once with a press on the empty chart: it stayed for good (2026-12-23).
@@ -339,7 +355,10 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
     <Page {...props} at="chart" without="touch" preview={false} stand={{ x: here.x - (body.sits?.x ?? 0) * w, y: here.y - (body.sits?.y ?? 0) * w, w }}>
       <style>{cloth(SPINE_CSS)}</style>
       <Ground box={box} act={obs.act} seed={seed} place={place} head={l.phone ? null : { x: 40, y: l.bar + 10 }} />
-      <div className="pl" onPointerDown={(e) => { held.current = false; const id = e.pointerType === "touch" ? stopUnder(e) : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { held.current = true; lookAt(id); }); }} onClickCapture={(e) => { if (held.current) { e.stopPropagation(); e.preventDefault(); held.current = false; } }} onClick={(e) => { const id = touch && (e.target as Element).closest(".pl-stop, .pl-stop-at") === null ? stopUnder(e) : null; if (id !== null) { e.stopPropagation(); lookAt(id); } }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
+      <div className="pl" onPointerDown={(e) => { const finger = e.pointerType === "touch", id = finger ? stopUnder(e) : null; press.current = finger ? { open: stopAt, under: id, ms: stood() } : null; if (id !== null) holdPress(window, e.nativeEvent, TIP_SLOP, TIP_PRESS_MS, () => { press.current = "held"; lookAt(id); }); }} onClickCapture={(e) => {
+        const was = press.current, does = was === null || was === "held" ? null : tapOn(was.open, was.under, was.ms); press.current = null; if (was === null || does === "goes" || (was !== "held" && was.open === null && was.under === null)) return;
+        e.stopPropagation(); e.preventDefault(); if (does === "closes") { passing.current = null; turnTo(null); } else if (does === "looks") lookAt((was as Tapped).under!);
+      }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
         <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
@@ -367,8 +386,9 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       </div>
       {feed !== null && sails === null && seen === undefined && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {trial && sails === null && seen === undefined && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
+      {first && to === null && sails === null && obs.containers > 0 && <Cargo box={box} n={obs.containers} />}
       {/* She has chosen: the card would lie over the city while its lights go out (asked for so, 2026-12-24). */}
-      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} goes={touch && seen === undefined} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
+      {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} goes={touch && seen === undefined} read={() => stood() >= UNREAD} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
     </Page>
   );
 }
@@ -426,7 +446,7 @@ const beginsOf = (all: Observation["begins"]): readonly { readonly is: Begin; re
 const Begins = ({ of: { is, n } }: { readonly of: { readonly is: Begin; readonly n: number } }) => <>{beginWords[is]}{n > 1 && <Times n={n} />}.</>;
 const Times = ({ n }: { readonly n: number }) => <b {...useTip({ title: CHART.times.title(n), line: CHART.times.line(n) })} className="pl-times">&times;{n}</b>;
 /** What stands at the stop that is pointed at, and what going there costs. */
-export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; readonly left: boolean; readonly send: Props["send"] }) {
+export function Told({ box, stop, obs, phone, goes, read = () => true, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; /** Whether it has stood there long enough for that. */ readonly read?: () => boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = beginsOf(obs.begins);
   const cost = useCost(stop?.meets ?? null);
   if (stop === null) {
@@ -458,7 +478,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
   const cols = few ? parts.length : Math.max(phone ? 6 : 0, Math.ceil(parts.length / 2));
   const stamp = few ? tile : phone ? Math.floor((inked ? 428 : 442) / cols) - 8 : partWide(room, cols);
   return (
-    <aside className="pl-told" data-solid="" data-left={left} data-tight={tight} data-fight={stop.group !== null}>
+    <aside className="pl-told" data-solid="" onClickCapture={(e) => { if (goes && e.detail > 0 && !read()) { e.stopPropagation(); e.preventDefault(); } }} data-left={left} data-tight={tight} data-fight={stop.group !== null}>
       <section className="pl-there" data-full={full}>
         {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
         <h2>{own ?? stopName(stop.kind, obs.act)}</h2>

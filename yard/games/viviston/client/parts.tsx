@@ -49,6 +49,7 @@ import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
 import { mayOpen } from "../rules/cubicles.ts";
 import { Said } from "./steps/said.tsx";
+import { goes as hasSetOut } from "./went.ts";
 
 export type Props = ViewProps<Shape>;
 export type PageOf<K extends string> = Extract<Observation["page"], { readonly at: K }>;
@@ -432,6 +433,8 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
   const purse = useNumbers(obs, model.purse);
+  // She has set out: what the first map says of itself is said no more.
+  useEffect(() => { if (obs.day > 1) hasSetOut(); }, [obs.day > 1]);
   // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a mark.
   const tight = !phone && box.size.w < 1600;
   return (

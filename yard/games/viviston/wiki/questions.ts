@@ -124,7 +124,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hull-back", q: "Does a ship get its hull back if I let go of it?", a: "No. What you took off it stays off, unless a ship's own line says otherwise.", also: ["do enemies heal", "do ships repair themselves", "is the damage gone if I let go"] },
   ],
   "t:fight": [
-    { id: "still-to-come", q: "What is the dark ship that does nothing yet?", a: "It comes in as many turns as it says, and nothing reaches it before that. If you break all the others first, it comes next turn, and the fight goes on until it is broken, too.", also: ["what is the dark ship that comes in 2 turns", "can I hit a ship that isn't there yet", "why isn't the fight over when no ship is left", "if I break everything before the last ship arrives, have I won", "can I win before the next enemy comes"] },
+    { id: "still-to-come", q: "What is the dark ship that does nothing yet?", a: "It comes on the turn that it says, and nothing reaches it before that. If you break all the others first, it comes next turn, and the fight goes on until it is broken, too.", also: ["what is the dark ship that comes in 2 turns", "can I hit a ship that isn't there yet", "why isn't the fight over when no ship is left", "if I break everything before the last ship arrives, have I won", "can I win before the next enemy comes"] },
     { id: "map-says-15-blood", q: "The map says about 15 blood. Is that sure?", a: `No. The game plays that fight ${word(DICE)} times beforehand, with all you have now and other dice each time, and the chart says roughly what the middle one cost.`, also: ["how does the map know what a fight costs", "it says it kills me, should I stay away", "I lost no blood though it said 15"] },
     { id: "run-away", q: "Can I run away from a fight?", a: "No. It goes on until you've won or your blood is at 0.", also: ["can I flee", "can I leave a fight early", "is there a way out of a fight I am losing"] },
   ],
@@ -182,7 +182,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "one-fate", q: "Can I cut a part out of a wreck and eat the rest?", a: "No. One thing for each wreck.", also: ["both graft eat strip"] },
   ],
   "t:pays": [
-    { id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it.", also: ["loot last wreck"] },
+    { id: "late-wreck", q: "The last ship breaks in my turn and its wreck drifts. Is it lost?", a: "Not until you end the turn. A hand that still has its act can take it. If it breaks only as the turn ends, with no hand on it, you have one turn more to take the wreck, and nothing bleeds on that one.", also: ["loot last wreck"] },
   ],
 
   // ---- parts ------------------------------------------------------------------------------------------------------------
@@ -278,7 +278,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "pile-kept-blow", q: `Does the ship that ${pileUp} stopped strike twice as hard next turn?`, a: "No. The blow it had for this turn is gone, and next turn it does what it would have done anyway.", also: ["is the blow only put off", "when does the stopped ship strike again"] },
   ],
   "c:convoyLine": [
-    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes, each one on which your hands have as much grip as it takes to catch the held ship. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
+    { id: "convoy-at-once", q: `Do ships get caught at once when ${convoy} takes hold?`, a: "Yes. The one it holds takes half its grip then, and each other one is caught if your hands have that much on it. A ship that is caught like this doesn't strike this turn.", also: [`when does ${convoy} start to work`, "does the pull change this turn", "can I catch a big ship with one hand"] },
     { id: "convoy-small-breaks", q: `What happens when the ship that ${convoy} holds breaks?`, a: "Every other ship takes its own grip again at once. One on which your hands have less is loose, and strikes.", also: ["should I keep the small ship alive", `what if ${convoy} lets go`, "my ships came loose"] },
     { id: "convoy-uncatchable", q: `Can I catch a ${slick} with ${convoy}?`, a: `No. A ship that nothing catches stays so. If ${convoy} holds such a ship itself, it does nothing.`, also: [`does ${convoy} work on ${capstan}`, `what if ${convoy} holds a ${slick}`] },
   ],

@@ -208,6 +208,8 @@ export class Fight implements C {
   private ending = false;
   /** The hands that have a wreck in them since this turn's end began. */
   private readonly broke = new Set<string>();
+  /** The wrecks of ships that broke in this turn's end with no hand on them. */
+  private readonly fell: string[] = [];
   /** The foes that were caught before hands tired. */
   private were: ReadonlySet<string> | null = null;
   /** The foes that were caught as the turn's end began. */
@@ -427,6 +429,7 @@ export class Fight implements C {
     let p = f.pull;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pull !== undefined) p = d.on.pull(this, a, d.n, p, f);
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
+    if (p < NEVER) for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pullMost !== undefined) p = Math.min(p, d.on.pullMost(this, a, d.n, f));
     const k = this.kind(f);
     if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
@@ -843,6 +846,7 @@ export class Fight implements C {
     if (w) w.plan = f.acts;
     const [first, ...rest] = hs;
     this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth, ...(first && w ? { arm: first.id } : {}) });
+    if (this.ending && w && first === undefined) this.fell.push(w.id);
     if (first) {
       if (w) w.rib = f.rib;
       for (const a of rest) this.release(a, [f.id], "gone");
@@ -1106,6 +1110,7 @@ export class Fight implements C {
         if ((x as Thing).n <= 0) this.smash(x as Thing, by);
       }
       for (const a of hs) if (this.inPlay(a)) this.moment("hitOnHeld", a, h);
+      for (const a of s.arms.slice()) if (!hs.includes(a) && this.inPlay(a)) for (const d of this.defs(a)) this.call(d, "hitOnOther", a, null, h);
     }
     if (through <= 0) return;
     if (!blunt) return this.wound(rib, through, by);
@@ -1408,7 +1413,7 @@ export class Fight implements C {
     this.going = id;
     const done = (t: Omit<Throw, "act" | "id" | "n" | "kind" | "was">): void => {
       this.going = going;
-      if (x) this.goesHome(x, were, since);
+      if (x) this.goesHome(x, were, since, by);
       if (x && s.things.includes(x) && !this.isHeld(id) && x.left !== null) this.adrifts(x);
       this.thrown(hs, { act, id, n, kind, was, ...t });
     };
@@ -1538,14 +1543,14 @@ export class Fight implements C {
     return x;
   }
   /** A hand that is a thing was thrown, and is no more on the board: she sees with what number it comes back. `were`: the ships before it hit, and the wreck of each; `since`: the first hurt of that throw. */
-  private goesHome(x: Thing, were: ReadonlyMap<string, number>, since: number): void {
+  private goesHome(x: Thing, were: ReadonlyMap<string, number>, since: number, by: Arm | null = null): void {
     const { card: old } = x, d = old && this.def(old), back = this.s.things.includes(x) && this.isHeld(x.id) ? x : null;
     if (!old || d?.on.goesHome === undefined || (back === null && !this.s.later.includes(old))) return;
     // Its own from here on: a copy of the board that looks ahead has the same card.
     const card = (x.card = { ...old });
     this.s.later = this.s.later.map((q) => (q === old ? card : q));
     const hit = new Set(this.hurts.slice(since).flatMap(([by, ship]) => (by === x.id ? [ship] : []))).size, broke = [...were].reduce((sum, [id, wreck]) => sum + (this.foe(id) ? 0 : wreck), 0);
-    const n = d.on.goesHome(this, card, d.n, { hit, broke }, back);
+    const n = d.on.goesHome(this, card, d.n, { hit, broke, by }, back);
     if (back === null) this.ev.push({ t: "home", id: x.id, n });
   }
   /** The ships there are, and the number of the wreck that each would leave. */
@@ -1849,6 +1854,16 @@ export class Fight implements C {
     this.ev.push({ t: "returns", id: x.id, n: x.n, from: at, ...(off === x.id ? {} : { off }), ...(hand ? { arm: hand.id } : {}) });
     return x.home !== null || this.isHeld(x.id) || this.stow(x, undefined, hand);
   }
+  /**
+   * It is won as this turn ends. But two who broke The Winch by its chain saw a wreck of 16 float beside them, and the fight was over before a hand could
+   * reach it (2026-12-26): then it lies there for one turn more, with new hands, and that one ends the fight and does nothing else.
+   */
+  private wins(): void {
+    const { s } = this, lies = s.follows === undefined && s.battle === undefined && !(s.act === 3 && s.rank === "boss") && this.fell.some((id) => { const x = this.thing(id); return x !== undefined && x.home === null && !this.isHeld(id) && x.memo["pays"] !== 0; });
+    if (!lies) return this.won();
+    this.getsBack();
+    s.remains = true;
+  }
   private won(): void {
     if (this.s.over !== null) return;
     this.getsBack();
@@ -1983,7 +1998,9 @@ export class Fight implements C {
       return m && !this.s.used.includes(m.id) ? (m.d.on.uses?.(this, null, m.d.n) ?? NONE) : NONE;
     }
     const a = this.hand(who);
-    return a && this.ready(a) ? this.defs(a).flatMap((d) => d.on.uses?.(this, a, d.n) ?? NONE) : NONE;
+    if (!a) return NONE;
+    const free = this.ready(a), did = !free && a.acted && !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null;
+    return free || did ? this.defs(a).flatMap((d) => (free || d.on.usesNow?.(this, a, d.n) === true ? d.on.uses?.(this, a, d.n) ?? NONE : NONE)) : NONE;
   }
   private canPut(x: Thing | Foe | undefined, rib: number): boolean {
     return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.kind(x).rooted !== true && this.standing(x, rib)));
@@ -2100,7 +2117,7 @@ export class Fight implements C {
     for (const a of s.arms) {
       const open = drops.includes(a);
       if (open) add(`drop:${a.id}`, "drop", a.id, a.on as string);
-      if (!this.ready(a)) continue;
+      if (!this.ready(a)) { for (const to of this.usesOf(a.id)) add(`use:${a.id}:${to}`, "use", a.id, to); continue; }
       const takes = this.takes(a), then = open ? this.opened(a) : undefined;
       if (a.on === null || then !== undefined || takes.also.length > 0) {
         // The same hand once it has let go; none where it may not, or where that ends the fight.
@@ -2341,6 +2358,7 @@ export class Fight implements C {
   /** Steps 1 to 4: what happens before they act. false: the fight is over by it. */
   untilBlows(): boolean {
     const { s } = this;
+    if (s.remains === true) { this.won(); return false; }
     this.ending = true;
     if (s.battle !== undefined) this.sent = this.swarm();
     this.locked = this.caughtNow();
@@ -2364,7 +2382,7 @@ export class Fight implements C {
     if (this.lost()) return false;
     // 4. Is it won?
     if (!this.isWon()) return true;
-    this.won();
+    this.wins();
     return false;
   }
   /** What Swarmers do on her: each closes 1 of the wound it lies on, and each gives 1 blood. */
@@ -2407,13 +2425,13 @@ export class Fight implements C {
   /** Steps 1 to 7. */
   night(): void {
     const { s } = this;
-    if (!this.untilBlows()) return;
+    if (!this.untilBlows()) return s.remains === true && s.over === null ? this.turns() : undefined;
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
     this.boarded();
     if (s.over !== null || this.lost()) return;
     // The last of them has left: there is no turn after that with nobody in it.
-    if (this.isWon()) return this.won();
+    if (this.isWon()) { this.wins(); return s.remains === true ? this.turns() : undefined; }
     this.workAll("late");
     this.together(() => this.all("foesDone"));
     if (s.over !== null) return;
@@ -2441,8 +2459,14 @@ export class Fight implements C {
       f.whole = f.lost > 0 ? 0 : f.whole + 1;
       f.lost = 0;
     }
+    this.turns();
+  }
+  /** The empty hands go, the lights too, and what is counted by the turn begins anew. */
+  private turns(): void {
+    const { s } = this;
     this.spend();
-    if (s.battle !== undefined) { if (!this.cityTurns()) return; }
+    if (s.remains === true) { /* the ships are gone, and it costs nothing */ }
+    else if (s.battle !== undefined) { if (!this.cityTurns()) return; }
     else if (s.turn >= RULES.dark) this.darken(1);
     s.rest = false;
     const { flew: _, ...last } = s.now;

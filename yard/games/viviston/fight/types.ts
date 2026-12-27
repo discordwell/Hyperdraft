@@ -205,6 +205,8 @@ export type State = {
   readonly hulls?: number;
   /** The ships are as they are on Hard (`FoeKind.hard`). Left out: this is Regular, or an older build saved the fight, and it goes on by the rules it began with. */
   readonly hard?: true;
+  /** The last ship broke as a turn ended, and no hand had its wreck: there is one turn more to take it, on which nothing else happens (asked for so, 2026-12-27). */
+  remains?: true;
   /** Another ship lies behind this one, and comes as this one breaks (asked for so, 2026-12-24). */
   readonly follows?: true;
   /** Her cubicles that hold cargo, by their number (`cargoIn`): the first of these was the place of her first container as the fight began, and so on. */
@@ -290,6 +292,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   catches?(c: C, a: Hand, n: N, f: SeenFoe): boolean;
   /** The pull of any foe. */
   pull?(c: C, a: W, n: N, p: number, f: SeenFoe): number;
+  /** No ship has more pull than this, once each part has said its `pull`. */
+  pullMost?(c: C, a: Hand, n: N, f: SeenFoe): number;
   /** Grip on a foe that none of her hands gives: it holds and squeezes, and takes no place. */
   moors?(c: C, a: W, n: N, f: SeenFoe): number;
   /** true: it can hold this though a hand cannot (r, x, q, o, d, an empty or a spent hand). false: it cannot. undefined: as any hand. */
@@ -380,6 +384,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   excuses?(c: C, a: Hand, n: N, person: string): boolean;
   /** The targets of its own act, for `use`. */
   uses?(c: C, a: W, n: N): readonly string[];
+  /** Whether it can do that in the turn it has grabbed, too. */
+  usesNow?(c: C, a: Hand, n: N): boolean;
 
   // --- moments ---
   /**
@@ -433,6 +439,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   foesDone?(c: C, a: W, n: N): void;
   /** What it holds was hit. */
   hitOnHeld?(c: C, a: Hand, n: N, h: Readonly<Hit>): void;
+  /** The same, for a hand that does not hold it. */
+  hitOnOther?(c: C, a: Hand, n: N, h: Readonly<Hit>): void;
   /** A foe it holds lost hull. */
   hurtHeld?(c: C, a: Hand, n: N, f: SeenFoe, x: number, by: string): void;
   /** Any foe lost hull, held or not. */
@@ -475,7 +483,7 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
 
   // --- of a thing that carries this part's words (`c.words`) ---
   /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `hit`: how many ships it hit; `broke`: what those of them that broke leave, added up. Answers the number it comes back with. */
-  goesHome?(c: C, card: Card, n: N, t: { readonly hit: number; readonly broke: number }, back: SeenThing | null): number;
+  goesHome?(c: C, card: Card, n: N, t: { readonly hit: number; readonly broke: number; /** The hand whose act the throw was, if it was one. */ readonly by: Hand | null }, back: SeenThing | null): number;
   /** Something else is thrown while it is in the air. */
   alsoThrown?(c: C, x: SeenThing, n: N, t: Throw): void;
   /** The turn ends and it is still in the air. */
