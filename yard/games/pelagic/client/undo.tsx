@@ -169,7 +169,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
       {kept === null ? (
         <>
           {!long && (
-            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
+            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, marginRight: phone ? 10 : 0 }}>
               <Arrow size={phone ? 14 : 18} />
               UNDO
               {!low && did}
