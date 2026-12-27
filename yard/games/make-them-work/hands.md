@@ -108,7 +108,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F121. ~~The last night: the clock never shows its end. It stood at 5,040 and half a second later it was gone; 8,569, the largest number of the run, came two seconds later in the small print of the green plate. And while it runs the numbers stand on the boss's face. (phone4 0166-film, 0080-film, 0187-film: three nights of three)~~ da81ad5b71
 - F122. ~~LET'S GOOOO of the boss is painted over the desk of the banker beside her and reads as his. (desk4 0042)~~ da81ad5b71
 - F123. ~~Doug says "Could you maybe do mine too? If you're doing yours anyway?" after the first card and again after the second, and again on days 2 and 3. (F42 again; desk3, phone3)~~ da81ad5b71 (what was said is not shown again once a card is held)
-- F140. Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)
+- F140. ~~Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)~~ e9e74a049b
 - F132. ~~Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)~~ 55ac9e5b3e
 
 ## The fight: not understood
@@ -155,16 +155,16 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F130. ~~The lesson: "The next evening." and no evening was seen, a Lawyer sat there whom nobody had handed anything; Doug says +2 H and END TURN +0 H, and what a shrug is was never told; "Press the Accountability Partner: he goes first." while "goes first" stands at somebody else; "Step 2 does twice as much." and she showed +16 in place of +4, then the room was another one and she stood at +4. (phone3 0007, 0010, 0014, 0017)~~ da81ad5b71
 - F133. ~~How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)~~ 55ac9e5b3e
 - F134. ~~Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)~~ 55ac9e5b3e (it says "works 2 times" under the number)
-- F135. The counting number over a boss has no comma from a thousand on ("3977"), the clock and the week beside it have one; and with eight in the row Doug's +4 H runs into the sign he holds. (desk4 0174-film, 0171)
-- F136. "Whoever is highest", "whoever has most cans": which of them it is when two are level, the card does not say. (desk3, 2.4)
-- F137. OVERTIME said "boss 113 H left", and pressing the boss to go first made it WINS, with three others left standing. That one needs the boss alone, and that the win is one press away, nothing says. (desk3 0205)
-- F138. The Seating Plan: "Everybody in your row outdoes the one before him", its arrows stay from day to day, and whoever signs afterwards gets none. That it counts those who sat there when it was played, the card does not say. (desk4 0083, 0102-film)
-- F139. Phone: the first line of the room stands in the bar in a grey box without a face, and Doug answers. Who asked nobody can see; the same person met it in two acts. (With F132; phone3 0060-film, 0157-film)
-- F141. The Serial Founder "starts again with two new people, twice": he failed twice in the night and nobody came down, the room and the four upstairs stayed as they were. (desk3 0286, 0291-film)
-- F142. Promotion let go on somebody on the highest step says NOT NOW, twice; it is never. "Step 5 is the highest" would do. (phone3 0180-film)
-- F143. As a boss comes down the large THE BOSS lies on their own yellow sign BOSS, and CLUNK CLUNK stays written across them for the rest of the fight. (phone3 0165-film, 0171)
-- F144. Both buttons say WINS, 1,080 with the boss pressed first and 1,196 without: with the second four more would have signed and could have been asked along; with the first only one card stood there afterwards. The price of winning fast is told neither before nor after. (desk3 0289, 0290, 0296)
-- F145. The boss's last line on the green band lies over the heads of two others, and its tail points at the wrong one. (With F116, seen on f91ec00e69; desk4 0226-film)
+- F135. ~~The counting number over a boss has no comma from a thousand on ("3977"), the clock and the week beside it have one; and with eight in the row Doug's +4 H runs into the sign he holds. (desk4 0174-film, 0171)~~ e9e74a049b
+- F136. ~~"Whoever is highest", "whoever has most cans": which of them it is when two are level, the card does not say. (desk3, 2.4)~~ e9e74a049b (in the words Step and Can: the one further left)
+- F137. ~~OVERTIME said "boss 113 H left", and pressing the boss to go first made it WINS, with three others left standing. That one needs the boss alone, and that the win is one press away, nothing says. (desk3 0205)~~ e9e74a049b (the button says "boss first: wins")
+- F138. ~~The Seating Plan: "Everybody in your row outdoes the one before him", its arrows stay from day to day, and whoever signs afterwards gets none. That it counts those who sat there when it was played, the card does not say. (desk4 0083, 0102-film)~~ e9e74a049b (it says "now in your row")
+- F139. ~~Phone: the first line of the room stands in the bar in a grey box without a face, and Doug answers. Who asked nobody can see; the same person met it in two acts. (With F132; phone3 0060-film, 0157-film)~~ e9e74a049b (whoever asks stands in the room and says it there)
+- F141. ~~The Serial Founder "starts again with two new people, twice": he failed twice in the night and nobody came down, the room and the four upstairs stayed as they were. (desk3 0286, 0291-film)~~ e9e74a049b (the room was full: the note says "if there is room for them")
+- F142. ~~Promotion let go on somebody on the highest step says NOT NOW, twice; it is never. "Step 5 is the highest" would do. (phone3 0180-film)~~ e9e74a049b
+- F143. ~~As a boss comes down the large THE BOSS lies on their own yellow sign BOSS, and CLUNK CLUNK stays written across them for the rest of the fight. (phone3 0165-film, 0171)~~ e9e74a049b
+- F144. ~~Both buttons say WINS, 1,080 with the boss pressed first and 1,196 without: with the second four more would have signed and could have been asked along; with the first only one card stood there afterwards. The price of winning fast is told neither before nor after. (desk3 0289, 0290, 0296)~~ e9e74a049b (a win says how many have signed by then)
+- F145. ~~The boss's last line on the green band lies over the heads of two others, and its tail points at the wrong one. (With F116, seen on f91ec00e69; desk4 0226-film)~~ e9e74a049b
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)

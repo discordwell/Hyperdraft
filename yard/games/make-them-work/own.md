@@ -50,8 +50,8 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - Regular and Hard differ in his patience, 115 and 45, and in nothing else.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4, so that one meets what he does before he is full.
 
-**Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 36 of
-100, whoever knows it 99. Hard: 2 and 63. With the ten cards of the start and no other, whoever knows it wins 16 of 100 on Hard, with cards of one
+**Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 40 of
+100, whoever knows it 99. Hard: 2 and 59. With the ten cards of the start and no other, whoever knows it wins 16 of 100 on Hard, with cards of one
 kind 28, with whatever is good 59. A last building takes three to five days, and one night in it is nine tenths of all the hours.
 
 | | Here, and why in this world |
