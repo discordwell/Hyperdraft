@@ -20,6 +20,7 @@ O
 cat > "$d/page" <<P
 #!/bin/bash
 # page "ORDER" "ORDER": orders for the page, each in quotes; answers with a picture of it
+while [ -e ~/hands/hold ]; do sleep 1; done  # the server is being started anew
 if ! tmux has-session -t '=$name' 2>/dev/null; then
   [ "\${1:-}" = close ] && exit 0
   : > '$l/seat.log'; tmux new-session -d -s '$name' "bash '$l/open.sh'"
