@@ -53,9 +53,9 @@ const PAINTED = {
   ferdieOwes: painted('ferdieOwes', { pay: [1000, 830], work: [1250, 500] }),
   ferdieSold: painted('ferdieSold', { half: [525, 720], weapon: [1180, 600] }),
   inesWeds: painted('inesWeds', { dance: [620, 620], gift: [1310, 600] }),
-  inesKin: painted('inesKin', { side: [800, 400], hunt: [1400, 450] }),
-  brunoCooks: painted('brunoCooks', { eat: [600, 700], move: [768, 420] }),
-  brunoMoves: painted('brunoMoves', { stock: [512, 400], stay: [512, 900] }),
+  inesKin: painted('inesKin', { side: [700, 480], hunt: [300, 480] }),
+  brunoCooks: painted('brunoCooks', { eat: [530, 770], move: [795, 330] }),
+  brunoMoves: painted('brunoMoves', { stock: [830, 330], stay: [450, 1150] }),
   mirelaHeld: painted('mirelaHeld', { fine: [245, 1600], wall: [410, 200] }),
   mirelaOut: painted('mirelaOut', { ask: [560, 500], city: [980, 330] }),
 } as const satisfies Readonly<Record<string, Call>>;
