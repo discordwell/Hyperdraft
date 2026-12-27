@@ -45,6 +45,8 @@ export type Turn = {
   readonly hits: readonly (readonly [kind: string, rib: number | null, n: number, blunt: 0 | 1])[];
   /** What the turn cost her, by the kind of ship whose doing it was, the most first: how much, and in how many blows or wounds. The fight counts it so itself, also what bleeds later and what a missile does whose ship is gone. Not in a run that an older build wrote down. */
   readonly cost?: readonly (readonly [kind: string, n: number, times: number])[];
+  /** So many quarters of the city were lit after it, in the last battle. */
+  readonly lights?: number;
   /** What the next turn would bring if she did nothing: her wounds and every blow that is shown. */
   readonly due: number;
   /** The last ship was broken before any of this blood was lost: the wounds went on (one did, from 48 to 17, and that was the story; 2026-12-26). */
@@ -225,7 +227,7 @@ function turnOf(was: Seen, now: Seen | null, blood: number, said: readonly Ev[],
   const fault = drawn ? "readingLamp" : hits.some(([kind]) => kind === "fireship") && was.arms.some((a) => a.on !== null && fuses.has(a.on)) ? "fireship" : undefined;
   return {
     ...(fault === undefined ? {} : { fault }), n: was.turn, was: was.blood, blood, max: was.max, open, cut: now?.wounds.map((w) => w.n) ?? open, foes: was.foes.map((f): Foe => [f.id, f.kind, f.hull, f.max]), hands: was.arms.filter((a) => a.out <= 0).map((a) => [a.card, a.on]),
-    boxes: stoodIn(was), hits, cost: costOf(was, now, over, said), due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0), ...(now === null || now.over !== null ? {} : { next: loomsIn(now) }), ...(bled(was, now, said) ? { after: true } : {}),
+    ...(was.battle === undefined || now === null ? {} : { lights: now.lights }), boxes: stoodIn(was), hits, cost: costOf(was, now, over, said), due: now === null ? 0 : now.foes.reduce((n, f) => n + shots(f), 0) + now.wounds.reduce((n, w) => n + w.n, 0), ...(now === null || now.over !== null ? {} : { next: loomsIn(now) }), ...(bled(was, now, said) ? { after: true } : {}),
   };
 }
 
