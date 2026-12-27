@@ -178,7 +178,7 @@ export const station = foe({
   text: "Strikes when it's open. A hand or Swarmers on a shut one hold it shut. You don't have to break it.",
   // One held for good was a shutter less for the price of one hand: which of them does she let go of (asked for so, 2026-12-24)?
   hard: {
-    n: { hit: 14, times: 2 },
+    n: { hit: 16, times: 2 },
     // These words (asked for so, 2026-12-24); that it strikes even if it is broken, 2026-12-25.
     text: "Strikes when it's open, even if you break it. A hand or Swarmers keep a shut one shut, but it pulls {times:times} as hard each turn. You don't have to break it.",
     plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit, counts: true, sure: true }],
