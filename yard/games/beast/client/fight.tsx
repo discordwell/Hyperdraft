@@ -1219,14 +1219,14 @@ export function ComingSigns(props: ComerSigns) {
 }
 
 /** A thing still to come (table.tsx `comersOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
-function ComingSpot(props: ComerSigns & { readonly box: Rect; /** Its plate's place, and it as it will stand there (table.tsx `comersStand`). */ readonly plate: Rect | undefined; readonly stands: CageThing | undefined; readonly turn: number }) {
+function ComingSpot(props: ComerSigns & { readonly box: Rect; /** Its plate's place, and it as it will stand there (table.tsx `comersStand`). */ readonly plate: Rect | undefined; readonly stands: CageThing | undefined; readonly turn: number; /** A card is held: its words stay off the plate, as off every other. */ readonly held: boolean }) {
   const figure = thingFigure(props.comer.uid);
   const arrived = useArrived(figure);
   const words = useTip(nextTip(props), { focusable: false });
   return (
     <>
       {props.comer.into === null && <div {...words} data-coming={figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />}
-      {props.comer.into === null && props.plate !== undefined && props.stands !== undefined && <ThingLine figure={figure} waits={props.now !== "comes"} thing={props.stands} enemy={null} onBody={[]} turn={props.turn} box={props.plate} preview={null} own={null} gives={0} calming={false} pick={null} signs={[]} play={undefined} />}
+      {props.comer.into === null && props.plate !== undefined && props.stands !== undefined && <ThingLine figure={figure} waits={props.now !== "comes"} thing={props.stands} enemy={null} onBody={[]} turn={props.turn} box={props.plate} held={props.held} preview={null} own={null} gives={0} calming={false} pick={null} signs={[]} play={undefined} />}
       <ComingSigns {...props} />
     </>
   );
@@ -2526,7 +2526,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       })}
       {comers.map((c) => {
         const s = l.stands.get(thingFigure(c.into ?? c.uid));
-        return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} now={comesIn} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} plate={l.lines.get(c.uid)} stands={comerThings.get(c.uid)} turn={v?.turn ?? enc.turn} over={s.intent} />;
+        return s === undefined ? null : <ComingSpot key={`next-${c.uid}`} now={comesIn} comer={c} says={comingLine(cageOf(o), c)} box={figureBox(s, c.enemy, played)} plate={l.lines.get(c.uid)} stands={comerThings.get(c.uid)} turn={v?.turn ?? enc.turn} held={lifted !== null} over={s.intent} />;
       })}
       {dealt && expectedOf(m).map((x) => {
         const s = l.stands.get(thingFigure(x.uid)), plate = l.lines.get(x.uid);
