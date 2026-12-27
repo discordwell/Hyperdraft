@@ -216,8 +216,10 @@ export class Raster {
   }
   // a pixel that needs no body under it: things drawn flat. What lies nearer still hides it
   stamp(x, y, z, code) { if (x < 0 || y < 0 || x >= this.W || y >= this.H) return; const i = y * this.W + x; if (z < this.idz[i]) return; this.idx[i] = code; this.idz[i] = z }
+  has(x, y, code) { return x >= 0 && y >= 0 && x < this.W && y < this.H && this.idx[y * this.W + x] === code }
   stroke(pts, code, near = 2, on = null) {
     const s = pts.map((p) => [this.sx(p) - 0.5, this.sy(p) - 0.5, this.sz(p)])
+    if (s.length === 1) this.put(s[0][0], s[0][1], s[0][2], code, near, on)
     for (let k = 1; k < s.length; k++) {
       const [ax, ay, az] = s[k - 1], [bx, by, bz] = s[k], X0 = Math.round(ax), Y0 = Math.round(ay), X1 = Math.round(bx), Y1 = Math.round(by)
       const n = Math.max(Math.abs(X1 - X0), Math.abs(Y1 - Y0))

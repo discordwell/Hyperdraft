@@ -17,14 +17,15 @@ export const toRgb = ([L, a, b]) => {
 export const mixLab = (a, b, t) => { const p = toLab(hexRgb(a)), q = toLab(hexRgb(b)); return [0, 1, 2].map((i) => p[i] + (q[i] - p[i]) * t) }
 // lab: the middle tone. k: how far the tones lie apart.
 export const ramp = (lab, k = 1) => {
-  const [L, a, b] = lab
+  const [L, a, b] = lab, own = typeof k === 'object' ? k : null; if (own) k = 1
   const at = (dl, warm, sat = 1) => toRgb([Math.max(0.06, L + dl * k), a * sat + warm * 0.4, b * sat + warm])
-  return [toRgb([0.13 + L * 0.16, a * 0.55 + 0.008, b * 0.4 - 0.014]), at(-0.13, -0.018, 1.02), at(0, 0), at(0.09, 0.012, 0.98), at(0.17, 0.02, 0.85)]
+  return [toRgb([0.13 + L * 0.16, a * 0.55 + 0.008, b * 0.4 - 0.014]), at(own ? -own.dark : -0.13, own ? -0.002 : -0.018, 1.02), at(0, 0), at(own ? own.light : 0.09, own ? 0.006 : 0.012, 0.98), at(0.17, 0.02, 0.85)]
 }
 // All stuffs of a person together: tones that nobody could tell apart are made one (hue counts more than brightness), lines most of all, so that he keeps to a small set of colours.
 // The order is that of the list and not of the picture, so nothing changes colour from one drawing to the next.
+export const INK = [27, 19, 21]
 export const palette = (colours, contrast = {}, near = 4, lines = 13) => {
-  const kept = [], out = {}
+  const kept = [{ tone: 0, lab: toLab(INK), rgb: INK }], out = {}
   for (const tone of [2, 3, 1, 0, 4]) for (const k in colours) {
     const c = (out[k] ||= ramp(colours[k], contrast[k] ?? 1)), lab = toLab(c[tone]); let best = null, d = (tone === 0 ? lines : tone === 2 ? near / 2 : near) / 100
     for (const q of kept) { if ((q.tone === 0) !== (tone === 0)) continue; const h = tone ? 2.4 : 1, e = Math.hypot(lab[0] - q.lab[0], h * (lab[1] - q.lab[1]), h * (lab[2] - q.lab[2])); if (e < d) { d = e; best = q } }

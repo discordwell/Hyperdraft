@@ -41,7 +41,7 @@ export function faceOf(id: string, level: number, uid = 0): CardFace {
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */
-export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts) });
+export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts), signed: m.obs.own.signed.length, slippers: m.obs.act === 1 });
 
 export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>

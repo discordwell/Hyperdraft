@@ -21,8 +21,8 @@ export class Figure {
       const g = open ? (k.gap || 0) * PI / 180 : 0
       for (let c = 0; c < cols; c++) {
         const th = open ? g + (2 * PI - 2 * g) * c / (cols - 1) : -PI + 2 * PI * c / cols
-        const u = k.bump ? k.bump(th) : 0, s = sgnPow(Math.sin(th), k.e || 2) * (k.w + u), q = Math.cos(th), t = sgnPow(q, k.e || 2) * ((q > 0 ? k.f : k.b) + u), i = (r * cols + c) * 3
-        P[i] = k.c[0] + k.X[0] * s + k.Z[0] * t; P[i + 1] = k.c[1] + k.X[1] * s + k.Z[1] * t; P[i + 2] = k.c[2] + k.X[2] * s + k.Z[2] * t
+        const u = k.bump ? k.bump(th) : 0, s = sgnPow(Math.sin(th), k.e || 2) * (k.w + u), q = Math.cos(th), t = sgnPow(q, k.e || 2) * ((q > 0 ? k.f : k.b) + u), i = (r * cols + c) * 3, up = k.lift ? k.lift(th) : 0, Y = up ? cross(k.Z, k.X) : null
+        P[i] = k.c[0] + k.X[0] * s + k.Z[0] * t; P[i + 1] = k.c[1] + k.X[1] * s + k.Z[1] * t; P[i + 2] = k.c[2] + k.X[2] * s + k.Z[2] * t; if (up) { P[i] += Y[0] * up; P[i + 1] += Y[1] * up; P[i + 2] += Y[2] * up }
       }
     })
     this.r.net(P, rings.length, cols, !open, part)
@@ -60,7 +60,7 @@ export class Figure {
     const r = this.r, snap = (p, a, b) => { if (!ph || r.lie || r.zoom !== 1) return p; const x = r.sx(p), y = r.sy(p); return [p[0] + Math.round(x - a) + a - x, p[1] - (Math.round(y - b) + b - y), p[2]] }
     const B = { raw: [] }, yaw = N.yaw + ch.yaw
     B.base = turn(yaw)
-    const stood = N.ankle + (N.thigh + N.shin) * (1 - N.slack) + ch.dip, hipY = mix(stood, SEAT + N.butt * 0.4, ch.seat)
+    const stood = N.ankle + (N.thigh + N.shin) * (1 - N.slack) + (N.straight ?? 0) + ch.dip, hipY = mix(stood, SEAT + N.butt * 0.4, ch.seat)
     const at = (x, y, z) => apply(B.base, [x, y, z])
     let o = at(ch.hipX, hipY, N.hipFwd + ch.hipZ); o = add(o, [ch.x, 0, 0]); B.raw[0] = o; o = snap(o, ph?.[0], ph?.[1])
     B.pelvis = { o, m: times(times(times(B.base, turn(ch.hipYaw)), tilt(ch.hipRoll)), forward(N.pelTilt + ch.pel)) }
@@ -100,7 +100,7 @@ export class Figure {
   }
   // the bare outline of the trunk at a height over the hips
   trunk(N, h) {
-    const bump = (c, w) => Math.exp(-(((h - c) / w) ** 2))
+    const hang = N.hang ? (h < N.bellyH ? 0.62 : 1.15) : 1, bump = (c, w) => Math.exp(-(((h - c) / (w * hang)) ** 2)) // a belly that hangs: full below, easy above
     const w = curve([[-8, N.hipsW - 0.6], [-2, N.hipsW], [N.waistH - 1, N.waistW], [N.chestH, N.chestW], [N.shoulderH - 4, N.chestW * 0.96], [N.shoulderH - 0.5, N.chestW * 0.74], [N.neckH - 0.6, N.neckR + 1.2], [N.neckH + 1, N.neckR + 0.2]], h) + N.belly * 0.42 * bump(N.bellyH, 5.5)
     const f = curve([[-8, 4.4], [-2, 5.2], [N.waistH - 1, 5.0], [N.chestH, 5.4 + N.chestD], [N.shoulderH - 4, 5.0 + N.chestD * 0.8], [N.shoulderH - 0.5, 3.8], [N.neckH + 1, N.neckR]], h) + N.belly * bump(N.bellyH, 5.2)
     const b = curve([[-8, 5.0], [-3, 5.6 + N.butt], [N.waistH - 1, 4.6], [N.chestH + 1, 5.6 + N.back], [N.shoulderH - 2, 5.2 + N.back * 0.8], [N.neckH + 1, N.neckR + 0.4]], h)
@@ -123,13 +123,14 @@ export class Figure {
     let c = a.o
     if (h < -3) { const d = clamp((-3 - h) / 28); const e = g.flare ? clamp((-3 - h) / 7) : 0; w += g.flare * d + e * 1.8; f += g.flare * d * 0.8 + e * 1.6; b += g.flare * d + e * 0.6; c = add(c, mul(ch.sway, d)); }
     const m = h < 0 ? mixM(a.m, B.base, clamp(-h / 10)) : a.m
-    return { c, X: m[0], Z: m[2], w, f, b, e: 2.3, h, bump }
+    const ride = g.ride ? g.ride * clamp(1 - (h + g.hem) / 8) : 0
+    return { c, X: m[0], Z: m[2], w, f, b, e: 2.3, h, bump, lift: ride ? (th) => ride * Math.max(0, Math.cos(th)) ** 0.7 : null }
   }
-  gapAt(N, g, h) { return !g.open ? 0 : Math.max(0, curve([[-g.hem, g.gapLow], [0, g.gapMid], [N.chestH, g.gapTop], [N.neckH, g.gapNeck ?? g.gapTop + 8]], h)) }
+  gapAt(N, g, h) { return !g.open ? 0 : Math.max(0, curve([[-g.hem, g.gapLow], [0, g.gapMid], [N.chestH, g.gapTop], ...(g.zipTo ? [[N.neckH - g.zipTo, g.gapTop]] : []), [N.neckH, g.gapNeck ?? g.gapTop + 8]], h)) }
   // the place on the outside of a garment
   onTop(N, B, g, h, deg, ch, lift = 0.25) {
     const k = this.topRing(N, B, g, h, ch), t = deg * PI / 180, s = sgnPow(Math.sin(t), k.e) * (k.w + lift), q = Math.cos(t), z = sgnPow(q, k.e) * ((q > 0 ? k.f : k.b) + lift)
-    return add(k.c, add(mul(k.X, s), mul(k.Z, z)))
+    return add(add(k.c, add(mul(k.X, s), mul(k.Z, z))), k.lift ? mul(cross(k.Z, k.X), k.lift(t)) : [0, 0, 0])
   }
   top(N, B, g, ch, outer) {
     const r = this.r, mat = this.mat(g.mat), rings = [], neck = N.neckH - (g.neckDrop ?? 0.6)
@@ -139,14 +140,14 @@ export class Figure {
     const p = r.addPart(g.name, { mat, group: g.name, inside, line: g.open ? 0.35 : 0.8, hard: false, paint: g.paint, tones: g.tones || [0.32, 0.8, 2] })
     this.loft(p, rings, g.open ? 26 : 20, !!g.open)
     if (g.rib) {
-      const q = r.addPart(g.name + ' rib', { mat: this.mat(g.ribMat || g.mat), group: g.name, bias: -0.22, line: 0.7 })
+      const q = r.addPart(g.name + ' rib', { mat: this.mat(g.ribMat || g.mat), group: g.ribs ? 'hem' : g.name, bias: g.ribs ? 0 : -0.22, tones: g.tones, line: g.ribs ? 0.15 : 0.7, weak: !!g.ribs, paint: g.ribs && r.zoom > 1.4 ? (u) => ((u * 46) % 1 < 0.3 ? { tone: 1 } : null) : null })
       this.loft(q, [-g.hem - 0.9, -g.hem + 0.3, -g.hem + 1.2].map((h) => { const k = this.topRing(N, B, g, Math.max(h, -g.hem), ch); return { ...k, c: add(k.c, [0, h < -g.hem ? -0.9 : 0, 0]), w: k.w + 0.35, f: k.f + 0.35, b: k.b + 0.35, gap: this.gapAt(N, g, h) } }), g.open ? 26 : 20, !!g.open)
     }
     if (!g.noSleeves) this.sleeves(N, B, g); else if (g.bareArms) this.bareArms(N, B, g)
     if (g.collar) this.collar(N, B, g, ch)
     if (g.hood) {
       const at = (d, h, out) => { const k = B.at(h), t = d * PI / 180, u = this.trunk(N, N.neckH); return add(k.o, add(mul(k.m[0], Math.sin(t) * (u.w + out)), mul(k.m[2], Math.cos(t) * (Math.cos(t) > 0 ? u.f + out * 0.8 : u.b + out)))) }
-      const q = r.addPart(g.name + ' hood', { mat, group: g.name + ' hood', line: 0.5 }), pts = []
+      const q = r.addPart(g.name + ' hood', { mat, group: g.name + ' hood', line: 0.5, tones: g.ribs ? g.tones : undefined }), pts = []
       for (let d = 28; d <= 332; d += 19) { const back = (1 - Math.cos((d - 0) * PI / 180)) / 2; pts.push([at(d, N.neckH - 1.6 + back * (0.6 + g.hood * 0.9), 0.7 + back * g.hood * 1.3), 1.0 + back * g.hood, 1.2 + back * g.hood * 1.3]) }
       this.tube(q, pts, [0, 1, 0], { cols: 8 })
     }
@@ -154,7 +155,7 @@ export class Figure {
   sleeves(N, B, g) {
     const r = this.r, L = g.sleeve ?? 1
     B.arm.forEach((a, i) => {
-      const nm = 'arm' + i, p = r.addPart(nm + g.name, { mat: this.mat(g.sleeveMat || g.mat), group: g.name + (L < 0.6 ? 's' : ''), line: 1.7, tones: g.tones || [0.32, 0.8, 2], inside: 0 })
+      const nm = 'arm' + i, p = r.addPart(nm + g.name, { mat: this.mat(g.sleeveMat || g.mat), group: g.name + (L < 0.6 ? 's' : ''), line: 1.7, tones: g.tones || [0.32, 0.8, 2], inside: 0, paint: g.sleevePaint ? g.sleevePaint(i, N.armU + N.armF, r.zoom) : null })
       const R1 = N.armR + g.off * 0.75 + g.loose * 0.25, R2 = N.foreR + g.off * 0.75 + g.loose * 0.4, pts = []
       const along = (t) => (t <= 0.5 ? mixV(a.sh, a.elbow, t * 2) : mixV(a.elbow, a.wrist, t * 2 - 1))
       const bendP = mul(norm(sub(a.elbow, mixV(a.sh, a.wrist, 0.5))), 0.5)
@@ -164,10 +165,11 @@ export class Figure {
         let c = along(t); if (t > 0.42 && t < 0.58) c = add(c, mul(bendP, -0.7))
         // too long a sleeve gathers above the wrist and in the elbow
         const w = g.bag * (L < 0.6 ? 0 : (t > 0.6 ? 1 : 0.4)) * Math.sin(t * 46 + i * 2)
-        const q = L < 0.6 ? 0 : g.bag * (0.35 + 0.65 * clamp((t - 0.3) / 0.3))
-        pts.push([add(c, mul(B.base[2], w * 0.2)), rad + w * 0.2 + (t > 0.6 ? g.bag * 0.25 : 0), undefined, undefined, q > 0.02 ? (th) => q * 0.5 * Math.sin(t * 40 + th * (i ? 1.8 : -1.8) + i) : null])
+        const heap = g.push ? g.push * clamp((t - (L - 0.16)) / 0.1) : 0, q = L < 0.6 ? 0 : g.bag * (0.35 + 0.65 * clamp((t - 0.3) / 0.3))
+        pts.push([add(c, mul(B.base[2], w * 0.2)), rad + heap * (0.75 + 0.35 * Math.sin(t * 70)) + w * 0.2 + (t > 0.6 ? g.bag * 0.25 : 0), undefined, undefined, q > 0.02 ? (th) => q * 0.5 * Math.sin(t * 40 + th * (i ? 1.8 : -1.8) + i) : null])
       }
       if (L < 0.6) pts[pts.length - 1][1] += 0.5
+      const over = L > 0.9 ? g.over || 0 : 0, od = a.hand ? norm(add(mul(norm(sub(a.wrist, a.elbow)), 0.5), mul(a.hand.d, 0.5))) : [0, -1, 0]; for (let q = 1; q <= over; q++) pts.push([add(a.wrist, mul(od, q)), R2 * 1.02 + 0.2])
       this.tube(p, pts, B.base[2], { cols: 10, end: false })
       if (L < 0.9) { // the bare arm that comes out of a short sleeve
         const q = r.addPart(nm + 'bare', { mat: this.mat('skin'), group: 'bare' + i, line: 0.6 }), k = []
@@ -175,8 +177,8 @@ export class Figure {
         this.tube(q, k, B.base[2], { cols: 10, start: false })
       }
       if (L > 0.6 && g.cuff !== 0) {
-        const q = r.addPart(nm + g.name + ' cuff', { mat: this.mat(g.ribMat || g.mat), group: g.name, bias: -0.18, line: 0.8 }), d = norm(sub(a.wrist, a.elbow)), e = along(Math.min(L, 0.95)), cr = (g.cuff || 0) + N.foreR + g.off * 0.6
-        this.tube(q, [[sub(e, mul(d, 0.6)), cr], [add(e, mul(d, 1.5)), cr * 0.96]], B.base[2], { cols: 10 })
+        const q = r.addPart(nm + g.name + ' cuff', { mat: this.mat(g.ribMat || g.mat), group: g.ribs ? 'cuff' + i : g.name, bias: g.ribs ? 0 : -0.18, tones: g.ribs ? g.tones : undefined, line: g.ribs ? 0.15 : 0.8, paint: g.ribs && r.zoom > 1.4 ? (u) => ((u * 14) % 1 < 0.3 ? { tone: 1 } : null) : null }), d = over ? od : norm(sub(a.wrist, a.elbow)), e = add(along(Math.min(L, 0.95)), mul(d, over)), cr = (g.cuff || 0) + (g.push ? mix(N.foreR, (N.armR + N.foreR) / 2 + 0.5, clamp((0.95 - L) / 0.3)) : N.foreR) + g.off * 0.6
+        this.tube(q, [[sub(e, mul(d, g.ribs ? 1.6 : 0.6)), cr], [add(e, mul(d, 1.5)), cr * 0.96]], B.base[2], { cols: 10 })
       }
     })
   }
@@ -185,18 +187,24 @@ export class Figure {
       this.tube(this.r.addPart('arm' + i + 'bare', { mat: this.mat('skin'), group: 'bare' + i, line: 0.7 }), k, B.base[2], { cols: 10 }) })
   }
   collar(N, B, g, ch) {
-    const q = this.r.addPart(g.name + ' collar', { mat: this.mat(g.collarMat || g.mat), group: g.name + ' collar', line: 0.4, inside: this.r.addPart(g.name + ' collar inside', { mat: this.mat(g.lining || g.mat), group: g.name + ' collar', bias: -0.5 }) })
+    const q = this.r.addPart(g.name + ' collar', { mat: this.mat(g.collarMat || g.mat), group: g.name + ' collar', line: 0.4, tones: g.ribs ? g.tones : undefined, inside: this.r.addPart(g.name + ' collar inside', { mat: this.mat(g.lining || g.mat), group: g.name + ' collar', bias: -0.5 }) })
     const k = B.at(N.neckH - 1), u = this.trunk(N, N.neckH - 0.4), H = g.collar, o = g.collarOut ?? 1
     const ring = (y, out, gap) => ({ c: add(k.o, mul(k.m[1], y)), X: k.m[0], Z: k.m[2], w: u.w + out, f: u.f + out, b: u.b + out, gap, e: 2 })
     this.loft(q, [ring(-0.8, 0.4 + g.off * 0.4, g.collarGap ?? 24), ring(H * 0.5, 0.3 + o * 0.4 + g.off * 0.3, (g.collarGap ?? 24) + 4), ring(H, 0.3 + o + g.off * 0.3, (g.collarGap ?? 24) + 12)], 18, true)
   }
+  // what the hoodie does not cover
+  gut(N, B) {
+    const r = this.r, rings = []; for (let h = -4; h <= 11; h += 1) { const u = this.trunk(N, h), bare = this.trunk({ ...N, belly: 0 }, h), k = clamp((h + 3.4) / 2.4), a = B.at(h); rings.push({ c: a.o, X: a.m[0], Z: a.m[2], w: mix(bare.w - 1, u.w - 0.1, k), f: mix(bare.f - 1, u.f, k), b: u.b - 0.4, e: 2.1 }) }
+    this.loft(r.addPart('gut', { mat: this.mat('skin'), group: 'gut', line: 0.4, tones: [0.1, 0.8, 2] }), rings, 20)
+    this.after.push(() => { const a = B.at(N.bellyH - 0.6), p = add(a.o, add(mul(a.m[0], -0.4), mul(a.m[2], this.trunk(N, N.bellyH - 0.6).f + 0.2))); r.put(r.sx(p) - 0.5, r.sy(p) - 0.5, r.sz(p), this.code('skin', 1), 2, 'gut'); if (r.zoom > 1.4) r.put(r.sx(p) - 0.5, r.sy(p) - 1.5, r.sz(p), this.code('skin', 1), 2, 'gut') })
+  }
   pants(N, B, g) {
     const r = this.r, m = this.mat(g.mat), sag = g.sag, rings = []
     const tones = g.tones || [0.26, 0.82, 2], p = r.addPart('pants', { mat: m, group: 'pants', tones })
-    for (const h of [-9 - sag, -7 - sag, -4, -1, 2, N.waistH - 3]) { const u = this.trunk(N, Math.max(h, -7)), a = B.at(h), k = h < -6 ? 0.8 : 1; rings.push({ c: a.o, X: a.m[0], Z: a.m[2], w: (u.w + g.off * 0.6) * k, f: (u.f - N.belly * 0.45 + g.off * 0.6) * k, b: (u.b + g.off * 0.7) * k, e: 2.2 }) }
+    for (const h of [-9 - sag, -7 - sag, -4, -1, 2, N.waistH - 3, ...(g.high ? [N.waistH - 3 + g.high] : [])]) { const u = this.trunk(g.under ? { ...N, belly: 0 } : N, Math.max(h, -7)), a = B.at(h), k = h < -6 ? 0.8 : 1, low = g.under ? g.under * clamp((h + 6) / 8) : 0; rings.push({ lift: low ? (th) => -low * Math.max(0, Math.cos(th)) : null, c: a.o, X: a.m[0], Z: a.m[2], w: (u.w + g.off * 0.6) * k, f: (u.f - (g.under ? 0 : N.belly * 0.45) + g.off * 0.6) * k, b: (u.b + g.off * 0.7) * k, e: 2.2 }) }
     this.loft(p, rings, 16)
     B.leg.forEach((l, i) => {
-      const q = r.addPart('leg' + i, { mat: m, group: 'pants', line: 2.2, tones, paint: g.paintMat ? (u) => (Math.abs(u - (i ? 0.75 : 0.25)) < 0.06 ? { mat: this.mat(g.paintMat) } : null) : g.crease ? (u, v) => (Math.abs(u - 0.5) < 0.035 && v > 0.12 ? { l: 0.5 } : null) : g.paint }), pts = [], fr = apply(l.fm, [0, 0, 1])
+      const q = r.addPart('leg' + i, { mat: m, group: 'pants', line: 2.2, tones, paint: g.paintMat ? (u) => (Math.abs(u - (i ? 0.75 : 0.25)) < 0.06 ? { mat: this.mat(g.paintMat) } : null) : g.legPaint ? g.legPaint(i, N.thigh + N.shin, r.zoom) : g.crease ? (u, v) => (Math.abs(u - 0.5) < 0.035 && v > 0.12 ? { l: 0.5 } : null) : g.paint }), pts = [], fr = apply(l.fm, [0, 0, 1])
       const R = [[0, N.thighR * 0.8], [0.2, N.thighR * 0.98 + g.thigh], [0.42, N.thighR * 0.8 + g.knee], [0.5, N.kneeR + g.knee], [0.62, N.calfR + g.knee * 0.9], [0.8, N.calfR * 0.86 + g.hem], [1, N.ankleR + g.hem]]
       const end = add(l.ankle, mul(norm(sub(l.ankle, l.knee)), g.long)), shin = len(sub(end, l.knee))
       for (let t = 0; t <= 1.001; t += 0.033) {
@@ -216,6 +224,7 @@ export class Figure {
       if (g.cuff) { const d = norm(sub(l.ankle, l.knee)); this.tube(r.addPart('legcuff' + i, { mat: this.mat(g.cuffMat || g.mat), group: 'legcuff', line: 0.6, bias: g.cuffBias ?? 0.1 }), [[sub(end, mul(d, g.cuff)), N.ankleR + g.hem + 0.5], [add(end, mul(d, 0.2)), N.ankleR + g.hem + 0.5]], fr, { cols: 12 }) }
       if (g.pads) { const k = r.addPart('pad' + i, { mat: this.mat(g.padMat), group: 'pad', line: 0.3 }), d = norm(sub(l.ankle, l.hip)), c = add(l.knee, mul(fr, N.kneeR + g.knee - 1.2)); this.tube(k, [[sub(c, mul(d, 2.6)), 2.4, 1.6], [c, 3, 2.2], [add(c, mul(d, 2.6)), 2.4, 1.6]], fr, { cols: 8 }) }
     })
+    if (g.cords > 0.3) this.after.push(() => { const top = 1.6 - (g.under || 0); for (const [x, l] of [[-1.5, 8], [1.5, 6.4]]) { const a = B.at(0), bare = { ...N, belly: 0 }, p = (y) => add(B.at(y).o, add(mul(a.m[0], x), mul(a.m[2], this.trunk(bare, Math.max(y, -7)).f + 1.6))); r.stroke([p(top), p(top - l)], this.code('string', 3), 3, 'pants'); if (r.zoom > 1.4) r.stroke([p(top - l), p(top - l - 0.8)], this.code('string', 2), 3, 'pants') } })
     if (g.belt) { const q = r.addPart('belt', { mat: this.mat(g.beltMat), group: 'belt', line: 0.4 }); this.loft(q, [N.waistH - 4.6, N.waistH - 2.8].map((h) => { const u = this.trunk(N, h), a = B.at(h); return { c: a.o, X: a.m[0], Z: a.m[2], w: u.w + 0.9, f: u.f - N.belly * 0.45 + 1, b: u.b + 0.9, e: 2.2 } }), 16) }
   }
   // the bib of the overalls and its two straps, over what he wears on his chest
@@ -239,11 +248,12 @@ export class Figure {
         this.tube(r.addPart('sock' + i, { mat: this.mat(g.bareHeel ? 'skin' : 'sock'), group: 'sock' + i, line: 0.5 }), [[at(0, s + 1.6, -1.6), 2.1 * k, 1.9], [at(0, s + 4, -0.8), 2.3 * k, 2.4], [add(l.ankle, mul(norm(sub(l.knee, l.ankle)), 3)), 2.3]], X, { cols: 10 })
         loft(u, [[0.2, 2.5, 4.2 + s, s * 0.5], [2.2, 2.9, 4.4 + s, s * 0.5], [4.4, 3.1, 3.9 + s, s * 0.5], [6.8, 3.0, 3.4 + s, s * 0.5], [8, 2.5, 2.6 + s, s * 0.5]], 0)
       } else loft(u, [[-3.0, 2.1, 5 + s, s * 0.5], [-1.2, 2.6, 5.6 + s, s * 0.5], [1.4, 2.6, 5.2 + s, s * 0.5], [3.6, 2.7, 3.9 + s + t * 0.3, s * 0.5], [6, 3.0, 2.7 + s + t, s * 0.5], [8, 2.6, 2.2 + s + t * 1.1, s * 0.5]], 0)
-      const q = r.addPart('sole' + i, { mat: this.mat(g.soleMat), group: 'sole' + i, line: 0.6, noShadow: true, noInner: true, tones: [-9, -0.12, 2] })
+      const q = r.addPart('sole' + i, { mat: this.mat(g.soleMat), group: 'sole' + i, line: 0.6, noShadow: true, noInner: !g.rows, tones: [-9, -0.12, 2] })
       loft(q, [[-3.3, 2.3, s + 0.3], [0, 2.7, s + 0.2], [3.5, 2.9, s + 0.2], [6, 3.3, s + 0.2], [8.4, 2.8, s + 0.4]], 0)
-      if (g.shaft) { const d = norm(sub(l.knee, l.ankle)), fr = l.fm[2]; this.tube(r.addPart('shaft' + i, { mat: this.mat(g.mat), group: 'shoe' + i, line: 0.9, tones: g.tones }), [[add(l.ankle, mul(d, -1.5)), 2.9 + g.wide * 0.4], [add(l.ankle, mul(d, g.shaft * 0.5)), 3.0 + g.wide * 0.8], [add(l.ankle, mul(d, g.shaft)), 3.1 + g.wide]], fr, { cols: 12, start: false, end: false })
+      if (g.shaft > 1.2) { const d = norm(sub(l.knee, l.ankle)), fr = l.fm[2]; this.tube(r.addPart('shaft' + i, { mat: this.mat(g.mat), group: 'shoe' + i, line: 0.9, tones: g.tones }), [[add(l.ankle, mul(d, -1.5)), 2.9 + g.wide * 0.4], [add(l.ankle, mul(d, g.shaft * 0.5)), 3.0 + g.wide * 0.8], [add(l.ankle, mul(d, g.shaft)), 3.1 + g.wide]], fr, { cols: 12, start: false, end: false })
         this.tube(r.addPart('rim' + i, { mat: this.mat(g.rimMat || g.mat), group: 'rim' + i, line: 0.5, bias: 0.1 }), [[add(l.ankle, mul(d, g.shaft - 0.8)), 3.4 + g.wide], [add(l.ankle, mul(d, g.shaft + 0.5)), 3.4 + g.wide]], fr, { cols: 12 }) }
-      if (g.laces) this.after.push(() => { for (const [z, y] of [[2.2, 5.0], [3.9, 4.1]]) r.stroke([at(-1.1, y + s + t * 0.3, z), at(1.1, y + s + t * 0.3, z)], this.code(g.laces, 3), 1.6) })
+      if (g.rows && r.zoom > 1.4) this.after.push(() => { const c = this.code(g.mat, 1), x = i ? 1 : -1; r.stroke([at(x * 2.7, s + 3.8, 0.6), at(x * 3.0, s + 2.0, 2.2), at(x * 3.2, s + 1.0, 4.8)], c, 1.2, 'shoe' + i) })
+      if (g.laces) this.after.push(() => { for (const [z, y] of g.rows && g.shaft > 2.4 ? [[3.0, 5.0 + g.shaft * 0.55], [3.2, 5.6], [3.4, 3.6]].slice(r.zoom > 1.4 ? 0 : 1) : g.rows && r.zoom > 1.4 ? [[1.2, 5.4], [2.6, 4.8], [4.0, 4.1]] : [[2.2, 5.0], [3.9, 4.1]]) r.stroke([at(-1.1, y + s + t * 0.3, z), at(1.1, y + s + t * 0.3, z)], this.code(g.laces, 3), 1.6) })
     })
   }
 
@@ -291,7 +301,7 @@ export class Figure {
   head(N, B, person, ch) {
     const r = this.r, H = B.head, sh = this.headShape(N), scale = N.headS
     const beard = N.beard, rows = sh.length, m = this.mat('skin')
-    const part = r.addPart('head', { mat: m, group: 'head', line: 1.4, tones: [0.24, 0.74, 2], paint: (u, v) => this.beard(N, u, v * 18.9 - 0.7) })
+    const part = r.addPart('head', { mat: m, group: 'head', line: 1.4, tones: N.heavy ? [0.02, 0.86, 2] : [0.24, 0.74, 2], paint: (u, v) => this.beard(N, u, v * 18.9 - 0.7) })
     // rings at even heights, so that v tells the height
     const S = [], n = 15
     for (let i = 0; i < n; i++) {
@@ -301,9 +311,11 @@ export class Figure {
     }
     this.loft(part, S, 20)
     const at = (x, y, z) => H.at([x * scale, y * scale, z * scale])
-    const nose = r.addPart('nose', { mat: m, group: 'head', line: 9, noInner: true })
-    this.tube(nose, [[at(0, 9.6, 6.0), 0.6], [at(0, 8, 6.9 + N.nose * 0.5), 0.8], [at(0, 6.6 - N.noseDrop, 7.6 + N.nose), 1.15]], H.m[2], { cols: 8 })
-    for (const s of [-1, 1]) this.tube(r.addPart('ear' + s, { mat: m, group: 'ear' + s, line: 0.8, bias: -0.05 }), [[at(s * 6.4, 6.6, -1.0), 0.7, 0.9], [at(s * 6.9, 8.4, -1.2), 0.8, 1.35], [at(s * 6.8, 10, -1.5), 0.6, 1.1]], H.m[2], { cols: 8 })
+    const nose = r.addPart('nose', { mat: m, group: N.noseL ? 'nose' : 'head', line: N.noseL ? 0.9 : 9, weak: true, noInner: true, noShadow: !!N.noseL, tones: N.heavy ? [0.02, 0.9, 2] : undefined, paint: N.noseL ? (u, v) => (v > 0.52 ? { mat: this.mat('nosetip') } : null) : null })
+    if (N.noseL) this.tube(nose, [[at(0, 11.2, 5.6), 0.7, 0.6], [at(0, 9.6, 5.9 + N.noseL * 0.16), 0.9 + N.noseL * 0.16, 0.8], [at(0, 7.6, 6.0 + N.noseL * 0.4), 0.9 + N.noseL * 0.42, 0.95], [at(0, 6.1, 6.1 + N.noseL * 0.5), 1.0 + N.noseL * 0.52, 1.25], [at(0, 5.4, 6.0 + N.noseL * 0.42), 0.8 + N.noseL * 0.42, 1.05]], H.m[0], { cols: 9 })
+    else this.tube(nose, [[at(0, 9.6, 6.0), 0.6], [at(0, 8, 6.9 + N.nose * 0.5), 0.8], [at(0, 6.6 - N.noseDrop, 7.6 + N.nose), 1.15]], H.m[2], { cols: 8 })
+    const E = N.ear ?? 1, ears = N.oneEar ? [N.oneEar] : [-1, 1]; for (const s of ears) this.tube(r.addPart('ear' + s, { mat: m, group: 'ear' + s, line: E > 1.1 ? 0.2 : 0.8, bias: E > 1.1 ? 0.12 : -0.05 }), [[at(s * (6.4 + (E - 1) * 1.2), 8.4 - 1.8 * E, -1.0), 0.7 * E, (E > 1.1 ? 1.1 : 0.9) * E], [at(s * (6.9 + (E - 1) * 2.4), 8.4, -1.2), 0.8 * E, (E > 1.1 ? 1.75 : 1.35) * E], [at(s * (6.8 + (E - 1) * 2.4), 8.4 + 1.6 * E, -1.5), 0.6 * E, (E > 1.1 ? 1.5 : 1.1) * E]], H.m[2], { cols: 8 })
+    if (E > 1.1) this.after.push(() => { for (const s of ears) if (r.zoom > 1.4) r.stroke([at(s * 8.7, 10.6, -0.4), at(s * 8.9, 10.2, -1.9), at(s * 8.9, 8.8, -2.1), at(s * 8.7, 7.6, -1.2)], this.code('skin', 1), 6, 'ear' + s); else r.stroke([at(s * 8.6, 9.4, -1.2), at(s * 8.4, 8.0, -1.1)], this.code('skin', 1), 6, 'ear' + s) })
     // neck
     const [a, b] = B.neck, nr = N.neckR
     this.tube(r.addPart('neck', { mat: m, group: 'neck', line: 1, bias: -0.1, paint: (u, v) => (N.neckBeard > 0.02 && u > 0.3 && u < 0.8 && v > 0.45 && hash(Math.floor(u * 26), Math.floor(v * 9)) < N.neckBeard ? { mat: this.mat('stubble') } : null) }), [[sub(a, mul(norm(sub(b, a)), 1.5)), nr * 1.15], [mixV(a, b, 0.35), nr], [b, nr * 0.98, nr * 1.0], [H.at([0, 4.5, -2.4]), nr * 0.95]], B.base[2], { cols: 12 })
@@ -336,7 +348,7 @@ export class Figure {
       const p = H.at([(C[0] + dx * (R + T)) * s, (C[1] + y * (R + T)) * s, (C[2] + dz * (R + T) - h.back * smooth(t) * 0.6) * s]), k = (i * cols + c) * 3
       P[k] = p[0]; P[k + 1] = p[1]; P[k + 2] = p[2]
     }
-    const m = this.mat('hair'), part = r.addPart('hair', { mat: m, group: 'hair', line: 0.7, tones: h.tones || [0.3, 0.8, 2] })
+    const m = this.mat('hair'), part = r.addPart('hair', { mat: m, group: 'hair', line: 0.7, tones: h.tones || [0.3, 0.8, 2], paint: h.streaks && r.zoom > 1.4 ? (u, v) => { const q = (u * 19 + Math.sin(v * 5 + u * 9) * 0.3) % 1; return v < 0.8 && q < 0.2 ? { l: -0.35 } : v > 0.25 && v < 0.62 && q > 0.45 && q < 0.8 ? { l: 0.16 } : null } : null })
     r.net(P, rows, cols, true, part)
     h.locks.forEach((k, i) => {
       const q = r.addPart('lock' + i, { mat: m, group: 'lock' + i, line: k.line ?? 0.45, weak: true, tones: h.tones || [0.3, 0.8, 2], thick: 1.2 }), n = 7, pts = []
@@ -360,17 +372,19 @@ export class Figure {
     r.begin(); this.mats = ['skin', 'hair']; this.after = []
     const B = (this.B = this.bones(N, ch)); this.arms(N, B, ch, person)
     const W = person.wear
-    if (!person.bust) { this.pants(N, B, W.pants); this.shoes(N, B, W.shoes) }
-    W.top.forEach((g, i) => { const over = W.top[i + 1]; this.top(N, B, over && !over.keepUnder ? { ...g, noSleeves: true } : g, ch) })
+    if (!person.bust) { this.pants(N, B, W.pants); this.shoes(N, B, W.shoes); if (N.belly > 0.25 && person.gut) this.gut(N, B) }
+    W.top.forEach((g, i) => { if (g.skip) return; const over = W.top[i + 1]; this.top(N, B, over && !over.keepUnder ? { ...g, noSleeves: true } : g, ch) })
     this.hands(N, B, ch, W.gloves); if (W.bib) this.bib(N, B, W.top[1] || W.top[0], W.bib, ch); this.head(N, B, person, ch); this.hair(N, B, person)
     for (const e of W.extra || []) e.draw?.(this, N, B, ch, person)
-    if (ch.chair) chair(this, N, B)
+    if (ch.chair) { B.away = (1 - ch.seat) * 17; chair(this, N, B, ch.chair) }
     if (ch.hold) (typeof ch.hold === 'function' ? ch.hold : pile(ch.hold[1], ch.hold[2]))(this, N, B, ch, person)
+    if (person.pack) person.pack(this, N, B, ch, person)
     if (person.sign) person.sign(this, N, B, ch, person)
     r.resolve()
     for (const f of this.after) f()
     ;(r.zoom > 1.5 ? drawFaceNear : r.zoom < 0.8 ? drawFaceFar : drawFace)(this, N, B, ch.face, person)
     for (const g of W.top) if (g.detail) g.detail(this, N, B, g, ch)
+    if (person.loops) person.loops(this, N, B, ch, person)
     for (const e of W.extra || []) if (e.after) e.after(this, N, B, ch, person)
     if (person.after) person.after(this, N, B, ch, person)
     ;[r.lie, r.at0] = keep
@@ -388,8 +402,8 @@ export class Figure {
       const rest = { p: add(sh, mul(hd, L * (1 - N.elbow))), pole: apply(base, [s * 0.75, -0.1, -1]), d: norm(add(hd, mul(B.base[2], 0.12))), n: apply(base, [-s * (1 - N.palmBack), 0, -N.palmBack - 0.1]), curl: N.curl, thumb: 0.3 }
       let t = rest
       let want = ch.arm[i]
-      if (person.sign && !ch.noSign && (i === 1 || ch.hide > 0)) { // the sign's hand; when he needs it, the sign stands by itself against his shoulder
-        const busy = i === 1 && want ? want.w : 0, up = person.shoulder * (1 - (ch.arm[1]?.w ?? 0)); if (i === 1) ch.signUp = up
+      if (person.sign && !ch.noSign && (i === 1 || ch.hide > 0)) { // the sign's hand
+        const busy = i === 1 && want ? want.w : 0, up = person.shoulder // while he needs both hands it stays where it is, in the crook of his arm
         if (busy < 0.5 && !(i === 0 && want)) want = { w: i ? 1 - busy * 2 : ch.hide, at: gripOf(i, up, ch.hide ?? 0) }
       }
       if (want && want.w > 0.001) {

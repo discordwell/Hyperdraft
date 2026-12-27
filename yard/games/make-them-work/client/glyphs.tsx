@@ -21,7 +21,7 @@ export const glyphs: GlyphSet = {
   fight: { svg: fill("M5 23V1H19V23H14V18H10V23ZM7 3.5H9.5V6H7ZM10.75 3.5H13.25V6H10.75ZM14.5 3.5H17V6H14.5ZM7 8H9.5V10.5H7ZM10.75 8H13.25V10.5H10.75ZM14.5 8H17V10.5H14.5ZM7 12.5H9.5V15H7ZM10.75 12.5H13.25V15H10.75ZM14.5 12.5H17V15H14.5Z"), title: "Office" },
   shop: { svg: line("M19 4L5 20") + `<g fill="none" stroke="currentColor" stroke-width="3"><circle cx="6.5" cy="7" r="3.5"/><circle cx="17.5" cy="17" r="3.5"/></g>`, title: "Closing-down sale" },
   hard: { svg: fill("M4.4 8.6L2.8 1L7.8 4.2L12 0L16.2 4.2L21.2 1L19.6 8.6ZM5 10H19V23.5H5ZM7.4 12.2V15.6H11.2V12.2ZM12.8 12.2V15.6H16.6V12.2ZM7.4 17.4V20.8H11.2V17.4ZM12.8 17.4V20.8H16.6V17.4Z"), title: "Luxury apartment" },
-  rest: { svg: fill("M5 4.5H19Q20.8 4.5 20.8 6.3V9.5Q17.8 9.8 17.8 12.5V13.5H6.2V12.5Q6.2 9.8 3.2 9.5V6.3Q3.2 4.5 5 4.5ZM0.5 13Q0.5 10.8 2.5 10.8Q4.5 10.8 4.5 13V15.3H19.5V13Q19.5 10.8 21.5 10.8Q23.5 10.8 23.5 13V19H21V21H18.5V19H5.5V21H3V19H0.5Z"), title: "A couch" },
+  rest: { svg: fill("M0.5 3.5H3.7V13H23.5V21H20.3V17.8H3.7V21H0.5ZM5.2 11.6V9.4Q5.2 7.6 7 7.6H9.2Q11 7.6 11 9.4V11.6ZM12.4 11.6V7.6H19.5Q23.5 7.6 23.5 11.6Z"), title: "A bed" },
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Promote" },
   fire: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Send home" },
   boss: { svg: fill("M11.2 0H12.8V3.5L16 6.5V10H19.5V15H22V23H14V18.5H10V23H2V15H4.5V10H8V6.5L11.2 3.5ZM7 12V14H10.5V12ZM13.5 12V14H17V12Z"), title: "The last building" },

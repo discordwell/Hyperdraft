@@ -1,18 +1,26 @@
 // The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
 // content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
-// Behind it stands drawn/, a folder from the owner's own machine (letters 695 and 696, 2026-12-27): it comes whole, is replaced
+// Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 698, 2026-12-27): it comes whole, is replaced
 // whole and is never edited here.
 
 import type { CSSProperties } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Worn } from "../../content/gear.ts";
-import { HERO as NAME } from "../../content/who.ts";
+import { HERO as NAME, PARTNER } from "../../content/who.ts";
 import { PEOPLE } from "../../fight/people.ts";
 import { Painted, dotOf, useSharp } from "./canvas.tsx";
 import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
-import { HERO, POSES_DRAWN, SCENE_SIZE, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
+import { HERO, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
-export type Looks = { /** From 0 to 1, with all its decimals. */ readonly far: number; readonly gear: Worn };
+export type Looks = {
+  /** From 0 to 1, with all its decimals. */
+  readonly far: number;
+  readonly gear: Worn;
+  /** How many he has signed: his rucksack has a ribbon for each. Left out, he has no rucksack on. */
+  readonly signed?: number;
+  /** He left the house in slippers, and has them on until the second city. */
+  readonly slippers?: boolean;
+};
 /** The first day: nothing found yet, not one stop made. */
 export const FIRST_DAY: Looks = { far: 0, gear: {} };
 
@@ -21,7 +29,7 @@ export const FIRST_DAY: Looks = { far: 0, gear: {} };
 
 /** What somebody 1 dot to the point is high in drawn/, and the sheet they are drawn on: how wide, how high, and where their feet are. */
 const MAN = 98, SHEET = { w: 132, h: 142, feet: 132 } as const;
-const SECONDS: Readonly<Record<string, number>> = Object.fromEntries(POSES_DRAWN.map((x) => [x.id, x.seconds]));
+const SECONDS: Readonly<Record<string, number>> = Object.fromEntries([...POSES_DRAWN, ...TESS_POSES].map((x) => [x.id, x.seconds]));
 
 type Stands = {
   /** From head to foot, in the page's points: the feet stand on the foot of the box. */
@@ -46,11 +54,13 @@ function Person(props: Stands & { readonly who: string; readonly name: string; r
 }
 
 /** Him. The town has no colour, and he has more of his own with every stop. */
-export const Him = ({ far, gear, pose, act, sign, ...at }: Looks & Stands & { readonly pose?: string; readonly act?: string | undefined; /** False: he has put his sign down. */ readonly sign?: false }) => (
-  <Person {...at} who={HERO} name={NAME} act={act} asks={{ day: far, gear, grey: 1, ...(pose === undefined ? {} : { pose }), ...(sign === false ? { sign } : {}) }} />
+export const Him = ({ far, gear, signed, slippers, pose, act, sign, ...at }: Looks & Stands & { readonly pose?: string; readonly act?: string | undefined; /** False: he has put his sign down. */ readonly sign?: false }) => (
+  <Person {...at} who={HERO} name={NAME} act={act} asks={{ day: far, gear, grey: 1, ...(signed === undefined ? {} : { ribbons: signed }), ...(slippers === undefined ? {} : { slippers }), ...(pose === undefined ? {} : { pose }), ...(sign === false ? { sign } : {}) }} />
 );
-/** How far over his head his sign is, for one point of his height: he comes to hold it up. */
-export const signOver = (far: number): number => 0.24 * Math.min(1, Math.max(0, (far - 0.25) / 0.4));
+/** How far his sign stands over his head, for one point of his height. */
+export const SIGN_OVER = 0.24;
+/** Tess. `horn`: she leans on it, in the open door of her bus, which is as wide as she is high and a third higher. */
+export const Driver = ({ horn, ...at }: Stands & { readonly horn: boolean }) => <Person {...at} who="tess" name={PARTNER} asks={{ pose: horn ? "horn" : "idle" }} />;
 
 type Takes = { readonly left: number; readonly right: number; readonly up: number; readonly down: number };
 const taken = new Map<string, Takes>();
@@ -121,23 +131,34 @@ type Part = { readonly x0: number; readonly x1: number; readonly y0: number; rea
 const EDGE = 4;
 const WHOLE: Part = { x0: 0, x1: SCENE_SIZE.w, y0: 0, y1: SCENE_SIZE.h };
 
+/**
+ * A room that is painted once in place of drawn: its file, and its size in dots with the same middle as the drawing of
+ * that name. Nothing goes on past its edge, so it is drawn larger where it would not fill its box: 640 by 360 fills every
+ * box there is at the size of the drawing. None is painted yet (letter 698).
+ */
+const PAINTED: Readonly<Partial<Record<SceneName, { readonly src: string; readonly w: number; readonly h: number }>>> = {};
+
 /** `low`: whoever is in it is cut off at its foot, so it stands on the foot of its box. */
 function Scene(props: { readonly name: SceneName; readonly says: string; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined; readonly low?: true; readonly asks?: SceneAsk }) {
   const { name, w, h } = props, { x0, x1, y0, y1 } = { ...WHOLE, ...props.part }, sharp = useSharp();
-  const dot = dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor);
+  const { [name]: painted } = PAINTED;
+  const dot = Math.max(dotOf(sharp, Math.min(w / (x1 - x0), h / (y1 - y0)) + 0.001, Math.floor), painted === undefined ? 0 : dotOf(sharp, Math.max(w / painted.w, h / painted.h) - 0.001, Math.ceil));
   // Where the picture's middle stands in the box, and a sheet about it that is large enough on every side. A picture that is
   // cut off at its right is cut off just there, whatever room is left.
   const at = { x: x1 < SCENE_SIZE.w - EDGE ? w - (x1 - SCENE_SIZE.w / 2) * dot : w / 2 - ((x0 + x1 - SCENE_SIZE.w) / 2) * dot, y: props.low ? h - (SCENE_SIZE.h / 2) * dot : h / 2 - ((y0 + y1 - SCENE_SIZE.h) / 2) * dot };
-  const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = odd(Math.max(at.x, w - at.x)), high = odd(Math.max(at.y, h - at.y));
+  const odd = (n: number): number => 2 * Math.ceil(n / dot) + 1, wide = painted?.w ?? odd(Math.max(at.x, w - at.x)), high = painted?.h ?? odd(Math.max(at.y, h - at.y));
   const left = (mid: number, n: number): number => Math.round((mid - (n * dot) / 2) * sharp) / sharp;
+  const stands = { position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot } as const;
   return (
     <div role="img" aria-label={props.says} data-region={`picture-${name}`} style={{ position: "relative", flex: "none", overflow: "hidden", width: w, height: h }}>
-      <Painted act={name} style={{ position: "absolute", left: left(at.x, wide), top: left(at.y, high), width: wide * dot, height: high * dot }} paint={(canvas, t) => drawScene(canvas, name, { ...props.asks, t, w: wide, h: high })} />
+      {painted === undefined ? <Painted act={name} style={stands} paint={(canvas, t) => drawScene(canvas, name, { ...props.asks, t, w: wide, h: high })} /> : <img alt="" src={painted.src} style={{ ...stands, maxWidth: "none", imageRendering: "pixelated" }} />}
     </div>
   );
 }
 
 const worn = ({ far, gear }: Looks): SceneAsk => ({ day: far, gear });
+/** A room for the night: he gets up as she comes off her shift. */
+export const Bedroom = (props: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...props} name="pass" says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} asks={worn(props.him)} />;
 /** The window of the night bus and he behind it, and she at the wheel. */
 export const BusWindow = (props: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...props} name="bus" says="The night bus" asks={worn(props.him)} />;
 /** She holds up the tag from his shirt: his photograph of the first day, as large as the man beside it. */

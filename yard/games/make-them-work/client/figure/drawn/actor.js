@@ -2,7 +2,7 @@
 // Twelve moments a second at most, and a new drawing only if some joint has gone most of a pixel: he is still, or he moves.
 import { Raster } from './raster.js'; import { Figure } from './body.js'; import { blank, POSES, ACTS, stand, walk } from './pose.js'
 import { clamp, smooth, rng, len, sub, mix } from './math.js'
-export const FPS = 12, W = 128, H = 140, GROUND = 131
+export const FPS = 12, W = 128, H = 156, GROUND = 147
 // when each of the old ways goes and each of the new ones comes, as shares of the way
 const GOES = { sniff: 0.42, belly: 0.5, phone: 0.58, slump: 0.5, hitch: 0.62, nose: 0.68, sigh: 0.75, yawn: 0.82, neck: 0.9 }
 const COMES = { nod: 0.06, shoulder: 0.14, knuckles: 0.2, collar: 0.3, fold: 0.34, leanBack: 0.44, coin: 0.5, look: 0.58 }

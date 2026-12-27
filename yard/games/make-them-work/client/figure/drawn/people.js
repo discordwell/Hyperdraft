@@ -1,5 +1,5 @@
 // Everybody else, out of the same rig: other numbers, other clothes. Nothing here draws anything the hero could not wear.
-import { hero } from './hero.js'
+import { common } from './base.js'
 import { add, mul, norm } from './math.js'
 import { toLab, hexRgb } from './colour.js'
 const lab = (h) => toLab(hexRgb(h)), all = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, lab(v)]))
@@ -35,7 +35,7 @@ const shirt = (o = {}) => top({ name: 'shirt', mat: 'shirt', collar: 2.2, collar
 // ---- three of them
 export const PEOPLE = {
   clerk: { name: 'the office worker', make() {
-    const p = hero(0.5), N = { ...p.N,
+    const p = common(0.5), N = { ...p.N,
       thigh: 19, shin: 18, slack: 0.012, hipW: 4.6, stance: 4.2, footOut: 14, foot: 11, handS: 1.08, hipFwd: 0.4, pelTilt: 2, bendLow: 0, bendMid: 3, bendUp: 8, neckF: 22, waistH: 8, chestH: 17, shoulderH: 24, neckH: 27.4, neckL: 6.4,
       hipsW: 8.8, waistW: 7.0, chestW: 7.8, chestD: 1.0, belly: 0.9, bellyH: 4, butt: 1, shW: 8.2, shUp: 0, shFwd: 1, delt: 1.1, armU: 13.4, armF: 12.2, armR: 2.4, foreR: 2.0, neckR: 2.8, curl: 25, armOut: 0.16, palmBack: 0.4,
       headS: 0.97, jawW: -0.8, chinW: -0.5, chinF: -0.5, chinY: 0.5, cheek: 0.5, jowl: 0, browR: -0.2, nose: 0.1, noseDrop: 0, lid: 1, bags: 0.5, browT: 0.1, browY: 0.7, browA: -0.4, mouthW: 1.7, smile: 0.1, lipShade: 0, beard: 0, moustache: 0, stubble: 0, neckBeard: 0, headPitch: 1 }
@@ -46,7 +46,7 @@ export const PEOPLE = {
         pants: pants({ mat: 'trousers', hem: 1.4, thigh: 0.5 }), shoes: { mat: 'flats', soleMat: 'flatSole', sole: 0.9, toe: -0.2 }, extra: [lanyard(), glasses()] },
       colours: { ...p.colours, ...all({ skin: '#9c6848', hair: '#33272c', stubble: '#9c6848', beard: '#2f2428', brow: '#2f2428', lash: '#221a1e', lip: '#944746', bags: '#8c5b42', shirt: '#dfe2dc', cardigan: '#b9873f', trousers: '#4d5670', flats: '#7c4038', flatSole: '#4a3a36', strap: '#3f7f8a', badge: '#efe9d8', frame: '#c8644a' }) } } } },
   exec: { name: 'the executive', make() {
-    const p = hero(0.7), N = { ...p.N,
+    const p = common(0.7), N = { ...p.N,
       thigh: 23, shin: 22, slack: 0.006, stance: 5.8, footOut: 16, foot: 13, handS: 1.2, hipFwd: 1.2, pelTilt: -3, bendLow: -2, bendMid: 3, bendUp: 6, neckF: 16, waistH: 8, chestH: 18, shoulderH: 27, neckH: 30.5, neckL: 7.4,
       hipsW: 7.6, waistW: 7.0, chestW: 9.2, chestD: 0.4, belly: 0.2, shW: 9.8, shUp: 0.8, shFwd: 0.4, delt: 1.12, armU: 16, armF: 14.4, armR: 2.7, foreR: 2.3, neckR: 3.3, curl: 30, armOut: 0.18, palmBack: 0.2,
       jawW: 0.1, chinW: 0.7, chinF: 0.4, chinY: -0.6, cheek: -0.2, jowl: 0, browR: 0.1, nose: 0.8, noseDrop: 0, lid: 0.95, bags: 0, browT: 0.3, browY: 0.8, browA: 0, mouthW: 2.5, smile: 0.9, lipShade: 1, beard: 0, moustache: 0, stubble: 0.0, neckBeard: 0, headPitch: -5 }
@@ -57,7 +57,7 @@ export const PEOPLE = {
         pants: pants({ mat: 'chinos', thigh: 0.2, knee: 0.1, hem: 0.2, long: -1.5, bag: 0.15, belt: true, beltMat: 'beltM' }), shoes: { mat: 'whites', soleMat: 'sole', sole: 1.6, toe: 0.1, tones: [0.2, 0.7, 2] }, extra: [] },
       colours: { ...p.colours, ...all({ skin: '#dba887', hair: '#a9854f', beard: '#a9854f', stubble: '#dba887', brow: '#94713f', lash: '#5a4030', lip: '#b8705c', bags: '#dba887', shirt: '#a9c3d8', vest: '#4a5566', vestIn: '#39414f', chinos: '#b39a74', beltM: '#6b4630', whites: '#dcdcd6', sole: '#f0ede2' }) } } } },
   owner: { name: 'the owner', make() {
-    const p = hero(0.6), N = { ...p.N,
+    const p = common(0.6), N = { ...p.N,
       thigh: 18.5, shin: 17.5, slack: 0.01, hipW: 5.2, stance: 5.4, footOut: 20, foot: 11.4, handS: 1.12, hipFwd: 1.6, pelTilt: -2, bendLow: -3, bendMid: 4, bendUp: 8, neckF: 18, waistH: 8, chestH: 17, shoulderH: 24.5, neckH: 27.4, neckL: 5.6,
       hipsW: 10.4, waistW: 9.8, chestW: 9.8, chestD: 2.0, belly: 3.2, bellyH: 6, butt: 1.2, shW: 9.2, shUp: 0.2, shFwd: 0.4, delt: 1.14, armU: 13.6, armF: 12.4, armR: 3.2, foreR: 2.5, neckR: 3.7, curl: 30, armOut: 0.3, palmBack: 0.3,
       headS: 1, jawW: 0.1, chinW: -0.1, chinF: -0.2, chinY: 0.2, cheek: 0.6, jowl: 0.9, browR: 0, nose: 0.5, noseDrop: 0.2, lid: 0.9, bags: 0.6, browT: 0.1, browY: 1, browA: 0.2, mouthW: 1.8, smile: -0.2, lipShade: 1, beard: 0, moustache: 0, stubble: 0, neckBeard: 0, headPitch: -7 }

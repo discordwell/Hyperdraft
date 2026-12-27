@@ -49,7 +49,7 @@ every stop, by unequal steps, and nothing in the game says so.
 | How you get rid of a card | sent home for good, paid at the sale, dearer each time |
 | How an artifact comes | as clothing: head, torso, pants, feet, gloves, one in each place, dragged onto him before the mirror. What he takes off goes in his bag and can be put on again before any stop. Three to choose from in his room at the start, then one from every luxury apartment and from three offices in ten, some from an elevator |
 | What a hard fight has that nothing else does | always a piece of clothing (a luxury apartment) |
-| What makes a card better | feedback, given from a couch, in place of lying on it |
+| What makes a card better | feedback, given from a bed, in place of sleeping in it |
 | What you can lose, and what is lost for good | patience, one bar |
 | How you get it back | lying down, 35%; the night bus between two cities |
 | What the opening promises, and what the last page says of it, won and lost | the first: Saturday at seven, he is awake and furious, and one of them mows. Won: Saturday, 11:40, the same room, both in bed, and all of them mow. Lost: the same room at five |

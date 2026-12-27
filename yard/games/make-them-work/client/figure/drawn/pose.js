@@ -106,13 +106,18 @@ export const ACTS = {
     for (const i of [0, 1]) { c.sh[i].up += w * mix(2.8, 3.6, e); c.sh[i].fwd += w * 0.8 * e }
     if (e > 0.5) for (const i of [0, 1]) { const s = i ? 1 : -1; hand(c, i, w, (B, N) => ({ p: add(B.surface(N.waistH + 4, s * 62, 5.5), dir(B, s * 4, 2, 2)), d: dir(B, s * 0.85, 0.35, 0.5), n: dir(B, 0, 1, 0.15), pole: dir(B, s * 0.4, -1, -0.5), curl: 8, thumb: 1 })) }
     else hand(c, 0, w, (B, N) => ({ p: add(B.sh[0], dir(B, -12, -13, 8)), d: dir(B, -0.9, 0.35, 0.35), n: dir(B, 0.2, 1, 0.1), pole: dir(B, -0.2, -1, -0.5), curl: 10, thumb: 1 }))
-    c.noSign = e > 0.5 ? w > 0.02 : false; c.headRoll += w * mix(-9, 13, e); c.face.brow += w * mix(0.5, 1.6, e); c.face.browA -= w * 1.4 * e; c.face.lid -= w * mix(0.35, 0, e); c.face.mouth = w > 0.4 ? (e > 0.5 ? { l: -1, r: -1, w: 0.9 } : { l: -0.4, r: -0.5 }) : {}; c.headPitch -= w * mix(4, 0, e); c.bend += w * 3 * e } },
+    c.headRoll += w * mix(-9, 13, e); c.face.brow += w * mix(0.5, 1.6, e); c.face.browA -= w * 1.4 * e; c.face.lid -= w * mix(0.35, 0, e); c.face.mouth = w > 0.4 ? (e > 0.5 ? { l: -1, r: -1, w: 0.9 } : { l: -0.4, r: -0.5 }) : {}; c.headPitch -= w * mix(4, 0, e); c.bend += w * 3 * e } },
+  offer: { say: 'holds out a hand, palm up', T: 3, run(c, t, T, d) { // early he asks, late he invites; the hand without the sign
+    const e = early(d), w = env(t, T, 0.4, 0.5), i = c.noSign ? 1 : 0, beat = Math.sin((t - 0.6) * 5) * (t > 0.6 && t < 1.8 ? 1 : 0)
+    if (i) hand(c, 1, w, (B, N) => ({ p: add(B.sh[1], dir(B, mix(13, 7, e), mix(-3, -11, e) + beat * 0.8, mix(11, 9, e))), d: dir(B, 0.75, mix(0.5, 0.1, e), 0.5), n: dir(B, -0.3, 1, 0.25), pole: dir(B, 0.3, -1, -0.4), curl: mix(8, 24, e), thumb: 1 }))
+    else { c.yaw += 34 * w; hand(c, 0, w, (B, N) => ({ p: add(B.sh[0], apply(B.base, [3, mix(-6, -12, e) + beat * 0.8, mix(20, 14, e)])), d: apply(B.base, [0.15, mix(0.4, 0.1, e), 1]), n: apply(B.base, [0.1, 1, -0.2]), pole: dir(B, -0.4, -1, -0.5), curl: mix(8, 24, e), thumb: 1 })) }
+    c.headYaw += i ? 10 * w : -16 * w; c.headPitch += w * mix(-3, 3, e); c.face.brow += w * mix(0.3, 1.2, e); c.face.browA -= w * e; c.bend += w * mix(-1, 3, e); c.face.mouth = t > 0.5 && t < 1.9 && Math.sin(t * 13) > 0 ? { open: 0.8 } : w > 0.5 ? { l: mix(0.5, 0.1, e), r: mix(0.7, 0.1, e) } : {} } },
   give: { say: 'hands over a pile of work', T: 2.8, run(c, t, T, d) {
     const e = early(d), w = env(t, T, 0.45, 0.5), out = smooth((t - 0.55) / 0.5) * smooth((T - t) / 0.45), gone = t > 1.9, bow = Math.max(0, Math.sin((t - 0.9) * 7)) * (t > 0.9 && t < 1.9 ? 1 : 0)
     c.yaw += 34 * w
     if (e > 0.5) { // both hands, bent, sorry
       for (const i of [0, 1]) { const s = i ? 1 : -1; hand(c, i, w, (B, N) => ({ p: add(B.surface(N.waistH + 3, 0, 4 + out * 8), apply(B.base, [s * 5.2, 0, 0])), d: apply(B.base, [-s * 0.2, 0.05, 1]), n: [0, 1, 0], pole: dir(B, s * 0.8, -1, -0.4), curl: 12, thumb: 0.8 })) }
-      c.noSign = w > 0.02; if (w > 0.6 && !gone) c.hold = ['pile', 3]; c.bend += w * 9 + bow * 7; c.headPitch += bow * 8 - w * 2; c.face.brow += w * 1.4; c.face.browA -= w * 1.5; c.face.mouth = w > 0.5 ? { l: 0.7, r: 0.7, w: 0.9 } : {}; for (const i of [0, 1]) c.sh[i].up += w * 1.4
+      if (w > 0.6 && !gone) c.hold = ['pile', 3]; c.bend += w * 9 + bow * 7; c.headPitch += bow * 8 - w * 2; c.face.brow += w * 1.4; c.face.browA -= w * 1.5; c.face.mouth = w > 0.5 ? { l: 0.7, r: 0.7, w: 0.9 } : {}; for (const i of [0, 1]) c.sh[i].up += w * 1.4
     } else { // one hand, and he looks elsewhere
       hand(c, 0, w, (B, N) => ({ p: add(B.sh[0], apply(B.base, [2, -13, 10 + out * 13])), d: apply(B.base, [0.1, 0.05, 1]), n: [0, 1, 0], pole: dir(B, -0.5, -1, -0.5), curl: 10, thumb: 0.8 }))
       if (w > 0.6 && !gone) c.hold = ['pile', 6, 0]; c.headYaw -= 88 * w; c.headPitch -= 2 * w; c.face.lid -= 0.3 * w; c.bend -= 3 * w } } },

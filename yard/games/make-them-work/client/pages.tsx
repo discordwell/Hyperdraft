@@ -26,7 +26,7 @@ import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
 import type { Looks } from "./figure/index.tsx";
-import { BusWindow, FIRST_DAY, Face, Him, Room, Tag } from "./figure/index.tsx";
+import { Bedroom, BusWindow, FIRST_DAY, Face, Him, Room, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import type { Props } from "./parts.tsx";
 import { Bar, Behind, CardButton, GoOn, Gold, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
@@ -69,7 +69,7 @@ function Told(props: { readonly w: number; readonly h: number; /** Where the pic
   );
 }
 /** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
-const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_BUS = { y0: 22, y1: 180 } as const;
+const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 26, y1: 192 } as const;
 
 /** The first screen of a run: the same morning, and what it means. */
 export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
@@ -243,15 +243,22 @@ function Choice(props: { readonly at: string; readonly word: string; readonly sh
 }
 
 export function RestPage(props: Props) {
-  const page = placeOf(props.model, "rest");
-  if (page === null) return null;
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "rest"), him = looksOf(props.model), phone = useForm() === "phone";
+  if (page === null || him === null) return null;
   return (
-    <Page {...props} region="rest" picture="bg/rest" title={STOPS.rest.name}>
-      <div className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch" }}>
-        {page.offers.map((x) => <Choice key={x.id} at={`rest:${x.id}`} word={RESTS[x.id] ?? x.id} shut={x.shut}><span data-words="rules">{x.words}</span>{x.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-title)" }}><Glyph name="health" size={34} />+{x.mends}</span>}</Choice>)}
-      </div>
-      <GoOn at="leave" word="GO ON" />
-    </Page>
+    <div data-region="rest">
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => <Bedroom w={w} h={h} him={him} part={phone ? LOW_NIGHT : undefined} />}>
+        <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
+          {page.offers.map((x) => (
+            <ActionButton key={x.id} actionKey={`rest:${x.id}`} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
+              <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{RESTS[x.id] ?? x.id}</span>
+              {x.mends > 0 ? <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 20 : "var(--fs-title)" }}><Glyph name="health" size={phone ? 20 : 34} />+{x.mends}</span> : <span data-words="rules" style={{ fontSize: phone ? 14 : 18 }}>{x.words}</span>}
+            </ActionButton>
+          ))}
+        </div>
+      </Told>
+      <Bar {...props} />
+    </div>
   );
 }
 

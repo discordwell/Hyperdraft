@@ -46,7 +46,7 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
   fight: { name: "Office", says: "Strivers, at their desks since six." }, hard: { name: "Luxury apartment", says: "Somebody higher up, at home. There is always something to wear in the closet." },
-  shop: { name: "Closing-down sale", says: "Cards for sale, and one of yours can go home for good." }, rest: { name: "A couch", says: "Lie down, or give one of your cards feedback, which promotes it." },
+  shop: { name: "Closing-down sale", says: "Cards for sale, and one of yours can go home for good." }, rest: { name: "A bed", says: "Lie down, or give one of your cards feedback, which promotes it." },
   unknown: { name: "Elevator", says: "Somebody is in it, and has thirty floors." }, boss: { name: "The last building", says: "Whoever the others get up early for." },
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Give somebody feedback" };
@@ -90,6 +90,6 @@ export const RARITIES: Readonly<Record<string, string>> = { starter: "From the f
 
 export const words = tongue<Hands & Work & GearHands>({
   verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,
-  phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `On a couch you can also: ${says}`, unplayable: "It can't be played." },
+  phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `In a bed you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 14 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },
 });
