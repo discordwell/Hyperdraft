@@ -17,6 +17,8 @@ export type Heard = {
 };
 /** A hit that takes so much of all his patience is a hard one. */
 const HARD = 0.1;
+/** How long a question to him stands before his answer, in ms. */
+const ASKS = 2300;
 
 /** `nth`: which fight of his run this is, from 0. One stands for one fight: it is given a key of its own. */
 export function Talk(props: { readonly nth: number; readonly act: number; readonly last: boolean; readonly far: number; readonly now: Heard; readonly phone: boolean }) {
@@ -30,11 +32,16 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
     else if (nth % 3 === 1 && now.signed > before.signed) setMoment("thank");
     else if (nth % 3 === 0 && before.handed === 0 && now.handed > 0) setMoment("hand");
   }, [now.turn, now.patience, now.handed, now.signed]);
-  const { asks, says } = saidAt(moment, props.far);
+  const { asks, says } = saidAt(moment, props.far), [asking, setAsking] = useState(true);
+  // First what he is asked, and then, in the same place, what he says to that.
+  useEffect(() => {
+    setAsking(true);
+    const wait = setTimeout(() => setAsking(false), ASKS);
+    return () => clearTimeout(wait);
+  }, [moment]);
   return (
     <div data-region="talk" data-words="story" className="col" style={{ gap: phone ? 0 : 6, alignItems: "flex-start", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none" }}>
-      {asks !== null && !phone && <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span>}
-      <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", borderRadius: "10px 10px 10px 0" }}>{says}</span>
+      {asks !== null && !phone && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", borderRadius: "10px 10px 10px 0" }}>{says}</span>}
     </div>
   );
 }

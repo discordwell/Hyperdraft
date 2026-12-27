@@ -32,8 +32,9 @@ import { Board, type Scene, placeOf, placesOf } from "./board.tsx";
 import { dropOn } from "./cards.ts";
 import type { Shown } from "./door.ts";
 import { Flying } from "./fx.ts";
+import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
-import { ME, PEOPLE, readWho } from "./people.ts";
+import { PEOPLE, readWho } from "./people.ts";
 import { usePlay } from "./play.tsx";
 import { type Ahead, type Turn, ahead, moved, tried } from "./read.ts";
 import { DESKS, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf } from "./rules.ts";
@@ -65,10 +66,9 @@ function withCard(f: Fight, w: Fight): Fight {
 const GHOST = -7;
 /** The turn with one of theirs at his next desk, told of the board as it stands: they hand him nothing any more, and stand there twice. */
 function withGhost(now: Turn, then: Turn, id: number): Turn {
-  const by = new Map(then.by), theirs = now.by.get(id), his = then.by.get(id);
+  const by = new Map(then.by), his = then.by.get(id);
   by.delete(id);
   if (his !== undefined) by.set(GHOST, his);
-  void theirs;
   return { ...then, by, free: now.free, signs: now.signs, fails: now.fails };
 }
 
@@ -122,6 +122,8 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const plain = of(sums), turn = over !== null ? of(over) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, at_!.id) : plain;
   const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can };
 
+  useShown(can, send);
+
   // As many windows as people were upstairs on the first day.
   const B = buildingOf(f), windows = B.who.flat().length - Math.min(B.first, B.who.flat().length);
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
@@ -132,7 +134,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Bar {...bar} />
       {!phone && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
-      <Side l={l} f={f} then={over !== null ? with_ : null} turn={turn} m={m} send={send} />
+      <Side l={l} f={f} then={over !== null ? with_ : null} turn={turn} send={send} />
       <Stays l={l} f={f} />
       {m.obs !== null && !night && <Says l={l} w={w} model={m} f={f} far={props.looks.far} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
@@ -145,13 +147,33 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   );
 }
 
+/** The great turn plays itself (great.ts), a key at a time, until somebody presses anything else. */
+const FIRST = 2600, BEFORE = 1300, BEFORE_NIGHT = 2200;
+function useShown(can: boolean, send: Props["send"]): void {
+  const next = useRef(typeof location !== "undefined" && new URLSearchParams(location.search).get("start") === GREAT ? 0 : GREAT_KEYS.length);
+  useEffect(() => {
+    const own = (): void => void (next.current = GREAT_KEYS.length);
+    window.addEventListener("pointerdown", own);
+    return () => window.removeEventListener("pointerdown", own);
+  }, []);
+  useEffect(() => {
+    const press = GREAT_KEYS[next.current];
+    if (!can || press === undefined) return;
+    const wait = setTimeout(() => {
+      next.current++;
+      send({ kind: "act", key: key(`${FIGHT}${press}`) });
+    }, next.current === 0 ? FIRST : press === "ot" ? BEFORE_NIGHT : BEFORE);
+    return () => clearTimeout(wait);
+  }, [can]);
+}
+
 /** What he can count: his patience and what the turn leaves of it, his energy, his piles, and her horn where she is outside. */
-function Side({ l, f, then, turn, m, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly m: Model; readonly send: Props["send"] }) {
+function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly send: Props["send"] }) {
   const { phone } = l, left = turn?.end.patience ?? f.patience, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
   const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: "At 0 he gives in, and the run is over." }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
-    <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9 })}>
+    <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
       <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 8, fontSize: phone ? 21 : 40, lineHeight: 1, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 34} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.62em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
@@ -160,7 +182,6 @@ function Side({ l, f, then, turn, m, send }: { readonly l: Lay; readonly f: Figh
         </ActionButton>
       )}
       <span style={{ display: "inline-flex", gap: phone ? 4 : 8 }}>{pile("draw", f.draw.length, "Cards still to draw.")}{pile("gone", f.used.length, "Played and spent. They come back when the pile is empty.")}</span>
-      {m.shell.status !== null && phone ? null : null}
     </div>
   );
 }
@@ -172,7 +193,7 @@ function PileButton(props: { readonly glyph: string; readonly n: number; readonl
 /** The cards that stay, under his row, by their names. */
 function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   if (f.stays.length === 0) return null;
-  return <div className="row" data-region="stays" style={{ position: "absolute", left: l.x0, right: l.phone ? 6 : 16, top: l.his.y + 5, gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", zIndex: 7 }}>{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
+  return <div className="row" data-region="stays" style={{ position: "absolute", left: l.x0, right: l.phone ? 6 : 16, top: l.his.y + l.his.h - (l.phone ? 8 : 1), gap: 6, justifyContent: "center", flexWrap: "nowrap", zIndex: 7 }}>{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
 }
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid));
@@ -180,7 +201,7 @@ function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; read
 }
 
 /** What he says, over his own head: as it begins, and then only when something has happened to him. */
-const SPEAKS = 5200;
+const SPEAKS = 6400;
 function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number }) {
   const now = heard(f), [quiet, setQuiet] = useState(false), said = `${now.turn === 1 ? "first" : "later"} ${now.signed > 0} ${now.handed > 0}`;
   useEffect(() => {
@@ -189,7 +210,7 @@ function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: n
     return () => clearTimeout(wait);
   }, [said]);
   if (obs === null || (l.phone && w < 760)) return null;
-  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + l.cell * 0.8, top: l.his.y + 10, maxWidth: 250 };
+  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + Math.min(l.cell, (w - l.x0) / f.crew.length) * 0.94, top: l.his.y + l.number, maxWidth: 300 };
   return (
     <div style={{ position: "absolute", ...where, opacity: quiet ? 0 : 1, transition: "opacity .6s", pointerEvents: "none", zIndex: 7 }}>
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />
@@ -220,13 +241,14 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
 function Ends({ l, sums, over, onLate, night }: { readonly l: Lay; readonly sums: Ahead | null; readonly over: Ahead | null; readonly onLate: (late: boolean) => void; readonly night: boolean }) {
   const { phone } = l, held = over !== null, gap = phone ? 4 : 9, undo = phone ? 26 : 40, high = (l.buttons.h - undo - gap * 2) / 2;
+  const small = { minHeight: 0, minWidth: 0 } as const;
   const button = (which: "end" | "night", word: string, line: string) => (
     <TurnEnds held={held}>
       {(counts) => {
         const t = counts ? over?.[which] : sums?.[which], won = t?.end.over === "won", lost = t?.end.over === "lost";
         return (
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
-            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line} style={{ width: "100%", height: high, minHeight: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 3, fontSize: phone ? 14 : 21, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
+            <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 3, fontSize: phone ? 14 : 21, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
               {t !== undefined && (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 6 : 12, fontSize: phone ? 11.5 : 16, whiteSpace: "nowrap" }}>
@@ -244,7 +266,7 @@ function Ends({ l, sums, over, onLate, night }: { readonly l: Lay; readonly sums
     <div className="col" data-region="ends" style={at(l.buttons, { gap, alignItems: "stretch", zIndex: 9, opacity: night ? 0.35 : 1, transition: "opacity .4s" })}>
       {button("night", "OVERTIME", "Everybody works once, and then again and again, a can for each round, until nobody has one left. Whoever signs in the night works along. Whoever has no can left sleeps the next day.")}
       {button("end", "END TURN", "Everybody in your row works once, from left to right. Then theirs do.")}
-      <span style={{ display: "flex", height: undo, justifyContent: "center" }}><UndoButton style={{ minHeight: undo, height: undo, padding: "0 12px", width: "100%", fontSize: phone ? 12 : 16 }} /></span>
+      <UndoButton style={{ ...small, height: undo, padding: 0, width: "100%", flex: "none", flexDirection: "row", fontSize: phone ? 12 : 16 }} />
     </div>
   );
 }
@@ -296,4 +318,3 @@ function Over({ l, f, w }: { readonly l: Lay; readonly f: Fight; readonly w: num
     </div>
   );
 }
-export { ME };

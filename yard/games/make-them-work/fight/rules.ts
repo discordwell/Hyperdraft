@@ -542,6 +542,10 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     f.desk[0].shrug += all;
     ev?.push({ t: "make", side: 0, by: 0, what: "shrug", n: all });
   };
+  /** An Intern who works for somebody new to sign may be the one who makes room for them, and is not there the second time. */
+  const again = (m: Man, times: number): void => {
+    for (let i = 0; i < times && f.crew.includes(m); i++) work(f, 0, m, ev);
+  };
   return {
     hand: (n) => strike(f, 0, n + louder, 0, ev, foe),
     handEmails: (n, each) => strike(f, 0, n + louder + each * f.desk[0].emails, 0, ev, foe),
@@ -551,9 +555,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     shrug, shrugEmails: (n, every) => shrug(n + Math.floor(f.desk[0].emails / every)),
     draw: (n) => deal(f, n, ev),
     energy: (n) => void (f.energy += n),
-    works(times) {
-      for (let i = 0; i < times; i++) work(f, 0, mine(a), ev);
-    },
+    works: (times) => again(mine(a), times),
     step: (n) => up(mine(a), n, ev),
     same: () => ((m) => up(m, Math.max(...f.crew.map((p) => p.step)) - m.step, ev))(mine(a)),
     intern(n) {
@@ -571,7 +573,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
     sip(times) {
       const m = mine(a);
       m.cans--;
-      for (let i = 0; i < times; i++) work(f, 0, m, ev);
+      again(m, times);
     },
     wake() {
       f.alarm = true;
@@ -582,7 +584,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       const m = highest(f);
       if (m === null) return;
       up(m, 1, ev);
-      for (let i = 0; i < times; i++) work(f, 0, m, ev);
+      again(m, times);
     },
     titles() {
       for (const m of f.crew) if (m.step === 1) up(m, 1, ev);

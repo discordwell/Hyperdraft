@@ -12,6 +12,7 @@ import { EVENTS } from "../content/events.ts";
 import { GROUP_NAMES, RESTS, STOPS, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
+import { GREAT, greatTurn } from "../fight/great.ts";
 import { BUILDINGS, PEOPLE } from "../fight/people.ts";
 
 const run = game.rules;
@@ -130,6 +131,7 @@ export const engine: Engine<Shape> = {
   // A run that an earlier build saved goes on here. Not where a card or a foe it holds is gone.
   migrateSave: (saved) => carried(book, run, saved),
   variants: [],
+  starts: { [GREAT]: greatTurn },
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.newRun({ seed, difficulty }),
   observe: (s) => run.observe(s),
