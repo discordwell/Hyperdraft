@@ -116,13 +116,13 @@ function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonl
 }
 
 /** The health ending the turn now costs, on the button that ends it. */
-function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+function costSaid(end: TurnEnd, hp: number, unknown: boolean, quiet: boolean): { readonly short: string; readonly line: string } {
   const lost = Math.max(0, end.lost);
   const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
   const least = unknown ? "at least " : "";
   if (end.wins !== undefined) return { short: `You win${lost === 0 ? "" : ` • −${lost} health`}`, line: `The last foe falls ${lost === 0 ? "before it can act" : `after you lose ${lost} health`}.` };
   if (end.falls) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
-  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
+  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : quiet ? "No attack comes this turn." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
 }
 
 /** What ending the turn on this energy does with the wick, on the button (`short`; what 1 energy would give stands over it, lantern.tsx `OnOne`) and in its words. */
@@ -136,7 +136,7 @@ export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<Encou
 const turnSaid = ({ enc, hp, turnEnd }: Omit<After, "next">) => ({
   wins: turnEnd?.wins ?? null,
   takes: turnEnd?.takes ?? [],
-  cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0),
+  cost: costSaid(turnEnd ?? { lost: enc.incoming.lost, falls: enc.incoming.lost >= hp, hits: enc.incoming.afterBlock, bleeds: 0 }, hp, enc.incoming.unknown.length > 0, enc.incoming.total === 0),
   // What the lantern is left with stands over the button then, as it does for a card that would win (lantern.tsx `OnOne`).
   wick: turnEnd?.wins === undefined ? wickSaid(wickOf(enc), enc) : { ...wickSaid(wickOf(enc), enc), out: false, short: "", line: winSaid(turnEnd.wins.lantern) },
 });
