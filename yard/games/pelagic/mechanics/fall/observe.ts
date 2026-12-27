@@ -911,7 +911,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), next: inkTakes(es, s, s.ledger.fight.inks + 1), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, times: cloudTimes(es, s), does: { glow: `${kin.length > 0 ? "the small ones do nothing this turn, and " : ""}one of the hunter's strikes is halved`, drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `${kin.length > 0 ? `each of the small ones takes ${t.ink.kin}, and ` : ""}the hunter takes ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), next: inkTakes(es, s, s.ledger.fight.inks + 1), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, times: cloudTimes(es, s), does: { glow: `${kin.length > 0 ? "the small ones do nothing this turn, and " : ""}one of the hunter's strikes is halved: move its light to pick another`, drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `${kin.length > 0 ? `each of the small ones takes ${t.ink.kin}, and ` : ""}the hunter takes ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);
