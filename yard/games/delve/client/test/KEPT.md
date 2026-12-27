@@ -17,8 +17,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `shown-is-got` "at every event: what a choice sells", "at every event: how much", "at every place one digs", "after a fight and as a run begins" and "at the stall". Before: 5 tests in 2 files.
 - **B5** The price on a forge tile, on a tag and on the button that pays is what is then taken, whatever ore and keepsakes she holds. (2026-12-12 (G2), 12-22, 12-23)
   Shown by `shown-is-got` "a raise costs what its tile says", `never-pays` "a thing taken up says on its button what it then takes". Before: 9 tests in 2 files.
-- **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. (2026-12-22, 12-23, 12-24, 12-25)
-  Shown by `preview-is-the-fight` "says so where the card finds nothing to do". Before: 11 tests in 6 files.
+- **B6** A card that will hit nobody or change nothing says so, in the hand and laid, read off the Work without it. One the fight is over before is out, whatever it does. (2026-12-22, 12-23, 12-24, 12-25, 12-27)
+  Shown by `preview-is-the-fight` "says so where the card finds nothing to do" and "a card the fight is over before is out". Before: 11 tests in 6 files.
 - **B7** What a foe stops of a card is struck through on the card, in the air and laid. (2026-12-24)
   Shown by `preview-is-the-fight` "keeps what a foe stops of it, struck through". Before: 14 tests in 3 files.
 - **B8** A card held over a thing says what then comes of it (One Last Job, Both Hands, Elbow Grease, a card taken up from the row). (2026-12-24)

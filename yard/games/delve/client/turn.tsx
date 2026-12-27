@@ -354,6 +354,13 @@ function leftIn(game: Game, f: Preview | null): ReadonlyMap<number, Pick<Outcome
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /**
+ * Whether the fight is over in this Work before the card or thing `uid` goes: nothing it would do comes, and nothing it is given.
+ * ADDENDUM-16 item 1 (2026-12-20): read off the fight after the Work. A Work Wren goes down in says its unfired cards as the
+ * fight closes (course/port.ts), which the forecast's turn end does not reach.
+ */
+const tooLate = (f: Pick<Preview, "after">, fires: readonly Fire[], uid: number): boolean => f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null && !fires.some((x) => x.uid === uid);
+
+/**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
  * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Once
  * More and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
@@ -366,9 +373,6 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
   const out: Idle[] = [];
   const paid = new Set<number>();
   let k = 0;
-  // ADDENDUM-16 item 1 (2026-12-20): the fight over in the Work, read off the fight after it. A Work Wren goes down in
-  // says its unfired cards as the fight closes (course/port.ts), which the forecast's turn end does not reach.
-  const ended = f.after.screen.screen === "encounter" && f.after.screen.enc.outcome !== null;
   for (const e of flat(f.events)) {
     if (e.e !== "mech" || e.by !== COURSE) continue;
     if (startsFire(e.ev)) k++;
@@ -379,7 +383,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
     const at = { at: fire.at, uid: fire.uid };
     out.push(e.ev === "alone" ? { ...at, why: "alone", right: e.n } : e.ev === "short" ? { ...at, why: "short", held: e.n } : { ...at, why: "nothing" });
   }
-  if (ended) for (const l of row) if (!fires.some((x) => x.uid === l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
+  for (const l of row) if (tooLate(f, fires, l.uid)) out.push({ at: l.at, uid: l.uid, why: "unfired" });
   return out;
 }
 
@@ -760,7 +764,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     counted: { ...said?.counts, ...wouldFind(game, inner, row, hand.filter((uid) => !laid.has(uid)), course.len) },
     dealt: dealtOf(said),
     stopped: dealtOf(said, "stopped"),
-    lifts: said?.lifts ?? [],
+    lifts: said?.lifts.filter((l) => !tooLate(said, fires, l.to)) ?? [],
     pairs: said?.pairs ?? [],
     blockGave: said?.blockGave ?? [],
     guards: guardsOf(said),
@@ -770,7 +774,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     ...burnsIn(game, said),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
-    scales: scalesOf(game, inner, payload),
+    scales: Object.fromEntries(Object.entries(scalesOf(game, inner, payload)).filter(([uid]) => said === null || !tooLate(said, fires, Number(uid)))),
     named: namedOf(game, inner, row, said),
     left: leftOf(game, inner, said),
     leftIf: leftIfOf(game, inner, row, spots),

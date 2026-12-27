@@ -870,8 +870,9 @@ export const GLYPHS = [
   "front", "lit", "dark", "night", "stone", "lost",
   // the dark drawing in on a fight that stands still (rule noise.draws-in)
   "closing",
-  // a move that comes to nothing by itself: its foe falls first, or the fight ends first (T7 r7 fixer, 2026-12-10)
-  "void",
+  // a move that comes to nothing by itself: its foe falls first (T7 r7 fixer, 2026-12-10); and what the fight is over before,
+  // a foe's move or a card of hers
+  "void", "late",
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",

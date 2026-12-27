@@ -1476,7 +1476,7 @@ export function intentOf(i: IntentView | null, w: Called, hidden: boolean, justI
   // lost move's, since nothing took it (T7 r7 fixer, 2026-12-10, looker-rules 4).
   // A move counted from her row that finds nothing there yet is drawn at 0, not as one that fizzles (2026-12-22): the next card laid gives it its number.
   const none = nothingIn(i, w);
-  if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: "void", n: null, times: 1, tip: none }], unread: false };
+  if (none !== null && !(i.nothing === "noEffect" && runsRow(i))) return { chips: [{ glyph: i.nothing === "closes" ? "late" : "void", n: null, times: 1, tip: none }], unread: false };
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, w)), unread: false };
 }
 
@@ -1488,7 +1488,7 @@ function nextChips(i: IntentView, w: Called): IntentChip[] {
   const first = `${w.He} waits this turn.`;
   if (i.hesitate) return [{ glyph: "lost", n: null, times: 1, tip: `${first} ${w.He} loses ${w.his} move after that too.` }];
   const none = nothingIn(i, w);
-  if (none !== null) return [{ glyph: "void", n: null, times: 1, tip: `${first} ${none}` }];
+  if (none !== null) return [{ glyph: i.nothing === "closes" ? "late" : "void", n: null, times: 1, tip: `${first} ${none}` }];
   return i.parts.flatMap((p) => (partsOf(p, w) ?? [{ glyph: "act", n: null, times: 1, line: sentence(i.text) }]).map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${first} After that ${w.he} uses ${i.name}. ${x.line}` })));
 }
 
