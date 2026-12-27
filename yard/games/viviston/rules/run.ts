@@ -401,6 +401,7 @@ class Work {
     s.landed = s.containers;
     // The lights are among those that came on as she arrived (`relitAt`).
     const comes = s.landing ?? [];
+    s.landing = [];
     this.say(comes.flatMap((l) => l.gives).filter((u) => u.v !== "lights"));
     s.place = { at: "arrival", ...(comes.length === 0 ? {} : { comes }), cargo: s.containers, lights: { before, after: s.lights }, flagship };
   }

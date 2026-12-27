@@ -467,6 +467,8 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
   const own = stop.kind === "boss" && stop.group !== null ? groupName(stop.group, obs.difficulty) : null;
   const parts = [...new Set(stop.foes.flatMap((f) => f.parts))];
   const halt = obs.chart.stops.find((s) => s.id === stop.halts);
+  // What waits at the city for the day she lands, and the lights that her containers alone put on there.
+  const lands = stop.kind === "boss" && obs.act === obs.acts ? obs.landing : undefined, carried = Math.max(0, stop.after.relit - (lands?.lights ?? 0));
   // What the next fight begins with; where a boss is thin is said of the boss alone.
   const starts = stop.group === null ? [] : begins.filter((b) => b.is !== "weak" || stop.kind === "boss");
   const full = !phone && Number(stop.after.fallen) + Number(halt !== undefined) + Number(own !== null) + Number(stop.kind === "hard" || cost !== null) + starts.length + Number(stop.returns !== null) > 1;
@@ -483,8 +485,9 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
         {/* Who ends the act comes first and large, and what stop that is small under it (asked for so, 2026-12-24). */}
         <h2>{own ?? stopName(stop.kind, obs.act)}</h2>
         {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
-        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
+        <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{carried > 0 && <span className="hf-good">, {CHART.relit(carried)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {stop.after.fallen && <p className="hf-bad">{CHART.falls}</p>}
+        {lands !== undefined && <p className="hf-good">{CHART.lands(lands.words)}</p>}
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt, obs.difficulty))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}

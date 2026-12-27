@@ -11,10 +11,9 @@ import type { Signal } from "./signals.ts";
 
 /** These wait for their paintings, and no run meets them yet. */
 export const WAIT: readonly string[] = [
-  "theHead", "plumberSpy", "khanMother", "strike", "loveLetters", "radioOne", "bribe", "window", "boaster", "strawberries",
-  "leftBehind", "motherVisits", "shipsBand", "shoulder", "oldestHuman", "models", "khanCourt", "bets", "theBill", "cleaner",
-  "drawing", "ballGame", "twoDistricts", "judge", "plumberRises", "plumberKhan", "sonsLetPass", "unionHelps", "pilotStays", "radioTwo",
-  "radioThree", "bribePaid", "harvest", "motherLeads", "jennifer",
+  "khanMother", "strike", "loveLetters", "window", "boaster", "strawberries", "motherVisits", "oldestHuman", "models", "khanCourt",
+  "theBill", "cleaner", "drawing", "ballGame", "twoDistricts", "judge", "sonsLetPass", "unionHelps", "pilotStays", "harvest",
+  "motherLeads", "jennifer",
 ];
 
 export const MORE_TALES = {
@@ -479,7 +478,7 @@ export const MORE_TALES = {
     after: "bribe",
     back: { when: 3, at: ["port", "quiet", "graveyard"], who: "The inspector", line: "The customs inspector to whom you offered a bribe." },
     picture: "All in clay: the inspector in his cap, bent back with pride, pulls a little cart on which six containers are piled up too high.",
-    says: ["The inspector has reported your bribe, and the Court has paid him six containers.", "He can't tell a lie, so he has come to share, as he said."],
+    says: ["The inspector has reported your bribe, and the Court has paid him three times as much.", "He can't tell a lie, so he has come to share, as he said."],
     choices: [
       { id: "share", label: "Count your share with him for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "containers", n: 5 }] },
       { id: "papers", label: "Have him buy you honest papers for it", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },

@@ -1,5 +1,5 @@
 // Every fight before the last stop of an act, opened directly, for whoever changes or paints one: `?trial&start=road-<group>` stands one press before it,
-// as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met, `road-quiet`, `road-port` and `road-graveyard` before such a stop on day 40. `iron-<group>`, `pale-<group>` and `white-<group>`
+// as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met but those who only come back, `road-quiet`, `road-port` and `road-graveyard` before such a stop on day 40. `iron-<group>`, `pale-<group>` and `white-<group>`
 // are the same with a deck of her first hands and the weapons of one people, `city-<group>` those that were stolen from Viviston, `mixed-<group>` with some of each and Claire aboard: so one sees what their words do. `own-0`, `own-1` and on: the hands she grows herself, five at a time, before the first of the fights. The made-up run of its act is that of client/boss-runs.json.
 
 import { book } from "../content/game.ts";
@@ -33,7 +33,7 @@ export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries(fives.map((ids, i) => [`own-${i}`, () => grown(ids)])),
   // Quiet water, a dock and a field, late in the run, with parts that she has fed for long.
   ...Object.fromEntries((["quiet", "port", "graveyard"] as const).map((kind) => [`road-${kind}`, (): RunState => { const run = at(3, (x) => ({ ...x, kind, group: null })); return { ...run, day: 40, lights: 0, blood: 40, deck: run.deck.map((c, i) => (c.way === null ? c : { ...c, fed: 4 * (i + 1) })) }; }])),
-  ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); if (s.back === undefined) return { ...run, shown: { ...run.shown, signals: Object.keys(SIGNALS).filter((x) => x !== id) } };
+  ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); if (s.back === undefined) return { ...run, shown: { ...run.shown, signals: Object.entries(SIGNALS).flatMap(([x, { after }]) => (x === id || after !== undefined ? [] : [x])) } };
     // Whoever only comes back stands at a stop of the kind they would take.
     const kind = s.back.at[0], back = at(2, (x) => ({ ...x, kind, group: fights.find(([, g]) => g.act === 2 && g.rank === kind)?.[0] ?? null })), stop = back.chart.stops.at(-1)!; return { ...back, returns: [...back.returns, { id, act: back.act, stop: stop.id }] }; }])),
 };

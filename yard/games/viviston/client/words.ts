@@ -132,6 +132,7 @@ export const CHART = {
   left: (n: number): string => litOr(n),
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what you carry`,
+  lands: (what: string): string => `As you land: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,

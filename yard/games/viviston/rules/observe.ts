@@ -6,7 +6,7 @@ import { type About, choicesOf } from "./about.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, lightsIn, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { WHOLE, fallen, harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -179,6 +179,8 @@ export type Observation = {
   /** What the next fight will begin with; `weak` waits for the act's boss. */
   readonly begins: readonly Begin[];
   readonly chosen: RunState["chosen"];
+  /** What was promised her for the day she lands at the city, in words, and how many lights are among it. */
+  readonly landing?: { readonly words: string; readonly lights: number };
   readonly story: RunState["story"];
   readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string; /** Where she has been, in the order she came there. */ readonly trail: readonly string[] };
   /** Every stop she has made, in order, through all the acts. */
@@ -206,7 +208,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[], press: P
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), bosses: s.bosses, last: s.bosses.at(-1) ?? "", siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
-    deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally, cost: s.cost ?? {},
+    deck: s.deck, out: (s.out ?? []).map(({ card, back, gives }) => ({ card, back, brings: gives.length === 0 ? "" : book.tongue.words([{ v: "brings", gives }]) })), people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, ...(s.landing === undefined || s.landing.length === 0 ? {} : { landing: { words: book.tongue.words(s.landing.flatMap((l) => l.gives)), lights: landsWith(s) } }), story: s.story, legal, tally: s.tally, cost: s.cost ?? {},
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],
     page: pageOf(book, s, press),
   };
