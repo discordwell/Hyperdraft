@@ -64,7 +64,7 @@ export const properDistance = foe({
   text: "Out of reach until its tether is hauled in. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, up to {porters:word}.",
   plan: (_f, turn, roll, n) => lances(turn, roll, n),
   hard: {
-    hull: 95, pull: 24, n: { first: 11, big: 11, small: 5.4, bays: 2, porters: 1 },
+    hull: 109, pull: 28, n: { first: 12.6, big: 12.6, small: 6.2, bays: 2, porters: 1 },
     text: "Out of reach until its tether is hauled in. Until then it strikes {taut:word} bays the first turn, and every bay after. When half of its hull is gone it backs off once, and there's another tether. Caught or not, a Lapwing comes every other turn, never more than {porters:word} at a time.",
     // As the fight begins the tether is not there yet: it comes in after the ship.
     plan: (f, turn, roll, n, c) => (turn > 1 && !c.s.foes.some((x) => x.kind === "cable") ? lances(turn, roll, n) : [...(turn % 2 === 0 ? [sends(n)] : []), ...row(roll, turn === 1 || turn === f.memo["rope"] ? n.taut : 5, n.small)]),
@@ -132,7 +132,7 @@ export const everythingInItsPlace = foe({
   // Nothing shoves it: content/people.ts, norm. The mirrors hurt it every turn, and every hand on it squeezed again for that (asked for so by the lead, 2026-12-23).
   text: "The open shutters strike: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the strongest hand on it: for a turn it stays there and does nothing. Nothing shoves it.",
   hard: {
-    hull: 760, n: { lit: 3, every: 2, shuts: 2, turns: 2 },
+    hull: 900, n: { lit: 3, every: 2, shuts: 2, turns: 2 },
     // These words (asked for so, 2026-12-24); what it shuts in, that a broken one strikes and that there are always so many, 2026-12-25.
     text: "The open shutters strike, even if you break them: {lit:word} of them at first, and after every {every:word} turns one more. Then the next ones open, but never one that is held shut. For each one you break, another comes as the turn ends. Its hull is {pieces:word} pieces, and a turn breaks one at most. As the turn ends, it shuts in the {shuts:word} strongest hands on it: for {turns:word} turns they stay there and do nothing. Nothing shoves it.",
   },

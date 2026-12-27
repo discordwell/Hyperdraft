@@ -190,7 +190,7 @@ export const captainsChair = part({
 /** Once a turn, as she draws or as it is there already. */
 const beats = (c: C, a: Hand): void => { if (a.memo["beat"] === c.s.turn || c.s.blood * 2 >= c.s.max) return; c.memo(a, "beat", c.s.turn); c.draw(1); };
 export const bilgePump = part({
-  id: "bilgePump", name: "Spare Heart", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
+  id: "bilgePump", name: "Spare Heart", family: "taken", rarity: "rare", looks: "engine", grip: 4, places: 1, n: { left: 1 },
   // It did nothing until she would have been dead. What a second heart is for (asked for so by the lead, 2026-12-26).
   text: "While you have less than half your blood, one new hand more comes each turn. When it would run out, you lose a container instead, and have {left} blood.",
   job: "every container is a life, and none of them arrives",
@@ -208,8 +208,8 @@ export const bilgePump = part({
       return true;
     },
   },
-  own: { name: "Refill", grip: 4, text: "Instead of {left} you have the container's number as blood." },
-  metal: { name: "Purge", grip: 4, text: "That container is thrown at the ship with the least hull." },
+  own: { name: "Refill", grip: 5, text: "Instead of {left} you have the container's number as blood." },
+  metal: { name: "Purge", grip: 5, text: "That container is thrown at the ship with the least hull." },
 });
 
 // ---------------------------------------------------------------------------

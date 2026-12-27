@@ -101,7 +101,7 @@ const turret = (act: 0 | 2, hull: number, pull: number, wreck: number, hit: numb
   // One of them breaks in a turn, and no more (asked for so, 2026-12-24). None of the smaller ones strikes harder there than a small blow (asked for so, 2026-12-25).
   // The large one is an end of its own to a run now and then (asked for so by the lead, 2026-12-26).
   hard: {
-    hull: act === 0 ? Math.round(hull * 0.88) : hull, pull: act === 0 ? Math.round(pull * 0.88) : pull, n: { hit: act === 0 ? Math.min(hit, 4) : 10.7, more: 3 },
+    hull: Math.round(hull * (act === 0 ? 0.88 : 1.14)), pull: Math.round(pull * (act === 0 ? 0.88 : 1.16)), n: { hit: act === 0 ? Math.min(hit, 4) : 12.3, more: 3 },
     text: hardText,
     on: {
       hurts: (c, f, _n, x) => (behind(c, f) || f.memo["gone"] === c.s.turn ? 0 : x),
@@ -134,7 +134,7 @@ export const thankYouForWaiting = foe({
   does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: queue(),
   // Holding it is no answer to what she does too often (asked for so, 2026-12-24).
-  hard: { pieces: 2, hull: 123, pull: 20, n: { hit: 9.9 }, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
+  hard: { pieces: 2, hull: 141, pull: 23, n: { hit: 11.4 }, on: queue(true), text: "Strikes once. Caught or not, it strikes once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer. Its hull is {pieces:word} pieces, and a turn breaks one at most." },
 });
 
 const thickOn = (turn: number, n: { readonly most: number; readonly least: number }): number => Math.max(n.least, n.most - turn + 1);
@@ -142,7 +142,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 export const leastSaid = foe({
   act: 2, hull: 103, pull: 20, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 5, wide: 3, bays: 2, graze: 3 },
   text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
-  hard: { hull: 107, pull: 20, n: { hit: 6, graze: 4.5 } },
+  hard: { hull: 123, pull: 23, n: { hit: 6.9, graze: 5.2 } },
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {
