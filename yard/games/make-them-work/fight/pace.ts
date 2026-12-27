@@ -6,8 +6,8 @@ import type { Ev } from "./rules.ts";
 const LIMIT = 8000;
 /** Up to here a long turn runs as it is laid, and from here on ever faster towards the limit. */
 const EASY = 4200;
-/** How long somebody who starts again is seen to, the clock and the sum of a night stand, and the quiet after a won fight. */
-const FAILS = 1000, AFTER_NIGHT = 900, AFTER_WON = 1900, AFTER_LOST = 1200;
+/** How long it is looked at when somebody starts again or is taken back, the clock and the sum of a night stand, and the quiet after a won fight. */
+const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 1900, AFTER_LOST = 1200;
 
 /** When each event begins, in ms, and when all of it is over. */
 export type Laid = { readonly at: readonly number[]; readonly ms: number };
@@ -32,12 +32,13 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "sits": t += 150; break;
       case "aim": t += 60; break;
       case "full": t += night ? 260 : 420; break;
-      case "anew": hold += FAILS; break;
+      case "anew": hold += SEEN; break;
       case "grow": t += 160; break;
       case "reopen": t += 320; break;
       case "join": t += night ? Math.max(40, b * 1.6) : 300; break;
       case "arrive": t += night ? 60 : 170; break;
-      case "poach": t += 420; break;
+      case "poach": hold += SEEN; break;
+      case "home": hold += 500; break;
       case "sleep": t += 60; break;
       case "night": night = true; t += 420; break;
       case "round": t += Math.max(60, 200 - 14 * e.r); break;

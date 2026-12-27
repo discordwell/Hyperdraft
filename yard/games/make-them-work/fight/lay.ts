@@ -15,7 +15,7 @@ export type Lay = {
   /** The sizes of the words on them. */
   readonly text: { readonly number: number; readonly foot: number; readonly tag: number; readonly tray: number };
   readonly building: Rect;
-  readonly hand: Rect; readonly card: { readonly h: number; readonly w: number; readonly whole: number };
+  readonly hand: Rect; readonly card: { readonly h: number; readonly w: number; readonly whole: number; readonly gap?: number };
   /** The clock of a night, and the hours beside it. */
   readonly clock: Rect;
   readonly buttons: Rect; readonly side: Rect;
@@ -29,7 +29,7 @@ export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
       phone, theirs, his, x0, cell: 118, number, foot, figure: row - number - foot - 4,
       text: { number: 18, foot: 12, tag: 11, tray: 13 },
       building: { x: w - wide - 4, y: theirs.y + 3, w: wide, h: row - 6 },
-      hand: { x: 126, y: h - hand - 1, w: w - 126 - 134, h: hand }, card: { h: hand, w: 114, whole: 92 },
+      hand: { x: 125, y: h - hand - 1, w: w - 125 - 131, h: hand }, card: { h: hand, w: 118, whole: 92, gap: 4 },
       clock: { x: w / 2 - 120, y: h - hand - 1, w: 108, h: 108 },
       buttons: { x: w - 128, y: h - hand - 2, w: 122, h: hand }, side: { x: 6, y: h - hand - 2, w: 116, h: hand },
     };
@@ -37,10 +37,10 @@ export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
   const k = Math.min(w / 1500, h / 811), x0 = 78 * k, hand = 176 * k, row = Math.floor((h - bar - hand - 34 * k) / 2), number = 44 * k, foot = 46 * k, wide = Math.min(w * 0.3, 440 * k);
   const theirs = { x: 0, y: bar, w, h: row }, his = { x: 0, y: bar + row + 2, w, h: row };
   return {
-    phone, theirs, his, x0, cell: 232 * k, number, foot, figure: row - number - foot - 8 * k,
+    phone, theirs, his, x0, cell: 232 * k, number, foot, figure: (row - number - foot - 8 * k) * 0.96,
     text: { number: 40 * k, foot: 17 * k, tag: 15 * k, tray: 22 * k },
     building: { x: w - wide - 14 * k, y: theirs.y + 10 * k, w: wide, h: row - 20 * k },
-    hand: { x: 240 * k, y: h - hand - 8 * k, w: w - (240 + 254) * k, h: hand }, card: { h: hand, w: 156 * k, whole: 146 * k },
+    hand: { x: 240 * k, y: h - hand - 8 * k, w: w - (240 + 254) * k, h: hand }, card: { h: hand, w: 156 * k, whole: 112 * k },
     clock: { x: w * 0.4 - 200 * k, y: h - hand - 8 * k, w: hand, h: hand },
     buttons: { x: w - 236 * k, y: h - hand - 8 * k, w: 218 * k, h: hand }, side: { x: 20 * k, y: h - hand - 8 * k, w: 210 * k, h: hand },
   };

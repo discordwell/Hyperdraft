@@ -221,7 +221,27 @@ export const ROOM: Readonly<Record<string, Thing>> = {
     p.rect(x + 40, y - 27, 3, 28, G.steel);
     for (const a of [0, 3, 6]) (p.line(x + 20, y - 40 + a, x - 8, y - 46 + a, G.line), p.line(x - 8, y - 46 + a, x - 46 + a * 2, y - 27, G.line));
   },
+  standing: (p, x, y) => {
+    // Each of them walks, and nobody gets anywhere.
+    for (const [i, a] of [-44, 0, 44].entries()) (p.box(x + a - 18, y - 5, 36, 5, G.dark, G.line), p.rect(x + a + 12, y - 36, 2, 32, G.steel), p.box(x + a - 6, y - 38, 24, 3, G.white, G.line), screen(p, x + a - 4, y - 54, 20, 14, i + 80));
+  },
+  gym: (p, x, y) => {
+    p.box(x - 62, y - 30, 58, 4, G.dark, G.line), p.box(x - 62, y - 14, 58, 4, G.dark, G.line), p.rect(x - 58, y - 30, 3, 31, G.steel), p.rect(x - 12, y - 30, 3, 31, G.steel);
+    for (const [k, b] of [-34, -18].entries()) for (let i = 0; i < 4; i++) (p.box(x - 60 + i * 14, y + b - 1, 3, 6, G.roof, G.line), p.box(x - 52 + i * 14, y + b - 1, 3, 6, G.roof, G.line), p.rect(x - 57 + i * 14, y + b + 1, 5, 2, k ? G.steel : G.white2));
+    p.rect(x + 34, y - 62, 2, 62, G.steel), p.disc(x + 35, y - 38, 11, G.line), p.disc(x + 35, y - 38, 10, G.stone2);
+  },
   // Act 4.
+  helpline: (p, x, y) => {
+    // Whoever calls is the ninth.
+    for (let i = 0; i < 4; i++) ((a) => (p.box(a, y - 44, 30, 45, G.white2, G.line), table(p, a + 15, y, 26, 18), p.box(a + 9, y - 26, 12, 7, G.dark, G.line)))(x - 66 + i * 33);
+    p.box(x - 34, y - 66, 68, 14, G.dark, G.line), says(p, "WAITING: 9", x, y - 62, G.lit);
+  },
+  plunge: (p, x, y) => {
+    p.box(x - 40, y - 24, 80, 25, G.wood, G.line), p.box(x - 37, y - 25, 74, 5, G.glass, G.line);
+    for (const [a, b] of [[-28, 0], [-8, 1], [12, 0], [26, 1]] as const) p.box(x + a, y - 28 + b, 9, 6, G.snow, G.line);
+    p.box(x + 46, y - 60, 22, 30, G.white, G.line), says(p, "2:00", x + 57, y - 50, G.dark);
+  },
+  winewall: (p, x, y) => shelves(p, x, y, 120, 4, (at, foot, n) => (p.disc(at + 4, foot - 5, 4, G.line), p.disc(at + 4, foot - 5, 3, lot(n, 3) > 0.25 ? G.wood : G.dark), 9)),
   quiet: (p, x, y) => {
     for (const a of [-60, -14]) (p.box(x + a, y - 60, 36, 61, G.white2, G.line), p.box(x + a + 5, y - 54, 26, 50, G.glass, G.line), p.rect(x + a + 8, y - 26, 20, 3, G.wood), p.rect(x + a + 27, y - 30, 2, 8, G.lit));
     p.rect(x + 46, y - 28, 2, 28, G.steel), p.box(x + 30, y - 52, 34, 24, G.white, G.line), says(p, "SHH", x + 47, y - 45, G.dark, 2);
