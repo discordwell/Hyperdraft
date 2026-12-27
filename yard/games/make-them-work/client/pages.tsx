@@ -84,7 +84,7 @@ function Told(props: { readonly w: number; readonly h: number; /** Where the pic
 /** The way on from such a page, and UNDO beside it: it is at the bottom right of every page. */
 const Way = ({ at }: { readonly at: string }) => <span className="row" style={{ gap: useForm() === "phone" ? 8 : 16, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at={at} word="GO ON" /><UndoButton /></span>;
 /** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
-const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 46, y1: 212 } as const, LOW_SHIFT = { y0: 34, y1: 214 } as const;
+const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { x0: -142, x1: 419, y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 46, y1: 212 } as const, LOW_SHIFT = { y0: 34, y1: 214 } as const;
 
 /** The first two screens of a run: the same morning and what it means, and the list on his fridge (letter 699). */
 export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
@@ -239,7 +239,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={brim} />}{!brim && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? listShort(turnOf(obs)) : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{(mended > 0 || (heals.length > 0 && !brim)) && <Back n={mended + heals.reduce((n, x) => n + x.n, 0)} all={obs.health >= obs.healthMax} />}{!brim && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>

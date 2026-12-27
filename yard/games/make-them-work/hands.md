@@ -108,6 +108,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F121. ~~The last night: the clock never shows its end. It stood at 5,040 and half a second later it was gone; 8,569, the largest number of the run, came two seconds later in the small print of the green plate. And while it runs the numbers stand on the boss's face. (phone4 0166-film, 0080-film, 0187-film: three nights of three)~~ da81ad5b71
 - F122. ~~LET'S GOOOO of the boss is painted over the desk of the banker beside her and reads as his. (desk4 0042)~~ da81ad5b71
 - F123. ~~Doug says "Could you maybe do mine too? If you're doing yours anyway?" after the first card and again after the second, and again on days 2 and 3. (F42 again; desk3, phone3)~~ da81ad5b71 (what was said is not shown again once a card is held)
+- F140. Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)
 - F132. Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)
 
 ## The fight: not understood
@@ -154,6 +155,16 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F130. ~~The lesson: "The next evening." and no evening was seen, a Lawyer sat there whom nobody had handed anything; Doug says +2 H and END TURN +0 H, and what a shrug is was never told; "Press the Accountability Partner: he goes first." while "goes first" stands at somebody else; "Step 2 does twice as much." and she showed +16 in place of +4, then the room was another one and she stood at +4. (phone3 0007, 0010, 0014, 0017)~~ da81ad5b71
 - F133. How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)
 - F134. Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)
+- F135. The counting number over a boss has no comma from a thousand on ("3977"), the clock and the week beside it have one; and with eight in the row Doug's +4 H runs into the sign he holds. (desk4 0174-film, 0171)
+- F136. "Whoever is highest", "whoever has most cans": which of them it is when two are level, the card does not say. (desk3, 2.4)
+- F137. OVERTIME said "boss 113 H left", and pressing the boss to go first made it WINS, with three others left standing. That one needs the boss alone, and that the win is one press away, nothing says. (desk3 0205)
+- F138. The Seating Plan: "Everybody in your row outdoes the one before him", its arrows stay from day to day, and whoever signs afterwards gets none. That it counts those who sat there when it was played, the card does not say. (desk4 0083, 0102-film)
+- F139. Phone: the first line of the room stands in the bar in a grey box without a face, and Doug answers. Who asked nobody can see; the same person met it in two acts. (With F132; phone3 0060-film, 0157-film)
+- F141. The Serial Founder "starts again with two new people, twice": he failed twice in the night and nobody came down, the room and the four upstairs stayed as they were. (desk3 0286, 0291-film)
+- F142. Promotion let go on somebody on the highest step says NOT NOW, twice; it is never. "Step 5 is the highest" would do. (phone3 0180-film)
+- F143. As a boss comes down the large THE BOSS lies on their own yellow sign BOSS, and CLUNK CLUNK stays written across them for the rest of the fight. (phone3 0165-film, 0171)
+- F144. Both buttons say WINS, 1,080 with the boss pressed first and 1,196 without: with the second four more would have signed and could have been asked along; with the first only one card stood there afterwards. The price of winning fast is told neither before nor after. (desk3 0289, 0290, 0296)
+- F145. The boss's last line on the green band lies over the heads of two others, and its tail points at the wrong one. (With F116, seen on f91ec00e69; desk4 0226-film)
 - F131. ~~Act 3 on Hard: the Senior Partner was the boss of the first stop and of the third, with the same trick, and signed on the night after she had come down. (With F26 and F94; desk4)~~ da81ad5b71
 
 ## The figure (main's drawing, client/figure/drawn/)
@@ -243,6 +254,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P71. ~~The night bus home had one driver and one sentence, and the last page one reel, also after Bryce's Father.~~ mended: any of those who signed drives, four sentences, and after his Father it is he whom Bryce films
 - P72. ~~The first choice of all, three things to wear, speaks of shrugging, of steps and of what Doug's work costs, and the note over each said only that he wears nothing there yet.~~ mended: the note says what the marked words mean, as over a card
 - P73. ~~CHILI + ROLL, $4 on the board beside the hammock: pressed, with $6 in hand, and it does nothing.~~ mended: TODAY, and no price where nothing is sold
+- P74. ~~The night bus after act 1, with Bryce taken along: he sat in its rear window and stood at the stop with both thumbs up.~~ mended: he is in the bus, awake, and his mower stands at the stop alone
+- P75. ~~The heart said +3 after the boss of an act: a poor prize for the largest win, when it was all that was missing.~~ mended: "all of it back"
+- P76. ~~The night bus on a desk 1728 wide: the right arm of whoever stands at the stop was cut off by the screen.~~ mended
+- P77. ~~Outdo: "Whoever outdoes somebody works whenever that one works, but not when that one only works along with somebody else." Read three times and not understood; when does somebody outdo somebody? So all such cards were left lying, in two acts.~~ mended: "A card makes one of yours outdo another. From then on, whenever that one works, the first works too."
 
 ## Great turns, and what they had cost
 
@@ -273,3 +288,22 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Hard, phone, the last building, twice: +4,334 hours in the night of day 4 after +107 the day before (45 cans saved over four days, two Reply All, URGENT, The Seating Plan; 15 of 18 patience), and still not enough: day 5, home with 1 of 45. "The best surprise of the fight." The second: +8,569 on day 5 after +336 on day 4, ten cans each for ten in the row, 60 emails, 20 patience for a night not taken. Both earned. The third: +3,795 on day 3 after +118, three cards of one hand (The Seating Plan+, Vending Machine+, Open Bar+), 10 patience, nothing saved, "fell into my lap". **All three went one way: Vending Machine and The Seating Plan as soon as they come, END TURN until OVERTIME says wins, and press it; in two of three the winning turn needed no card.**
 
 **Whole runs counted beside them** (`heads`, 60 each, on f681b3a0a8, before the bosses of acts 3 and 4 got weeks a tenth shorter): Regular: the newcomer wins 23, whoever knows it 100. Hard: 0 and 60. The builder's count after that change is in own.md: 36 and 99, 2 and 63. The aims are 35 to 40 for a first run on Regular, 5 to 10 on Hard, and about half for the strongest on Hard. Both strong test players and both people win by the same row.
+
+On b7d3e764fb, 60 each: Regular: the newcomer wins 32, whoever knows it 100. Hard: 0 and 73. Half of the fights of acts 3 and 4 on Hard are won by day 3; the middle one costs 10 of 45 patience, and one in five costs none.
+
+**What the strongest on Hard is worth without one thing** (`players/tell.ts --who knows --without …`, 60 whole runs each on the same seeds; two such numbers that lie 15 apart may still be chance):
+
+| Never taken | Won |
+|---|---|
+| nothing left out | 73 |
+| the Senior Partner | 45 |
+| Reply All, Cc Everybody, The Passwords (and The Attic) | 48 |
+| Healthy Competition, Open Plan, The Seating Plan | 57 |
+| Vending Machine, Crate of Cans, One More Thing | 62 |
+| Titles for All, Same Title, Fast Track, Promotion | 62 |
+| the Senior Partner and the First-Year Lawyer | 67 |
+| The Seating Plan alone | 68 |
+| the Thought Leader | 70 |
+| the Senior Partner, the First-Year Lawyer and the Thought Leader | 37 |
+
+So it is one engine more than one card: emails, and people who hand over hours for each of them. 55 of 60 runs end with the same three on the chairs. A player on Hard, after four fights of act 2 with 12 patience lost: "No enemy touches the emails, the cans, the row or the hand, so nothing has to be answered; I only wait until the button turns green."
