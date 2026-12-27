@@ -1,14 +1,14 @@
 {
- "commit": "290aae7a84c73ec1733c0d064821d99edd7faeb0",
+ "commit": "984738425047a498cf41493b2de7d2e5de0b9638",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T01:57:34Z",
+ "moved": "2026-12-27T03:01:21Z",
  "news": {
-  "said": "HOLD FAST's comics now tell your run as a story, jokes included. Six weapons got better, and a caught ship always takes its own blows.",
-  "at": "2026-12-27T01:57:34Z"
+  "said": "HOLD FAST has a mute button on every page now. The S key does the same.",
+  "at": "2026-12-27T03:01:21Z"
  }
 }
