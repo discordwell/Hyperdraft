@@ -66,7 +66,8 @@ import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
 import { went } from "./went.ts";
-import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
+import { ABOARD, ARRIVAL, CHART, SAID, STOPS, days } from "./words.ts";
+import { volleysAt } from "../rules/siege.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
 function lies(ring: At, her: At, w: number): string {
@@ -485,6 +486,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
         {own !== null && <p className="pl-own">{stopName(stop.kind, obs.act)}</p>}
         <p className="pl-days"><b>{CHART.arrive(stop.days)}</b> <span>{CHART.left(stop.after.lights - stop.after.relit)}</span>{stop.after.relit > 0 && <span className="hf-good">, {CHART.relit(stop.after.relit)}</span>}{stop.after.harder > obs.siege.harder && <em className="hf-bad"> {CHART.harder(stop.after.harder)}</em>}</p>
         {stop.after.fallen && <p className="hf-bad">{CHART.falls}</p>}
+        {stop.kind === "boss" && obs.act === obs.acts && !stop.after.fallen && <p className={volleysAt(stop.after.lights) > 0 ? "hf-good" : "hf-bad"}>{ARRIVAL.first(volleysAt(stop.after.lights))}</p>}
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt, obs.difficulty))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
