@@ -1087,7 +1087,7 @@ export class Fight implements C {
   hit(rib: number, n: number, by: string, blunt = false): void {
     const { s } = this;
     if (this.all("blanks", rib, n, by) === true) return void this.ev.push({ t: "blank", by, rib, n });
-    const x = this.front(rib);
+    const stands = this.front(rib), x = stands !== undefined && stands.id === by && "hull" in stands && this.kind(stands).past === true ? undefined : stands;
     let through = n;
     if (x) {
       const f = "hull" in x ? x : null;

@@ -44,7 +44,7 @@ export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 120, more: 9, weighs: 20 }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, nothing catches them, and they hit harder by the grip it still takes. Each one you break gives back half the blood it took, and Appeal takes {more} more grip.",
   // Each of them has three pieces, and one a turn breaks: with 2 turns between them nobody ever had one at a time (2026-12-27).
-  hard: { pull: 40, n: { armour: 190, more: 25 } },
+  hard: { pull: 30, n: { armour: 210, more: 30 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: f.pull, armour: n.armour }); },
