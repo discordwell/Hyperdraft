@@ -7,7 +7,7 @@
 import type { Cost } from "../fight/cost.ts";
 import type { No } from "../rules/observe.ts";
 import { fill } from "../rules/fill.ts";
-import { EACH, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
+import { EACH, PER, STORMS, WHOLE, swarmersAt } from "../rules/siege.ts";
 import { FEEDS } from "../rules/plus.ts";
 import type { DealKind, StopKind, Unasked } from "../rules/types.ts";
 
@@ -272,6 +272,8 @@ export const ARRIVAL = {
   unloads: (cargo: number, before: number, after: number): string => { const is = (n: number): string => (n < 0 ? `${-n} black` : `${n} lit`); return cargo === 0 ? `You have nothing to unload. The city has ${after < 0 ? `${-after} of its lights black` : litOr(after)}.` : `You unload ${boxes(cargo)}. ${cargo === 1 ? "It puts" : "Each puts"} one light on: ${is(before)}, now ${is(after)}.`; },
   keeps: (cargo: number): string => (cargo === 0 ? "" : "The empty containers stay with you. They still stop a blow, and you can throw them."),
   comes: (name: string): string => `The enemy has seen you, and sends its flagship: ${name}.`,
+  /** What the lights are worth as she lands, said there and on the map at the last stop (asked for so by the lead, 2026-12-27). */
+  first: (n: number): string => (n === 0 ? `With fewer than ${PER} lights the city can't strike first.` : `The city strikes it first${n === 1 ? "" : n === 2 ? ", twice" : ", three times"}: ${n === 1 ? "a quarter" : n === 2 ? "half" : "three quarters"} of its hull is gone before your first turn.`),
   fight: "Fight",
 } as const;
 /** The battle over the city (the owner's rules, 2026-12-26). */

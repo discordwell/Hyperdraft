@@ -29,6 +29,7 @@ import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
 import { ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
+import { volleysAt } from "../rules/siege.ts";
 import { Said } from "./steps/said.tsx";
 import { ArmPic, isDrawn } from "../look/arm-pic.tsx";
 import { newBody } from "../look/dress.ts";
@@ -358,7 +359,7 @@ export function ArrivalPage(props: Props) {
       <header><h1>{ARRIVAL.title}</h1>
         {again === true && <p>{ARRIVAL.again}</p>}
         <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
-        <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p></header>
+        <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))} {ARRIVAL.first(volleysAt(lights.after))}</p></header>
     </StoryPage>
   );
 }

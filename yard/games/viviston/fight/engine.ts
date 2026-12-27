@@ -954,7 +954,6 @@ export class Fight implements C {
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, hullHere(k, s, x));
     if (s.turn > 1) f.since = s.turn;
-    if (x?.storms !== undefined) f.hull = Math.max(1, f.hull - x.storms * stormOf(f.max));
     if (x !== undefined && blood !== undefined) f.memo = { blood, ...(x.harder === undefined ? {} : { harder: x.harder }), ...(x.armour === undefined ? {} : { armour: x.armour }), ...(x.turns === undefined ? {} : { turns: x.turns }) };
     s.foes.push(f);
     this.ev.push({ t: "enter", id: f.id, kind, ...(kept === undefined || kept === slot ? {} : { behind: kept }) });
@@ -2475,7 +2474,6 @@ export class Fight implements C {
       this.ev.push({ t: "storm", id: ship.id, at, to: all.map((f) => f.id), n: goes.reduce((a, b) => a + b, 0) });
       // It is nobody's hit: no word of a ship or of a hand makes it more or less.
       all.forEach((f, i) => { const n = goes[i]!; f.hull -= n; f.lost += n; f.hurt = true; this.ev.push({ t: "hurt", id: f.id, n, by: "storm", left: f.hull }); if (f.hull <= 0) this.breaks(f, "storm"); });
-      if (this.kind(ship).storms === "its ships" && s.comes !== undefined) s.comes = s.comes.map((x) => (x.blood === undefined ? x : { ...x, storms: (x.storms ?? 0) + 1 }));
     }
     return this.isWon();
   }
@@ -2954,6 +2952,7 @@ export class Fight implements C {
       if (d.on.fightStart !== undefined) this.call(d, "fightStart", c, null);
     }
     this.crewCall("fightStart", null);
+    if (this.s.battle !== undefined) { this.s.battle = { ...this.s.battle, stormed: 0 }; if (this.storms(0)) this.won(); }
     this.dawn(true);
   }
   /** The same fight as she knows it: what she cannot see is dealt again. */

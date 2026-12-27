@@ -38,11 +38,15 @@ export const nextAt = (lights: number): Tightening | null => SIEGE.find((t) => t
 // growth or progress." Keep them.
 
 /**
- * As the city reaches so many lights in the battle, once each, it storms the flagship: a quarter of its whole hull goes at once. The lights "essentially represent the strength of the human resistance", and with
- * two bars that knew nothing of each other the last battle "was a slog" (the owner, 2026-12-27). So what she breaks and what the city breaks are one bar.
+ * For every ten lights the city strikes the flagship once in the battle: a quarter of its whole hull goes at once. Those that are lit as she lands count, and strike before her first turn: "anything that gives you
+ * lights is really good", and who comes in the dark has the whole of it before her. The lights "essentially represent the strength of the human resistance", and with two bars that knew nothing of each other the
+ * last battle "was a slog" (the owner, 2026-12-27). So what she breaks and what the city breaks are one bar.
  */
-export const STORMS: readonly number[] = [10, 20, 30];
+export const PER = 10;
+export const STORMS: readonly number[] = Array.from({ length: WHOLE / PER - 1 }, (_, i) => PER * (i + 1));
 export const stormOf = (hull: number): number => Math.ceil(hull / 4);
+/** How often the city strikes before her first turn, for whoever lands with so many. */
+export const volleysAt = (lights: number): number => STORMS.filter((mark) => mark <= lights).length;
 /** The last of those marks that so many lights have passed; 0: none. */
 export const stormedAt = (lights: number): number => STORMS.reduce((at, mark) => (lights >= mark ? mark : at), 0);
 
