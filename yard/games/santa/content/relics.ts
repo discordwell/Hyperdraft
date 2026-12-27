@@ -53,7 +53,7 @@ const ALL: readonly Kept[] = [
   theirs("emeka", "Nine Clocks", 6, "At the start of each full turn, deal 9 damage to every foe.", on("full", everybody(9))),
   // Regression (a reader of the text, 2026-12-25): with the three behind him it still said "In your next 3 fights".
   theirs("jorge", "Packed Suitcase", 5, null, none, { fights: 4 }),
-  theirs("freya", "Key on a Nail", -1, "Freya gave you 2 other artifacts. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
+  theirs("freya", "Key on a Nail", -1, "You got 2 other artifacts with it. In return, you get no cookies from {next}.", run("goldTimes", { set: 0 }), { fights: 2 }),
   // (the owner, 2026-12-25) "it should be for next 4 fights and you can choose any number of cards!"
   theirs("mateo", "Rubber Stamp", 4, "After each of {next}, you can take as many of the cards you are offered as you like.", none, { fights: 4 }),
   // (the owner, 2026-12-25: "maybe it should be a third health and you still get the artifact")
