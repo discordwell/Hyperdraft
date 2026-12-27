@@ -64,11 +64,12 @@ function offer(book: Book, s: RunState, d: Die, id: string, grown: number): Card
 /**
  * What the wrecks she holds show. Those of one kind are dealt from one row of its parts: each goes on where the one before
  * it stopped, and from the end of the row at its head again. So the second first shows what the first did not. A part she has
- * left lying `leaves` times in this act is in no row, unless a wreck would show fewer parts without it (asked for so, 2026-12-23).
+ * left lying `leaves` times in this act is in no row, nor mostly one that does nothing without others of its kind (`withHers`), unless a wreck would show fewer parts without it (asked for so, 2026-12-23).
  */
 export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe: string; readonly parts: readonly string[]; readonly at?: number }[], rank: Rank, more: number): Wreck[] {
   const d = die(s.dice, "wrecks"), rows = new Map<string, { row: readonly string[]; at: number }>();
-  const often = (id: string): boolean => (s.shown.left?.[id] ?? 0) >= book.numbers.leaves;
+  /* a wreck has few parts to show, and nearly all of them come: one that waits for others of its kind is mostly not among them */ const { waits } = withHers(book, s), aside = new Set([...new Set(held.flatMap((h) => h.parts))].filter((id) => waits[id] !== undefined && d() >= (waits[id] as number)));
+  const often = (id: string): boolean => (s.shown.left?.[id] ?? 0) >= book.numbers.leaves || aside.has(id);
   const dealt = (parts: readonly string[]): string[] => { const left = [...parts]; return parts.map(() => draw(book, s, d, left, s.deck)); };
   return held.map(({ foe, parts, at }) => {
     const n = Math.min(parts.length, showsOn(book, foe, rank) + more);

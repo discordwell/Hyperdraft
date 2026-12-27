@@ -14,11 +14,11 @@ const climb = (c: C, on: Hand, many: number, grip?: number): void => {
   for (let i = 0; i < many; i++) { const f = c.born("finger", { on: last, ...(grip === undefined ? {} : { grip }) }); if (f === undefined) return; last = f.id; }
 };
 export const fingerLadder = part({
-  id: "fingerLadder", name: "Finger Ladder", family: "grown", rarity: "common", looks: "nerve", grip: 3, places: 1, n: { fingers: 3, more: 1, each: 1 },
-  // What it does for whoever has just found it and has no chain yet: one hand that catches a small ship by itself, and lets go of it slowly; and it is there in the first turn, for in 10 of 23 last battles that such a deck lost no hand held another when that ended, and in 1 of the 17 it won (counted and asked for so by the lead, 2026-12-27).
-  text: "It is in your first hand of each fight. When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before. +{each} grip for each hand in its chain.",
+  id: "fingerLadder", name: "Finger Ladder", family: "grown", rarity: "common", looks: "nerve", grip: 3, places: 1, n: { fingers: 3, more: 1 },
+  // It is there in the first turn, for in 10 of 23 last battles that such a deck lost no hand held another when that ended, and in 1 of the 17 it won. With a grip for each hand in its chain as well it was better than every other common part for whoever wants no chain, and that is not to be (both counted and asked for so by the lead, 2026-12-27).
+  text: "It is in your first hand of each fight. When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before.",
   job: "a chain of four hands in the place of one",
-  on: { fightStart: (c, card) => { c.fetch(card); }, grab: (c, a, n) => climb(c, a, n.fingers), power: (c, a, n, g) => g + n.each * chainOf(c, a).length },
+  on: { fightStart: (c, card) => { c.fetch(card); }, grab: (c, a, n) => climb(c, a, n.fingers) },
   own: {
     name: "Climbing On", grip: 4, text: "Each turn, {more:word} more Finger climbs onto the end of its chain.",
     on: { turn: (c, a, n) => { const all = chainOf(c, a); if (a.on !== null) climb(c, all.at(-1) ?? a, n.more); } },
