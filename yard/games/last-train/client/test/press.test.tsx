@@ -381,6 +381,9 @@ describe("a press", () => {
     // On a phone, 25 December: CONTINUE pressed just as the script came did nothing. She had that painting before her already.
     painting.comes(true);
     expect(painting.goesOn(7000)).toBe(true);
+    // Something more is said on it: a press that comes with it doesn't go past it unread.
+    painting.said(8000);
+    expect([8100, 8400].map((t) => painting.goesOn(t))).toEqual([false, true]);
 
     expect([meantBefore({ key: "Enter", repeat: false }, 120), meantBefore({ key: "Enter", repeat: true }, 900), meantBefore({ key: "Enter", repeat: false }, 900), meantBefore({ key: "Tab", repeat: false }, 120)]).toEqual([true, true, false, false]);
   });

@@ -16,9 +16,10 @@ import { stands } from "../client/comic/chapter/figures.ts";
 import type { Page, Panel } from "../client/comic/page.ts";
 import { leftOf, nth, spell } from "../client/comic/saga/names.ts";
 import { allLines, lineOf, metIn } from "../client/comic/saga/voice.ts";
-import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
+import { happenedIn, ofOthers } from "../client/comic/saga/events.ts";
+import { type Scene, type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
 import { book, tongue } from "../content/game.ts";
-import { engine } from "../client/engine.ts";
+import { engine, nearOf } from "../client/engine.ts";
 import { sagaOf } from "../players/sagas.ts";
 import { HABITS } from "../players/captain.ts";
 import { pilot } from "../players/run.ts";
@@ -185,6 +186,41 @@ describe("the comic of a run", () => {
     const by = (...events: readonly object[]) => foughtIn(noted(l, { key: "f:x", before: obs, after: obs, events: [{ e: "fought", events }] as never }).steps, 1).at(-1)!, hurt = (who: string, n: number): object => ({ t: "hurt", id: foe!.id, n, by: who }), broke = { t: "break", id: foe!.id }, hull = (f: ReturnType<typeof by>): number => f.did.reduce((n, [, deed, x]) => n + (deed === "hull" ? x : 0), 0), before = hull(by());
     expect(by(hurt("city", 9), broke).last?.who).not.toBe("box"); expect(by({ t: "storm", id: foe!.id, at: 10, to: [foe!.id], n: 9 }, hurt("storm", 9), broke).last?.who).toBe("storm");
     const twice = by(hurt(arm!.id, 9), hurt("shutter", 9), broke); expect(hull(twice) - before).toBe(9); expect(twice.last?.who).toBe(`c:${arm!.card}`);
+    // `arm` is only the hand with the best hold: of four readers two had it named as the one that broke Talok, and it was the city, and another hand (2026-12-27).
+    const held = { ...broke, arm: arm!.id }; expect(by({ t: "storm", id: foe!.id, at: 30, to: [foe!.id], n: 9 }, hurt("storm", 9), held).last?.who).toBe("storm"); expect(by(hurt("qtam", 9), held).last?.who).toBe("p:tam");
+    // Struck down by his own blade: that was the hand that turned it, and it is the greatest thing that was done to him.
+    const turner = { ...obs, page: { ...obs.page, fight: { ...page.fight, arms: page.fight.arms.map((a, i) => (i === 0 ? { ...a, card: "captainsChair", on: foe!.id } : a)) } } } as unknown as typeof obs, his = foughtIn([...l.steps, noted(l, { key: "f:x", before: turner, after: turner, events: [{ e: "fought", events: [{ t: "gun", id: foe!.id, to: foe!.id, n: 30 }, hurt(foe!.id, 30), { ...broke, arm: page.fight.arms[1]!.id }] }] as never }).steps.at(-1)!], 1).at(-1)!;
+    expect(his.last?.who).toBe("c:captainsChair"); expect(his.feats).toEqual([{ who: "c:captainsChair", on: foe!.kind, n: 30, turned: true }]);
+  });
+
+  // Four readers looked for their own run in it, and found what was not so (2026-12-27): "the comic told a wound that I never had"; the ship that they had just broken strikes, whole; "I looked for Nadia in it, and found Breshka".
+  it("tells of no blow that cost nothing, of no ship that strikes after it was broken, and shows nobody alone where the words are about somebody else", () => {
+    const wrong: string[] = []; let blows = 0;
+    for (const [seed, who] of SEEDS) for (const { told } of runOf(seed, who).acts) told.scenes.forEach((x, i) => {
+      const at = `run ${seed}, act ${told.act}`; if (x.s === "worst") { blows++; const opened = x.turn.cut.reduce((n, c, rib) => n + Math.max(0, c - x.turn.open[rib]!), 0); if (x.turn.blood >= x.turn.was && opened < 5 && (x.turn.cost ?? []).reduce((n, [, c]) => n + c, 0) < 5) wrong.push(`${at}, day ${x.day}: a blow by ${x.by.map(([k]) => k).join()} that cost nothing`); }
+      if (x.s === "blow") { const left = x.turn.foes.filter(([, k]) => k === x.kind).length - (x.turn.fell ?? []).filter((k) => k === x.kind).length; if (x.took === true) { if (told.scenes[i - 1]?.s !== "breaks") wrong.push(`${at}: it does not say how the ${x.kind} broke`); } else if (left <= 0) wrong.push(`${at}: the ${x.kind} strikes, and is broken`); }
+    });
+    expect(blows).toBeGreaterThan(8); expect(wrong).toEqual([]);
+    // She breaks it, and that is the end of her too: by her wounds, or by what it had already sent, though it was the small one of two.
+    const died = (broke: string, by: string, open: number): readonly Scene[] => { const turn = (n: number, was: number, blood: number): object => ({ n: "turn", it: { n, was, blood, max: 70, open: [0, open, 0, 0, 0], cut: [0, open, 0, 0, 0], foes: [["f1", "bouncer", 40, 90], ["f2", "picket", 30, 30]], hands: [["greatArm", "f1"]], boxes: [], hits: [[by, 1, 20, open > 0 ? 0 : 1]], cost: [[by, was - blood, 1]], due: 0 } });
+      return storyOf(read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [{ n: "begun", group: "lanesReceipt", rank: "fight", day: 4, blood: 40, max: 70 }, turn(1, 40, 12), { n: "act", did: [["c:greatArm", "broke", 1]], broke: [broke], ends: [[broke, "c:greatArm"]] }, turn(2, 12, 0), { n: "lost", day: 4 }] }] }), engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), STARTER, null).scenes; };
+    for (const [broke, open] of [["bouncer", 20], ["picket", 0]] as const) { const scenes = died(broke, broke, open); expect(scenes.at(-2)).toMatchObject({ s: "breaks", kind: broke, by: "c:greatArm" }); expect(scenes.at(-1)).toMatchObject({ s: "blow", kind: broke, took: true }); }
+    expect(died("picket", "bouncer", 0).at(-1)).toMatchObject({ s: "blow", kind: "bouncer" }); expect(died("picket", "bouncer", 0).at(-1)).not.toHaveProperty("took");
+    const shown = (id: string, people: readonly string[]): number => { const scene: Scene = { s: "event", day: 5, id, room: "tanks", people }; return pagesOf({ act: 2, shape: "fair", seed: 3, day: 9, scenes: [scene, { s: "cabin", how: "calm" }] }).flatMap((p) => p.panels).find((p) => p.picture.of.startsWith("room"))!.picture.lays?.length ?? 0; };
+    expect(ofOthers("nadiaBack.city")).toBe(true); expect(shown("nadiaBack.city", ["breshka"])).toBe(0); expect(shown("harvest.city", ["breshka"])).toBe(1);
+  }, 300_000);
+
+  // "They insisted on paying for their passage", and the hold was full: "as far as I can count I got nothing" (a reader, 2026-12-27).
+  it("does not thank anybody for what found no room aboard", () => {
+    const event = { n: "event", day: 23, id: "vote.leave" } as const, steps = (...notes: readonly object[]) => [{ at: "", notes }] as unknown as Log["steps"];
+    expect(happenedIn(steps(event)).map((x) => x.id)).toEqual(["vote.leave"]); expect(happenedIn(steps(event, { n: "behind", day: 23 }))).toEqual([]); expect(happenedIn(steps(event, { n: "day", day: 24, boxes: 5, lights: 20 }, { n: "behind", day: 24 }))).toHaveLength(1);
+  });
+
+  // "Against Infernal Course. It had 161 of 161 left": that was the Maul beside it (a reader, 2026-12-27).
+  it("how near it was is said of the ship that the battle was lost to, and not of a larger one beside it", () => {
+    const foes = [{ id: "f1", kind: "talok", hull: 66, max: 120 }, { id: "f2", kind: "ram", hull: 161, max: 161 }], hit = [{ t: "hurt", id: "f1", left: 12 }];
+    expect(nearOf(foes, hit, ["talok", "ram", "lighter"], [], "talok")).toEqual({ left: 12, of: 120 }); expect(nearOf(foes.slice(1), [], ["talok", "ram"], [], "talok")).toBeNull();
+    expect(nearOf([{ id: "f1", kind: "muster", hull: 9, max: 9 }], [], ["muster", "muster", "muster"], [{ kind: "muster" }], "muster")).toEqual({ left: 2, of: 3, ships: true });
   });
 
   // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).

@@ -35,6 +35,9 @@ export function worldOf(page: string): string | null {
   return said === "" || said === NOT_SAID ? null : said;
 }
 
+/** What he said does not belong in this game, or null: it goes to the painter with every order. */
+export const notIn = (page: string): string | null => after(page, "Not in this game");
+
 /** The page with his message at its head: over the starter's stand-in, or under the title of a page that has no place for it. */
 export function withWorld(page: string, message: string): string {
   const said = message.trim().split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join("\n");

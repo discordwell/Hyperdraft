@@ -108,9 +108,10 @@ type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readon
 
 /**
  * How deep the dead whale has sunk, of the slope's height, with her at `row` (-1 before the first): always deeper than she
- * is, and out of sight below an act's foot by its end; at the end of the last act she lies there.
+ * is, and out of sight below an act's foot by its end. In the last act she lies there from the first stop on: the picture that
+ * act begins on has her on the bottom already, and on the map after it she sank again (a stranger, 2026-12-27).
  */
-export const whaleAt = (act: number, row: number, rows: number): number => Math.min(act === 3 ? WHALE_LIES / HIGH : 1.12, 0.36 + (0.7 * (row + 1)) / Math.max(1, rows - 1));
+export const whaleAt = (act: number, row: number, rows: number): number => act === 3 ? WHALE_LIES / HIGH : Math.min(1.12, 0.36 + (0.7 * (row + 1)) / Math.max(1, rows - 1));
 /** The same as the drawing takes it, from where it is drawn. */
 const sunk = (act: number, row: number, rows: number): string => `${Math.round(whaleAt(act, row, rows) * HIGH - WHALE_LIES)}px`;
 
@@ -256,7 +257,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const page = (
     <>
       <style>{DRESS + map.stops.map((s) => `[data-slope] [data-lives="${s.id}"]{--lit:${comesAt(s.id)}ms}`).join("\n")}</style>
-      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden", ["--whale-at" as string]: sunk(act, row, rows), ["--whale-was" as string]: sunk(act, row - 1, rows), ["--whale-turn" as string]: act === 3 && whaleAt(act, row, rows) * HIGH >= WHALE_LIES ? "0deg" : "-13deg" }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: high, overflow: "hidden", ["--whale-at" as string]: sunk(act, row, rows), ["--whale-was" as string]: sunk(act, row - 1, rows), ["--whale-turn" as string]: act === 3 ? "0deg" : "-13deg" }}>
         <Water act={act} foot={props.foot} w={rect.w} h={high} still={!alive && !boss} />
         {/* A veil of the skin's ink, so the paths and the stops read over any of it. */}
         <div style={{ position: "absolute", inset: 0, background: ended === undefined ? "var(--ink)" : DARK_WATER, opacity: ended === undefined ? 0.26 : 0.84, ...(ended === undefined || her === null ? {} : { maskImage: `radial-gradient(circle ${scrolls ? SEEN.phone : SEEN.desk}px at ${her.x}px ${her.y}px, rgb(0 0 0 / .2), #000)` }) }} />

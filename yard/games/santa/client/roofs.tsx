@@ -17,16 +17,17 @@ import type { Box, Lot } from "./board.ts";
 import { boardOf, boxOf, windowIn, windowOn } from "./board.ts";
 import type { Light, Row, Size } from "./ink.tsx";
 import { FLAG, PRESS, reach, through, useMarks } from "./marks.ts";
-import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, sleighLong } from "./ink.tsx";
+import { Ink, Page, Pane, Piece, Sheet, Sleigh, Snow, rnd, sleighLong } from "./ink.tsx";
 import { PICTURES } from "./painted.ts";
 import type { Night, Place } from "./people.ts";
 import { placeOf } from "./people.ts";
-import { Parcel } from "./presents.tsx";
+import { NAMED_IN, Parcel, Tag } from "./presents.tsx";
 import { giftSigns } from "./gift-signs.ts";
 import { GIFTS_CSS, GiftTag, GiftsButton } from "./gift-tags.tsx";
 import { giftOf } from "./gifts.ts";
 import type { Going, Road } from "./roads.tsx";
 import { Drifts, Roads } from "./roads.tsx";
+import type { Pt } from "./streets.ts";
 import type { Area } from "./town.ts";
 import { HORIZON, SNOWMAN } from "./town.ts";
 
@@ -137,14 +138,32 @@ function Follows(props: { readonly x: number; readonly y: number; readonly high:
 }
 
 /** The sack as it is now, with its number: how many he can still open or leave. */
+/** The sea at the last house, right of its coast: black water with the long strokes it has under the last roof (painted/lastroof), and the snow on the rocks at its edge. */
+function Sea({ coast, size: { w, h }, u }: { readonly coast: readonly Pt[]; readonly size: Size; readonly u: number }) {
+  const [top] = coast as readonly [Pt, ...Pt[]], edge = coast.map(([x, y]) => `${n1(x)} ${n1(y)}`).join("L");
+  // The coast at this height: a stroke begins off it.
+  const from = (y: number): number => { const i = Math.max(1, coast.findIndex(([, b]) => b >= y)), [ax, ay] = coast[i - 1]!, [bx, by] = coast[i]!; return Math.max(ax, bx, ax + ((bx - ax) * (y - ay)) / Math.max(1, by - ay)); };
+  const waves = Array.from({ length: Math.round((h - top[1]) / (7 * u)) }, (_, i) => { const y = top[1] + (10 + i * 7) * u, x = from(y) + (14 + rnd("sea", i) * (w - from(y)) * 0.9), long = (14 + rnd("sea", i + 200) * 46) * u; return { y, x, long, pale: rnd("sea", i + 400) < 0.22 }; });
+  return (
+    <Sheet size={{ w, h }}>
+      <path d={`M${edge}L${w + 9} ${h + 9}V${n1(top[1])}Z`} fill="#07163a" stroke="var(--k)" strokeWidth={n1(5 * u)} strokeLinejoin="round" />
+      <path d={`M${n1(top[0])} ${n1(top[1])}H${w}`} stroke="var(--k)" strokeWidth={n1(3 * u)} />
+      <g strokeLinecap="round" strokeWidth={n1(2.2 * u)}>{waves.map((v, i) => <path key={i} d={`M${n1(v.x)} ${n1(v.y)}h${n1(v.long)}`} stroke={v.pale ? "var(--shade-lit)" : "var(--track)"} />)}</g>
+      <g strokeLinecap="round" strokeWidth={n1(2.6 * u)} stroke="var(--snow-lit)">{waves.map((v, i) => i % 7 === 2 && <path key={i} d={`M${n1(from(v.y) + (5 + rnd("foam", i) * 7) * u)} ${n1(v.y)}h${n1((5 + rnd("foam", i + 90) * 13) * u)}`} />)}</g>
+    </Sheet>
+  );
+}
+
 function SackNow({ n, w, style }: { readonly n: number; readonly w: number; readonly style: CSSProperties }) {
   const tip = useTip(sackTold(n), { page: "t:present" }), u = w / 200;
   return (
     <div {...tip} role="img" aria-label={n === 1 ? "1 present left" : `${n} presents left`} data-region="map-sack" style={{ position: "absolute", width: w, height: 176 * u, ...style }}>
       <svg aria-hidden="true" width={w} height={176 * u} viewBox="0 0 200 176" style={{ position: "absolute", inset: 0 }}><path d="M14 92C10 66 52 58 100 58S190 66 186 92V112H14Z" fill="var(--k)" strokeLinejoin="round" stroke="var(--k)" strokeWidth="6" /></svg>
       {[[22, 34], [106, 30], [64, 24], [70, 46]].slice(0, n).map(([x, y]) => <span key={x} style={{ position: "absolute", left: x! * u, top: y! * u }}><Parcel w={72 * u} /></span>)}
+      {n === 0 && <span style={{ position: "absolute", left: NAMED_IN.x * u, top: NAMED_IN.y * u }}><Parcel w={NAMED_IN.w * u} /></span>}
       <svg aria-hidden="true" width={w} height={176 * u} viewBox="0 0 200 176" style={{ position: "absolute", inset: 0 }} strokeLinejoin="round"><path d="M12 90C30 104 62 98 84 106C112 114 148 98 188 90C198 122 194 156 180 170C130 178 62 177 20 170C4 152 4 118 12 90Z" fill="var(--game-cloth)" stroke="var(--k)" strokeWidth="5" /><path d="M188 90C198 122 194 156 180 170C150 175 120 176 92 175.500C140 160 158 130 158 97C170 95 180 92 188 90Z" fill="var(--game-cloth-dark)" /></svg>
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: 62 * u, width: 76 * u, top: 96 * u, height: 68 * u, boxSizing: "border-box", background: "var(--sheet)", border: `${Math.max(2, 4 * u)}px solid var(--k)`, fontSize: 62 * u, lineHeight: `${56 * u}px`, textAlign: "center", color: "var(--k)" }}>{n}</span>
+      {n === 0 && <span style={{ position: "absolute", left: 180 * u, top: 74 * u }}><Tag w={50 * u} /></span>}
     </div>
   );
 }
@@ -204,6 +223,7 @@ export function Roofs(props: RoofsProps) {
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${SNOW[l.area][0]} 18%, ${SNOW[l.area][1]})` }} />
       <Sheet size={size}><Drifts at={l.drifts} u={u} /><Roads area={l.area} roads={[...into, ...paths].map((p) => roadOf(p))} wide={l.wide} u={u} /></Sheet>
       <img src={HORIZON[l.area]} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.ground.top, width: w, height: l.ground.h, pointerEvents: "none", filter: `brightness(${l.area === "city" ? 0.62 : 0.8})` }} />
+      {l.coast !== null && <Sea coast={l.coast} size={size} u={u} />}
       <Snow size={size} n={Math.round((w * h) / 26000)} falls={props.moves} />
       {l.things.map((t, i) => { const b = boxOf(t); return <span key={i} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, zIndex: zOf(t.y, false), pointerEvents: "none" }}><Shadow at={t} /><img src={t.piece.dark} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", transform: t.flip ? "scaleX(-1)" : undefined, filter: t.idle === true ? "url(#i-night)" : "brightness(.9) saturate(.8)" }} /></span>; })}
       {/* The streets by what is pointed at, and the houses on them, over the rest of the night, which is dimmed: those there are the brightest. */}

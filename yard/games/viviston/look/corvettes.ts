@@ -184,12 +184,14 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
   }
   /** So many dots of a picture kept for a ship there are to one on the page: twice as many, and it is as sharp as painted there. */
   const FINE = 2;
+  /** The same light, for a sheet that has so many dots for one of the page. */
+  const lined = (q: Hull, fine: number): string => bright(q).replace(/(-?[\d.]+)px/g, (_, n: string) => `${(Number(n) * fine).toFixed(2)}px`);
   /** How it stands, in words, or null while something of it is on its way: then it is painted as it goes. */
   const settled = (q: Hull, how: Stands, k: number, edge: string): string | null => (q.blow != null || q.takes != null || q.load != null || q.knocks != null || how.out != null || how.pieces != null || how.noose?.at != null || how.load != null || how.spears != null || how.knives != null ? null : `${edge} ${k.toFixed(4)} ${JSON.stringify(how, (name, v: unknown) => name === 'teeth' ? 0 : (typeof v === 'number' ? Math.round(v * 200) / 200 : v))}`);
   function whitened(q: Hull, s: Ship, k: number, how: Stands, edge: string, key: string): { readonly im: HTMLCanvasElement; readonly dots: number } {
     const had = whites.get(q.id), dots = Math.min(1, FINE * k * d); if (had?.key === key) return had;
     const im = had?.im ?? document.createElement('canvas'), c = im.getContext('2d')!, fine = dots / (k * d); im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((Math.max(2 * s.mid[1], s.high ?? 0) + 2 * EDGE) * dots); c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE);
-    c.filter = edge.replace(/(-?[\d.]+)px/g, (_, n: string) => `${(Number(n) * fine).toFixed(2)}px`); paintShip(c, art, s, how); const it = { key, dots, im }; whites.set(q.id, it); return it;
+    c.filter = lined(q, fine); paintShip(c, art, s, how); const it = { key, dots, im }; whites.set(q.id, it); return it;
   }
   /** Where a white one is as it goes, with all that it sends out: a filter costs as much as the place it may draw on. */
   function within(q: Hull, s: Ship): void {
@@ -361,6 +363,11 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q === undefined || s?.made.t !== 'stone') return null; const [x, y, w, h] = s.made.body, k = size(q), from = ([a, b]: P): Spot => ({ x: (a - s.mid[0]) * k, y: (b - s.mid[1]) * k }), mid = from([x, y + h / 2]);
       return { left: mid.x, right: mid.x + w * k, y: mid.y, thick: (h / 2) * k, hollows: (s.made.holds ?? []).map(from) };
     },
+    portrait(id) {
+      const q = seen.get(id); if (q === undefined || q.wreck || !mine(q) || !ready.has(q.kind)) return null; const s = ship(q), k = size(q) * swells(q, s), dots = Math.min(1, FINE * k * d), im = document.createElement('canvas'), c = im.getContext('2d')!; im.width = Math.ceil((s.w + 2 * EDGE) * dots); im.height = Math.ceil((Math.max(2 * s.mid[1], s.high ?? 0) + 2 * EDGE) * dots);
+      c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(EDGE, EDGE); if (q.white === true) c.filter = lined({ ...q, lit: 0, shake: 0 }, dots / (k * d)); paintShip(c, art, s, { ...QUIET, open: jaws.get(id) ?? 0, dark: 0 });
+      return { im, mid: [(s.mid[0] + EDGE) * dots, (s.mid[1] + EDGE) * dots], at: q.at, turn: turned(q), k: k / dots, fires: s.fires.map(([x, y, high]) => [(x + EDGE) * dots, (y + EDGE) * dots, high * dots] as const) };
+    },
     landed: () => { const all = landed; landed = []; return all; },
     gun(id) { const q = seen.get(id); return q === undefined || q.wreck ? all.gun(id) : put(q, ship(q).bow); },
     hollow(id, wreck) { const q = seen.get(id), hangs = q === undefined || q.wreck ? undefined : ship(q).hangs; return q === undefined || hangs === undefined ? null : { ...put(q, hangs.stands === true ? inHollow(q, hangs.at, wreck, hangs.size) : hangs.at), long: 1.7 * q.r * hangs.size }; },
@@ -373,7 +380,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       const link = links.off(id, at); if (link !== null) return link;
       const q = seen.get(id); if (q === undefined) return all.off?.(id, at) ?? null; if (q.wreck) return null;
       const s = ship(q), large = swells(q, s), near = own(q, at), x = s.bow[0] + (near[0] - s.bow[0]) / large, /* held, its bow and its stern hang down */ y = s.bow[1] + (near[1] - s.bow[1]) / large - sags(q, s) * sagAt(s, x) - buckles(q, s) * Math.abs(x - s.mid[0]);
-      return Math.min(...rimOf(s, jaws.get(id) ?? 0).map(([cx, top, foot]) => Math.hypot(Math.max(0, Math.abs(x - cx) - ROUGH / 2), Math.max(top - y - ROUGH / 2, 0, y - foot - ROUGH / 2)))) * size(q) * large;
+      // The nearest of its columns, with no list made for each question: while something is carried this is asked some hundred thousand times, and the page stood still for fourteen seconds (reported 2026-12-27).
+      const rim = rimOf(s, jaws.get(id) ?? 0), half = ROUGH / 2; let least = Infinity;
+      for (const c of rim) {
+        const wide = Math.max(0, Math.abs(x - c[0]) - half); if (wide * wide >= least) continue;
+        const high = Math.max(c[1] - y - half, 0, y - c[2] - half), far = wide * wide + high * high; if (far < least) { least = far; if (far === 0) break; }
+      }
+      return Math.sqrt(least) * size(q) * large;
     },
     panes(id) { const q = seen.get(id), made = q === undefined || q.wreck ? null : ship(q).made; return q === undefined || made?.t !== 'panes' ? [] : made.at.map(([x, y, w, h]) => ({ ...put(q, [x + w / 2, y + h / 2]), r: (h / 2) * size(q), wide: (w / 2) * size(q) })); },
     along(id) { const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q !== undefined && s?.made.t === 'panes') return /* no sign lies on a pane */ s.made.at.flatMap(([x, y, w, h]) => [0.25, 0.75].map((u) => put(q, [x + u * w, y + h / 2]))); if (q !== undefined && s?.made.t === 'stone') { const where = pieces(q, clock); return s.made.pieces.map(({ cut: [x, y, w, h] }, i) => put(q, [x + w / 2 + (where?.[i]?.[0] ?? 0), y + h / 2 + (where?.[i]?.[1] ?? 0)])); } return q === undefined || s?.glass === undefined ? [] : [0.05, 0.25, 0.45, 0.65, 0.8, 0.95].map((u) => put(q, [u * s.w, s.mid[1]])); },

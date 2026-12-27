@@ -87,7 +87,7 @@ import { pagesLookedAt } from "./story-starts.ts";
 import { ENTER, LEAVE, inThere } from "../mechanics/cage/gate.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
-import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN, floorOf } from "./skin/brush.ts";
 import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { LOUD_FS } from "./letters.ts";
@@ -1521,7 +1521,7 @@ function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: 
 const pinnedH = (phone: boolean, rect: Rect, foot: number): number => (phone ? Math.min(PHONE_BLOCK.h, rect.h - 2 * PHONE_BLOCK.pad) : Math.max(0, rect.h - foot - 2 * PAD));
 
 /** The room the line stands in: the wall of his block at night, a lamp over it. */
-const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS.steel} 0%, ${DEEP_CELLS.deep} 72%)`;
+const WALL_AT_NIGHT = `radial-gradient(ellipse 60% 150% at 50% 100%, ${DEEP_CELLS_SEEN.steel} 0%, ${DEEP_CELLS_SEEN.deep} 72%)`;
 
 /** No cells: a run that is not won draws nobody back in. */
 const NOBODY: BeastObs["block"] = [];

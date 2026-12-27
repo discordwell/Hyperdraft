@@ -161,6 +161,9 @@ export const PATCHES = {
   // Letters through a slot, and its flap.
   "spam.strikes": fx(480, 0, (s) => { iron(s, 0, 520, 0.7, 0.14); iron(s, 0.055, 480, 0.4, 0.1); thump(s, 0, 140, 72, 0.09, 0.7); paper(s, 0.05, 0.28, 18, -3, 4600); }),
   "spam.struck": fx(360, -1, (s) => { iron(s, 0, 430, 0.8, 0.18); thump(s, 0, 138, 70, 0.1, 0.8); paper(s, 0.04, 0.14, 8, -8); }),
+  // A long strip of paper that comes down flat, and the seal on it.
+  "terms.strikes": fx(520, 0, (s) => { paper(s, 0, 0.2, 14, -5, 3600); s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: s.vary(1500, 0.08), q: 0.6, attack: 0.0008, peak: 1 }); thump(s, 0.13, 132, 66, 0.12, 0.9); paper(s, 0.18, 0.2, 9, -10); }),
+  "terms.struck": fx(380, -1, (s) => { thump(s, 0, 126, 66, 0.1, 0.8); paper(s, 0.01, 0.22, 16, -5, 3000); wood(s, 0.02, 420, 0.4, 0.05); }),
   // Eight dry legs.
   "heisenbug.strikes": fx(420, 0, (s) => { for (let i = 0; i < 6; i++) wood(s, i * 0.024 + s.rng() * 0.008, 760 + i * 60, 0.32 + i * 0.05, 0.035); thump(s, 0.15, 150, 66, 0.12, 1); s.burst({ at: 0.15, dur: 0.03, type: "bandpass", freq: 1800, q: 0.7, attack: 0.0008, peak: 0.8 }); }),
   "heisenbug.struck": fx(300, -1, (s) => { wood(s, 0, 610, 0.8, 0.05); wood(s, 0.02, 820, 0.5, 0.04); thump(s, 0, 134, 68, 0.1, 0.8); }),

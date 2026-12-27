@@ -88,7 +88,7 @@ function figuresAhead(m: Model): readonly string[] {
   if (run === undefined) return [];
   const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));
   const cars = [...new Set(run.deck.map((c) => String(c.card)))].filter(hasOwnCar).map(ART.car);
-  return [ART.hero, ART.engine, ART.caboose, ART.empty, ...foes, ...cars];
+  return [ART.hero, ART.stoker, ART.engine, ART.caboose, ART.empty, ...foes, ...cars];
 }
 
 export const views: Views<Shape> = {

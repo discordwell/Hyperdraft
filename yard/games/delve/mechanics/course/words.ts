@@ -263,7 +263,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     // Cave-In: the foes it has just hit.
     if (op.op === "stone" && op.who === before.who && op.who === "every" && say.n(op.size) === 0) return ". They lose their next move";
   }
-  // Keld's Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
+  // Heirloom: that it comes back a level higher is said where it comes back (`fieldText`).
   if (op.op === "tierKeep" && op.at === "self") return "";
   // 2026-12-22: a card that acts on the foe it has just named says no more than how much.
   if (before.op === "status" && before.who !== "self") {
@@ -411,7 +411,7 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   parts.push(...(data.beside === true ? [...built, ...acts] : [...acts, ...built]));
   if (data.digs !== undefined) digText(parts, data, tier, t, say);
   if (data.edgesAs !== undefined) parts.push(`Counts as ${numberWord(data.edgesAs)} tools`);
-  // Keld's Heirloom: back in the hand, and a level higher for each time it did its work.
+  // Heirloom: back in the hand, and a level higher for each time it did its work.
   if (data.comesBack === true) {
     const up = data.ops.find((o) => o.op === "tierKeep" && o.at === "self");
     parts.push(`Returns next turn${up?.op === "tierKeep" ? `, ${levels(say.n(up.n))} higher` : ""}`);
@@ -1096,7 +1096,7 @@ export type CourseView = {
    */
   readonly lights: number;
   /**
-   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's
+   * The tiers each card of the deck keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone,
    * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
    * that keeps none is absent.
    */

@@ -104,3 +104,14 @@ export function wayAt(t: number, into: boolean): number {
   const way = u < PASSAGE.dark ? ease(Math.min(1, u / (PASSAGE.dark - 0.05))) : 1 + ease(Math.max(0, (u - PASSAGE.dark - 0.05) / (0.95 - PASSAGE.dark)));
   return into ? way : 2 - way;
 }
+
+/** Before each frame, with the place somebody is on the way to or back from: its gate stands on the scene, hidden till its `pass` shows it. With nobody on the way the last one is hidden. */
+export function makeGates(scene: THREE.Object3D, build: (place: Place) => Pick<Elsewhere, "gate">): (place: Place | null) => void {
+  let gate: THREE.Mesh | undefined;
+  return (place) => {
+    if (place !== null) ({ gate } = build(place));
+    if (gate === undefined) return;
+    if (place !== null && gate.parent === null) scene.add(gate);
+    gate.visible = false;
+  };
+}

@@ -35,6 +35,8 @@ export const RESTS: Readonly<Record<string, string>> = { down: "Put it down", br
 
 export const minutes = (n: number): string => (n === 1 ? "1 minute" : `${n} minutes`);
 export const tillNoon = (n: number): string => (n === 0 ? "It is noon" : `${minutes(n)} till noon`);
+/** What noon does, said where the minutes are spent (12-27): a stranger paid in them and found nowhere what happens when they are gone. */
+export const thenNoon = (n: number): string => `${tillNoon(n)}. ${n === 0 ? "One" : "Then one"} more is home on every floor.`;
 /** On the lip of a key that is on sale, and of one there is no time left for. */
 export const LIP = { late: "no time" } as const;
 
@@ -45,8 +47,10 @@ export const floorOf = (act: number, row: number): number => (act - 1) * TO_AN_A
 /** Where the piano stands in it when a run ends. */
 export const onFloor = (n: number): string => `Floor ${n} of ${FLOORS}`;
 /** And when the act is won: "Floor 13 of 40" under the ending had two strangers ask whether they were through (12-24). */
-export const cleared = (n: number): string => `The first ${n} floors are behind them.`;
+export const cleared = (n: number): string => `The first ${n} floors are behind them. The other ${FLOORS - n} are not built yet.`;
 /** The small picture of the whole house beside the map, for whoever points at it. `floor`: where the piano is now, 0 while it stands in the street. */
 export const HOUSE = (floor: number): { readonly title: string; readonly line: string } => ({ title: floor === 0 ? "In the street" : onFloor(floor), line: `The piano is for the girl at the top, ${FLOORS - floor} floors up.` });
+/** The same under that picture, for whoever does not point at it (12-27). */
+export const FOR_HER = "The piano is for the girl at the top.";
 /** A piano that an earlier run left in the house: on which floor, whose it is now, and how many runs ago that was. */
 export const leftOn = (floor: number, whose: string, ago: number): string => `Lost on floor ${floor} to ${whose}, ${ago === 1 ? "1 run" : `${ago} runs`} ago.`;

@@ -32,5 +32,5 @@ export const wideOnPhone = (away: readonly Away[]): number => Math.ceil(outOf(aw
 export function AwayBeside({ away, phone, style }: { readonly away: readonly Away[]; readonly phone: boolean; readonly style: CSSProperties & { readonly height: number; readonly width?: number } }) {
   const all = outOf(away), gap = phone ? PHONE.gap : 6, high = Math.floor((style.height - gap * (all.length - 1)) / Math.max(1, all.length)), two = !phone && high < PHONE.h;
   const h = phone || two ? PHONE.h : Math.min(58, high), w = phone ? PHONE.w : two ? Math.floor(((style.width ?? 0) - gap) / 2) : (style.width ?? PHONE.w);
-  return all.length === 0 ? null : <div data-region="who-is-away" style={{ position: "absolute", display: "flex", flexDirection: phone ? "column" : "column-reverse", flexWrap: phone || two ? "wrap" : "nowrap", gap, zIndex: "var(--z-live)", ...style }}>{all.map((a, i) => <One key={`${a.name}${a.turns}${i}`} out={a} w={w} h={h} />)}</div>;
+  return all.length === 0 ? null : <div data-table="" data-region="who-is-away" style={{ position: "absolute", display: "flex", flexDirection: phone ? "column" : "column-reverse", flexWrap: phone || two ? "wrap" : "nowrap", gap, zIndex: "var(--z-live)", ...style }}>{all.map((a, i) => <One key={`${a.name}${a.turns}${i}`} out={a} w={w} h={h} />)}</div>;
 }

@@ -307,7 +307,7 @@ export class Fight implements C {
     if (!this.lit()) return undefined;
     const from = this.ev.length;
     const out = hook(this, a, d.n, x, y, z);
-    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who });
+    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who, /* so much of what follows is their doing */ many: this.ev.length - from });
     return out;
   }
   private lit(): boolean {
@@ -867,6 +867,16 @@ export class Fight implements C {
     const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length, slot: f.slot };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
+    if (this.kind(f).storms !== undefined) this.flees(f.id);
+  }
+  /** The flagship is gone: whoever is left turns and runs, and nobody comes any more. One broke it, did not know whether that wins, and bled to death before the two that were left (a player, 2026-12-27). */
+  private flees(by: string): void {
+    const { s } = this;
+    if (s.battle === undefined) return;
+    const all = s.foes.map((f) => f.id);
+    s.comes = [];
+    this.ev.push({ t: "flees", id: by, to: all, why: "broken" });
+    for (const id of all) { const f = this.foe(id) as Foe | undefined; if (f) { this.spill(f, true); this.leave(f); } }
   }
   /** It breaks, and will be back whole: its place is kept, and nobody has anything of it. */
   private fallsBack(f: Foe, turns: number): void {
@@ -975,6 +985,8 @@ export class Fight implements C {
     for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
     this.ev.push({ t: "leave", id: f.id });
     for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
+    // Swallowed whole, or made a hand of: it is gone all the same. Appeal only breaks with the last of its ships.
+    if (this.kind(f).storms === "itself") this.flees(f.id);
   }
   swallow(a: Hand, g: SeenFoe): void {
     this.ev.push({ t: "swallow", id: g.id, arm: a.id, rib: g.rib });
@@ -1400,20 +1412,28 @@ export class Fight implements C {
     return y > 0 ? this.hurt(f, y, a, y, true) : 0;
   }
   /** Whether it has a grip on this: it holds it, or its chain does and somebody's words have every hand in it pull there. */
-  grips(a: Hand, id: string): boolean { return holds(a, id) || (a.on?.charCodeAt(0) === 97 && this.tugged(a).includes(id)); }
+  grips(a: Hand, id: string): boolean { return holds(a, id) || ((a.on?.charCodeAt(0) === 97 || a.also.length > 0) && this.atFoot(a).includes(id) && this.pullsAlong(a)); }
   /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
-  private tugged(a: Hand): readonly string[] {
+  private tugged(a: Hand): readonly string[] { const all = this.atFoot(a); return all.length > 0 && this.pullsAlong(a) ? all : NONE; }
+  /** What is no hand and is held by the hands below this one: found first, for it is asked of every hand and every ship many times a picture. */
+  private atFoot(a: Hand): readonly string[] {
     if (a.on === null || (a.on.charCodeAt(0) !== 97 && a.also.length === 0)) return NONE;
-    const on = heldBy(a).flatMap((id) => (id.charCodeAt(0) === 97 ? (this.hand(id) ?? []) : []));
-    if (on.length === 0 || !this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true))) return NONE;
-    for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
-    return [...new Set(on.flatMap((b) => heldBy(b).filter((id) => id.charCodeAt(0) !== 97)))];
+    const on: Arm[] = [], out: string[] = [], more = (ids: readonly string[], own: boolean): void => { for (const id of ids) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); } else if (!own && !out.includes(id)) out.push(id); };
+    more(heldBy(a), true); for (let i = 0; i < on.length && i < 60; i++) more(heldBy(on[i] as Arm), false);
+    return out;
+  }
+  private pullsAlong(a: Hand): boolean { return this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true)); }
+  /** Whose hands they are, as the page tells it: those of a chain that pulls as one from the hand on the ship up. */
+  private fromFoot(id: string, hands: Given): { readonly hands: Given; readonly chained?: true } {
+    const far = (a: Arm | undefined, deep = 0): number => (a === undefined || deep > 60 || holds(a, id) ? deep : far(this.hand(heldBy(a).find((q) => q.charCodeAt(0) === 97) ?? null), deep + 1));
+    const row = hands.map((h) => [h, h[0] === null ? 99 : far(this.hand(h[0]))] as const);
+    return row.some(([, n]) => n > 0 && n < 99) ? { hands: row.toSorted((p, q) => p[1] - q[1]).map(([h]) => h), chained: true } : { hands };
   }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {
     const f = this.foe(id);
     if (f && x > 0) {
-      this.ev.push({ t: "squeeze", id, n: x, hands });
+      this.ev.push({ t: "squeeze", id, n: x, ...this.fromFoot(id, hands) });
       this.hurt(f, x, "hands");
     } else if (id.charCodeAt(0) === 119 && x > 0) this.knit(ribOf(id), x, "hands");
     else if (this.thing(id)?.kind === "gun") this.fire(this.thing(id) as Thing);
@@ -1824,6 +1844,8 @@ export class Fight implements C {
     this.s.earned = [...this.s.earned, use];
     this.ev.push({ t: "earn", v: use.v });
   }
+  linked(a: Hand, n: number): void { this.ev.push({ t: "linked", arm: a.id, n }); }
+  runs(a: Hand, to: string, hands: readonly (readonly [string, number])[]): void { this.ev.push({ t: "crack", who: a.id, to, n: hands.reduce((n, [, x]) => n + x, 0), hands: hands.map(([id, n]) => [id, n]) }); }
   lure(rib: number | null): void {
     this.s.lure = rib;
     this.ev.push({ t: "lure", rib });
@@ -2483,7 +2505,12 @@ export class Fight implements C {
     s.lights = lightsAfter(was, by.reduce((n, x) => n + x.n, 0));
     this.counts(s.lights - was);
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
-    if (s.lights >= WHOLE) this.won();
+    if (s.lights >= WHOLE) {
+      // All of them turn and run, the flagship first; the state keeps them, for whoever draws it.
+      const crown = s.foes.find((f) => this.kind(f).storms !== undefined);
+      if (!this.dead) this.ev.push({ t: "flees", id: crown?.id ?? null, to: s.foes.flatMap((f) => (f === crown ? [] : [f.id])), why: "lit" });
+      this.won();
+    }
     else if (this.storms(was)) this.won();
     else if (fallen(s.lights) && !this.dead) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
     return s.over === null;

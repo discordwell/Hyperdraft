@@ -237,7 +237,7 @@ test.each(phones)("over a wound a hand closes it with what it holds let go of, a
   expect(does(k, stage.p(k))).toMatch(new RegExp(`^stow:${k}:`)); const wrist = stage.belowRing(s.arms[0]!) ?? stage.onWrist(s.arms[0]!)!; expect(does("a0", wrist)).toBe("move:a0:w2"); stage.dispose();
 });
 
-// The owner, 2026-12-27: "I'm having a lot of trouble getting a hand to take over from another". A part whose gift that is takes over wherever it is let go of on something that a hand holds, from the nearest that has it; every other hand joins.
+// Taking over from another hand went wrong too easily (2026-12-27). A part whose gift that is takes over wherever it is let go of on something that a hand holds, from the nearest that has it; every other hand joins.
 test.each(phones)("a hand whose gift is to take over does so wherever over a ship or a wound it is let go of, and any other joins, on %s", async (_, phone) => {
   const s = board({ hand: ["palm", "sling", "handMeDown", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], on: { a0: "f1", a1: "f1", a3: "w2" }, wounds: { 2: 6 }, crates: 4, turn: 3 }), { stage } = await page(s, { phone }), f = stage.view!.foes[0]!, r = stage.radius("f1"), p = spot(stage.p("f1")); draw(20);
   const on = Array.from({ length: 169 }, (_, i) => ({ x: p.x + (i % 13 - 6) * 0.2 * r, y: p.y + (Math.floor(i / 13) - 6) * 0.15 * r })).filter((q) => q.y > 60 * (phone ? 0.7 : 1) && stage.offPlates(f, q, [p]) <= 0); expect(on.length).toBeGreaterThan(8);
@@ -259,15 +259,50 @@ test.each(phones)("over another hand three areas come out: take over, hold the s
   const hovers = (id: string): void => { const p = stage.drawn.get(id)?.palm ?? stage.p(id); goes(stage, spot(stage.p("a4")), { x: p.x, y: p.y }); draw(12); };
   for (const id of ["a0", "a1", "a2", "a3"]) for (const i of [0, 1, 2]) {
     hovers(id); const out = stage.pop; expect([out?.of, ...(out?.choices.map((c) => c.title) ?? [])]).toEqual([id, "Hold the ship", "Take over", `Hold the ${{ a0: "Palm", a1: "Sling", a2: "Palm", a3: "Great Arm" }[id]}`]); expect(stage.over()?.key).toBe("grab:a4:f1");
-    const [from, box] = [spot(stage.p(id)), out!.boxes[i]!]; for (const b of out!.boxes) { expect(b.x - b.w / 2 >= 0 && b.x + b.w / 2 <= (phone ? 844 : 1728) && b.y - b.h / 2 >= (phone ? 34 : 54) && b.y + b.h / 2 <= (phone ? 390 : 934)).toBe(true); expect(Math.abs(from.x - b.x) < b.w / 2 && Math.abs(from.y - b.y) < b.h / 2).toBe(false); }
+    const [from, box] = [spot(stage.p(id)), out!.rings[i]!]; for (const b of out!.rings) { expect(b.x - b.r >= 0 && b.x + b.r <= (phone ? 844 : 1728) && b.y - b.r >= (phone ? 34 : 54) && b.y + b.r <= (phone ? 390 : 934)).toBe(true); expect(Math.hypot(from.x - b.x, from.y - b.y)).toBeGreaterThan(b.r); }
     // Always at the right, wherever the page has room for them (2026-12-27: "nobody's hand can learn it").
-    expect(out!.boxes.every((b) => b.x > from.x)).toBe(true);
+    expect(out!.rings.every((b) => b.x > from.x)).toBe(true);
     // On the way there it crosses what lies between, and loses none of them.
     for (const u of [0.25, 0.5, 0.75, 1]) { stage.move({ x: from.x + u * (box.x - from.x), y: from.y + u * (box.y - from.y) }); draw(2); } expect(stage.pop?.of).toBe(id); stage.up({ x: box.x, y: box.y }); got.push(done.splice(0).join()); shows(s); draw(6);
   }
   expect(got).toEqual(["a0", "a1", "a2", "a3"].flatMap((id) => ["grab:a4:f1", `pass:a4:f1:${id}`, `grab:a4:${id}`]));
   // Elsewhere they are gone, and pulled quickly past a hand none come.
   hovers("a0"); stage.move({ x: phone ? 700 : 1500, y: phone ? 60 : 140 }); draw(2); expect(stage.pop).toBeNull(); stage.cancel(); const a = spot(stage.p("a0")), b = spot(stage.p("a3")); goes(stage, spot(stage.p("a4")), { x: a.x - 60, y: a.y }); for (const u of [0, 0.35, 0.7, 1]) { stage.move({ x: a.x + u * (b.x + 90 - a.x), y: a.y + u * (b.y - a.y) }); draw(1); expect(stage.pop).toBeNull(); } stage.dispose();
+});
+
+// Found 2026-12-27: they came out all along an arm and stayed only close to the hand: between the two they came and went fifteen times a second.
+test.each(phones)("wherever they come out they stay as long as the pointer lies there or only trembles, and what is carried lies as still, on %s", async (_, phone) => {
+  let s = board({ hand: ["palm", "sling", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30, acts: [] }, "bumboat"], on: { a0: "f1" }, wounds: { 2: 6 }, crates: 4, turn: 3 }); s = step(K, s, "grab:a1:a0").state; const { stage } = await page(s, { phone }), k = phone ? 0.55 : 1, wrong: string[] = []; draw(20); let came = 0;
+  const p = spot(stage.p("a0")); stage.down(spot(stage.p("a3"))); stage.move({ x: stage.p("a3").x, y: stage.p("a3").y - 30 }); draw(2);
+  for (let i = 0; i < 48; i++) {
+    const at = { x: p.x + (-90 + (i % 8) * 34) * k, y: Math.max(phone ? 40 : 60, p.y + (-60 + Math.floor(i / 8) * 44) * k) }; stage.move(at); draw(50); const of = stage.pop?.of ?? null, was = stage.p("a3"); if (of !== null) came++;
+    for (let n = 0; n < 60; n++) { stage.move({ x: at.x + (n % 2) * 2, y: at.y + (n % 4 < 2 ? 0 : 2) }); draw(1); if ((stage.pop?.of ?? null) !== of) { wrong.push(`at ${i}: ${of} is ${stage.pop?.of ?? "gone"} after ${n} pictures`); break; } const now = stage.p("a3"); if (Math.hypot(now.x - was.x, now.y - was.y) > 6) { wrong.push(`at ${i}: what is carried moved ${Math.round(Math.hypot(now.x - was.x, now.y - was.y))} px`); break; } }
+  }
+  expect(wrong).toEqual([]); expect(came).toBeGreaterThan(4); stage.dispose();
+});
+
+// 2026-12-27: begun on an arm, 6 of 22 pulls came to the act that was meant, and in 17 of 71 the areas went or came on the way. A menu round the pointer is chosen by direction: nobody has to hit one of them, and nothing they cross on the way is met.
+test.each(phones)("which of them is meant goes by the direction from the hand, however far; and past them or away on the other side they are gone and do not come again at once, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat", "picket"], on: { a0: "f1" }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, { phone }), k = phone ? 0.68 : 1; draw(20);
+  const hovers = (): { readonly x: number; readonly y: number } => { const p = spot(stage.drawn.get("a0")!.palm); goes(stage, spot(stage.p("a1")), p); draw(12); expect(stage.pop?.of).toBe("a0"); return p; };
+  for (const i of [0, 1, 2]) for (const far of [34, 80, 124, 195]) for (const turn of [-14, 0, 14]) {
+    const p = hovers(), { rings, choices } = stage.pop!, q = rings[i]!, way = Math.atan2(q.y - p.y, q.x - p.x) + (turn * Math.PI) / 180, to = { x: p.x + far * k * Math.cos(way), y: Math.max(phone ? 40 : 60, p.y + far * k * Math.sin(way)) };
+    for (const u of [0.3, 0.6, 1]) { stage.move({ x: p.x + u * (to.x - p.x), y: p.y + u * (to.y - p.y) }); draw(2); } expect(stage.over()?.key, `${choices[i]!.title}, ${far} px off, ${turn} aside`).toBe(choices[i]!.move.key); stage.up(to); expect(done.splice(0)).toEqual([choices[i]!.move.key]); shows(s); draw(40);
+  }
+  for (const [x, y] of [[-130, 10], [300, 20]] as const) { const p = hovers(); stage.move({ x: p.x + x * k, y: p.y + y * k }); draw(2); expect(stage.pop).toBeNull(); stage.move(p); draw(12); expect(stage.pop).toBeNull(); draw(60); expect(stage.pop?.of).toBe("a0"); stage.cancel(); draw(40); } stage.dispose();
+});
+
+// A hand that had acted was offered only to take over there, and did that where it was let go of: what it can do instead of what it did was not looked for (found 2026-12-27).
+test.each(phones)("a hand that has acted has the same choice over another as one that has not, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "bumboat"], on: { a1: "f1", a2: "f2" }, crates: 3, turn: 3 }), door = makeDoor(BOOK), { stage, shows } = await page(s, { phone }), over = (): readonly string[] => { draw(20); const p = spot(stage.drawn.get("a2")!.palm); goes(stage, spot(stage.p("a0")), p); draw(14); const all = stage.pop?.choices.map((c) => c.title) ?? []; stage.cancel(); return all; };
+  const fresh = over(), key = "grab:a0:a1", since = door.noted(s, door.read(s, key)!, undefined); shows(step(K, s, key).state, { since } as never); expect(fresh).toEqual(["Hold the ship", "Take over", "Hold the Palm"]); expect(over()).toEqual(fresh); stage.dispose();
+});
+
+// A Perch can help to hold a ship as well as any hand, and no pull did it: wherever on that ship it was let go of, it went on to the hand there (found in a whole run by finger, 2026-12-27).
+test.each(phones)("a part whose gift is for a hand goes to the hand on a ship, and to the ship itself by the ring beside that hand, on %s", async (_, phone) => {
+  const s = board({ hand: ["hatStand", "palm"], foes: ["picket"], on: { a1: "f1" }, crates: 3, turn: 3 }), { stage, done } = await page(s, { phone }); draw(20); const to = spot(stage.drawn.get("a1")!.palm);
+  goes(stage, spot(stage.p("a0")), to); expect(stage.over()?.key).toBe("grab:a0:a1"); draw(20); const all = stage.pop!, i = all.choices.findIndex((c) => c.move.key === "grab:a0:f1"); expect(all.choices.map((c) => c.title)).toEqual(["Hold the ship", "Take over", "Hold the Palm"]);
+  stage.move(all.rings[i]!); draw(2); stage.up(all.rings[i]!); expect(done).toEqual(["grab:a0:f1"]); stage.dispose();
 });
 
 // 2026-12-24: brought back to its ship, a hand took hold of the one beside it, and the ship came loose.
@@ -321,7 +356,20 @@ test("the number of a hand never takes back what is done, and all that can do so
   for (const q of caps()) if (caps().filter((r) => Math.abs(r.x - q.x) < 2).length > 5) rows.set(q.s, q.y); expect([...rows].toSorted((a, b) => a[1] - b[1]).map(([n]) => n)).toEqual(["8", "2", "3", "4", "5", "6", "7"]); stage.dispose();
 });
 
-// The Override was hung on the last ship, and nothing came of it, and no word said so (the owner, 2026-12-27).
+// A gift that lay on one hand was pulled on to another in the same turn, and no picture was finished as long as it was over that one: 49 errors in a whole run by mouse (found 2026-12-27).
+test.each(phones)("a hand that has acted is carried over all there is, and so is a container in her when every hand has acted, and every picture is finished, on %s", async (_, phone) => {
+  const s = board({ hand: ["hatStand", "palm", "palm"], foes: ["picket", "bumboat"], on: { a1: "f1", a2: "f2" }, crates: 3, turn: 3 }), door = makeDoor(BOOK), key = "grab:a0:a1", since = door.noted(s, door.read(s, key)!, undefined), now = step(K, s, key).state, { stage, done, shows } = await page(s, { phone }); shows(now, { since } as never); draw(20);
+  const over = (id: string, on: string): string | null => { const p = stage.p(on), at = { x: p.x, y: p.y }; goes(stage, spot(stage.p(id)), at); draw(3); const is = stage.over()?.key ?? null; stage.cancel(); draw(3); return is; };
+  expect(over("a0", "a2")).toMatch(/^back:a0:/); for (const on of ["f1", "f2", "a1", "a2"]) for (const id of ["a0", "a1", "a2", "c0", "c1"]) if (id !== on) over(id, on); expect(done).toEqual([]); stage.dispose();
+});
+
+// Two free hands went past one another as the row closed up, and the rings round them had less than no radius: no picture was finished as long as that lasted (found in a whole run by mouse, 2026-12-27).
+test.each(phones)("a hand is carried while two free ones it can go to pass one another, and every picture is finished, on %s", async (_, phone) => {
+  const s = board({ hand: ["growingPains", "palm", "palm"], foes: ["picket"], crates: 3, turn: 3 }), { stage } = await page(s, { phone }), p = stage.p.bind(stage), to = p("a1"); goes(stage, spot(p("a0")), { x: to.x, y: to.y }); draw(2);
+  vi.spyOn(stage, "p").mockImplementation((id) => (id === "a2" ? { ...p("a1"), x: p("a1").x + 1 } : p(id))); draw(3); expect(stage.over()?.key).toBe("grab:a0:a1"); stage.dispose();
+});
+
+// An Override hung on a ship nothing can catch, nothing came of it, and no word said so (found 2026-12-27).
 test.each(phones)("a hand whose rule can do nothing where it is brought says so before it is let go of, and only there, on %s", async (_, phone) => {
   const s = board({ hand: ["captainsChair", "kettleLid"], foes: [{ kind: "picket", pull: 9999 }, "bumboat"], things: [{ kind: "wreck" }], crates: 3, turn: 3 }), { stage, written } = await page(s, { phone }), wreck = s.things.at(-1)!.id;
   const says = (hand: string, on: string): string => { const p = stage.p(on); goes(stage, spot(stage.p(hand)), { x: p.x, y: p.y }); draw(6); const all = written().map((q) => q.s).join(" "); stage.cancel(); draw(3); return all; };
@@ -329,7 +377,7 @@ test.each(phones)("a hand whose rule can do nothing where it is brought says so 
   for (const [hand, on] of [["a0", "f2"], ["a1", "f1"], ["a1", "f2"]] as const) expect(says(hand, on)).not.toMatch(/Only its grip|Nothing catches/); stage.dispose();
 });
 
-// "I did not realize that he put your lights out so quickly" (the owner, 2026-12-27).
+// How quickly the lights go out is seen beside her blood (asked for so, 2026-12-27).
 test.each(phones)("in the battle over the city its lights stand over her blood with what is left of them as the turn ends, and so many it is, on %s", async (_, phone) => {
   for (const [lights, on] of [[13, {}], [8, { a0: "f2" }], [19, { a0: "f2", a1: "f3" }]] as const) {
     const s = board({ hand: ["palm:9", "palm:9"], foes: ["talok", { kind: "picket", hull: 90, pull: 6 }, { kind: "picket", hull: 90, pull: 6 }], battle: true, lights, on, crates: 3, turn: 5 }), { stage, written } = await page(s, { phone }), then = step(K, s, "end").state.lights!, left = written().filter((q) => q.x < (phone ? 110 : 220)).map((q) => q.s);
@@ -378,7 +426,7 @@ test.each(phones)("over another ship both can be done, whichever was taken hold 
   const s = tamed({ hand: ["palm:6", "keelhaul:5"], foes: [{ kind: "muster", hull: 90, acts: [] }, { kind: "bumboat", hull: 60, pull: 9 }], crates: 4, turn: 3, on: { a0: "f1", a1: "f1" } }), { stage, done, shows } = await page(s, { phone });
   for (const [who, now] of [["hand", 0], ["ship", 1]] as const) for (const i of [0, 1]) {
     const from = who === "hand" ? stage.drawn.get("a0")!.palm : bare(stage, "f1");
-    const to = spot(stage.p("f2")); goes(stage, spot(from), to); draw(20); expect(stage.pop?.choices.map((c) => [c.title, c.move.key])).toEqual([["Hold it", "move:a0:f2"], ["Throw the ship", "throw:f1:f2"]]); expect(stage.pop?.now).toBe(now); const { x, y } = stage.pop!.boxes[i]!; stage.move({ x, y }); draw(2); stage.up({ x, y }); expect(done.splice(0)).toEqual([["move:a0:f2", "throw:f1:f2"][i]]); shows(s); draw(30);
+    const to = spot(stage.p("f2")); goes(stage, spot(from), to); draw(20); expect(stage.pop?.choices.map((c) => [c.title, c.move.key])).toEqual([["Hold it", "move:a0:f2"], ["Throw the ship", "throw:f1:f2"]]); expect(stage.pop?.now).toBe(now); const { x, y } = stage.pop!.rings[i]!; stage.move({ x, y }); draw(2); stage.up({ x, y }); expect(done.splice(0)).toEqual([["move:a0:f2", "throw:f1:f2"][i]]); shows(s); draw(30);
   }
   stage.dispose();
   for (const who of ["hand", "ship"]) {
@@ -393,4 +441,14 @@ test.each(phones)("over a full hold a hand keeps what no cubicle takes, and says
   const { stage, done, written } = await page(s, { phone }), id = s.arms[0]!.on!, her = { x: stage.rib(2).x, y: stage.rib(2).y + (phone ? 20 : 40) };
   for (const from of [stage.drawn.get("a0")!.palm, stage.p(id)]) { goes(stage, spot(from), her); draw(4); expect(stage.over()).toBeNull(); expect(written().map((q) => q.s).join(" ")).toMatch(/No cubicle is free/); stage.up(her); expect(done.splice(0)).toEqual([]); stage.cancel(); draw(20); }
   const beside = { x: phone ? 40 : 90, y: phone ? 300 : 760 }; goes(stage, spot(stage.drawn.get("a0")!.palm), beside); draw(4); expect(stage.over()?.key).toBe("drop:a0"); stage.dispose();
+});
+
+// Of ten hands in a chain every second was missed: from eight on, a new one joins at the end, wherever on the chain it is let go of, and at once (measured by the mouse, 2026-12-27).
+test.each(phones)("a hand let go of anywhere on a long chain joins its end, also in one quick pull, and on a short one the hand that is pointed at, on %s", async (_, phone) => {
+  for (const many of [4, 9]) {
+    let s = board({ hand: Array.from({ length: many + 1 }, () => "palm"), foes: [{ kind: "picket", hull: 90, pull: 60 }, "bumboat"], crates: 3, turn: 3 }); s = step(K, s, "grab:a0:f1").state; for (let i = 1; i < many; i++) s = step(K, s, `grab:a${i}:a${i - 1}`).state;
+    const { stage, done, shows } = await page(s, { phone }), up = `a${many}`; draw(20);
+    for (const on of [1, many - 2, many - 1]) for (const waits of [1, 20]) { const to = spot(stage.drawn.get(`a${on}`)!.palm); goes(stage, spot(stage.p(up)), to); draw(waits); stage.up(to); const [key] = done.splice(0); expect([many, on, waits, many < 8 && key !== `grab:${up}:a${on}` ? key : "as meant"]).toEqual([many, on, waits, "as meant"]); if (many >= 8) expect(key).toBe(`grab:${up}:a${many - 1}`); stage.cancel(); shows(s); draw(20); }
+    stage.dispose();
+  }
 });

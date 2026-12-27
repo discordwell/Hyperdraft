@@ -17,7 +17,7 @@ const backOf = (book: Book, id: string): Back => {
 };
 
 const LEAVERS = (book: Book): readonly string[] => Object.keys(book.signals).filter((id) => book.signals[id]?.orHome === true);
-/** Who of six will be the first of a new run to go home, and write: one whom no run of this player had, or the one that was the longest ago (the owner, 2026-12-27: it was Wilf every time). Settled on the first day, as the bosses are. */
+/** Who of six will be the first of a new run to go home, and write: one whom no run of this player had, or the one that was the longest ago (asked for so by the owner, 2026-12-27; it was Wilf every time). Settled on the first day, as the bosses are. */
 export const leaverOf = (book: Book, seed: number, before: Had): string => pick(() => rollAt(seed, ROLLS.leaver), freshest(LEAVERS(book), before.events));
 /** The same in this run; in one that an older build began it is still Wilf, the first of them. */
 export const leaver = (book: Book, s: Pick<RunState, "leaver">): string => s.leaver ?? (LEAVERS(book)[0] as string);

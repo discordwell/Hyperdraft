@@ -957,7 +957,7 @@ const fireCourse: WorkFn = (c, row, real, r, up = 0) => {
     if (job?.data.on !== undefined && job.data.usedUp === true) port.usedUp(job.uid);
     if (s.laid && !port.over()) port.foesAsk?.fired(atBlock(b, s));
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
-    // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
+    // 2026-12-22 (Heirloom): dug on the face or not, it comes back to the hand next turn.
     if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
   }
   if (!port.over()) port.foesAsk?.passed(len - 1);

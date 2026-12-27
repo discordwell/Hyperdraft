@@ -124,6 +124,26 @@ it("a run lost says what beat her and what it did to his wins in a row, and AGAI
   expect(began(store)).toBe("hard");
 });
 
+// 27 December, found at a build: the pages that stand before the script are drawn once, with nothing to count there, and every
+// speech of the opening was hidden on them. On a slow line the Devil sat at his desk and said nothing.
+it("the opening says all its lines without the script, each a while after the one before", () => {
+  const { store } = browser(false), box = boxAt(FORMS[0][1], "desk");
+  store.setSettings({ speed: "normal" });
+  const doc = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Reflect.deleteProperty(globalThis, "document");
+  try {
+    for (const [at, screen] of INTRO.screens!.entries()) {
+      const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(IntroPanel, { intro: client.words.intro!, at, box, level: "lively", frame: null, onGo: () => undefined, onSkip: () => undefined })))).split('data-region="intro-picture"')[1]!; // the page before it is on its way out beside it
+      const waits = [...html.matchAll(/animation:lt-said [^"]*?\) (\d+)ms both/g)].map((m) => Number(m[1]));
+      expect(html, screen.picture ?? "").not.toContain("visibility:hidden");
+      expect(waits).toHaveLength(screen.lines.filter((l) => typeof l !== "string").length);
+      expect(waits).toEqual([...new Set(waits)].sort((a, b) => a - b));
+    }
+  } finally {
+    if (doc !== undefined) Object.defineProperty(globalThis, "document", doc);
+  }
+});
+
 // The owner, 5.119: his words stand exactly so. 22 December: the story held a line of his and no page said it.
 it("the title, the introduction and the cab after it say every line the owner worded", () => {
   const { store } = browser(false), box = boxAt(FORMS[0][1], "desk"), read = (html: string): string => html.replace(/<style>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'").replace(/\s+/g, " ");

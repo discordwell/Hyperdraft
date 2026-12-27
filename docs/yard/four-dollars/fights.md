@@ -1016,7 +1016,7 @@ Served with papers, Ashworth waits for the last car home. Five people he has col
   - Ashworth: 450 health, 100 of it his own and 70 for each sleeper, theirs first. In turn: 28; 15 twice; 20 Block. Every 70 you deal him, the next sleeper along the wall gets up as his (60, 14, *gets up*), and there is no naming that one any more.
   - The Conductor, 80, *gets up*: 20 on T2 and every third turn after, *answer: key* ("Tickets, please"); 14 on the others.
   - The cable: a car comes up on T3 and every second turn after. An Usher gets out of it, if none is up here, and everybody of his gains 2 Grit.
-- **Asks:** a name each, in any order, 3 of that one's own symbol: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Old Tuesday key, Ida Pruitt book. The kit piece of their symbol starts one at 1, and a favor of it fills one. The next he will spend has what is left of him on a red tab. When nobody is left to name, beat Ashworth, or *Read him his own name*, book or lips 5.
+- **Asks:** a name each, in any order, 3 of that one's own symbol: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Old Tuesday key, Ida Pruitt book. The kit piece of their symbol starts one at 1, and a favor of it fills one. The next he will spend has what is left of him on a red tab. When nobody is left to name, *Defeat Corwin Ashworth*: beat him, or book or lips 5.
 - **Pays:** the ending. The last line counts who walked back down, and it is as many as you saved.
 - **Breaks:** the biggest number at the biggest man. Fists still win this one, and you will see what they cost.
 - **Best:** hit the Conductor, name the one he will spend next, and save every big hit for his last 100. **Wrong:** 130 damage on T2, and two dead men on their feet.

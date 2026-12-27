@@ -74,7 +74,7 @@ function Side({ who, files }: { readonly who: Who; readonly files: Files }) {
 }
 
 /** The warning lamp over the door at the hall's end, from the picture's middle, in heights of it. */
-const LAMP = { across: 0.0466, down: 0.449, wide: 0.24 } as const;
+const LAMP = { across: 0.0355, down: 0.4435, wide: 0.066 } as const;
 
 /** Once the line has gone over him it rests there, however often the title is come back to. */
 let opened = false;

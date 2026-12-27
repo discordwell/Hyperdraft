@@ -19,7 +19,7 @@ import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, KNEE_MS, STAGGER_AT, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
-import { BREATH, CLOSED_AT, DARK_EVERY, STAMP } from "../shared/timeline/durations.ts";
+import { BREATH, CLOSED_AT, DARK_EVERY, DOWN, STAMP } from "../shared/timeline/durations.ts";
 import type { AugiePose, ThingId } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, pulls, REACHES, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -566,7 +566,7 @@ export type Rig = {
 const ROOM_GOES = 420;
 
 /** The dark at a lost fight's end: how long it takes to close to `hat` px round his hat (at 1440 wide), how long it holds there, and how long it takes to shut. */
-export const IRIS = { closes: 900, holds: 500, shuts: 240, hat: 90 } as const;
+export const IRIS = { closes: DOWN.dark - beat.irisAt, holds: DOWN.holds, shuts: DOWN.shuts, hat: 90 } as const;
 
 /** Transient marks the stage draws over the figures, as data. */
 export type Fx =

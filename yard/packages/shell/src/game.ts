@@ -306,6 +306,13 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, text: "normal", record: true, skin: null, sound: true, music: 1, effects: 1 };
 
+/**
+ * A fight that is over, from the blow that decides it until its page goes (docs/yard/shell/ends.md): what lay on its table
+ * leaves with that blow (theme/decided.ts). `says`: the run is over with it, and these words stand large on the page
+ * (app/Decided.tsx) before any other opens.
+ */
+export type Decided = { readonly how: "won" | "lost" | "away"; readonly says?: string };
+
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
   /**
@@ -362,6 +369,8 @@ export type ShellState = {
   readonly coached: CoachedAt | null;
   /** The player pressed to go on while the replay waited for its scene (`Waiting.hurried`): until the next step. Absent: he has not. */
   readonly hurried?: true;
+  /** A fight is won or lost, and its page still stands. Absent: there is none, or it goes on. */
+  readonly decided?: Decided;
   /** The names of the story's pictures this browser has been told, in a run (session/told.ts); none in a frame or a test. */
   readonly told?: ReadonlySet<string>;
 };
@@ -839,6 +848,11 @@ export type Replay<G extends GameShape> = {
   readonly rate?: number;
   /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends before the event this says the fight is over by, and where a cut would turn the page. */
   readonly stays?: (event: EventOf<G>) => boolean;
+  /**
+   * The step ends a fight: the blow that decides it is told (`ReplayerDeps.decided`). `cut`: only where a cut turns the page
+   * after it, for the next fight begins on the same page.
+   */
+  readonly decides?: "page" | "cut";
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -875,6 +889,8 @@ export type Replayer<G extends GameShape> = {
   onPress?(fn: (p: Pressed) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
+  /** Whether the page of a fight that is over stands on with all of it played (ReplayerDeps.leaves): the stage leaves everything as the fight left it. */
+  lingers(): boolean;
   /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
   coming(): readonly Pick<Delivered<EventOf<G>>, "cue" | "beats" | "at" | "dur">[];
   /**
@@ -918,6 +934,13 @@ export type ReplayerDeps<G extends GameShape> = {
    * by the page's own clock. `due`: the next cue's hour has come. Absent: it never waits.
    */
   readonly held?: (due: boolean) => boolean;
+  /**
+   * Of a step that ends a fight (`Replay.decides`), once each: "blow", the last blow struck in it lands; "fall", the last who
+   * goes down goes, with the blow or after it. Both come before its page goes, whatever the step shows.
+   */
+  readonly decided?: (what: "blow" | "fall") => void;
+  /** Whether the page of that fight may go now: asked before the cut that turns it, and at the end of a replay with none. Absent: at once. */
+  readonly leaves?: () => boolean;
   /** Development and tests throw on a fold that does not end on the expected view. */
   readonly strict: boolean;
 };
@@ -1108,7 +1131,13 @@ export type Beat =
    * nothing. It lengthens no cue. With motion off no two come nearer together than the eye tells them apart
    * (stage/timing.ts `APART_MS`).
    */
-  | { readonly beat: "under"; readonly ms: number };
+  | { readonly beat: "under"; readonly ms: number }
+  /**
+   * The fight is won or lost here, for a step that ends one where the last blow does not say so (no blow is struck in it, or
+   * more is after the one that decides). It takes no time and shows nothing: what lay on the table leaves (docs/yard/shell/ends.md).
+   * `after`: so long after the cue began, in ms at Normal, for a game that plays a whole moment in one.
+   */
+  | { readonly beat: "decided"; readonly after?: number };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {
@@ -1514,7 +1543,7 @@ export type StageProps = {
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
    * says how far a blow must travel. A cue asks for a picture at the frame's end (stage/frame-end.ts), never for one of its own.
    */
-  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & Partial<Pick<Replayer<GameShape>, "lingers">> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
@@ -2128,6 +2157,12 @@ export type GameWords = {
    * word alone.
    */
   readonly starts?: { readonly regular?: string; readonly hard?: string; readonly tutorial?: string };
+  /**
+   * What the last fight's own page says of a run that is won and of one that is lost, large, before any other page opens
+   * (app/Decided.tsx; docs/yard/shell/ends.md): five words at the most, to be said aloud, in the game's voice. Absent: "You
+   * won." and "You lost." `null` for one its page says in a way of its own.
+   */
+  readonly over?: { readonly won?: string | null; readonly lost?: string | null };
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the

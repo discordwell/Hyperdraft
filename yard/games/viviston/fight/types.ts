@@ -670,7 +670,7 @@ export type FoeOf<N> = {
   readonly tells?: true;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
-  /** What the city strikes (rules/siege.ts): this ship, or the ships that it has let out. */
+  /** It is a flagship: with it gone the battle is won, and whoever is left turns and runs (`flees`). What the city strikes (rules/siege.ts): this ship, or the ships that it has let out. */
   readonly storms?: "itself" | "its ships";
   /** Nothing draws its blows to another bay than the one it strikes at (Talok on Hard, 2026-12-27). */
   readonly aims?: true;
@@ -949,6 +949,10 @@ export interface C {
   earn(use: Use): void;
   /** Kept for the next fight. */
   carry(key: string, value: Json): void;
+  /** For the page alone: this hand has joined a chain that is so long now. */
+  linked(a: Hand, n: number): void;
+  /** For the page alone: a blow of `a` runs up a chain of hands and goes at this ship, each hand with what it adds. It does nothing. */
+  runs(a: Hand, to: string, hands: readonly (readonly [hand: string, n: number])[]): void;
   /** She has won. Every caught foe is a wreck in her hands. */
   win(): void;
 }

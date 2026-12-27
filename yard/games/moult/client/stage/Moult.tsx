@@ -153,7 +153,7 @@ function OneCast(props: { readonly n: number; /** So many attacks lie in it. */ 
   return (
     <>
       <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: r.x + r.w / 2 - 0.3 * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
-      <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
+      <span {...tip} data-table="" data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
         <Glyph name={glyph} size={small ? 19 : 26} />
         <span style={{ fontSize: small ? 18 : 24, lineHeight: 1 }}>{n}</span>
         {(props.holds ?? 0) > 0 && <span data-holds={props.holds} style={{ display: "inline-flex" }}><Glyph name="hit" size={small ? 17 : 22} /></span>}
@@ -201,7 +201,7 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
   const was = useHardened(now, props.hardens), bar = useRef<HTMLDivElement>(null), pad = 8;
   useFistsFly(bar, left !== null, fistsOn(now), pace, now.gets);
   return (
-    <div ref={bar} data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
+    <div ref={bar} data-table="" data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
       <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} named={props.named} phone={props.phone} low={props.low === true} wide={props.wide - 2 * pad - 2} />
       <Limbs v={props.woken && peek !== null ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />

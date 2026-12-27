@@ -137,8 +137,8 @@ export function collecting(o: LtObs): Staging | null {
   const at = { x: 0, w: 4, feet: ON_RAIL, h: 0.17 };
   const train = trainWith(kept, at);
   const back = 0.55 - Math.max(...train.map((f) => f.x));
-  // Of a train of the let-go carriages alone, the carriages: no engine, no Daisy, no caboose.
-  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), seated: [] }, at).filter((f) => f.art !== ART.engine && f.art !== "player" && f.art !== ART.caboose);
+  // Of a train of the let-go carriages alone, the carriages: no engine and nobody on it, no caboose.
+  const loose = trainWith({ cars: all.cars.filter((_, i) => gone.has(i + 1)), bills: [...gone].map((_, i) => i + 1), seated: [] }, at).filter((f) => ![ART.engine, ART.hero, ART.stoker, ART.caboose].some((art) => art === f.art));
   const from = Math.min(...loose.map((f) => f.x));
   return {
     picture: backdropOf(3), low: 0.2, focus: 0.5,

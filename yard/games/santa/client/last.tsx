@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { EnemyView, Observation } from "../../../packages/core/src/index.ts";
 import type { Point, Rect } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import type { LeftOver } from "../content/things.ts";
+import { type LeftOver, isDeer } from "../content/things.ts";
+import { DEERS } from "../content/relics.ts";
 import { type LastSeen, type Thing, inBasket, lastClock, onHisList, stillOut, thingIs } from "../content/last.ts";
 import { tokens } from "../content/foe.ts";
 import { wholeIn } from "../content/signs.ts";
@@ -169,7 +170,7 @@ export function LastParts(props: { readonly o: Observation; readonly l: Layout; 
   const names = useMemo(() => new Map(o.run.deck.map((x) => [x.uid as unknown as number, x.name])), [o.run.deck]), name = (uid: number): string => names.get(uid) ?? "A card";
   const mid = him === undefined ? l.window.w * 0.76 : (him.whole ?? him.feet.x), wide = him === undefined ? 300 : him.height * 0.84;
   const paper: Rect = phone ? { x: mid + wide / 2 - 2, y: hero.feet.y - 122, w: 96, h: 60 } : { x: mid + wide / 2 + 14, y: hero.feet.y - 344, w: 172, h: 260 };
-  const deer = o.run.relics.map((r) => `${r.relic}`).filter((r) => ["haiku", "sonnet", "opus", "fable"].includes(r));
+  const deer = DEERS.filter((d) => o.run.relics.some((r) => isDeer(r.relic, d)));
   useEffect(() => setRoof({ deer }));
   const fell = useFalling(last), heap = { x: mid + wide / 2 + (phone ? 6 : 18), foot: hero.feet.y - (phone ? 64 : 190) };
   return (

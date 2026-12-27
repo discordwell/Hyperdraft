@@ -15,15 +15,14 @@ import type { Bout, Tally } from "../../mechanics/tally.ts";
 import { INK } from "../inks.ts";
 import { liesAs } from "../stage/company.ts";
 import { tallOf } from "../stage/outline.ts";
-import { PICTURES } from "../stage/pictures.ts";
 import type { Stands } from "./figures.tsx";
-import { beast, painted } from "./figures.tsx";
+import { beast, painted, sheetsOf } from "./figures.tsx";
 import { usePace } from "./goes.tsx";
 import { DRAWS } from "./times.ts";
 import { QUILL } from "./tools.ts";
 
-/** One figure: its picture as large as it is drawn, how it is turned, and the room it takes so. */
-type Drawn = { readonly url: string; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
+/** One figure: the sheets of its picture as large as it is drawn, how it is turned, and the room it takes so. */
+type Drawn = { readonly sheets: readonly string[]; readonly w: number; readonly h: number; readonly bend: string; readonly wide: number; readonly high: number };
 type Put = Drawn & { /** Its middle, from the left of its fight, and its lowest, over the ground. */ readonly x: number; readonly up: number };
 export type Fight = { readonly bout: Bout | null; /** The act that begins with it. */ readonly act: number | null; readonly wide: number; readonly puts: readonly Put[] };
 
@@ -39,14 +38,14 @@ const LONGEST = 1.9, HIGHEST = 0.72;
 
 /** One as it lies: as the fight leaves it (stage/company.ts), and the small not much smaller than the great. */
 function lying(foe: string, kin: number, row: number): Drawn {
-  const { pic, s } = liesAs(foe, kin), p = PICTURES[pic], is: Pick<Stands, "url" | "tall" | "wide"> = p === undefined ? beast(foe) : { url: p.url, tall: p.tall * tallOf(foe), wide: p.w / p.h };
+  const { pic, s } = liesAs(foe, kin), [p] = painted("foe", pic), is = p === undefined ? beast(foe) : { ...p, tall: p.tall * tallOf(foe) };
   // One that is long and falls on its nose lies on its back here.
   const nose = is.wide > 1.2 && Math.abs(Math.sin(s.rot)) > 0.7, turn = nose ? Math.PI : s.rot;
   const h = row * ONE * Math.sqrt(is.tall), w = h * is.wide, [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   const wide = w * s.sx * cos + h * s.sy * sin, high = w * s.sx * sin + h * s.sy * cos, most = Math.min(1, (LONGEST * row) / wide, (HIGHEST * row) / high);
-  return { url: is.url, w: w * most, h: h * most, bend: `rotate(${turn.toFixed(2)}rad) scale(${s.sx.toFixed(2)}, ${s.sy.toFixed(2)})`, wide: wide * most, high: high * most };
+  return { sheets: sheetsOf(is), w: w * most, h: h * most, bend: `rotate(${turn.toFixed(2)}rad) scale(${s.sx.toFixed(2)}, ${s.sy.toFixed(2)})`, wide: wide * most, high: high * most };
 }
-const upright = (is: Pick<Stands, "url" | "wide">, h: number): Drawn => ({ url: is.url, w: h * is.wide, h, bend: "none", wide: h * is.wide, high: h });
+const upright = (is: Stands, h: number): Drawn => ({ sheets: sheetsOf(is), w: h * is.wide, h, bend: "none", wide: h * is.wide, high: h });
 
 /** A fight: whoever fell in it one over the other, every second a little up, and the shells she left. */
 function fought(bout: Bout, row: number): { readonly wide: number; readonly puts: readonly Put[] } {
@@ -120,7 +119,7 @@ type Seen = { readonly fight: Fight; readonly row: number; readonly blow: number
 function Group({ fight, row, blow, children, ...tip }: Seen & Partial<ReturnType<typeof useTip>> & { readonly role?: string; readonly "aria-label"?: string }) {
   return (
     <span {...tip} className="m-run-fight" style={{ width: fight.wide }}>
-      {fight.puts.map((p, i) => <img key={i} src={p.url} alt="" draggable={false} decoding="sync" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />)}
+      {fight.puts.flatMap((p, i) => p.sheets.map((url) => <img key={`${i} ${url}`} src={url} alt="" draggable={false} decoding="sync" style={{ width: p.w, height: p.h, left: p.x - p.w / 2, bottom: p.up + (p.high - p.h) / 2, transform: p.bend }} />))}
       {blow !== null && <b style={{ bottom: Math.min(0.56 * row, 0.7 * Math.max(...fight.puts.map((p) => p.up + p.high))) }}>{blow}</b>}
       {children}
     </span>

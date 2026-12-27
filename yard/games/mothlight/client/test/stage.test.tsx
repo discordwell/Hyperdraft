@@ -1,11 +1,12 @@
 // The stage behind the pages, as far as it can be had without graphics: that it comes up wherever a run is opened, and that Pip's time goes on.
 
+import * as THREE from "three";
 import { expect, it, vi } from "vitest";
 import type { StageScene } from "../../../../packages/shell/src/game.ts";
 import { stage } from "../art.tsx";
 import { makeGoesOn } from "../skin/goes-on.ts";
 import { AT, DOES } from "../skin/light.ts";
-import { isPlace } from "../skin/places.ts";
+import { isPlace, makeGates } from "../skin/places.ts";
 import { DARKS } from "../skin/scenes/darks.ts";
 import { Crossing } from "../skin/theatre.tsx";
 
@@ -51,4 +52,14 @@ it("never sets Pip's time back, nor stops it, as the sea's clock begins again", 
     expect(stirs, `the sea at ${sea}`).toBeGreaterThanOrEqual(0);
     was = time;
   }
+});
+
+// KEEP 72 (2026-12-27): only a frame on the way hid the mouth, and between two slow frames the way was over.
+it("takes the whale's mouth off the picture once nobody is on the way, however late that frame comes", () => {
+  const mouth = new THREE.Mesh(), scene = new THREE.Scene(), hide = makeGates(scene, () => ({ gate: mouth }));
+  hide("belly");
+  expect(mouth.parent).toBe(scene);
+  mouth.visible = true;
+  hide(null);
+  expect(mouth.visible).toBe(false);
 });

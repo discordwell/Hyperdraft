@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""The opening's pictures: each painting (art-runs/yard-last-train/raw/night-line/opening.*.png, all its signs blank) with
+its words set on it, into final/night-line; and one of the later scenes with a thing taken out. Change a word here and run,
+from the repository's root:
+
+  python3 yard/games/last-train/art/opening/make.py [bbq losertown losertown_room ...]
+
+Needs Pillow, numpy, fonttools and brotli. Until 2026-12-27 the first two were built in 3D (art/scenes, whose words these are).
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageOps
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lettered import YARD, badge, box, fob, tag, watch, words  # noqa: E402
+
+RUN = YARD.parent / "art-runs/yard-last-train"
+
+
+def bbq(im):
+    # 2026-12-23, the owner's wording: keep it.
+    words(im, [(806, 122), (1640, 124), (1640, 252), (806, 256)], ["UnitedHealth Company BBQ"], face="words", color="#3b2a78", fill=0.95, high=0.6)
+    words(im, box(1245, 484, 1271, 501), ["Brenda"], face="words", color="#3a3550")
+    words(im, box(1435, 457, 1458, 474), ["Ask me!"], face="words", color="#3a3550", fill=0.9)
+    tag(im, [(820, 597), (884, 607), (877, 652), (813, 640)])
+    tag(im, box(114, 404, 153, 434), color="#7d86a8")
+
+
+# The first three, and what is on the roof: 2026-12-23, the owner's wording. The last: his, 2026-12-27. Keep them.
+DOORS = [["return to", "middle school"], ["fired on the", "first day"], ["40 and", "single"], ["called the", "teacher mom"], ["reply all"], ["bullied for", "enjoying trains"]]
+SIGN = "LOSERTOWN"
+
+
+def losertown(im):
+    for n, lines in enumerate(DOORS):
+        x0, x1 = [(816, 1058), (1102, 1344), (1387, 1618)][n % 3]
+        y0, y1 = [(256, 332), (498, 570)][n // 3]
+        words(im, box(x0, y0, x1, y1), lines, fill=0.93, high=0.9, lead=0.9, wide=1.3, most=39, drop=0.05)
+    # Lit letters; the last but one has given up.
+    x0, each = 856, (1600 - 856) / len(SIGN)
+    for n, c in enumerate(SIGN):
+        for off, color in ((3.5, "#2a1231"), (0, "#8b6f9e" if n == len(SIGN) - 2 else "#ff7fae")):
+            words(im, box(x0 + n * each + off, 124 + off, x0 + (n + 1) * each + off, 190 + off), [c], face="words", color=color, fill=1.0, high=0.98, most=88, wide=1.0 if c == "W" else 1.28)
+    tag(im, box(822, 652, 841, 671))
+    # The key he gives her is that of the last door, the only one that is shut.
+    words(im, box(614, 628, 654, 698), ["6"], face="words", color="#fff6ea", fill=0.9, high=0.7)
+    words(im, box(1486, 606, 1526, 660), ["6"], face="words", color="#c9c4e6", fill=0.9, high=0.6)
+
+
+def losertown_room(im):
+    # 2026-12-27, the owner's wording: keep it.
+    words(im, box(562, 124, 1110, 207), ["bullied for enjoying trains"], fill=0.94, high=0.8, wide=1.3, most=62, drop=0.06)
+    tag(im, box(1482, 388, 1511, 416))
+    # He works there: seen before he says so (a stranger took him for a guest).
+    badge(im, 1092, 592, 96, 3, "STAFF", "Clinker")
+    # Her key hangs in the lock.
+    fob(im, 1650, 594, 44, "6")
+
+
+def losertown_answer(im):
+    badge(im, 862, 622, 140, 9, "STAFF", "Clinker")
+    tag(im, box(169, 657, 208, 694))
+
+
+def losertown_yes(im):
+    words(im, box(562, 116, 1110, 199), ["bullied for enjoying trains"], fill=0.94, high=0.8, wide=1.3, most=62, drop=0.06, behind=True)
+    tag(im, box(1562, 399, 1586, 422))
+    # What he has taken off, his badge with it.
+    badge(im, 806, 800, 66, -14, "STAFF", "Clinker")
+    watch(im, 221, 207, 60, 17, 2, 5, -12)
+
+
+def engine_shed(im):
+    # A quarter past two: between 2:14 and 2:16.
+    watch(im, 317.5, 754, 84, 23, 2, 15, 20)
+    tag(im, box(886, 380, 903, 396))
+
+
+def devil_rides_up(im):
+    tag(im, box(804, 298, 817, 313))
+
+
+def a1_close(im):
+    # Three strangers on a handcar, far off, go: the men ride in her caboose. What is beside them on both sides runs on over
+    # their place, row by row.
+    a = np.asarray(im).astype(float)
+    x0, x1, y0, y1 = 1558, 1670, 472, 557
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]
+    a[y0:y1, x0:x1] = a[y0:y1, x0 - 6 : x0].mean(1)[:, None] * (1 - t) + a[y0:y1, x1 - 1 : x1 + 2].mean(1)[:, None] * t
+    im.paste(Image.fromarray(a.astype("uint8")))
+
+
+def a3_camp(im):
+    # A second mug hung in the air before the engine, on a pipe: what is left of it goes on up to the boiler.
+    a = np.asarray(im).astype(float)
+    for y0, y1, x1 in ((325, 418, 894), (418, 470, 884)):
+        a[y0:y1, 796:x1] = a[y0:y1, 786:796].mean(1)[:, None]
+    im.paste(Image.fromarray(a.astype("uint8")))
+
+
+def a3_mid(im):
+    # Turned about: where CONTINUE stands, at the lower right, stood Buck.
+    im.paste(ImageOps.mirror(im))
+
+
+def a3_end_1(im):
+    # He has his hat on: the other one on the sleepers goes. The line repeats every 81 px.
+    for x0, x1, off in ((1480, 1510, 162), (1510, 1588, 81)):
+        im.paste(im.crop((x0 + off, 530, x1 + off, 594)), (x0, 530))
+
+
+def a3_end_5(im):
+    # What she was called all along.
+    words(im, box(380, 655, 411, 689), ["Daisy"], face="words", color="#4a2a3f", fill=0.92, high=0.9)
+
+
+# Her number on the pictures that have nothing else to be set: where the lower half of her tag is.
+TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691)}
+
+PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a3_camp, a3_mid, a3_end_1, a3_end_5)}
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or [*PICTURES, *(n for n in TAGS if n not in PICTURES)]:
+        im = Image.open(RUN / f"raw/night-line/{'panel' if name[0] == 'a' else 'opening'}.{name}.png").convert("RGB")
+        if name in PICTURES:
+            PICTURES[name](im)
+        if name in TAGS:
+            tag(im, box(*TAGS[name]))
+        im.save(RUN / f"final/night-line/panel.{name}.webp", quality=88, method=6)
+        print(name)

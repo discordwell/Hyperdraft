@@ -5,9 +5,8 @@
 import { part } from "../../fight/types.ts";
 import type { C, Hand } from "../../fight/types.ts";
 import { has } from "./lid.ts";
-import { chainOf, foot, holdsOf, isHand } from "./links.ts";
+import { chainOf, foot, holdsOf, isHand, together } from "./links.ts";
 
-const gripOf = (c: C, all: readonly Hand[], times: (i: number) => number = () => 1): number => all.reduce((sum, h, i) => sum + c.power(h) * times(i), 0);
 
 /** Fingers, one after the other, each on the one before; the first on this hand. */
 const climb = (c: C, on: Hand, many: number, grip?: number): void => {
@@ -16,9 +15,10 @@ const climb = (c: C, on: Hand, many: number, grip?: number): void => {
 };
 export const fingerLadder = part({
   id: "fingerLadder", name: "Finger Ladder", family: "grown", rarity: "common", looks: "nerve", grip: 3, places: 1, n: { fingers: 3, more: 1 },
-  text: "When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before.",
+  // It is there in the first turn, for in 10 of 23 last battles that such a deck lost no hand held another when that ended, and in 1 of the 17 it won. With a grip for each hand in its chain as well it was better than every other common part for whoever wants no chain, and that is not to be (both counted and asked for so by the lead, 2026-12-27).
+  text: "It is in your first hand of each fight. When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before.",
   job: "a chain of four hands in the place of one",
-  on: { grab: (c, a, n) => climb(c, a, n.fingers) },
+  on: { fightStart: (c, card) => { c.fetch(card); }, grab: (c, a, n) => climb(c, a, n.fingers) },
   own: {
     name: "Climbing On", grip: 4, text: "Each turn, {more:word} more Finger climbs onto the end of its chain.",
     on: { turn: (c, a, n) => { const all = chainOf(c, a); if (a.on !== null) climb(c, all.at(-1) ?? a, n.more); } },
@@ -33,6 +33,7 @@ export const fingerLadder = part({
 const joined = (c: C, a: Hand, by: Hand, n: { readonly hands: number; readonly more: number; readonly hurt: number }): void => {
   c.memo(by, "free", 1);
   const long = chainOf(c, a).length;
+  c.linked(by, long);
   for (const b of c.draw(n.hands)) if (has(a, "graspReflex", "own")) c.plus(b, n.more * long);
   const f = has(a, "graspReflex", "metal") ? c.foe(holdsOf(c, a)) : undefined;
   if (f) c.hurt(f, n.hurt * long, a);
@@ -62,7 +63,7 @@ export const tugOfWar = part({
   text: "Every hand in its chain grips what the chain holds, too: the second with {more} more, the third with {then}, and so on.",
   job: "a chain that pulls with every hand in it, and harder with each",
   on: {
-    tugs: (c, a, _n, b) => chainOf(c, a).includes(b),
+    tugs: (c, a, _n, b) => together(c, a, b),
     lend: (c, a, n, g, b, on) => harder(c, a, n, g, b, on),
     power: (c, a, n, g, on) => harder(c, a, n, g, a, on),
   },
@@ -123,7 +124,8 @@ export const armInArm = part({
 });
 
 /** What it strikes with now. */
-const crack = (c: C, a: Hand, n: { readonly x: number; readonly next: number }): number => n.x * gripOf(c, chainOf(c, a), has(a, "crackTheWhip", "own") ? (i) => 1 + (n.next - 1) * i : undefined);
+const adds = (c: C, a: Hand, n: { readonly x: number; readonly next: number }): readonly (readonly [string, number])[] => chainOf(c, a).map((h, i) => [h.id, n.x * c.power(h) * (has(a, "crackTheWhip", "own") ? 1 + (n.next - 1) * i : 1)]);
+const crack = (c: C, a: Hand, n: { readonly x: number; readonly next: number }): number => adds(c, a, n).reduce((sum, [, x]) => sum + x, 0);
 export const crackTheWhip = part({
   id: "crackTheWhip", name: "Crack the Whip", family: "grown", rarity: "uncommon", looks: "spine", grip: 3, places: 1, n: { x: 2, next: 2 },
   text: "Once a turn, flings the last hand of its chain at a ship: that hurts it by {x:times} the grip of the whole chain, and the hand then holds it.",
@@ -134,9 +136,10 @@ export const crackTheWhip = part({
     uses: (c, a) => (spentIt(c, a) || chainOf(c, a).length === 0 ? [] : c.s.foes.filter((f) => c.inReach(f)).map((f) => f.id)),
     use: (c, a, n, to) => {
       c.memo(a, "swung", c.s.turn);
-      const x = crack(c, a, n), last = chainOf(c, a).at(-1), f = c.foe(to);
+      const row = adds(c, a, n), x = row.reduce((sum, [, y]) => sum + y, 0), last = chainOf(c, a).at(-1), f = c.foe(to);
       if (last === undefined || f === undefined) return;
       const on = c.held(last).find(isHand);
+      c.runs(a, to, row);
       if (has(a, "crackTheWhip", "metal")) c.catches(f);
       c.hurt(f, x, a);
       if (on !== undefined && c.foe(to)) c.swap(last, on, to);

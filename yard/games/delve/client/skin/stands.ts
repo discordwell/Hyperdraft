@@ -18,7 +18,7 @@ const courses = (m: Model, local: string, n: number): void => {
 };
 
 const FIGURES = {
-  // Keld's Mark: a block, and three cuts of the chisel through its upper edge, hot yet.
+  // Smith's Mark: a block, and three cuts of the chisel through its upper edge, hot yet.
   marks: (m) => {
     m.add(I.slateLight,0,0,0, 24,12,5);
     for (const x of [0,7,14,21]) m.add(I.slateLight,x,12,0, 3,8,5);

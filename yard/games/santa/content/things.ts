@@ -2,10 +2,14 @@
 
 import type { CardDef, CardFace, CardUid, Effect, EffectSource, EncSim, Game, HitAnswer, IncomingHit, RunState } from "../../../packages/core/src/index.ts";
 import { changeEnergy, hesitate, kindSaid, relicDef, relicId, toDrawTop, zoneOf } from "../../../packages/core/src/index.ts";
-import { LIMIT, WINDOW, nightOf, now, set } from "./night.ts";
+import { LIMIT, WINDOW, nightOf, now, set, turnNow } from "./night.ts";
 import { inParts } from "./words.ts";
 
-export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id));
+/** A reindeer on a guest pass (relics.ts), which does all that the one of that name does. */
+export const GUESTS = "guest_";
+/** Whether this artifact is that one of the four, for good or on a pass. */
+export const isDeer = (relic: string, id: string): boolean => relic === id || relic === `${GUESTS}${id}`;
+export const has = (run: Pick<RunState, "relics">, id: string): boolean => run.relics.includes(relicId(id)) || run.relics.includes(relicId(`${GUESTS}${id}`));
 /** Cards of this turn, without the parts put into one (`inParts`). */
 export const paidThisTurn = (es: EncSim): number => now(es).deeds.kinds.filter((k) => { const def = es.game.content.cards[k as never] as CardDef | undefined; return def === undefined || !("base" in def) || !inParts(def.base); }).length;
 /** Once a turn, once a reset or once a fight: whether it still can, and that it has. */
@@ -23,6 +27,8 @@ export const givesAtFirst = (es: EncSim, whole: number): number => (es.enc.turn 
 const more = (run: Pick<RunState, "relics">): number => (has(run, "battery") ? 1 : 0) + (has(run, "bell") ? 3 : 0) + (has(run, "wifi") ? 2 : 0);
 /** The whole bar. */
 export const fullOf = (run: Pick<RunState, "relics">): number => LIMIT + more(run);
+/** The whole bar in this fight: twice the ten while the one that offers it is there (foes.ts `terms`). */
+export const fullIn = (es: EncSim): number => fullOf(es.run) + (es.enc.enemies.some((e) => e.enemy === "terms") ? LIMIT : 0);
 export const cardsMore = (es: EncSim, reset: boolean): number => (reset && has(es.run, "cardindex") ? 2 : 0);
 /** Turns from this reset by the clock to the next. */
 export const windowOf = (es: EncSim): number => (es.enc.turn === 1 && has(es.run, "timer") ? WINDOW - 1 : WINDOW);
@@ -33,6 +39,8 @@ export function opens(es: EncSim): void {
   const first = nightOf(es.run)?.first;
   if (has(es.run, "minjun") && first !== undefined && first !== "choose" && es.run.deck[first] !== undefined && zoneOf(es.enc, first) !== "hand") toDrawTop(es, first);
   if (has(es.run, "mug")) set(es, { more: now(es).more + 2 });
+  // One more, for this fight alone (limit.ts `close`).
+  if (has(es.run, "tonight")) set(es, { sack: now(es).sack + 1 });
   if (has(es.run, "dark")) for (const e of es.enc.enemies) hesitate(es, e.uid);
   if (has(es.run, "zeynep") && es.enc.tier === "elite") {
     for (const e of es.enc.enemies) {
@@ -62,8 +70,12 @@ export const carriers = (es: EncSim): readonly { readonly by: Carrier; readonly 
 ];
 /** The card Fable kept costs 1 less. */
 export const keptLess = (es: EncSim, card: CardUid, cost: number): number => (now(es).stayed === card ? Math.min(1, cost) : 0);
+/** What the meter takes off a card on the full turn: half of it, and of an odd number the smaller half. */
+export const halved = (es: EncSim, face: CardFace, cost: number): number => (has(es.run, "meter") && turnNow(now(es)) === "full" && !inParts(face) ? Math.floor(cost / 2) : 0);
+/** Both of them, for a card that costs `cost`. */
+export const ownLess = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => Math.min(cost, keptLess(es, card, cost) + halved(es, face, cost));
 /** How much less of the limit a card uses than `cost`. */
-export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : keptLess(es, card, cost));
+export const less = (es: EncSim, card: CardUid, face: CardFace, cost: number): number => (carriedBy(es, face) !== null ? cost : ownLess(es, card, face, cost));
 
 const ONCE: readonly string[] = ["shift", "present", "refund"];
 /** A card is paid for, `cost` of it, or in parts, all of them together: what it does then. */
@@ -81,7 +93,7 @@ export function plays(es: EncSim, card: CardUid, cost: number, effect: Effect, f
 export function refill(es: EncSim): "kept" | "gone" | null {
   const { refill: is, owed, deeds } = now(es);
   // A fight saved before 25 December 2026, 23:30, has it as a whole bar that is owed.
-  return is !== undefined ? is : owed < fullOf(es.run) ? null : (deeds.times["friday"] ?? 0) > 0 ? "gone" : (deeds.times["refund"] ?? 0) > 0 ? "kept" : null;
+  return is !== undefined ? is : owed < fullIn(es) ? null : (deeds.times["friday"] ?? 0) > 0 ? "gone" : (deeds.times["refund"] ?? 0) > 0 ? "kept" : null;
 }
 /** What becomes of the tokens a reset by the clock finds: lost, or kept beside the new ones with Sonnet in front, or kept in place of new ones. */
 export const leftOver = (es: EncSim): LeftOver => (refill(es) === "kept" ? "kept" : has(es.run, "sonnet") ? "saved" : "lost");

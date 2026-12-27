@@ -6,15 +6,12 @@
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { LOOK_MS, askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 
-const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
+const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,losertown_room,losertown_answer,losertown_yes,engine_shed,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
 /** By the painting's art key. */
 export const STILLS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(COPIES).map(([file, still]) => [file.replace(/^.*\/panel\.(\w+)\.webp$/, "panel/$1"), still]));
 
 /** The painting every run's first page after it stands on: the engine's cab, where Buck deals (staged.tsx). */
 export const AFTER = "panel/home_cab";
-
-/** Daisy's jaw over the opening's first painting, where it stands to one side: at rest, and to the other side (opening.tsx `Jaw`). */
-export const JAW = { rest: "panel/bbq_chew_2", other: "panel/bbq_chew_1" } as const;
 
 /** Whether the next run opens with it (until a run is behind the player: the shell's `Store.story`). */
 let expected = true;

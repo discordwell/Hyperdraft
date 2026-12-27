@@ -8,13 +8,13 @@
 
 import type { ReactNode } from "react";
 import type { Brush, Pen } from "./skin/brush.ts";
-import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN, randomSource } from "./skin/brush.ts";
 import { across, bar } from "./skin/cage.ts";
 import { Painted } from "./skin/painted.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
-const { deep, steel, light } = DEEP_CELLS;
+const { deep, steel, light } = DEEP_CELLS_SEEN;
 const TALL = 1.9;
 
 type Plan = {
