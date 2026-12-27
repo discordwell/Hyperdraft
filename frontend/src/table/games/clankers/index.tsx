@@ -63,7 +63,9 @@ function nowOf(card: Card, id: string, board: Clankers): string | undefined {
     const { body, power } = foresee(board, null);
     if (body.has(id) || power.has(id)) return standsOf('robot', body.get(id), power.get(id));
   }
-  if (card.cost_by) return card.cost_by.map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${whose === 'you' ? 'your' : 'their'} ${name}.`).join('\n');
+  // An AI bears its name nowhere in the hall: it is said who that is (2026-12-27).
+  const by = (name: string, whose: Who) => (board.cards[board[whose].core]?.name === name ? `${name}, the AI of ${whose === 'you' ? 'your' : 'their'} workshop` : `${whose === 'you' ? 'your' : 'their'} ${name}`);
+  if (card.cost_by) return card.cost_by.map(([name, whose, n]) => `[price ${n > 0 ? '+' : ''}${n}] It costs ${Math.abs(n)} ${n > 0 ? 'more' : 'less'} now because of ${by(name, whose)}.`).join('\n');
   if (card.kind !== 'program') return undefined;
   for (const [who, whose] of [['you', 'you have'], ['foe', 'they have']] as const) {
     const { programs_run: run } = board[who];
@@ -114,6 +116,7 @@ export default defineGame<Clankers>({
   tell,
   beat,
   emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
+  yourMove: (board) => (board.phase === 'blocks' ? 'They attack' : undefined),
   banner: (board) => (board.phase === 'mulligan' || board.phase === 'blocks' ? null : ''), // the crane's sign, the dial and the light say it; the words lay over the yard's prices (critic-14j, 2026-12-25)
   turnName: (board) => (board.phase === 'mulligan' ? 'Before the first turn' : `Turn ${Math.ceil(board.turn / 2)}`), // the rules count both sides' turns
   goesOn: (step, last) => (step.kind === 'block' && last.kind === 'block') || undefined, // who steps into the way does it with the others (`useCrowd`)

@@ -185,13 +185,18 @@ export function Duo({ card, gone, ready }: { card: Card; gone?: boolean; /** The
   );
 }
 
+/** How its mounts stand: in so many columns, so many over one another. */
+const rowsOf = (n: number) => ({ cols: n > 3 ? 2 : 1, per: Math.ceil(n / (n > 3 ? 2 : 1)) });
+/** How far they reach over the middle of its two numbers, in the radius of these. */
+export const pipsReach = (robot: Robot, parts: readonly { card: Card }[]): number => rowsOf(parts.reduce((n, { card }) => n + (card.takes_mounts ?? 1), 0) + robot.free_mounts).per * 0.335;
+
 /** Its mounts, filled from below as they were welded: the uppermost filled one is hit first. */
 export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: readonly { id: string; card: Card }[]; lost?: ReadonlySet<string>; extra?: Card }) {
   const taken = parts.flatMap(({ id, card }) => Array.from({ length: card.takes_mounts ?? 1 }, () => ({ kind: card.kind, state: lost?.has(id) ? 'lost' : 'on' })));
   if (extra) for (let i = 0; i < (extra.takes_mounts ?? 1); i++) taken.push({ kind: extra.kind, state: 'comes' });
   const n = Math.max(taken.length, taken.length - (extra ? extra.takes_mounts ?? 1 : 0) + robot.free_mounts);
   if (!n) return null;
-  const cols = n > 3 ? 2 : 1, per = Math.ceil(n / cols), high = per * 2.6;
+  const { cols, per } = rowsOf(n), high = per * 2.6;
   return (
     <svg className="clk-pips" viewBox={`${-1.4 * cols} ${-high / 2} ${2.8 * cols} ${high}`} style={{ width: `${0.72 * cols}em`, height: `${per * 0.67}em` }} aria-hidden>
       {Array.from({ length: n }, (_, i) => {

@@ -225,6 +225,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
+  const moved = !!table.over || (there && !!struck?.beat.through); // the face on the sign has something to say
   const half = (who: Who) => (
     <>
       <div className="clk-half" data-side={who} data-rests={(table.over && !table.lookingBack ? isDead(table.over, who) : board.phase !== 'mulligan' && board.active !== who) ? '' : undefined}
@@ -255,7 +256,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
       {opens && <Begin board={board} hall={hall} onDone={() => setOpens(false)} />}
-      <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
+      <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} up={!words && !order && !moved} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>

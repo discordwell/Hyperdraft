@@ -56,3 +56,8 @@
 .clk-end[data-phone] .clk-end-ways > span + span > button { min-height: 44px; font-size: 15px; }
 .clk-end[data-phone] .clk-end-switch { padding: 5px; border-radius: 13px; }
 .clk-end[data-phone] .clk-end-switch > .t-end-again { min-width: 270px; max-width: 300px; font-size: 20px; border-radius: 9px; }
+
+.clk-end[data-low] .clk-end-plate { grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 2px 22px 4px 24px; }
+.clk-end[data-low] .clk-end-why > p:first-child { font-size: 17px; line-height: 1.12; }
+.clk-end[data-low] .clk-end-switch { padding: 4px; border-radius: 10px; } .clk-end[data-low] .clk-end-switch > .t-end-again { min-width: 168px; max-width: none; border-radius: 7px; white-space: nowrap; }
+.clk-end[data-low] .clk-end-ways { gap: 2px; } .clk-end[data-low] .clk-end-ways > span + span > button { min-height: 32px; }
