@@ -17,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnUndo, useWayBack } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { crewRow, harderCard, lightsCard, quayOf } from "./bar.ts";
 import { Does, Grip, Hide, InWreck, PartCard } from "./card.tsx";
-import { FourSigns } from "./corner.tsx";
+import { Signs } from "./corner.tsx";
 import type { Purse, Shape } from "./engine.ts";
 import { cardName, nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, newIn, waysOf } from "./face.ts";
@@ -321,6 +321,8 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
 }
 
 /** `has`: her containers, those in her hands too, which take no rack. */
+/** How wide each of the signs in the corner is. */
+const SIGN = 44;
 function Racks({ obs, has, paints, will, small, quay }: { readonly obs: Observation; readonly has: number; /** In a fight: the colours of those she still has. */ readonly paints: readonly (string | null)[] | undefined; readonly will: Will | null; readonly small: boolean; readonly quay: ReturnType<typeof quayOf> }) {
   const tip = useTip(BAR.racks(book.numbers.relights));
   const body = { ...bodyOf(obs), containers: has };
@@ -351,7 +353,7 @@ function Racks({ obs, has, paints, will, small, quay }: { readonly obs: Observat
       </span>
       <Turns now={has} then={will?.containers} />
       {/* The room of those that parts have, behind the number: the day and the city beside it stay where they are, however many she has. */}
-      {spare > 0 && <i className="hf-rack" data-holds="part" style={{ visibility: "hidden", width: spare * (quay.wide + (small ? 1 : 3)) }} />}
+      {spare > 0 && <i className="hf-rack" data-holds="part" style={{ visibility: "hidden", width: Math.max(0, spare * (quay.wide + (small ? 1 : 3)) - /* of all that is in the bar nobody misses this: the sound's sign has it, and the faces keep theirs (2026-12-27) */ SIGN) }} />}
     </span>
   );
 }
@@ -396,11 +398,6 @@ export function Opener(props: { readonly words: { readonly title: string; readon
   return <UiButton tip={tip} label={props.words.title} control={props.control} selected={props.on === true} attrs={{ className: "hf-open" }} onClick={props.onClick}><Mark name={props.mark} size={20} /></UiButton>;
 }
 
-export function SoundSwitch({ model, send }: Pick<Props, "model" | "send">) {
-  const { sound } = model.shell.settings;
-  return <Opener words={sound ? BAR.sound.on : BAR.sound.off} mark={sound ? "sound" : "mute"} control="sound" onClick={() => send({ kind: "settings", patch: { sound: !sound } })} />;
-}
-
 /** Everybody aboard, as far as there is room; who has none is told by the "+3". */
 function Crew({ people, phone, spare, steady }: { readonly people: readonly Held[]; readonly phone: boolean; /** So much wider the numbers beside them get while something is pointed at. */ readonly spare: number; /** Nothing beside them is wider than it will stay. */ readonly steady: boolean }) {
   const at = useRef<HTMLSpanElement>(null);
@@ -428,7 +425,7 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     </span>
   );
 }
-function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
+function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly obs: Observation; readonly goes?: Will; /** The run is over: nothing of a fight or a day is counted here any more. */ readonly last?: boolean }) {
   const pointed = usePoint().will;
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
@@ -445,8 +442,8 @@ function Bar({ box, model, obs, goes, last = false }: Props & { readonly obs: Ob
       <Away out={obs.out} day={purse.day} then={will?.day} small={phone} />
       <Lights purse={purse} obs={obs} will={will} small={phone} shown={box.scale} />
       <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
-      {/* The place of the four signs in the corner, which lie over every page of the run but the last (`corner.tsx`). */}
-      {last ? <FourSigns phone={phone} /> : <i className="hf-signs" data-form={phone ? "phone" : "desk"} aria-hidden="true" />}
+      {/* The place of the signs in the corner, which lie over every page of the run but the last (`corner.tsx`). */}
+      {last ? <Signs phone={phone} model={model} send={send} /> : <i className="hf-signs" data-form={phone ? "phone" : "desk"} aria-hidden="true" />}
     </header>
   );
 }

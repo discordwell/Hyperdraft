@@ -70,7 +70,7 @@ export const BAR = {
   her: { title: "Your parts", line: "Every part you have, and both ways it can get better." },
   map: { title: "The map", line: "Every stop of this act, and the ways between them." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
-  sound: { on: { title: "Sound is on", line: "Press to turn it off." }, off: { title: "Sound is off", line: "Press to turn it on." } },
+  /* the key stands in the words: a keycap is shown only to whoever has pressed a key already */ sound: { title: (on: boolean): string => `Sound is ${on ? "on" : "off"}`, line: (on: boolean, phone: boolean): string => `Press ${phone ? "" : "here or S "}to turn it ${on ? "off" : "on"}.` },
   settings: { title: "Settings", line: "Speed, motion and sound." },
   more: (n: number): string => `${n} more aboard`,
 } as const;

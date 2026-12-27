@@ -14,6 +14,7 @@ import { ALBUM_CSS } from "./css.ts";
 import { FACE, drawn } from "./draw.ts";
 import { Lay, useLaid } from "./layout.tsx";
 import letters from "./letters.woff2";
+import { type Heard, SoundSign } from "../mute.tsx";
 import { type Look, looks, meantBy, readsWhole, scaleOf } from "./looks.ts";
 import { type Box, PAGE, type Page, type Panel, plain } from "./page.ts";
 
@@ -90,7 +91,8 @@ function Saves({ pages, name }: { readonly pages: readonly Page[]; readonly name
 }
 const Way = ({ to }: { readonly to: "back" | "next" }): ReactNode => <svg viewBox="0 0 30 44" aria-hidden="true"><path d={to === "back" ? "M22 5L7 22L22 39" : "M8 5L23 22L8 39"} /></svg>;
 
-export function Reader({ open, motion = 1 }: { readonly open: Open; readonly motion?: number }): ReactNode {
+/** `heard`: whose sound it is; the comic's own bench has none. */
+export function Reader({ open, motion = 1, heard }: { readonly open: Open; readonly motion?: number; readonly heard?: Heard }): ReactNode {
   const { pages: given, why, on: goesOn, leaves = false } = open, laid = useLaid(given), pages = laid.pages;
   const { w, h } = useWindow(), mode: Mode = readsWhole({ w: w - 150, h: h - 24 }) ? "desk" : w / h < 0.82 ? "tall" : "across";
   const room: Room = mode === "desk" ? { x: 75, y: 12, w: w - 150, h: h - 24 } : mode === "across" ? { x: 6, y: 6, w: w - 12, h: h - 12 } : { x: 6, y: 52, w: w - 12, h: h - 116 };
@@ -204,7 +206,7 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
       {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}
-      <button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button>
+      <span className="hf-album-corner">{heard !== undefined && <SoundSign {...heard} size={22} className="hf-album-sound" />}<button type="button" className="hf-album-off" onClick={() => closeAlbum()}>{why === "tells" ? WORDS.skip : WORDS.close}</button></span>
       {open.saves !== undefined && (mode === "across" ? last : look === null) && <Saves pages={given} name={open.saves} />}
       {!last && <span className="hf-album-count" aria-hidden="true">{at.page + 1} / {given.length}</span>}
       </>}
