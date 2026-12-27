@@ -270,7 +270,7 @@ it("a chart deals no hard fight made of the act's ordinary foes alone", () => {
 });
 
 // KEEP 17 (2026-12-25): one player's runs, each lost where it began.
-it("the next run meets another keeper and other first fights than the last", () => {
+it("the next run meets another keeper, other first fights and other choices in the dark water than the last", () => {
   for (let n = 1; n <= 12; n++) {
     const start = (k: number, profile: Profile) => play(newRun(game, { seed: seed(k), difficulty: "hard", profile }), "leaveRelic");
     const keeper = (s: GameState) => observe(game, s).run.map!.stops.at(-1)!.name;
@@ -279,5 +279,11 @@ it("the next run meets another keeper and other first fights than the last", () 
     const next = start(n + 100, profileAfterRun(NEW_PROFILE, last, game));
     expect(keeper(next), `run ${n}`).not.toBe(keeper(last));
     expect(next.run.map!.stops.filter((s) => s.row === 0).map((s) => s.case), `run ${n}`).not.toContain(enc(last).caseId);
+    // Four of an act's choices met: a chart asks the others first, and those four only once they are used up.
+    const met = game.content.map!.asks![1]!.filter((_, i) => i % 3 !== n % 3).slice(0, 4), known = structuredClone(last);
+    known.run.asked = met;
+    const { run } = start(n + 100, profileAfterRun(NEW_PROFILE, known, game)), dark = run.map!.stops.filter((s) => s.kind === "dark").sort((a, b) => a.row - b.row || a.col - b.col);
+    const fresh = game.content.map!.asks![1]!.length - met.length;
+    for (const [i, s] of dark.entries()) expect(met.includes(choiceAt(run, s)!.id), `run ${n}, dark stop ${i}`).toBe(i % (fresh + met.length) >= fresh);
   }
 });
