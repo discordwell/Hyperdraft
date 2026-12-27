@@ -602,7 +602,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
   const flying = useFlying(card.uid);
   return (
     <Rests onRest={props.onRest}>
-      <span {...tip} {...lifted.on} data-moves={props.lift === null ? undefined : card.uid} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), ...lifted.style, zIndex: "var(--z-live)", ...(flying ? { visibility: "hidden" } : {}), ...(props.aloft ? { opacity: 0.35 } : {}), ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
+      <span {...tip} {...lifted.on} data-table="" data-moves={props.lift === null ? undefined : card.uid} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), ...lifted.style, zIndex: "var(--z-live)", ...(flying ? { visibility: "hidden" } : {}), ...(props.aloft ? { opacity: 0.35 } : {}), ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
         <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
@@ -646,7 +646,7 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
       <span style={{ display: "contents" }} onPointerDown={lift}>
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
           {ms > 0 && <style>{COMES_DOWN}</style>}
-          <span style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
+          <span data-table="" style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
             <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
             {props.marks}
           </span>
@@ -774,7 +774,7 @@ function TrainCount(props: { readonly glyph: string; readonly n: number; readonl
   const tip = useTip({ title: `${props.title} ${props.n}`, line: then === null ? props.line : `${props.line}\nAfter this turn: ${then === "?" ? "it depends on what you draw." : `${then}.`}` }, { focusable: false });
   const wide = then === null ? 0 : 10 + 9 * then.length;
   return (
-    <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="plate display" style={{ ...props.style, ...at({ ...props.rect, x: props.rect.x - wide / 2, w: props.rect.w + wide }), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 13, fontSize: "var(--fs-md)", zIndex: "var(--z-live)" }}>
+    <span {...tip} data-table="" role="img" aria-label={`${props.title} ${props.n}`} className="plate display" style={{ ...props.style, ...at({ ...props.rect, x: props.rect.x - wide / 2, w: props.rect.w + wide }), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 13, fontSize: "var(--fs-md)", zIndex: "var(--z-live)" }}>
       <Glyph name={props.glyph} size={18} style={{ color: props.ink }} />
       <span data-value-of={props.valueOf}>{props.n}</span>
       {then !== null && <Then of={props.valueOf} text={then} />}
@@ -820,7 +820,7 @@ function notchesOf(fight: FightObs | null, then: LeverThen | null, foes: readonl
 function Details(props: { readonly on: boolean; readonly onToggle: () => void; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.on ? "Hide the details" : "Show the details", line: "What each carriage does if it activates now, and in outline what it does as your next turn starts.\nWhat your Block and your carriages take of each hit." });
   return (
-    <button type="button" {...tip} data-control={CONTROL.details} aria-pressed={props.on} onClick={props.onToggle} style={{ minHeight: 34, padding: "2px 12px", fontSize: "var(--fs-md)", ...(props.on ? { boxShadow: "0 0 0 3px var(--game-ring)" } : {}), ...props.style }}>
+    <button type="button" {...tip} data-table="" data-control={CONTROL.details} aria-pressed={props.on} onClick={props.onToggle} style={{ minHeight: 34, padding: "2px 12px", fontSize: "var(--fs-md)", ...(props.on ? { boxShadow: "0 0 0 3px var(--game-ring)" } : {}), ...props.style }}>
       DETAILS
     </button>
   );

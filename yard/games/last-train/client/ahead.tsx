@@ -349,7 +349,7 @@ export function CarriageWork(props: { readonly flatcar: number; readonly chips: 
   const chips = props.chips.map((c) => (c.text !== null && c.then !== null && bothWide(c.text, c.then, tx) > (props.most ?? Infinity) ? { ...c, then: null } : c));
   const cx = props.over.x + props.over.w / 2 - (props.beside === true ? 2 : 0);
   return (
-    <span data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
+    <span data-table="" data-work={props.flatcar} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: cx, ...(props.under === true ? { top: props.over.y + props.over.h + props.gap, transform: `translate(${props.beside === true ? -100 : -50}%, 0)` } : { top: props.over.y - props.gap, transform: "translate(-50%, -100%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none", zIndex: props.held === true ? "calc(var(--z-flight) + 1)" : "var(--z-live)" }}>
       {chips.map((c) => (
         <span key={c.glyph} data-work-kind={c.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 5px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--game-ring)", fontSize: tx(15.5), lineHeight: 1.1, whiteSpace: "nowrap" }}>
           <Glyph name={c.glyph} size={tx(14)} />

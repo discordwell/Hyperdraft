@@ -72,6 +72,8 @@ export const client: GameClient<Shape> = {
     credits: CREDITS,
     hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk] !== undefined),
     regular: "Easier fights, good for a first run.",
+    // 2026-12-27: what the last fight's page says before any other opens. The opening ends on "And then you stole a train.", and this is the end of that sentence.
+    over: { won: "You got away with it.", lost: "You lost the train." },
   },
   engine,
   skin,
