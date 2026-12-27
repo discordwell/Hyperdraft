@@ -4,7 +4,8 @@
 //
 // 2026-12-23, the lead: the lines here are his, word for word, and what has no line is told by its picture. A new one has
 // to tell a player something true that they want and cannot see. Six weeks is the road: 45 stops, a stop a day.
-// 2026-12-27: to whoever knew nothing of it a step was missing here and there; each such line stands beside his, which are as they were.
+// 2026-12-27: to whoever knew nothing of it a step was missing here and there; each such line stands beside his. His first one
+// had her soft "for three days", and in a fight she is out and hard in the same turn: it says no time now.
 
 import type { ActNo, CaseDef, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "./people.ts";
@@ -13,10 +14,10 @@ import { PEOPLE } from "./people.ts";
 export const INTRO: IntroData = {
   who: "Dame Gunnora Tull", doing: "going to stop the man who has been her for eleven years, before he has the King’s shell too",
   screens: [
-    { picture: "scene/open-1", lines: ["When you outgrow your shell you climb out of it, and for three days you’re soft. Somebody has to mind the door."] },
+    { picture: "scene/open-1", lines: ["When you outgrow your shell you climb out of it, and you’re soft. Somebody has to mind the door."] },
     { picture: "scene/open-2", lines: ["Perkin Loy minded mine. He unlocked it, and walked out in my shell."] },
-    { picture: "scene/open-3", lines: ["Since then I climb out standing up, in seconds. He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door. He’ll have that one too, unless I stop him. The way there is through Hanger Wood."] },
+    { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
+    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door. He’ll have that one too, unless I stop him."] },
   ],
 };
 
@@ -41,7 +42,7 @@ const SOLD: readonly EndingSlot[] = [
 ];
 
 /** The way into Hasp. What Loy says on the floor at the very end answers this. */
-const HASP: readonly EndingSlot[] = [[shown({ panel: "scene/hasp", says: [["her", "Have you a room without a door?"], ["cheale", "Not in Hasp. You can have the yard."]] })]];
+const HASP: readonly EndingSlot[] = [[shown({ panel: "scene/hasp", says: [["her", "Have you a room without a door?"], ["cheale", "Not in Hasp."]] })]];
 
 /** After the boss of Hasp: Loy wears that one too, and the road goes on over the King's Acres. */
 const KING: readonly EndingSlot[] = [
