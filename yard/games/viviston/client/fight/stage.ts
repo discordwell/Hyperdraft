@@ -1,6 +1,8 @@
 // The board: where everything stands, how it moves, what is under the pointer, and the turn played out. It keeps nothing
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
+import { type Crack, draws } from "./crack.ts";
+import { lasts as crackLasts } from "./crack-time.ts";
 import type { Arms, Reach, Spot } from "./arms-types.ts";
 import type { Answers, HerBody, Loosens, Sees, Told as ToHer } from "../ship.ts";
 import type { People } from "../peoples.ts";
@@ -213,6 +215,8 @@ export type Fx =
   | { readonly k: "pours"; readonly x: number; readonly y: number; readonly to: Spot; readonly text: string; readonly px: number; readonly from: number; readonly life: number }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; /** The kind of ship they come from. */ readonly of?: string | undefined; /** They come from all along this, to both sides of the place, and fly off mostly the way it goes. */ readonly line?: Spot | undefined; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
+  /** A blow on its way up a chain of hands (crack.ts); `pace`: so many times as fast. */
+  | { readonly k: "crack"; readonly of: Crack; readonly pace: number; readonly from: number; readonly life: number }
   | { readonly k: "revolt"; readonly a: Spot; readonly b: Spot; readonly of: string; readonly keel: Spot; readonly lead: number; readonly from: number; readonly life: number }
   /** The missiles of the city on their way up to these ships, there after `lead` s; and then what is seen as they hit. */
   | { readonly k: "volley"; readonly to: readonly (readonly Spot[])[]; readonly lead: number; readonly from: number; readonly life: number; readonly seed: number }
@@ -287,6 +291,8 @@ const NOTHING = "Adds nothing";
 const SALVO = 7;
 /** What a part's own act is called where it has a word of its own. */
 /** What these parts do they do with the hands of their chain. */
+/** So long is a chain now, in the words of its parts. */
+const LINKED = "chain of ";
 const CHAINS: ReadonlySet<string> = new Set(["graspReflex", "tugOfWar", "trapeze", "armInArm", "crackTheWhip", "fingerLadder", "somebodysAnchor"]);
 const USES: Readonly<Record<string, string>> = { afterYou: "Give it", somebodysAnchor: "Throw the chain", burningGlass: "Call the city", trapeze: "Swing over", crackTheWhip: "Crack it" };
 /** What each field is called while it is only there, as the owner saw it on the sketch (2026-12-27). A bay and a cubicle show it themselves. */
@@ -656,7 +662,7 @@ export class Stage {
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "batter", "block", "blank", "lob"].includes(e.t)).length });
       if (!this.o.calm) this.picked(old, to, s.played.events, this.playing.ms === 0);
       this.view = clone(this.playing.ms > 0 ? old : s.see);
-      if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); /* set down before a bay, it takes no time, and its hands answer at once */ if (e.t === "put" && e.id !== undefined && typeof e.rib === "number") this.gains(e.id, e.rib); } this.playing = null; }
+      if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "linked") this.lengthens(e.arm ?? "", e.n ?? 0); if (e.t === "putoff") this.putsOff(e); /* set down before a bay, it takes no time, and its hands answer at once */ if (e.t === "put" && e.id !== undefined && typeof e.rib === "number") this.gains(e.id, e.rib); } this.playing = null; }
     } else {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played || takes !== null;
@@ -3249,6 +3255,12 @@ export class Stage {
   /** At 10, 20 and 30 lights the city strikes: its missiles come up from its own roofs, seven for each ship, and are there together. What it is stands over the city meanwhile (2026-12-27). */
   storms(ids: readonly string[], lead: number, at?: number): void { /* twice before the first turn, and said once */ const text = BATTLE.strikes(at); this.fx = this.fx.filter((e) => e.k !== "say" || e.text !== text); this.add({ k: "say", x: this.w / 2, y: this.h - (this.phone ? 70 : 92 * this.z), text, px: this.phone ? 26 / this.z : 46, color: C.chalk, from: this.now, life: lead + 1.4 }); const rnd = (i: number): number => Math.abs(Math.sin(this.now * 5 + i * 78.233) * 12543.11) % 1, to = ids.map((id, k) => { const f = this.view === null ? undefined : foeOf(this.view, id), { x, y } = this.body(id), r = this.radius(id), all = Array.from({ length: 90 }, (_, i) => ({ x: x + (rnd(2 * i + 7 * k) - 0.5) * 3.4 * r, y: y + (rnd(2 * i + 1 + 7 * k) - 0.5) * 2.4 * r })), on = f === undefined ? [] : all.filter((q) => q.y > this.bar && this.offPlates(f, q) <= 0); return Array.from({ length: SALVO }, (_, i) => on[i] ?? all[i]!); }); if (to.length > 0) this.add({ k: "volley", to, lead: this.o.calm ? 0 : lead, from: this.now, life: (this.o.calm ? 0 : lead) + 0.5, seed: this.now * 3 + 1 }); }
   revolts(id: string, by: string, lead: number): void { const f = this.view === null ? undefined : foeOf(this.view, id); this.add({ k: "revolt", a: this.p(by === "" ? id : by), b: this.p(id), of: id, keel: f === undefined ? { x: this.radius(id), y: 0 } : this.keel(f), lead, from: this.now, life: lead + 0.45 }); }
+  /** A blow runs up a chain of hands, from the one on the ship to the last one, and that one flies (crack.ts; asked for so, 2026-12-27). */
+  cracks(hands: Crack["hands"], to: string, lead: number): void { this.add({ k: "crack", of: { hands, to }, pace: crackLasts(hands.length) / Math.max(1, 1000 * lead), from: this.now, life: this.o.calm ? 1.1 : lead }); }
+  /** As it passes a hand, that one is thrown to the side, each to the other side than the one before, and harder each time. */
+  jerks(hand: string, next: string, nth: number): void { const q = this.pos.get(hand), b = this.pos.get(next); if (q === undefined || b === undefined || this.o.calm) return; const long = Math.hypot(b.x - q.x, b.y - q.y) || 1, hard = (nth % 2 === 0 ? 1 : -1) * Math.min(1500, 420 + 95 * nth) * this.z; q.vx -= ((b.y - q.y) / long) * hard; q.vy += ((b.x - q.x) / long) * hard; }
+  /** A hand has joined a chain that brings the next one: how long it is now, larger each time. */
+  lengthens(hand: string, n: number): void { const p = this.pos.get(hand), on = handOf(this.view as Fight, hand)?.on; if (p === undefined) return; this.fx = this.fx.filter((e) => !(e.k === "say" && e.text.startsWith(LINKED))); this.add({ k: "say", x: p.x + 74 * this.z, y: p.y - 6 * this.z, text: `${LINKED}${n}`, px: Math.min(46, 22 + 2 * n), color: C.chalk, from: this.now, life: 0.8 }); if (on != null) this.jerks(hand, on, n); }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.crowded === null ? this.bar + 74 * this.z : this.phone ? this.h * (this.crowded === "wall" ? 0.53 : 0.38) : this.bar + 400 * this.z }; }
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
   loses(n: number): void {
@@ -3554,9 +3566,9 @@ export class Stage {
     this.gazes(); this.shines();
     this.plates([...this.signs.keys()].filter((k) => k.endsWith(" next") && this.rest !== null && !rules.next(v)?.free.has(k.slice(0, -5))).length);
     this.word(t, v); this.handles(t, v); this.keycaps(t, v); this.drawsActs(t, v); this.drawsPop(t, v);
-    this.effects(t, this.fx.filter((e) => e.k !== "dust" && e.k !== "say" && e.k !== "part" && e.k !== "pours" && e.k !== "returns" && e.k !== "home"));
+    this.effects(t, this.fx.filter((e) => e.k !== "dust" && e.k !== "say" && e.k !== "part" && e.k !== "crack" && e.k !== "pours" && e.k !== "returns" && e.k !== "home"));
     // When all is over what was done to a ship goes out with everything else that is written.
-    this.effects(t, this.fx.filter((e) => e.k === "say" || e.k === "part" || e.k === "pours" || e.k === "returns" || e.k === "home"), this.hushed ? this.legible : 1);
+    this.effects(t, this.fx.filter((e) => e.k === "say" || e.k === "part" || e.k === "crack" || e.k === "pours" || e.k === "returns" || e.k === "home"), this.hushed ? this.legible : 1);
     this.past.draw(t, this.now, this.h);
     if (this.cold) this.warm(t);
     g.restore(); t.restore(); this.inHands.restore(); if (this.r !== t) this.r.restore();
@@ -5193,6 +5205,7 @@ export class Stage {
         }
       } else if (e.k === "volley") { t.globalAlpha = faint; this.salvo(t, e); }
       else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
+      else if (e.k === "crack") draws(e.of, 1000 * (this.now - e.from) * e.pace, z, this.o.calm, (id) => (this.pos.has(id) ? this.p(id) : null), (text, x, y, px, quiet) => { t.globalAlpha = faint * quiet; write(t, text, x, Math.max(this.bar + 0.6 * px, y), px, C.chalk); }, (a, b, wide) => { t.globalAlpha = faint; t.lineCap = "round"; for (const [w, color] of [[23, C.chalk], [15, `rgb(${FIELD.ours})`]] as const) { t.strokeStyle = color; t.lineWidth = w * wide * z; t.beginPath(); t.moveTo(a.x, a.y); t.lineTo(b.x, b.y); t.stroke(); } });
       else if (e.k === "revolt") { t.globalAlpha = faint; revolt(t, e.a, this.pos.has(e.of) ? this.p(e.of) : e.b, e.keel, (this.now - e.from) / e.lead, (e.life / e.lead) - 1, z); }
       // Fine stuff thrown off: most of it dust, drawn out while it is quick, and nothing falls out here.
       else if (e.k === "bits") {

@@ -1,5 +1,6 @@
 // The fight on the page: the board over her, in the window's own pixels.
 
+import { quieted } from "./crack.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
@@ -81,7 +82,7 @@ export function Board(p: BoardProps & Rest) {
   useLayoutEffect(() => {
     const { played } = p;
     heard.knows(see);
-    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal, ...(p.since === undefined ? {} : { since: p.since as Since<Fight> }), act: p.obs?.act ?? 1 } satisfies Shown);
+    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: quieted(played.step.events as readonly Ev[], calm()) }, clock: p.clock, legal: p.legal, ...(p.since === undefined ? {} : { since: p.since as Since<Fight> }), act: p.obs?.act ?? 1 } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
   useEffect(() => { bear({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
   useEffect(() => sound.blood(see.blood / see.max), [see.blood]);
@@ -92,4 +93,4 @@ export function Board(p: BoardProps & Rest) {
 }
 export const useLifted = (): readonly [readonly string[], (parts: readonly string[]) => void] => useState<readonly string[]>([]);
 /** `before`: the fight it was done in. */
-export const ms = (step: Fought, before: BoardProps["see"] | null): number => lasts(step.events as readonly Ev[], quick(), before === null ? undefined : longer(before as Fight));
+export const ms = (step: Fought, before: BoardProps["see"] | null): number => lasts(quieted(step.events as readonly Ev[], calm()), quick(), before === null ? undefined : longer(before as Fight));
