@@ -13,13 +13,14 @@ export const END: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[440, 960], [450, 840], [600, 780], [800, 830], [820, 960]], soft: 28 }, root: [630, 985], tip: [630, 810], by: [8, 1], beat: { every: 2500, phase: 0.4 }, lag: 0.2 },
   ],
 
-  // Over the guard, with everybody who would not step on it; he can't follow. MOVES: her smoke, white by now, and his green clouds; her wheels; the grass on her side. STANDS: the herd and what it looks at, the bars, he and the arm he stretches out, his horse.
+  // Over the guard, with everybody who would not step on it; he can't follow. MOVES: her smoke, white by now, and his green clouds; her wheels; his coat, which the caboose's lamp has taken along; the grass on her side. STANDS: the herd and what it looks at, the bars, the six men, he on his hooves and the arm he stretches out, his boots, his horse.
   "panel/a3_end_1": [
-    { kind: "lick", in: { at: [[176, 324], [200, 250], [290, 190], [400, 160], [520, 190], [500, 220], [380, 226], [250, 270], [200, 326]], soft: 8 }, by: 7, size: 50, speed: 34 },
-    { kind: "lick", in: { at: [[860, 250], [980, 160], [1180, 100], [1200, 20], [1700, -20], [1700, 200], [1400, 200], [1120, 200], [960, 250]], soft: 18 }, by: 12, size: 120, speed: 26 },
-    ...driven({ xs: [262, 335, 407, 467], y: 547, r: 29, hub: 9, rod: [6.5, 4], speed: -110 }),
-    { kind: "sway", in: { at: [[-30, 960], [-30, 760], [100, 730], [260, 800], [300, 960]], soft: 30 }, root: [120, 985], tip: [120, 760], by: [8, 1], beat: { every: 2300 }, lag: 0.2 },
-    { kind: "sway", in: { at: [[320, 960], [330, 880], [430, 850], [540, 890], [560, 960]], soft: 20 }, root: [430, 985], tip: [430, 860], by: [7, 1], beat: { every: 2000, phase: 0.4 }, lag: 0.2 },
+    { kind: "lick", in: { at: [[122, 340], [160, 285], [200, 230], [250, 190], [360, 160], [510, 190], [510, 215], [400, 235], [290, 260], [220, 300], [160, 346]], soft: 8 }, by: 7, size: 50, speed: 34 },
+    { kind: "lick", in: { at: [[830, 250], [980, 160], [1180, 80], [1200, 20], [1700, -20], [1700, 250], [1400, 250], [1240, 262], [1140, 262], [960, 262]], soft: 18 }, by: 12, size: 120, speed: 26 },
+    ...driven({ xs: [204, 262.4, 316.4, 369.6], y: 546, r: 27, hub: 8, rod: [5.5, 4], speed: -110 }),
+    { kind: "sway", in: { at: [[1262, 404], [1300, 380], [1402, 366], [1412, 396], [1376, 442], [1336, 466], [1296, 444]], soft: 6 }, root: [1258, 412], tip: [1402, 394], by: [3, 10], beat: { every: 520 }, lag: 0.35 },
+    { kind: "sway", in: { at: [[-30, 960], [-30, 790], [120, 780], [260, 810], [300, 960]], soft: 30 }, root: [120, 985], tip: [120, 790], by: [8, 1], beat: { every: 2300 }, lag: 0.2 },
+    { kind: "sway", in: { at: [[320, 960], [330, 880], [430, 850], [520, 890], [540, 960]], soft: 20 }, root: [430, 985], tip: [430, 860], by: [7, 1], beat: { every: 2000, phase: 0.4 }, lag: 0.2 },
   ],
 
   // The line stops in the grass. MOVES: the last of her smoke, her tail, Clinker's tail, the grass. STANDS: she, one hoof still up, and her eyes; he, who leans on his shovel.
