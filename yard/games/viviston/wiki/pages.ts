@@ -131,22 +131,24 @@ export const signalsWith = (id: string): string[] => Object.keys(signals).filter
 /** Made when somebody first asks for it: to write the pages every ship's turns are played through, and the game's first page does not wait for that. */
 export const once = <T>(make: () => T): (() => T) => { let made: { readonly it: T } | null = null; return () => (made ??= { it: make() }).it; };
 const entry = (e: Partial<Entry> & Pick<Entry, "id" | "kind" | "shelf" | "title" | "short">): Entry => ({ text: e.short, forms: [], inFight: [], later: false, ...e });
-export const entries = once((): readonly Entry[] => [
-  ...PART_IDS.map((id) => {
+/** Each shelf by itself: they are made one after the other while a page is played on. */
+const shelves: readonly (() => readonly Entry[])[] = [
+  () => PART_IDS.map((id) => {
     const faces = [null, ...(tongue.more(id) ? (["own", "metal"] as const) : [])].map((way) => tongue.card(id, way).text);
     const c = cards[id] as (typeof cards)[string];
     return entry({ id: `c:${id}`, kind: "part", shelf: "parts", title: nameOf(id), short: faces[0] ?? "", text: [...faces, exactly(EXACT_PARTS[id]), ...Object.values(RULED_PARTS[id] ?? {}).flat(), PARTS_SAY.rarity[c.rarity], c.family, ...carriersOf(id).map(nameOf), ...(rests(id) ? [PARTS_SAY.rests] : []), ...asked(`c:${id}`)].join(" ") });
   }),
-  ...Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? []), ...asked(`r:${id}`)].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
-  ...Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? []), ...asked(`a:${id}`)].join(" ") })),
-  ...Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? ruleOf(id) : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
-  ...STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: [...linesOf[k], ...asked(`t:${k}`)].join(" "), forms: STOP_FORMS[k] })),
+  () => Object.keys(people).map((id) => entry({ id: `r:${id}`, kind: "person", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_PEOPLE[id] ?? "", ...(RULED_PEOPLE[id] ?? []), ...asked(`r:${id}`)].join(" "), later: people[id]?.tier === "signal" && signalsWith(id).every((g) => signals[g]?.after !== undefined) })),
+  () => Object.keys(arms).filter((id) => id !== "plain").map((id) => entry({ id: `a:${id}`, kind: "arm", shelf: "people", title: nameOf(id), short: tongue.personWords(id), text: [tongue.personWords(id), EXACT_ARMS[id] ?? "", ...(RULED_ARMS[id] ?? []), ...asked(`a:${id}`)].join(" ") })),
+  () => Object.keys(foes).map((id) => entry({ id: `e:${id}`, kind: "foe", shelf: "ships", title: calledOf(id), short: holdsBack(id) === null ? ruleOf(id) : holdsBack(id) === "all" ? SHIPS_SAY.press : SHIPS_SAY.besideLast, text: toldOf(id), later: besideLast(id) })),
+  () => STOPS.map((k) => entry({ id: `t:${k}`, kind: "stop", shelf: "stops", title: STOP_NAMES[k], short: linesOf[k][0] ?? "", text: [...linesOf[k], ...asked(`t:${k}`)].join(" "), forms: STOP_FORMS[k] })),
   // What a signal says, costs and gives is a surprise: it is found by its name, and read on its page.
-  ...Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
-  ...RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms })),
-  ...FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms, inFight: r.inFight })),
-  ...BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: null })),
-]);
+  () => Object.keys(signals).map((id) => entry({ id: `u:${id}`, kind: "signal", shelf: "stops", title: signalName(id), short: STOPS_SAY.press, later: signals[id]?.after !== undefined })),
+  () => RULE_LIST.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms })),
+  () => FIGHT_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: r.forms, inFight: r.inFight })),
+  () => BEGIN_RULES.map((r) => entry({ id: `t:${r.id}`, kind: "rule", shelf: "how", title: r.name, short: r.short, text: [r.short, ...r.more, ...asked(`t:${r.id}`)].join(" "), forms: null })),
+].map(once);
+export const entries = once((): readonly Entry[] => shelves.flatMap((made) => made()));
 const byId = once(() => new Map(entries().map((e) => [e.id, e])));
 export const entryAt = (id: string): Entry | undefined => byId().get(id);
 
@@ -162,8 +164,8 @@ const items = once(() => itemsOf(false)), itemsInFight = once(() => itemsOf(true
 /** All of it a little at a time, for a page with nothing else to do: so the first card in a fight and the first look into the wiki do not wait either. */
 export function* readAhead(): Generator<undefined, void> {
   for (const id of Object.keys(foes)) yield void sheetOf(id, 1);
-  for (const id of Object.keys(foes)) yield void sheetOf(id);
-  for (const make of [entries, items, itemsInFight]) yield void make();
+  for (const id of Object.keys(foes)) { yield void sheetOf(id); yield void hardSheetOf(id); }
+  for (const make of [...shelves, entries, items, itemsInFight]) yield void make();
 }
 /** What a sentence says, in pieces: words, and words that lead somewhere. `inFight`: it is about a fight, where "hold" and "place" are words of the game. */
 export function pieces(text: string, own?: string, inFight = false): { readonly text: string; readonly to: string | null }[] {
