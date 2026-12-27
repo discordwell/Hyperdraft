@@ -75,10 +75,12 @@ export const leftByPointer = (el: Element): boolean => el === pressed;
 export function trackInput(doc: Document | undefined = globalThis.document): () => void {
   if (doc === undefined) return () => {};
   setInputKind(inputKind(), doc);
-  // Modifier keys alone (a screenshot shortcut, Shift held over a click) are not the keyboard being used.
+  // Modifier keys alone (a screenshot shortcut, Shift held over a click) are not the keyboard being used, nor is Escape:
+  // it shuts what lies over the page and goes to nothing. Regression (a player by hand, 2026-12-27): the list of her
+  // cards was opened by mouse and shut by Escape, and a ring stayed round the sign that had opened it.
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "Tab") pressed = null;
-    if (e.key !== "Shift" && e.key !== "Control" && e.key !== "Alt" && e.key !== "Meta") setInputKind("keys", doc);
+    if (!["Shift", "Control", "Alt", "Meta", "Escape"].includes(e.key)) setInputKind("keys", doc);
   };
   const onPointer = (e: PointerEvent) => {
     pressed = typeof Element !== "undefined" && e.target instanceof Element ? e.target.closest("button") : null;

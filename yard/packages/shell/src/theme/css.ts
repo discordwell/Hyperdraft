@@ -105,6 +105,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--card": t.card.fill,
     "--on-card": t.card.text,
     "--card-frame": t.card.frame,
+    ...(t.card.better === undefined ? {} : { "--card-better": t.card.better }),
     "--back": t.card.back.fill,
     "--on-back": t.card.back.text,
     ...Object.fromEntries(RARITIES.map((r) => [`--rarity-${r}`, t.card.rarity[r]])),
@@ -185,6 +186,8 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 button[data-outline="round"] { border-radius: 50%; }
 :where(:root[data-input="keys"]) button:focus-visible:has([data-outline="here"]) { outline: none; box-shadow: none; }
 :where(:root[data-input="keys"]) button:focus-visible [data-outline="here"] { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* The plain signs of the corner and the bar are as tall as their row, which stands against the window's top: a ring goes inside them. Regression (a player by hand, 2026-12-27): the window cut the ring round the deck's sign. */
+:is([data-region="run-bar"], [data-corner-row]) button { outline-offset: -3px; }
 /* A control pressed goes down under the finger on that frame and comes back up in its own time, or stays down until what it began is seen (ui/pressed.ts \`data-down\`); one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
 :where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
 :where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):is(:active, [data-down]) { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
@@ -198,6 +201,8 @@ button:disabled:not(:has([data-card])) { opacity: 0.45; }
 :where([data-start-line]) { display: grid; align-items: center; font: 600 var(--fs-md)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 :where([data-start-line] > *) { grid-area: 1 / 1; }
 :where([data-start-line="asks"]) { min-height: 2.5em; }
+/* With no line of its own the word stands in the middle of that room, and goes up when the question comes. Regression (a player by hand, 2026-12-27): REGULAR and HARD kept an empty line under them while a run was saved. */
+button:where(:not([data-asking])) > [data-start-word]:has(+ [data-start-bare]) { display: block; translate: 0 calc(1.25 * var(--fs-md)); }
 /* The one to press, and the one that asks: over a button's own ground, under any rule of the game's. */
 button:where([data-lit]) { background: var(--paper); color: var(--on-paper); }
 button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
