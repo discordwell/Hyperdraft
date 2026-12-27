@@ -38,7 +38,7 @@ const joined = (c: C, a: Hand, by: Hand, n: { readonly hands: number; readonly m
   if (f) c.hurt(f, n.hurt * long, a);
 };
 export const graspReflex = part({
-  id: "graspReflex", name: "Grasp Reflex", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { hands: 1, more: 1, hurt: 2 },
+  id: "graspReflex", name: "Grasp Reflex", family: "grown", rarity: "common", looks: "tongue", grip: 2, places: 1, n: { hands: 1, more: 1, hurt: 3 },
   text: "When a hand joins its chain, a new hand comes at once in its place, and can act.",
   job: "a chain that goes on for as long as the deck lasts",
   on: {
@@ -49,15 +49,24 @@ export const graspReflex = part({
   metal: { name: "Jerk", grip: 3, text: "The ship that the chain holds is hurt by {hurt} for each hand in it, too." },
 });
 
+/** What a hand of its chain has there, by how far it is from the one that holds the ship: that one gains nothing. */
+const harder = (c: C, a: Hand, n: { readonly more: number; readonly then: number }, g: number, b: Hand, on: string | null): number => {
+  if (on === null || isHand(on) || on !== holdsOf(c, a)) return g;
+  // Of two in one chain one says so, or each would add it again; one that has grown its own way says more.
+  const all = chainOf(c, a), at = all.findIndex((h) => h.id === b.id), says = all.find((h) => has(h, "tugOfWar", "own")) ?? all.find((h) => has(h, "tugOfWar"));
+  return at <= 0 || says?.id !== a.id ? g : g + n.more + (n.then - n.more) * (at - 1);
+};
 export const tugOfWar = part({
   id: "tugOfWar", name: "Tug of War", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: { more: 2, then: 4, ease: 1 },
-  text: "Every hand in its chain grips what the chain holds, too.",
-  job: "a chain that pulls with every hand in it",
-  on: { tugs: (c, a, _n, b) => chainOf(c, a).includes(b) },
-  own: {
-    name: "Heave", grip: 4, text: "The next hand after the one on the ship has {more} more grip there, the one after it {then}, and so on.",
-    on: { lend: (c, a, n, g, b, on) => { const all = chainOf(c, a), at = all.indexOf(b); return at > 0 && on !== null && !isHand(on) && on === holdsOf(c, a) ? g + n.more + (n.then - n.more) * (at - 1) : g; } },
+  // Each with its own grip alone was no more than the same hands beside each other on the ship: what pays for a chain is that the next hand is worth more than the last (2026-12-27).
+  text: "Every hand in its chain grips what the chain holds, too: the second with {more} more, the third with {then}, and so on.",
+  job: "a chain that pulls with every hand in it, and harder with each",
+  on: {
+    tugs: (c, a, _n, b) => chainOf(c, a).includes(b),
+    lend: (c, a, n, g, b, on) => harder(c, a, n, g, b, on),
+    power: (c, a, n, g, on) => harder(c, a, n, g, a, on),
   },
+  own: { name: "Heave", grip: 4, n: { more: 5, then: 10 }, text: "Instead: Every hand in its chain grips what the chain holds, too: the second with {more} more, the third with {then}, and so on." },
   metal: {
     name: "Dig In", grip: 4, text: "Each turn, a ship so held is easier to catch by {ease} for each hand in the chain, for good.",
     on: { after: (c, a, n) => { const f = c.foe(holdsOf(c, a)), all = chainOf(c, a); if (f && all.length > 0) c.pull(f, -n.ease * all.length); } },
@@ -73,10 +82,12 @@ const swings = (c: C, a: Hand, to: string): void => {
   const flies = has(a, "trapeze", "metal") && c.foe(to) !== undefined && (c.foe(was) ? c.caught(c.foe(was)!) : c.thing(was) !== undefined);
   c.swap(b, was, to);
   if (flies && c.held(b).includes(to)) c.hurl(was, to);
+  // Without that a chain of seven took less hull off the last ships than hands that lay on them side by side, 194 a turn where those had 251 (counted 2026-12-27).
+  if (c.held(b).includes(to)) for (const h of chainOf(c, a)) c.squeeze(h);
 };
 export const trapeze = part({
   id: "trapeze", name: "Trapeze", family: "taken", rarity: "uncommon", looks: "cable", grip: 3, places: 1, n: {},
-  text: "Once a turn, its whole chain can swing over to another ship or wound: no hand lets go.",
+  text: "Once a turn, its whole chain can swing over to another ship or wound, and squeezes it: no hand lets go.",
   job: "a chain that outlives its ship",
   on: {
     usesNow: () => true,
