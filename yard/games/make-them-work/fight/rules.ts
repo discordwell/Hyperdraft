@@ -6,7 +6,7 @@
 
 import type { CardInDeck, Rules } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import type { Stands, Work } from "./cards.ts";
+import type { FightVerb, Stands, Work } from "./cards.ts";
 import { NOTHING, dropOn, stays } from "./cards.ts";
 import type { Building, Does, Person } from "./people.ts";
 import { BUILDINGS, EMAILS, ME, PEOPLE, isOwner, readWho } from "./people.ts";
@@ -17,8 +17,12 @@ const MOST_WORKS = 3000;
 /** What Doug's own work costs him for each step he is on. */
 const TIRED = 1;
 /** The day a gift is wanted back, and what it is made of. */
-export const DUE = 7;
+export const DUE = 3;
 const GIFT = { energy: 3, cards: 2 } as const;
+/** From this day on it takes too long, and every evening costs him patience, one more each time, whatever he shrugs off. */
+export const LATE = 10;
+/** What this evening costs him for how long it takes. A player's row and room that could only shrug stood there for good (day 2,910; 2026-12-27). */
+export const lateBy = (f: Pick<Fight, "day" | "rules">): number => Math.max(0, f.day - (f.rules["late"] ?? Infinity) + 1);
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
@@ -313,7 +317,7 @@ const outdoing = (f: Pick<Fight, "crew">): readonly Man[] => f.crew.filter((m) =
 /** So many emails make a call in the morning. */
 const RECEIPT = 5;
 /** What is wanted back at the end of the day `on` days from now. */
-export const owed = (f: Pick<Fight, "day">, n: number, on = 0): number => Math.max(0, f.day + on - DUE + 1) * n;
+export const owed = (f: Pick<Fight, "day" | "rules">, n: number, on = 0): number => Math.max(0, f.day + on - (f.rules["due"] ?? 7) + 1) * n;
 
 // ---------------------------------------------------------------------------
 // Work.
@@ -510,8 +514,6 @@ function morning(f: Fight, ev: Log): void {
     if (m !== null) up(f, m, 1, ev);
   }
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
-  // Whoever is kept waiting for so long gets up even earlier. Without it a row that only shrugs, and a room that can't hurt it, stand there for good.
-  if (f.day >= (f.rules["late"] ?? Infinity)) for (const m of f.room) if (oddOf(m) !== "rises" && m.step < TOP) up(f, m, 1, ev);
   for (const m of f.room.slice()) {
     if (m.top === true && oddOf(m) === "fails" && f.day > f.came) {
       const week = Math.round(m.week * GROWS);
@@ -562,6 +564,11 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   f.desk[1] = table();
   ev?.push({ t: "theirs" });
   if (f.horn?.now !== true) for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
+  if (f.over === null && lateBy(f) > 0) {
+    f.patience = Math.max(0, f.patience - lateBy(f));
+    ev?.push({ t: "tired", n: lateBy(f), left: f.patience });
+    if (f.patience <= 0) f.over = "lost";
+  }
   if (f.over !== null) return;
   for (const m of f.room) m.asleep = false;
   const [, theirs] = f.desk;
@@ -643,7 +650,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
         for (const m of f.crew.slice()) if (some.has(m.id)) work(f, 0, m, ev, { rival: true, chief: false });
       }
     },
-    drawRivals: (more) => deal(f, Math.max(1, f.crew.reduce((n, p) => n + p.rivals.length, 0)) + more, ev),
+    drawRivals: (more) => deal(f, Math.max(1, f.crew.reduce((n, p) => n + p.rivals.length, 0) + more), ev),
     call(n) {
       const m = mine(a);
       f.desk[0].calls += n;
@@ -693,7 +700,8 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       for (const m of outdoing(f)) if (f.over === null) strike(f, 0, n, m.id, ev);
     },
     olympics() {
-      for (const m of f.crew.slice()) for (const id of m.rivals) ((q) => q !== undefined && q.step < m.step && up(f, q, m.step - q.step, ev))(f.crew.find((x) => x.id === id));
+      const over = new Set(f.crew.flatMap((m) => m.rivals));
+      for (const q of f.crew.slice()) if (over.has(q.id)) up(f, q, 1, ev);
     },
     seating() {
       for (let i = 1; i < f.crew.length; i++) pair(f, f.crew[i - 1], f.crew[i], ev);
@@ -786,10 +794,30 @@ export type Do =
 
 /** Whether a card for the open table would do anything now: emails can only go where there are some. */
 const does = (f: Fight, uid: string): boolean => idle(f, uid) === null;
-/** Why a card for the open table would do nothing now, or null. */
-export function idle(f: Fight, uid: string): "emails" | "desks" | null {
-  const { v, n } = useOf(f, uid) as { readonly v: string; readonly n?: number };
-  return v === "spend" && f.desk[0].emails < n! ? "emails" : (v === "intern" || v === "friends") && f.crew.length >= DESKS ? "desks" : null;
+/** What is missing for a card to do anything. */
+export type Missing = "emails" | "desks" | "rivals" | "signed" | "sleepers" | "steps" | "cans" | "row";
+type Asks = { readonly n?: number; readonly every?: number };
+const NEEDS: Readonly<Partial<Record<FightVerb, (f: Fight, p: Asks) => Missing | null>>> = {
+  intern: (f) => (f.crew.length >= DESKS ? "desks" : null),
+  friends: (f) => (f.today.length === 0 ? "signed" : f.crew.length >= DESKS ? "desks" : null),
+  newcans: (f) => (f.today.length === 0 ? "signed" : null),
+  ...(Object.fromEntries((["rivalsWork", "rivalcans", "emailRivals", "rivalsHand", "olympics"] as const).map((v) => [v, (f: Fight) => (rivals(f).size === 0 ? "rivals" : null)])) as object),
+  sleepwalk: (f) => (f.crew.some((m) => m.asleep) ? null : "sleepers"),
+  titles: (f) => (f.crew.some((m) => m.step === 1) ? null : "steps"),
+  thread: (f, p) => (f.desk[0].emails < p.every! ? "emails" : null),
+  inboxZero: (f, p) => (f.desk[0].emails < p.every! ? "emails" : null),
+  cake: (f, p) => (Math.max(...f.crew.map((m) => m.cans)) < p.every! ? "cans" : null),
+  headcount: (f, p) => (f.crew.length < p.every! ? "row" : null),
+  seating: (f) => (f.crew.length < 2 ? "row" : null),
+};
+/** Why a card for the open table would do nothing now, or null: it is not taken for nothing (three players by hand, 2026-12-27). */
+export function idle(f: Fight, uid: string): Missing | null {
+  const does = ((c) => words.face(c.id, c.level).does)(cardOf(f, uid)) as readonly (Asks & { readonly v: FightVerb })[], [first] = does;
+  if (first === undefined) return null;
+  if (first.v === "spend" && f.desk[0].emails < first.n!) return "emails";
+  if (f.rules["on"] === undefined) return first.v === "intern" ? NEEDS.intern!(f, first) : null;
+  const missing = does.map((u) => NEEDS[u.v]?.(f, u) ?? null);
+  return missing.includes(null) ? null : missing[0]!;
 }
 
 /** Everything that can be done now. */

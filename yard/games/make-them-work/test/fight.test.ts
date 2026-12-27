@@ -38,7 +38,9 @@ test("whatever is played: what the page says before a press is what happens, no 
   Object.keys(BUILDINGS).forEach((group, i) => {
     for (const level of [0, 1]) {
       const chance = dice(i * 2 + level + 5), deck = ids.filter((_, j) => (j + i) % 3 === 0 || j < 8).map((id, j) => ({ uid: `c${j + 1}`, id, level }));
-      let f: Fight = start({ seed: i + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2 }, patience: 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      let f: Fight = start({ seed: i + 1, group, deck, rules: { ...RULES, size: i % 4 === 0 ? 1 : 0.2 }, patience: i % 4 === 0 ? 90 : 400, most: 400, along: [...CROWD.slice(i % 5), ...CROWD].slice(0, i % 2 === 0 ? 3 : 9) });
+      // Two of them outdo each other already, for some cards can't be played where nobody does.
+      f.crew[1]!.rivals = [f.crew[2]!.id];
       const first = structuredClone(f), keys: string[] = [];
       for (; f.over === null; ) {
         const now = legal(f), plays = now.filter((a) => a.kind === "play"), says = `${group}, ${level}, ${keys.length}`;
@@ -64,6 +66,16 @@ test("whatever is played: what the page says before a press is what happens, no 
   });
   expect([...ends].sort()).toEqual(["lost", "won"]);
   expect(ids.flatMap((id) => [`${id}+0`, `${id}+1`]).filter((x) => !played.has(x))).toEqual([]);
+});
+
+/** 2026-12-27: a test player and a room that could only shrug stood there on day 2,910. */
+test("a fight in which nobody can do anything to anybody ends all the same", () => {
+  let f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 100, most: 100 });
+  f = { ...f, sits: true, lift: [], room: f.room.slice(0, 1).map((m) => ({ ...m, who: "morning", top: true as const })), aim: [f.room[0]!.id] };
+  // On step 0 a boss who is alone hands over nothing either.
+  f.room[0]!.step = 0;
+  while (f.over === null && f.day < 60) f = step(f, "end").state;
+  expect(f.over).toBe("lost");
 });
 
 /** main, 2026-12-27: "whoever signs comes along"; and an owner beside Bryce has a building of his own. */

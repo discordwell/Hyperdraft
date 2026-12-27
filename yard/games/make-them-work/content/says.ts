@@ -22,6 +22,9 @@ export const MOMENTS = {
   hard: { says: ["That's fair. That's actually pretty fair.", "That's actually pretty fair.", "That's fair.", "Fair.", "And?"] },
   hand: { says: ["Could you maybe do mine too? If you're doing yours anyway?", "Could you do mine too? If you're doing yours?", "Could you do mine too?", "Do mine too.", "Mine too."] },
   thank: { asks: "Thank you for this opportunity.", says: ["Oh. You're welcome? I think?", "You're welcome? I think?", "You're welcome.", "Sure.", "You missed a bit."] },
+  board: { asks: "You remind me of me.", says: ["Oh no. Sorry. I mean. In which way?", "Oh no. In which way?", "In which way?", "No.", "You remind me of me."] },
+  money: { asks: "I'd like to put some money into you.", says: ["Into me? Where would it, no. Sorry. No.", "Into me? No. Sorry.", "Into me? No.", "No.", "Give it to them."] },
+  known: { asks: "Do you know who I am?", says: ["Sorry, no. Should I? Is it on the door?", "No. Is it on the door?", "It's on the door.", "You're next.", "You're next."] },
 } as const satisfies Readonly<Record<string, Moment>>;
 export type MomentId = keyof typeof MOMENTS;
 
@@ -32,6 +35,8 @@ export function saidAt(id: MomentId, far: number): { readonly asks: string | nul
   return { asks: asks ?? null, says: says[Math.max(0, Math.min(says.length - 1, Math.round(far * (says.length - 1) + own * 0.9)))]! };
 }
 
+/** What whoever sits at the end of each act says to him. */
+const BOSSES: readonly MomentId[] = ["job", "board", "money", "known"];
 /** How his fights begin, in turn, so that none is heard twice before all were; his routine they only ask about when there is something to see. */
 const BEGINS: readonly MomentId[] = ["in", "do", "start", "up", "plan", "five"], LATER: readonly MomentId[] = [...BEGINS, "routine"];
-export const beginsWith = (nth: number, act: number, last: boolean): MomentId => (last ? "job" : ((of) => of[nth % of.length]!)(act > 2 ? LATER : BEGINS));
+export const beginsWith = (nth: number, act: number, last: boolean): MomentId => (last ? BOSSES[act - 1]! : ((of) => of[nth % of.length]!)(act > 2 ? LATER : BEGINS));
