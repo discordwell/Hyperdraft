@@ -7,7 +7,8 @@ import type { Ev } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
 import { step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { board, K } from "./board.ts";
+import { door as makeDoor } from "../fight/door.ts";
+import { board, BOOK, K } from "./board.ts";
 import { acts, keysOf } from "./boards.ts";
 import { browser, draw, far, goes, page, phones, seen, spot, tamed } from "./page.ts";
 
@@ -279,4 +280,12 @@ test.each(phones)("a thing that drifts is had wherever it is seen, also beside t
   stage.down(spot(stage.p("a0"))); draw(); for (const x of [-48, -24, 0, 24, 48]) for (const y of [-42, -28, -14, 0, 14, 28, 42]) { stage.move({ x: p.x + x * z, y: p.y + y * z }); had.add(stage.over()?.key ?? "nothing"); } expect([...had]).toEqual([`grab:a0:${k}`]);
   // Half a bay beyond the front one its strip is over.
   const front = stage.frontOf(0), next = stage.frontOf(1), far_ = front.x + 1.3 * Math.abs(front.x - next.x); stage.move({ x: far_, y: front.y }); expect(stage.over()?.key).not.toMatch(/:c\d+/); stage.dispose();
+});
+
+// Three of three readers pulled a hand on that had just stowed something: what lay in her hold came out again, and drifted off without a word (2026-12-27).
+test.each(phones)("a hand that has stowed is done and says so, wherever it is pulled, and what it stowed stays in her; pressed it takes that back, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: ["picket", "bumboat"], things: [{ kind: "wreck", in: "a0" }], wounds: { 2: 5 }, crates: 3, turn: 3 }), door = makeDoor(BOOK), key = keysOf(s).find((q) => q.startsWith("stow:"))!, since = door.noted(s, door.read(s, key)!, undefined), now = step(K, s, key).state;
+  const { stage, done, shows } = await page(s, { phone }); shows(now, { since } as never); draw(20);
+  for (const id of ["f1", "f2", "w2", "a1"]) { const p = stage.p(id); goes(stage, spot(stage.p("a0")), { x: p.x, y: p.y }); draw(12); expect([id, stage.over()?.key ?? null]).toEqual([id, null]); stage.up({ x: p.x, y: p.y }); expect(done.splice(0)).toEqual([]); if (id[0] === "f") expect((stage as unknown as { readonly refusal: { readonly text: string } | null }).refusal?.text ?? "").toMatch(/act this turn|done for this turn/); stage.cancel(); draw(3); }
+  const at = spot(stage.p("a0")); stage.down(at); stage.up(at); expect(done.splice(0)).toEqual(["back:a0"]); stage.dispose();
 });

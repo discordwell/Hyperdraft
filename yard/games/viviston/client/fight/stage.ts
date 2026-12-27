@@ -2262,7 +2262,7 @@ export class Stage {
   /** An open hand that can do nothing now and is pressed closes, once (asked for so, 2026-12-23). */
   private closes(id: string): number { const t = (this.now - this.refusedAt) / 0.35; return this.o.calm || this.refusal?.at !== id || t >= 1 || handOf(this.view as Fight, id)?.on !== null ? 0 : 0.8 * Math.sin(Math.PI * t); }
   /** In the lesson one order is open, and what the rules say against another is not true there: "Take the container on top first." stood under a hand on its way to the ship, and none could be taken (2026-12-23). The lesson's own sentence says what to do. */
-  private refuses(who: string, to: string): Refusal | null { const v = this.view as Fight; return leads() ? null : this.o.rules.refuses(/* a hand that can take its act back is told what else is in the way */ (handOf(v, who) === undefined ? null : this.backFor(who))?.state ?? v, who, to); }
+  private refuses(who: string, to: string): Refusal | null { const v = this.view as Fight; const back = handOf(v, who) === undefined ? null : this.backFor(who); return leads() ? null : this.o.rules.refuses(/* a hand that can take its act back is told what else is in the way */ back !== null && back.moves.length > 0 ? back.state : v, who, to); }
   /** What is under the pointer and will not take what is brought to it, why, and what to do instead. */
   private refused(): (Refusal & { readonly to: string }) | null {
     if (this.ground !== null) return this.refusedHere();
