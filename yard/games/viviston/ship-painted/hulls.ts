@@ -55,6 +55,9 @@ const NOWHERE: Spot = { x: -1e4, y: 0 }, MIDDLE: readonly [number, number] = [0.
 /** How one drawing of a ship differs from the plain one. */
 type As = { readonly cut: string; readonly side: -1 | 0 | 1; readonly rag?: -1 | 1; readonly hot: number; readonly m: Memory | null };
 
+/** Whatever is as faint as this is there for its books only (`look/corvettes.ts`), and nobody sees it. */
+const UNSEEN = 0.01;
+
 class Yard {
   private readonly gl: GL; private readonly pics: Pictures; private readonly hull: Program; private readonly dust: Program; private readonly line: Program; private readonly long: Grid; private readonly sheet: Grid; private readonly leaf: Grid; private readonly grit: WebGLTexture;
   private readonly had = new Map<string, Memory>(); private parts: Part[] = []; private slack: { readonly hull: Hull; readonly from: Spot; readonly ends: Memory["ends"]; readonly t: number } | null = null; private readonly from = new Map<string, Memory>(); private now = 0; w = 1; h = 1;
@@ -90,6 +93,7 @@ class Yard {
     const goes = (side: 1 | -1): void => { for (const rag of [-1, 1] as const) this.parts.push({ hull: m.hull, cut, t, side, rag }); };
     goes(-1); if (wreck === null) goes(1); else this.from.set(wreck, m); this.had.delete(id);
   }
+  /** Before the first of a picture that can be seen is drawn. */ begins: () => void = () => undefined;
   frame(hulls: readonly Hull[], now: number, calm: boolean): void {
     const { gl } = this, dt = clamp(now - this.now, 0, 0.1); this.now = now;
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -132,19 +136,19 @@ class Yard {
   }
   /** What a break throws off. */
   private flies(p: Spot, far: number, age: number, seed: number, alpha: number, whose: People): void {
-    const { gl, dust: s } = this; gl.useProgram(s.it); gl.uniform2f(s.at("field"), this.w, this.h); gl.uniform4f(s.at("seat"), p.x, p.y, far, far); gl.uniform1f(s.at("age"), age); gl.uniform1f(s.at("seed"), seed); gl.uniform1f(s.at("alpha"), alpha); gl.uniform3f(s.at("fire"), ...MANNER[whose].fire);
+    if (alpha < UNSEEN) return; this.begins(); const { gl, dust: s } = this; gl.useProgram(s.it); gl.uniform2f(s.at("field"), this.w, this.h); gl.uniform4f(s.at("seat"), p.x, p.y, far, far); gl.uniform1f(s.at("age"), age); gl.uniform1f(s.at("seed"), seed); gl.uniform1f(s.at("alpha"), alpha); gl.uniform3f(s.at("fire"), ...MANNER[whose].fire);
     gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0);
   }
   /** Every program is drawn with once outside the picture as it is made: a graphics card makes one ready when it is drawn for the first time, and the first shot of a fight was held up by it (2026-12-22). */
   private readonly cold: Program[] = [];
   private warm(): void {
-    const { gl } = this;
+    this.begins(); const { gl } = this;
     for (const p of this.cold.splice(0)) { gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("seat"), NOWHERE.x, NOWHERE.x, 1, 1); gl.uniform4f(p.at("ends"), NOWHERE.x, NOWHERE.x, NOWHERE.x + 9, NOWHERE.x); if (p === this.line) gl.uniform4f(p.at("how"), 1, 0, 0, 0); gl.uniform1f(p.at("alpha"), 0); gl.bindVertexArray(this.leaf.vao); gl.drawElements(gl.TRIANGLES, this.leaf.count, gl.UNSIGNED_INT, 0); }
   }
   /** Where the other end of the Tether is made fast: to a ship, or off the picture. */
   private tied(h: Hull): Spot { return (h.rope?.from == null ? undefined : this.had.get(h.rope.from)?.tie) ?? { x: h.at.x - this.w * 0.6, y: h.at.y - h.r * 2 }; }
   private rope(a: Spot, b: Spot, h: Hull, hangs: number, shudder: number, left: number, alpha: number): void {
-    const { gl, line: p } = this; gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("ends"), a.x, a.y, b.x, b.y); gl.uniform4f(p.at("how"), h.r * 0.115, hangs, shudder, this.now); gl.uniform2f(p.at("left"), left, left > 1 ? h.rope?.of ?? 0 : left); gl.uniform1f(p.at("alpha"), alpha); gl.uniform1f(p.at("seed"), hashed(h.id));
+    if (alpha < UNSEEN) return; this.begins(); const { gl, line: p } = this; gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); gl.uniform4f(p.at("ends"), a.x, a.y, b.x, b.y); gl.uniform4f(p.at("how"), h.r * 0.115, hangs, shudder, this.now); gl.uniform2f(p.at("left"), left, left > 1 ? h.rope?.of ?? 0 : left); gl.uniform1f(p.at("alpha"), alpha); gl.uniform1f(p.at("seed"), hashed(h.id));
     gl.bindVertexArray(this.long.vao); gl.drawElements(gl.TRIANGLES, this.long.count, gl.UNSIGNED_INT, 0);
   }
   /** How it lies on the canvas now; null while its picture has not come. */
@@ -166,7 +170,7 @@ class Yard {
     return { pic, people, manner, seed, hw, hh, R, tear, still, aim, caught, roll, yaw, pitch, x, y, on, share, heart, marks: facts?.marks ?? [], glows: Number(facts?.glows === true) };
   }
   private one(h: Hull, s: ReturnType<Yard["stance"]>, calm: boolean, as: As): void {
-    if (s === null) return; const { gl, now } = this, { m } = as, p = this.hull, { R } = s, palms = new Float32Array(16);
+    if (s === null || h.alpha < UNSEEN) return; this.begins(); const { gl, now } = this, { m } = as, p = this.hull, { R } = s, palms = new Float32Array(16);
     h.hands.slice(0, 4).forEach((q, i) => { const [a, b] = s.on(q), l = Math.max(1, Math.hypot(a, b)); palms.set([(a / l) * 0.85, (b / l) * 0.85, 0.35 * h.gripped + 0.65 * s.caught, 0], i * 4); });
     const num = s.on(h.number), quiet = Math.abs(num[0]) > 3 ? 0 : (0.42 * Math.min(h.r, 130)) / R, f = (name: string, v: number): void => gl.uniform1f(p.at(name), v), v4 = (name: string, a: number, b: number, c: number, d: number): void => gl.uniform4f(p.at(name), a, b, c, d);
     gl.useProgram(p.it); gl.uniform2f(p.at("field"), this.w, this.h); v4("seat", s.x, s.y, s.hw, s.hh); v4("pose", s.roll, s.yaw, s.pitch, h.r * 0.30); gl.uniform2f(p.at("heart"), ...s.heart); gl.uniform2f(p.at("span"), (0.5 * R) / s.hw, (0.5 * R) / s.hh);
@@ -182,9 +186,10 @@ class Yard {
 const open = (canvas: HTMLCanvasElement, keep: boolean): GL => { const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: keep, powerPreference: "high-performance" }); if (gl === null) throw new Error("no WebGL 2 here"); return gl; };
 
 export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
-  const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas);
+  const gl = open(canvas, false), yard = new Yard(gl), sheet = new Sheet(canvas); /** Something stands on it since it was last wiped. */ let shows = true;
   return {
-    draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; wipe(gl, canvas); yard.frame(inOrder(hulls), now, calm); },
+    // Where a painted ship stands before each of them nothing of it is drawn: it was, for every picture, and took four fifths of the time without a graphics card (2026-12-27).
+    draw(hulls, now, calm) { if (!sheet.turn(hulls, yard.busy(now), calm)) return; let put = false; yard.begins = () => { if (!put) { put = true; wipe(gl, canvas); } }; yard.frame(inOrder(hulls), now, calm); if (!put && shows) wipe(gl, canvas); shows = put; },
     falls(id, after) { yard.falls(id, after); },
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },

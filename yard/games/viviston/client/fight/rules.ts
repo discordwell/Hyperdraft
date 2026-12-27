@@ -311,7 +311,7 @@ function adds(f: Fight, hand: Hand): number {
   let n = known.get(hand.id);
   if (n === undefined) {
     const lost = (it: Tried): number => it.events.reduce((k, e) => k + (e.t === "hurt" && e.id === hand.on ? (e.n ?? 0) : 0), 0), bare = { ...f, arms: f.arms.map((a) => (a.id === hand.id ? { ...a, card: "palm", way: null, learned: [] } : a)) };
-    known.set(hand.id, (n = lost(rules.ends(f)) - lost(tried(forecast(door.known, state(bare))))));
+    known.set(hand.id, (n = lost(rules.ends(f)) - lost(tried(forecast(door.known, state(bare), true)))));
   }
   return n;
 }
@@ -349,7 +349,7 @@ export const rules: Rules = {
     const r = door.without(since as unknown as Since<State>, hand), did = since.acts.findLast((key) => doerOf(key) === hand); if (r === null || did === undefined) return null;
     const without = tried({ state: r.state, events: [] }).state; return { state: without, keys: may(without), did, goes: [...new Set(r.goes.flatMap((key) => doerOf(key) ?? []))], names: r.names };
   },
-  ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
+  ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f), true)))); return it; },
   power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
   // A foe that nothing holds says so with a pull no hands can reach.

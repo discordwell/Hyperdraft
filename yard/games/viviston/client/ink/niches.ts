@@ -2,6 +2,7 @@
 // empty one there is only sky. The third of it whose ship is broken goes, along straight lines; with the last of them the door opens, and nobody stands behind it. Told by the stage, as niches.ts is.
 
 import { picture, type Painting } from "../../look/art.ts";
+import { whenSharp } from "../../look/softly.ts";
 import type { Fight } from "../fight/seam.ts";
 import type { Page, Rises } from "../fight/niches.ts";
 import { drifts, ease, type P, path } from "../fight/stone.ts";
@@ -18,7 +19,8 @@ type State = "waits" | "out" | "broken";
 
 export class InkNiches {
   private house: Painting | null = null; private readonly at: { is: State; since: number }[] = []; private readonly sheet = document.createElement("canvas"); private ended: number | null = null;
-  constructor() { void picture("appeal-ink").then((im) => { this.house = im; }).catch(() => undefined); }
+  /** What is on its sheet, as long as nothing of it moves: it was drawn anew for every picture, as wide as the page (2026-12-27). */ private drawn = "";
+  constructor() { void picture("appeal-ink").then((im) => { this.house = im; whenSharp(im, () => { this.drawn = ""; }); }).catch(() => undefined); }
   private looks(v: Fight, now: number, gone: boolean, full: boolean): void {
     const first = this.at.length === 0;
     HOUSE.at.forEach((_, i) => { const slot = i + 1, had = this.at[i], waits = v.comes?.some((x) => x.slot === slot) === true, ship = v.foes.find((f) => f.slot === slot), again = ship?.memo?.["blood"] !== undefined, is: State = full && slot === 1 ? "waits" : gone ? "broken" : waits ? "waits" : again || (ship !== undefined && had?.is !== "broken") ? "out" : "broken"; if (had === undefined) this.at[i] = { is, since: -99 }; else if (had.is !== is) this.at[i] = { is, since: now }; });
@@ -27,8 +29,9 @@ export class InkNiches {
   /** Behind all that is drawn on `g` already. How hard the page is shaken by it in this picture, 0 to 1. */
   draw(g: CanvasRenderingContext2D, v: Fight, page: Page, now: number, dt: number, calm: boolean, gone: boolean, rises: Rises = WHOLE, back: (x: number) => number | null = () => null): number {
     this.looks(v, now, gone, rises.full); const im = this.house; if (im === null) return 0;
-    const d = g.getTransform().a, { k } = page, left = page.w / 2 - (HOUSE.w / 2) * k - HOUSE.left * k, top = page.bar + 12 * k, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top + (HOUSE.high + 260) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const s = c.getContext("2d")!; s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingQuality = "high"; s.setTransform(d * k, 0, 0, d * k, left * d, top * d); s.lineJoin = "round";
+    const d = g.getTransform().a, { k } = page, left = page.w / 2 - (HOUSE.w / 2) * k - HOUSE.left * k, top = page.bar + 12 * k, c = this.sheet, w = Math.ceil(g.canvas.width), h = Math.ceil((top + (HOUSE.high + 260) * k) * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this.drawn = ""; }
+    const s = c.getContext("2d")!, stands = this.stands(now, rises, calm), key = stands === null ? "" : `${stands} ${d * k} ${left} ${top}`; if (key !== "" && key === this.drawn) { this.lays(g, page, back, h / d); return 0; } this.drawn = key;
+    s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(0, 0, w, h); s.imageSmoothingQuality = "high"; s.setTransform(d * k, 0, 0, d * k, left * d, top * d); s.lineJoin = "round";
     const lays = (): void => { s.drawImage(im, HOUSE.left, 0, HOUSE.w, HOUSE.high); }, line = (all: readonly P[]): void => { s.beginPath(); path(s, all); s.closePath(); };
     const part = (cut: readonly P[], t: number, away: number, seen = 1): void => {
       const x = cut.reduce((n, [a]) => n + a, 0) / cut.length, y = cut.reduce((n, [, b]) => n + b, 0) / cut.length, far = drifts(t, 0.4), fades = t <= 0 ? seen : seen * (1 - ease((t - 1.4) / (SEEN - 1.6))); if (fades <= 0) return;
@@ -51,6 +54,10 @@ export class InkNiches {
       if (t < END.falls) { s.save(); s.beginPath(); s.rect(HOUSE.left - 4, -4, -HOUSE.left + 4, HOUSE.high + 8); HOUSE.thirds.forEach(([a, b], i) => { if (there[i]) s.rect(a, -4, b - a, HOUSE.high + 8); }); s.clip(); lays(); s.restore(); opens(); }
       else CUTS.forEach((cut, i) => { const mid = cut.reduce((n, [x]) => n + x, 0) / 4, third = HOUSE.thirds.findIndex(([a, b]) => mid >= a && mid < b); if (third >= 0 && !there[third]) return; const u = t - END.falls - 0.12 * Math.abs(i - 2); if (u >= 0 && u - dt < 0) shakes = Math.max(shakes, 0.4); part(cut, u, (mid - door.x) / 700); });
     }
-    g.save(); g.beginPath(); g.moveTo(-60, -60); for (let x = -60; x <= page.w + 60; x += 8) g.lineTo(x, back(x) ?? h / d); g.lineTo(page.w + 60, -60); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-over"; g.drawImage(c, 0, 0); g.restore(); return shakes;
+    this.lays(g, page, back, h / d); return shakes;
   }
+  /** How it stands; null while a third of it goes, or it comes, or all of it breaks. */
+  private stands(now: number, rises: Rises, calm: boolean): string | null { return this.ended !== null || rises.stone !== 1 || (!calm && this.at.some(({ is, since }) => is === "broken" && now - since - LEANS <= SEEN)) ? null : this.at.map(({ is }) => (is === "broken" ? 0 : 1)).join(""); }
+  /** Its sheet, behind all that is there already and behind her. */
+  private lays(g: CanvasRenderingContext2D, page: Page, back: (x: number) => number | null, low: number): void { g.save(); g.beginPath(); g.moveTo(-60, -60); for (let x = -60; x <= page.w + 60; x += 8) g.lineTo(x, back(x) ?? low); g.lineTo(page.w + 60, -60); g.clip(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "destination-over"; g.drawImage(this.sheet, 0, 0); g.restore(); }
 }

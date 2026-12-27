@@ -84,9 +84,9 @@ export function raises(one: Item, { x, y, w, h }: Area): InHand & { readonly pic
 }
 const Name = ({ one }: { readonly one: Item }): ReactNode => <><Signed>{nameIn(one)}</Signed>{one.n > 1 && <small> ×{one.n}</small>}</>;
 /** What it does, and under that what this page says of it alone, or what somebody asks for. */
-function Says({ one, way = true }: { readonly one: Item; /** Its name is over it already, and with that its other words. */ readonly way?: boolean }): ReactNode {
+function Says({ one, way = true, reminds = true }: { readonly one: Item; /** Its name is over it already, and with that its other words. */ readonly way?: boolean; /** What the word of its people means; not where it stands beside it already. */ readonly reminds?: boolean }): ReactNode {
   const note = one.note !== undefined && <small data-good={one.good === true}>{one.note}</small>;
-  if (one.is === 'part') { const face = way ? faceOf(one.card) : newIn(faceOf(one.card)); return <>{way && face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span>{note}</>; }
+  if (one.is === 'part') { const all = way ? faceOf(one.card) : newIn(faceOf(one.card)), { reminds: _, ...bare } = all, face = reminds ? all : bare; return <>{way && face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span>{note}</>; }
   if (one.is === 'container') return note;
   const { gives, asks } = one.is === 'person' ? linesOf(one.kind) : { gives: lineOf(one.kind), asks: null };
   return <><span><Said text={gives} /></span>{asks !== null && <small data-asks=""><Said text={asks} /></small>}{note}</>;
@@ -135,7 +135,9 @@ export function Place({ at, all: each, phone, children }: { readonly at: Area; r
   const all = each.filter((c) => !(phone && c.way === 'now' && each.some((q) => q.way === 'own' || q.way === 'metal'))).map((c): Column => ({ ...c, one: lookedAt(c.one) }));
   // On a phone what it becomes is called by its way alone: the name is over it already.
   const alone = ({ one, way }: Column): string | null => (phone && (way === 'own' || way === 'metal') && one.is === 'part' ? faceOf(one.card).way : null), gap = phone ? 5 : 30, n = all.length, tags = all.some((c) => c.tag !== null), high = phone ? (at.h - gap * (n - 1)) / Math.max(1, n) : at.h, wide = phone ? at.w : Math.min(460, (at.w - gap * Math.max(1, n - 1)) / Math.max(n, 2)), [least, most] = phone ? [10.5, 13.5] : [15.8, 20];
-  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, by = alone(c), words = written(one, by !== null); return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
+  // What "Holds on" means stood in all three, one beside the other, and the last lines of a Trapeze ran out under the page (2026-12-27): it stands in the first.
+  const first = all.findIndex((c) => c.way === 'now'), said = (c: Column): boolean => first >= 0 && all[first] !== c;
+  const letters = Math.min(most, ...all.map((c) => { const { one, tag } = c, by = alone(c), { reminds, ...rest } = written(one, by !== null), words: Written = reminds === undefined || said(c) ? rest : { ...rest, reminds }; return lettersIn({ ...words, way: by === null ? words.way : null, name: `${tag !== null && phone ? `${tag}: ` : ''}00 ${by ?? nameIn(one)}` }, wide, high - (tags && !phone ? 1.3 * most : 0), least, most, true, 1.3) || least; }));
   return (
     <div className="lk-foot" data-n={n} style={{ left: at.x, top: at.y, width: at.w, height: at.h, gap, fontSize: letters }}>
       {n === 0 && children}
@@ -143,7 +145,7 @@ export function Place({ at, all: each, phone, children }: { readonly at: Area; r
         <div key={`${way}/${one.id}`} data-way={way} style={phone ? {} : { width: wide }}>
           {tags && <i className="lk-tag">{tag ?? ' '}</i>}
           {one.is === 'person' && <Face id={one.kind} size={phone ? 44 : 84} />}
-          <b>{one.is === 'part' && <span className="lk-grip" data-by=""><Grip face={faceOf(one.card)} size={letters * 1.4} /></span>}{by ?? <Name one={one} />}</b><Says one={one} way={by === null} />
+          <b>{one.is === 'part' && <span className="lk-grip" data-by=""><Grip face={faceOf(one.card)} size={letters * 1.4} /></span>}{by ?? <Name one={one} />}</b><Says one={one} way={by === null} reminds={!said(c)} />
         </div>
       ); })}
     </div>
