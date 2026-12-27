@@ -45,7 +45,7 @@ export class Flying {
     sum.n += n;
     sum.at = now;
     const { el } = sum, by = 1 + Math.min(1, sum.n / 260), way = (dy: number, z: number): string => `translate(${x}px,${y + dy}px) translate(-50%,-50%) scale(${z})`;
-    el.textContent = String(sum.n);
+    el.textContent = sum.n.toLocaleString("en-US");
     for (const a of el.getAnimations()) a.cancel();
     el.animate([{ transform: way(-8, by * 1.3), opacity: 1 }, { transform: way(-14, by), opacity: 1, offset: 0.25 }, { transform: way(-20, by), opacity: 1, offset: 0.7 }, { transform: way(-42, by), opacity: 0 }], { duration: 950, fill: "forwards" }).onfinish = () => {
       if (this.sums.get(id)?.el === el) this.sums.delete(id);

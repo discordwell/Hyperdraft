@@ -18,6 +18,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEPTHS } from "../content/cities.ts";
+import { beginsWith, saidAt } from "../content/says.ts";
 import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
@@ -28,11 +29,11 @@ import { glyphs } from "../client/glyphs.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "../client/parts.tsx";
 import { follows } from "../client/sound.ts";
-import { type Heard, Talk } from "../client/talk.tsx";
+import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { CARDS, dropOn } from "./cards.ts";
-import { type Shown, signedOf } from "./door.ts";
+import { type Shown, canCome, signedOf } from "./door.ts";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
@@ -130,7 +131,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       if (lifts !== undefined && PEOPLE[lifts.who]!.does === "lift") fly.fly("step", spot(by!), spot(e.id), 380);
       fly.move(e.id, "step");
     }
-    else if (e.t === "arrive" && e.top === true) fly.word("THE BOSS", [Math.max(l.x0, spot(e.id)[0] - (phone ? 40 : 110)), l.theirs.y + l.number * 1.3], phone ? 22 : 50);
+    else if (e.t === "arrive" && e.top === true) fly.word("THE BOSS", [Math.max(l.x0, spot(e.id)[0] - (phone ? 40 : 110)), l.theirs.y + l.number + l.figure * 0.5], phone ? 22 : 50);
     else if (e.t === "anew") {
       // Whoever fails is seen to: the word, and a moment in which nothing else happens (pace.ts).
       fly.move(e.id, "fails");
@@ -153,6 +154,14 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
   const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null, goes: seated, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, holds!.slice(FIGHT.length)) } : null };
 
+  // The last building of a city: first it says so, and only then does anybody speak.
+  const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const wait = setTimeout(() => open(true), OPENS_MS);
+    return () => clearTimeout(wait);
+  }, [opening]);
+
   useShown(can, send);
 
   // As many windows as people were upstairs on the first day.
@@ -168,9 +177,9 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {f.day < DUE && !night && <Gift l={l} f={f} />}
-      {m.obs !== null && m.shell.coached === null && m.obs.page !== undefined && "at" in m.obs.page && m.obs.page.at === "fight" && m.obs.page.rank === "boss" && f.day === 1 && <Opens l={l} w={w} f={f} last={m.obs.act === DEPTHS.length} />}
-      <BossSays l={l} f={f} won={seated} hidden={night || up} />
-      {m.obs !== null && m.shell.coached === null && f.over === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
+      {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
+      {(opened || !opening) && <BossSays l={l} f={f} won={seated} hidden={night || up} asks={m.obs !== null && m.shell.coached === null && f.day === 1 ? saidAt(beginsWith(nth(m.obs), m.obs.act, opening), 0).asks : null} />}
+      {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
@@ -197,12 +206,8 @@ const withBoss = (f: Fight): Fight => ({ ...f, crew: [...f.crew, ...f.room.filte
 
 /** The last building of a city is said to be so, for a moment as one walks in; and the last one of all to be the last. */
 const OPENS_MS = 2900;
-function Opens({ l, w, f, last }: { readonly l: Lay; readonly w: number; readonly f: Fight; readonly last: boolean }) {
-  const [gone, go] = useState(false), [boss] = readWho(buildingOf(f).top[0]), { phone } = l;
-  useEffect(() => {
-    const wait = setTimeout(() => go(true), OPENS_MS);
-    return () => clearTimeout(wait);
-  }, []);
+function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; readonly f: Fight; readonly last: boolean; readonly gone: boolean }) {
+  const [boss] = readWho(buildingOf(f).top[0]), { phone } = l;
   return (
     <div data-region="opens" style={{ position: "absolute", left: 0, width: w, top: l.his.y - (phone ? 40 : 84), height: phone ? 80 : 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 1 : 4, background: "var(--ink)", color: "var(--paper)", zIndex: 25, pointerEvents: "none", opacity: gone ? 0 : 1, transition: "opacity .5s", textAlign: "center" }}>
       <b className="display" style={{ fontSize: phone ? 30 : 60, lineHeight: 1, color: "var(--focus)", whiteSpace: "nowrap" }}>{PEOPLE[boss]!.name}</b>
@@ -213,15 +218,16 @@ function Opens({ l, w, f, last }: { readonly l: Lay; readonly w: number; readonl
 
 /** What a boss says as he comes down, for a while, and as he sits down in the row. */
 const HEARD = 5200;
-function BossSays({ l, f, won, hidden }: { readonly l: Lay; readonly f: Fight; readonly won: boolean; readonly hidden: boolean }) {
-  const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined), [quiet, setQuiet] = useState(false), { phone } = l;
+function BossSays({ l, f, won, hidden, asks }: { readonly l: Lay; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
+  // Where no such boss is there yet, whoever stands first asks.
+  const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined) ?? (asks === null ? undefined : f.room[0]), [quiet, setQuiet] = useState(false), { phone } = l;
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
-    const wait = setTimeout(() => setQuiet(true), HEARD);
+    const wait = setTimeout(() => setQuiet(true), asks === null ? HEARD : ASKS);
     return () => clearTimeout(wait);
-  }, [boss?.id, won]);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x.signs : row.filter((m) => m.top === true).length > 1 ? (x.next ?? x.comes) : x.comes))(BOSS_SAYS[boss.who]!);
+  }, [asks === null ? boss?.id : "asks", won]);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x?.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x?.next ?? x?.comes) : x?.comes))(BOSS_SAYS[boss.who]);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
     <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
@@ -269,7 +275,7 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
-      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 7, fontSize: phone ? (f.patience > 99 || f.desk[0].shrug > 0 ? 16 : 21) : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={phone ? 13 : 22} />{shrug}</span>}</span>
+      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 7, fontSize: phone ? (f.patience > 99 || f.desk[0].shrug > 0 ? 16 : 21) : f.patience > 99 ? 28 : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={phone ? 13 : 22} />{shrug}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
         <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
@@ -319,7 +325,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : onBody(l, cellOf(l, 0, 0, f.crew.length), w);
   return (
     <div style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} />
+      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1} />
     </div>
   );
 }
@@ -345,16 +351,16 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 }
 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
-function Comes({ t, f, phone, w }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number }) {
+function Comes({ t, f, phone, w, bossFirst }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean; readonly w: number; /** It would win if everybody went for the boss first. */ readonly bossFirst: boolean }) {
   // Written shorter once it is long: 12.5k.
   const few = (n: number): string => (n >= (phone ? 1000 : 10_000) ? `${(Math.round(n / 100) / 10).toLocaleString("en-US")}k` : count(n));
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  const gives = `+${few(t.hours)} h`, left = won ? "wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = asleep === 0 || won || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
+  const gives = `+${few(t.hours)} h`, left = won ? "wins" : bossFirst ? "boss first: wins" : `boss › ${few(t.top)} h`, costs = lost ? "you give in" : less > 0 ? `−${count(less)}` : "", sleep = won ? `${signedOf(t.end).filter(canCome).length} signed` : asleep === 0 || lost ? "" : phone ? `${asleep} sleep` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"}`;
   // Each line is as large as its button lets it be.
   const line = (long: number) => ({ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 9, fontSize: Math.min(phone ? 10.5 : 15, (w - (phone ? 10 : 24)) / (long * 0.62)), lineHeight: 1.1, whiteSpace: "nowrap" }) as const;
   return (
     <>
-      <span style={line(gives.length + left.length + 1)}><span>{gives}</span><span style={won ? { color: "var(--game-week)" } : undefined}>{left}</span></span>
+      <span style={line(gives.length + left.length + 1)}><span>{gives}</span><span style={won || bossFirst ? { color: "var(--game-week)" } : undefined}>{left}</span></span>
       <span style={line(costs.length + sleep.length + 4)}>
         {costs !== "" && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, background: "var(--game-red)", color: "var(--paper)", borderRadius: 3, padding: "0 5px", fontWeight: 700 }}><Glyph name="health" size={phone ? 10.5 : 15} />{costs}</span>}
         {sleep !== "" && <span style={{ color: "var(--focus)" }}>{sleep}</span>}
@@ -371,6 +377,12 @@ function costOf(t: Turn | undefined, f: Fight): string {
   return `${by.length === 0 ? "" : `\nWhat they do to you: ${by.slice(0, 4).map((x) => x.says).join("; ")}${by.length > 4 ? `; the others ${count(by.slice(4).reduce((n, x) => n + x.n, 0))}` : ""}.${t.held > 0 ? ` You shrug off ${count(t.held)} of it.` : ""}`}${t.tired > 0 ? `\nDoug's own work: ${t.tired}, and no shrug helps.${f.sits ? "" : " Press him and he sits, and it costs nothing."}` : ""}`;
 }
 
+/** Whether this turn would win if everybody went for the boss first: it is one press away, and he is told. */
+function firstWins(f: Fight, which: "end" | "night"): boolean {
+  const boss = f.room.filter((m) => m.top === true && !m.full);
+  return boss.length === 1 && !f.lift.some((m) => m.top === true) && f.aim[0] !== boss[0]!.id && ahead(tried(f, `aim:${boss[0]!.id}`))?.[which].end.over === "won";
+}
+
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
 function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f: Fight; readonly sums: Ahead | null; readonly over: Ahead | null; readonly onLate: (late: boolean) => void; readonly night: boolean }) {
   const { phone } = l, held = over !== null, gap = phone ? 4 : 9, undo = phone ? 24 : 32, high = (l.buttons.h - undo - gap * 2) / 2;
@@ -383,7 +395,7 @@ function Ends({ l, f, sums, over, onLate, night }: { readonly l: Lay; readonly f
           <span style={{ display: "contents" }} onPointerEnter={(e) => e.pointerType === "mouse" && onLate(which === "night")} onPointerLeave={() => onLate(false)}>
             <EndButton act={which === "end" ? "end" : "ot"} word={word} line={line + costOf(t, f)} style={{ width: "100%", height: high, ...small, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 0 : 1, fontSize: phone ? 14 : 20, lineHeight: 1.05, ...(which === "night" ? { background: "var(--game-dusk)" } : {}), ...(won ? { outline: "4px solid var(--game-week)" } : lost ? { outline: "4px solid var(--game-red)" } : {}) }}>
               <span>{word}</span>
-              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} />}
+              {t !== undefined && <Comes t={t} f={f} phone={phone} w={l.buttons.w} bossFirst={!won && firstWins(f, which)} />}
             </EndButton>
           </span>
         );
@@ -441,7 +453,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       // The second of two is chosen on the row: on a phone the card would stand over it.
       {...(l.phone && first !== null ? { look: () => null } : {})}
       table={{ rect: table, says: "your row" }}
-      places={placesOf(f, l, held === null ? null : dropOn(held))}
+      places={placesOf(f, l, held === null ? null : dropOn(held), held !== null && ((u) => u?.v === "step" && Number((u as { readonly n?: number }).n) > 0)(CARDS[held]!.does[0]))}
       heldOver={(place) => (place === TABLE ? undefined : l.phone ? { w: 46, h: 64, beside: 48 } : { w: 98, h: 136, beside: l.cell * 0.44 })}
       kindWord={() => false}
       hintClear
