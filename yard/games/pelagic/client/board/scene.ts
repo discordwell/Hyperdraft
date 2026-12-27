@@ -365,7 +365,7 @@ export class Scene {
   drops: Drop[] = [];
   lineup: number[] = [];
   /** What has already played out this turn. */
-  readonly past = { attack: false, hunt: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
+  readonly past = { attack: false, hunt: false, /** The hunter's own body is down, and others of it are not. */ down: false, raked: false, jetted: false, met: new Set<number>(), struck: new Set<StrikeRef>(), fed: new Set<FigureId>(), dead: new Set<FigureId>(), felled: new Map<FigureId, Pt & { readonly at: number }>() };
   /** Where Maren looks from straight before her, across and up (skin/poses.ts `look`). */
   readonly gaze: Moving & { x: number; y: number } = { v: {}, x: 0, y: 0 };
   readonly mood: Moving & { hold: number; down: number; quake: number; dusk: number; moved: number; heap: number; swift: number; two: boolean } = { v: {}, swift: 0, hold: 0, down: 0, quake: 0, dusk: 0, moved: 0, heap: 0, two: false };
@@ -475,6 +475,7 @@ export class Scene {
       this.gulped = 0;
       this.past.attack = false;
       this.past.hunt = false;
+      this.past.down = false;
       this.past.raked = false;
       this.past.jetted = false;
       this.blow = null;
@@ -2517,7 +2518,7 @@ export class Scene {
     const [hold, lands] = this.calm ? [0, 0] : [secs * part.holds, secs * part.lands];
     // The number of the blow is the one there is to read: what came before it here makes way.
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
-    const limp = last !== undefined && this.board.hunter?.body?.plate.toughness === 0 ? { x: last.x, y: last.y + 40 } : undefined;
+    const limp = last !== undefined && this.past.down ? { x: last.x, y: last.y + 40 } : undefined;
     a.end = { goes, at: this.clock, hold, secs: lands, rest: secs - lands, from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, nose: a.w * (this.board.hunter?.fate?.word === "sword" && turnedBy(this, a) > 0.5 ? 0.2 : 0.46), seed: a.seed, ...(its?.each === undefined ? {} : { each: its.each }), ...(this.board.hunter?.fate?.word === "mouth" ? { dark: this.boss.dark } : {}), ...(limp === undefined ? {} : { limp }) };
     if (last !== undefined) {
       last.last = true;
@@ -2993,7 +2994,9 @@ export class Scene {
       const turned = turnedBy(this, H);
       H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
       // Her sail is down, and what hangs from it goes on.
-      if (h.body !== null && h.body.plate.toughness === 0) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
+      // The view has no body any more with the last blow, and it is down all the same.
+      if (h.body !== null) past.down = h.body.plate.toughness === 0;
+      if (past.down) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
       if (rests(h) && !this.calm && !b.playing) H.goal.s = 1.015 + 0.035 * Math.sin(this.clock * 2.6);
       // What its rule has put on it is seen on it.
       if (h.own !== null && h.own.grown > 0) H.goal.s = 1 + Math.min(0.24, h.own.grown / 300);
