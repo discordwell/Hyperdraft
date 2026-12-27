@@ -230,6 +230,7 @@ export const PICTURES: Readonly<Record<string, Picture>> = {
   "event.calendar": { url: new URL("./painted/event.calendar.webp", import.meta.url).href, w: 1672, h: 941 },
   "event.chimney": { url: new URL("./painted/event.chimney.webp", import.meta.url).href, w: 1672, h: 941 },
   "event.duck": { url: new URL("./painted/event.duck.webp", import.meta.url).href, w: 1672, h: 941 },
+  "event.guest": { url: new URL("./painted/event.guest.webp", import.meta.url).href, w: 1672, h: 941 },
   "event.later": { url: new URL("./painted/event.later.webp", import.meta.url).href, w: 1672, h: 941 },
   "event.socket": { url: new URL("./painted/event.socket.webp", import.meta.url).href, w: 1672, h: 941 },
   "event.switch": { url: new URL("./painted/event.switch.webp", import.meta.url).href, w: 1672, h: 941 },

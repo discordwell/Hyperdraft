@@ -29,18 +29,18 @@ export function eventOf(m: Pick<Model, "obs" | "shown">): EventAt | null {
 }
 
 /** One thing of a trade: a number and what it is of, a card by its face, an artifact by its picture with what it does. */
-function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boolean; readonly phone: boolean }) {
+function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boolean; readonly phone: boolean; /** Its note is called after it already. */ readonly unnamed?: boolean }) {
   const { glyphs } = useStore().game, { of, phone } = props, words = { fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.2 } as const;
   if ("health" in of || "gold" in of) {
     const [n, what] = "health" in of ? [of.health, "health"] : [of.gold, "cookies"];
     return <span style={{ ...words, display: "inline-flex", alignItems: "baseline", gap: 6 }}><b className="display" style={{ fontSize: phone ? "var(--fs-xl)" : 44, lineHeight: 1 }}>{props.gets ? "+" : "\u2212"}{n}</b>{what}</span>;
   }
-  // Whoever has a guest pass is seen on the note as any artifact is.
-  if ("own" in of && of.own.startsWith("guest:")) return <Thing of={{ relic: `${GUESTS}${of.own.slice(6)}` }} gets={props.gets} phone={phone} />;
+  // A guest pass is drawn on its note as any artifact is.
+  if ("own" in of && of.own.startsWith("guest:")) return <Thing of={{ relic: `${GUESTS}${of.own.slice(6)}` }} gets={props.gets} phone={phone} unnamed />;
   if ("says" in of) return <span data-words="rules" style={{ ...words, textAlign: "left" }}>{of.says[0]!.toUpperCase()}{of.says.slice(1)}{of.says.endsWith(".") ? "" : "."}</span>;
   if ("relic" in of) {
-    const r = game.content.relics[relicId(of.relic)], s = phone ? 40 : 72;
-    return r === undefined ? null : <span style={{ ...words, display: "inline-flex", alignItems: "center", gap: 10, textAlign: "left" }}><span aria-hidden="true" style={{ width: s, height: s, flex: "none" }}><Art artKey={`relic/${r.id}`} w={s} h={s} fit="contain" /></span><span><b>{r.name}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-md)" }}>{relicText({ game, combat: null }, r)}</span></span></span>;
+    const r = game.content.relics[relicId(of.relic)], s = phone ? 40 : props.unnamed === true ? 54 : 72;
+    return r === undefined ? null : <span style={{ ...words, display: "inline-flex", alignItems: "center", gap: 10, textAlign: "left" }}><span aria-hidden="true" style={{ width: s, height: s, flex: "none" }}><Art artKey={`relic/${r.id}`} w={s} h={s} fit="contain" /></span><span>{props.unnamed !== true && <b>{r.name}</b>}<span data-words="rules" style={{ display: "block", fontSize: "var(--fs-md)" }}>{relicText({ game, combat: null }, r)}</span></span></span>;
   }
   const face = cardFace(cardId("card" in of ? of.card : of.curse));
   if (face === null) return null;
@@ -70,7 +70,7 @@ export function EventPage(props: { readonly at: EventAt; readonly phone: boolean
       {def.says !== undefined && <p data-words="story" style={{ margin: phone ? "2px 0 0" : "8px 0 0", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : 22, lineHeight: 1.3 }}>{def.says}</p>}
     </div>
   );
-  const fits = useFits<HTMLDivElement>(phone), gap = phone ? 6 : 18;
+  const fits = useFits<HTMLDivElement>(phone || def.choices.length > 2), gap = phone ? 6 : 18;
   return (
     <Page act={props.act} region="event">
       <style>{PLACE_CSS}</style>

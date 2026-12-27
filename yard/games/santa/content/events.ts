@@ -50,7 +50,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "guest", name: "The Guest Pass", says: "It lies on the doormat. It is good for 3 fights, and any of the four may use it.", leave: "Leave it there",
+    id: "guest", name: "The Guest Pass", says: "It lies on the doormat. It is good for 3 fights.", leave: "Leave it there",
     choices: DEERS.map((id): EventChoice => ({ label: `Give it to ${id[0]!.toUpperCase()}${id.slice(1)}`, pays: [], gets: [{ own: `guest:${id}`, says: saysOf(`${GUESTS}${id}`) }] })),
   },
   {
