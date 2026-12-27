@@ -14,9 +14,10 @@ export type RunMark =
   | { readonly t: "play"; readonly card: string; readonly name: string }
   /**
    * The fight ended: won, lost (the hero fell) or away (the foe got away and both live), the hero's health then, and the turn
-   * it ended on. `act`: it was the last fight of an act, its boss's.
+   * it ended on. `act`: it was the last fight of an act, its boss's. `last`: the run is won with it, though he may still say
+   * whether he goes on to one more.
    */
-  | { readonly t: "fought"; readonly result: "won" | "lost" | "away"; readonly hp: number; readonly turns: number; readonly act?: true };
+  | { readonly t: "fought"; readonly result: "won" | "lost" | "away"; readonly hp: number; readonly turns: number; readonly act?: true; readonly last?: true };
 
 /** A fight's opening, as a mark. */
 export type FightMark = Extract<RunMark, { readonly t: "fight" }>;
@@ -68,7 +69,7 @@ export function coreMarks(game: Game, events: readonly LogEntry[], before: Obser
       else if (e.e === "encounterStarted") {
         fight = e.case;
         out.push({ t: "fight", id: e.case, name: cases[e.case]?.name ?? e.case, hp });
-      } else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn, ...(fight !== null && cases[fight]?.tier === "boss" && e.onward === undefined ? { act: true as const } : {}) });
+      } else if (e.e === "encounterEnded") out.push({ t: "fought", result: e.result === "victory" ? "won" : "lost", hp, turns: e.turn, ...(fight !== null && cases[fight]?.tier === "boss" && e.onward === undefined ? { act: true as const } : {}), ...(e.asks === true ? { last: true as const } : {}) });
     }
   };
   walk(events);

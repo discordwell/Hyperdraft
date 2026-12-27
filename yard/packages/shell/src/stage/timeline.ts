@@ -92,7 +92,7 @@ export const STILL_MS = 300;
 export const LIES_ON_MS = 150;
 
 /** What may stand beside a blow, or between it and the fall it brings, and not come between the two. */
-const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "trips", "sound", "pace", "under"]);
+const BESIDE: ReadonlySet<BeatKind> = new Set<BeatKind>(["hit", "defeat", "guard", "heal", "status", "card", "trips", "sound", "pace", "under", "decided"]);
 
 /** The pause a hit holds before what its force adds, as the stage holds it (director.ts `hit`). */
 const pauseOf = (b: Extract<Beat, { readonly beat: "hit" }>): number => blowPause({ ...b, force: 0 });
@@ -351,6 +351,22 @@ export function layoutReplay<G extends GameShape>(from: ViewOf<G>, replay: Pick<
  */
 export const REST_HOLD_MS = 2500;
 
+/** Whether a cue turns the page. */
+const turnsPage = (c: { readonly beats: readonly Beat[] }): boolean => c.beats.some((b) => b.beat === "cut" && b.same !== true);
+
+/**
+ * Which cues of a fight's last step decide it (`ReplayerDeps.decided`): where the game says so (Beat "decided"), else the last
+ * blow struck before its page goes, and the last who goes down by then; the one for the other where there is but one of the
+ * two. Where nothing says it, its page's end.
+ */
+function decidedAt(cues: readonly { readonly beats: readonly Beat[] }[]): { readonly blow: number; readonly fall: number } {
+  const cut = cues.findIndex(turnsPage), upTo = cut < 0 ? cues : cues.slice(0, cut);
+  const last = (beat: BeatKind): number => upTo.findLastIndex((c) => c.beats.some((b) => b.beat === beat));
+  const said = last("decided"), blow = said < 0 ? last("hit") : said, fall = Math.max(last("defeat"), blow);
+  if (fall < 0) return { blow: Number.POSITIVE_INFINITY, fall: Number.POSITIVE_INFINITY };
+  return { blow: blow < 0 ? fall : blow, fall };
+}
+
 type Pace = Extract<Beat, { readonly beat: "pace" }>;
 /** A replay's own speed, which each starts at. */
 const STEADY: Pace = { beat: "pace", rate: 1 };
@@ -395,10 +411,9 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     return presented.v;
   }
 
-  /** Whether the page waits now (ReplayerDeps.held); `due`: the next cue's hour has come. A wait that ends gives the replay back its own pace. */
+  /** Whether the replay stands still for the page. A wait that ends gives it back its own pace. */
   let waiting = false;
-  function waits(due: boolean): boolean {
-    const now = deps.held?.(due) ?? false;
+  function stands(now: boolean): boolean {
     if (waiting && !now) {
       rate = 1;
       skips = 0;
@@ -406,6 +421,26 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     }
     waiting = now;
     return now;
+  }
+  /** Whether the page waits now (ReplayerDeps.held); `due`: the next cue's hour has come. */
+  const waits = (due: boolean): boolean => stands(deps.held?.(due) ?? false);
+
+  /** What of the fight this replay ends has yet to be told (ReplayerDeps.decided), and the cue each is seen in; null for a replay that ends none, and once its page has gone. */
+  let ends: { blow: number | null; fall: number | null } | null = null;
+  function tells(upTo: number): void {
+    if (ends === null) return;
+    for (const what of ["blow", "fall"] as const) {
+      const at = ends[what];
+      if (at === null || at > upTo) continue;
+      ends[what] = null;
+      deps.decided?.(what);
+    }
+  }
+  /** Whether the page of the fight that is over is still to be seen, where nothing more is played on it. */
+  function lingers(): boolean {
+    if (ends === null) return false;
+    tells(Number.POSITIVE_INFINITY);
+    return stands(!(deps.leaves?.() ?? true));
   }
 
   /**
@@ -415,16 +450,18 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   function deliverUntil(until: number, snap: boolean, stop = true): void {
     let asked = next === 0;
     while (next < cues.length && cues[next]!.at <= until) {
-      const c = cues[next]!;
-      if (stop && !asked && waits(true)) {
+      const c = cues[next]!, turns = turnsPage(c);
+      if (stop && ((!asked && waits(true)) || (turns && lingers()))) {
         t = c.at;
         return;
       }
+      if (turns) ends = null;
       next++;
       pace = paceOf(c) ?? pace;
       presented = { v: c.view };
       const d: Delivered<EventOf<G>> = { cue: c.cue, beats: c.beats, at: c.at, dur: c.dur, seq: c.seq, snap, replay: id, ...(c.blows === undefined ? {} : { blows: c.blows }), ...(c.plays === undefined ? {} : { plays: c.plays }), ...(c.falls === undefined ? {} : { falls: c.falls }), ...(c.fell === undefined ? {} : { fell: c.fell }), ...(snap || c.at >= passed ? {} : { passed: true }) };
       for (const fn of listeners) fn(d);
+      tells(next - 1);
       const then = cues[next];
       asked = then !== undefined && then.at <= c.at;
       if (stop && then !== undefined && waits(asked)) {
@@ -438,6 +475,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     const replay = current;
     running = false;
     current = null;
+    ends = null;
     if (replay === null) return;
     const mismatch = deps.engine.differ(view(), replay.expected);
     if (mismatch !== null) {
@@ -490,7 +528,8 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
 
   function frame(at: number): boolean {
     if (!running || at !== id) return false;
-    if (next < cues.length && waits(cues[next]!.at <= t)) {
+    const due = next < cues.length && cues[next]!.at <= t;
+    if (next < cues.length && (waits(due) || (due && turnsPage(cues[next]!) && lingers()))) {
       lastNow = clock.now();
       return true;
     }
@@ -506,6 +545,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
     // plate and intent unseen.
     const drawn = next === had || levelOf(motion()) === "off";
     if (next >= cues.length && t >= total && (placed === null || (drawn && (placed() || t >= total + REST_HOLD_MS * factor)))) {
+      if (lingers()) return true;
       settle();
       return false;
     }
@@ -515,7 +555,7 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
   function finish(stop?: "waits"): void {
     if (!running) return;
     deliverUntil(Number.POSITIVE_INFINITY, true, stop === "waits");
-    if (next < cues.length) return;
+    if (next < cues.length || (stop === "waits" && lingers())) return;
     settle();
   }
 
@@ -542,9 +582,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       running = true;
       lastNow = clock.now();
       waiting = false;
+      ends = replay.decides === undefined || (replay.decides === "cut" && !cues.some(turnsPage)) ? null : decidedAt(cues);
       if (total === 0) {
         deliverUntil(Number.POSITIVE_INFINITY, speed === "instant");
-        if (next >= cues.length) {
+        if (next >= cues.length && !lingers()) {
           settle();
           return;
         }

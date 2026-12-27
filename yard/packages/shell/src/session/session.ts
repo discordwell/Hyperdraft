@@ -9,7 +9,7 @@
 // the browser's run log box (runlog.ts) only for a run started while RECORD RUNS is on, and only until it is switched off
 // (`stayHome`): what is sent of a run is whole from its start, or stops.
 
-import type { ClientInfo } from "@yard/protocol";
+import type { ClientInfo, RunMark } from "@yard/protocol";
 import type { ActionKey, Committed, Difficulty, Engine, Envelope, EnvelopeExpect, EventOf, GameShape, Legal, Log, Namespace, ObsOf, ProfileOf, RunSetup, StateOf, UndoHistory, ViewOf } from "../game.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 import { ENVELOPE_VERSION, offeredAs } from "../game.ts";
@@ -66,6 +66,8 @@ export type Accepted<G extends GameShape> = {
   /** The presented view of the new state. */
   readonly expected: ViewOf<G>;
   readonly kind: "own" | "other";
+  /** The fight the step ends, as the engine's marks say it; null for one that ends none. */
+  readonly fought: Extract<RunMark, { readonly t: "fought" }> | null;
 };
 
 export type Refusal = { readonly ok: false; readonly reason: string };
@@ -241,7 +243,7 @@ export class Session<G extends GameShape> {
   }
 
   /** The moment a step leads to, what the way keeps of it and all that the engine says of it; null for one the engine refuses. */
-  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null } | null {
+  private from(was: Moment<G>, key: ActionKey): { readonly to: Moment<G>; readonly taken: Taken; readonly action: Committed<G>["action"]; readonly log: Log<EventOf<G>>; readonly ended: "won" | "lost" | null; readonly fought: Accepted<G>["fought"] } | null {
     const { engine } = this;
     const r = engine.step(was.state, key);
     if (!r.ok) return null;
@@ -261,6 +263,7 @@ export class Session<G extends GameShape> {
       action: r.action,
       log: r.log,
       ended,
+      fought: marks.findLast((m) => m.t === "fought") ?? null,
     };
   }
 
@@ -294,7 +297,7 @@ export class Session<G extends GameShape> {
     this.steppedOn(taken, to, ended !== null);
     this.record(taken.key, to.state, r.log, this.keeps(), ended);
     this.save();
-    return { ok: true, committed, expected: this.engine.present(to.state), kind: this.engine.own(r.action) ? "own" : "other" };
+    return { ok: true, committed, expected: this.engine.present(to.state), kind: this.engine.own(r.action) ? "own" : "other", fought: r.fought };
   }
 
   /**

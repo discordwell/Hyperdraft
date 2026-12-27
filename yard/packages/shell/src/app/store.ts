@@ -39,6 +39,8 @@ import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
 import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
+import type { FightEnd } from "./fight-over.ts";
+import { FightOver, OVER } from "./fight-over.ts";
 import type { Later } from "./later.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -213,6 +215,8 @@ export class Store<G extends GameShape> {
   private leftWith: readonly Legal<G>[] | null = null;
   /** Whether UNDO stood on the page a step leaves, while that page stands (`ShellState.undoStood`); null for a step that leaves none. */
   private leftUndo: boolean | null = null;
+  /** The fight the last step ended, for as long as its page stands (fight-over.ts). */
+  private readonly over: FightOver;
   private local: LocalOf<G>;
   private drawer: string | null = null;
   /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
@@ -339,6 +343,7 @@ export class Store<G extends GameShape> {
     this.device = readDevice(deps.storage, deps.game.ns);
     this.pictures = readTold(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
+    this.over = new FightOver(deps.clock, () => this.settings.speed, () => queueMicrotask(() => this.emit()));
     this.replayer = deps.replayer({
       clock: deps.clock,
       engine: deps.game.engine,
@@ -346,6 +351,8 @@ export class Store<G extends GameShape> {
       obs: () => this.session?.obs() ?? null,
       motion: () => this.settings.motion,
       held: (due) => this.held(due),
+      decided: (what) => this.over.told(what),
+      leaves: () => this.over.leaves(),
       strict: deps.strict,
     });
     this.replayer.setSpeed(this.settings.speed);
@@ -659,7 +666,7 @@ export class Store<G extends GameShape> {
   }
 
   private shellState(): ShellState {
-    const s = this.session;
+    const s = this.session, decided = this.over.seen();
     return {
       screen: this.screen,
       // A replay that waits behind a panel is the player's to go on from: the page is at rest.
@@ -688,6 +695,7 @@ export class Store<G extends GameShape> {
       boards: this.board?.now ?? null,
       coached: this.coached === null ? null : { at: this.coached.at, wrong: this.coached.wrong },
       ...(this.hurried ? { hurried: true } : {}),
+      ...(decided === null ? {} : { decided }),
       told: s?.mode === "run" ? this.pictures : NOTHING_TOLD,
     };
   }
@@ -776,9 +784,9 @@ export class Store<G extends GameShape> {
     return this.drawer !== null || pageHeld();
   }
 
-  /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
+  /** Whether a press is a skip now: a replay the player did not start is playing (§6.10), or his own has decided the fight, and there is nothing left to do in it. */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !this.covered();
+    return this.replayer.busy() && (this.replayer.kind() === "other" || this.over.seen() !== null) && this.wait?.for !== "panel" && !this.covered();
   }
 
   /** Whether the still moment after a replay the player did not start holds (`INERT_MS`): no action is taken until it is over, or `goOn`. */
@@ -909,9 +917,24 @@ export class Store<G extends GameShape> {
     }
     const on = page === "fight" && this.fightsOn(r);
     this.leftUndo = on || this.pageOf(s) === from ? null : stood;
+    this.over.begins(page === "fight" ? this.endOf(r, on) : null);
     this.afterCommit(r, on ? null : had);
     return null;
   }
+
+  /** What a step taken in a fight ends of it: the fight, in what way, and with which words where the run is over with it; null where it goes on. `on`: a fight's page stands after it too. */
+  private endOf(r: Accepted<G>, on: boolean): FightEnd | null {
+    const { ended } = r.committed;
+    // A game that marks no fights has ended one where its page goes.
+    const how = r.fought?.result ?? (this.game.engine.marks !== undefined || on ? null : ended === "lost" ? "lost" : "won");
+    if (how === null) return null;
+    const run = ended ?? (r.fought?.last === true && how !== "away" ? how : null);
+    // A lesson's fight is no run.
+    const lesson = this.under !== null || this.board !== null || this.coached !== null;
+    const own = run === null || lesson ? null : this.game.words.over?.[run];
+    return { how, says: own === undefined ? OVER[run!] : own };
+  }
+
 
   /**
    * The fights the run may come to next, as each will open, for what is made of one beforehand (next-fight.ts): the one it
@@ -964,7 +987,7 @@ export class Store<G extends GameShape> {
     this.turnedAt = null;
     if (this.board !== null) this.board = { ...this.board, came: this.boards()[this.board.now.at]!.came(c) };
     this.countEnd(c);
-    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}) });
+    this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before, ...(this.offBoard(c.after) ? { stays: (e: EventOf<G>) => this.game.engine.closesChunk([e]) } : {}), ...(this.over.ends ? { decides: leftWith === null ? "cut" : "page" } : {}) });
     this.emit();
   }
 
@@ -1026,6 +1049,7 @@ export class Store<G extends GameShape> {
   private show(obs: ObsOf<G> | null): void {
     if (obs === null || !this.offBoard(obs)) this.shownObs = obs;
     this.leftWith = this.leftUndo = null;
+    this.over.begins(null);
   }
 
   private holdInert(since = this.deps.clock.now()): void {
@@ -1068,7 +1092,7 @@ export class Store<G extends GameShape> {
   skipToEnd(): void {
     this.pushedAt = this.deps.clock.now();
     if (this.wait?.for === "scene") this.hurried = true;
-    else if (this.replayer.busy()) this.replayer.finish("waits");
+    else if (!this.over.goesOn() && this.replayer.busy()) this.replayer.finish("waits");
     this.emit();
   }
 
@@ -1095,7 +1119,7 @@ export class Store<G extends GameShape> {
     if (this.board?.fills === true) return this.boardsOn();
     // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
     if (this.wait?.for === "scene") this.hurried = true;
-    else {
+    else if (!this.over.goesOn()) {
       this.hurriedAt = this.replayer.progress() ?? this.hurriedAt;
       this.replayer.skip();
     }
@@ -1113,7 +1137,7 @@ export class Store<G extends GameShape> {
     else if (held !== null) this.local = held;
     else if (this.leaveTutorial()) return;
     else if (this.wait?.for === "scene") this.hurried = true;
-    else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
+    else if (!this.over.goesOn() && this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
   }
 
