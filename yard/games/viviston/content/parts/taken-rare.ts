@@ -165,7 +165,7 @@ export const inTow = part({
 });
 
 export const captainsChair = part({
-  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 2, n: {},
+  id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 1, n: {},
   text: "A caught ship it holds still strikes, once for each hand on it: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
@@ -187,14 +187,18 @@ export const captainsChair = part({
   },
 });
 
+/** Once a turn, as she draws or as it is there already. */
+const beats = (c: C, a: Hand): void => { if (a.memo["beat"] === c.s.turn || c.s.blood * 2 >= c.s.max) return; c.memo(a, "beat", c.s.turn); c.draw(1); };
 export const bilgePump = part({
-  id: "bilgePump", name: "Spare Heart", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
-  text: "While it holds: when your blood would run out, you lose a container instead, and have {left} blood.",
+  id: "bilgePump", name: "Spare Heart", family: "taken", rarity: "rare", looks: "engine", grip: 4, places: 1, n: { left: 1 },
+  // It did nothing until she would have been dead. What a second heart is for (asked for so by the lead, 2026-12-26).
+  text: "While you have less than half your blood, one new hand more comes each turn. When it would run out, you lose a container instead, and have {left} blood.",
   job: "every container is a life, and none of them arrives",
   on: {
+    drawn: beats, turn: beats,
     dying: (c, a, n) => {
       // A second pump has nothing left to do.
-      if (a.on === null || c.s.blood > 0) return false;
+      if (c.s.blood > 0) return false;
       const x = topCrate(c) ?? c.s.arms.flatMap((h) => c.held(h)).map((id) => c.thing(id)).find((y) => y?.kind === "crate");
       if (!x) return false;
       c.heal((has(a, "bilgePump", "own") ? x.n : n.left) - c.s.blood);
@@ -204,8 +208,8 @@ export const bilgePump = part({
       return true;
     },
   },
-  own: { name: "Refill", grip: 4, text: "Instead: while it holds, when your blood would run out, you lose a container instead, and have the container's number as blood." },
-  metal: { name: "Purge", grip: 4, text: "That container is thrown at the ship with the least hull." },
+  own: { name: "Refill", grip: 5, text: "Instead of {left} you have the container's number as blood." },
+  metal: { name: "Purge", grip: 5, text: "That container is thrown at the ship with the least hull." },
 });
 
 // ---------------------------------------------------------------------------
@@ -216,7 +220,8 @@ const weighs = (a: Hand | Card, n: { readonly x: number }): number => n.x + Numb
 export const paperweight = part({
   id: "paperweight", name: "Returning Blade", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
   // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
-  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back {more} larger for each ship it hits.",
+  // Two hands for one throw: the one that throws it is free again (asked for so by the lead, 2026-12-26).
+  text: "Can't grab. Another hand can grab it and throw it at once, like a missile of {x}, and act again. It comes back {more} larger for each ship it hits.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
@@ -226,7 +231,9 @@ export const paperweight = part({
       if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
-    goesHome: (c, card, n, { hit, broke }, back) => {
+    goesHome: (c, card, n, { hit, broke, by }, back) => {
+      // One that keeps it has had its act: it would throw it for ever.
+      if (by && back === null) c.again(by);
       const more = n.more * hit + (has(card, "paperweight", "metal") ? broke : 0);
       c.ever(card, "soon", 1);
       c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + more);

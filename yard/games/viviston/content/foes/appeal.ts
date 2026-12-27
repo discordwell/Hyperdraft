@@ -38,9 +38,9 @@ const PIECES = 3;
 
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 22, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 18, armour: 80, weighs: 20 }, meek: true,
+  act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 26, wreck: 20, parts: [], n: { ships: 3, turns: 3, harder: 28, armour: 120, weighs: 20 }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, they hit {harder} harder and nothing catches them. Each one you break gives back half the blood it took.",
-  hard: { pull: 80, n: { turns: 2, harder: 62, armour: 200 } },
+  hard: { pull: 65, n: { turns: 2, harder: 50, armour: 150 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, _f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: n.harder, armour: n.armour }); },
