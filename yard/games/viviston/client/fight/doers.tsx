@@ -48,7 +48,7 @@ export function doersHear(e: Ev): void {
 }
 
 type Spot = { readonly x: number; readonly y: number };
-const spotOf = (stage: Stage | null, at: string): Spot | null => { if (stage === null) return null; const p = stage.spotOf(at) ?? (/* of what it does not know the board says the middle of the window */ stage.pos.has(at) ? stage.at()(at) : null); return p === null || p.x < -500 ? null : p; };
+const spotOf = (stage: Stage | null, at: string): Spot | null => { if (stage === null) return null; const p = stage.spotOf(at) ?? (at[0] === "a" ? stage.lidOver(at) : null) ?? (/* of what it does not know the board says the middle of the window */ stage.pos.has(at) ? stage.at()(at) : null); return p === null || p.x < -500 ? null : p; };
 
 export function Doers({ fight, played, stage, phone }: { readonly fight: Fight; readonly played: { readonly n: number; readonly key: string; readonly events: readonly Ev[] } | null; readonly stage: () => Stage | null; readonly phone: boolean }): ReactNode {
   const before = useRef({ fight, n: played?.n ?? -1 });
