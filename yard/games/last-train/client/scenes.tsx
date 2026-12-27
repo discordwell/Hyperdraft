@@ -46,7 +46,7 @@ const MOUTHS: Readonly<Record<string, Readonly<Record<string, Mouth | readonly M
   // door, and so low that she is read after him, though she is to his left.
   "panel/a2_mid": { villain: [{ at: [0.63, 0.508], side: "below", grows: "right" }, { at: [0.722, 0.6], side: "left", most: 0.2 }], player: { at: [0.367, 0.47], side: "above", grows: "left" } },
   "panel/a2_late": { yokemate: { at: [0.73, 0.45], side: "below", grows: "right" }, ox: { at: [0.59, 0.42], side: "below", grows: "left" }, stoker: { at: [0.205, 0.37], side: "below", grows: "right" }, player: { at: [0.1, 0.47], side: "below", grows: "right" } },
-  "panel/a2_close": { "boss-2": { at: [0.42, 0.85], side: "right", most: 0.36 } },
+  "panel/a2_close": { "boss-2": { at: [0.52, 0.685], side: "below", grows: "right", most: 0.2 } },
   "panel/act3_open": { villain: { at: [0.735, 0.165], side: "left", most: 0.245 }, player: { at: [0.42, 0.26], side: "below", grows: "left" }, stoker: { at: [0.42, 0.26], side: "below", grows: "left", unseen: true } },
   "panel/a3_mid": { ox: { at: [0.08, 0.69], side: "below", grows: "right" }, stoker: { at: [0.188, 0.735], side: "below", grows: "left" } },
   "panel/a3_late": { stoker: { at: [0.665, 0.365], side: "below", grows: "right" }, player: { at: [0.505, 0.41], side: "below", grows: "left" } },
