@@ -10,7 +10,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   legal: (f: Fight) => R.legal(f).map((a) => a.key),
   step: (f: Fight, key: string) => R.step(f, key),
   can: (f, key) => R.legal(f).some((a) => a.key === key),
-  tries: (f, key) => R.step(f, key),
+  tries: (f, key) => R.step(f, key), doings: () => [], begun: () => [],
   ends: (f) => R.step(f, "end"),
   power: (f, a, on) => R.power(f, a, on),
   gripOn: (f, id) => R.gripOn(f, id),

@@ -303,7 +303,7 @@ export class Fight implements C {
     if (!this.lit()) return undefined;
     const from = this.ev.length;
     const out = hook(this, a, d.n, x, y, z);
-    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who });
+    if (this.ev.length > from) this.ev.splice(from, 0, who === null ? { t: "part", arm: (a as Hand).id, card: d.id } : { t: "person", id: who, /* so much of what follows is their doing */ many: this.ev.length - from });
     return out;
   }
   private lit(): boolean {

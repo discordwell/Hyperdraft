@@ -30,6 +30,6 @@ ${phone} .lk-end[data-won="true"] > .lk-words { display: flex; gap: 22px; } ${ph
 /* Higher than on other pages: at 844 by 390 the browser leaves out what the quiet buttons have below 381 px. */
 ${phone}:has(.lk-end[data-won="true"]) .hf-foot { bottom: 14px; }
 /* On the title the ship of the last run lies far off in the empty dark between her and the buttons, astern of her, and not by the letters (asked for so, 2026-12-23). */
-[data-look="new"] .hf .hf-last { left: 9%; top: 83.5%; width: 7%; filter: brightness(.8) saturate(.7); }
+[data-look="new"] .hf .hf-last { left: 9%; top: 83.5%; width: 7%; margin: 0; filter: none; opacity: 1; } [data-look="new"] .hf .hf-last > img { display: block; width: 100%; filter: brightness(.8) saturate(.7); } .hf .hf-last > figcaption { position: absolute; left: 50%; top: 100%; translate: -50% 2px; white-space: nowrap; font: 400 15px/1.2 var(--font-body); } .hf[data-form="phone"] .hf-last > figcaption { font-size: 11.5px; }
 @media (prefers-reduced-motion: reduce) { .lk-end *, .lk-city *, .lk-limbs, .lk-shine { animation: none !important; transition: none !important; } }
 `;

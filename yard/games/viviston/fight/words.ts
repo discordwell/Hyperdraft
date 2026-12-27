@@ -230,7 +230,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const held = s.arms.some((a) => heldBy(a).includes(id));
     const goes = x.land !== null ? `Lands ${inTurns(x.air)}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`
       : x.home !== null || x.stands || held ? "" : `Drifts. Gone ${inTurns(x.left ?? 0)}.`;
-    const words = x.card ? cardText(k, x.card) : x.words ? cardText(k, { ...x.words, learned: [] }) : "";
+    const words = x.card ? cardText(k, x.card) : x.words ? cardText(k, { ...x.words, learned: [] }) : x.kind === "crate" || x.kind === "wreck" || x.kind === "shell" ? /* nobody said what the number is (2026-12-27) */ `In front of a bay it stops ${x.n}. Thrown at a ship it takes ${x.n} off it.` : "";
     return { title: `${title}, ${x.n}`, words, ...(goes === "" ? {} : { now: goes }) };
   }
   if (id[0] === "w") return { title: `Wound, ${s.wounds[Number(id[1])]?.n ?? 0}`, words: `Bleeds ${f.bleedOf(Number(id[1]))} as the turn ends.` };

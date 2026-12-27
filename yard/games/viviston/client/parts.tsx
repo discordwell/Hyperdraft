@@ -368,7 +368,7 @@ function Lights({ purse, obs, will, small, shown }: { readonly purse: Purse; rea
     <span className="hf-lights" {...tip} data-value-of="lights">
       {/* Asked for so by the owner, 2026-12-24: here stands the picture of the city itself, small, with its number, and no row of lights: each light has a place of its own in it. */}
       {battle ? <Forty now={purse.lights} then={said?.left ?? to} /> : <><CityPicture w={small ? 58 : 84} shown={shown} of={obs.lightsMax} drawn={obs.city} lit={purse.lights} to={to} />
-      <Turns now={purse.lights} then={will?.lights} /></>}
+      <Turns now={purse.lights} then={will?.lights} />{/* what she carries is lights as well: it grows and shrinks with her containers, and stands by the city from the first map on (2026-12-27) */ purse.containers > 0 && <span className="hf-brings">+{purse.containers * book.numbers.relights}</span>}</>}
       {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{/* a ship's first blow of a turn, of either kind */}<Icon id="edge" size={small ? 15 : 20} /><Icon id="block" size={small ? 15 : 20} /><b>+{then}</b></span>}
       {battle && <span id="hf-slip" ref={slipIn} onPointerOver={(e) => e.stopPropagation()} />}
     </span>
@@ -390,7 +390,7 @@ function Away({ out, day, then, small }: { readonly out: Observation["out"]; rea
 const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: number; /** From one face to the next: they lie over each other before they cover anything. */ readonly step: number }) => {
   const tip = useTip({ title: nameOf(held.id), line: lineOf(held.id) });
   const count = Object.values(held.counts)[0];
-  return <span className="hf-aboard" {...tip} style={{ marginLeft: step - size }} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
+  return <span className="hf-aboard" data-who={held.id} {...tip} style={{ marginLeft: step - size }} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
 };
 
 export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly on?: boolean }) {

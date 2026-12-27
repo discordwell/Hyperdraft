@@ -3,6 +3,7 @@
 
 import type { Asked, Seating } from "../../fight/door.ts";
 import type { Did, Pieces } from "../../fight/types.ts";
+import type { Doing } from "../../fight/whose.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { bayAt } from "../../rules/cubicles.ts";
@@ -90,6 +91,10 @@ export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly light
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
   tries(f: Fight, key: string): Tried;
+  /** Who of those aboard does something by this act, and where that is seen. */
+  doings(f: Fight, key: string, events: readonly Ev[]): readonly Doing[];
+  /** And who has done something before her first act. */
+  begun(f: Fight): readonly Doing[];
   /** Whether the act can be done now. */
   can(f: Fight, key: string): boolean;
   /** The fight without the last act of this hand: what can be done there, the key of that act, whose acts go with it, and what is called otherwise there, by the name it has now. null: it has done nothing that can be taken back (asked for so, 2026-12-24). */

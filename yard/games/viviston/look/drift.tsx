@@ -8,12 +8,13 @@ import type { Reach, Spot } from '../client/fight/arms-types.ts';
 import { calm, her, under } from '../client/her-layer.tsx';
 import { sceneryGoes } from '../client/move/leave.ts';
 import { highOf } from '../client/hold-hand.ts';
-import { Mark } from '../client/marks.tsx';
+import { otherWay } from '../client/helps.ts';
+import { Face, Mark } from '../client/marks.tsx';
 import type { PageOf, Props } from '../client/parts.tsx';
 import { Choice, Go, Page, barOf, daysWill, isPhone } from '../client/parts.tsx';
 import type { Will } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
-import { QUIET, WHY, days } from '../client/words.ts';
+import { FURTHER, QUIET, WHY, days } from '../client/words.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { url } from './art.ts';
 import type { InHand } from './hands.tsx';
@@ -75,10 +76,10 @@ export function DriftPage(props: Props) {
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal'), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
   const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, Picture>> = { heal: url('hand-flat'), further: part, grow: EMPTY }, there = useThere([...Object.values(pictures), ...(home === null ? [] : [url(home.file)])]);
   if (page === null || obs === null) return null;
-  const stand = lower(standsOf(room));
+  const stand = lower(standsOf(room)), other = page.further.open ? otherWay(obs) : null;
   const said: Readonly<Record<Deed, ReactNode>> = {
     heal: <span className="lk-good"><Mark name="blood" size={phone ? 13 : 20} />{QUIET.heal.gives(was('heal')?.blood ?? page.heal.n)}</span>,
-    further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
+    further: other === null ? SAYS.further : <>{SAYS.further}<small className="lk-helps"><Face id={other.who} size={phone ? 20 : 32} />{FURTHER.other.page(other.days)}</small></>, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
   };
   // Where each block ends: over the arm that bends over her back, and over what the others become. And how far down one can press for it.
   const { y, w: long } = stand, back = y + BACK * long, lane = 0.1134 * long, tip = (deed: 'further' | 'grow', { hand }: NonNullable<InHand['whole']>): number => { const { thing } = row[1]!, s = (thing.h * 1.5) / highOf(hand); return thing.y + (hand.wrist.y - hand.pinch.y) * s - hand.wrist.y * s * grown[deed][1]; };
