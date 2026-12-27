@@ -88,6 +88,8 @@ const OWN_NAMES: ReadonlySet<string> = new Set([HERO, RIVAL, NY.father, NY.mail]
 /** The Twelve Founders are many, and so they work where everybody else works. */
 export const worksOf = (id: string): string => (PEOPLE[id]?.name.startsWith("Twelve") === true ? "work" : "works");
 export const inSentence = (id: string): string => ((name) => (OWN_NAMES.has(name) || name.startsWith("The ") ? name : `The ${name}`))(PEOPLE[id]?.name ?? "");
+/** The same in the middle of a sentence: "the Banker", "Vivian". */
+export const amid = (id: string): string => inSentence(id).replace(/^The /, "the ");
 export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 
 // ---------------------------------------------------------------------------

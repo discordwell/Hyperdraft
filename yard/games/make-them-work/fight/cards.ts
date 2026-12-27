@@ -123,7 +123,7 @@ export const FIGHT_VERBS = {
   rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Two of yours: the first outdoes the second", worth: () => 11, makes: ["rivals"] }),
   rivalsWork: verb<{ readonly times: number }, Work>({ run: (c, p) => c.rivalsWork(p.times), words: (p) => `Everybody who outdoes or is outdone works${times(p.times)} now`, worth: (p) => 10 * p.times, reads: ["rivals"] }),
   drawRivals: verb<{ readonly more: number }, Work>({ run: (c, p) => c.drawRivals(p.more), words: (p) => `Draw ${p.more === 0 ? "" : `${one(p.more, "card")}, and `}a card for each who outdoes somebody${p.more === 0 ? ", at least one" : ""}`, worth: (p) => 5 + 3 * p.more, reads: ["rivals"] }),
-  call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. One of yours works now, again for each`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
+  call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. One of yours works now, and for each`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),
   firstday: verb<N, Work>({ run: (c, p) => c.stand("firstday", p.n), words: (p) => `Whoever signs brings ${one(p.n, "can")}`, worth: (p) => 10 + 5 * p.n, makes: ["cans"], reads: ["people"] }),
   noclocks: verb<N, Work>({ run: (c, p) => c.stand("noclocks", p.n), words: (p) => `Every morning everybody gets ${p.n === 1 ? "one can" : `${p.n} cans`} more`, worth: (p) => 16 * p.n, makes: ["cans"] }),
   month: verb<N, Work>({ run: (c, p) => c.stand("month", p.n), words: () => "Every morning whoever is highest goes up a step", worth: () => 20, makes: ["steps"] }),
