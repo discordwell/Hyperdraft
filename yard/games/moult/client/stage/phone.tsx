@@ -3,8 +3,8 @@
 //
 // Held sideways, from the left: all that is hers in one column under the left thumb (health, Shell, Moult, energy and the
 // piles), herself, the foes; the hand along the foot, UNDO and END TURN under the right thumb. A card picked up stands
-// whole over her own figure, so no foe is ever under it. A press on a card spends nothing: the next one, on the card, the
-// table or a foe, plays it. What a pointer learns by pointing, a finger learns by holding.
+// whole over her own figure, so no foe is ever under it. A press on a card spends nothing: the next one, on the card or a
+// foe, plays it, and one beside them puts it away. What a pointer learns by pointing, a finger learns by holding.
 //
 // Held upright, from the top: the foes, her Shell and Moult beside herself, the hand in two rows, and energy, UNDO and
 // END TURN along the foot. Ready and switched off: it waits for the shell to give an upright window a page (its
@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
-import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import type { CardState } from "../../../../packages/shell/src/ui/hand/Hand.tsx";
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
@@ -258,6 +258,7 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
       </span>
     );
+        {state.up && card.answer != null && <Again at={card.answer} />}
   const face = wordedOf(card.face), laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
   // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
   const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
@@ -271,12 +272,13 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
     <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at({ x: r.x - 4, y: r.y, w: laid.w, h: laid.h }) }}>
       <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot ?? undefined} press={state.up && card.answer != null} />
       {/* It says to press again, so a press on it is one. */}
-      {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
+      {state.up && card.answer != null && <Again at={card.answer} />}
     </span>
   </>);
 }
 /** How wide what a card's words mean stands beside it. */
 const MEANS_W = 300;
+const Again = (props: { readonly at: ActionKey }): ReactNode => <ActionButton actionKey={props.at} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>;
 /** The sizes of a slip's words, the largest first. */
 const LOOK_PX = [17, 16, 15, 14] as const;
 

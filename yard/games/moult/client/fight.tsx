@@ -736,6 +736,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         ghost={(card, press, seen) => takenUp(card, spots[cards.findIndex((c) => c.uid === card.uid)] ?? null, press, seen, phone, letters)}
         heldOver={(place) => (/^e\d+$/.test(place) ? OVER_A_FOE : null)}
       />
+      {/* What a finger has picked up to read is put away by a press beside it: on the shell's table that played it, and "Press again to use it" had not said so (a jar lost, a player, 2026-12-27). */}
+      {phone && choice === null && dragged === null && picked?.answer !== undefined && <div data-puts-away="" aria-hidden="true" onClick={() => send({ kind: "local", msg: { t: "drop" } })} style={{ ...at(l.ground), pointerEvents: "auto", zIndex: "calc(var(--z-live) + 1)" }} />}
       {/* The question stands over the button that answers it, clear of every plate. */}
       {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: box.size.w - l.window.x - l.window.w + 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", background: INK.vellum, boxShadow: `0 0 8px 4px ${INK.vellum}`, fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
       {going.length > 0 && <Given cards={going} to={shell?.inIt !== undefined ? { x: l.cast.stands.x + l.cast.stands.w / 2, y: l.cast.stands.y + l.cast.stands.h + hero.height * 0.3 } : { x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
