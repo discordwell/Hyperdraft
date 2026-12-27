@@ -1,14 +1,14 @@
 {
- "commit": "6382b7332a9e1b2f0b1f6682da27961527261d99",
+ "commit": "6eaead3d099c0be46bf1a6e18910edfe8d8f644e",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T17:00:12Z",
+ "moved": "2026-12-27T17:36:02Z",
  "news": {
-  "said": "The places beside a hand are circles now, and they hold still.",
-  "at": "2026-12-27T17:00:12Z"
+  "said": "A hand can be carried over any other hand again, and one that has acted has the same choices as the rest.",
+  "at": "2026-12-27T17:36:02Z"
  }
 }
