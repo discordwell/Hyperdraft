@@ -118,7 +118,7 @@ export type Spared = { readonly fight: Fought; readonly turn: Turn; readonly due
 export function sparedTurn(fights: readonly Fought[]): Spared | null {
   const all = fights.flatMap((fight) => fight.turns.flatMap((turn): (Spared & { readonly much: number })[] => {
     const [due, tied, hands] = turn.loomed ?? [0, 0, 0], full = hands > 1 && tied === hands; if (due < Math.max(8, turn.was / (full ? 8 : 7)) || turn.hits.length > 0) return [];
-    const it = turnedBy(turn, full), rough = roughOf(turn).all; return [{ fight, turn, due, full, ...it, rough, /* where nobody can say why it never came, there is little to tell */ much: rough * (1 + tied / Math.max(1, hands) / 4) * (it.by === null ? 0.4 : 1) }];
+    const it = turnedBy(turn, full), rough = roughOf(turn).all; return [{ fight, turn, due, full, ...it, rough, /* where nobody can say why it never came, there is little to tell */ much: rough * (1 + tied / Math.max(1, hands) / 4) * (it.by === null ? 0.4 : /* one of their own held in its way: a good trick, and it was every third of them */ it.by === "ship" ? 0.5 : 1) }];
   }));
   return all.reduce<(typeof all)[number] | null>((a, x) => (a === null || x.much > a.much ? x : a), null);
 }
