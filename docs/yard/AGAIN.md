@@ -47,8 +47,8 @@ of it had been painted.
   fall to pieces. A page that depends on whom the run met is looked at with one of them: four of Moult's ten bosses had none, two of Pelagic's four first the wrong one. And the
   breaks were looked at with other questions: is there a page, does a press lead on, how does it move (in one of eight films "it lies there again" was noted as a matter of time).
   Until the 27th nobody was asked what has just happened.
-- **Changed on the 27th:** `pnpm yard film seams X` photographs both sides of every break of a run and gives them to a reader who knows nothing, with that one question. In
-  [`under.md`](../../yard/tools/lead/under.md) a fight is a link in the chain of pages, and an order for a page shows what stands before it and after it.
+- **Changed on the 27th:** `pnpm yard film seams X` photographs both sides of every break of a run, and with `bosses` after every boss there is, and gives them to a reader who
+  knows nothing, with that one question. In [`under.md`](../../yard/tools/lead/under.md) a fight is a link in the chain of pages. An order for a page shows both its neighbours.
 
 ## 5. A press or a drag does not do what was meant
 **17 times, 11 of them since the 22nd,** always in play.
