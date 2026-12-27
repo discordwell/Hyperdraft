@@ -60,10 +60,12 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const point = front ? half.front : half.bench(spot);
   const cut = vast ? h * 0.1 : 0; // the vast stand behind the table: what is under its edge is not seen, however they lean
   const gap = `${(((half.front[1] - half.edge) / plan.h) * 100).toFixed(3)}cqh`;
-  const lights = c.lights ?? c.gives ?? [];
+  const lights = c.lights ?? list((play.preview?.board.cards[id] as Card | undefined)?.lights) ?? []; // one still in the hand: what it would hold here, and not what its card gives when it is burnt
   const cups = cupsOf(lights, list(then?.lights));
   // What is held can be fed to it: an empty cup waits for each light that would come.
-  if (eats && doing !== 'feed') cups.push(...(play.card(play.hold?.source ?? '')?.gives ?? []).map((of) => ({ of, state: 'asked' as const })));
+  const held = play.card(play.hold?.source ?? '');
+  const waits = eats ? doing !== 'feed' && held?.gives : play.asked.spots.has(thing(id)) && !(list(then?.lights)?.length! > lights.length) && held?.hands_on;
+  if (waits) cups.push(...waits.map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0) || (!ghost && c.kind === 'creature' && known(c.health) === 0); // it is torn from when the blow lands until it burns
   const left = falls ? 0 : known(then?.health) ?? health;

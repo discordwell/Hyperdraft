@@ -30,6 +30,7 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); Reflect.deleteProperty(document, 'elementsFromPoint'); });
 
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector<E>(sel);
+const $$ = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
 const moveOf = (id: string, kind: string, more: Partial<Move> = {}): Move => ({ id, label: id, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more });
 const creature = (name: string, size = 'small', more: object = {}) => ({ name, form: 'twiglet', kind: 'creature', size, art: '', text: '', health: 6, full_health: 8, lights: [] as string[], attacks: [] as object[], powers: [], haunts: [], can_become: [] as object[], ...more });
 const side = (front: string, bench: string[]) => ({ candles: 4, deck: 9, used: [], ghosts: [], hand_size: 3, front, bench });
@@ -147,11 +148,11 @@ it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose c
   await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
   await waitFor(() => expect($('.kin-form[data-open]')).toBeTruthy());
   const takes = (e: Element): string => getComputedStyle(e).pointerEvents || (e.parentElement ? takes(e.parentElement) : 'auto');
-  const reached = (el: Element): Element => (takes(el) === 'none' ? reached(el.parentElement!) : el);
-  if (first) tap($('[data-thing=x0]')!, by, HAND); else tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  const reached = () => $$('.kin-form[data-open] .kin-hit').reverse().find((e) => takes(e) !== 'none')!;
+  if (first) tap($('[data-thing=x0]')!, by, HAND); else tap(reached(), by);
   await waitFor(() => expect(first ? holding() : !!screen.queryByText('Grow')).toBe(true));
   expect(sent).toEqual([]);
-  tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  tap(reached(), by);
   await waitFor(() => expect(sent).toEqual(['grow']));
   styles.remove();
 });

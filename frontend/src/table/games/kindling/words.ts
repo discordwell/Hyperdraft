@@ -10,6 +10,7 @@ export const TERMS: Readonly<Record<string, string>> = {
   feed: 'Burn a card from your hand, or a ghost from either side, at a creature: its lights stay in that creature.',
   grow: 'A creature that holds all the lights a shadow wants can step into it. Not in the turn it came, and once a turn.',
   candle: 'Each side begins with six. When one of its creatures falls, a small one puts out 1, a grown one 2, a vast one 3. A side with none left has lost.',
+  ghost: 'What is left on the table of a creature that fell. Either side may feed it to one of its own instead of a card.',
   haunt: 'What a ghost leaves for good with the creature it is fed to.',
   asleep: 'It cannot attack, step back or use a power on its next turn, unless it grows.',
   held: 'It cannot step back on its next turn.',
