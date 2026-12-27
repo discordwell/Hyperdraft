@@ -6,10 +6,16 @@
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
 import type { ShellId } from "../mechanics/shells.ts";
+import { DOR } from "./dor.ts";
 import { FORTY_LEGS } from "./forty-legs.ts";
+import { HORNET } from "./hornet.ts";
 import { STAG } from "./stag.ts";
+import { WALLFISH } from "./wallfish.ts";
 
 export const SHELLS: Readonly<Record<ShellId, DealFile>> = {
   stag: STAG,
+  wallfish: WALLFISH,
+  hornet: HORNET,
+  dor: DOR,
   "forty-legs": FORTY_LEGS,
 };

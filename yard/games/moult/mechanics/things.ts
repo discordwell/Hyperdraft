@@ -11,6 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { BACK, keptOf, tornBy } from "./beasts.ts";
+import { holdsIn, kindOf, swellsBy } from "./shells.ts";
 import { TUNING, answered, fightOf, gets, getsOf, holdsRule, hurlsOf, limbsOf, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
@@ -142,7 +143,7 @@ type Kept = {
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: hard fights won with the cord on, jars sold at the shop she stands in. */
-type Carried = { /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number };
+type Carried = { /** The health the last foe to fall had started with (moult.ts `fell`). */ readonly slain?: number; readonly trophies?: number; readonly sold?: readonly string[]; readonly left?: Left; readonly dawn?: Dawn; readonly frail?: number; /** How much more the Wallfish's shell holds for the fights she has won (shells.ts `holdsIn`). */ readonly grew?: number };
 /** The relics she has had in sight in this act and gone on without. */
 type Left = { readonly act: number; readonly relics: readonly RelicId[] };
 /** As this day began: the stop she had come from, and how many relics she had. What a chest or a shop showed her in it is dealt again from this. */
@@ -505,13 +506,13 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       close: (es, s, r) => {
         const c = carried(r);
         const won = es.enc.tier === "elite" && has(es, "trophy") ? 1 : 0;
-        const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0;
-        return { ...((inner.run?.close(es, s, r) ?? r) as object), ...(slain > 0 ? { slain } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
+        const dealt = s === null ? [] : of(s).things.dealt, slain = fightOf(es)?.fell ?? 0, swells = swellsBy(kindOf(es.game), es.enc.tier);
+        return { ...((inner.run?.close(es, s, r) ?? r) as object), ...(slain > 0 ? { slain } : {}), ...(swells > 0 ? { grew: (c.grew ?? 0) + swells } : {}), ...(dealt.length > 0 ? { left: passedBy(es.run, c, dealt) } : {}), ...(won + (c.trophies ?? 0) > 0 ? { trophies: (c.trophies ?? 0) + won } : {}) };
       },
       carried: (game, r, fight, run) => {
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", run === undefined || kindOf(game).swells === null ? "" : `Your shell holds ${holdsIn(kindOf(game), run)}`, cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
