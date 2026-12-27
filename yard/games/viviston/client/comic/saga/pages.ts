@@ -77,13 +77,15 @@ export function narrated(told: Told, memory: Memory = NOTHING): Told {
   const places = sheetsOf(told).flatMap((x) => x.places), { words, said } = compose(told, places.map((q) => q.scene), (i, say) => tooMuch(places[i]!, told, say), memory);
   return { ...told, words: Object.fromEntries(places.map((q, i) => [q.id, words[i]!])), lines: said };
 }
+/** It has its words. Those of an act told on the evening of 2026-12-26 can hold "-undefined drops": they are found again. */
+const worded = ({ words }: Told): boolean => words !== undefined && !Object.values(words).flat().some((t) => t.includes("undefined"));
 /** Several acts of one run, one after another: what was said in one is not said again in the next. `heard`: in other runs. */
 export function inTurn(acts: readonly Told[], heard: ReadonlySet<string> = NOTHING.heard): readonly Told[] {
-  const said = new Set<string>(); return acts.map((act) => { const told = act.words !== undefined ? act : narrated(act, { said, heard }); for (const id of told.lines ?? []) said.add(id); return told; });
+  const said = new Set<string>(); return acts.map((act) => { const told = worded(act) ? act : narrated(act, { said, heard }); for (const id of told.lines ?? []) said.add(id); return told; });
 }
 /** The pages of an act that was told. One whose words were never found, or were found for other pictures than this build makes of it, has them found now. */
 export function pagesOf(given: Told, memory: Memory = NOTHING): readonly Page[] {
-  const sheets = sheetsOf(given), has = given.words !== undefined && sheets.every((x) => x.places.every((q) => given.words![q.id] !== undefined)), words = has ? given.words! : narrated(given, memory).words!;
+  const sheets = sheetsOf(given), has = worded(given) && sheets.every((x) => x.places.every((q) => given.words![q.id] !== undefined)), words = has ? given.words! : narrated(given, memory).words!;
   return sheets.map(({ id, places }) => ({ id, comes: "turns", panels: places.map((q) => panelOf(q, given, words[q.id] ?? [])) }));
 }
 /**
