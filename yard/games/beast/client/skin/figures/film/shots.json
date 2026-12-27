@@ -1,0 +1,40 @@
+{
+ "guard": {
+  "stands": {
+   "file": "guard-1",
+   "size": [
+    706,
+    803
+   ],
+   "foot": [
+    315,
+    800
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "guard-2",
+   "size": [
+    848,
+    686
+   ],
+   "foot": [
+    562,
+    682
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "guard-3",
+   "size": [
+    662,
+    773
+   ],
+   "foot": [
+    469,
+    770
+   ],
+   "tall": 800
+  }
+ }
+}

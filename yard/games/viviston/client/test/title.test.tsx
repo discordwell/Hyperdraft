@@ -40,7 +40,7 @@ vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLea
 const line = { fast: true, comes: () => {} };
 vi.mock("../../look/fetched.ts", () => ({ isHere: () => (line.fast ? {} : null), fetched: () => (line.fast ? Promise.resolve({}) : new Promise((done) => { const before = line.comes; line.comes = () => { before(); done({}); }; })) }));
 
-const { Title } = await import("../title.tsx");
+const { Title } = await import("../title.tsx"), { atRest } = await import("../asleep.tsx");
 let when: typeof When;
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
@@ -158,5 +158,13 @@ describe("with a run under way", () => {
     expect([when.lies(), all(kept)]).toEqual([false, before]);
     t.press("continue");
     await vi.waitFor(() => expect(t.run()).toEqual(obs), { timeout: 120_000 });
+  });
+});
+
+// Regression (2026-12-27, a test player on the live site): who came back to a run without a container found "The page stopped" in place of the title. It asked for the picture of the last one.
+describe("her containers on the title", () => {
+  it("has no arm at work, and asks for no container's picture, when none is left", () => {
+    for (const racks of [8, 12, 20]) for (const parts of [0, 3, racks]) expect(atRest(racks, parts, 0), `${racks} racks, ${parts} parts`).toEqual({ at: {}, one: null });
+    expect(atRest(20, 0, 1)).toEqual({ at: {}, one: 0 });
   });
 });

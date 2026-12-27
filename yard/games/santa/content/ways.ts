@@ -116,6 +116,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   merge: { hit: headHit, beaten: headsAgree }, merge2: { hit: headHit, beaten: headsAgree },
   timeout_small: ICICLE, timeout: ICICLE, timeout_big: ICICLE,
   spam: { traits: (es) => [{ id: "post", name: "Post", says: "For each letter in your hand, you draw 1 fewer card each turn. Letters go away at the next reset.", n: letters(es).length }] },
+  terms: { traits: (es) => { const { per } = hitOf(es, "terms", "catch"), n = per * (now(es).spent ?? 0); return [{ id: "catch", name: "The catch", says: `Its hit on the dry turn deals ${per} more damage for each token you spend. ${n === 0 ? "You have spent none since the clock reset." : `So far that is ${n} more.`}`, n }]; } },
   heisenbug: { takes: (es, foe, amount) => (keptOf(es, foe.uid).looked === true ? 0 : amount), reach: (es, foe) => keptOf(es, foe.uid).looked !== true },
   watchdog: {
     // What it was fed is yours again at the reset, but not in your hand: it has been in a dog's mouth.

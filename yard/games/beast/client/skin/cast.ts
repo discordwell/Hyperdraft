@@ -35,6 +35,8 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
+import { filmFigure } from './body/film-figure.ts';
+import { photograph, photographed, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -552,8 +554,14 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
   }
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
-  const foe = foeOf(kind);
-  if (trained !== null && foe !== null && hasFoe(foe)) {
+  const foe = foeOf(kind), shots = trained === null ? null : shotsOf(foe ?? kind, whoOf(key));
+  if (trained !== null && shots !== null) {
+    const him: Trained = trained;
+    unseen(him.stage);
+    him.rests?.();
+    wearing = filmFigure(him, root, shots, mood, photograph, () => 0);
+    waits = { comes: photographed(shots) };
+  } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
     unseen(him.stage);
     him.rests?.();

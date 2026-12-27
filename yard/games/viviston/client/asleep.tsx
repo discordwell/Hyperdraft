@@ -30,23 +30,28 @@ const LETS = 0.35, RISES = 1.5, UP = 1.02, EDGE = 12;
 const HAND = { wrist: 50, edge: 214, mid: 270, wide: 236 } as const;
 const ease = (u: number): number => { const v = Math.min(1, Math.max(0, u)); return v * v * v * (v * (6 * v - 15) + 10); };
 
+/** Who lies where as she rests: what is seen of her containers, whether the one arm is at work, and with which of them (null: with none, and its picture is not asked for). */
+export function atRest(racks: Body["racks"], parts: number, containers: number): { readonly at: Readonly<Record<string, number>>; readonly one: number | null } {
+  const is = cubiclesOf(racks, parts), own = cargoIn(racks, parts, containers), room = (n: number): boolean => is[n]?.is === "hers", free = SEEN.filter(room), many = Math.min(containers, own.length), one = many > 0 && room(LAST) ? many - 1 : null;
+  // Where each stands: first what one sees, and what is left where it always does, if nothing else came there.
+  const at: Record<string, number> = {}, taken = new Set<number>(); if (one !== null) taken.add(LAST);
+  for (let n = 0; n < (one ?? many); n++) { const to = free[n] ?? own.find((c) => !taken.has(c) && room(c)) ?? own[n]!; at[boxPart(n)] = to; taken.add(to); }
+  return { at, one };
+}
+
 /** `leaves`: something is pressed, and the arm at work is gone before her roofs shut. */
 export function Asleep({ body, leaves }: { readonly body: Body; readonly leaves: boolean }): ReactNode {
   const { racks, containers } = body, parts = partsOf(body).filter((p) => p.seat !== undefined).length, sheet = useRef<HTMLCanvasElement | null>(null), back = useRef<HTMLCanvasElement | null>(null), tells = useRef<(() => void) | null>(null);
   useEffect(() => {
     const bays = FLANK.bays; if (bays === undefined) return;
-    const is = cubiclesOf(racks, parts), own = cargoIn(racks, parts, containers), room = (n: number): boolean => is[n]?.is === "hers", free = SEEN.filter(room), works = containers > 0 && room(LAST), many = Math.min(containers, own.length);
-    // Where each stands: first what one sees, and what is left where it always does, if nothing else came there.
-    const at: Record<string, number | null> = {}, taken = new Set<number>(); if (works) taken.add(LAST);
-    for (let n = 0; n < many - (works ? 1 : 0); n++) { const to = free[n] ?? own.find((c) => !taken.has(c) && room(c)) ?? own[n]!; at[boxPart(n)] = to; taken.add(to); }
-    const one = many - 1, still = calm() || pace() === 0; let down = still || !works; const says = (): void => { void her()?.tell({ naps: true, stands: { ...at, ...(works ? { [boxPart(one)]: down ? LAST : null } : {}) } }); }; tells.current = says;
+    const { at, one } = atRest(racks, parts, containers), still = calm() || pace() === 0; let down = still || one === null; const says = (): void => { void her()?.tell({ naps: true, stands: { ...at, ...(one !== null ? { [boxPart(one)]: down ? LAST : null } : {}) } }); }; tells.current = says;
     const canvas = document.createElement("canvas"), g = canvas.getContext("2d")!; canvas.className = "hff-arms"; sheet.current = canvas; under().front.append(canvas);
     /* its arm comes out of a turret, so all but the hand is behind her */ const behind = canvas.cloneNode() as HTMLCanvasElement, q = behind.getContext("2d")!; back.current = behind; under().hold.append(behind);
     let frame = 0, t0 = 0, drawn = "", said = false, art: { readonly hand: Painting; readonly open: Painting; readonly thumb: Painting; readonly box: Painting } | null = null;
-    void Promise.all([picture(fileOf("hand-hold")), picture(fileOf("hand-rest")), picture(`grip-${THUMBS["hand-hold"]!}`), picture(paintOf(one, racks))]).then(([hand, open, thumb, box]) => { art = { hand, open, thumb, box }; }, (e: unknown) => console.warn("her hand did not come", e));
+    if (one !== null) void Promise.all([picture(fileOf("hand-hold")), picture(fileOf("hand-rest")), picture(`grip-${THUMBS["hand-hold"]!}`), picture(paintOf(one, racks))]).then(([hand, open, thumb, box]) => { art = { hand, open, thumb, box }; }, (e: unknown) => console.warn("her hand did not come", e));
     const draw = (now: number): void => {
       frame = requestAnimationFrame(draw); const she = her(), a = she?.place(`cubicle:${FROM}`) ?? null, c = she?.place(`cubicle:${TO}`) ?? null, b = she?.place(`cubicle:${LAST}`) ?? null; if (she === null || she.coming() || a === null || b === null || c === null) return;
-      if (!said) { said = true; says(); } if (!works) return void cancelAnimationFrame(frame); if (art === null) return;
+      if (!said) { said = true; says(); } if (one === null) return void cancelAnimationFrame(frame); if (art === null) return;
       if (t0 === 0) t0 = now; const t = (now - t0) / 1000 - WAITS, u = still ? 1 : ease(t / TAKES), v = still ? 1 : ease((t - TAKES - LETS) / RISES), B = bays.cubicles[LAST]!, k = (c.x - a.x) / (bays.cubicles[TO]!.x - bays.cubicles[FROM]!.x), d = Math.min(2, Math.max(1, devicePixelRatio)), key = `${innerWidth} ${innerHeight} ${b.x.toFixed(1)} ${b.y.toFixed(1)} ${k.toFixed(4)} ${u.toFixed(4)} ${v.toFixed(4)}`; if (key === drawn) return; drawn = key;
       if (u >= 1 && !down) { down = true; says(); sound.rack({ gain: -15, rate: 0.92 }); }
       const W = Math.round(innerWidth * d), H = Math.round(innerHeight * d); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; behind.width = W; behind.height = H; } for (const c of [g, q]) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); }

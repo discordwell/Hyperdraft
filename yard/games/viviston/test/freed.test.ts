@@ -30,3 +30,13 @@ test.each(["lit", "broken"] as const)("won with %s, the ships are taken over by 
   for (let i = 0; i < 400 && it.victory === null; i++) { ms += 40; draw(); } expect(it.victory).not.toBeNull(); expect(document.body.dataset["freed"]).toBe(why); expect([it.view.foes.filter((f) => f.kind === "talok").length, it.view.arms.filter((a) => a.on !== null)]).toEqual([0, []]); draw(100);
   shows(s); draw(3); expect([it.victory, document.body.dataset["freed"], it.view.foes.length]).toEqual([null, undefined, s.foes.length]); stage.dispose();
 });
+
+// Whoever ended the first turn while the flagship still came in saw nothing of that turn: what the city does before it played in its place, and a battle won so was over without a word (found 2026-12-27).
+test.each([[39, "won"], [14, null]] as const)("the first turn ended as the flagship still comes in, with %i lights, is seen", async (lights, over) => {
+  const many = Math.floor(lights / 10), b = battle(lights), s: State = { ...b, turn: 1, rank: "boss", battle: { ...b.battle!, stormed: 10 * many }, foes: b.foes.map((f) => (f.kind === "talok" ? { ...f, hull: f.max - many * Math.ceil(f.max / 4) } : f)) };
+  type Opens = { readonly open: boolean; readonly entry: object | null; readonly first_: object | null; readonly victory: object | null; readonly view: { readonly blood: number } };
+  const { stage, plays, shows } = await page(s, { calm: false, once: (q) => { const it = q as unknown as Opens; return it.open && it.entry !== null && it.first_ !== null; } }), it = stage as unknown as Opens;
+  const { state, played } = plays(s, "end"), all = lasts(played.events); let ms = 0, blood = s.blood, won = false; expect(state.over).toBe(over); expect(state.blood).toBeLessThan(s.blood);
+  shows(s, { next: over === null ? seen(state) : null, played, clock: () => (ms < all ? ms : null), legal: new Set() }); for (; ms < all; ms += 40) { draw(); blood = Math.min(blood, it.view.blood); won ||= it.victory !== null; }
+  expect([won, blood]).toEqual([over === "won", state.blood]); stage.dispose();
+});

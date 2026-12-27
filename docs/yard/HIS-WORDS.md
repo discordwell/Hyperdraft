@@ -1,8 +1,8 @@
 # His words
 
 *For designers and leads: what code cannot hold. His newest word wins. An example is an
-example ("I was simply spitballing", 12-04). A line goes when code comes to hold it. Dates are UTC. The page is public, as
-`BRIEF.md` is, where every line stands with its context. How he plays is not here.*
+example ("I was simply spitballing", 12-04). A line about one game says which, and is about that game. A line goes when code comes to hold it. Dates are UTC.
+The page is public, as `BRIEF.md` is, where every line stands with its context. How he plays is not here.*
 
 **Each game its own**
 - "I like not providing a single structure": tell every game to offer three artifacts, or how many things a shop has, and it "is inevitably going to end up with just a bunch of kind of shitty Slay the Spire clones". (12-22)
@@ -85,30 +85,16 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A map has to be "visually much more clear [about] which houses go to which ones while not losing the 'this actually looks like a town'". A harder stop has one sign "players can see quickly", and no word
   explains it. (12-25)
 - What cannot be destroyed shows no health bar, "only [...] the HP that it needs to knock something out". (12-25)
-- "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
-  gameplay hints I think that's actually good." (12-24)
-- "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
-  run the corner holds deck, map, wiki, menu, in this order; M opens the map over the page, whole, and shuts it, D the deck. (12-24)
-- "If you're adding sound, it needs to have a mute button." On every page, the title, the story and the last one too, stands a speaker, in the corner before
-  the menu: one press and nothing is heard, S does the same. (12-27)
 - Of a game where everything is dragged: "there are too many things you can do that all have their own circles nearby." And: "if there are multiple
   interactibles super close together there should be [...] a pop-out [...] like I hover over another hand and then 3 little areas appear". (12-27) So: large fields
   with one meaning each, the thing itself is the target, letting go beside everything only lets go (BRIEF 5.218).
-- "It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the [kept] card to." (12-25)
-  Of the map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
-- Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
-  upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
+- Of a map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
-- "General rule [...] every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on." (12-24) One
-  press starts, with no page and no second START behind it. Over a saved run CONTINUE comes first and largest, and the two ask once more, in their
-  own place. The tutorial has that name, never opens by itself, and is the lit one for whoever has never played.
 - "I really don't understand how "sand the rails" reduces drag." (12-24) One name, which said the opposite of what the card does to anybody
   who is no railwayman. Only such a name is changed, or one whose word hardly anybody knows and whose picture does not show it either. A name is no
   rules text: it shows something, an object, a deed, a joke ("Whale Fall", "Butter Dish"), and what the thing does stands below it. The real words
   of a game's own world stay.
-- "Cards should show if they have an upgrade or not. Little + next to the card title!" (12-24) Wherever the card or its name stands, at the size of the
-  hand, outside what shrinks; ++ for the second. Any other mark may stand beside it. So with whatever a game upgrades that is no card.
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
 - A preview is "as accurate as actual combat". (12-18) A summary always, the working on a toggle or a hover. (12-21)
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
@@ -157,5 +143,6 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - So in all we write: first what happens in a turn. Then the plain fact: "a surprise storm came and a bunch of hikers were unprepared", where we
   had put them "in town shoes". A number only if the player needs it or can picture it. Of each detail: "What does that add to anything?" (12-23)
 
-*Held by code, now or soon, and so not above:* the map ahead, right-click upgrades, explanations, UNDO,
-putting a card back, sound, phones, streaks.
+*Held by code, now or soon, and so not above; his words on them stand in `BRIEF.md`:* the map ahead, right-click upgrades, explanations, UNDO,
+putting a card back, sound, phones, streaks; the corner of every page with deck, map, wiki, speaker and menu (5.138, 5.219); Regular, Hard and Tutorial on the
+title (5.147); the + behind an upgraded name (5.143); the hand in one's own order and the place for a kept card (5.182); hands and lists of cards (5.120).
