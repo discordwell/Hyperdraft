@@ -182,7 +182,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
         return things.map((t) => (page === undefined ? null : standsAt(t, page, size.w)));
       },
       at: stoodBack("table", size, form),
-      fight: fight === null ? null : { id: fight, turn: turn! },
+      fight: fight === null ? null : { id: fight, turn: turn!, ...(game.words.turn === undefined ? {} : { says: `${game.words.turn[0]!.toUpperCase()}${game.words.turn.slice(1)} ${turn}` }) },
       // A figure is named by its letter and its number in the fight ("e2"); the game knows its foes by the number.
       over: (who) => (obs === null ? null : (game.wiki?.meant?.(obs, Number(who.replace(/^\D+/, "")))?.map(signOf) ?? null)),
       piles: pilesIn(seen, game.words.drawers),

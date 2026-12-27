@@ -2165,6 +2165,8 @@ export type GameWords = {
    * won." and "You lost." `null` for one its page says in a way of its own.
    */
   readonly over?: { readonly won?: string | null; readonly lost?: string | null };
+  /** What a turn of a fight is called where the game's pages have their own word for it ("day"): UNDO says "Back to day 3", its list and a kept run "Day 2". Absent: "turn". */
+  readonly turn?: string;
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
