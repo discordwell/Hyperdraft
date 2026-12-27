@@ -9,7 +9,7 @@ import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
 import { fresh } from "../../test/helpers/run.ts";
 import { layerOf } from "../grid.tsx";
-import { Slope } from "../slope.tsx";
+import { Slope, whaleAt } from "../slope.tsx";
 import { DESK, stateOf, storeOf } from "./page.ts";
 import { stood } from "./stood.ts";
 
@@ -31,4 +31,11 @@ it("lights at a stop pointed at the ways there and all that can still be reached
     await page.away();
   }
   expect(lit).toBeGreaterThan(100);
+});
+
+// Regression (a stranger, 2026-12-27): the whale lay on the ground on the picture Act 3 begins on, and on the map after it was sinking again.
+it("shows the whale deeper at every stop of the first two acts, and where it lies on every map of the third", () => {
+  const down = (act: number): number[] => Array.from({ length: 12 }, (_, row) => whaleAt(act, row - 1, 12));
+  for (const act of [1, 2]) expect(down(act), `Act ${act}`).toEqual([...new Set(down(act))].sort((a, b) => a - b));
+  expect(new Set(down(3)).size).toBe(1);
 });

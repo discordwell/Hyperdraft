@@ -405,7 +405,8 @@ export type Local = {
   readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
-  readonly scene: ActBegun | null;
+  /** The picture over the page till she goes on: the one an act begins on, or of a run just won what its last fight `left`. */
+  readonly scene: ActBegun | "left" | null;
   readonly removal: boolean;
   /**
    * Why the newest step of this turn that undo cannot take back was kept (engine.tsx `keptBy`), or null where none was
@@ -454,8 +455,8 @@ export type Msg =
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
   /** END TURN was pressed, and this has still to happen. */
   | { readonly t: "sure"; readonly of: string }
-  /** The picture of the act that begins, put over the page, or gone on from. */
-  | { readonly t: "scene"; readonly act: ActBegun | null }
+  /** A picture put over the page, or gone on from. */
+  | { readonly t: "scene"; readonly of: ActBegun | "left" | null }
   | { readonly t: "removal"; readonly open: boolean }
   /** RULES is open at the word the seahorse stirred for. */
   | { readonly t: "heard" };
@@ -572,7 +573,8 @@ export const ART = {
   act: (n: ActBegun, won: string | null) => `panel/act_${n}${won !== null && SECOND_BOSSES.includes(won) ? `_${won}` : ""}`,
   /** Maren where a lost run of that act ended: `her/fell_2`. */
   fell: (act: number) => `her/fell_${act}`,
-  /** The picture a won run ends on. */
+  /** What Carmine's fight left, and after it the picture a won run ends on. */
+  left: "panel/left",
   won: "panel/won",
   /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
   met: (piece: string) => `met/${piece}`,
