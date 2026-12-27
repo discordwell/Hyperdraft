@@ -9,12 +9,6 @@
 
 import type { Signal } from "./signals.ts";
 
-/** These wait for their paintings, and no run meets them yet. */
-export const WAIT: readonly string[] = [
-  "khanMother", "loveLetters", "oldestHuman", "khanCourt", "theBill", "cleaner", "drawing", "ballGame", "twoDistricts", "sonsLetPass",
-  "pilotStays",
-];
-
 export const MORE_TALES = {
   nadiaWrites: {
     after: "sister",

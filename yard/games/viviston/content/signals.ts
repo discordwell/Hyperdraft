@@ -3,7 +3,6 @@
 
 import type { Signal } from "../rules/types.ts";
 import { type SignalId, SIGNALS as TALES } from "../story/signals.ts";
-import { WAIT } from "../story/signals-3.ts";
 import { GIVEN } from "./parts/found.ts";
 import type { RunUse } from "./verbs.ts";
 
@@ -17,4 +16,4 @@ const gives = (signal: string, c: S["choices"][number]): S["choices"][number] =>
   return { ...c, gain: [...(id === "paperweight" ? c.gain : []), { v: "card", id }] };
 };
 
-export const SIGNALS = Object.fromEntries(Object.entries<S>(TALES).filter(([id]) => !WAIT.includes(id)).map(([id, s]) => [id, { ...s, choices: s.choices.map((c) => gives(id, c)) }])) as Record<string, S> as Readonly<Record<SignalId, S>>;
+export const SIGNALS = Object.fromEntries(Object.entries<S>(TALES).map(([id, s]) => [id, { ...s, choices: s.choices.map((c) => gives(id, c)) }])) as Record<string, S> as Readonly<Record<SignalId, S>>;
