@@ -132,6 +132,7 @@ export const CHART = {
   left: (n: number): string => litOr(n),
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what you carry`,
+  /** Gwen Pritchard calls the dockers out of a district. */ called: (n: number): string => `${n} more goes out in the fight, for the dockers.`,
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,

@@ -525,6 +525,8 @@ export class Fight implements C {
     }
     return first;
   }
+  /** Whoever aboard lets this hand take no hold of this; null: nobody. */
+  keepsFrom(a: Arm, id: string): string | null { return this.crew.find((m) => m.d.on.canGrab?.(this, a, m.d.n, id) === false)?.id ?? null; }
   /** Whose words keep this from standing before that rib: a hand's (its id; what it holds) or somebody's aboard. Null: nobody's. */
   keepsOff(id: string, rib: number): string | null {
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.canStand?.(this, a, d.n, id, rib) === false) return a.id;

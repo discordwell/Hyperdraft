@@ -134,7 +134,7 @@ export const MORE_PEOPLE = {
         anyBroke: (c, _a, _n, what) => { if (what.kind === "foe") c.note("breshka", "broke", Number(c.noted("breshka", "broke") ?? 0) + 1); },
         power: (c, _a, n, g) => g + n.x * Number(c.noted("breshka", "broke") ?? 0),
       },
-      asks: { text: "On the first turn your hands take nothing but ships.", on: { canGrab: (c, _a, _n, id) => (c.s.turn === 1 && !c.foe(id) ? false : undefined) } },
+      asks: { text: "On the first turn your hands take nothing but ships.", no: "Breshka lets your hands take nothing but ships on the first turn.", on: { canGrab: (c, _a, _n, id) => (c.s.turn === 1 && !c.foe(id) ? false : undefined) } },
     }),
   },
   moira: {
@@ -146,7 +146,7 @@ export const MORE_PEOPLE = {
         ends: (c, _a, n) => { for (const f of c.s.foes) within(c, n.share, f.id); },
       },
       asks: {
-        text: "It can't be thrown before the next turn is over: she has to get out first.",
+        text: "It can't be thrown before the next turn is over: she has to get out first.", no: "Moira Finch is still inside it. It can't be thrown before the next turn is over.",
         on: { throws: (c, _a, _n, id) => { const f = c.foe(id); return f === undefined || f.memo["moira"] === undefined || c.s.turn > Number(f.memo["moira"]) + 1; } },
       },
     }),

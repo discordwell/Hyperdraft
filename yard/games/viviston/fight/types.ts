@@ -620,7 +620,7 @@ export type Rule<N> = {
   readonly text: string;
   readonly on: Hooks<N, null, null>;
   /** What they ask for it: words and hooks, told right after `on`, once however many hands hold them, and not at all while a hand that `excuses` them holds them. */
-  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null> };
+  readonly asks?: { readonly text: string; readonly on: Hooks<N, null, null>; /** What a hand is told that may not do something because of it, where its own words are not enough. */ readonly no?: string };
 };
 export const rule = <N extends Record<string, number>>(r: Rule<N>): Rule<any> => r;
 
