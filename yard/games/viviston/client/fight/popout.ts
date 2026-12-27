@@ -9,7 +9,7 @@ import type { Move } from "./seam.ts";
 export type Choice = { readonly move: Move; readonly title: string; readonly says: string; readonly of: string };
 /** By its middle. */
 export type Box = Spot & { readonly w: number; readonly h: number };
-/** `of`: the thing they came out of, and `at` where that is. `now`: which of them it is as long as the pointer has gone to none. */
+/** `of`: the thing they came out of, and `at` where that is. `now`: which of them it is as long as the pointer has gone to none; -1: none, and letting go does nothing. */
 export type Popped = { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly boxes: readonly Box[]; readonly now: number };
 
 /** So long the pointer is on a thing before they come out, so that a quick pull across it brings out nothing; and so long it rests on another thing on the way before that one's come instead, s. */

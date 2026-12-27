@@ -256,3 +256,11 @@ test("a number sends that hand where the pointer is, with what it holds, and tak
   expect([sent({ x: 1640, y: 140 }, () => stage.point(2)), sent({ x: 200, y: 800 }, () => stage.point(3)), sent(stage.p("f1"), () => stage.point(1))]).toEqual(["up a1", "up a2", "up a0"]);
   expect(sent(stage.p(held), () => stage.bringsIn())).toMatch(new RegExp(`^stow:${held}:`)); expect(sent(stage.p(loose), () => stage.bringsIn())).toMatch(new RegExp(`^grab:a\\d:${loose}$`)); expect(sent(stage.p("f2"), () => stage.bringsIn())).toBe("nothing"); stage.dispose();
 });
+
+// Nobody found that the City Mirror can do anything (the owner's coordinator, 2026-12-27). It says so on a sign; and once a fight is not spent by a slip.
+test.each(phones)("the act a hand has with what it holds stands beside it on a sign: a press does it, and sliding off it or letting the hand go on its own ship does nothing, on %s", async (_, phone) => {
+  const s = board({ hand: ["burningGlass", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], crates: 4, lights: 32, turn: 3, on: { a0: "f1" } }), { stage, done, written } = await page(s, { phone }); draw(20);
+  const sign = [...(stage as unknown as { readonly actSigns: ReadonlyMap<string, { readonly x: number; readonly y: number }> }).actSigns.values()][0]!; expect(written().map((q) => q.s)).toEqual(expect.arrayContaining(["Use it", "−32"]));
+  stage.down(sign); stage.up({ x: sign.x + 150, y: sign.y + 60 }); expect(done.splice(0)).toEqual([]); stage.down(sign); stage.up(sign); expect(done.splice(0)).toEqual(["use:a0:f1"]); stage.cancel(); draw(3);
+  const p = spot(stage.p("f1")), wrist = spot(stage.onWrist(s.arms[0]!)!); goes(stage, wrist, { x: p.x, y: p.y }); draw(20); expect(stage.pop?.choices.map((c) => c.title)).toEqual(["Use it", "Let go"]); stage.up({ x: p.x, y: p.y }); expect(done.splice(0)).toEqual([]); stage.dispose();
+});
