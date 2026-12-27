@@ -287,7 +287,8 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
   const slots = useStore().skin.card;
   if (terms === null) return null;
   const from = typeof props.from?.querySelectorAll === "function" ? props.from : null;
-  const marked = new Set(findTerms(terms, props.said).map((h) => h.term.id));
+  const hits = findTerms(terms, props.said);
+  const marked = new Set(hits.map((h) => h.term.id));
   const named = termNamed(terms, props.title);
   const ids = [
     ...[...(from?.querySelectorAll("[data-term]") ?? [])].map((el) => el.getAttribute("data-term") ?? ""),
@@ -298,9 +299,11 @@ export function PopoutTerms(props: { readonly from: HTMLElement | undefined; rea
   return (
     <div data-tip-terms="" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6 }}>
       {ids.map((id) => {
-        const t = terms.byId.get(id)!;
+        const t = terms.byId.get(id)!, hit = hits.find((h) => h.term.id === id);
+        // By the word that is underlined above it. Regression (played by finger, 2026-12-27): "small ones" was underlined and its chip said "Kin".
+        const word = hit === undefined ? t.name.replace(/ N$/, "") : props.said.slice(hit.start, hit.end);
         return (
-          <InWord key={id} text={t.name.replace(/ N$/, "")} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+          <InWord key={id} text={word.charAt(0).toUpperCase() + word.slice(1)} words={termWords(t, slots)} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
         );
       })}
     </div>

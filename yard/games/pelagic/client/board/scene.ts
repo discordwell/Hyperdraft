@@ -2793,8 +2793,9 @@ export class Scene {
           const { k } = this.nudge;
           const to = f.fresh ? { x: 520, y: m.maren.y + 150 } : { x: m.zone.l + 82, y: m.zone.b - 34 };
           g.s += 0.1 * k;
-          // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen.
-          const far = m.phone ? 0.34 : 0.88;
+          // On a phone it only leans that way: a finger gives no sign that it comes, and must find it where it was seen. So does a new
+          // one, whose way to the strikes leads over her health (a player, 2026-12-27, took it for one that guards already).
+          const far = m.phone || f.fresh ? 0.34 : 0.88;
           g.x = lerp(g.x, to.x, far * k);
           g.y = lerp(g.y, to.y, far * k);
           g.rot = (f.fresh ? 0 : -0.24) * k;

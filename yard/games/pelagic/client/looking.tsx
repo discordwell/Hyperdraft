@@ -28,9 +28,9 @@ import { HAND_WORDS, encounterOf } from "./table.tsx";
 
 /** Where the cards she leaves go. */
 const LET_GO = {
-  bottom: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck" },
-  spent: { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile" },
-} as const satisfies Record<string, LetGo>;
+  bottom: { word: "BOTTOM", marked: "AT THE BOTTOM", place: "the bottom of your deck", said: "to the bottom" },
+  spent: { word: "SPENT", marked: "IN THE SPENT PILE", place: "your spent pile", said: "to the spent pile" },
+} as const satisfies Record<string, LetGo & { readonly said: string }>;
 
 /** A look that waits on her pick. `id`: which one, for one may follow another with the same cards in it. `asks`: false for one that takes a card by itself, while END TURN plays (turned.ts). */
 type Look = { readonly id: string; readonly session: number; readonly cards: readonly CardView[]; readonly letGo: keyof typeof LET_GO; readonly asks: boolean };
@@ -116,6 +116,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
       {look !== null && asks !== null && (
         <Said key={look.id} x={(places[0]!.x + places.at(-1)!.x + places.at(-1)!.w) / 2} y={places[0]!.y - saidRoom(phone)} end={saidEnd(stage, board, u, places[0]!.y - saidRoom(phone))} phone={phone} pace={pace} tip={asks}>
           {asks.title}
+          {look.cards.length > 1 && <small>{look.cards.length === 2 ? "the other goes" : "the others go"} {LET_GO[look.letGo].said}</small>}
         </Said>
       )}
       {[...going, ...(look === null ? [] : look.cards.map((card, nth) => ({ look: look.id, card, at: places[nth]!, nth, to: null })))].map((x) => (
@@ -126,6 +127,7 @@ export function Looking(props: { readonly m: Model; readonly stage: Rect; readon
 }
 
 const CSS = `
+[data-words="prompt"] small{margin-left:.7em;font-family:var(--font-body);font-size:.8em;letter-spacing:0;text-transform:none}
 @keyframes pg-look-stands{50%{translate:0 -3px}}
 [data-looked]{transition:translate .12s ease-out,scale .12s ease-out;transform-origin:50% 100%}
 [data-looked]:is(:hover,:focus-visible):not(:disabled){translate:0 -3px;scale:var(--read)}

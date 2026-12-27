@@ -95,6 +95,21 @@ describe("a fish let go", () => {
     expect(Math.min(...seen)).toBeGreaterThan(1);
   });
 
+  // Regression (played by finger, 2026-12-27): the fish is held over the finger, and its numbers lay on the shield, lit under them.
+  it("guards on a phone where its numbers are on the shield, brought there out of the attack", () => {
+    let met = 0;
+    for (const s of every(3)) {
+      const { b, u, scene, at, led } = into(s, PHONE), [way, ...more] = strikesIn(scene);
+      if (way === undefined || more.length > 0) continue;
+      const g: OrderChoice = { kind: "g", guards: way.lane.ref }, q = guardSpot(way, 0, 1, u), p = { x: q.x, y: q.y - 56 };
+      const f = b.fish.find((x) => mayOf(s, x.id, g) && mayOf(s, x.id, { kind: "s" }));
+      if (f === undefined || p.y < u.zone.b + 12) continue;
+      met++;
+      expect(led(f.id, at.attack, p).order, `${f.name} before ${way.lane.ref}`).toEqual(g);
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+
   // Regressions: a new one led to the hand said nothing there (a stranger, 2026-12-23), nor did one with no Rise (2026-12-24); on a
   // hunt's first turn he led two fry into the strikes of the next, and nothing said a word (a stranger, 2026-12-24).
   it("says why it may not go to the hand, and that a strike comes only next turn", () => {
