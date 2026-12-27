@@ -220,7 +220,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(192, 126, 32, 26, G.stone, G.line);
     p.rect(192, 137, 32, 3, G.stone2);
   },
-  clipboard: (p, t) => (other(p, "stand-1", t, 0.64), p.box(200, 154, 13, 18, G.wood, G.line), p.rect(202, 157, 9, 13, G.white), p.rect(204, 153, 5, 2, G.steel)),
+  clipboard: (p, t) => (other(p, "rest", t, 0.62), p.box(200, 154, 13, 18, G.wood, G.line), p.rect(202, 157, 9, 13, G.white), p.rect(204, 153, 5, 2, G.steel)),
   voice(p, t) {
     p.box(222, 62, 28, 38, G.white2, G.line);
     for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);

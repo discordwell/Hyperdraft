@@ -59,16 +59,37 @@ export const Gold = (props: { readonly n: number | string; readonly size?: numbe
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
 );
 
+/** The last page's patience and money: the next page says what became of them. */
+let had: { readonly health: number; readonly gold: number } | null = null;
+/** How long that stands, ms. */
+const TOLD_MS = 2600;
+function useChanged(now: { readonly health: number; readonly gold: number } | null, says: boolean): { readonly health: number; readonly gold: number } | null {
+  const [tag, setTag] = useState<{ readonly health: number; readonly gold: number } | null>(null);
+  useLayoutEffect(() => {
+    const was = had;
+    had = now;
+    if (now === null || was === null || !says || (was.health === now.health && was.gold === now.gold)) return setTag(null);
+    setTag({ health: now.health - was.health, gold: now.gold - was.gold });
+    const wait = setTimeout(() => setTag(null), TOLD_MS);
+    return () => clearTimeout(wait);
+  }, [now?.health, now?.gold, says]);
+  return tag;
+}
+const Changed = ({ n, money = false, phone }: { readonly n: number; readonly money?: boolean; readonly phone: boolean }) =>
+  n === 0 ? null : <span className="display" data-changed="" style={{ position: "absolute", left: 0, top: "100%", marginTop: phone ? 8 : 6, zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
+
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
+  // A fight shows its own; a run that has just begun has nothing behind it.
+  const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !(o.act === 1 && o.chart.at === null));
   if (o === null || v === null) return null;
   return (
     <RunBar
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
       left={
         <>
-          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />
-          <BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && <Changed n={changed.health} phone={phone} />}</span>
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && <Changed n={changed.gold} money phone={phone} />}</span>
           {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }

@@ -82,7 +82,7 @@ export function DressPage(props: Props) {
         ))(worn[slot]))}
       </div>
       <div className="col" data-region="bag" style={{ ...col, left: glass.x + glass.w + (phone ? 10 : 40), right: phone ? 10 : 40, bottom: phone ? 58 : 110, height: "auto", gap: phone ? 4 : 10, alignItems: "stretch" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{page.found === null ? "In your bag" : `You found: ${words.name(page.found)}`}</span></h2>
+        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{page.found === null || !bag.includes(page.found) ? "In your bag" : `You found: ${words.name(page.found)}`}</span></h2>
         {bag.length === 0 && <span style={{ ...PLATE, fontSize: small, alignSelf: "flex-start" }}>Nothing else to wear.</span>}
         {bag.map((id) => (
           <div key={id} data-gear={id} {...takes(id)} style={{ touchAction: "pan-y", opacity: held?.id === id ? 0.3 : 1 }}>

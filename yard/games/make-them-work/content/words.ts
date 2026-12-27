@@ -68,15 +68,20 @@ export const WAY = { name: "The calendar", runs: "across", seam: "The night bus"
 /** What the bus means at a stop. */
 export const BUS = `It is parked outside this fight, and ${PARTNER} fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
-/** What somebody posts who has just signed (the story's own lines, letter 692). */
+/** What somebody posts who has just signed (the first seven are the story's own lines, letter 692). */
 const POSTS = [
   `Thrilled to announce that I'm mowing ${HERO}'s lawn.`, `Some personal news. I work for ${HERO} now.`, "He never told me what the goal was. That's leadership.",
   `I asked ${HERO} for feedback. He was asleep. Powerful.`, `${HERO} said 'sure'. I'm still processing that.`, "Nobody tells you how heavy a sign is. Here's what I learned.", "Unpopular opinion: lawns. Agree?",
+  "I used to have a plan. Now I have a mower.", "Small win today: the edges.", "Day one. I was here at five. Nobody else was.", "What a hedge taught me about teams. A thread.", "Nobody clapped. I clapped.", "I've never been this tired. I've never been this aligned.",
 ] as const;
-/** The post of the last who signed. Where a run begins in the list is a matter of who signed first in it. */
-export const postOf = (signed: readonly string[]): string => POSTS[([...(signed[0] ?? "")].reduce((n, c) => n + c.charCodeAt(0), 0) + signed.length) % POSTS.length]!;
+/** Whoever sat at the top of an act has a post of their own. */
+const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I now report to a man in a hammock.", "I'm stepping back to spend more time with somebody else's hedge."] as const;
+/** `nth`: which fight of the run was won, from 0; `top`: the act whose boss it was, or null. */
+export const postOf = (nth: number, top: number | null): string => (top === null ? undefined : TOPS[top - 1]) ?? POSTS[nth % POSTS.length]!;
+/** What the first of them says who would come along. */
+export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning."] as const;
 /** What she says as he gets on for the first time, unless he has found something for his feet. */
-export const FIRST_RIDE = `${PARTNER}: "You're in slippers."`;
+export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
 /**
  * The last page. The owner, 2026-12-27: "he's happy, watching reels in bed with his girlfriend, and the strivers are

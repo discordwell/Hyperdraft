@@ -65,6 +65,7 @@ export default defineGame<Shape>({
     terms,
     kinds: KINDS,
     hard: "You have 45 patience, and 70 on Regular.",
+    starts: { regular: "You have 70 patience", hard: "You have 45 patience" },
   },
   engine,
   fillsWindow: true,

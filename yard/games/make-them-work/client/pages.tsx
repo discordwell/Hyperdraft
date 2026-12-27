@@ -25,7 +25,7 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
+import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
 import { slotOf } from "../content/gear.ts";
 import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARITIES, RESTS, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
@@ -141,7 +141,7 @@ export function MapPage(props: Props) {
       )}
       <div className="col" style={{ position: "absolute", left: 0, width: side, bottom: phone ? 8 : 20, alignItems: "center", gap: phone ? 4 : 12 }}>
         <ActionButton actionKey="dress" control="dress" style={{ padding: phone ? 4 : 10, width: side - (phone ? 10 : 24), display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 2 : 8, textTransform: "none", fontSize: phone ? 13 : 16 }}>
-          <Him {...him} sign={false} h={phone ? 118 : 230} dot={phone ? 1.5 : 2} />
+          <Him {...him} sign={false} h={phone ? 118 : h < 880 ? 190 : 230} dot={phone ? 1.5 : 2} />
           {m.obs.own.bag.length === 0 ? "Look at yourself" : `Change (${m.obs.own.bag.length} in your bag)`}
         </ActionButton>
         {m.obs.own.along.length > 0 && <ActionButton actionKey="chairs" control="chairs" reason="There is only one, so there is nothing to change. After a fight another one can come along." style={{ padding: phone ? "2px 4px" : "6px 8px", width: side - (phone ? 10 : 24), minHeight: phone ? 40 : 60, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, textTransform: "none" }}>{m.obs.own.along.map((who, i) => <Face key={i} who={who} h={phone ? 26 : 46} dot={1} />)}</ActionButton>}
@@ -167,7 +167,7 @@ const cameHome = ({ own: { signed }, chart: { at, stops } }: NonNullable<Model["
   signed.slice(-Math.min(ON_LAWN.most, Math.max(1, GROUPS[(stops.find((s) => s.id === at)?.group) ?? ""]?.foes.length ?? 1))).reverse();
 
 /** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it. */
-function OnTheLawn({ who, h, room, still }: { readonly who: readonly string[]; readonly h: number; readonly room: number; readonly still: boolean }) {
+function OnTheLawn({ who, says, h, room, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly room: number; readonly still: boolean }) {
   const tall = h - ON_LAWN.foot, step = Math.min(tall * ON_LAWN.apart, room / Math.max(1, who.length - 1));
   return (
     <div data-region="lawn" style={{ position: "absolute", left: 40, bottom: ON_LAWN.foot, height: tall }}>
@@ -176,7 +176,7 @@ function OnTheLawn({ who, h, room, still }: { readonly who: readonly string[]; r
           <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still}>
             {i === 0 && (
               <p data-words="story" style={{ position: "absolute", left: tall * 0.56, bottom: tall * 0.66, width: "max-content", maxWidth: 320, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
-                {postOf(who)}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
+                {says}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
               </p>
             )}
           </Mower>
@@ -214,7 +214,7 @@ export function OfferPage(props: Props) {
   return (
     <Page
       {...props} region="reward" at="street" part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{QUIET.says}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold}`} /></span>}{mended > 0 && <Back n={mended} />}</>} over={<Evening still={still} />}
-      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
+      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(wonOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss" ? obs.act : null)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
         {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}
@@ -387,8 +387,8 @@ export function SeamPage(props: Props) {
     <div data-region="seam">
       <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="on" word="GO ON" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} part={phone ? LOW_BUS : undefined} />}>
         {!phone && <h1 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)" }}>{WAY.seam}</h1>}
-        <p style={{ margin: 0 }}>{MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}</p>
-        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />You sleep: +{page.mends} patience</span>}
+        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: {MENTOR}{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}</p>
+        {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />
     </div>

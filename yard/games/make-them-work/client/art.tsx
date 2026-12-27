@@ -26,7 +26,7 @@ const SIGNS: Readonly<Partial<Record<FightVerb, string>>> = {
   highest: "step", titles: "step", rival: "rival", rivalsWork: "rival", drawRivals: "rival", call: "call", firstday: "person", noclocks: "can", month: "step", openplan: "rival", copier: "email", each: "email", archive: "email",
 };
 /** A sign on a plain ground: a card's is the first thing it does. */
-const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
+const sign = (glyph: string, ground: string, down = false): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="${down ? "rotate(180 24 16) " : ""}translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
 
 /** What he can wear: on him where there is room for it, and else as it hangs on its hook (figure/index.tsx). */
 const piece = (id: string): Drawn => (size) => (Math.min(size.w, size.h) >= 60 ? shownOn(id, size.w, size.h) : hung(id, Math.round(Math.min(size.w, size.h))));
@@ -39,7 +39,7 @@ export const art: ArtTable = {
   figure: () => null,
   standIn(key) {
     const [kind, id = ""] = key.split("/");
-    if (kind === "card" && CARDS[id] !== undefined) return sign(SIGNS[CARDS[id].does[0]!.v as FightVerb] ?? "hours", GROUNDS[CARDS[id].build as Build]);
+    if (kind === "card" && CARDS[id] !== undefined) return sign(SIGNS[CARDS[id].does[0]!.v as FightVerb] ?? "hours", GROUNDS[CARDS[id].build as Build], CARDS[id].does.some((u) => u.v === "step" && Number((u as { readonly n?: number }).n) < 0));
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
     return kind === "panel" ? room : empty(key);
   },

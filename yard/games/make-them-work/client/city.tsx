@@ -30,8 +30,9 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const last = Math.max(...map.stops.map((s) => s.row ?? 0));
   const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
   const place = new Map(map.stops.map((s) => [s.id, [(s.row ?? 0) / last, (s.col ?? 0) - (inRow(s.row ?? 0) - 1) / 2] as Pt]));
-  // The lowest stop has its words under it.
-  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, Math.min(y * h, h - (h < LOW ? 46 : 84))] as const)(onPlan(plan, u, v));
+  // The lowest stop has its words under it: where they would leave the plan, all of it is drawn up a little.
+  const lowest = Math.max(...[...place.values()].map(([u, v]) => onPlan(plan, u, v)[1])) * h, up = Math.min(1, (h - (h < LOW ? 46 : 84)) / lowest);
+  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h * up] as const)(onPlan(plan, u, v));
   const ways = map.paths.map(([from, to]) => {
     const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!];
     const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
@@ -129,8 +130,8 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
           }))(GROUNDS[s.kind] ?? GROUNDS["fight"]!),
         }}
       />
-      {map.stops.map((s) => (([x, y], sign) => (
-        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
+      {map.stops.filter((s) => !phone || !map.stops.some((o) => o.row === s.row && laid.at(o.id)[1] > laid.at(s.id)[1])).map((s) => (([x, y], sign) => (
+        <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: Math.max(2, Math.min(w - wide - 2, x - wide / 2)), width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" && !phone ? 0.35 : 1 }}>
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
