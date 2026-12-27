@@ -224,7 +224,9 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
   // Where a card still to be chosen will raise it, this is what it starts from: Daybreak said 12 before a shut clam (2026-12-25).
   const told = now.known || typeof a === "number" ? a : (soFar(a, now) ?? (a.base > 0 ? a.base : null));
-  const apiece = op.target.sel === "allEnemies" && told !== null ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))] : [];
+  const each = told === null ? [] : [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, told, { ...now.ctx, target: e.uid }), e.uid)))];
+  // One that is aimed says what each of them would take, the least first: beside a shut clam First Light said 12 and took 6 off it (every card held against its play over whole runs, 2026-12-27).
+  const unlike = op.target.sel === "chosen" && now.ctx.target === null && now.later !== true && each.length > 1, apiece = op.target.sel === "allEnemies" ? each : unlike ? each.sort((x, y) => x - y) : [];
   const lots = times(op.times, now);
   const whys = (n: number): string => {
     const why = now.later === true && now.open !== true ? "" : from(a, n, "", read(told ?? a, { ...now, known: true }) ?? n);
