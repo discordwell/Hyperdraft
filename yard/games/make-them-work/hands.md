@@ -93,11 +93,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F103. ~~STILL UPSTAIRS: the boss's plate reads PHILANTHROP, the rest is cut off. (844x390)~~ 76a9d3be4c
 - F104. ~~With thousands both buttons run over: "+2,271 H BOSS 9,613 H", the plus and the last H cut by the edge of the screen. (F98; phone2, 4.9)~~ 76a9d3be4c
 - F105. ~~The end of a day: patience falls from 38 to 14, the largest loss of an act, between two pictures. The new day and its cards stand there at once, and nobody is seen handing him anything. (phone2, 4.5)~~ 76a9d3be4c
-- F106. A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3)
-- F110. STILL UPSTAIRS with seven: three small windows in a row, the fourth alone under the first, a grey hole beside it, and "next" and the arrows cover half of the small ones. (desk2 0797, with F99)
-- F111. The last night: NEXT WEEK, the one word for Vivian beginning again, is written across the top bar over what he wears, for a second, while her number lies over the BOSS tag. It was won before it was read, and the two who came with her stand there half a second. (desk2 0866-film, with F95)
-- F112. "+3,484 H" and "+3,744 H" over two who sit side by side touch and read as one long number. (desk2 0826)
-- F113. "the Vivian 10" in the note of OVERTIME: she has a name, so no "the". (desk2 0826)
+- F106. A phone's hand: Shrug has a picture and the four beside it have only words, as if four had not loaded. All of a hand or none. (phone2, 4.7; also 1-fight on the build 043771d6c3) The kit's: its hand gives every card the picture its own words leave room for, and has no word for "none in this row".
+- F110. ~~STILL UPSTAIRS with seven: three small windows in a row, the fourth alone under the first, a grey hole beside it, and "next" and the arrows cover half of the small ones. (desk2 0797, with F99)~~ 21be50983f
+- F111. ~~The last night: NEXT WEEK, the one word for Vivian beginning again, is written across the top bar over what he wears, for a second, while her number lies over the BOSS tag. It was won before it was read, and the two who came with her stand there half a second. (desk2 0866-film, with F95)~~ 21be50983f
+- F112. ~~"+3,484 H" and "+3,744 H" over two who sit side by side touch and read as one long number. (desk2 0826)~~ 21be50983f
+- F113. ~~"the Vivian 10" in the note of OVERTIME: she has a name, so no "the". (desk2 0826)~~ 21be50983f
 - F105, seen by both: at a desk it is a small dark −40 at the left edge of the hand, half gone already; 59 patience fall to 19, Doug does not stir and says "And?". (desk2 0784-film)
 
 ## The fight: not understood
@@ -133,8 +133,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F107. ~~"BOSS 1,800 H" on both buttons: only when it fell to 1,513 and 1,355 was it seen that it is what will be left of the boss's week. With Vivian it says 9,398 while her plate says 5,049 > 3,998: the week still to come is in the one and not in the other. (phone2, 4.7 and 4.9)~~ 76a9d3be4c (an arrow stands before it, as on the plates)
 - F108. ~~END TURN's note names who does it, "the Thought Leader 26", and the button says −11: that 16 is shrugged off and 1 is Doug's own work is left out. (F44; phone2, 4.7)~~ 76a9d3be4c
 - F109. ~~"taken back" stands in red over the Run Club Captain, and held they say only "Brings 2 Interns along. Only one desk is free." (F30; phone2, 4.7)~~ 76a9d3be4c
-- F114. Over Vivian, whose first of two weeks the night fills, stands "fails" in green where everybody else has "signs": who fails, she or I? That she begins again and brings two new people, who would have cost 46 of 43 patience, only the note of OVERTIME says, after YOU GIVE IN had frightened. (desk2 0826)
-- F115. The last night: Conference Call+ on the Chief Efficiency Officer took every desk from 10 to 18 cans, and OVERTIME stayed at +7,228 to the hour, tried twice. The note says "a can for each round, until nobody has one left"; if a night has an end, no page says so. (desk2, 4.8)
+- F114. ~~Over Vivian, whose first of two weeks the night fills, stands "fails" in green where everybody else has "signs": who fails, she or I? That she begins again and brings two new people, who would have cost 46 of 43 patience, only the note of OVERTIME says, after YOU GIVE IN had frightened. (desk2 0826)~~ 21be50983f
+- F115. ~~The last night: Conference Call+ on the Chief Efficiency Officer took every desk from 10 to 18 cans, and OVERTIME stayed at +7,228 to the hour, tried twice. The note says "a can for each round, until nobody has one left"; if a night has an end, no page says so. (desk2, 4.8)~~ 21be50983f (the note says that a night has 12 rounds at the most)
 
 ## The figure (main's drawing, client/figure/drawn/)
 
