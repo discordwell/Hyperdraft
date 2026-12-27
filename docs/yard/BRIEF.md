@@ -6620,4 +6620,4 @@ the private copy of his words and in no file of this repository.)
 
 - Of two captions, "A Fuse was going to take 17 blood off us. The Great Arm broke it first. That turn cost us nothing.": "Good but "That turn cost us nothing" sounds like slop. It also reads like a log; it's supposed to be a comic and narrative. "We were one step away from death, but our Great Arm grabbed the enemy Fuse and..."".
 - So a page that tells a run is one text that runs over its pictures: what was at stake in words, then "but", then an "and…" that the next picture finishes. No day stamps, no word of a rule or a ledger (turn, damage, cost us), a number only where the number is the drama ("one drop"). Every ship, hand and person is met as somebody one knows.
-
+- On hearing that the big fight was to have plain lines only, with the jokes before and after it (2026-12-27): "it's a game; I'd like to see the mix of tension and jokes but since it's fictional you can be funny all the time". So there is no place where a joke is forbidden, the worst moment included: the danger is real, is said, and is funny. The page still says once how close it was ("one drop of blood").

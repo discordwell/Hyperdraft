@@ -179,7 +179,9 @@ runs. Its `own.md` is answered, and the rules are inside.
   that decided it days later, or that it was a walk. The worst moment gets the largest picture, one voice tells it, every number is true of that run.
   Pages about what was chosen were remembered by nobody. HOLD FAST's `client/comic/saga/` does it out of drawn pieces.
   Its words are a narrator's and no log's (BRIEF 5.217): a sentence is begun in one picture and finished by the next, the stake is said in words,
-  and no day, sum or rule stands in it.
+  and no day, sum or rule stands in it. Tension and jokes are mixed all the way, the worst moment too, and how close it was is said once.
+  Such a voice is a stock of lines, not a template: HOLD FAST has some 5,000 (`story/comic/lines.json`), each marked dry or plain and with what must be true
+  of the run, written by fourteen pairs of writer and editor in two hours, and a program that joins them (`client/comic/saga/voice.ts`).
 
 ## 7. What is shared
 
