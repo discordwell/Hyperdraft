@@ -140,11 +140,11 @@ export function Page(props: Props & Before & { readonly region: string; readonly
 }
 
 /** The place of the town a page stands before. `part`: what of it has to be in sight. */
-type Before = { readonly at: PlaceName; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
-export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over }: Props & Before) {
+type Before = { readonly at: PlaceName; /** The building, where it is a fight's. */ readonly building?: string; readonly part?: Parameters<typeof Place>[0]["part"]; /** What lies over the place, and under everything else. */ readonly over?: ReactNode };
+export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over, building }: Props & Before) {
   const tight = useForm() === "phone", top = barOf(tight);
   if (obs === null) return null;
-  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight }} part={part} w={w} h={h - top} />{over}</div>;
+  return <div aria-hidden="true" style={{ position: "absolute", left: 0, top }}><Place at={at} town={{ ...townOf(obs), tight, ...(building === undefined ? {} : { building }) }} part={part} w={w} h={h - top} />{over}</div>;
 }
 
 /** A button that is only what it holds: a card, a picture. */

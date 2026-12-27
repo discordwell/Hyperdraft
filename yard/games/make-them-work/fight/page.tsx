@@ -133,7 +133,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
   return (
     <div data-region="fight" data-night={night ? "true" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <Behind {...props} at={placeOfFight(f.group)} />
+      <Behind {...props} at={placeOfFight(f.group)} building={f.group} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}

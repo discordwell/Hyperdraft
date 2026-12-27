@@ -40,7 +40,7 @@ import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Mower, Nei
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
-import { lastNight, signedAt, townOf } from "./town.ts";
+import { lastNight, metAt, signedAt, townOf } from "./town.ts";
 import { Bar, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -165,8 +165,7 @@ const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 
 /** Whoever has just signed stands on the lawn: no more than so many, so high at most, and what the cards leave them on the page. */
 const ON_LAWN = { most: 6, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5 } as const;
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
-const cameHome = ({ own: { signed }, chart: { at, stops } }: NonNullable<Model["obs"]>): readonly string[] =>
-  signed.slice(-Math.min(ON_LAWN.most, Math.max(1, GROUPS[(stops.find((s) => s.id === at)?.group) ?? ""]?.foes.length ?? 1))).reverse();
+const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
 /** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it. */
 function OnTheLawn({ who, says, h, room, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly room: number; readonly still: boolean }) {

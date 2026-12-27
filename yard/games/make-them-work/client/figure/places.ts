@@ -4,13 +4,16 @@
 // (index.tsx `PAINTED`).
 
 import { ALL, FAR, G, MOWN, THING } from "./cities.ts";
+import { ROOM } from "./rooms.ts";
 import { person } from "./drawn/index.js";
 import { type Pen, lot, sheet, wide } from "./pen.ts";
 
 export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
 /** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
-export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string };
+export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string; /** Which building it is, by its name in fight/people.ts. */ readonly building?: string };
+/** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
+const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
 export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
 
@@ -162,11 +165,13 @@ function office(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, 126, W, 28, G.wall2);
   p.rect(ALL.x0, 154, W, 300, G.floor);
   for (let y = 160; y < 400; y += 12) p.rect(ALL.x0, y, W, 1, G.floor2);
-  for (let x = ALL.x0, i = 0; x < ALL.x1; x += 68, i++) desk(p, x, 156, i);
+  const own = ROOM[at.building ?? ""];
+  for (let x = ALL.x0, i = 0; x < (own === undefined ? ALL.x1 : OWN.from - 50); x += 68, i++) desk(p, x, 156, i);
   // A line that goes up, and a plant nobody waters.
   p.box(-92, 34, 60, 40, G.white, G.line);
   p.line(-86, 66, -62, 58, G.dark);
   p.line(-62, 58, -40, 38, G.dark);
+  if (own !== undefined) return own(p, OWN.x, OWN.y);
   p.box(384, 132, 14, 22, G.stone, G.line);
   for (const [a, b] of [[-10, -24], [-4, -34], [4, -36], [10, -22]] as const) p.line(391, 131, 391 + a, 131 + b, G.long);
 }
@@ -178,7 +183,8 @@ function apartment(p: Pen, at: Scenery): void {
   for (let x: number = ALL.x0; x < ALL.x1; x += 44) p.line(x, 156, x - 30, 230, G.walk2);
   p.rect(ALL.x0, 155, W, 1, G.line);
   // A sofa nobody has ever sat on, and one that is only for looking at.
-  for (const x of [-120, 60, 250]) {
+  const own = ROOM[at.building ?? ""];
+  for (const x of own === undefined ? [-120, 60, 250] : [-120, 60]) {
     p.box(x, 118, 104, 22, G.white, G.line);
     p.box(x - 6, 128, 116, 20, G.white, G.line);
     p.line(x + 52, 129, x + 52, 147, G.white2);
@@ -188,6 +194,7 @@ function apartment(p: Pen, at: Scenery): void {
   p.rect(200, 60, 2, 95, G.line);
   p.poly([[188, 62], [194, 44], [208, 44], [214, 62]], G.lit);
   p.box(194, 154, 14, 2, G.dark, G.line);
+  own?.(p, OWN.x, OWN.y);
 }
 /** The club's terrace at noon: a table for two, and one chair empty. `roof`: a lawn on top of a tower. */
 function terrace(p: Pen, at: Scenery, roof: boolean): void {
@@ -199,7 +206,8 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   if (roof) {
     p.rect(ALL.x0, 104, W, 3, G.white2);
     for (let x: number = ALL.x0; x < ALL.x1; x += 16) p.rect(x, 104, 2, 22, G.white2);
-    return p.rect(ALL.x0, 176, W, 300, G.grass2);
+    p.rect(ALL.x0, 176, W, 300, G.grass2);
+    return ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
   }
   p.rect(ALL.x0, 150, W, 300, G.stone);
   for (let y = 150; y < 330; y += 14) p.rect(ALL.x0, y, W, 1, G.stone2);
@@ -208,6 +216,7 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   p.poly([[140, 139], [200, 139], [196, 156], [144, 156]], G.white);
   p.rect(168, 156, 3, 12, G.line);
   for (const x of [148, 184]) (p.disc(x + 3, 133, 4, G.white2, 0.4), p.box(x + 9, 126, 3, 7, G.glass2, G.line));
+  ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
 }
 
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
