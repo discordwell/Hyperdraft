@@ -249,7 +249,7 @@ GLOSSARY = (
     ("Load", "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.", _FIRING),
     ("Power", "How hard its torpedo hits at its own depth.", _FIRING),
     ("Hull", "How much damage it can take before it sinks.", _FIRING),
-    ("Guard", "Take a torpedo in place of another boat, and fire back.", _GUARDING),
+    ("Guard", "A loaded boat that a shot passes can take the hit in place of the target, and fires back.", _GUARDING),
     ("Flagship", "The boat you must not lose.", _WINNING),
     ("Standing order", "Stays for the rest of the match.", _LAUNCH),
 )

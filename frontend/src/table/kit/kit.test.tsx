@@ -6,6 +6,7 @@ import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { Choice } from './Choice';
 import { covered, upFrom, type Box } from './clear';
+import { Painting } from './face';
 import { flies } from './flies';
 import { useArrival } from './foreseen';
 import { Hand } from './Hand';
@@ -201,6 +202,17 @@ describe('a number', () => {
     expect(told(screen.getByRole('button').firstElementChild!)).toMatchObject({ id: 'b' });
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
+
+  // 27, Minecraft: a player pointed at their own figure, framed in gold, and was told of the square of ground it stands before.
+  it('of a figure larger than a number tells before the smaller place it stands on', () => {
+    render(at(seat(), <><i data-testid="ground" data-say="Lit: no monster can come here." /><Thing id="me" data-say="You strike for 1."><i data-testid="body" /></Thing></>));
+    const [ground, body] = ['ground', 'body'].map((id) => screen.getByTestId(id)), me = body.parentElement!;
+    const box = (el: Element, width: number, height: number) => { el.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height }) as DOMRect; };
+    box(ground, 120, 130); box(body, 120, 170); box(me, 120, 170);
+    document.elementsFromPoint = () => [body, me, ground];
+    expect(toldAt(document.body, 60, 60, false, () => false)).toEqual({ sign: me });
+    Reflect.deleteProperty(document, 'elementsFromPoint');
+  });
 });
 
 // 24, SCP: Broken Auction sells a card of the hand, and a large arrow that says "back" stood on it.
@@ -275,4 +287,21 @@ it.each<[string, () => void]>([
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(screen.getByText('Pile'));
   expect(screen.getByRole('dialog', { name: 'Your graveyard' })).toBeInTheDocument();
+});
+
+// 27 December, the draft and every game: the server was started anew while a page was open. What was asked for in that second stayed a grey tile until the page was loaded anew.
+it('a picture the server refused is asked for again, and is there once the server gives it', async () => {
+  let refuses = true;
+  Object.defineProperty(Image.prototype, 'decode', { configurable: true, value: () => (refuses ? Promise.reject(new Error('refused')) : Promise.resolve()) });
+  try {
+    render(<Painting art="card/draft/refused.png" width={190} alt="Mulldrifter" />);
+    fireEvent.error(screen.getByAltText('Mulldrifter'));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByAltText('Mulldrifter')).toBeNull();
+    refuses = false;
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(screen.queryByAltText('Mulldrifter')).not.toBeNull();
+  } finally {
+    delete (Image.prototype as Partial<HTMLImageElement>).decode;
+  }
 });

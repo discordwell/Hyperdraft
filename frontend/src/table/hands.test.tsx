@@ -205,6 +205,22 @@ describe('more than one thing to choose', () => {
     press(button('Give back 2'));
     await waitFor(() => expect(made().slice(0, 2)).toEqual(['back bolt', 'back owl']));
   });
+
+  // 27, SCP: a sign with a bin and "2" stood over the hand, and the second card that was pressed let go of the first.
+  it('where so many must go, so many are marked, the button waits for them, and the oldest makes way for one more', async () => {
+    const drop = (id: string) => move(`drop ${id}`, { kind: 'drop', source: id }), of = (ids: string[], n: number) => page([step(n, board({ you: { hand: ids } }))], ids.map(drop));
+    plays({ gathers: { kind: 'drop', word: (n: number, most: number) => (n < most ? `${n} of ${most}` : `Throw away ${n}`), most: () => 2 } });
+    server.match = of(['bolt', 'rock', 'owl'], 0);
+    server.moved = (_, nth) => of([['rock', 'owl'], ['rock']][nth - 1] ?? ['rock'], nth);
+    await sit();
+    press(el('rock'));
+    expect(button('1 of 2')).toHaveAttribute('aria-disabled', 'true');
+    press(button('1 of 2'));
+    for (const id of ['bolt', 'owl']) press(el(id));
+    expect([['rock', 'bolt', 'owl'].map((id) => el(id).dataset.gathered), made()]).toEqual([[undefined, '', ''], []]);
+    press(button('Throw away 2'));
+    await waitFor(() => expect(made().slice(0, 2)).toEqual(['drop bolt', 'drop owl']));
+  });
 });
 
 // 22: six damage counters were six questions of two touches each, and none could be taken back.
@@ -292,6 +308,19 @@ describe('a finger', () => {
     expect(['bolt', 'rock'].filter((id) => held(id) === 'drag')).toEqual(taken ? [taken] : []);
   });
 
+  // 27, Nine Fires on a phone held sideways: the fire stands beside the hand and not over it. A card pulled straight into it went back without a word.
+  it('that goes out at the side of the hand takes its card to the place that lies there', async () => {
+    server.match = page([step(0)], [HIT, move('burn', { source: 'rock', placement: 'fire' })]);
+    await sit();
+    lies(hand(), 100, 200, 290, 110);
+    document.elementFromPoint = (x) => (x < 90 ? place('fire') : el(x < 200 ? 'bolt' : 'rock'));
+    point('pointerdown', el('rock'), 250, 300, 'touch');
+    for (const x of [230, 180, 120, 60]) point('pointermove', window, x, 299, 'touch');
+    expect([held('bolt'), held('rock')]).toEqual([undefined, 'drag']);
+    letGo('touch', [60, 299]);
+    await waitFor(() => expect(made()).toEqual(['burn']));
+  });
+
   const read = () => document.querySelector('.t-read')?.getAttribute('aria-label') ?? null;
   // 23: reading a card and playing it were two holds. 24: whoever read one card and went on along the hand to the next aimed with the first, all the way across.
   it('that reads a card and goes on along the hand reads the next, and up out of it takes that one along', async () => {
@@ -345,6 +374,22 @@ describe('a finger', () => {
     point('pointerdown', shade, 300, 60, 'touch'); // 23: this only closed the first
     await later(600);
     expect(read()).toBe('Imp');
+  });
+
+  // 27, Depths: the card that is read is not seen, and lay over the one beside it: held there, the finger read the first one again.
+  it('reads the card that is seen beside the one that is read', async () => {
+    await sit();
+    under(el('bolt'));
+    point('pointerdown', el('bolt'), 10, 200, 'touch');
+    await later(600);
+    point('pointerup', window, 10, 200, 'touch');
+    const shade = document.querySelector('.t-read-shade')!, bolt = el('bolt');
+    lies(bolt, 0, 180, 90, 60);
+    document.elementsFromPoint = () => [...(shade.isConnected ? [shade, bolt] : []), el('rock')];
+    under(el('rock'));
+    point('pointerdown', shade, 80, 200, 'touch');
+    await later(600);
+    expect(read()).toBe('Rock');
   });
 
   // 22, on a slow phone: the card's sheet opened under a drag, and the drag was lost; a tap opened the sheet, and the next one only closed it.

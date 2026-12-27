@@ -113,6 +113,22 @@ def test_what_opening_a_place_can_take_is_true_of_every_card_that_may_lie_there(
                         assert told[what][0] <= took[what] <= told[what][1] and (not known or told[what] == [took[what]] * 2), (card.name, heat, cards, told, took)
 
 
+# 27: two of three new players ended a turn with one card in hand, and lost by The Amnestic Broadcast and by The Helpful Knife as it was locked up. Nothing had
+# said that the guards can burn cards in their own turn.
+@pytest.mark.parametrize("cell, theirs, money, turn", [
+    ("zero 0", "broadcast", 2, [("play", "broadcast")]), ("zero 0", "broadcast", 0, [("gain",), ("play", "broadcast")]), ("knife 0", "", 0, [("heat", 1), ("heat", 1), ("lock", 1)]),
+    ("knife 1", "broadcast", 2, [("play", "broadcast"), ("heat", 1), ("lock", 1)])])
+def test_the_thieves_are_told_what_the_guards_own_turn_can_burn(cell, theirs, money, turn):
+    at = At(f"{cell} desk+", theirs=theirs, their_money=money, hand=FIVE).run(1, "back")
+    told = at.board()["night"]
+    assert "night" not in at.board("guards")
+    at.end()
+    at.s.log = []
+    burned = sum(e["n"] for e in at.do(*turn).s.log if e["what"] == "burn")
+    assert (told["burns"], len(told["by"])) == (burned, len({m[-1] for m in turn if m[0] in ("play", "lock")}))
+    assert At("zero 0", theirs="zero").board()["night"] is None
+
+
 # 24: Archive Sprint takes two of five, and the page said "Choose one", twice. The Press Conference asked with two cards out of nowhere, and the page had no
 # strip to hold up for it. What there is to choose from lies open to the one who chooses, and to nobody else.
 def test_a_question_says_how_many_cards_it_takes_and_shows_only_cards():

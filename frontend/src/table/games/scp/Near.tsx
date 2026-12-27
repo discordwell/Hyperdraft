@@ -46,7 +46,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
   return (
     <>
       <div
-        ref={play.bind('zone:tokens')} className="scp-tokens" data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
+        ref={play.bind('zone:tokens')} className="scp-tokens" data-asks="" /* what is told of the money lay over what it costs */ data-own-touch="" data-side={side} data-free={free ? '' : undefined} data-hint={hint ? '' : undefined}
         style={{ ...box(row.tokens), '--cols': cols, '--lamp': unit(lamp) } as CSSProperties} onPointerDown={free ? take : undefined} role="img" data-say={what} aria-label={next ? what : `Actions left: ${actions}`}
       >
         {Array.from({ length: most }, (_, i) => (thieves
@@ -62,7 +62,7 @@ function Tokens({ s, row, onFlame }: { s: Site; row: Row; onFlame: (at: { x: num
 
 function Purse({ at }: { at: Rect }) {
   const { board, table } = usePlay<Scp>(), move = table.moves.find((m) => m.kind === 'gain');
-  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money)}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
+  const inside = <span className="scp-money" data-say={SAYS.money('Your', board.you.money, move && Number(/\d+/.exec(move.label)?.[0]))}><Sign is="coin" /><Stat of="you.money" label="Your money" /></span>;
   return (
     <div className="scp-purse" style={box(at)} data-move={move?.id}>
       {move ? <MoveButton move={move} twice className="scp-bare">{inside}</MoveButton> : inside}
@@ -107,6 +107,12 @@ function Late() {
   return table.yours && rounds < 5 ? <span className="scp-late" data-say={SAYS.rounds(rounds, board.you.side === 'guards')}><Sign is="glass" />{rounds}</span> : null;
 }
 
+/** The guards can burn cards in their own turn too, and more than you hold: said where you end yours (2026-12-27: two of three new players lost by it unwarned). */
+function Night() {
+  const { board, table } = usePlay<Scp>(), { night, you } = board;
+  return table.yours && night && night.burns > you.hand_size ? <span className="scp-night" data-say={SAYS.night(night.burns, night.by, you.hand_size)}><Sign is="burn" />{span([0, night.burns])}<em><Sign is="skull" />?</em></span> : null;
+}
+
 /** `away`: they are in the corridor, and what can be pressed is there. `over`: the match is, and nothing can. */
 export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: number; y: number } | null) => void; away: boolean; over: boolean }) {
   const { board } = usePlay<Scp>(), guards = board.you.side === 'guards', asked = offers(board) !== null;
@@ -122,7 +128,7 @@ export function Near({ s, onFlame, away, over }: { s: Site; onFlame: (at: { x: n
         {!away && (
           <div className="scp-controls" data-waits={board.run || over ? '' : undefined} style={box(row.controls)}>
             <Controls />
-            <Late />
+            <div className="scp-by-end"><Late /><Night /></div>
           </div>
         )}
       </div>

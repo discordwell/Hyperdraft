@@ -27,9 +27,7 @@ from src.table.telling import value
 MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
 LOOK = 1500  # positions looked at for a win nothing can stop, and as many for a loss in plain sight, before every move of a line
 FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
-#: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
-#: (37 deals from both sides), four times Hard's tries at its own two turns won half.
-AHEAD = 4
+AHEAD = 4  # turns played out after this one for a guest's lines, as many as Hard looks
 JUDGE = judge.taught("guest.json")
 #: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
 #: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often, burn out less and
@@ -105,6 +103,51 @@ def carried(s: Any, c: int, place: int = 1) -> dict[str, int]:
     ahead.do(("open",))
     return {"burns": sum(e["n"] for e in ahead.log if e["what"] == "burn"),
             "money": -sum(e["n"] for e in ahead.log if e["what"] == "money" and e["side"] == THIEVES and e["n"] < 0)}
+
+
+def night(s: Any) -> Optional[dict[str, Any]]:
+    """The most cards the guards can burn in their own next turn, and with what, as the thieves can count it: every order they have
+    not seen, and every monster that burns as it is locked up and may lie in a cell, as far as the actions and the money go.
+    (2026-12-27: two of three new players held one card at the end of a turn, and lost by it without having been told of any danger.)"""
+    def burns(do: Any) -> int:
+        ahead = s.clone()
+        ahead.log, ahead.seat = [], GUARDS
+        ahead.flags.pop("ending", None)
+        do(ahead)
+        return sum(e["n"] for e in ahead.log if e["what"] == "burn")
+
+    def played(c: int) -> int:
+        def do(ahead: Any) -> None:
+            ahead.hand[GUARDS] = [c]
+            ahead._do_play(c)
+        return burns(do)
+
+    def locked(c: int, place: int) -> int:
+        def do(ahead: Any) -> None:
+            ahead.cells[place].card = c
+            ahead.lock_up(place)
+        return burns(do)
+
+    # Each with the actions and the money it takes.
+    found: list[tuple[int, int, int, str]] = []
+    curtains = sorted((p for p in s.laid() if s.hidden_from(THIEVES, s.cells[p].card)), key=lambda p: -s.cells[p].heat)
+    hidden = [c for c in left(s) if curtains and s.cards[c].kind == MONSTER and "won" in s.cards[c].on and locked(c, curtains[0])]
+    known = [(s.cells[p].card, p) for p in s.laid() if p not in curtains]
+    for c in left(s):
+        card = s.cards[c]
+        if card.kind == C.ORDER and "play" in card.on and "targets" not in card.on and (n := played(c)):
+            found.append((n, 1, card.cost, card.name))
+    for c, p in known + list(zip(hidden, curtains)):
+        card = s.cards[c]
+        if card.kind == MONSTER and "won" in card.on and (n := locked(c, p)):
+            found.append((n, 1 + max(0, card.need - s.cells[p].heat), 0, card.name))
+    most: tuple[int, list[str]] = (0, [])
+    for some in range(1, 1 << len(found)):
+        these = [x for i, x in enumerate(found) if some >> i & 1]
+        short = max(0, sum(x[2] for x in these) - s.money[GUARDS])
+        if sum(x[1] for x in these) + (short + C.GAIN - 1) // C.GAIN <= s.acts_due(GUARDS):
+            most = max(most, (sum(x[0] for x in these), sorted({x[3] for x in these})))
+    return {"burns": most[0], "by": most[1]} if most[0] else None
 
 
 def unseen(s: Any, me: int) -> dict[str, Any]:
@@ -344,6 +387,7 @@ class SCP(TableGame):
                 "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
                 "cells": [cell(p) for p in range(1, len(s.cells))], "unseen": not_seen,
                 "run": None if run is None else self._run(s, run, me, show, not_seen["monsters"]),
+                **({"night": night(s)} if me == THIEVES and s.to_move() == (THIEVES, "main") else {}),
                 "question": self._question(s, me, show), "cards": cards}
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
