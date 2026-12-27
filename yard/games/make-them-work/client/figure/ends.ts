@@ -72,7 +72,7 @@ export function paintStop(canvas: HTMLCanvasElement, t: number, w: number, h: nu
   still.rect(BUS.nose + 9, 48, 3, BUS.road - 50, "#8f8a86");
   still.box(BUS.nose + 2, 42, 17, 11, "#efe8d8", LINE);
   still.text("BUS", BUS.nose + 5, 45, "#2f2a38");
-  parked(still, BUS.nose + 58, BUS.road - 1);
+  parked(still, BUS.nose + 48, BUS.road - 1);
   if (!along.includes(speaks)) still.put(person(speaks, { pose: "signed", t, zoom: 1.15, yaw: -34 }), BUS.nose + 30, BUS.road);
 }
 
