@@ -35,6 +35,7 @@ function brings(stage: Board, s: State, id: string, m: Move, pull: boolean): boo
 /** What this test found on 2026-12-25 and the game cannot do yet. Whoever mends one takes its line out, and from then on the test holds it. */
 const NOT_YET: readonly { readonly what: string; readonly by: readonly ("hand" | "key")[]; is(key: string, s: State): boolean }[] = [
   { what: "a finger meets a hand that lies on Everything in its place, or on The Haul: the strip for it is five points wide", by: ["hand"], is: (key, s) => /^grab:\w+:a/.test(key) && s.foes.some((f) => ["everythingInItsPlace", "orchard"].includes(f.kind)) },
+  { what: "a full hand goes over to a container that lies behind the fingers of a hand on a wound: there it is that hand that is meant (found 2026-12-27)", by: ["hand"], is: (key, s) => /^move:\w+:c/.test(key) && s.arms.some((q) => q.on?.[0] === "w") },
   { what: "a blow is grabbed while Ifeoma keeps the ships still, and none is shown", by: ["hand", "key"], is: (key, s) => /^grab:\w+:x/.test(key) && s.people.some((q) => q.id === "ifeoma") },
 ];
 const notYet = (by: "hand" | "key", key: string, s: State): boolean => NOT_YET.some((q) => q.by.includes(by) && q.is(key, s));

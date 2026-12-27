@@ -54,7 +54,7 @@ export type Arm = { -readonly [K in keyof Card]: Card[K] } & {
   waits: string | null;
   /** It came while a turn was ending: it is there for the next one, empty or not. */
   fresh: boolean;
-  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. */
+  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. `unpacked` 1: what it holds it took out of a cubicle this turn. */
   memo: Memo;
 };
 
@@ -303,8 +303,6 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   canDrop?(c: C, a: Hand, n: N): boolean;
   /** It may throw what it holds though it has had its act. Once a turn. */
   again?(c: C, a: Hand, n: N, id: string): boolean;
-  /** It may stow what it holds though it has had its act. */
-  stowsNow?(c: C, a: Hand, n: N, id: string): boolean;
   /** true: what it holds can be thrown though it could not be (a foe just caught, a wound, a hand). */
   flies?(c: C, a: Hand, n: N, id: string): boolean | undefined;
   /** Whether it can throw this at a wound, `to` being w0-w4. */

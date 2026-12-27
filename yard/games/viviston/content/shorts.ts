@@ -76,7 +76,7 @@ const SHORTS: Readonly<Record<string, Short>> = {
   pileUp: { as: "Thrown and hit ships are caught", own: "The blows of both hit the one left", metal: "Thrown and hit ships are caught" },
   pinkie: { as: "Takes no place while it holds", metal: "Never takes a place, and stays" },
   politeCough: { as: "{each:word} squeezes a hand on ships", metal: "Its squeezes go to different ships" },
-  pouch: { as: "Stows in the turn it grabs", own: "Stows at once and stays rested", metal: "Stows at once, and mends it" },
+  pouch: { as: "Stows, and acts again", own: "Stows, acts again and stays rested", metal: "Stows, acts again, and mends it" },
   raw: { as: "+{each} grip for each free wound", own: "+{each} grip for each wound" },
   readingLamp: "Every blow goes where it holds",
   seam: "{x:times} its grip on a wound",
