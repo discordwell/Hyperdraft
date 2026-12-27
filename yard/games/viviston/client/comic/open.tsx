@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useLater } from "../../../../packages/shell/src/app/later.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { pace } from "../move/pace.ts";
+import type { Heard } from "../mute.tsx";
 import type { Observation } from "../../rules/observe.ts";
 import type { Arrival } from "../../story/comic/pages/arrival.ts";
 import { type Act, comesTo, kept, toldSoFar } from "./chapter/keep.ts";
@@ -70,11 +71,11 @@ export function tellsArrival(on: () => void, called: string): void {
 export const toRead = (inRun: boolean): readonly { readonly title: string; readonly line: string; readonly go: () => void }[] => [{ ...COMIC_WORDS.intro, go: readsIntro }, ...(inRun && toldSoFar().length > 0 ? [{ ...COMIC_WORDS.run, go: () => readsRun() }] : [])];
 
 /** `on`: what came after it stands there. */
-export function Album({ on }: { readonly on: boolean }): ReactNode {
+export function Album({ on, ...heard }: Heard & { readonly on: boolean }): ReactNode {
   const open = useSyncExternalStore(hear, album, () => null), { it, lost } = useLater(READER), over = open?.leaves === true && on;
   useEffect(() => { if (over) gone(); }, [over]);
   if (open === null || over) return null;
-  if (it !== null) return <it.Reader open={open} motion={pace()} />;
+  if (it !== null) return <it.Reader open={open} motion={pace()} heard={heard} />;
   if (lost) queueMicrotask(() => closeAlbum());
   return null;
 }

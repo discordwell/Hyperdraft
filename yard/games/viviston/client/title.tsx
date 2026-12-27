@@ -42,7 +42,8 @@ import { atOnce, awaits, lessonComes, willGoOn } from "./needs.ts";
 import { leaving } from "./move/leave.ts";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
-import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
+import { SoundSign } from "./mute.tsx";
+import { Opener, bodyOf, isPhone } from "./parts.tsx";
 import { dealt } from "./shapes.ts";
 import { rowOf } from "./streak.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
@@ -150,7 +151,7 @@ export function Title({ box, model, send }: Props) {
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
       </div>
       <KeptMarks phone={isPhone(box)} />
-      <span className="hf-corner"><SoundSwitch model={model} send={send} /><ComicSign /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
+      <span className="hf-corner"><SoundSign model={model} send={send} /><ComicSign /><WikiSign /><Opener words={TITLE_WORDS.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} /></span>
     </div>
   );
 }
