@@ -11,8 +11,6 @@ export const FIGURE = { w: 640, h: 1280 } as const;
 const TALL: Readonly<Record<string, number>> = { abernathys: 1.03, agnieszka: 0.92, bashir: 0.95, claire: 1.06, colin: 0.97, doreen: 0.95, esperanza: 1, fatoumata: 0.97, junho: 0.95, keepDry: 1.06, lucian: 0.98, luis: 0.94, maud: 0.88, nasrin: 0.88, ngaire: 0.86, norm: 1.05, obuya: 0.93, petty: 0.95, sixtieth: 1.06, sunny: 1.04, szabo: 0.98, tam: 0.95, ulla: 1.05, usher: 1.06, warden: 1.04, wiebke: 0.96, wilf: 0.93 };
 /** Width to height, of those who are not simply somebody upright. */
 const BROAD: Readonly<Record<string, number>> = { abernathys: 0.89, agnieszka: 0.43, bashir: 0.53, bernadette: 0.78, claire: 0.64, colin: 0.53, doreen: 0.34, esperanza: 0.49, fatoumata: 0.38, ifeoma: 0.53, junho: 0.38, keepDry: 0.58, lucian: 0.48, luis: 0.57, lunt: 0.31, maud: 0.5, nasrin: 0.38, ngaire: 0.5, norm: 0.89, obuya: 0.5, petty: 0.52, pim: 0.8, sixtieth: 0.39, sunny: 0.45, szabo: 0.58, tam: 0.59, ulla: 0.65, usher: 0.56, warden: 1.06, wiebke: 0.47, wilf: 0.39 };
-/** How broad somebody is, by their height. */
-export const broadOf = (id: string): number => (BROAD[id] ?? 0.38) * (TALL[id] ?? 1);
 /** From where to where their feet stand, in widths of the picture: under them lies the shadow. */
 const FEET: Readonly<Record<string, readonly [from: number, to: number]>> = { abernathys: [0.06, 0.92], agnieszka: [0.00, 0.94], bashir: [0.06, 0.93], bernadette: [0.08, 0.90], claire: [0.27, 0.98], colin: [0.28, 0.68], doreen: [0.10, 0.71], esperanza: [0.20, 0.81], fatoumata: [0.10, 0.60], ifeoma: [0.06, 0.70], junho: [0.34, 0.62], keepDry: [0.15, 0.77], lucian: [0.00, 0.62], luis: [0.03, 0.76], lunt: [0.31, 0.61], maud: [0.17, 0.61], nasrin: [0.24, 0.50], ngaire: [0.32, 0.74], norm: [0.05, 0.95], obuya: [0.02, 0.67], petty: [0.52, 0.75], pim: [0.09, 0.83], sixtieth: [0.26, 0.40], sunny: [0.10, 0.79], szabo: [0.09, 0.67], tam: [0.03, 0.76], ulla: [0.15, 0.77], usher: [0.38, 0.76], warden: [0.00, 0.81], wiebke: [0.11, 0.88], wilf: [0.21, 0.41] };
 /** The widest a figure gets beside its height: arms reach out of the frame. */
@@ -20,7 +18,7 @@ const MOST = 1.05;
 export const isSomebody = (id: string): boolean => Object.hasOwn(HEADS, id);
 
 /** The slim ones first: in the long passage they stand in the nearest doors, or whoever is broad would hide all behind them. */
-export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
+export const slimFirst = (ids: readonly string[]): readonly string[] => ids.toSorted((a, b) => Number(isLow(a)) - Number(isLow(b)) || (BROAD[a] ?? 0.38) - (BROAD[b] ?? 0.38));
 
 /** The figure's own size and place in its frame: its feet are on the lower edge. */
 export function fitted(id: string, w: number, h: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
@@ -38,3 +36,9 @@ export function stands(id: string, foot: Point, high: number, shape = 1.25): { r
   const w = (high * FIGURE.w) / FIGURE.h / shape, broad = BROAD[id] ?? 0.38, f = fitted(id, broad * FIGURE.h, FIGURE.h), [x, y, wide] = HEADS[id] ?? [0.5, 0.25, 0.5];
   return { lay: { put: `person:${id}`, at: [foot[0], foot[1] - high / 2], w }, mouth: [foot[0] + (((f.x + x * f.w) / FIGURE.w) - 0.5) * w, foot[1] - high + ((f.y + (y + 0.24 * wide) * f.w) / FIGURE.h) * high] };
 }
+/** Hardly half as high as the others: in a door their face is where the words of others stand. */
+export const isLow = (id: string): boolean => (TALL[id] ?? 1) < 0.75;
+/** How broad somebody is, by their height. */
+export const broadOf = (id: string): number => (BROAD[id] ?? 0.38) * (TALL[id] ?? 1);
+/** Of a common build. The cabin and the long passage are made for such: whoever is low has their face among the words there, or outside the picture (Oksana, 2026-12-27), and whoever is very broad hides the others. */
+export const isUpright = (id: string): boolean => !isLow(id) && broadOf(id) <= 0.85;

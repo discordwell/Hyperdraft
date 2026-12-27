@@ -78,7 +78,7 @@ describe("the comic of a run", () => {
     for (let seed = 300; seed < 320; seed++) {
       const { told, worst } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (worst.n === 0) continue;
       const hurt = told.scenes.filter((x) => ["worst", "beat", "lowest", "bleeds", "blow"].includes(x.s) || (x.s === "earns" && x.took === true)); if (hurt.length === 0) missing.push(`run ${seed}: nobody hurt her, and ${worst.kinds.join(", ")} took ${worst.n}`);
-      if (worst.n >= 7 && !(hurt.some((x) => "turn" in x && x.turn?.blood === worst.left) || hurt.some((x) => x.s === "earns"))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${told.scenes.map((x) => x.s).join(" ")}`);
+      if (worst.n >= 7 && !(hurt.some((x) => "turn" in x && x.turn != null && (x.turn.blood === worst.left || /* of two that took as much it is the rougher one */ x.turn.was - x.turn.blood >= worst.n)) || hurt.some((x) => x.s === "earns"))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${told.scenes.map((x) => x.s).join(" ")}`);
     }
     expect(missing).toEqual([]);
   }, 120_000);
@@ -283,8 +283,8 @@ describe("the comic of a run", () => {
       const [x0, y0, w, h] = q.box, shot = shotOf(q.picture.of), told = `run ${seed}, act ${act.act}, ${q.id}: “${(q.says ?? []).map((b) => b.text).join(" ")}”`;
       if (shot !== null) for (const t of shot.things) { if (t.t !== "person") continue; const { mouth: [mx, my] } = stands(t.id, [0, 0], 1, 1); if (on(q, [x0 + w / 2 + (t.at[0] + mx * t.high - shot.at[0]) * shot.k, y0 + h / 2 + (t.at[1] + my * t.high - shot.at[1]) * shot.k], 0.03 * t.high * shot.k)) wrong.push(`${told} on ${t.id}`); }
       else for (const l of q.picture.lays ?? []) {
-        // Only the cabin and the passage: at a door the words are at somebody's feet.
-        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
+        // Only the cabin, the passage and her rooms: at a door the words are at somebody's feet.
+        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage|room)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
         if (on(q, [x0 + ((l.at[0] + (mx * high) / wide - sx) / sw) * w, y0 + ((l.at[1] + high / 2 + my * high - sy) / sh) * h], (0.03 * high * h) / sh)) wrong.push(`${told} on ${id}`);
       }
     }
