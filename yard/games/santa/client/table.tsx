@@ -93,7 +93,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Body[], framed: { rea
     cards: D.cards,
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     // They end where the place of whoever sleeps there begins, behind them at the right (stand.ts `sleeperAt`): one sees who one has come for. What hangs over somebody hides nobody, and Krampus has the last roof to himself.
-    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, u: D.him / DESK.him })],
+    figures: [hero, ...standing(enemies, { from: krampus ? win.x + w * 0.56 : heroX + D.reach, to: win.x + (krampus || hangs(enemies.at(-1)?.enemy) ? wide : Math.min(wide, sleeperAt(w, floor, heroH / DESK.him).x)), edge: win.x + w - 16, floor, room, ceiling: win.y + D.top, plateY, plateH: D.plate, past: heroX + D.plateW / 2 + 6, u: D.him / DESK.him })],
     limit: phone ? { x: w * 0.36, y: 4, h: D.limit } : { x: win.x + w / 2, y: win.y + 8, h: D.limit },
     sack: { x: win.x + (phone ? 6 : 14), foot: floor + (phone ? 10 : 24), w: D.sack },
     held: phone ? { x: heroX + 34, y: win.y + 6, w: 140 } : { x: heroX + 50, y: win.y + 80, w: 210 },
