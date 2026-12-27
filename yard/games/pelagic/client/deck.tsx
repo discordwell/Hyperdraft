@@ -44,14 +44,14 @@ export const DECK_WORDS = {
   /** The act's least, by how many go; and under the pointer what it counts and how many are over it. */
   needs: (act: number, least: number, down: number) => ({ title: `At least ${least}`, line: needsSaid(act, least, down) }),
   cast: (n: number) => (n === 0 ? "not cast yet" : n === 1 ? "cast once" : `cast ${n} times`),
-  hunt: (marks: readonly string[]) => `Next hunt: ${listed(marks, "or")}`,
+  hunt: (marks: readonly string[]) => `Next fight: ${listed(marks, "or")}`,
   leave: (name: string) => `Leave ${name} home`,
   take: (name: string) => `Take ${name} down`,
   cannot: (name: string, act: number, least: number) => `${name} cannot stay: Act ${act} needs ${least} cards.`,
   always: (name: string) => `${name} always goes down.`,
   later: "Not here.",
   stays: (names: readonly string[]) => `${listed(names)} ${names.length === 1 ? "stays" : "stay"} home`,
-  back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back.`,
+  back: (names: readonly string[], act: number, least: number) => `Act ${act} needs ${least} cards: ${listed(names)} came back from home.`,
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   come: (names: readonly string[]) => `${listed(names)} will be beside you against Carmine.`,
   /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23), and another, asked with "instead of" alone, why so few were offered and once a Wreckfish only (2026-12-24): those she took on the way are not asked. And one kind of those who may, `n` of them going down. */
