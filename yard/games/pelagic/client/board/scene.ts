@@ -68,6 +68,8 @@ export type Hand = { readonly id: number; x: number; y: number; order: OrderChoi
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "tired" | "doze";
 export type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
 
+/** Where a strike comes to one of the hunter's other bodies. */
+const sideOf = (part: Pick<Actor, "x" | "y" | "w">): Pt => ({ x: part.x - part.w * 0.3, y: part.y });
 const still = (x: number, y: number): Goal => ({ x, y, rot: 0, s: 1, f: 1, w: 9, z: 3, up: 0, fade: 1, beside: false, tense: 0, reach: 0, coil: 0, strike: 0, hit: 0, leave: 0, dead: 0, tired: 0, doze: 0 });
 
 /** Whose back a guest is on, and which of how many places there (saddle.ts). */
@@ -2275,7 +2277,8 @@ export class Scene {
   }
   /** Where a fish's own strike comes to the hunter. */
   private runEnd(fish: number, hunter: Actor): Pt {
-    return this.runs.get(fish)?.end ?? struckAt(this.board, this.m, hunter.w * 0.42);
+    // One that has struck once already has no run any more: a second strike of it at a part of the Man o' War went to the body (by hand, 2026-12-27).
+    return this.runs.get(fish)?.end ?? (this.isPart(hunter.id) ? sideOf(hunter) : struckAt(this.board, this.m, hunter.w * 0.42));
   }
 
   /** One comes: brought by a creature it comes out of that, by Maren out of her arms; kin come from the open water. */
@@ -3129,7 +3132,7 @@ export class Scene {
   /** A beaten hunter where its own way down has it by now. */
   private lay(a: Actor, end: End, dt: number): void {
     const l = laidAt(end, this.calm ? Infinity : this.clock);
-    Object.assign(a, { x: l.x, y: l.y, rot: l.rot, roll: l.roll, hit: l.recoil, leave: l.leave, strike: l.strike, coil: 0, tense: 0, reach: 0, dead: 0, wan: 0, tired: 0, doze: end.limp === undefined ? 0 : 1, shake: 0, v: {} });
+    Object.assign(a, { x: l.x, y: l.y, rot: l.rot, roll: l.roll, hit: l.recoil, leave: l.leave, strike: l.strike, coil: 0, tense: 0, reach: 0, dead: 0, wan: 0, tired: 0, doze: 0, shake: 0, v: {} });
     follow(a, "f", end.hers === true ? 1 : -1, 17, dt);
     follow(a, "s", 1, 13, dt, 0.7);
     if (a.count !== null) {
@@ -3524,7 +3527,7 @@ export class Scene {
       const S = r.from === null ? { x: from.x + from.w * 0.5, y: from.y + from.w * 0.5 * Math.sin(from.rot) } : { x: from.x + from.w * 0.46, y: from.y };
       // Down to one that lies under the foot of the water, a strike comes from above.
       const part = r.to === null ? undefined : this.actor(FIG.foe(r.to));
-      const at = part === undefined ? struckAt(b, m, (H?.size.w ?? 300) * 0.38) : { x: part.x - part.w * 0.3, y: part.y };
+      const at = part === undefined ? struckAt(b, m, (H?.size.w ?? 300) * 0.38) : sideOf(part);
       const same = ids.filter((o) => this.runs.get(o)!.to === r.to);
       const aside = same.indexOf(id) - (same.length - 1) / 2;
       const high = tall(b.hunter) && H !== undefined;

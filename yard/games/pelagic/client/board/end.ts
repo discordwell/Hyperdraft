@@ -28,10 +28,13 @@ const DIVES = -0.52;
 /** How much of its way along the bed it has done as its head comes down there. */
 export const BEFORE = 0.28;
 
+/** How far a body that is down hangs, alive or not (draw.ts `motionOf`). */
+export const SLACK = 0.85;
+
 /** Where its body is and how it lies, at `clock`. */
 export function laidAt(e: End, clock: number): Laid {
   const l = goesDown(e, clock);
-  return e.limp === undefined ? l : { ...l, recoil: 0, strike: 0, lids: 1 };
+  return e.limp === undefined ? l : { ...l, recoil: 0, strike: 0, sink: Math.max(l.sink, SLACK), lids: 1 };
 }
 function goesDown(e: End, clock: number): Laid {
   const t = clock - e.at;
