@@ -508,6 +508,8 @@ const ENDING: readonly EndingSlot[] = [
   ...page("a3-end-grass"),
   ...page("a3-end-one-out", [is(OUT)], "scene/a3-end-morning"),
   ...page("a3-end-morning"),
+  // 2026-12-27, the owner's exact words, for the painting of this page: "someone has written "redesignate to Apollyon?" in pen under
+  // Keter and then scratched it out, kinda underneath and at an angle" (art/pen-note.py). It stays through any new look of the page.
   ...page("a3-end-page"),
   ...page("a3-day-one", [], "panel/end_card"),
 ];
