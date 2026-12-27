@@ -1,4 +1,4 @@
-// The run's opening (intro.ts), drawn over the whole page: six pictures, edge to edge, that go by as from a train's
+// The run's opening (intro.ts), drawn over the whole page: seven pictures, edge to edge, that go by as from a train's
 // window. Each brings its own words with it: the telling's in the logo's letters where the picture is empty, and then what is
 // said, one after another, in a plate at the mouth that says it, so no name is written beside it. Who says more than one
 // thing has a plate for each, one under the other, a breath apart. The shell tells which comes, goes on at a press anywhere
@@ -67,7 +67,7 @@ const PAGES: readonly Page[] = [
   {
     // 2026-12-23, the owner's wording on the banner: keep it. 2026-12-27, he: "Your character would be a ghost, at best, in
     // the beginning. You're not alive, you're hamburger!"
-    shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Out of a hamburger with ear tag 904 stuck in it comes the ghost of a cow, and chews.",
+    shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Out of a bitten hamburger with ear tag 904 stuck in it comes the ghost of a cow, and chews.",
     breaks: ["You are a cow and you were eaten", "by the worst fucking people"],
     whole: true,
     // A page less wide than the painting loses its left: the banner is read to its end.
@@ -76,11 +76,11 @@ const PAGES: readonly Page[] = [
   },
   {
     // 2026-12-23, the owner's wording on the sign and the upper doors, and 2026-12-27 on the last: keep it.
-    shows: "The Devil's desk before a motel with a big sign: LOSERTOWN. Over the doors: return to middle school, fired on the first day, 40 and single, called the teacher mom, reply all, bullied for enjoying trains. Daisy stands at his desk.",
+    shows: "The Devil's desk before a motel with a big sign: LOSERTOWN. Over the doors: return to middle school, fired on the first day, 40 and single, called the teacher mom, reply all, bullied for enjoying trains. Daisy stands at his desk, and he holds out a room key with the number 6 to her, that of the last door, the only one that is shut.",
     breaks: [],
     whole: true,
-    desk: { keeps: [0.4, 0.5], said: [{ mouth: [0.232, 0.572], side: "left", toward: "left", along: 44, foot: true, larger: 1.08, says: [{ w: 330, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 320, lines: ["Though in your case it's"] }, { w: 270, lines: ["Now, what am I going"] }] }] },
-    phone: { keeps: [0.4, 0.22], said: [{ mouth: [0.232, 0.572], side: "left", toward: "left", along: 24, foot: true, says: [{ w: 180, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 160, lines: ["Though in your case it's"] }, { w: 140, lines: ["Now, what am I going"] }] }] },
+    desk: { keeps: [0.4, 0.5], said: [{ mouth: [0.256, 0.556], side: "below", toward: "left", along: 10, larger: 1.08, says: [{ w: 330, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 320, lines: ["Though in your case it's"] }, { w: 270, lines: ["Now, what am I going"] }] }] },
+    phone: { keeps: [0.4, 0.22], said: [{ mouth: [0.256, 0.556], side: "below", toward: "left", along: 6, says: [{ w: 180, lines: ["You're in hell. Human Hell,", "to be precise. Cow Heaven", "was too crowded and, well,"] }, { w: 160, lines: ["Though in your case it's"] }, { w: 140, lines: ["Now, what am I going"] }] }] },
   },
   {
     shows: "A room with a model railway under the sign BULLIED FOR ENJOYING TRAINS. Six men tell a big red bull demon in studded leather everything about trains, all at once; on his badge stands: Staff, Clinker. He looks at Daisy in the door, and his eyes are two hearts.",
@@ -97,6 +97,13 @@ const PAGES: readonly Page[] = [
     phone: { keeps: [0.4, 0.5], said: [{ mouth: [0.545, 0.44], side: "right", toward: "right", along: 26, foot: true, larger: 1.2, says: [{ w: 180, lines: ["Do you have any idea how"] }, { w: 90, lines: [] }, { w: 210, lines: ["I wanna eat grass and smoke weed,", "not be forced to learn about the", "politics of Napoleonic-era Sweden"] }] }] },
   },
   {
+    shows: "The harness and the collar lie on the floor with his badge. The bull demon ties a green neckerchief round his neck, beaming, and all six men have an arm up: a watch, a ring of keys, a timetable, a lantern, a shovel, a flag. Daisy is half out of the door and waits.",
+    breaks: [],
+    whole: true,
+    desk: { keeps: [0.7, 0.5], said: [] },
+    phone: { keeps: [0.7, 0.3], said: [] },
+  },
+  {
     shows: "The Devil's black engine rolls out of its shed at night. Daisy is in the cab, the bull demon shovels coal, and the six men open the gates, throw the switch, oil a wheel and look at a watch.",
     breaks: [],
     whole: true,
@@ -104,10 +111,10 @@ const PAGES: readonly Page[] = [
     phone: { keeps: [0.1, 0.8], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.14, 0.425], side: "below", toward: "left", along: 80, larger: 1.2, says: [{ w: 160, lines: ["Nobody's in the shed from"] }] }] },
   },
   {
-    shows: "Daisy in the cab of the engine under way, the bull demon at the coal behind her, caught, and the Devil riding beside it with a hand to his hat.",
+    shows: "Daisy in the cab of the engine under way, the bull demon at the coal behind her, caught, and the Devil riding beside it with a hand to his hat. Behind his back two of the six men look out of the coal in the tender.",
     breaks: [],
-    desk: { keeps: [0.85, 0.5], said: [{ mouth: [0.812, 0.262], side: "left", toward: "left", along: 84, says: [{ w: 243, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] }] },
-    phone: { keeps: [0.85, 0.22], said: [{ mouth: [0.812, 0.262], side: "left", toward: "left", along: 49, says: [{ w: 108, lines: ["That's my", "engine, ma'am.", "Step down, and", "we'll say no"] }] }] },
+    desk: { keeps: [0.85, 0.3], said: [{ mouth: [0.757, 0.185], side: "below", toward: "right", along: 400, says: [{ w: 432, lines: ["That's my engine, ma'am. Step down,"] }] }] },
+    phone: { keeps: [0.85, 0.05], said: [{ mouth: [0.757, 0.185], side: "below", toward: "right", along: 208, says: [{ w: 226, lines: ["That's my engine, ma'am. Step down,"] }] }] },
   },
 ];
 /** The type's size in a plate as the pages were drawn, and the least it is on the desk; and the corner drawn out to the mouth, longer than elsewhere (`CSS`): there are up to eight in a picture, and one of them speaks. Regression (a stranger's look, 2026-12-27): he gave the bull's lines to the man beside him, and hers to the bull. */
@@ -232,16 +239,16 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
           const p = plateAt(on, size, form, s, tx);
           const k1 = p.px / SAID[form].px;
           // The corner is that of the plate said last; one that does not stand at the mouth has it halfway down.
-          const corner = props.shown - 1 - turn.first, at = s.foot === true ? turn.says.length - 1 : 0;
+          const corner = props.shown - 1 - turn.first, at = s.foot === true ? turn.says.length - 1 : 0, beside = s.side === "left" || s.side === "right";
           const tall = (n: number): number => p.px * 1.2 * ((s.says[n]?.lines.length ?? 0) + 1) + PAD[form];
-          const mouth = (n: number): number => (n !== at ? tall(n) / 2 : s.foot === true ? tall(n) - p.mouth : p.mouth);
+          const mouth = (n: number): number => (!beside || (n === at && s.foot !== true) ? p.mouth : n !== at ? tall(n) / 2 : tall(n) - p.mouth);
           return (
             <div key={i} data-opening-said="" style={{ position: "absolute", display: "flex", flexDirection: "column", gap: BREATH[form] * k1, alignItems: "flex-start", ...(s.side === "right" ? { right: size.w - p.x - p.w } : { left: p.x }), ...(s.side === "below" || s.foot === true ? { bottom: size.h - p.edge } : { top: p.edge }) }}>
               {turn.says.map((text, n) => {
                 const here = n <= corner;
                 // Each has its room from the first, so none is moved by the next.
                 return (
-                  <div key={`${n}${here}`} style={{ transformOrigin: s.side === "left" || s.side === "right" ? `${s.side === "left" ? "0" : "100%"} ${mouth(n)}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...(!here ? { visibility: "hidden" } : k === 0 ? {} : { animation: `lt-said ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) both` }) }}>
+                  <div key={`${n}${here}`} style={{ transformOrigin: beside ? `${s.side === "left" ? "0" : "100%"} ${mouth(n)}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...(!here ? { visibility: "hidden" } : k === 0 ? {} : { animation: `lt-said ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) both` }) }}>
                     <Say {...(n === corner ? { mouth: { side: s.side, at: mouth(n), toward: s.toward } } : {})} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
                       {n === 0 && <span className="sr-only" data-intro-by="">{`${turn.by}: `}</span>}
                       <span data-words="story">{broken(text, s.says[n]?.lines ?? [])}</span>

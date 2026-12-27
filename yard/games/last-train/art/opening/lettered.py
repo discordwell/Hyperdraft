@@ -1,4 +1,5 @@
 """Letters and small signs set on a painting by code, so that a word is changed without painting anything again."""
+import math
 import tempfile
 from pathlib import Path
 
@@ -37,8 +38,8 @@ def box(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def words(im, quad, lines, face="sign", color="#38205c", fill=0.86, lead=0.98, wide=1.0, high=0.82, most=None, drop=0.0):
-    """`lines` as large as they fit a blank sign, whose corners are `quad` (from the upper left, clockwise, px of the painting). `wide`: how far the letters are drawn out; `most`: their size at most; `drop`: how far up they are moved for letters that hang."""
+def words(im, quad, lines, face="sign", color="#38205c", fill=0.86, lead=0.98, wide=1.0, high=0.82, most=None, drop=0.0, behind=False):
+    """`lines` as large as they fit a blank sign, whose corners are `quad` (from the upper left, clockwise, px of the painting). `wide`: how far the letters are drawn out; `most`: their size at most; `drop`: how far up they are moved for letters that hang; `behind`: something stands before the sign, and the words are behind it."""
     side = lambda p, q: ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) ** 0.5
     w = int(max(side(quad[0], quad[1]), side(quad[3], quad[2])) * FINE)
     h = int(max(side(quad[0], quad[3]), side(quad[1], quad[2])) * FINE)
@@ -64,7 +65,23 @@ def words(im, quad, lines, face="sign", color="#38205c", fill=0.86, lead=0.98, w
     W, H = int(max(p[0] for p in quad)) + 3 - x0, int(max(p[1] for p in quad)) + 3 - y0
     at = [((x - x0) * FINE, (y - y0) * FINE) for x, y in quad]
     mask = drawn.transform((W * FINE, H * FINE), Image.PERSPECTIVE, _coeffs([(0, 0), (w, 0), (w, h), (0, h)], at), Image.BICUBIC).resize((W, H), Image.BOX)
+    if behind:
+        bare = np.asarray(im.crop((x0, y0, x0 + W, y0 + H))).min(2) > 170
+        mask = Image.fromarray((np.asarray(mask) * bare).astype("uint8"))
     im.paste(Image.new("RGB", (W, H), color), (x0, y0), mask)
+
+
+def watch(im, cx, cy, side, long, hour, minute, tilt):
+    """Hands on a watch's blank dial, whose middle is `cx`, `cy`: the minute hand `long` px, the dial turned by `tilt` degrees, with the clock."""
+    k, x0, y0 = 6, int(cx - side / 2), int(cy - side / 2)
+    dial = im.crop((x0, y0, x0 + side, y0 + side)).resize((side * k, side * k), Image.BICUBIC)
+    pen, x, y = ImageDraw.Draw(dial), (cx - x0) * k, (cy - y0) * k
+    for deg, share, wide in (((hour + minute / 60) * 30, 0.6, 0.18), (minute * 6, 1, 0.13)):
+        at = math.radians(deg + tilt)
+        pen.line([(x, y), (x + math.sin(at) * long * share * k, y - math.cos(at) * long * share * k)], fill="#3F2955", width=int(wide * long * k))
+    r = 0.13 * long * k
+    pen.ellipse([x - r, y - r, x + r, y + r], fill="#3F2955")
+    im.paste(dial.resize((side, side), Image.LANCZOS), (x0, y0))
 
 
 def tag(im, quad, color="#4a2a3f"):
@@ -94,4 +111,25 @@ def badge(im, cx, cy, w, turn, head, name):
         b, c = f.getbbox(text), f.getbbox("H")
         d.text((W / 2 - (b[0] + b[2]) / 2, (top + foot) / 2 - (c[1] + c[3]) / 2), text, font=f, fill=fill)
     s = s.rotate(turn, Image.BICUBIC).resize((W // k, H // k), Image.LANCZOS)
+    im.paste(s, (int(cx - s.width / 2), int(cy - s.height / 2)), s)
+
+
+def fob(im, cx, cy, w, text):
+    """A motel key in a lock over it: its large pink tag hangs from the lock, `w` px wide, its middle at `cx`, `cy`."""
+    k, h = 6, w * 1.75
+    W, H = int(w * 1.4 * k), int(h * 1.5 * k)
+    s = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(s)
+    x, y, ln = W / 2, H / 2 + h * 0.1 * k, max(2.2, w * 0.07) * k
+    # The bow of the key in the lock, and the chain.
+    d.ellipse([x - 0.17 * w * k, y - 0.86 * h * k, x + 0.17 * w * k, y - 0.66 * h * k], outline=INK, width=int(ln * 1.9))
+    d.ellipse([x - 0.13 * w * k, y - 0.84 * h * k, x + 0.13 * w * k, y - 0.68 * h * k], outline=(214, 170, 84), width=int(ln * 0.9))
+    d.line([(x, y - 0.67 * h * k), (x, y - 0.42 * h * k)], fill=INK, width=int(ln * 1.3))
+    for grow, fill in ((ln * 1.3, INK), (0, (247, 126, 176)), (-ln * 1.2, (240, 88, 152))):
+        a, b = 0.5 * w * k + grow, 0.5 * h * k + grow * 1.5
+        d.polygon([(x, y - b), (x + a, y), (x, y + b), (x - a, y)], fill=fill)
+    f = _font("words", int(w * 0.72 * k))
+    b = f.getbbox(text)
+    d.text((x - (b[0] + b[2]) / 2, y - (b[1] + b[3]) / 2), text, font=f, fill=(255, 246, 234))
+    s = s.resize((W // k, H // k), Image.LANCZOS)
     im.paste(s, (int(cx - s.width / 2), int(cy - s.height / 2)), s)
