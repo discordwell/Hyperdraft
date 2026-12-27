@@ -8,7 +8,7 @@
   "Load": "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.",
   "Power": "How hard its torpedo hits at its own depth.",
   "Hull": "How much damage it can take before it sinks.",
-  "Guard": "Take a torpedo in place of another boat, and fire back.",
+  "Guard": "A loaded boat that a shot passes can take the hit in place of the target, and fires back.",
   "Flagship": "The boat you must not lose.",
   "Standing order": "Stays for the rest of the match."
 }

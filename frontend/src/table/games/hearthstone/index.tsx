@@ -19,7 +19,8 @@ import './read.css';
 import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
-  const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
+  // A hero is told of as the strip names him: "attacks Warrior", and nobody asks who Tetsu the Smith is.
+  const card = (id: string | null | undefined) => { const c = id ? step.board.cards[id] ?? before.cards[id] : undefined; return (c?.kind === 'hero' ? c.class : c?.name) ?? 'a card'; };
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
@@ -31,7 +32,7 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
     case 'pick': return step.placement === 'hearth' ? `burns ${card(step.source)}` : step.placement === 'hand' ? `takes ${card(step.source)} back`
       : step.placement === 'table' ? `brings ${card(step.source)} out of the fire` : step.label.startsWith('Melt ') ? `melts ${at}` : `chooses ${at ?? 'no more'}`;
     case 'toss': return at === 'a card' || !at ? 'looks at a card' : step.board.put_back.includes(step.targets[0]) ? `puts ${at} aside` : `keeps ${at}`;
-    case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^put/, 'puts');
+    case 'done': return `${step.label.charAt(0).toLowerCase()}${step.label.slice(1)}`.replace(/^keep/, 'keeps').replace(/^swap/, 'swaps');
     case 'end': return 'ends the turn';
     default: return step.label;
   }

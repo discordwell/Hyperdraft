@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useCovered } from '../../../turning';
 import type { BoardProps } from '../../module';
 import { say } from '../../audio';
-import { Controls, Place, Thing, usePlay } from '../../kit';
+import { Controls, MoveButton, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { still } from '../../kit/motion';
 import { FIRST, LATER, bake, isBaked, type Job } from './bake';
@@ -344,7 +344,7 @@ function useLate<T>(now: T, ms: number): T {
 /** `now`: the house as far as its points have been counted. `tells`: its cats tell them in this beat, and nothing floats off its numbers. `grown`: how large its plate is. */
 function Places({ who, at, board, stake, house: now, tells, grown, leading, over, beat, late }: { who: Who; at: Layout; board: CatsBoard; stake: PlaceName | null; house: House; tells: boolean; grown: number; leading: boolean; over: PlaceName | null; beat: CatBeat | null; late: number }) {
   const side = useLate(now, late);
-  const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1;
+  const house: HouseAt = at[who], mine = who === 'you', s = at.s, z = mine ? Z.places : 1, edge = at.phone ? 30 * s : 0;
   const bowl = house.bowl.w / 150, fill = side.counts.bowl / Math.max(1, side.holds);
   const scene = beat?.side !== who ? undefined : beat.kind === 'sick' || beat.kind === 'falls' ? 'sick' : beat.kind === 'well' ? 'well' : undefined; // it is called until all of it is counted
   return (
@@ -359,7 +359,7 @@ function Places({ who, at, board, stake, house: now, tells, grown, leading, over
         <Painted job={{ what: 'bowl', fill: Math.min(1.5, Math.round(fill * 4) / 4), sick: side.sick, px: pxFor(bowl) }} style={{ left: BOWL_BOX[0] * bowl, top: BOWL_BOX[1] * bowl, width: BOWL_BOX[2] * bowl, height: BOWL_BOX[3] * bowl }} />
         {scene === 'sick' && <b className="cats-sick-word">Sick!</b>}
       </span>
-      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={over} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine && at.phone ? [house.touch[p].x + 30 * s - house.signs[p].x, house.touch[p].x + house.touch[p].w - 30 * s - house.signs[p].x] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
+      {PLACES.map((p) => <PlaceSign key={p} who={who} house={side} told={tells} late={late || undefined} place={p} size={house.sign} over={leading ? over : null} under={over} up={mine && !at.phone ? house.signs[p].y - house.touch[p].y - 14 * s : undefined} ends={mine ? [house.touch[p].x + edge - house.signs[p].x, house.touch[p].x + house.touch[p].w - edge - house.signs[p].x] : undefined} k={s} style={{ left: house.signs[p].x, top: house.signs[p].y, zIndex: mine ? Z.signs : Z.foe + 3 }} />)}
       <Head who={who} house={house} score={side} told={tells} grown={grown} late={late} board={board} s={s} mine={mine} over={over} />
     </>
   );
@@ -432,7 +432,7 @@ const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.ca
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
   const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes, stays = [] } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
-  const go = table.watching || !!marked || table.moves.some((m) => m.kind === 'pass');
+  const pass = table.moves.find((m) => m.kind === 'pass'), go = table.watching || !!marked || !!pass;
   return (
     <>
       {/* It counts the cats that still come, and not those that stay in it to the end. */}
@@ -443,7 +443,7 @@ function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
       <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
         {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
         {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
-        <Controls />
+        <Controls>{marked && pass && <MoveButton move={pass} className="cats-keep">{pass.label}</MoveButton>}</Controls>
       </div>
     </>
   );

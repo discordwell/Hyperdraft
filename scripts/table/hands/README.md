@@ -5,7 +5,7 @@ An agent plays the page as a person does: it looks at a picture, presses or pull
 Between two orders the page sleeps; two pages of a machine draw at once (`HANDS_AWAKE`), the others wait their turn.
 
 1. **A server here,** never the live one: `HYPERDRAFT_TABLE_DIR=~/hands/matches uvicorn src.server.main:socket_app --port 8400`, with the client built. The rules
-   compiled (`scripts/compile_cores.py`), or the computer thinks less far in its seconds than on the site.
+   compiled, or the computer thinks less far in its seconds than on the site. `scripts/table/lead/serve.sh` does all of it.
 2. **A seat:** `scripts/table/hands/seat.sh cats-desk 1500x811 cats`, a phone held sideways `844x390f`. It prints the player's folder and its one command.
 3. **The player:** an agent that knows nothing, started with the Agent tool and not in a workflow. The whole message: "Read `<tree>/scripts/table/hands/PAPER.md` and do what
    it says. Your folder is …, your command is …", and one line for who it is. Three a game: one who knows card games, at a desk, Regular and then Hard; one who

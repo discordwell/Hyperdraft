@@ -4,7 +4,8 @@
     python scripts/table/hearth_learn.py fit   OUT... --to src/ai/hearthstone/judge.json    needs numpy and scipy
     python scripts/table/hearth_learn.py duel  A B --deals 300 --procs 4                    two judges, the quick player
 
-Run it again when cards or decks have changed: play, fit from the judge that played, and once more from the new one.
+When cards or decks have changed: play, fit from the judge that played, and once more from the new one. Then let the new one play the
+old one before it goes in: two fitted later foretold the winners as well or better and won 47 (1,000 matches) and 38 of 100 (294).
 """
 from __future__ import annotations
 

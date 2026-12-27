@@ -27,9 +27,7 @@ from src.table.telling import value
 MOST_LINES, MOST_IN_A_LINE, FEW = 8, 12, 3
 LOOK = 1500  # positions looked at for a win nothing can stop, and as many for a loss in plain sight, before every move of a line
 FIRST_TRIES, NEXT_TRIES = 3000, 1200  # play-outs that find the first move of a line, and each one after it
-#: Turns played out after this one for a guest's lines, two more than Hard looks: against Hard that won 74 of 100 matches
-#: (37 deals from both sides), four times Hard's tries at its own two turns won half.
-AHEAD = 4
+AHEAD = 4  # turns played out after this one for a guest's lines, as many as Hard looks
 JUDGE = judge.taught("guest.json")
 #: The thieves in the lines of a guest who guards. The quick player's own thieves leave most of the last thefts of a match
 #: undone, so guards were told 90 of 100 and robbed; these believe in more monsters, are right more often, burn out less and

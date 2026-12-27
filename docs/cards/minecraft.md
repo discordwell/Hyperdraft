@@ -60,3 +60,21 @@ The other seven decks of the old game are in the code and are not dealt.
 - What each lane's ground gives you now and one deeper, and whether you have mined it this turn.
 - Health, oil, materials, gear and own strike of both players.
 - Before you let go: what this does, with the numbers before and after.
+
+## For whoever builds on
+
+- **The bot's weights cannot be made again from the repository** (`W`, `KEY`, `SPECIAL`, `MAT` in `src/ai/minecraft/bot.py`). They were fitted to who won in quick matches, then some were changed by hand; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/minecraft/`. Two things made the fit work: ten cards drawn at random in each match got another worth, or a card the bot never plays never gets one; and the weights were judged by matches, not by how well they foretold.
+- **A Creeper is worth -6 to the bot, and that is meant.** It goes up with its first strike. When it was worth more alive, a ready one inside a base struck 116 times of 214; now 99 of 113.
+- **A Lost Soul is worth 0.7 in the hand beside its price** (`HELD`). At 0 the bot throws it into lit lanes without a torch, at 1.5 it sits on it.
+- **Builder against Box of Horrors lies on two sides of even:** the Builder wins 59 of 100 on Hard and 44 on Regular. Whatever the lists, the two levels are 15 to 20 points apart there: count both before you touch either deck. The Builder's one Snow Golem is part of it; with two he won 69 on Hard.
+- **Count decks compiled and at the site's speed.** With a sixth of its time Hard plays another game: the Builder won 75 of 100 and the Raider 33.
+- **There is no recipe for a Bed.** When there was one, Beds were built by the score and matches stalled. The Bed has 6 health, since one TNT took a Bed of 4 by itself.
+- **After a change to `scene/land.js` or to the cameras in `scene/places.ts` run `scripts/minecraft-art/door.mjs` again.** Until the land is built in the browser, and wherever there is no WebGL, a painting of it made by that script stands there, and figures and squares are laid over it.
+
+**Tried, and did not work**
+
+- One world to dig through in place of the three lanes: whoever began won 92 of 100, or half the matches never ended.
+- Tuning the bot's weights by small random steps against itself: after 10,200 matches 42 of 100 against the ones set by hand. A second fit on twice the matches: 48 (2,464 matches).
+- A third Explore Map in the Miner for his third Strip Mine: 61 of 100 against the Builder on Hard, 39 against the Horrors on Regular.
+- Cards that need no dark, so that the Horrors are stuck less: they are, and win 47 of 100 on Regular after 54.
+- Naming a bad pairing after 100 matches: two that stood at 64 and 62 came to 56 and 54 after 290.
