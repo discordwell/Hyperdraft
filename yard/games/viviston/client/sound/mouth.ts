@@ -60,6 +60,8 @@ const STOOD = 500;
 const weighing = (heft: number): { readonly rate: number; readonly gain: number; readonly dip: number } => { const k = Math.max(0.2, heft); return { rate: k ** -0.5, gain: 14 * Math.log10(k) - 2, dip: 4 * k ** 2 }; };
 /** How much higher each of several is that climb: most of a semitone. */
 const STEP = 1.05;
+/** The settings are others now, and what sounds already goes by them too: told only with the next sound, a turn rang on after the sound was off (found 2026-12-27). */
+export const keeps = (set: Settings): void => mouth?.setSettings(set);
 /** Says it, never twice alike in a row (varied.ts). The music, which the shell plays, gives way by `dip`. */
 export function say(sound: Sound, { rate = 1, step, dip = 0, less = 0, ...how }: How = {}, meets?: { /** ms into the sound */ readonly at: number; /** ms from now */ readonly in: number }): void {
   if (mouth === null || document.hidden) return;

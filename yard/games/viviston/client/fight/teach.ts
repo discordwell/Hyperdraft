@@ -26,7 +26,7 @@ export const firstHand = (): boolean => !hushed && !["hand", "half", "caught"].s
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
-const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told", /* two came through a whole act with none, and stood before one of 39 whom nobody had told that a hand can lie on it (2026-12-26) */ "wound"]);
+const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told", "remains", /* two came through a whole act with none, and stood before one of 39 whom nobody had told that a hand can lie on it (2026-12-26) */ "wound"]);
 
 /** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
 let hushed = false;
@@ -92,6 +92,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) learnt("cover");
   if (rules.ends(f).events.some((e) => e.t === "block" && f.things.some((x) => x.id === e.id && x.kind === "wreck"))) learnt("wreck covers");
   if (dragging !== null || hushed) return null;
+  // The last ship broke with no hand on it: the fight waits for its wreck, and nothing else is of use any more (2026-12-27).
+  if (f.remains === true) { say("remains", f.things.find((x) => x.kind === "wreck" && x.home === null && !held(x.id) && f.arms.some((a) => rules.can(f, `grab:${a.id}:${x.id}`))), "The fight is won. This wreck waits for a hand."); return all[0] ?? null; }
   // Before all else, and alone: what it is one plays with (2026-12-26). It stands there until the first hand is on a ship.
   if (firstHand()) { const hand = f.arms.filter((a) => f.foes.some((x) => rules.can(f, `grab:${a.id}:${x.id}`))).at(-1); if (hand !== undefined) return { what: TAKES_A_SHIP, at: hand.id, text: "Drag a hand onto a ship to\u00a0hold\u00a0it." }; }
   const help = isDue(PULLS_OVER, f.turn) ? relief(f, rules) : null;
@@ -121,7 +123,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("fling", flies, "Caught, it can be thrown at another ship.");
   // And what can be done about it, in the same line (asked for so by the lead, 2026-12-22): it waits for a turn on which that is so.
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
-  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : " To hold something else, pull a hand there."}`);
+  const byArm = /* of a ship that is caught what lies on it is the ship */ change !== undefined && f.foes.some((x) => x.id === change.on && rules.caught(f, x)) ? " by its arm" : "";
+  say("full", f.turn > 1 && f.arms.length > 0 && f.arms.every((a) => a.on !== null && !a.acted) && (change !== undefined || known("holds")) ? END : undefined, `Every hand is holding. They work again as the turn ends, and each is 1 weaker after.${known("holds") ? "" : ` To hold something else, pull a hand there${byArm}.`}`);
   // Only while the long ship is there at the end of the turn too: without it no window fires.
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes.
@@ -173,6 +176,6 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Its words were asked for so by the lead, 2026-12-22: "What does nothing is spent too." had to be read three times.
   say("idle", idle ? END : undefined, "An empty hand is gone when the turn ends. Another comes.");
   // Said where nothing else is left to do but to end the turn (asked for so by the lead, 2026-12-22: the page tells once that a full hand can do this).
-  say("holds", f.turn > 1 && !free ? change : undefined, "Pull this hand onto something else, and it holds that instead.");
+  say("holds", f.turn > 1 && !free ? change : undefined, `Pull this hand${byArm} onto something else, and it holds that instead.`);
   return all[0] ?? null;
 }

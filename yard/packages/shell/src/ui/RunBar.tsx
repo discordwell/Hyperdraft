@@ -31,6 +31,7 @@ import { closes } from "./click.ts";
 import { LevelMark } from "./Harder.tsx";
 import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
+import { SoundButton } from "./Sound.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -110,6 +111,7 @@ function BarEnd() {
   return (
     <>
       {store.game.words.terms !== undefined && <RulesButton />}
+      <SoundButton />
       <SettingsButton />
     </>
   );
@@ -219,6 +221,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
           {rulesWord(store.game)}
         </TipButton>
       )}
+      <SoundButton row />
     </div>
   );
 }

@@ -66,7 +66,7 @@ const PLATE_W = 170;
  */
 const PLATE_HOLDS = 102;
 /** What a foe will do, over his head (../does.tsx), in px of the page as drawn: his splash's height and a deed's, the same where a crowd stands, and how far they reach to a side. */
-export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44 } as const;
+export const OVER_HEAD = { splash: 43, deed: 28, crowd: 27, gap: 3, half: 44, /** One blow and nothing beside it, which is all that the two at the ends of one thing do. */ blow: 28 } as const;
 /** How far a foe's head reaches to a side, as a share of his height: an intent beside it ends there. */
 const HEAD_SIDE = 0.2;
 /** How much more room there is over a Bailiff who asks a debt back: that stands over his splash (phone/fight.tsx `asksAt`), and not across the horns under it. */
@@ -213,7 +213,7 @@ export const phoneLayoutOf: LayoutOf = (box, foes, place = "holy-ground") => cle
 function clearLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched): FightLayout | null {
   const { x, foot } = cornerSizes(box.size.w, true), hung = hangOver(place, box.size.w), tops = new Map(foes.slice(0, hung.n).map((f) => [f.uid, hung.foot]));
   for (;;) {
-    const l = laidOut(box, foes, place, perch, tops), more = l?.foes.filter((f) => !tops.has(f.uid) && f.intent.x + Math.min(OVER_HEAD.half, f.plate.w / 2) > x && f.intent.y - signRoom(unitOf(box), foes.length, false) < foot) ?? [];
+    const l = laidOut(box, foes, place, perch, tops), more = l?.foes.filter((f) => !tops.has(f.uid) && f.intent.x + Math.min(hasEnds(place) ? OVER_HEAD.blow : OVER_HEAD.half, f.plate.w / 2) > x && f.intent.y - signRoom(unitOf(box), foes.length, false) < foot) ?? [];
     if (more.length === 0) return l;
     for (const f of more) tops.set(f.uid, foot);
   }
@@ -280,9 +280,8 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   };
   const part = foesPart(W), joint = Math.round(W * JOINT), apart = n > PERCHED_MOST ? 3 : PHONE.gap;
   /** As far on as what stands over a head is clear of the signs at the page's corner: under them everyone is drawn at half the size. */
-  const clear = Math.floor(cornerSizes(W, true).x - OVER_HEAD.half);
   // Two at the two ends of one thing (`hasEnds`) have more of it between them than a column.
-  const ends = hasEnds(place) && n >= 2 && n < CROWDED, groundsTo = (to: number): number => (ends || n >= CROWDED ? 0 : foes.slice(1, to).filter((f) => f.apart === true).length), grounds = groundsTo(n);
+  const ends = hasEnds(place) && n >= 2 && n < CROWDED, clear = Math.floor(cornerSizes(W, true).x - (ends ? OVER_HEAD.blow : OVER_HEAD.half)), groundsTo = (to: number): number => (ends || n >= CROWDED ? 0 : foes.slice(1, to).filter((f) => f.apart === true).length), grounds = groundsTo(n);
   // Before who leads, on his perch, there is less than the whole of it for the others and that ground.
   const lead = foes.findIndex((f) => f.uid === perch?.uid), upTo = groundsTo(lead + 1) === 0 ? Infinity : (at(perch!.perch).x - joint) / (lead + 0.5 + CLEAR * groundsTo(lead + 1));
   const narrowest = Math.min(upTo, PLATE_HOLDS * k + apart, (part.to - joint) / Math.max(1, n + CLEAR * (ends && n > 4 ? 1 : grounds)), ends ? (clear - joint) / 1.5 : Infinity), stone = { from: joint, to: part.to, free: part.from };

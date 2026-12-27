@@ -26,7 +26,7 @@ import { boxOf } from "../layout/screens.ts";
 import type { Size } from "../page.ts";
 import { DIFFICULTIES, streakLine } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { firstPast, playedBefore, readLast, readSettings } from "../session/save.ts";
+import { firstPast, playedBefore, readLast, readSettings, writeSettings } from "../session/save.ts";
 import { levelOf } from "../stage/level.ts";
 import { showText } from "../theme/text.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
@@ -41,6 +41,7 @@ import { pressesHeard } from "./early-sound.ts";
 import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { SIDEWAYS, playSideways } from "./sideways.ts";
+import { SOUND_CONTROL, SOUND_KEY, sayMuted } from "./sound.ts";
 import { START_CONTROL } from "./starts.ts";
 import type { AtOnce } from "./turn.ts";
 import { readWindow } from "./window.ts";
@@ -724,7 +725,7 @@ function storyComes(s: EarlyStory, form: () => Form | null, lent: Omit<StoryLent
   };
 }
 
-const LIES = named(SIDEWAYS);
+const LIES = named(SIDEWAYS), SOUND = named(SOUND_CONTROL);
 
 /** Stands the title over the root, the new-run page as he turns to it, and each again as the window changes, until the script's page is on the glass. */
 export function standEarly(t: EarlyTitles, root: HTMLElement): void {
@@ -780,6 +781,8 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   const known = kept;
   const { motion: still, text, sound, effects } = readSettings(storage, t.ns);
   showText(text);
+  let heard = sound;
+  sayMuted(heard);
   const loading = root.innerHTML, over = overPage();
   const button = (name: string | null) => (name === null ? null : over.querySelector<HTMLElement>(`[${EARLY}] ${name}`));
   let filling: Filling | null = null;
@@ -836,6 +839,7 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
     pictures.show(over);
     turns = t.starts || !fit.ok || ask === null || pageFor(t, ask(), fit.box.form ?? "desk") === undefined ? [] : [NEW_RUN, BACK, REGULAR, HARD];
     for (const name of [...turns, LIES]) button(name)?.setAttribute(ANSWERS, "");
+    for (const el of over.querySelectorAll(SOUND)) el.setAttribute(ANSWERS, "");
     if (t.starts) tell();
     mark();
     // Drawn for a run at its start: the save says where his stands.
@@ -880,7 +884,18 @@ export function standEarly(t: EarlyTitles, root: HTMLElement): void {
   root.setAttribute(STANDING, "");
   document.documentElement.dataset["skin"] = t.skin;
   addEventListener("resize", draw);
-  if (t.sounds !== undefined) leaves.sounds = pressesHeard(t.sounds, over, sound ? effects : 0, () => root.hasAttribute(STANDING), (control) => control.hasAttribute(KEPT_PRESS));
+  // The speaker answers at once, on the title and on every page of the story, and the script reads what was set (main.tsx).
+  const switches = (e: Event): void => {
+    if (!root.hasAttribute(STANDING)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    heard = !heard;
+    sayMuted(heard);
+    writeSettings(storage, t.ns, { ...readSettings(storage, t.ns), sound: heard });
+  };
+  over.addEventListener("click", (e) => e.target instanceof Element && e.target.closest(SOUND) !== null && switches(e), true);
+  addEventListener("keydown", (e) => e.key.toUpperCase() === SOUND_KEY && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && over.querySelector(`${SOUND}[aria-keyshortcuts]`) !== null && switches(e), true);
+  if (t.sounds !== undefined) leaves.sounds = pressesHeard(t.sounds, over, () => (heard ? effects : 0), () => root.hasAttribute(STANDING), (control) => control.hasAttribute(KEPT_PRESS));
   for (const kind of ["pointerdown", "keydown"]) over.addEventListener(kind, () => (press ??= pressEnds().then(() => (press = null))));
   over.addEventListener("click", (e) => {
     if (root.hasAttribute(STANDING) && e.target instanceof Element && e.target.closest(LIES) !== null) return void playSideways(t.ns);

@@ -247,7 +247,7 @@ const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }
 [data-hand-place]:has([data-flying]) :is([data-stale], [data-brings]) { visibility: hidden; }`;
 
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
-const CORNER = '[data-region="corner"]';
+const CORNER = ':is([data-region="corner"], [data-region="sound"])';
 const corner = `
 ${CORNER} :is(img, button > svg, [data-board], [data-value-of]) { filter: drop-shadow(0 1px 1px var(--game-night)) drop-shadow(0 0 5px var(--game-night)); }
 ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-board]) { filter: drop-shadow(0 0 1px var(--game-bone)) drop-shadow(0 0 6px var(--game-bone)); }

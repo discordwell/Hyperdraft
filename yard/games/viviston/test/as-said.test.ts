@@ -2,6 +2,8 @@
 // (reported 2026-12-24). Each end of a turn here is held to what the page foretold of it.
 
 import { describe, expect, it } from "vitest";
+import { passes } from "../client/fight/drag.ts";
+import type { Tried } from "../client/fight/seam.ts";
 import { board, K, night, press as does } from "./board.ts";
 import { GROUPS } from "../content/groups.ts";
 import { NUMBERS } from "../content/numbers.ts";
@@ -200,5 +202,22 @@ describe("how hard a throw is does not hang on which hand came first", () => {
       return 999 - (press(s, "grab:a0:c0", "grab:a1:c0", "grab:a2:c1", "grab:a3:c1", "end", "throw:c0:f1").foes[0]?.hull ?? 0);
     };
     for (const far of [["stillTicking+own", "frontDoor+metal"], ["frontDoor+metal", "stillTicking+own"]]) expect(thrown(far)).toBe((7 - 3) * 2 + 16 + 2);
+  });
+});
+
+// Regression (reported 2026-12-27, from a run on Hard): the Ambush, caught by three Palms and set before the bay it strikes, hits itself; with a Hostage Line among the same hands its blow of 15 landed on her.
+describe("a ship that strikes even caught, before the bay it strikes", () => {
+  const met = (hand: string, rib: number, grip: number): { readonly end: State; readonly was: State; readonly told: boolean } => {
+    const was = press(board({ hand: ["palm:4", "palm:4", "palm:4", hand], foes: [{ kind: "seenAndNotHeard", hull: 90, pull: grip, acts: [shot(rib, 15, { always: true })] }], on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1" }, crates: 1, blood: 70 }), `put:f1:${rib}`);
+    return { was, end: press(was, "end"), told: passes(step(K, was, "end") as unknown as Tried, "f1", rib) };
+  };
+  const wound = (s: State): number => s.wounds.reduce((n, w) => n + w.n, 0);
+  it.each([["palm", 2], ["dogLead", 2], ["dogLead+own", 2], ["deadAhead", 0], ["breastbone", 2]] as const)("meets its own blow while it is caught, with a %s on it too", (hand, rib) => {
+    const { end, was, told } = met(`${hand}:1`, rib, 12); expect(new Fight(K, was).caught(was.foes[0]!)).toBe(true);
+    expect([end.blood, wound(end), told]).toEqual([70, 0, false]);
+  });
+  it.each([["dogLead", 2], ["deadAhead", 0], ["breastbone", 2]] as const)("and in a %s alone, not caught, its blow goes past it", (hand, rib) => {
+    const { end, was, told } = met(`${hand}:1`, rib, 60); expect(new Fight(K, was).caught(was.foes[0]!)).toBe(false);
+    expect([wound(end), told]).toEqual([was.foes[0]!.acts[0]!.n, true]);
   });
 });

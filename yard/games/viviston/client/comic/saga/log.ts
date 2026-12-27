@@ -64,7 +64,7 @@ export type Note =
   | { readonly n: "won"; readonly group: string; readonly rank: Rank; readonly day: number; readonly turns: number; readonly blood: number; readonly boxes: number }
   | { readonly n: "lost"; readonly day: number }
   /** A day began, and she carried so many containers then. */
-  | { readonly n: "day"; readonly day: number; readonly boxes: number }
+  | { readonly n: "day"; readonly day: number; readonly boxes: number; /** The lights of Viviston that were lit then. */ readonly lights?: number }
   /** A part came off this kind of wreck. */
   | { readonly n: "cut"; readonly id: string; readonly of: string; readonly day: number }
   /** She lay still, or was mended: a day on which her blood came back. */
@@ -163,7 +163,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
         fell.set(struck.id, struck.by);
         break;
       }
-      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); put(e.arm !== undefined ? hand(e.arm) : (fell.get(e.id ?? "") ?? null), "broke", 1); } break; }
+      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); const by = fell.get(e.id ?? "") ?? null; /* `arm` is the hand that had hold of it: where somebody's own blow broke it, it was not that one (Tam's stroke broke three, and two were counted; found 2026-12-27) */ put(e.arm === undefined || by?.startsWith("p:") === true ? by : hand(e.arm), "broke", 1); } break; }
       case "block": { fired.add(e.by ?? ""); const id = e.id ?? ""; if (kinds.has(id)) put("ship", "stopped", e.n ?? 0); else if (things.get(id) === "crate") put("box", "stopped", e.n ?? 0); if (on(id).length > 0) share(id, "stopped", e.n ?? 0); break; }
       case "blank": fired.add(e.by ?? ""); /* what comes right after somebody's name is theirs; a blow later in the same breath may be nothing of theirs */ if (person !== null && ["person", "blank"].includes(said[i - 1]?.t ?? "")) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
       case "still": if (person !== null) put(`p:${person}`, "blows", 1); break;
@@ -196,8 +196,10 @@ const door = book.door as Door;
 function loomsIn(now: Seen): Looming {
   const { state: then, events } = forecast(door.known, now as unknown as State), out = now.arms.filter((a) => a.out <= 0), kinds = new Map(now.foes.map((f) => [f.id, f.kind])), held = out.flatMap((a) => kinds.get(a.on ?? "") ?? []);
   const struck = new Set((events as readonly Ev[]).flatMap((e) => (["batter", "wound", "aim"].includes(e.t) && kinds.has(e.by ?? "") ? [e.by!] : []))), had: Costs = now.cost ?? {};
-  const by = Object.entries(then.cost ?? {}).map(([kind, n]) => [kind, n - (had[kind] ?? 0)] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).flatMap(([kind]) => Array.from({ length: Math.max(1, [...struck].filter((id) => kinds.get(id) === kind).length) }, () => kind));
-  return [Math.max(0, now.blood - Math.max(0, then.blood)), held.length, out.length, by, [...new Set(held)]];
+  // A cut takes nothing yet: it opens a wound, and that bleeds as the next turn ends. It counts with all of its size, or the commonest close call of all was none (three players missed it, 2026-12-26).
+  const cuts = (events as readonly Ev[]).filter((e) => e.t === "wound" && kinds.has(e.by ?? "")), would = new Map(Object.entries(then.cost ?? {}).map(([kind, n]) => [kind, n - (had[kind] ?? 0)] as const)); for (const e of cuts) { const kind = kinds.get(e.by!)!; would.set(kind, (would.get(kind) ?? 0) + (e.n ?? 0)); }
+  const by = [...would].filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).flatMap(([kind]) => Array.from({ length: Math.max(1, [...struck].filter((id) => kinds.get(id) === kind).length) }, () => kind));
+  return [Math.max(0, now.blood - Math.max(0, then.blood)) + cuts.reduce((n, e) => n + (e.n ?? 0), 0), held.length, out.length, by, [...new Set(held)]];
 }
 /** Whether she bled only when no ship was left. */
 function bled(was: Seen, now: Seen | null, said: readonly Ev[]): boolean {
@@ -235,8 +237,8 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
-  if (at === 0 && isNew(before)) notes.push({ n: "day", day: before.day, boxes: before.containers });
-  if (after.day !== before.day) notes.push({ n: "day", day: after.day, boxes: after.containers });
+  if (at === 0 && isNew(before)) notes.push({ n: "day", day: before.day, boxes: before.containers, lights: before.lights });
+  if (after.day !== before.day) notes.push({ n: "day", day: after.day, boxes: after.containers, lights: after.lights });
   if ("ask" in before.page && before.page.ask === "wrecks" && key.startsWith("graft:")) { const [, at_ = "", id = ""] = key.split(":"), of = before.page.wrecks[Number(at_)]?.foe; if (of !== undefined) notes.push({ n: "cut", id, of, day: before.day }); }
   if (was === null && now === null && after.day > before.day && after.blood - before.blood >= RESTS && "at" in before.page && before.page.at === "quiet") notes.push({ n: "rest", day: before.day, days: after.day - before.day, from: before.blood, to: after.blood });
   return { ...l, steps: [...l.steps.slice(0, at), { at: print(after), ...(notes.length === 0 ? {} : { notes }) }] };

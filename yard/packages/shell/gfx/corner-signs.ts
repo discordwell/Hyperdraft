@@ -11,8 +11,8 @@ const column = (signs: readonly Sign[]): boolean => spread(signs.map((s) => s.y)
 /** Their names as they are read: a column from the top down, a row from left to right. */
 export const inOrder = (signs: readonly Sign[]): readonly string[] => [...signs].sort((a, b) => (column(signs) ? a.y - b.y : a.x - b.x)).map((s) => s.name);
 
-/** The owner, 2026-12-24: deck, map, wiki and menu stand at the top right, in that order. A page without a map or a wiki has no sign for it. */
-const ORDER = ["deck", "map", "rules", "settings"];
+/** The owner, 2026-12-24: deck, map, wiki and menu stand at the top right, in that order; the speaker before the menu since 2026-12-27. A page without a map or a wiki has no sign for it. */
+const ORDER = ["deck", "map", "rules", "sound", "settings"];
 /** How far from an edge is still at it, in px. */
 const NEAR = 40;
 

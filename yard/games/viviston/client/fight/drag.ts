@@ -53,7 +53,7 @@ export function called(m: Move, f: Fight, rules: Rules): string {
 }
 
 /** Whether a ship that stands before this rib hits the rib itself as the turn ends: it is no cover from its own shot. */
-export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => goesIn(e) && e.by === foe && e.rib === rib);
+export const passes = (end: Tried, foe: string, rib: number): boolean => end.events.some((e) => goesIn(e) && e.by === foe && e.rib === rib) && /* what is left of a blow that it met itself is told as with any other */ !end.events.some((e) => e.t === "block" && e.id === foe && e.by === foe && e.rib === rib && (e.n ?? 0) !== 0);
 
 /** A ship whose shots grow with every hand on it: how large this hand makes them, said before it is let go of (asked for so by a tester, 2026-12-22). */
 function louder(was: Foe, is: Foe, caught: boolean): string {
@@ -151,7 +151,7 @@ function comes(asked: Move, before: Fight, it: Tried, end: Tried | null, rules: 
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
       return [...swaps, says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
-    case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); /* it stayed out, a new hand did not come for it, and that was seen a turn later (2026-12-26) */ const stays = end === null || end.state.over !== null ? "" : `. ${then === undefined ? "The hand" : rules.name(then)} stays out next turn, and no new hand comes for it`; return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}${stays}`; }
+    case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); /* it stayed out, a new hand did not come for it, and that was seen a turn later (2026-12-26) */ const stays = end === null || end.state.over !== null ? "" : `. ${then === undefined ? "The hand" : rules.name(then)} stays out next turn, and no new hand comes for it`; /* with no cubicle free both are said: what goes in, and what comes out (asked for so, 2026-12-27) */ if (then !== undefined && thingOf(before, then.on)?.home != null) return `Stows it, and holds the container that stood there${brief || was_ === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}${stays}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
     // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").

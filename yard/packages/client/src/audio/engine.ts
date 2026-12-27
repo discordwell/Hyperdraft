@@ -275,6 +275,9 @@ class BedLayer {
   }
 }
 
+/** How long all sound takes to go as it is switched off, and to come back, in s. */
+const SWITCHED = { off: 0.012, on: 0.5 } as const;
+
 /** Whether a context made before any press may wait for one with nothing said of it: the browser that tells beforehand what it lets sound (Firefox) is the one that warns of it. */
 const mayWait = (): boolean => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed";
 
@@ -395,7 +398,7 @@ export class AudioEngine {
     this.music = new BedLayer(this, dull, MIX.crossfade.music);
     this.ambience = new BedLayer(this, air, MIX.crossfade.air);
     this.rain = new BedLayer(this, air, MIX.crossfade.air);
-    this.applyVolumes(this.settings.volumes, 0);
+    this.applyVolumes(this.settings, 0);
     return ctx;
   }
 
@@ -450,19 +453,24 @@ export class AudioEngine {
   setSettings(s: Settings): void {
     const was = this.settings;
     this.settings = s;
-    if (s.volumes !== was.volumes) this.applyVolumes(s.volumes, 0.015);
+    if (s.volumes !== was.volumes || s.sound !== was.sound) this.applyVolumes(s, 0.015, s.sound !== was.sound);
     if (s.playWhenMuted !== was.playWhenMuted) this.applySession();
   }
 
-  private applyVolumes(v: Volumes, tc: number): void {
+  /** `switched`: all sound goes off or comes on again: off at once and to nothing, whatever still rings, and on from nothing, for the beds have gone on unheard. */
+  private applyVolumes({ volumes: v, sound }: Pick<Settings, "volumes" | "sound">, tc: number, switched = false): void {
     const { ctx } = this, g = MIX.gain;
     for (const b of ["master", "music", "ambience", "effects", "ui"] as const) {
       const node = this.buses[b];
       if (node === undefined) continue;
-      const target = dbToGain(g[b]) * v[b];
+      const target = b === "master" && !sound ? 0 : dbToGain(g[b]) * v[b];
       // While it sleeps nothing is heard to jump.
       if (tc === 0 || ctx === null) node.gain.value = target;
-      else node.gain.setTargetAtTime(target, ctx.currentTime, tc);
+      else if (switched && b === "master") {
+        node.gain.cancelScheduledValues(ctx.currentTime);
+        node.gain.setValueAtTime(node.gain.value, ctx.currentTime);
+        node.gain.linearRampToValueAtTime(target, ctx.currentTime + (sound ? SWITCHED.on : SWITCHED.off));
+      } else node.gain.setTargetAtTime(target, ctx.currentTime, tc);
     }
   }
 

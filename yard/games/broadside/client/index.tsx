@@ -70,6 +70,7 @@ export default defineGame<Shape>({
     route: ({ run }): Route => ({ view: run?.place === "fight" ? "fight" : run?.place === "end" ? "ending" : "run" }),
     layer: () => ({ passed: [], open: [] }),
     over: () => null,
+    keepsS: true,
     stage: () => null,
     keys: () => false,
   },

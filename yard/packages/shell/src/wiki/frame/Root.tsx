@@ -72,6 +72,8 @@ export type WikiRootProps = {
   readonly types: boolean;
   /** Nothing of the game's stands over it that shuts it: it has a way out of its own. */
   readonly shuts: boolean;
+  /** The game's speaker, beside that way out: its music goes on while one reads. */
+  readonly sound?: ReactNode;
   /** BACK leads from a page to the lit page it was opened from, and from there out; else out from anywhere. */
   readonly backToLit?: true;
   /** Nothing of the client's stands under it: it paints its own ground. */
@@ -487,9 +489,12 @@ export function WikiRoot(props: WikiRootProps) {
             )}
           </label>
           {props.shuts && (
-            <button type="button" className="wk-shut" data-wk-shut="" aria-label="Close the wiki" onClick={nav.close}>
-              <FrameSign name="x" size={20} />
-            </button>
+            <>
+              {props.sound}
+              <button type="button" className="wk-shut" data-wk-shut="" aria-label="Close the wiki" onClick={nav.close}>
+                <FrameSign name="x" size={20} />
+              </button>
+            </>
           )}
         </div>
         {table ? (

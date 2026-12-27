@@ -70,7 +70,7 @@ export const BAR = {
   her: { title: "Your parts", line: "Every part you have, and both ways it can get better." },
   map: { title: "The map", line: "Every stop of this act, and the ways between them." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
-  sound: { on: { title: "Sound is on", line: "Press to turn it off." }, off: { title: "Sound is off", line: "Press to turn it on." } },
+  /* the key stands in the words: a keycap is shown only to whoever has pressed a key already */ sound: { title: (on: boolean): string => `Sound is ${on ? "on" : "off"}`, line: (on: boolean, phone: boolean): string => `Press ${phone ? "" : "here or S "}to turn it ${on ? "off" : "on"}.` },
   settings: { title: "Settings", line: "Speed, motion and sound." },
   more: (n: number): string => `${n} more aboard`,
 } as const;
@@ -165,6 +165,7 @@ export const CHART = {
   sheet: (hard: boolean, act: number): string => `${hard ? "Hard" : "Regular"}, act ${act}`,
   feed: { title: "Eat a container", line: (n: number, d: number): string => `+${n} blood, ${days(d)}` },
   point: "Each stroke across a way is a day. Point at a stop to see the way there.",
+  /** Under the row of containers in the bar, on the first map anybody sees. */ cargo: (n: number): string => `${["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"][n] ?? n} ${n === 1 ? "container" : "containers"} for Viviston.`,
   fresh: "New run",
 } as const;
 
@@ -201,7 +202,7 @@ export const ABOARD = {
 export const ARM = {
   title: "Which arm do you grow?",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
-  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
+  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; const a = nth.startsWith("eighth") ? "An" : "A"; return more ? `${a} ${nth} arm, and a hand more each turn.` : `${a} ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
 /** What the next press does, on the name of what is picked (asked for so, 2026-12-23): alone, and with what it is done to. */
 const low = (name: string): string => name.replace(/^(A|An|The|Your) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });

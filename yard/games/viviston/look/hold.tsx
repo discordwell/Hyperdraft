@@ -10,6 +10,7 @@ import { cargoIn, nextOf } from "../rules/cubicles.ts";
 import type { CardOffer } from "../rules/types.ts";
 import { Does, Grip } from "../client/card.tsx";
 import { nameOf } from "../client/engine.ts";
+import type { PartFace } from '../client/face.ts';
 import { faceOf } from "../client/face.ts";
 import type { Spot } from "../client/fight/arms-types.ts";
 import { known, learnt } from "../client/fight/teach.ts";
@@ -80,7 +81,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   /** The cubicle a wreck stands in as long as it is not its turn, and the one that was up before this one. */
   const inHer = every.map((w) => cubicleOf(hold, w, berths)), last = useRef({ now: shown, before: -1 }); if (last.current.now !== shown) last.current = { now: shown, before: last.current.now };
   const aside = [...open.filter((i) => i !== shown), ...keeps], stowed = aside.filter((i) => inHer[i] !== null), waits = aside.filter((i) => inHer[i] === null);
-  const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, every, shown, waits, arms, more), phone), [box, every, shown, waits.join(), arms]);
+  const { up, waiting, brief } = useMemo(() => roomFor((more) => layOf(box, every, shown, waits, arms, more), phone), [box, every, shown, waits.join(), arms]);
   /** It comes out of its cubicle, and goes back into it, as large as it stands there. */
   const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at, t.foe); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
   const hands = [...up, ...waiting].map((t) => (t.card === null && inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(hands.flatMap(picturesOf));
@@ -146,7 +147,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
     return [{ key: "mouth", at: () => onHer()?.mouth ?? null, hot: goal === "mouth", stands: goal === "mouth" && <Picture t={t} /> }, ...shown.map((n): Open => ({ key: `in${n}`, at: () => takesAt(n), hot: comes.includes(n), stands: comes.includes(n) && <img src={url(`box-${paintNumber(boxPaint(hold.containers + comes.indexOf(n), hold.all))}`)} alt="" /> }))];
   };
   const placed = (t: Sized): CSSProperties => ({ left: t.x - t.w / 2, top: t.y - t.h / 2, width: t.w, height: t.h });
-  const letters = lettersOf(up, phone);
+  const letters = lettersOf(up, phone, brief);
   const off = (t: HandSpot): object => (looked !== null && looked.id !== t.id ? { "data-off": "" } : {});
   // The next wreck comes under a mouse that has just pressed: what lies there is picked once that points at it, and not before.
   const rest = useRef<{ at: Rest; readonly of: number }>({ at: null, of: -1 }); if (rest.current.of !== shown) rest.current = { at: mouseAt(), of: shown };
@@ -162,7 +163,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
             <span key={t.id} className="hf-thing-at" data-solid="" data-thing={t.id} {...off(t)} {...(now?.id === t.id ? { "data-up": "" } : {})} style={placed(t.all)} {...seen(t)} onDragStart={(e) => e.preventDefault()}>
               <button type="button" className="hf-part" data-control={`lift-${t.id.replace(":", "-")}`} {...thing(t.id)} onClick={presses(t)} onContextMenu={(e) => { if (t.card !== null) { e.preventDefault(); e.stopPropagation(); send({ kind: "local", msg: { m: "pair", pair: t.card } }); } }}>
                 {t.card !== null
-                  ? <><Picked.Provider value={now === null && looked?.id === t.id && page.graft.open && prize.picked(by)}><Told card={t.card} size={letters} wide={wordsOf(t, phone)} /></Picked.Provider><span className="hf-hold-grip" data-side={t.grip.side} style={{ left: t.thing.x + t.grip.x - t.all.x + t.all.w / 2, top: t.thing.y + t.grip.y - t.all.y + t.all.h / 2 }}><span data-word="grip"><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></span></>
+                  ? <><Picked.Provider value={now === null && looked?.id === t.id && page.graft.open && prize.picked(by)}><Told card={t.card} size={letters} wide={wordsOf(t, phone)} brief={brief} /></Picked.Provider><span className="hf-hold-grip" data-side={t.grip.side} style={{ left: t.thing.x + t.grip.x - t.all.x + t.all.w / 2, top: t.thing.y + t.grip.y - t.all.y + t.all.h / 2 }}><span data-word="grip"><Grip face={faceOf(t.card)} size={phone ? 24 : 44} /></span></span></>
                   : <span className="hf-hold-told" style={{ fontSize: phone ? 12 : 18 }}><b>{nameOf(t.foe)}</b>{worth(t.foe)}</span>}
                 <Find t={t} held={t.card === null && (now === null || now.id === t.id) || now?.id === t.id} />
               </button>
@@ -218,13 +219,18 @@ const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm,
 /** How wide the words over one may be: over a broad thing no broader than over the others, and they may reach into the gap beside them. */
 const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"] + (phone ? 0 : 16));
 /** How large the words over all of them are: as large as the longest can be (asked for so, 2026-12-23). */
-const LETTERS = { desk: [16, 18], phone: [12, 13] } as const, lettersFor = (t: HandSpot, phone: boolean): number => { const [least, most] = LETTERS[phone ? "phone" : "desk"]; return t.card === null ? most : lettersIn(faceOf(t.card), wordsOf(t, phone), t.words, least, most, true, 1.4); };
-const lettersOf = (up: readonly HandSpot[], phone: boolean): number => Math.min(...up.map((t) => lettersFor(t, phone))) || LETTERS[phone ? "phone" : "desk"][0];
+const LETTERS = { desk: [16, 18], phone: [12, 13] } as const, lettersFor = (t: HandSpot, phone: boolean, brief = false): number => { const [least, most] = LETTERS[phone ? "phone" : "desk"]; return t.card === null ? most : lettersIn(toldOf(t.card, brief), wordsOf(t, phone), t.words, least, most, true, 1.4); };
+const lettersOf = (up: readonly HandSpot[], phone: boolean, brief: boolean): number => Math.min(...up.map((t) => lettersFor(t, phone, brief))) || LETTERS[phone ? "phone" : "desk"][0];
 /** All of it stands a little lower where the longest words have no room over it: the last line of them lay on what is held out (2026-12-23). */
-function roomFor(lay: (more: number) => Laid, phone: boolean): Laid { let more = 0, laid = lay(0); while (more < 48 && laid.up.some((t) => lettersFor(t, phone) === 0)) laid = lay((more += 6)); return laid; }
+function roomFor(lay: (more: number) => Laid, phone: boolean): Laid & { readonly brief: boolean } {
+  const short = (laid: Laid, brief: boolean): boolean => laid.up.some((t) => lettersFor(t, phone, brief) === 0), found = (brief: boolean): Laid => { let more = 0, laid = lay(0); while (more < 48 && short(laid, brief)) laid = lay((more += 6)); return laid; };
+  const whole = found(false); if (!short(whole, false)) return { ...whole, brief: false }; return { ...found(true), brief: true };
+}
+/** Where the words of a row have no room however far their hands give way, none of them says again what the word of its people means: that is underlined, and explained to whoever holds a finger on it. On the smallest phones they lay on the hands (2026-12-27). */
+function toldOf(card: CardOffer, brief: boolean): PartFace { const face = faceOf(card); if (!brief) return face; const { reminds: _, ...rest } = face; return rest; }
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
-function Told({ card, size, wide }: { readonly card: CardOffer; readonly size: number; readonly wide: number }) {
-  const face = faceOf(card);
+function Told({ card, size, wide, brief }: { readonly card: CardOffer; readonly size: number; readonly wide: number; readonly brief: boolean }) {
+  const face = toldOf(card, brief);
   return <span className="hf-hold-told" style={{ fontSize: size, left: `calc(50% - ${wide / 2}px)`, right: `calc(50% - ${wide / 2}px)` }}><b><Named {...PICKS.take(face.name)}><Signed>{face.name}</Signed></Named></b>{face.way !== null && <i>{face.way}</i>}<span><Does face={face} /></span></span>;
 }
 /** The thing itself, as the page knows it: what is seen is drawn in her hand (`Hands`), and goes with it. */

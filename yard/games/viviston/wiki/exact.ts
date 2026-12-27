@@ -86,7 +86,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is not changed for another hand when it is empty. After it has let go, its grip is whole again next turn.",
   },
   pouch: {
-    as: "Otherwise it stows as any hand does: into a free cubicle, with less grip after, and no new hand comes for it.",
+    as: "It still has less grip after it, as any hand, and no new hand comes for it. With no cubicle free it has a container in it then, and can throw that at once.",
     own: "All it has gained for the fight as well.",
     metal: "The number a container has in your bays, or a wreck as its ship broke. If it has grown, it keeps the larger one.",
   },
@@ -147,7 +147,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each by its number, also at the bay where the ship is let go of. It is no squeeze.",
   },
   dogLead: {
-    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches you. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
+    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed, and its own blow at that bay goes past it, whole, and reaches you. One that strikes even caught meets its own blow there. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those bays, that is struck.",
     metal: "Blows, throws and missiles, not squeezes. For as long as this hand holds it.",
   },
@@ -446,7 +446,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
 
 export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. A Chain Stopper does not let go.",
-  pim: "Not ships, and missiles cannot be stowed. Stowed at once, it costs the hand what stowing always costs.",
+  pim: "Not ships. Those are thrown the turn after they are caught, at the earliest.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and its grip never falls. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only grip that runs out leaves one, not a hand opened by you or by a ship.",
   keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in your bays again, in the bay with the fewest containers.",
   sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw is none, and neither is grip that runs out. Other hands can stay on that ship. It does nothing at all that turn: it does not burn you either.",
@@ -499,7 +499,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   bumboat: ["A ship that is thrown flies past it. Caught or broken, it drops what it has."],
   cable: ["Its hull is the lengths that are still out. A hand hauls in as much with a grip of 1 as with more, and nothing else moves it: no throw and no hit.", "A card that says \"ship\" means a Tether, too."],
   station: ["A card that says \"ship\" means a Shutter, too."],
-  capstan: ["No hand can grab it. A throw or a hit hurts it like any other ship.", "Five lengths are out as it comes, and as many again after its press has shut.", "The press comes on the turn that begins with one length out, and only if the chain is loose as that turn ends."],
+  capstan: ["No hand can grab it, and the hands on its chain do not have its wreck when it breaks: you have a turn more to take that. A throw or a hit hurts it like any other ship.", "Five lengths are out as it comes, and as many again after its press has shut.", "The press comes on the turn that begins with one length out, and only if the chain is loose as that turn ends."],
   chain: ["What tears at The Winch is the grip of all hands on the chain, whether they catch it or not.", "It can be neither hit nor thrown at, and it can't be thrown."],
   cutter: ["The strongest hand is the one with the most grip, and of equals the one further left. It keeps its place and its grip while it is no use."],
   duellist: ["Taking over from another hand is one, and so is a hit. Letting go is not. Hands that are on it already stay, and go on squeezing.", "It shows that it leaves on the first turn that begins with no other ship there, and is gone as that turn ends, with no wreck. A Barrier that is still there keeps it, too."],

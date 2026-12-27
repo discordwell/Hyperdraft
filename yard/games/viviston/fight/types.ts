@@ -54,7 +54,7 @@ export type Arm = { -readonly [K in keyof Card]: Card[K] } & {
   waits: string | null;
   /** It came while a turn was ending: it is there for the next one, empty or not. */
   fresh: boolean;
-  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. */
+  /** What it remembers until it is spent. `free` 1: it takes no place while it holds. `stowed`: the cubicle it put something in, until it takes hold of something else; `stays` 1: it has done so this turn, and is not spent for being empty. `unpacked` 1: what it holds it took out of a cubicle this turn. */
   memo: Memo;
 };
 
@@ -205,6 +205,8 @@ export type State = {
   readonly hulls?: number;
   /** The ships are as they are on Hard (`FoeKind.hard`). Left out: this is Regular, or an older build saved the fight, and it goes on by the rules it began with. */
   readonly hard?: true;
+  /** The last ship broke as a turn ended, and no hand had its wreck: there is one turn more to take it, on which nothing else happens (asked for so, 2026-12-27). */
+  remains?: true;
   /** Another ship lies behind this one, and comes as this one breaks (asked for so, 2026-12-24). */
   readonly follows?: true;
   /** Her cubicles that hold cargo, by their number (`cargoIn`): the first of these was the place of her first container as the fight began, and so on. */
@@ -301,8 +303,6 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   canDrop?(c: C, a: Hand, n: N): boolean;
   /** It may throw what it holds though it has had its act. Once a turn. */
   again?(c: C, a: Hand, n: N, id: string): boolean;
-  /** It may stow what it holds though it has had its act. */
-  stowsNow?(c: C, a: Hand, n: N, id: string): boolean;
   /** true: what it holds can be thrown though it could not be (a foe just caught, a wound, a hand). */
   flies?(c: C, a: Hand, n: N, id: string): boolean | undefined;
   /** Whether it can throw this at a wound, `to` being w0-w4. */
@@ -670,7 +670,7 @@ export type FoeOf<N> = {
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
   readonly calls?: string;
-  /** What a missile of this ship is called, where it is none. */
+  /** What a missile of this ship is called, where it is none: the stuff of it, for it comes in lumps. */
   readonly lobs?: string;
   /** Acts of its own, by the name `plan` gives them. */
   readonly does?: Readonly<Record<string, { readonly text: string; run(c: C, f: SeenFoe, n: N, act: Act): void }>>;

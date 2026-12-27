@@ -1,6 +1,7 @@
 // The lesson as it is seen: the fight's own page, and the box with what is to be done, in the manner of the lines that
 // stand on the board.
 
+import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext, useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -16,6 +17,7 @@ import { putAway, stageNow } from "../fight/board.tsx";
 import { rules } from "../fight/rules.ts";
 import type { Fight } from "../fight/seam.ts";
 import { hush, learnt } from "../fight/teach.ts";
+import { SoundSign } from "../mute.tsx";
 import type { Props } from "../parts.tsx";
 import { isPhone } from "../parts.tsx";
 import type { Said } from "./lead.ts";
@@ -39,12 +41,13 @@ const CSS = `
 .hf-ask > div { display: flex; gap: 8px; align-items: center; }
 .hf-ask button { border: 0; cursor: pointer; min-height: 40px; padding: 4px 18px 6px; border-radius: 22px 18px 24px 17px; font: 700 18px/1 "Averia Serif", serif; color: #1c1710; background: rgba(28,23,16,.14); text-transform: none; letter-spacing: 0; }
 .hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; box-shadow: inset 0 0 0 1.5px rgba(28,23,16,.42); font-weight: 400; }
+.hf-ask .hf-ask-sound.hf-ask-sound { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; margin: -4px 0; background: none; }
 .hf-ask[data-form="phone"] { top: 5px; gap: 0 12px; padding: 5px 8px 6px 13px; font-size: 15px; } .hf-ask[data-form="phone"] p { line-height: 1.1; } .hf-ask[data-form="phone"] h2 { font-size: 17px; } .hf-ask[data-form="phone"] small { font-size: 12px; } .hf-ask[data-form="phone"] button { min-height: 36px; font-size: 15px; padding: 2px 13px 4px; }
 `;
 
 type Laid = { readonly store: Store<Shape>; readonly n: number };
 
-export function LessonPage({ box }: Props) {
+export function LessonPage({ box, model, send }: Props) {
   const own = useStore(), [laid, lay] = useState<Laid | null>(null), [said, say] = useState<Said | null>(null), [out, goes] = useState(false), [newest, begins] = useState(0), here = useHere(laid?.n ?? 0);
   // Taken back only once the run's own board is laid: its ships come as the lesson's did.
   useEffect(() => () => hush(false), []);
@@ -68,7 +71,7 @@ export function LessonPage({ box }: Props) {
     <StoreContext.Provider value={laid.store as unknown as Store<GameShape>}>
       <style>{cloth(CSS)}</style>
       <div className="hf-lesson" data-waits={said.waits ?? ""}><Position key={laid.n} box={box} /></div>
-      <Box said={said} out={out} early={laid.n !== newest || here !== newest} phone={isPhone(box)} />
+      <Box said={said} out={out} early={laid.n !== newest || here !== newest} phone={isPhone(box)} sound={<SoundSign model={model} send={send} size={22} className="hf-ask-sound" />} />
     </StoreContext.Provider>
   );
 }
@@ -96,7 +99,7 @@ function Position({ box }: Pick<Props, "box">) {
 }
 
 /** `early`: what it speaks of is not there yet. */
-function Box({ said, out, early, phone }: { readonly said: Said; readonly out: boolean; readonly early: boolean; readonly phone: boolean }) {
+function Box({ said, out, early, phone, sound }: { readonly said: Said; readonly out: boolean; readonly early: boolean; readonly phone: boolean; readonly sound: ReactNode }) {
   const on = useRef<HTMLButtonElement>(null);
   // What goes on is under the keys as soon as it is there.
   useEffect(() => { on.current?.focus({ preventScroll: true }); }, [said.good, said.at]);
@@ -104,7 +107,7 @@ function Box({ said, out, early, phone }: { readonly said: Said; readonly out: b
     <aside className="hf-ask" data-out={out ? "" : undefined} data-early={early && !out ? "" : undefined} data-at={said.at} data-form={phone ? "phone" : "desk"} data-good={said.good ?? undefined} data-region="lesson" aria-live="polite">
       <span><small>{`${said.at + 1} of ${said.of}`}</small><h2>{said.over}</h2></span>
       <p>{said.text}</p>
-      <div>{said.buttons.map(({ word, is, go }) => <button key={word} ref={is === "on" ? on : undefined} type="button" data-is={is} data-control={`lesson-${word.toLowerCase()}`} onClick={go}>{word}</button>)}</div>
+      <div>{sound}{said.buttons.map(({ word, is, go }) => <button key={word} ref={is === "on" ? on : undefined} type="button" data-is={is} data-control={`lesson-${word.toLowerCase()}`} onClick={go}>{word}</button>)}</div>
     </aside>
   );
 }

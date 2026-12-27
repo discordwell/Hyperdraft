@@ -34,7 +34,7 @@ export const BOOK_CSS = `
 .hb-top input::placeholder { color: var(--game-faded); opacity: 1; }
 .hb-press, .hb-views button, .hb-sift button { height: 36px; padding: 0 14px !important; border-radius: 18px !important; background: ${T("chalk", 66)} !important; white-space: nowrap; }
 .hb-press:hover, .hb-views button:hover, .hb-sift button:hover { background: var(--game-chalk) !important; }
-.hb-top .hb-press { height: 40px; margin-bottom: 9px; } .hb .hb-close { width: 40px; height: 40px; margin-bottom: 9px; display: grid; place-items: center; color: var(--game-chalk); }
+.hb-top .hb-press { height: 40px; margin-bottom: 9px; } .hb :is(.hb-close, .hb-sound) { width: 40px; height: 40px; margin-bottom: 9px; display: grid; place-items: center; color: var(--game-chalk); } .hb .hb-sound { flex: none; padding: 0; border: 0; background: none; box-shadow: none; }
 .hb-views { display: inline-flex; gap: 5px; } .hb [aria-pressed="true"]:is(.hb-views button, .hb-sift button) { background: var(--game-wine) !important; color: var(--game-chalk); }
 /* A layer of its own: without it Chrome leaves 256 rows unpainted when a tall page gives way to one that does not scroll. */
 .hb-body { will-change: transform; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-color: ${T("ink", 40)} transparent; }
@@ -69,7 +69,7 @@ export const BOOK_CSS = `
 @media (max-height: 360px) { .hb.hb-signs { padding: 4px 12px 5px; font-size: 13.5px; } .hb-signs ul { gap: 1px 10px; } .hb-signs li > * { min-height: 39px !important; } .hb-signs li > * > span:last-child { max-width: 13.5em; line-height: 1.06; } .hb-signs > footer .hb-press { height: 32px; font-size: 14px; } }
 
 /* Opened from the corner of a page, its close stands at the place of that sign (over.tsx). */
-[data-same] .hb-top, [data-same] .hb.hb-signs > header { padding-right: calc(var(--same-r) + 8px); } [data-same] .hb.hb-signs > header { margin-right: -44px; } [data-same] .hb :is(.hb-close, .hb-signs-close) { position: absolute; z-index: 2; left: var(--same-x); top: 0; width: var(--same-w); height: var(--same-h); margin: 0; }
+[data-same] .hb-top, [data-same] .hb.hb-signs > header { padding-right: calc(var(--same-r) + 8px); } [data-same] .hb.hb-signs > header { margin-right: -44px; } [data-same] .hb :is(.hb-close, .hb-signs-close, .hb-sound) { position: absolute; z-index: 2; left: var(--same-x); top: 0; width: var(--same-w); height: var(--same-h); margin: 0; } [data-same] .hb .hb-sound { left: var(--ear-x); width: var(--ear-w); }
 
 /* Parts. */
 .hb-sift { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 26px; padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1.5px solid var(--rule); }
@@ -173,7 +173,7 @@ export const BOOK_CSS = `
   .hb-face-head { gap: 22px; align-items: flex-start; } .hb-face-head > div { min-width: 0; } .hb-face-head > :is(.hf-figure, .hf-pod) { flex: 0 0 38%; height: 270px !important; } .hb-face-head > .hb-art { width: 32%; height: 150px; }
 }
 @container (max-width: 760px) {
-  .hb-top { flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px 0; } .hb-top h1 { display: none; } .hb-top nav { order: 5; width: calc(100% + 20px); margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; } .hb-top nav button { flex: none; padding: 0 13px 2px; font-size: max(var(--least), 16px); } .hb-top form { margin: 0; max-width: none; } .hb-top :is(.hb-press, .hb-close) { margin-bottom: 0; }
+  .hb-top { flex-wrap: wrap; gap: 6px 10px; padding: 8px 10px 0; } .hb-top h1 { display: none; } .hb-top nav { order: 5; width: calc(100% + 20px); margin: 0 -10px; padding: 0 10px; overflow-x: auto; scrollbar-width: none; } .hb-top nav button { flex: none; padding: 0 13px 2px; font-size: max(var(--least), 16px); } .hb-top form { margin: 0; max-width: none; } .hb-top :is(.hb-press, .hb-close, .hb-sound) { margin-bottom: 0; }
   .hb-shelf, .hb-found { padding: 14px 12px 60px; } .hb-open { grid-template-columns: minmax(0, 1fr); } .hb-index { display: none; } .hb-page { padding: 16px 14px 60px; } .hb-page > header h1, .hb-face-head h1, .hb-foe-head h1, .hb-stop-page h1 { font-size: 33px; }
   .hb-sift { gap: 10px 14px; } .hb-sift > p { margin-left: 0 !important; } .hb-sift select { max-width: 170px; } .hb-sift fieldset > button { margin-bottom: 5px !important; } .hb-leaves { justify-content: center; gap: 16px 12px; grid-template-columns: repeat(auto-fill, 172px); } .hb-carried { grid-template-columns: repeat(auto-fill, 158px); }
   .hb-three { justify-content: center; } .hb-sources li { grid-template-columns: 116px minmax(0, 1fr); gap: 2px 12px; } .hb-sources li > span:last-child { grid-column: 2; } .hb-face-head, .hb-foe-head { display: grid; gap: 12px; } .hb-face-head > :is(.hf-figure, .hf-pod) { height: 230px !important; } .hb-foe-head > :is(svg, img) { max-width: 100%; } .hb-foe-head > svg { margin-top: -20px; } .hb-foe-head > img { height: auto !important; } .hb-foe > :is(svg, img) { height: auto; } .hb-fleet > div:not(.hb-shut) { grid-template-columns: minmax(0, 1fr); } .hb-rank > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; } .hb-stands li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
@@ -181,6 +181,6 @@ export const BOOK_CSS = `
 }
 /* A phone held sideways: one line for the tabs and the search together, since height is what it lacks. */
 @container (min-width: 560px) and (max-width: 760px) { .hb-top { flex-wrap: nowrap; } .hb-top nav { order: 0; flex: 1 1 auto; width: auto; min-width: 0; margin: 0; padding: 0; } .hb-top form { flex: 0 1 196px; min-width: 110px; } }
-@media (max-height: 460px) { .hb-top { gap: 0 10px; padding: 5px 12px 0; } .hb-top h1 { display: none; } .hb-top nav { min-height: 40px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .hb-top nav button { flex: none; height: 34px; padding: 0 11px 2px; font-size: max(var(--least), 16px); } .hb-top nav button[aria-pressed="true"] { height: 40px; } .hb-top form { flex: 0 1 196px; min-width: 110px; margin: 0 0 4px; } .hb-top input, .hb-top .hb-press, .hb .hb-close { height: 32px; margin-bottom: 0; } }
+@media (max-height: 460px) { .hb-top { gap: 0 10px; padding: 5px 12px 0; } .hb-top h1 { display: none; } .hb-top nav { min-height: 40px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; } .hb-top nav button { flex: none; height: 34px; padding: 0 11px 2px; font-size: max(var(--least), 16px); } .hb-top nav button[aria-pressed="true"] { height: 40px; } .hb-top form { flex: 0 1 196px; min-width: 110px; margin: 0 0 4px; } .hb-top input, .hb-top .hb-press, .hb .hb-close, .hb .hb-sound { height: 32px; margin-bottom: 0; } }
 @media (prefers-reduced-motion: reduce) { .hb * { transition: none !important; } }
 `;

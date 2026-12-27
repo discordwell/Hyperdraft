@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { PANE, PANES, ROW } from "../content/foes/glasshouse.ts";
 import { KINDS } from "../content/foes.ts";
 import type { State } from "../fight/types.ts";
+import { resultOf } from "../fight/door.ts";
 import { Fight, keys } from "../fight/engine.ts";
 import { board, type Board, end, events, K, press } from "./board.ts";
 
@@ -84,4 +85,14 @@ it("whom Absolute marks it shuts in and nobody else: they do nothing for as many
   now = end(now); expect(["a0", "a2", "a4"].every((id) => works(now, id))).toBe(true);
   for (let i = 0; i < lasts; i++) { expect(shut.filter((id) => works(now, id) || !now.arms.some((a) => a.id === id && a.on === "f1"))).toEqual([]); now = end({ ...now, blood: 500 }); }
   expect(shut.every((id) => works(now, id))).toBe(true);
+});
+
+// Regression (reported 2026-12-26): both who beat The Winch had their hands on its chain, saw its wreck of 16 float beside them, and the fight was over before a hand could take it.
+it("the wreck of the last ship waits one turn for a hand if none held that ship, and that turn costs nothing", () => {
+  const winch = (more: object = {}): State => board({ hand: ["palm:3", "greatArm:7"], deck: ["palm", "palm", "palm"], foes: [{ kind: "capstan", hull: 8 }, "chain"], on: { a0: "f2", a1: "f2" }, wounds: { 1: 4 }, crates: 3, turn: 20, lights: 20, ...more });
+  const s = press(winch(), "end"), wreck = s.things.find((x) => x.kind === "wreck")!; expect([s.over, s.foes.length, wreck.home]).toEqual([null, 0, null]);
+  const took = press(press(s, `grab:${s.arms.find((a) => a.on === null)!.id}:${wreck.id}`), "end"), left = press(s, "end");
+  expect([took, left].map((q) => [q.over, q.blood, q.lights, resultOf(K, q).wrecks.length])).toEqual([["won", s.blood, s.lights, 1], ["won", s.blood, s.lights, 0]]);
+  // Whoever holds the ship has it at once, as ever.
+  expect(press(board({ hand: ["palm:9"], foes: [{ kind: "picket", hull: 5 }], on: { a0: "f1" }, crates: 3 }), "end").over).toBe("won");
 });

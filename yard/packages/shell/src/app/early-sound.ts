@@ -23,8 +23,8 @@ export function sampleOf(byte: number): number {
 /** A machine that takes longer than this to begin has missed the press, ms. */
 const LATE_MS = 200;
 
-/** Hears his presses on `page` for as long as `lives`, at `loud` of their loudness, 0 to 1. `isDown`: a control whose press is kept already. */
-export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: number, lives: () => boolean, isDown: (control: Element) => boolean): { readonly ask: () => void; readonly context: () => AudioContext | null } {
+/** Hears his presses on `page` for as long as `lives`, at `loud` of their loudness, 0 to 1, as it is then. `isDown`: a control whose press is kept already. */
+export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: () => number, lives: () => boolean, isDown: (control: Element) => boolean): { readonly ask: () => void; readonly context: () => AudioContext | null } {
   let ctx: AudioContext | null = null, wave: AudioBuffer | null = null, asked = false, sunk = false, last: PressAt | null = null;
   const context = (): AudioContext => {
     playThroughRinger();
@@ -32,11 +32,11 @@ export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: number, li
   };
   const hear = (...clips: readonly number[]): void => {
     // Without the file no machine is asked for either: that holds up the press's own answer.
-    if (wave === null) return;
+    if (wave === null || !(loud() > 0)) return;
     try {
       const it = context(), from = performance.now();
       const sounds = (): void => {
-        const out = new GainNode(it, { gain: loud });
+        const out = new GainNode(it, { gain: loud() });
         out.connect(it.destination);
         for (const [at, length] of clips.flatMap((n) => (n < 0 ? [] : [s.clips[n]!]))) {
           const source = new AudioBufferSourceNode(it, { buffer: wave });
@@ -70,7 +70,7 @@ export function pressesHeard(s: EarlySounds, page: HTMLElement, loud: number, li
   }, true);
   return {
     ask: () => {
-      if (asked || !(loud > 0) || typeof AudioContext === "undefined") return;
+      if (asked || !(loud() > 0) || typeof AudioContext === "undefined") return;
       asked = true;
       void wakeSound();
       void (async () => {

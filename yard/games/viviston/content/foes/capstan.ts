@@ -33,7 +33,7 @@ export const capstan = foe({
 /** Its hull is how many lengths are still out. */
 export const chain = foe({
   act: 0, hull: 5, pull: 5, wreck: 0, parts: [], n: { more: 2 }, meek: true, counted: true, rooted: true,
-  text: "Caught, it hauls nothing in, but takes {more} more grip to catch next turn. Loose, it hauls you in one length, and is as easy to catch as at first.",
+  /* its first sentence: both who beat The Winch waited for its wreck in the hands on its chain (2026-12-27) */ text: "Hands on it don't hold The Winch. Caught, it hauls nothing in, but takes {more} more grip to catch next turn. Loose, it hauls you in one length, and is as easy to catch as at first.",
   plan: (): readonly Act[] => [{ t: "haul" }],
   does: {
     // After the last one it runs out again.

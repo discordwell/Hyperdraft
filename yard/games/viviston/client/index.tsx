@@ -13,12 +13,13 @@ import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts"
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { fetchAhead } from "./art.ts";
 import { ChartPage } from "./chart.tsx";
-import { FourSigns, openedBy } from "./corner.tsx";
+import { Signs, openedBy } from "./corner.tsx";
+import { useSoundKey } from "./mute.tsx";
 import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, groupSaid } from "./engine.ts";
 import { speaksOf } from "./face.ts";
 import { kept, readKept, wrote } from "./comic/chapter/keep.ts";
-import { Album, actIsOver, hasLanded, introAhead, toRead } from "./comic/open.tsx";
+import { Album, actIsOver, hasLanded, introAhead, mayEnd, toRead } from "./comic/open.tsx";
 import { READER, introRead } from "./comic/album.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { afterHer } from "./her-layer.tsx";
@@ -69,7 +70,7 @@ function dress(): void {
   watches();
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
-  void begin(["chart.1.opens", "title"]);
+  void begin(goesOnWith);
   // Who has not read the intro sees it after the first press: it is asked for with what the title itself is still waiting for, and nothing else before it is here (asked for so, 2026-12-26).
   const told = introRead() ? Promise.resolve() : introAhead();
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
@@ -89,7 +90,7 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
   const Of = fitted(page);
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
-    dress();
+    dress(); useSoundKey(props);
     // What a finger opened on the last page and left open is over with that page: the words about the city lay over the map of act 2 (reported 2026-12-26).
     useLayoutEffect(() => tips.clear(), []);
     speaksOf(props.model.obs?.deck ?? null);
@@ -97,13 +98,13 @@ const styled = (page: View<Shape>, before = false): View<Shape> => {
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
     const lies = useLesson(), from = useRest(), { drawer } = props.model.shell, opened = drawer === "her" || drawer === "map" ? drawer : null;
-    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} /><Album on={lies || !before} />{from !== null && <from.Soon {...props} />}</>;
+    return <>{lies ? <Lesson {...props} /> : !(!wanted && opened !== null && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} over={opened} heard={props} /><Album on={lies || !before} model={props.model} send={props.send} />{from !== null && <from.Soon {...props} />}</>;
   };
 };
 const Lesson = fitted(inFight((from) => from.LessonPage)), Overlay = fitted(late((from) => from.Over));
 /** All of her, and the chart, as they lie open over a page. */
 const HerOpen = fitted(late((from) => from.HerOpen)), ChartOpen = fitted(late((from) => from.ChartOpen));
-const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><FourSigns phone={isPhone(props.box)} /></span>);
+const Corner: View<Shape> = (props) => (useLesson() ? null : <span style={{ display: "block", zoom: isPhone(props.box) ? 1 : Math.min(1, props.box.size.w / NARROWEST) }}><Signs phone={isPhone(props.box)} model={props.model} send={props.send} /></span>);
 const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
 
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
@@ -142,7 +143,7 @@ export default defineGame<Shape>({
       const sailed = step.shown.find((e) => "e" in e && e.e === "sailed");
       const events = step.shown.filter((e): e is PageEvent => "e" in e), fights = step.key.startsWith(FIGHT), { page } = step.after;
       const act = wrote({ key: step.key, before: step.before, after: step.after, events });
-      if (act !== null) actIsOver(act);
+      if (act !== null) actIsOver(act); else mayEnd(step.after);
       if ("at" in page && page.at === "arrival" && !("at" in step.before.page && step.before.page.at === "arrival")) hasLanded(page, step.after);
       if (!fights || !("at" in page && page.at === "fight")) done(step.key, step.before, fights || sailed !== undefined);
       return { ...local, behind: behindOf(events), pair: null, stop: null, sails: sailed !== undefined && "e" in sailed && sailed.e === "sailed" ? { way: sailed.way, days: sailed.days } : null, played: fought === undefined ? null : { n: (local.played?.n ?? 0) + 1, step: fought } };

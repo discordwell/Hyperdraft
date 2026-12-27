@@ -29,8 +29,12 @@ round a `data-stop`.
 
 ## The corner of every page
 
-Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,
-in every game (the owner, 2026-12-24). Each opens over the page and changes nothing. It goes away with the same press, Escape or
+Deck, map, wiki, speaker, menu: the same five signs in the same order at the top right of every page of a run, on a desk and on
+a phone, in every game (the owner, 2026-12-24, and the speaker 2026-12-27). The speaker turns all sound off and on again, and
+**S** does the same; a game that has its own use for S says so (`Views.keepsS`). A page without the corner has a speaker too: the
+title's among its small buttons, else the shell's by itself at the top right, drawn as the game draws it (`Views.sound`). A
+speaker is a `SoundButton` with both its drawings in it (`src/ui/Sound.tsx` `HEARD`), so the page before the script shows the right
+one. Each of the others opens over the page and changes nothing. It goes away with the same press, Escape or
 a press beside it, and the page under it stands as it was: a card picked stays picked. **D** opens the deck, **M** the map.
 
 `views.corner` is a view of the game's own, made of the shell's signs (`src/ui/Corner.tsx`) with its drawing in them:

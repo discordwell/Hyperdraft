@@ -17,10 +17,12 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Cred
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { Stressed } from "../../../packages/shell/src/ui/Stressed.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import type { Over } from "./skin/title-page.ts";
+import { Speaker } from "./frame/speaker.tsx";
 
 /** One of the three: its picture, and its word or the question it asks first on the plate. Its face is the picture's (blocks.ts). */
 function Block({ way }: { readonly way: Start }) {
@@ -100,6 +102,7 @@ export function TitlePage(props: { readonly box: DesignBox }) {
           {deals !== null && deals.offered.length === 0 && !deals.wall.some((m) => m.seen) && <DealWall />}
           {!phone && seeEnding}
           {phone && over !== "past" && <KeptMarks />}
+          <SoundButton row className="less"><Speaker lies="plate" size={26} /></SoundButton>
           <TipButton words={SETTINGS_TIP} className="less" data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             SETTINGS
           </TipButton>

@@ -2,7 +2,7 @@
 // since. They are done again without the one, beside what they were: an act that cannot be done any more, or would show something nobody has seen, rested on it and goes too.
 
 import type { Since, Without } from "../rules/fight-door.ts";
-import { can, Fight, type Known, step } from "./engine.ts";
+import { can, Fight, type Known, racksIn, step } from "./engine.ts";
 import type { Card, Foe, State, Thing } from "./types.ts";
 
 /** An act by its key, with the hand it is of also where the key says only what is thrown or stowed: beside other acts it would be another's. */
@@ -34,6 +34,9 @@ function blowOf(was: Foe | undefined, i: number, now: Foe | undefined): number |
   return near < 0 ? null : near;
 }
 
+/** Whether something stands where this brings something in: then it comes out, which is another act than if the place were free. */
+const comesOut = (s: State, key: string): boolean => { const [verb, , to] = key.split(":"); return verb === "stow" && [...racksIn(s).values()].includes(Number(to)); };
+
 /** The last act of this hand taken back, and what rested on it. null: it has none that can be. */
 export function without(k: Known, { from, acts }: Since<State>, hand: string): Without<State> | null {
   const at = acts.findLastIndex((key) => doerOf(key) === hand);
@@ -53,7 +56,7 @@ export function without(k: Known, { from, acts }: Since<State>, hand: string): W
     return parts.includes(null) ? null : parts.join(":");
   };
   for (const [i, key] of acts.slice(at).entries()) {
-    const done = step(k, was, key, true).state, again = i === 0 ? null : says(key), r = again !== null && can(k, now, again) ? step(k, now, again, true) : null, stands = r !== null && !r.showed && r.state.over === null;
+    const done = step(k, was, key, true).state, again = i === 0 ? null : says(key), r = again !== null && comesOut(was, key) === comesOut(now, again) && can(k, now, again) ? step(k, now, again, true) : null, stands = r !== null && !r.showed && r.state.over === null;
     const news = stands ? made(now, r.state) : [];
     for (const [id, what] of made(was, done)) { const n = news.findIndex((q) => q[1] === what); names.set(id, n < 0 ? null : news.splice(n, 1)[0]![0]); }
     if (stands) { kept.push(again as string); now = r.state; } else if (i > 0) goes.push(key);

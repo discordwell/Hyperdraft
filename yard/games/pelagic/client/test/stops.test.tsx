@@ -290,7 +290,7 @@ describe("the title", () => {
     const all = drawn(store as unknown as Shown, DESK, Front as never, { phone: false, size: { w: 1665, h: 900 } }).match(/<button[^>]*>/g) ?? [], name = (b: string) => /data-control="([^"]*)"/.exec(b)![1]!;
     return [all.map(name), all.filter((b) => b.includes("data-lit")).map(name)];
   };
-  const STARTS = ["new-regular", "new-hard", "lesson", "settings", "rules"];
+  const STARTS = ["new-regular", "new-hard", "lesson", "sound", "settings", "rules"];
 
   it("has the three starts, the tutorial lit for one who never played, and a run once it was left; each start begins its run at once", () => {
     for (const difficulty of ["regular", "hard"] as const) {

@@ -18,7 +18,7 @@ export type His = {
   /** The width of the column the leaf and the block take, and the height the tabs take. */
   readonly column: number;
   readonly head: number;
-  /** What the four signs every page has take of the top's right end, and what they take with the casebook beside them. */
+  /** What the five signs every page has take of the top's right end, and what they take with the casebook beside them. */
   readonly signs: number;
   readonly tabs: number;
 };
@@ -27,11 +27,11 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
   const phone = form === "phone";
   const k = phone ? 0.52 : Math.min(1.1, Math.max(0.7, size.w / 1728));
   const b = phone ? 0.44 : k;
-  // A finger presses them on a phone: none is under 44 px wide.
+  // A finger presses them on a phone: none is under 44 px wide, and they hang close, for there are five.
   const t = phone ? 0.735 : Math.max(0.74, k);
   const x = phone ? 12 : LEAF.x * k;
   const foot = phone ? 10 : BLOCK.foot * k;
-  const tab = { w: TAB.w * t, h: TAB.h * t, gap: TAB.gap * t, right: phone ? 4 : TAB.right * k };
+  const tab = { w: TAB.w * t, h: TAB.h * t, gap: phone ? 2 : TAB.gap * t, right: phone ? 4 : TAB.right * k };
   const wide = (n: number) => n * tab.w + (n - 1) * tab.gap + tab.right;
   return {
     k,
@@ -40,8 +40,8 @@ export function hisPlaces(size: Size, form: Form = "desk"): His {
     tab,
     column: phone ? 130 : (LEAF.x + LEAF.w + 14) * k,
     head: tab.h,
-    signs: wide(4),
-    tabs: wide(5),
+    signs: wide(5),
+    tabs: wide(6),
   };
 }
 
