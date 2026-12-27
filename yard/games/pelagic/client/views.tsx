@@ -22,6 +22,7 @@ import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Title } from "./title.tsx";
 import { TRIAL, triedNow } from "./trying.ts";
+import { TritonAlone } from "./triton.tsx";
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------
 
@@ -96,6 +97,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const Signs = useLater(PAGES).it?.RunCorner;
       return Signs === undefined ? null : <Signs {...p} />;
     },
+    sound: TritonAlone,
     settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).

@@ -1,5 +1,5 @@
-// The four signs at the top right of every page of a run, in this order in every game (asked for so, 2026-12-24): deck, map,
-// wiki, menu, before the battery. The shell lays them over the page and over an open drawer (ui/Corner.tsx), so the press
+// The five signs at the top right of every page of a run, in this order in every game (asked for so, 2026-12-24, the speaker
+// 2026-12-27): deck, map, wiki, sound, menu, before the battery. The shell lays them over the page and over an open drawer (ui/Corner.tsx), so the press
 // that opened the map shuts it, and D and M press the first two. A phone has no room for a second deck beside the map: its
 // tapes at the left of the row are the deck's sign there (finder.tsx). Between fights UNDO stands at the row's free end, left
 // of them all, as the shell's own would (asked for so, 2026-12-24): always on Regular, else while there is something to take
@@ -16,11 +16,12 @@ import { SORT, sortChoiceOf } from "../../../packages/shell/src/ui/sort.ts";
 import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { deckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
-import { ROW, SIGNS_H, signsRow } from "./corners.ts";
+import { ROW, SIGNS_H, corners, signsRow } from "./corners.ts";
 import { KEY } from "./finder.tsx";
 import { rightCorner } from "./phone/bar.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { SoundKey } from "./sound-key.tsx";
 import { pageObs } from "./table.tsx";
 
 /**
@@ -29,7 +30,7 @@ import { pageObs } from "./table.tsx";
  */
 const CSS = `[data-region="corner"] { pointer-events: none; } [data-region="corner"] button { pointer-events: auto; }
 [data-region="corner"] button:is([aria-expanded="true"], [aria-pressed="true"]) { border-color: var(--focus) !important; box-shadow: 0 0 0 2px var(--focus); }`;
-/** On the smallest phones UNDO's key has its sign alone, as the other three have (as asked, 2026-12-24). */
+/** On the smallest phones UNDO's key has its sign alone, as the others have (as asked, 2026-12-24). */
 const SIGN_ALONE = `[data-region="corner"] [data-control="undo"] > span { display: none; }`, SMALL = 740;
 const MAP_TIP = { title: "The map", line: "Every room on this floor, and the ways between them." };
 
@@ -51,7 +52,13 @@ function StopUndo(props: { readonly model: Model; readonly style: CSSProperties 
   return <UndoButton style={{ ...props.style, position: "absolute", letterSpacing: 0 }} />;
 }
 
-/** `signs`: false over a painted page of the story, which has none of the four; UNDO alone stands there, where it leads back. */
+/** It alone, on the painted pages of a story: where the menu's key stands on a page with no health beside it. */
+export function SoundAlone({ box }: Pick<ViewProps<Shape>, "box">) {
+  const phone = box.form === "phone", { battery } = corners(box.size);
+  return <div className="display" style={{ padding: phone ? `${(PHONE.bar - 38) / 2}px 8px 0 0` : `${battery.y}px 24px 0 0`, color: PALETTE.paper }}><SoundKey style={phone ? { ...KEY, width: PHONE.tap, height: 38 } : KEY} /></div>;
+}
+
+/** `signs`: false over a painted page of the story, which has none of the five; UNDO alone stands there, where it leads back. */
 export function RunCorner({ box, model, signs = true }: ViewProps<Shape> & { readonly signs?: boolean }) {
   const o = pageObs(model);
   if (o === null) return null;
@@ -70,6 +77,7 @@ export function RunCorner({ box, model, signs = true }: ViewProps<Shape> & { rea
           </MapButton>
         )}
         {signs && <RulesButton style={{ ...key, left: right.rules.x - from }} />}
+        {signs && <SoundKey style={{ ...key, left: right.sound.x - from }} />}
         {signs && <SettingsButton style={{ ...key, left: right.settings.x - from }} />}
       </div>
     );
@@ -89,6 +97,7 @@ export function RunCorner({ box, model, signs = true }: ViewProps<Shape> & { rea
           </MapButton>
         )}
         <RulesButton style={KEY} />
+        <SoundKey style={KEY} />
         <SettingsButton style={KEY} />
       </div>}
     </div>

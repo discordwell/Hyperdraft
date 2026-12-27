@@ -14,6 +14,7 @@ import { TipButton } from "./Button.tsx";
 import { closes, useOpenedByPress } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
+import { SoundButton } from "./Sound.tsx";
 
 /** What a drawer's or a panel's close says when pointed at. */
 export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
@@ -124,12 +125,13 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
         {(full === null || phone || !corner) && (
           <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap", minHeight: PHONE.tap } : {}), ...(phone && corner ? { paddingRight: "calc(var(--corner-w, 4px) - 4px)" } : {}) }}>
             <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
-            {/* A drawer covers the run bar's end: its Rules control stands by the drawer's close (RunBar.tsx `RulesControl`). */}
-            {store.game.words.terms === undefined || props.rules === false || corner ? (
+            {/* A drawer covers the run bar's end: its Rules control and its speaker stand by the drawer's close (RunBar.tsx `BarEnd`). */}
+            {corner ? (
               <CloseButton />
             ) : (
               <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "stretch" }}>
-                <RulesControl />
+                {store.game.words.terms !== undefined && props.rules !== false && <RulesControl />}
+                <SoundButton style={{ height: "auto" }} />
                 <CloseButton />
               </div>
             )}

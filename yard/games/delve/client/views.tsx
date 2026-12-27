@@ -71,7 +71,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
+import { RunCorner, SoundStone } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -1614,6 +1614,7 @@ export const views: Views<Shape> = {
     return box.form !== "phone" && (o === null || rewardKind(o.inner) !== "opening" || openingRow(rewardParts(m), box).beside);
   },
   corner: RunCorner,
+  sound: SoundStone,
   settings: SettingsBench,
   route,
   over: () => null,
