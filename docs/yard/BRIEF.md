@@ -6759,3 +6759,7 @@ Of the last boss, which kills whoever sees all of it, so that only one burnt-out
 > Not for you, you're the Beast of Youtube you're built different!
 
 - What nobody can bear is what the hero can, once, at the moment that decides the last fight. The rule that holds for everybody else makes it a joke and an ending.
+
+> oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
+
+- Exact wording and place: keep it through the new look.
