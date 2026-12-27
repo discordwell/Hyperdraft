@@ -22,6 +22,8 @@ D: at a desk, knows such games, on Regular. H: at a desk, reads the wiki first, 
 | ~~P10~~ | act 1, stop 2, a wreck | LEFT ON A SIDING lay half on the wagon and half on the grass. | It stands beside the two things. 41a0fd9901 |
 | ~~P1~~ | the title | Behind TUTORIAL a sliver of another car was cut off at the edge. | The last car is drawn whole or not at all. 41a0fd9901 |
 | P2, P17 | the opening, first two pages | The sound's button lies on the corner of the banner, and on LOSERTOWN. At the rider's visit after stop 5 the bubbles point beside those who speak. | The story's pages: told to who makes them |
+| ~~D3~~ | act 2, the map before stop 9 | Three notes on what is owed lay over the name of whoever waits at the end of the line. | They have the room under it: what finds none is one line, "And 2 more". 8e3d9d5266 |
+| ~~R6~~ | act 1, stops 1 and 3 (a reader) | "Press a foe to aim your carriages at it." stood in a bubble with its corner at the dog, and was read as the dog's words. | It stands on a plate of the page's own, with the sight before it and no corner. 8e3d9d5266 |
 | ~~P13~~ | act 1, stop 3 | In the cab Daisy, half behind a post, reads as two cows, and the words on cows in the cab had the player wait for them to climb aboard. | The words say that Daisy drives and is not one of them |
 | P5 | act 1, stop 1, turn 1 | A bare blue box behind a dog while a note was open. | Not seen again in three tries with the same save and the same presses: the browser had left a patch of the picture unpainted. Watched |
 | P6 | act 1, stop 1, turn 1 | The dog's bar lost 5 more than the card over the train says. | DETAILS shows it: two cows stand on that carriage. It was found there. Stays |
