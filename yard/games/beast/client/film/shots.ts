@@ -57,12 +57,12 @@ const bad = (ms: number, round: number, dips: readonly (readonly [at: number, ms
 
 const SHOTS: readonly Shot[] = [
   {
-    // Up from the chalk under the boot to everybody who runs.
-    key: "scene/a1-open",
-    runsTo: [0.355, 0.42],
-    from: { at: [0.32, 0.72], near: 1.4, gone: [0, 0, 0.05] },
-    to: { at: [0.52, 0.42], near: 1.03, gone: [0, 0, 0] },
-    goes: [150, 3200],
+    // Both of them, his open paw and all his days on the wall.
+    key: "panel/intro_1",
+    runsTo: [0.2, 0.4],
+    from: { at: [0.5, 0.5], near: 1, gone: [0, 0, 0] },
+    to: { at: [0.53, 0.44], near: 1.07, gone: [0, 0, 0] },
+    goes: [400, 12000],
     lights: [],
     breathes: [],
   },

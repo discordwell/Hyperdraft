@@ -58,8 +58,8 @@ export type Pose = 0 | 1 | 2;
 /** As he strikes, on his way there, and as he is frightened: hit, on the run, or behind a door. */
 export const fights = (mood: Mood, leans: number): Pose => (mood.down > 0.3 || mood.flees > 0.3 || mood.pale > 0.35 || mood.eyes > 1.25 ? 2 : leans > 0.35 && mood.goes < HOME ? 1 : 0);
 
-/** `root`: what he stands in, his feet half its height under its middle. `pose`: which of his three he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
-export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true): Worn {
+/** `him`: the drawn man whose hips he goes with, null for a thing that is no man. `root`: what he stands in, his feet half its height under its middle. `pose`: which of his three he is in at a moment. `looks`: which way whoever speaks stands from him, -1 to 1, 0 for nobody. One whose second or third is not here yet stays as he stands. `goes`: whether he goes where the drawn man's hips go; one who is photographed in a stance of his own does not. */
+export function filmFigure(him: Man | null, root: THREE.Object3D, shots: Shots, pictures: readonly [stands: Picture, strikes: Picture, frightened: Picture], pose: (leans: number) => Pose, looks: () => number, goes = true): Worn {
   const uniforms = { breath: { value: 0 }, shift: { value: 0 }, lag: { value: 0 }, looks: { value: 0 } };
   const all = ([shots.stands, shots.strikes, shots.frightened] as const).map((shot, k) => sheet(shot, shots.high, uniforms, pictures[k]!.texture)), group = new THREE.Group();
   group.position.y = -0.5;
@@ -68,7 +68,7 @@ export function filmFigure(him: Man, root: THREE.Object3D, shots: Shots, picture
   group.add(...all);
   root.add(group);
   const hips = new THREE.Vector3(), head = new THREE.Vector3(), seen = [1, 0, 0];
-  const reads = (): number => { root.updateWorldMatrix(true, true); return root.worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
+  const reads = (): number => { if (him === null) return 0; root.updateWorldMatrix(true, true); return root.worldToLocal(him.pelvis.getWorldPosition(hips)).x; };
   const rest = reads();
   const light = new THREE.Color(1, 1, 1), pale = new THREE.Color();
   // Two in one room do not breathe as one.

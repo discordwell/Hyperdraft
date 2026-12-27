@@ -24,7 +24,7 @@ export const DAY_ONE = "panel/day_one";
  * 2026-12-24): what the game draws on a page stood on black, a moment before the room it is drawn over.
  */
 const GROUND: Readonly<Record<string, string | undefined>> = {
-  "panel/intro_1": "#655956", "panel/together": "#615856",
+  "panel/intro_1": "#585648", "panel/together": "#615856",
   "scene/a1-close": "#525257", "scene/a1-close-939": "#515156", "scene/a1-close-2006": "#525257", "panel/loss": "#59565e",
   "panel/reading": "#635b5e", "scene/a2-close": "#4f4c51", "scene/a2-close-1471": "#4f4d51", "scene/a2-close-1471-lens": "#575758",
   "scene/a2-close-3199": "#4f4c4f", "scene/a2-close-book": "#453a45", "scene/a3-open": "#52525a",
@@ -32,7 +32,7 @@ const GROUND: Readonly<Record<string, string | undefined>> = {
   "scene/a3-end-kept": "#554e4e", "scene/a3-end-inside": "#665a5a",
   "scene/a3-end-page": "#866e61", "scene/a3-end-morning": "#675a57", "panel/day_one": "#625351",
   "panel/end_card": "#6c5a4d",
-  "scene/a1-open": "#5c4d4b", "scene/a1-plan": "#605d63", "scene/a1-camera": "#5a5153", "scene/a3-roof": "#394255",
+  "scene/a1-open": "#504e44", "scene/a1-plan": "#535349", "scene/a1-camera": "#4c4c42", "scene/a3-roof": "#394255",
   "scene/a3-hatch": "#3c3f44", "scene/a3-all-of-it": "#463338", "scene/a3-end-grass": "#5d4c49", "scene/a3-end-w": "#514a59",
   "scene/a3-front-door": "#505056", "scene/a3-not-this-one": "#575a5a", "scene/a3-cell-3125": "#4c485c", "scene/a3-the-log": "#554f55",
 };
