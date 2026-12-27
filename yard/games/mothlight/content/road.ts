@@ -239,6 +239,9 @@ export const choices: readonly Choice[] = [
   ] },
 ];
 
+/** The same by act, for the kit to deal: what a player never met comes first (packages/core run/deal.ts). */
+export const asks: NonNullable<MapRules["asks"]> = Object.fromEntries(([1, 2, 3] as const).map((act) => [act, choices.filter((c) => c.act === act).map((c) => c.id)]));
+
 /** A wreck, the same on every coast: no fight, one thing to carry away. */
 export const wreck: Omit<Choice, "act"> = { id: "wreck", name: "A Wreck", line: "You can carry one thing.", answers: [
   answer("first", "Take it", { do: "relic", pick: 0 }),
