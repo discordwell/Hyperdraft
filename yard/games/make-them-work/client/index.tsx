@@ -21,7 +21,7 @@ import { DressPage } from "./dress.tsx";
 import { linesOf } from "./list.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
-import { audio } from "./sound.ts";
+import { audio, heardIn } from "./sound.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -81,7 +81,7 @@ export default defineGame<Shape>({
     cancel: (local) => (local.up === null ? null : { up: null }),
   },
   // The fight's moments stand as long as they say; everything else is there at once.
-  cues: { panels: () => [], beats: (cue) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : []) },
+  cues: { panels: () => [], beats: (cue, at) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }, ...heardIn(cue.event.shown, at)] : []) },
   gestures: (l, o) => gesture(l.key, o),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },
