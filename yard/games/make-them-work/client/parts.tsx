@@ -181,7 +181,7 @@ export function CardButton(props: { readonly id: string; readonly level: number;
 }
 
 export const GoOn = (props: { readonly at: string; readonly word: string }) => (
-  <ActionButton actionKey={props.at} moveOn="leave" style={{ minWidth: 160, minHeight: 52, fontSize: "var(--fs-lg)" }}>{props.word}</ActionButton>
+  <ActionButton actionKey={props.at} moveOn="leave" tip={null} label={props.word} style={{ minWidth: 160, minHeight: 52, fontSize: "var(--fs-lg)" }}>{props.word}</ActionButton>
 );
 
 /** Cards looked at in a drawer, by name: the shell's list, each large beside it as it is pointed at. */

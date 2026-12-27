@@ -21,7 +21,7 @@ export const terms: GameTerms = {
     word("step", "Step", ["steps?"], "How far up somebody is. On step 2 they do twice as much, on step 3 three times as much.", `Step ${TOP} is the highest.`),
     word("email", "Email", ["emails?"], "Some people write them, and some people and cards hand over more hours the more there are.", `Yours stay until the fight is over, for ${HERO} never answers one.`),
     word("call", "Call", ["calls?"], "Waits until somebody works who takes calls. They take all there are and work once more for each."),
-    word("outdo", "Outdo", ["outdoes", "outdone", "outdo"], "Whoever outdoes somebody works whenever that one works, but not when that one only works along with somebody else. It begins with a card such as Healthy Competition.", "Somebody can only outdo one other. Open Plan and The Seating Plan begin it as well."),
+    word("outdo", "Outdo", ["outdoes", "outdone", "outdo"], "Whoever outdoes somebody works whenever that one works, but not when that one only works along with somebody else.", "Somebody can only outdo one other. Healthy Competition, Open Plan and The Seating Plan begin it."),
     word("underline", "Underline", ["[Uu]nderlined?"], "Makes that card better, for good. Its name gets a +."),
     word("list", "Your list", ["[Yy]our list"], "All the cards you have, a line each.", "New ones are written under the others in another pen. What you got rid of stays on it, crossed out."),
   ],

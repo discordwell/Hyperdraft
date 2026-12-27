@@ -1,6 +1,7 @@
 // The three chairs: after a fight one of those who signed may come along, and before any stop the ones who sit there can change
-// places. The chairs stand in the order they work in, he before all of them. Somebody is dragged onto a chair, or pressed and then
-// the chair is; the chair says before anything is let go what comes of it.
+// places. The chairs stand in the order they work in, he before all of them. While a chair is free one press seats whoever signed on
+// it. Once all are taken somebody is pressed and then the chair is; and anybody can be dragged onto any chair, which says before
+// they are let go what comes of it.
 
 import type { PointerEvent as Press } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -80,7 +81,7 @@ export function ChairsPage(props: Props) {
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
-          {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
+          {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} act={along.length < CHAIRS ? keyOf({ who, chair: null }, along.length) : null} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
         </div>
         <div className="row" data-region="row" style={{ marginRight: aside, gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
           <div className="col" style={{ alignItems: "center", gap: 2, width: phone ? 70 : 130 }}>
@@ -94,7 +95,7 @@ export function ChairsPage(props: Props) {
         </div>
         <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${ownerStays(top_)}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
-      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /><UndoButton /></div>
+      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><span style={{ visibility: held !== null && held.chair === null ? "hidden" : undefined }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></span><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
     </div>
   );
@@ -109,15 +110,19 @@ const wordsOf = (who: string) => ({ title: PEOPLE[who]!.name, line: jobOf(who, 1
 type Takes = { readonly onPointerDownCapture?: (e: Press) => void; readonly onClickCapture?: (e: { stopPropagation(): void; preventDefault(): void }) => void };
 /** What somebody does, in signs; and that they go up a step every morning, which is the whole reason to take them. */
 const bitsOf = (who: string): readonly Bit[] => [...signsOf(who, 1, 0), ...(PEOPLE[who]!.odd === "rises" ? [{ mark: "+" }, { sign: "step" } as const] : [])];
-function Signed(props: { readonly who: string; readonly w: number; readonly h: number; readonly phone: boolean; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly takes: Takes }) {
-  const { who, w, h, phone } = props;
+function Signed(props: { readonly who: string; readonly w: number; readonly h: number; readonly phone: boolean; /** The act of sitting down on the first free chair, or null while every one is taken. */ readonly act: string | null; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly takes: Takes }) {
+  const { who, w, h, phone } = props, tip = useTip(wordsOf(who));
+  const look = { width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", cursor: "grab", minWidth: 0, outline: props.picked ? "4px solid var(--focus)" : undefined } as const;
+  const inside = (
+    <>
+      <Standing who={who} h={h} pose="signed" phone={phone} />
+      <span style={plate(phone)}><Bits of={bitsOf(who)} size={phone ? 11 : 17} /></span>
+      <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
+    </>
+  );
   return (
     <span data-comes={who} {...props.takes} style={{ display: "block", width: w, touchAction: "none", opacity: props.faint ? 0.3 : 1 }}>
-      <UiButton control={`comes:${who}`} selected={props.picked} tip={useTip(wordsOf(who))} label={PEOPLE[who]!.name} onClick={props.onPick} style={{ width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", cursor: "grab", minWidth: 0, outline: props.picked ? "4px solid var(--focus)" : undefined }}>
-        <Standing who={who} h={h} pose="signed" phone={phone} />
-        <span style={plate(phone)}><Bits of={bitsOf(who)} size={phone ? 11 : 17} /></span>
-        <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
-      </UiButton>
+      {props.act !== null ? <ActionButton actionKey={props.act} control={`comes:${who}`} tip={tip} style={look}>{inside}</ActionButton> : <UiButton control={`comes:${who}`} selected={props.picked} tip={tip} label={PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
     </span>
   );
 }

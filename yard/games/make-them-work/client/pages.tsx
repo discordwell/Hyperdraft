@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, HOME_RIDE, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, listSays, listShort, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES,  LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, homeRide, listSays, listShort, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -102,7 +102,7 @@ export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? `${PEOPLE[readWho(BUILDINGS[o.chart.boss]!.top[0])[0]]!.name} at the top, and ${GROUPS[o.chart.boss]!.foes.length - 1} more on the way there.` : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? ((b) => `${PEOPLE[readWho(b.top[0])[0]]!.name} at the top, and ${b.who.flat().length} more on the way there.`)(BUILDINGS[o.chart.boss]!) : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} from next door fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -347,7 +347,7 @@ function Choice(props: { readonly at: string; readonly word: string; readonly sh
   const phone = useForm() === "phone";
   return (
     <span onClickCapture={() => void (props.shut === null && props.onTake())} style={{ flex: "0 1 380px", minWidth: 0, display: "flex", opacity: props.faint ? 0.35 : 1 }}>
-    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: 1, minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
+    <ActionButton actionKey={props.at} {...(props.shut === null ? { tip: null } : { reason: SHUT[props.shut] ?? "You can't do it now." })} style={{ flex: 1, minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{props.word}</span>
       {props.children}
     </ActionButton>
@@ -463,13 +463,13 @@ export function EndPage(props: Props) {
   const named = [...new Set([...[top, first].filter((x) => x !== undefined), ...m.obs.own.along, ...mows])].filter((x) => mows.includes(x)).slice(0, NAMED[form]), more = mows.length - named.length;
   const wide = w - TOLD[form], under = !page.won ? 0 : phone ? 54 : 96;
   // From the last city to his own bed there is one more ride (letter 714, 2026-12-27). Who drives has signed, and is no owner.
-  const drives = m.obs.own.signed.find((who) => PEOPLE[who]?.rung !== "owner");
+  const { drives, says } = homeRide([...new Set(m.obs.own.signed)].filter((who) => PEOPLE[who]?.rung !== "owner" && !m.obs!.own.along.includes(who)), turnOf(m.obs));
   if (page.won && !home && drives !== undefined)
     return (
       <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
         <Told w={w} h={h} right={<UiButton control="home" onClick={() => goHome(true)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <BusHome w={w} h={h} him={him} drives={drives} others={[...new Set([...m.obs!.own.along, ...m.obs!.own.signed.toReversed()])].filter((who) => who !== drives).slice(0, 3)} part={phone ? LOW_BUS : undefined} />}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.home}</h1>
-          <p style={{ margin: 0 }}>{inSentence(drives)}{HOME_RIDE}</p>
+          <p style={{ margin: 0 }}>{inSentence(drives)} drives. "{says}"</p>
         </Told>
       </div>
     );
@@ -479,7 +479,7 @@ export function EndPage(props: Props) {
       <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
       {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", textWrap: "balance", fontSize: phone ? 15 : 20, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{end.says}</p>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.difficulty === "hard") : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{"father" in end && top === "father" ? end.father : end.says}</p>
         <EndingParts title={end.title} />
       </div>
       {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}

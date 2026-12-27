@@ -114,7 +114,9 @@ export const asksAlong = (at: Turn): string => lineOf(ALONG, at);
 /** What she says as he gets on for the first time: he left the house in slippers, or has found something since. */
 export const FIRST_RIDE = { slippers: `${PARTNER}, who drives: "You're in slippers."`, shoes: `${PARTNER}, who drives: "Nice shoes. Whose?"` } as const;
 /** The last ride, home: she is not at the wheel. One of those who signed is, and has waited for it. */
-export const HOME_RIDE = " drives. \"I asked for nights. Can I do tomorrow too?\"";
+const HOME_RIDES = ["I asked for nights. Can I do tomorrow too?", "I learned to drive this on Thursday. I read the book twice.", "I've done this route nineteen times today. My best is thirty-one minutes.", "Sit down, please. I'll do the standing."] as const;
+/** Who drives this time, of those who may, and what they say. */
+export const homeRide = <T,>(who: readonly T[], { run }: Turn): { readonly drives: T | undefined; readonly says: string } => ({ drives: who[run % Math.max(1, who.length)], says: HOME_RIDES[run % HOME_RIDES.length]! });
 /** What she says on the later rides, by the act that is over: there is always one more, and she has noticed. */
 export const RIDES: Readonly<Record<number, string>> = { 2: `${PARTNER}, who drives: "That one had a mentor too?"`, 3: `${PARTNER}, who drives: "Good. After this there is only the ocean."` };
 /** What whoever owned the act says as he leaves it, act by act: there is always one more. */
@@ -124,11 +126,11 @@ export const MENTORS = ["You have to meet my mentor. I'll make an intro.", "My m
  * mowing his lawn." The first page is the same room on a Saturday at seven in the morning, with one mower outside.
  */
 export const ENDINGS = {
-  won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.` },
+  won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.`, father: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming his father mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
 /** What a won run came to: how many signed. The days of the fights stay in the fights, for the story takes one week. */
-export const wonBy = (signed: number): string => `You have won. ${signed} of them signed.`;
+export const wonBy = (signed: number, hard: boolean): string => `You have won${hard ? " on Hard" : ""}. ${signed} of them signed.`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
