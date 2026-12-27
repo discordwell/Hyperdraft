@@ -34,7 +34,8 @@ function goes(way: Way, seed: number): Went {
     if (s.asks.length === 0 && last !== undefined && key === `go:${last}`) return { seed, arrived: s, act: s.act, lostTo: null, fights };
     const r = run.step(s, key);
     if (!r.ok) throw new Error(`seed ${seed}, ${key}: ${r.why}`);
-    if (s.place.at === "fight") {
+    // Something can be asked on the way in, before the fight has begun.
+    if (s.place.at === "fight" && s.place.fight !== null) {
       if (key === "f:end") turns++;
       const { group } = s.place, { began } = s.place.fight as State, over = r.state.place.at !== "fight" || r.state.asks.length > 0;
       if (over || turns > LONG) { const lost = turns > LONG || r.state.place.at === "end"; fights.push({ seed, act: s.act, rank: book.groups[group]?.rank ?? "", group, had: began, cost: lost ? began : began - r.state.blood, turns, lost }); if (turns > LONG) return { seed, arrived: null, act: s.act, lostTo: group, fights }; turns = 0; }
