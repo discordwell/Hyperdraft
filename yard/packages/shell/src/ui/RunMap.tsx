@@ -535,7 +535,7 @@ function Stop(props: {
   const kind = useKindTerm(word), short = ahead || open ? (says === "" && who === undefined && s.name === undefined ? kind?.short ?? "" : "") : "";
   const { press, right } = props.drawn?.says ?? { press: PLOT_LINE, right: MARKING };
   const marks = marking(props.planned, open && plot !== null ? () => plot(s.id) : null, right, press);
-  const line = [short, who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
+  const line = [short, who === undefined ? stopLine(s) : `${what}${what.endsWith(".") ? "" : "."} ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? press.marked : press.mark) : marks.line].filter((x) => x !== "").join(" ");
   const tip = marks.on(useTip({ title: who?.name ?? what, line, ...marks.words }, { page: who?.page ?? page }));
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;

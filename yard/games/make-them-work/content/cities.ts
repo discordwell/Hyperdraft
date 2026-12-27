@@ -64,8 +64,8 @@ export const DAYS: readonly string[] = ["Saturday", "Tuesday", "Thursday", "Frid
 
 /** What the plan puts on a stop beside its kind. `bus`: the night bus is parked outside this fight, and she fights it beside him; one in each act. */
 export type More = { readonly city: string; readonly bus?: true };
-/** How many fights of the run are won before this one, near enough: an act has nine rows at most. */
-export const wonOf = (o: { readonly act: number; readonly chart: { readonly stops: readonly { readonly been: string; readonly kind: string }[] } }): number => (o.act - 1) * 4 + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard" || s.kind === "boss")).length - 1;
+/** Which fight of the run this one is, from 0: no two fights of one act or of the next have the same. */
+export const wonOf = (o: { readonly act: number; readonly chart: { readonly stops: readonly { readonly been: string; readonly kind: string }[] } }): number => (o.act - 1) * 6 + o.chart.stops.filter((s) => s.been === "taken" && (s.kind === "fight" || s.kind === "hard" || s.kind === "boss")).length - 1;
 export const moreOf = (s: Pick<Stop<string>, "more">): More | undefined => s.more as More | undefined;
 
 type Laid = Stop<StopKind<Mine>>;

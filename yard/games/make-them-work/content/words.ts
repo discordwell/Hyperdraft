@@ -12,7 +12,7 @@ import { HERO, PARTNER, RIVAL } from "./who.ts";
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
   card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
-  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list" : `Underline ${n} lines of your list`),
+  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list: that card gets better" : `Underline ${n} lines of your list: those cards get better`),
   price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
 }, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, price: 15, rests: 10 });
 
@@ -79,7 +79,8 @@ const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, 
 /** `nth`: which fight of the run was won, from 0; `top`: the act whose boss it was, or null. */
 export const postOf = (nth: number, top: number | null): string => (top === null ? undefined : TOPS[top - 1]) ?? POSTS[nth % POSTS.length]!;
 /** What the first of them says who would come along. */
-export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning."] as const;
+export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
+  "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back."] as const;
 /** What she says as he gets on for the first time, unless he has found something for his feet. */
 export const FIRST_RIDE = `${PARTNER}, who drives: "You're in slippers."`;
 export const MENTOR = "\"You have to meet my mentor. I'll make an intro.\"";
@@ -112,6 +113,7 @@ export const SHUT: Readonly<Record<string, string>> = {
 };
 /** The owner's words for the rarities, 2026-12-27: "Rarity is white collar / executive / owner instead of common/uncommon/rare." The rules keep the kit's three. */
 export const RARITIES: Readonly<Record<string, string>> = { starter: "From your fridge", common: "White collar", uncommon: "Executive", rare: "Owner" };
+export const RARE = "How rare a card is: many are white collar, fewer are executive, and few are owner.";
 
 export const words = tongue<Hands & Work & GearHands>({
   verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,

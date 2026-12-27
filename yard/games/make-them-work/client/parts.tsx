@@ -100,7 +100,7 @@ export function Bar(props: Props) {
 }
 
 /** Deck, map, rules and settings, at the top right of every page of the run (the shell lays them: ui/Corner.tsx). */
-export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0 }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
+export const RunCorner = ({ model }: Props) => <Corner deck={{ n: model.obs?.deck.length ?? 0, children: <span data-zone="bar-deck" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="deck" size={18} /><span data-value-of="deck">{model.obs?.deck.length ?? 0}</span></span> }} map={{ tip: { title: WAY.name, line: "Every appointment, and the ways between them." } }} />;
 
 /** What a page holds, drawn smaller where the window is too low for it, so that no way on is ever cut off. */
 export function Fitted(props: { readonly room: number; readonly gap: number; readonly children: ReactNode }) {

@@ -158,11 +158,12 @@ function bird(p: Pen, t: number, x: number, y: number): void {
   if (t < 0) return;
   const down = Math.min(1, t / 0.7), at = { x: x - (1 - down) * 40, y: y - (1 - down) * 50 }, wings = down < 1 && Math.floor(t * 12) % 2 === 0, sings = down === 1 && t % 2.4 < 0.8;
   p.disc(at.x + 5, at.y - 6, 5, LINE);
-  p.disc(at.x + 5, at.y - 6, 4, "#6d6a70");
+  p.disc(at.x + 5, at.y - 6, 4, "#4b4654");
+  p.rect(at.x + 4, at.y - 5, 5, 3, "#c9c4bb");
   p.disc(at.x + 10, at.y - 11 - (sings ? 1 : 0), 3, LINE);
-  p.disc(at.x + 10, at.y - 11 - (sings ? 1 : 0), 2, "#7d7a80");
+  p.disc(at.x + 10, at.y - 11 - (sings ? 1 : 0), 2, "#4b4654");
   p.rect(at.x + 13, at.y - 11 - (sings ? 1 : 0), 3, sings ? 1 : 2, "#c9b98a");
   p.rect(at.x - 5, at.y - 8, 6, 2, LINE);
-  if (wings) p.poly([[at.x + 2, at.y - 8], [at.x + 8, at.y - 8], [at.x + 2, at.y - 18]], LINE);
+  if (wings) p.poly([[at.x + 2, at.y - 8], [at.x + 8, at.y - 8], [at.x + 2, at.y - 18]], "#4b4654");
   if (down === 1) (p.rect(at.x + 4, at.y - 2, 1, 2, LINE), p.rect(at.x + 7, at.y - 2, 1, 2, LINE));
 }

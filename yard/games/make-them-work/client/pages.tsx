@@ -27,12 +27,14 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
 import { slotOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARITIES, RESTS, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARE, RARITIES, RESTS, SHUT, SLOT_NAMES, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
-import { GROUPS, PEOPLE, inSentence } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
+import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
+import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
 import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
@@ -97,7 +99,7 @@ export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
   const whoIn = (group: string): string => (GROUPS[group]?.foes ?? []).map((id) => PEOPLE[id]!.name).join(", ");
-  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? `${whoIn(o.chart.boss)}.` : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${s.kind === "boss" ? `${PEOPLE[readWho(BUILDINGS[o.chart.boss]!.top[0])[0]]!.name} at the top, and ${GROUPS[o.chart.boss]!.foes.length - 1} more on the way there.` : s.group !== undefined ? `${whoIn(s.group)}.` : STOPS[s.kind as keyof typeof STOPS].says}${moreOf(s)?.bus === true ? ` ${PARTNER} fights beside you.` : ""}${s.pays === null ? "" : ` Pays $${s.pays.gold.join(" to $")}${s.pays.cards > 0 ? " and a card" : ""}.`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -198,7 +200,8 @@ const Back = ({ n }: { readonly n: number }) => <span className="display" aria-l
 
 export function OfferPage(props: Props) {
   const page = askOf(props.model, "offer"), phone = useForm() === "phone", { obs } = props.model, still = levelOf(useSnap().shell.settings.motion) === "off";
-  const [next, setNext] = useState<{ readonly id: string; readonly level: number } | null>(null);
+  const [near, setNear] = useState<{ readonly id: string; readonly level: number } | null>(null), [taken, setTaken] = useState<string | null>(null), list = useRef<HTMLDivElement>(null), adds = useAdds();
+  const { held, takes } = useCarry(list, { round: 40, can: (id) => props.model.legal.has(`card:${id}`), give: (id) => (setTaken(id), props.send({ kind: "act", key: key(`card:${id}`) })) });
   if (page === null || obs === null) return null;
   const { cards, artifacts, gold, mended } = page, { crossed } = obs.own, z = QUIET_PAGE[phone ? "phone" : "desk"], { w, h } = props.box.size;
   // The window gives way where there is no room for it beside the cards. A phone's page is drawn smaller as a whole, and nobody stands on its lawn.
@@ -211,7 +214,11 @@ export function OfferPage(props: Props) {
         <GoOn at="decline" word="LEAVE IT" />
       </Page>
     );
+  // Over the list the card is small and above the hand, so that its name is seen written there.
+  // The card whose name stands on the list: the one just taken, or carried, or pointed at.
+  const next = cards.find((c) => c.id === (taken ?? held?.id)) ?? near, up = held === null ? undefined : cards.find((c) => c.id === held.id), wide = held?.over === true ? 84 : phone ? 130 : 210;
   return (
+    <>
     <Page
       {...props} region="reward" at="street" part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{QUIET.says}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold}`} /></span>}{mended > 0 && <Back n={mended} />}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(wonOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss" ? obs.act : null)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
@@ -220,18 +227,23 @@ export function OfferPage(props: Props) {
         {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
-            <span key={c.id} className="col" onPointerEnter={() => setNext(c)} onPointerLeave={() => setNext(null)} onFocus={() => setNext(c)} onBlur={() => setNext(null)} style={{ alignItems: "center", gap: 8 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
+            <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
           ))}
         </div>
-        <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} />
+        <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} at={list} takes={held === null ? undefined : held.over} />
       </div>
       {foot < 120 && none}
     </Page>
+    {held !== null && up !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: held.x - wide / 2, top: held.y - wide * (held.over ? 1.5 : 0.7), width: 210, transformOrigin: "0 0", transform: `scale(${wide / 210})`, pointerEvents: "none", zIndex: 50 }}><Card face={faceOf(up.id, up.level, 0, adds)} w={210} h={292} zone="carried" kindWord={false} /></div>}
+    </>
   );
 }
 
 /** What a card is, in the owner's three words. */
-const Rung = (props: { readonly id: string }) => <span style={{ ...PLATE, fontSize: 16 }}>{RARITIES[CARDS[props.id]!.rarity]}</span>;
+function Rung(props: { readonly id: string }) {
+  const rung = RARITIES[CARDS[props.id]!.rarity]!, tip = useTip({ title: rung, line: RARE });
+  return <span {...tip} style={{ ...PLATE, fontSize: 16 }}>{rung}</span>;
+}
 
 /** `gone`: it was bought, and its place stands empty. */
 function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean; readonly gone?: boolean }[]; readonly at: string }) {
@@ -254,26 +266,28 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
 /** `short`: he has not got so much. */
 const Price = ({ n, sale, short = false }: { readonly n: number; readonly sale: boolean; readonly short?: boolean }) => {
   const half = useForm() === "phone" ? "half" : "half price";
-  return <span style={{ ...PLATE, whiteSpace: "nowrap", ...(short ? { color: "var(--game-red)" } : sale ? { color: "var(--focus)" } : {}) }}><Gold n={sale ? `$${n}, ${half}` : n} /></span>;
+  return <span style={{ ...PLATE, whiteSpace: "nowrap", ...(short ? { background: "var(--paper)", color: "var(--game-red)" } : sale ? { color: "var(--focus)" } : {}) }}><Gold n={sale ? `$${n}, ${half}` : n} /></span>;
 };
 
+/** What lay on the shelves of the last sale: whoever comes back from crossing a line off finds them as they were. */
+const shelf: Record<string, { readonly at: string; readonly laid: readonly { readonly id: string }[] }> = {};
 /** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
-function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
-  const laid = useRef(now);
+function useLaid<T extends { readonly id: string }>(what: string, at: string, now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
+  const laid = useRef(shelf[what]?.at === at ? (shelf[what].laid as readonly T[]) : now);
   if (now.some((x) => !laid.current.some((y) => y.id === x.id))) laid.current = now;
+  shelf[what] = { at, laid: laid.current };
   return laid.current.map((x) => ((here) => ({ ...(here ?? x), gone: here === undefined }))(now.find((y) => y.id === x.id)));
 }
 
 export function ShopPage(props: Props) {
   const page = placeOf(props.model, "shop"), phone = useForm() === "phone";
-  const cards = useLaid(page?.cards ?? []);
-  const artifacts = useLaid(page?.artifacts ?? []);
+  const at = `${props.model.obs?.act} ${props.model.obs?.chart.at}`, cards = useLaid("cards", at, page?.cards ?? []), artifacts = useLaid("artifacts", at, page?.artifacts ?? []);
   if (page === null) return null;
   const short = (price: number): boolean => price > (props.model.obs?.gold ?? 0);
   return (
     <Page {...props} region="shop" at="shop" title={STOPS.shop.name}>
       <div className="row" style={{ gap: phone ? 10 : 24, flexWrap: phone ? "nowrap" : undefined, justifyContent: "center", alignItems: "flex-start" }}>
-        {cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={2000 + i} zone="shop" short={short(c.price)} /><Rung id={c.id} /><Price n={c.price} sale={c.sale} short={short(c.price)} /></span>)}
+        {cards.map((c) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={wareUid(c.id)} zone="shop" short={short(c.price)} /><Rung id={c.id} /><Price n={c.price} sale={c.sale} short={short(c.price)} /></span>)}
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" />}
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>

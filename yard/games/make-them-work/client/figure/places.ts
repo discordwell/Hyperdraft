@@ -10,7 +10,7 @@ import { type Pen, lot, sheet, wide } from "./pen.ts";
 export const PLACE = { w: 375, h: 203 } as const;
 export type PlaceName = "street" | "shop" | "office" | "apartment" | "terrace" | "roof" | "closet";
 /** `mown`: how many have signed here, for the lawns. `tight`: the page has nothing free at its two sides. */
-export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean };
+export type Scenery = { readonly city: string; readonly act: number; readonly mown: number; readonly tight?: boolean; /** What a clock says here. */ readonly hour?: string };
 /** He, for a picture he is in. */
 export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
 
@@ -304,7 +304,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
   p.rect(x + 14, high - 15, 4, 1, G.dark);
   p.box(x + w + 8, high + 4, 26, 40, G.wood, G.line);
   p.box(x + w + 11, high - 8, 20, 11, G.dark, G.line);
-  p.text(["", "5:30", "4:30", "7:00"][at.act - 1]!, x + w + 14, high - 5, G.lit);
+  ((hour) => p.text(hour, x + w + 21 - Math.ceil(wide(hour) / 2), high - 5, G.lit))(at.hour ?? "");
   // In a motel the city's true thing has come in with him; where the beds are good, nobody would let it.
   if (at.act === 2) THING[at.city]?.(p, x + w + 56, 190);
   stands();

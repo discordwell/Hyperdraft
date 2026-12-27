@@ -10,6 +10,7 @@ import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { HERO } from "../content/who.ts";
+import { wonOf } from "../content/cities.ts";
 import { ASKS_ALONG } from "../content/words.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
@@ -68,7 +69,7 @@ export function ChairsPage(props: Props) {
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
-          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{ASKS_ALONG[signed.length % ASKS_ALONG.length]}&rdquo;</span></span>}
+          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{ASKS_ALONG[wonOf(obs) % ASKS_ALONG.length]}&rdquo;</span></span>}
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
