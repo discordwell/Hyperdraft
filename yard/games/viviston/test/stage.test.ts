@@ -356,6 +356,12 @@ test.each(phones)("a hand that has acted is carried over all there is, and so is
   expect(over("a0", "a2")).toMatch(/^back:a0:/); for (const on of ["f1", "f2", "a1", "a2"]) for (const id of ["a0", "a1", "a2", "c0", "c1"]) if (id !== on) over(id, on); expect(done).toEqual([]); stage.dispose();
 });
 
+// Two free hands went past one another as the row closed up, and the rings round them had less than no radius: no picture was finished as long as that lasted (found in a whole run by mouse, 2026-12-27).
+test.each(phones)("a hand is carried while two free ones it can go to pass one another, and every picture is finished, on %s", async (_, phone) => {
+  const s = board({ hand: ["growingPains", "palm", "palm"], foes: ["picket"], crates: 3, turn: 3 }), { stage } = await page(s, { phone }), p = stage.p.bind(stage), to = p("a1"); goes(stage, spot(p("a0")), { x: to.x, y: to.y }); draw(2);
+  vi.spyOn(stage, "p").mockImplementation((id) => (id === "a2" ? { ...p("a1"), x: p("a1").x + 1 } : p(id))); draw(3); expect(stage.over()?.key).toBe("grab:a0:a1"); stage.dispose();
+});
+
 // An Override hung on a ship nothing can catch, nothing came of it, and no word said so (found 2026-12-27).
 test.each(phones)("a hand whose rule can do nothing where it is brought says so before it is let go of, and only there, on %s", async (_, phone) => {
   const s = board({ hand: ["captainsChair", "kettleLid"], foes: [{ kind: "picket", pull: 9999 }, "bumboat"], things: [{ kind: "wreck" }], crates: 3, turn: 3 }), { stage, written } = await page(s, { phone }), wreck = s.things.at(-1)!.id;
