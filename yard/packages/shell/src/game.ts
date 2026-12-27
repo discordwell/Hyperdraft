@@ -1809,6 +1809,8 @@ export type IntentChip = {
   readonly idle?: true;
   /** It will not come: it is gray, and a line goes through it. */
   readonly misses?: true;
+  /** What becomes of the figure once it has done the rest of its row: a small arrow stands before its glyph, and it is lit. */
+  readonly then?: true;
   /** Its number is what a card looked at would make of it, and not so yet. */
   readonly would?: true;
 };

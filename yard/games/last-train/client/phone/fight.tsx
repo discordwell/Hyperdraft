@@ -22,7 +22,7 @@
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { CORNER_ROW, CORNER_SIGNS } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
 import { CAR, CAR_MOST, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, MOON, RIDER, SITS_BACK, byTrain, crateRect, goesUnder, hasTrain, inMoon, isRider, leverPress, leverRows, moonOver, runsBeside, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
@@ -682,12 +682,13 @@ const barItem = (chars: number, sign = 18): number => sign + 5 + Math.ceil(textW
 
 /**
  * What stands on the bar at a phone's left (the bar's side, three digits of money, the 14 px between items, a day of
- * two digits, "10/12") and right (UNDO, and the four of the corner, the deck's as wide as its number), and what each fitting held adds. Regression
+ * two digits, "10/12") and right (UNDO, and the signs of the corner, the deck's as wide as its number), and what each fitting held adds. Regression
  * (seen at 750 by 340, 2026-12-22): the right was counted as four taps alone, without the 14 px between them, the bar's
  * side and the deck's wider number, so the opening line lay over UNDO. And (played at 844 by 390, the same day) the left
- * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12".
+ * was counted as two taps and 40 px, and a line of two rows cut the day's "2/12". And (a player, 2026-12-27) with the corner's
+ * fifth sign, the sound's, the line lay over UNDO again: the signs are counted where they stand now.
  */
-export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: 5 * TAP + 14 + 3 * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
+export const BAR_PARTS = { money: SIDE + barItem(3, PURSE_SIGN.w) + 14, left: SIDE + barItem(3, PURSE_SIGN.w) + 14 + barItem(5) + GAP, right: (1 + CORNER_SIGNS) * TAP + 14 + (CORNER_SIGNS - 1) * CORNER_ROW.phone.gap + CORNER_ROW.phone.edge + 18, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
 export function oneBreath(lines: readonly Said[]): readonly Said[] {
