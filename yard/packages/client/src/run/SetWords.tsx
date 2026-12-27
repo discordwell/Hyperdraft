@@ -65,7 +65,8 @@ export function WordsOn(props: { readonly set: PictureWords; readonly id: string
       preserveAspectRatio={props.fit === "cover" ? "xMidYMid slice" : "none"}
       // Drawn from their outlines, not at a size of the screen's own: a found picture comes up out of the case's folder
       // from small (hub/Close.tsx), and Chromium kept its words at the size they had there, three times too large and off
-      // the page, so the paybook's two stamps stood empty (a cold reader, 2026-12-27).
+      // the page, so the paybook's two stamps stood empty (a cold reader, 2026-12-27). Pages with story lines hid it: they
+      // are laid out again as the lines are typed.
       style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden", textRendering: "geometricPrecision" }}
     >
       {/* A stand-in for what the painting lacks, under the words set on it (set-words.ts `drawn`). */}

@@ -88,30 +88,28 @@ test("without WebGL there is a stage all the same", async ({ page }) => {
 });
 
 // Regression (a cold reader, 2026-12-27): the page after Act 2's boss shows the paybook with "Ashworth Trust" stamped on both
-// pages, and both stamps stood empty. The picture comes up out of the case's folder from small, and its words kept that size.
+// pages, and both stamps stood empty. The picture comes up out of the case's file from small, and its words kept that size:
+// a page with story lines is laid out again as they are typed, and a boss's has none.
 test("the words set on a found picture stand on it once it has come up", async ({ page }) => {
   const errors = await open(page);
-  // The jungle's clipping, with its headline: the first case whose found picture has words.
-  await load(page, { firstTurn: "the_jungle_under_the_viaduct", cards: Array.from({ length: 14 }, () => "case_file") });
-  const act = (want: string): Promise<boolean> =>
-    page.evaluate((want) => {
-      const y = (window as unknown as { __yard: { observation(): { legal: readonly { key: string }[] }; act(k: string): Promise<unknown> } }).__yard;
-      const key = y.observation().legal.map((l) => l.key).filter((k) => new RegExp(want).test(k)).sort((a, b) => b.split(",").length - a.split(",").length)[0];
-      if (key === undefined) return false;
-      void y.act(key);
-      return true;
-    }, want);
+  await load(page, { seam: { act: 3 } });
   const words = page.locator(".close-found [data-set-words]");
-  for (let i = 0; i < 24 && (await words.count()) === 0; i++) {
-    // Every turn's whole hand goes to the case; then the first of whatever is offered.
-    if (!(await act("^endTurn:"))) if (!(await act("^take|^skip|^leave|^close"))) await page.mouse.click(700, 500);
-    await page.waitForTimeout(900);
+  for (let i = 0; i < 6 && (await words.count()) === 0; i++) {
+    await page.evaluate(() => {
+      // The fixture's reward has no receipt: a file lies where a fight's own would, for the picture to come out of.
+      if (document.querySelector(".paid .open-file") === null) document.querySelector(".paid")?.insertAdjacentHTML("beforeend", '<div class="open-file" style="position:absolute;left:60px;top:80px;width:1240px;height:680px;pointer-events:none"></div>');
+      const y = (window as unknown as { __yard: { observation(): { legal: readonly { key: string }[] }; act(k: string): Promise<unknown> } }).__yard;
+      const key = y.observation().legal.map((l) => l.key).find((k) => k.startsWith("take"));
+      if (key !== undefined) void y.act(key);
+    });
+    await page.waitForTimeout(700);
   }
   await expect(words).toHaveCount(1);
-  await page.waitForTimeout(1500);
+  await expect.poll(() => page.locator(".close-found").evaluate((el) => el.getAnimations().length)).toBe(0);
+  // Where the letters themselves are drawn: the `text` around them measured right all the while.
   const off = await words.evaluate((svg) => {
     const p = svg.getBoundingClientRect();
-    return [...svg.querySelectorAll("text")].map((t) => t.getBoundingClientRect()).filter((r) => r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom).length;
+    return [...svg.querySelectorAll("tspan")].map((t) => t.getBoundingClientRect()).filter((r) => r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom).length;
   });
   expect(off).toBe(0);
   expect(errors).toEqual([]);
