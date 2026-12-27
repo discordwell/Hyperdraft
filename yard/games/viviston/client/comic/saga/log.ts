@@ -69,9 +69,11 @@ export type Throw = readonly [what: string, at: string];
 export type Note =
   | { readonly n: "begun"; /** The city had fired by then: at so many lights. */ readonly stormed?: number; readonly group: string; readonly rank: Rank; readonly day: number; readonly blood: number; readonly max: number; readonly boxes?: number; /** Where they stood as it began. */ readonly at?: readonly Stood[]; readonly next?: Looming }
   /** What a step of a fight did. */
-  | { readonly n: "act"; readonly did?: readonly Did[]; /** The city fired at the flagship: with so many of its districts lit. */ readonly storm?: number; /** What of it was done by a part that she has made better, where she has others of its kind. */ readonly better?: readonly Did[]; readonly broke?: readonly string[]; readonly ends?: readonly Ended[]; /** Wounds that a hand of hers opened, by the part, and how large. */ readonly own?: readonly (readonly [part: string, n: number])[]; readonly threw?: readonly Throw[]; readonly robbed?: readonly string[]; /** Hands that took hold of a hand of hers, or were taken hold of by one. */ readonly linked?: readonly string[]; /** Parts whose own act was used on a ship, and on which kind. */ readonly used?: readonly (readonly [part: string, on: string])[] }
+  | { readonly n: "act"; readonly did?: readonly Did[]; /** The city fired at the flagship: with so many of its districts lit. */ readonly storm?: number; /** What of it was done by a part that she has made better, where she has others of its kind. */ readonly better?: readonly Did[]; readonly broke?: readonly string[]; readonly ends?: readonly Ended[]; /** Wounds that a hand of hers opened, by the part, and how large. */ readonly own?: readonly (readonly [part: string, n: number])[]; readonly threw?: readonly Throw[]; readonly robbed?: readonly string[]; /** Hands that took hold of a hand of hers, or were taken hold of by one. */ readonly linked?: readonly string[]; /** Parts whose own act was used on a ship, and on which kind. */ readonly used?: readonly (readonly [part: string, on: string])[]; /** The greatest thing that was done to one ship in this step. */ readonly feat?: Feat }
   | { readonly n: "turn"; readonly it: Turn }
-  | { readonly n: "won"; readonly group: string; readonly rank: Rank; readonly day: number; readonly turns: number; readonly blood: number; readonly boxes: number }
+  | { readonly n: "won"; readonly group: string; readonly rank: Rank; readonly day: number; readonly turns: number; readonly blood: number; readonly boxes: number; readonly fled?: readonly string[]; readonly held?: readonly string[] }
+  /** What was given for a choice found no room in her, and stayed behind. */
+  | { readonly n: "behind"; readonly day: number }
   | { readonly n: "lost"; readonly day: number }
   /** A day began, and she carried so many containers then. */
   | { readonly n: "day"; readonly day: number; readonly boxes: number; /** The lights of Viviston that were lit then. */ readonly lights?: number }
@@ -84,6 +86,8 @@ export type Note =
 type Step = { readonly at: string; readonly notes?: readonly Note[] };
 
 /** A fight from its first turn to its last. */
+/** What was done to one ship by one of hers in one go: `turned`: with that ship's own blows; `threw`: with what was thrown, a kind of ship, `box`, `wreck` or `missile`. */
+export type Feat = { readonly who: Who; readonly on: string; readonly n: number; readonly turned?: true; readonly threw?: string };
 export type Fought = {
   readonly group: string; readonly rank: Rank; readonly act: number; readonly day: number;
   /** Her blood as it began, the most she can hold, her lowest, and what she had when it was over. */
@@ -95,6 +99,12 @@ export type Fought = {
   /** With so many districts lit, or more, the city had fired at the ship before her first turn: 10, 20 or 30. */
   readonly stormed?: number;
   readonly did: readonly Did[]; readonly better?: readonly Did[]; readonly broke: readonly string[]; readonly threw: readonly Throw[]; readonly robbed: readonly string[]; readonly linked?: readonly string[]; readonly used?: readonly (readonly [part: string, on: string])[];
+  /** Every ship that broke, in that order, and who did it. */
+  readonly ends?: readonly Ended[]; readonly feats?: readonly Feat[];
+  /** The ships that were still there as the flagship broke: they turned and ran. And the parts that had hold of it then. */
+  readonly fled?: readonly string[]; readonly held?: readonly string[];
+  /** So much blood it would have cost to end the turn in which it was won. */
+  readonly loomed?: number;
   /** Who dealt the last blow, and to what kind of ship. */
   readonly last: { readonly who: Who; readonly kind: string } | null;
   /** Containers that were aboard as it began and as it was over. */
@@ -154,7 +164,9 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   const on = (id: string): readonly string[] => [...holds].flatMap(([arm, what]) => (what === id ? [arm] : [])), put = (who: Who | null, deed: Deed, n: number): void => { if (who !== null && n > 0) did.push([who, deed, n]); };
   const share = (id: string, deed: Deed, n: number, ids = on(id)): void => { const all = ids.reduce((s, a) => s + Math.max(1, grip.get(a) ?? 1), 0); for (const a of ids) put(hand(a), deed, (n * Math.max(1, grip.get(a) ?? 1)) / all); };
   const chained = (arms: Seen["arms"]): readonly string[] => { const held = new Set(arms.map((a) => a.on)), ids = new Set(arms.map((a) => a.id)); return arms.flatMap((a) => (held.has(a.id) || (a.on !== null && ids.has(a.on)) ? [a.card] : [])); }, had = chained(was.arms), linked = [...new Set(chained(now?.arms ?? []))].filter((card) => !had.includes(card)), used: (readonly [string, string])[] = [];
-  let person: string | null = null, squeezed: Ev | null = null, thrower: string | null = null, struck: { readonly id: string; readonly by: Who | null } | null = null; const fell = new Map<string, Who | null>(), fired = new Set<string>();
+  // In one go: a blade that is turned on its own ship five times has done one thing.
+  const feats = new Map<string, Feat>(), feat = (who: Who | null, id: string | undefined, n: number, how: Pick<Feat, "turned" | "threw"> = {}): void => { const kind = kinds.get(id ?? ""); if (who === null || kind === undefined || n <= 0) return; const by = who.replace(/\+$/, "") as Who, k = `${by} ${id} ${how.threw ?? ""} ${how.turned === true}`; feats.set(k, { who: by, on: kind, n: (feats.get(k)?.n ?? 0) + n, ...how }); };
+  const turning = new Map<string, Who>(); /** What was thrown last: the other of the two that met did not fly. */ let flying: string | null = null, person: string | null = null, squeezed: Ev | null = null, thrower: string | null = null, struck: { readonly id: string; readonly by: Who | null } | null = null; const fell = new Map<string, Who | null>(), /* broken by the grip of all hands on it */ gripped = new Set<string>(), fired = new Set<string>();
   for (const [i, e] of said.entries()) {
     if (e.t === "person") { person = e.id ?? null; if (person !== null) put(`p:${person}`, "rule", 1); continue; }
     if (["part", "aim", "act", "draw", "spent", "bleed", "foe"].includes(e.t)) person = null;
@@ -163,7 +175,9 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       case "grab": case "pass": if (e.arm !== undefined) holds.set(e.arm, e.to ?? e.id ?? null); if (e.t === "pass" && e.from !== undefined) holds.set(e.from, null); break;
       case "letgo": if (e.arm !== undefined) { if (e.why === "throw") thrower = e.arm; holds.set(e.arm, null); } break;
       case "squeeze": squeezed = e; break;
-      case "throw": { const what = kinds.get(e.id ?? "") ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(e.id ?? "") ?? ""], at = kinds.get(e.to ?? ""); thrower = on(e.id ?? "")[0] ?? null; if (what !== undefined && at !== undefined) threw.push([what, at]); if (e.id !== undefined && kinds.has(e.id) && at !== undefined) flew.set(e.id, at); break; }
+      // A ship of theirs strikes one of theirs, or itself: whoever turned it did that (a player had Talok struck down by his own blade, and the page named the hand that held him; 2026-12-27).
+      case "gun": { if (e.to == null || things.get(e.id ?? "") === "gun") break; const its = (a: string): boolean => TURNS.has(arms.get(a) ?? ""), arm = on(e.id ?? "").find(its) ?? [...holds].find(([a, what]) => what !== null && its(a))?.[0] ?? thrower, who: Who | null = person !== null ? `p:${person}` : hand(arm); if (who !== null) turning.set(e.id ?? "", who); break; }
+      case "throw": { const what = kinds.get(e.id ?? "") ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(e.id ?? "") ?? ""], at = kinds.get(e.to ?? ""); thrower = on(e.id ?? "")[0] ?? null; flying = e.id ?? null; if (what !== undefined && at !== undefined) threw.push([what, at]); if (e.id !== undefined && kinds.has(e.id) && at !== undefined) flew.set(e.id, at); break; }
       case "hurt": {
         const by = e.by ?? "", n = e.n ?? 0, first = by[0] ?? "";
         // What hands do to the Winch's chain is taken off the Winch: it counts for them whichever ship it is that is hurt by it.
@@ -172,24 +186,26 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
           for (const [arm, x] of all) put(arm === null ? (was.people.some((p) => p.id === "ulla") ? "p:ulla" : null) : hand(arm), "hull", (n * x) / sum);
           if (person !== null) put(`p:${person}`, "hull", n);
           struck = { id: e.id ?? "", by: hand([...all].sort((a, b) => b[1] - a[1])[0]?.[0]) };
-        } else if (first === "q") { put(`p:${by.slice(1)}`, "hull", n); struck = { id: e.id ?? "", by: `p:${by.slice(1)}` }; }
-        else if (first === "a") { put(hand(by), "hull", n); if (person !== null) put(`p:${person}`, "hull", n); struck = { id: e.id ?? "", by: hand(by) }; }
+        } else if (turning.has(by)) { const who = turning.get(by)!;
+          // Whoever has had their name said for it has it counted below, as what never came to us.
+          if (first === "f") put("ship", "hull", n); if (who === "p:lucian") { put("p:lucian", "blows", 1); put("p:lucian", "stopped", n); } else put(who, "hull", n);
+          if (by === e.id) feat(who, e.id, n, { turned: true }); struck = { id: e.id ?? "", by: who };
+        } else if (first === "q") { put(`p:${by.slice(1)}`, "hull", n); feat(`p:${by.slice(1)}`, e.id, n); struck = { id: e.id ?? "", by: `p:${by.slice(1)}` }; }
+        else if (first === "a") { put(hand(by), "hull", n); feat(hand(by), e.id, n); if (person !== null) put(`p:${person}`, "hull", n); struck = { id: e.id ?? "", by: hand(by) }; }
         // The districts that have risen fire together ("storm"): that is nobody's aboard.
         else if (by === "storm") { put("storm", "hull", n); struck = { id: e.id ?? "", by: "storm" }; }
         // What a shutter took its wall took as well: that is told once, and whoever struck the one had the other.
         else if (by === "shutter") struck = { id: e.id ?? "", by: (struck as { readonly by: Who | null } | null)?.by ?? null };
         // The city strikes where a hand of hers has called it to: that hand did it (a container was praised for it, for the name begins with the same letter; found 2026-12-27).
-        else if (by === "city") { const arm = [...arms].find(([a, card]) => card === "burningGlass" && holds.get(a) === e.id)?.[0]; put(hand(arm), "hull", n); struck = { id: e.id ?? "", by: hand(arm) }; }
+        else if (by === "city") { const arm = [...arms].find(([a, card]) => card === "burningGlass" && holds.get(a) === e.id)?.[0]; put(hand(arm), "hull", n); feat(hand(arm), e.id, n); struck = { id: e.id ?? "", by: hand(arm) }; }
         else {
           const what: Who | null = first === "f" ? "ship" : things.get(by) === "crate" || /^c\d/.test(by) ? "box" : null;
-          // A ship that strikes one of its own because Lucian has put our name on it.
-          if (first === "f" && person === "lucian") { put("p:lucian", "blows", 1); put("p:lucian", "stopped", n); }
-          put(what, "hull", n); if (thrower !== null) put(hand(thrower), "hull", n); struck = { id: e.id ?? "", by: what ?? hand(thrower) };
+          put(what, "hull", n); if (thrower !== null) { put(hand(thrower), "hull", n); if (by === flying && by !== e.id) feat(hand(thrower), e.id, n, { threw: kinds.get(by) ?? ({ crate: "box", wreck: "wreck", shell: "missile" } as Readonly<Record<string, string>>)[things.get(by) ?? ""] ?? "wreck" }); } struck = { id: e.id ?? "", by: /* what a ship did to itself nobody threw at it */ by === e.id ? null : (what ?? hand(thrower)) };
         }
-        fell.set(struck.id, struck.by);
+        fell.set(struck.id, struck.by); if (by === "hands") gripped.add(struck.id); else if (by !== "shutter") gripped.delete(struck.id);
         break;
       }
-      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); const by = fell.get(e.id ?? "") ?? null; /* `arm` is the hand that had hold of it: where somebody's own blow broke it, it was not that one (Tam's stroke broke three, and two were counted; found 2026-12-27) */ const who = e.arm === undefined || by?.startsWith("p:") === true ? by : hand(e.arm), at = flew.get(e.id ?? ""); put(who, "broke", 1); ends_.push([kind, at !== undefined ? `thrown:${at}` : (who?.replace(/\+$/, "") ?? null)]); } break; }
+      case "break": { const kind = kinds.get(e.id ?? ""); if (kind !== undefined) { broke.push(kind); const by = fell.get(e.id ?? "") ?? null; /* `arm` is only the hand that had the best hold of it: where another blow broke it, it was that one (Tam's stroke broke three, and two were counted; of Talok's end the page named the Great Arm, and it was the city; both found 2026-12-27) */ const who = by !== null && !gripped.has(e.id ?? "") ? by : e.arm === undefined ? by : hand(e.arm), at = flew.get(e.id ?? ""); put(who, "broke", 1); ends_.push([kind, at !== undefined ? `thrown:${at}` : (who?.replace(/\+$/, "") ?? null)]); } break; }
       case "block": { fired.add(e.by ?? ""); const id = e.id ?? ""; if (kinds.has(id)) put("ship", "stopped", e.n ?? 0); else if (things.get(id) === "crate") put("box", "stopped", e.n ?? 0); if (on(id).length > 0) share(id, "stopped", e.n ?? 0); break; }
       case "blank": fired.add(e.by ?? ""); /* what comes right after somebody's name is theirs; a blow later in the same breath may be nothing of theirs */ if (person !== null && ["person", "blank"].includes(said[i - 1]?.t ?? "")) { put(`p:${person}`, "blows", 1); put(`p:${person}`, "stopped", e.n ?? 0); } break;
       case "still": if (person !== null) put(`p:${person}`, "blows", 1); break;
@@ -209,7 +225,7 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
   const better = summed(did.flatMap(([who, deed, n]): Did[] => (who.endsWith("+") ? [[who.slice(0, -1) as Who, deed, n]] : [])));
   const all = new Map<string, Did>(); for (const [as, deed, n] of did) { const who = as.replace(/\+$/, "") as Who, k = `${who} ${deed}`; all.set(k, [who, deed, (all.get(k)?.[2] ?? 0) + n]); }
   for (const [who, deed, n] of [...all.values()]) if (deed === "broke") all.set(`${who} once`, [who, "once", n]);
-  const it = { ...(all.size === 0 ? {} : { did: [...all.values()].map(([w, d, n]): Did => [w, d, Math.round(n * 10) / 10]) }), ...(better.length === 0 ? {} : { better }), ...(broke.length === 0 ? {} : { broke, ends: ends_ }), ...(own.length === 0 ? {} : { own }), ...(threw.length === 0 ? {} : { threw }), ...(robbed.length === 0 ? {} : { robbed }), ...(storm === null ? {} : { storm }), ...(linked.length === 0 ? {} : { linked }), ...(used.length === 0 ? {} : { used }) };
+  const it = { ...(all.size === 0 ? {} : { did: [...all.values()].map(([w, d, n]): Did => [w, d, Math.round(n * 10) / 10]) }), ...(better.length === 0 ? {} : { better }), ...(broke.length === 0 ? {} : { broke, ends: ends_ }), ...(own.length === 0 ? {} : { own }), ...(threw.length === 0 ? {} : { threw }), ...(robbed.length === 0 ? {} : { robbed }), ...(storm === null ? {} : { storm }), ...(linked.length === 0 ? {} : { linked }), ...(used.length === 0 ? {} : { used }), ...((all) => (all.length === 0 ? {} : { feat: all.reduce((a, b) => (b.n > a.n ? b : a)) }))([...feats.values()].filter((x) => x.n >= GREAT)) };
   return Object.keys(it).length === 0 ? null : { n: "act", ...it };
 }
 
@@ -247,11 +263,22 @@ function turnOf(was: Seen, now: Seen | null, blood: number, said: readonly Ev[],
   };
 }
 
+/** Less than this in one go is nothing that anybody tells of. */
+const GREAT = 20;
+/** Parts that make a ship strike its own side, or itself, with what it had ready for us. */
+const TURNS: ReadonlySet<string> = new Set(["captainsChair", "falseRib", "growingPains", "jackInTheBox"]);
 /** Nothing has happened in this run yet. */
 const isNew = (obs: Observation): boolean => obs.act === 1 && obs.day === 1 && obs.story.length === 0 && obs.road.length <= 1 && obs.tally.turns === 0;
 /** Days without a stop on which her blood came back by so much are a rest that is told. */
 const RESTS = 8;
 
+/** Who was still there as the flagship broke, or as the lights had driven it off; and which of her parts had hold of it then. */
+function leftAt(was: Seen, said: readonly Ev[], group: string): { readonly fled?: readonly string[]; readonly held?: readonly string[] } {
+  const its = was.foes.find((f) => f.kind === group)?.id, gone = new Set<string | undefined>(), holds = new Map(was.arms.map((a) => [a.id, a.on])), cards = new Map(was.arms.map((a) => [a.id, a.card])); let held: readonly string[] | null = null;
+  const now = (): readonly string[] => [...holds].flatMap(([a, on]) => (on !== null && on === its ? [cards.get(a)!] : []));
+  for (const e of said) { if (e.t === "break") { if (e.id === its) held ??= now(); gone.add(e.id); } if ((e.t === "grab" || e.t === "pass") && e.arm !== undefined) holds.set(e.arm, e.to ?? e.id ?? null); if (e.t === "letgo" && e.arm !== undefined) holds.set(e.arm, null); }
+  const fled = was.foes.flatMap((f) => (f.id === its || gone.has(f.id) ? [] : [f.kind])), all = held ?? now(); return { ...(fled.length === 0 ? {} : { fled }), ...(all.length === 0 ? {} : { held: all }) };
+}
 /** The log after one step. */
 export function noted(had: Log, { key, before, after, events }: Taken): Log {
   const stands = print(before), l: Log = isNew(before) ? { ...EMPTY, act: 1, whole: true, from: stands } : had.act !== before.act ? { ...had, act: before.act, whole: false, from: stands, steps: [] } : had;
@@ -265,7 +292,8 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
   }
   for (const e of events) {
     if (e.e === "fightBegun") notes.push({ n: "begun", group: e.group, rank: e.rank, day: after.day, blood: after.blood, max: after.bloodMax, boxes: after.containers, ...(now === null ? {} : { at: stoodIn(now), next: loomsIn(now) }), ...((n) => (n > 0 ? { stormed: n } : {}))((now?.battle as { readonly stormed?: number } | undefined)?.stormed ?? 0) });
-    if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
+    if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers, ...(e.rank === "boss" && was !== null ? leftAt(was, said, e.group) : {}) });
+    if (e.e === "behind" && !events.some((q) => q.e === "containers" && q.n > 0)) notes.push({ n: "behind", day: before.day });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
   for (const x of after.chosen.slice(before.chosen.length)) if (x.choice !== null) { const about = aboutOf((x as { readonly about?: unknown }).about); notes.push({ n: "event", day: before.day, id: `${x.signal}.${x.choice}`, ...(about === undefined ? {} : { about }) }); }
@@ -286,11 +314,11 @@ export function foughtIn(steps: Log["steps"], act: number): readonly Fought[] {
     if (x.n === "begun") { shut({}); looms = x.next; did = []; fell = []; ends = []; own = []; storm = undefined; open = { group: x.group, rank: x.rank, act, day: x.day, blood: x.blood, max: x.max, low: x.blood, left: x.blood, turns: [], long: 0, end: "on", did: [], broke: [], threw: [], robbed: [], last: null, boxes: x.boxes ?? 0, ...(x.at === undefined ? {} : { at: x.at }), ...(x.stormed === undefined ? {} : { stormed: x.stormed }) }; continue; }
     if (open === null) continue;
     const it: Open = open;
-    if (x.n === "act") { if (x.linked !== undefined) it.linked = [...new Set([...(it.linked ?? []), ...x.linked])]; if (x.used !== undefined) it.used = [...(it.used ?? []), ...x.used]; it.did.push(...(x.did ?? [])); if (x.better !== undefined) it.better = [...(it.better ?? []), ...x.better]; did.push(...(x.did ?? [])); fell.push(...(x.broke ?? [])); ends.push(...(x.ends ?? [])); own.push(...(x.own ?? [])); storm = x.storm ?? storm; it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.ends !== undefined ? x.ends.at(-1)?.[1] ?? undefined : x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
+    if (x.n === "act") { if (x.feat !== undefined) it.feats = [...(it.feats ?? []), x.feat]; if (x.linked !== undefined) it.linked = [...new Set([...(it.linked ?? []), ...x.linked])]; if (x.used !== undefined) it.used = [...(it.used ?? []), ...x.used]; it.did.push(...(x.did ?? [])); if (x.better !== undefined) it.better = [...(it.better ?? []), ...x.better]; did.push(...(x.did ?? [])); fell.push(...(x.broke ?? [])); ends.push(...(x.ends ?? [])); own.push(...(x.own ?? [])); storm = x.storm ?? storm; it.threw.push(...(x.threw ?? [])); it.robbed.push(...(x.robbed ?? [])); if (x.broke !== undefined) { it.broke.push(...x.broke); const who = x.ends !== undefined ? x.ends.at(-1)?.[1] ?? undefined : x.did?.findLast(([, deed]) => deed === "broke")?.[0]; it.ends = [...(it.ends ?? []), ...(x.ends ?? x.broke.map((k): Ended => [k, null]))]; it.last = who === undefined ? null : { who, kind: x.broke.at(-1)! }; } }
     if (x.n === "turn") { it.turns.push({ ...x.it, ...(looms === undefined ? {} : { loomed: looms }), did: summed(did), fell, ...(ends.length === 0 ? {} : { ends }), ...(own.length === 0 ? {} : { own }), ...(storm === undefined ? {} : { storm }) }); looms = x.it.next; did = []; fell = []; ends = []; own = []; storm = undefined; it.long = x.it.n; it.low = Math.min(it.low, x.it.blood); it.left = x.it.blood; }
     // An older build wrote down only how a fight began and ended: then its end is its one turn, and of a ship with a name of its own we know who it was.
     if (x.n === "won" && it.turns.length === 0) it.turns.push({ n: x.turns, was: it.blood, blood: x.blood, max: it.max, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: it.rank === "fight" ? [] : [["f1", it.group, 0, 1]], hands: [], boxes: [], hits: [], due: 0 });
-    if (x.n === "won") shut({ end: "won", long: x.turns, left: x.blood, low: Math.min(it.low, x.blood) });
+    if (x.n === "won") shut({ end: "won", long: x.turns, left: x.blood, low: Math.min(it.low, x.blood), ...(x.fled === undefined ? {} : { fled: x.fled }), ...(x.held === undefined ? {} : { held: x.held }), ...(looms === undefined ? {} : { loomed: looms[0] }) });
     if (x.n === "lost") shut({ end: "lost", left: 0, low: 0 });
   }
   shut({});
