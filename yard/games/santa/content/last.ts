@@ -2,7 +2,6 @@
 // the words for each, for the page that draws it (client/last.tsx) and for whoever reads it as text (tells.ts).
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS } from "./developers.ts";
 import { tokens } from "./foe.ts";
 import { clockAhead, eachHits, presentAhead } from "./krampus.ts";
 import { HAND, LIMIT, fightOf } from "./night.ts";

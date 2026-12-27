@@ -35,7 +35,7 @@ const poseUrl = cached(64, name => {
   return svgUrl(r.svg({ w: r.w * 8, h: r.h * 8 }));
 });
 
-/** Each place's plate, the fight's backdrop (packet section 4): the meadow at night, the King's Stair, the Old Country. */
+/** Each place's plate, the fight's backdrop (packet section 4): the meadow at night, the King's Stair, the King's Country. */
 export const PLATE: { readonly [P in Place]: string } = { fell: "bg.meadow.night", salt: "bg.caves.stair", hall: "bg.oldcountry.hall" };
 
 /**
