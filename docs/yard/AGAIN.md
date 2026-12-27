@@ -10,7 +10,8 @@ it and how late he found it. The counts are his messages from 2 to 27 December, 
 ## 1. One can't tell what a thing is, what it says or what it does
 A card, a sign, a rule, a person, a sentence squeezed until it only sounds. **Said 41 times, 36 of them after the rule of the 9th.**
 - **Met in:** Harrow 4, 6, 7, 9; Delve! 10, 12, 18; the Beast 12, 21, 23, 24; Only Skating 19; Pelagic 21; HOLD FAST 22, 23, 26, 27; Put It Down 23, 24; Last Train 24, 26;
-  Ponderous 24; Santa Claude 25. First-time players named it in all eleven games on the 24th.
+  Ponderous 24; Santa Claude 25. By first-time players in all eleven games on the 24th; by readers of the story pages, 27: a word of a rule points at nothing on its page
+  ("twice", "the next", "he") in 10 games of 12, and in all twelve somebody is named and never seen, or seen and never named.
 - **Made by:** whoever judged it had made it or seen it grow. A stranger's look was added for one kind of thing at a time, hours after he had stumbled over that kind: pictures
   and fights on the 23rd, tellings on the 24th, cards on the 25th; ends on the 27th, after two readers had. Signs, people and story pages never had one. And an agent that a lead starts is no
   stranger: it gets the lead's last messages.
@@ -37,20 +38,25 @@ of it had been painted.
 - **Changed on the 27th:** a message goes on whole and without our reading, with what we add marked as ours ([`order.md`](../../yard/tools/lead/order.md), the head of
   `BRIEF.md`). A scene of his is done when a stranger tells it as he meant it, not when its parts are there.
 
-## 4. A press or a drag does not do what was meant
+## 4. A step is missing between two pages, or a scene or a person has no reason
+**15 times, 13 after the rule of the 7th.** Above the drags since readers of the story pages met it in all twelve games (27).
+- **Met in:** Harrow 6, 7, 20; Delve! 10; Only Skating 19; the Beast 23, 25, 27; HOLD FAST 23, 26, 27; Last Train 27. By the readers, of twelve games: no step from the opening
+  to the first fight 12; the last enemy falls, and on the next page he is somewhere else 10, or stands there whole 6; why the enemy does it 9; times and numbers that disagree 9;
+  the story says one thing and the fight does another 8; what I am or carry looks other in the story than in the fight 8.
+- **Made by:** the page after a fight is drawn from what was planned, and not from how the fight ended: Last Train's Company Town was painted whole a day before anybody made it
+  fall to pieces. A page that depends on whom the run met is looked at with one of them: four of Moult's ten bosses had none, two of Pelagic's four first the wrong one. And the
+  breaks were looked at with other questions: is there a page, does a press lead on, how does it move (in one of eight films "it lies there again" was noted as a matter of time).
+  Until the 27th nobody was asked what has just happened.
+- **Changed on the 27th:** `pnpm yard film seams X` photographs both sides of every break of a run and gives them to a reader who knows nothing, with that one question. In
+  [`under.md`](../../yard/tools/lead/under.md) a fight is a link in the chain of pages, and an order for a page shows what stands before it and after it.
+
+## 5. A press or a drag does not do what was meant
 **17 times, 11 of them since the 22nd,** always in play.
 - **Met in:** Harrow 6; Mothlight 12; Only Skating 19; the Beast 20; Pelagic 21; every hand of cards 23; Last Train 24; HOLD FAST 24, 27; Santa Claude 25, 26. First-time
   players: 8 of 11 games on the 24th.
 - **Made by:** our programs let go exactly in the middle of the target. Wrong drops were mended one by one, about twenty in HOLD FAST in five days, and how often a thing works at the
   first try was counted for the first time on the 27th: stowing a wreck 3 of 5, and 24 of 24 once the whole was built anew. Stowing had also been forbidden by a rule, without a word.
 - **Changed on the 27th:** whoever looks says first what they want and counts first tries, for each kind of act (`cold.md`, question 4).
-
-## 5. A scene or a person without a reason, or a step missing between two pages
-**15 times, 13 after the rule of the 7th.**
-- **Met in:** Harrow 6, 7, 20; Delve! 10; Only Skating 19; the Beast 23, 25, 27; HOLD FAST 23, 26, 27; Last Train 27.
-- **Made by:** nothing we handed out said how a story becomes pages, and whoever writes them knows the missing step. The order for a story had reached three games.
-- **Changed on the 27th:** [`under.md`](../../yard/tools/lead/under.md) has the chain of pages ("so" or "but", never only "then"; the picture says what the words say; a helper has a
-  reason). The telling goes to him within half an hour. After one remark on a scene all pages of the game are looked at.
 
 ## 6. The last boss is a heap of health, or waits politely, and no deck can grow enough to hurt him
 **13 times, 9 after the rule of the 11th.** Found latest of all, at the end of a whole run.
@@ -73,10 +79,10 @@ of it had been painted.
 
 ## Named by readers and not by him
 - **One does not see that the run is won, or by what:** Only Skating, Moult, Last Train, Harrow, the Beast, HOLD FAST 27. In five of them the word waited behind a
-  story page, and in five the hand and END TURN stood on under the last blow.
-  **Made by:** the end of a fight was each game's own to do, and the shell had no place for a word on it.
-  **Changed on the 27th:** the shell clears the table with the blow that decides and says the game's words of a won or lost run there, before
-  any other page opens ([shell/ends.md](shell/ends.md)); every game has it, a new one without asking. Question 3 of the cold look asks for it.
+  story page, and in five the hand and END TURN stood on under the last blow. **Made by:** the end of a fight was each game's own to do, and the shell had no place for a word on it.
+  **Changed on the 27th:** the shell clears the table with the blow that decides and says the game's words of a won or lost run there, before any other page opens
+  ([shell/ends.md](shell/ends.md)); every game has it, a new one without asking. What a run's last pages say could stand in any game in seven of twelve.
+- **No name:** the hero has none on any page in six games (three of them have one in their files), the enemy none in his own fight in eight. I, you and she change in four.
 - **What decides stands nowhere on the page:** Harrow, Only Skating, Moult, Last Train, Pelagic, Mothlight, HOLD FAST 26. Our model players read a text that says more than the page,
   so their counts never show it. Each page lacks one to four things; the list lies with the players' lead.
 - **The first boss falls in turns 2 to 5, or is easier than the rooms before him:** Delve!, Moult, the Beast, Mothlight, Last Train, HOLD FAST, Only Skating 24. The cause is not known.

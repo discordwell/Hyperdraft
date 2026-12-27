@@ -97,7 +97,7 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
 - **What is too strong by itself gets a notch,** one at a time, and the foes stay; a pair that is too strong is met later (2, point 5). A weak card gets its own idea raised, or goes; it never gets a plain number added. Foes hit
   harder before they get more health. A card that is offered often and never taken is weak, or our player is blind: a deck forced to take it tells which.
 - **"Too long" and "too hard" are first a question of what was seen.** In Santa Claude's last fight the presents given away came back, as small houses in the landscape: who does not
-  find them fights for twenty turns, who does for five. What decides a fight stands where the player has pressed for it all game. Our players at the interface never notice such a fault.
+  find them fights for twenty turns, who does for five. What decides a fight stands where the player has pressed for it all game.
 
 ## 4. The look
 
@@ -142,8 +142,9 @@ in the game's folder, and whoever builds, writes or paints gets it. A game from 
 - **Invisible lore** (his name for it, BRIEF 5.227). Once the fights stand, somebody goes through all of them and asks of each: why do these stand here
   together? The answer goes into the picture (a collar and a remote, black tears, a net held towards the thing and not towards him), never into a line, a tooltip
   or a hint; the wiki may tell it.
-- **The few pages that tell something** (the opening, the end of an act, the last page) are a chain: "so" or "but" from one picture to the next, never only "then", and each shows what
-  its words say. How: `under.md`.
+- **The few pages that tell something, and the fights between them, are one chain:** "so" or "but" from one to the next, never only "then" (`under.md`).
+  Where the page after a fight takes the fight's own last figure and lays it into the painting, the two cannot part again. `pnpm yard film seams X` shows both sides of every
+  break to somebody who knows nothing, after each change to an opening, a boss or an end.
 
 ## 6. Finished
 
@@ -154,7 +155,7 @@ somebody who did not build it has filmed it again** and that film lies beside th
 - **A detailed order of his is done** when each of his words is there and a reader of the cold look tells the scene as he meant it. Last Train's opening had passed a check of every
   word, and she stood alive beside the burger she was made into (12-27).
 - **The end of a run is seen where it happens:** the last blow, what becomes of the enemy and of what was at stake, and a few large words that say it,
-  on the fight's own page, before any other page opens. In five games the word waited behind a story page (12-27).
+  on the fight's own page, before any other page opens.
 - **What decides a run is seen from its first page on, without pointing.** Three of four readers of HOLD FAST learned on the last day what its lights are (12-27).
 - **A forecast goes on past the player's own death** (12-27): the blows that come after are shown too.
 - **A run can tell its own story,** and its fights tell it (BRIEF 5.216, 5.217): how close it came to the end, the turn where it changed, the find that decided it days later, or that it was
