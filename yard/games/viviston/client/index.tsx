@@ -129,7 +129,7 @@ export default defineGame<Shape>({
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
-  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
+  words: { title: TITLE, hook: TITLE_WORDS.hook, over: { won: null, lost: null }, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(SMALL === null ? {} : { small: SMALL }) },
   // The fight is a page of ours, and no scene stands on the shell's canvas.
   stage: { pages: [], poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },

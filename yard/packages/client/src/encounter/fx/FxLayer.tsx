@@ -133,11 +133,17 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const t = fx.now();
   const items = fx.active().filter((it) => !(it.kind === "stamp" && it.id.startsWith("done:")));
-  const stamp = fx.closed()?.stamp ?? null;
-  if (items.length === 0 && stamp === null) return null;
+  const stamp = fx.closed()?.stamp ?? null, down = fx.down();
+  if (items.length === 0 && stamp === null && down === null) return null;
+  const there = closedAt(props.size, store.getSnapshot().mode === "guided").stamp;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-      {stamp !== null && <ClosedStamp at={closedAt(props.size, store.getSnapshot().mode === "guided").stamp} text={stamp.words} scale={stamp.scale} />}
+      {stamp !== null && <ClosedStamp at={there} text={stamp.words} scale={stamp.scale} />}
+      {down !== null && (
+        <p data-region="down" className="display" style={{ position: "absolute", left: down.x ?? there.x, top: there.y, margin: 0, transform: "translate(-50%, -50%)", fontSize: there.letters, lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", opacity: down.shows }}>
+          {down.words}
+        </p>
+      )}
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;

@@ -102,6 +102,7 @@ export function fakeReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Replay
       }
     },
     busy: () => playing !== null,
+    lingers: () => false,
     kind: () => playing?.replay.kind ?? null,
     skip() {
       const p = playing;

@@ -113,6 +113,9 @@ const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pos
 /** What went behind its picture at the first blow looks out again. */
 const looks = (at: At): Beat[] => (at.obs?.screen.view === "encounter" ? at.obs.screen.enemies : []).flatMap((x) => (x.enemy === "heisenbug" ? [{ beat: "pose", who: enemyId(x.uid), pose: "idle", quick: true }] : []));
 
+/** His health is gone: he is thrown on his back, and lies there for a moment before the page goes. */
+const DOWN: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "down", quick: true, stays: true }, { beat: "hold", ms: 1100 }];
+
 const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
@@ -132,6 +135,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
+      // Regression (a reader of the breaks, 2026-12-27): with no health left he stood there and smiled, until the page of the dawn came.
+      if (e.unit.unit === "player" && e.after <= 0 && (at.log ?? []).flatMap(flat).some((x) => x.e === "encounterEnded" && x.result === "loss")) return DOWN;
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];

@@ -207,6 +207,8 @@ export function makeCast(key: string, close = false, once = false, prints = fals
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null, man: Man | null = null, ape: Aping | null = null;
+  /** What the photographs of one who has some stand in. */
+  const carried = new THREE.Group();
   /** The trained man one of the others is built on, and what stands in his place out of a painting. */
   let trained: Trained | null = null, wearing: Worn | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
@@ -516,6 +518,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     if (goes === null) return;
     const [across, up] = goes(time);
     rig.position.set(middle.x + across, middle.y + up, middle.z);
+    carried.position.set(across, up, 0);
     if (under !== null) {
       under.position.x = across;
       under.material.opacity = min(1, up * 6);
@@ -556,15 +559,20 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     }
   }
   // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
-  const foe = foeOf(kind), shots = trained === null ? null : shotsOf(foe ?? kind, whoOf(key));
-  if (trained !== null && shots !== null) {
-    const him: Trained = trained;
-    unseen(him.stage);
-    him.rests?.();
+  const foe = foeOf(kind), shots = hero !== null ? null : shotsOf(foe ?? kind, whoOf(key), small);
+  if (shots !== null) {
+    // A thing that is no man is unseen whole, and its photographs go where it goes (`carried`).
+    const him = trained as Trained | null;
+    if (him === null) rig.visible = false;
+    else {
+      unseen(him.stage);
+      him.rests?.();
+    }
+    root.add(carried);
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
     const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
-    wearing = filmFigure(him, root, shots, pictures, leans => (!ruth ? fights(mood, leans) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? fights(mood, leans) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
     waits = { comes: pictures[0].came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

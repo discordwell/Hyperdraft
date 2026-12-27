@@ -59,6 +59,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     intro: STORY,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
     hook: env["VITE_YARD_HOOK"] ?? null,
+    // 2026-12-27: what the last fight's page says as the beacon lights, before any other opens. A lost run's next page is the same sea, and says "Your light went out." over it.
+    over: { won: "You lit the last beacon.", lost: null },
     drawers: { deck: "Deck", map: "The map", ...PILE_NAMES, piles: "Your piles" },
     // Every rule word and its page (../wiki/terms.ts): the terms mark each sentence, so no keyword is said apart.
     terms,

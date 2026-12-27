@@ -63,8 +63,8 @@ function comes(now: typeof shows): void {
 }
 
 /** Where the end of a night that is won stands (won.tsx): the last house has nothing but its room, until its limit is whole; then the note that no desk had. */
-export function ends(step: "roofs" | "held" | "set" | "on" | "types" | "page"): void {
-  stands({ end: step === "roofs" || step === "page" ? step : "house" });
+export function ends(step: "saved" | "roofs" | "held" | "set" | "on" | "types" | "page"): void {
+  stands({ end: step === "saved" ? "roofs" : step === "roofs" || step === "page" ? step : "house" });
   if (step === "types") lastOfAll().forEach(say);
 }
 /** One of the ten lights comes on by itself, from 0. */

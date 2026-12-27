@@ -46,7 +46,7 @@ export function tagsIn(faces: readonly CardFace[], at: { readonly x: number; rea
 export function Tags(props: { readonly faces: readonly CardFace[]; readonly most: MoultView["most"]; readonly fired: Fired | null; readonly phone: boolean; readonly style: CSSProperties }) {
   const { phone, fired, most } = props, tags = plaquesOf(props.faces);
   return (
-    <div data-region="in-play" data-zone="inPlay" role="group" aria-label="In play" style={{ position: "absolute", display: "flex", gap: 6, pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { translate: "3px 6px" } : { flexDirection: "column", alignItems: "flex-start" }), ...props.style }}>
+    <div data-table="" data-region="in-play" data-zone="inPlay" role="group" aria-label="In play" style={{ position: "absolute", display: "flex", gap: 6, pointerEvents: "none", zIndex: "var(--z-live)", ...(phone ? { translate: "3px 6px" } : { flexDirection: "column", alignItems: "flex-start" }), ...props.style }}>
       <style>{LIT}</style>
       {tags.map((t) => <Tag key={t.uids[0]} {...t} n={most !== null && t.uids.includes(most.card as number) ? most.n : null} fired={fired} phone={phone} signs={phone && tags.length > 2} />)}
     </div>

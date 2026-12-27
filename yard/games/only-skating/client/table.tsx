@@ -153,7 +153,7 @@ export function lineLies(joint: number, u: number): FightLayout["line"] {
 // ---- the foes as the story draws them ---------------------------------------------------------------------------------
 
 /** A foe's kind (content/keys.ts `FOES`), a boss by the pack's own role too (the Last Park's Velvet and the Receiver). */
-const kindOfFoe = (enemy: string): string | null => {
+export const kindOfFoe = (enemy: string): string | null => {
   const role = (game.content.enemies as Readonly<Record<string, { readonly role?: string }>>)[enemy]?.role;
   return role === "boss" ? "boss" : ((FOES as Readonly<Record<string, { readonly kind: string }>>)[enemy]?.kind ?? null);
 };
