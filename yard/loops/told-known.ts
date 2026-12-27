@@ -5,7 +5,7 @@
 // so that a game may rename them and no row has to be changed (2026-12-25: Santa Claude's minutes became health in an evening).
 // Kept short: a fact that the interface lacks is told to whoever makes it, and is not written down here.
 
-import { DEVELOPERS } from "../games/santa/content/developers.ts";
+import { DEVELOPERS, namesOf } from "../games/santa/content/developers.ts";
 import { EVENTS } from "../games/santa/content/events.ts";
 import { oneNumber, sentencesOf } from "./told-match.ts";
 
@@ -51,7 +51,7 @@ const ALL: Pairs = {
 };
 
 /** Santa Claude's people and stops each have a line of story in the game's own words, and no rule stands in it. */
-const TALES = [...DEVELOPERS.flatMap((d) => [d.name, ...sentencesOf(d.did)]), ...EVENTS.flatMap((e) => sentencesOf(e.says ?? ""))];
+const TALES = [...DEVELOPERS.flatMap((d) => [...namesOf(d), ...sentencesOf(d.did)]), ...EVENTS.flatMap((e) => sentencesOf(e.says ?? ""))];
 
 const GAMES: Readonly<Record<string, Pairs>> = {
   // Harrow's page is an app of its own: its bubbles stand on each step, symbol and face.

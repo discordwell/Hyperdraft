@@ -1,4 +1,4 @@
-// The parts of houses that the Old Country is put together from (index.ts), each a few boxes on the stage's lattice, its foot
+// The parts of houses that the King's Country is put together from (index.ts), each a few boxes on the stage's lattice, its foot
 // at `y` and its left edge at `x`. `light`: how many steps lighter or darker all of it is.
 
 import { INK as I } from "../../skin.tsx";
