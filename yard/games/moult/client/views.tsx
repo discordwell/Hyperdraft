@@ -24,6 +24,7 @@ import { Rest, atRest } from "./pages/rest.tsx";
 import { Study } from "./pages/study.tsx";
 import type { Shown } from "./pages/scene.tsx";
 import { Scene } from "./pages/scene.tsx";
+import { SHELLS_DRESS } from "./pages/shells.tsx";
 import { Shop } from "./pages/shop.tsx";
 import { takesOut } from "./pages/more.ts";
 import { Title } from "./pages/title.tsx";
@@ -35,7 +36,7 @@ type Props = ViewProps<Shape>;
 /** The act's map, each stop she may go to a press. A rest just taken is said on it. */
 const Run = (props: Props) => <RunMapPage {...props} open={stopsOpen(props.model.legal)} under={overOf(props.model) !== null} />;
 
-const End = (props: Props) => <><Sizes box={props.box} /><Ending {...props} under={overOf(props.model) !== null} /></>;
+const End = (props: Props) => <><Sizes box={props.box} run={pageObs(props.model)?.run} /><Ending {...props} under={overOf(props.model) !== null} /></>;
 
 /** The cards of the draw pile, in no order, or of the discard pile. */
 function Pile(props: Props & { readonly of: "draw" | "discard" }) {
@@ -115,6 +116,7 @@ export const views: Views<Shape> = withLesson({
   rest: bound(Rest),
   services: { fence: bound(Shop), study: bound(Study), event: bound(Event) },
   ending: End,
+  deals: SHELLS_DRESS,
   drawers: { deck: opened("deck", Deck), map: opened("map", MapSheet), relics: opened("relics", Keeps), draw: opened("draw", (p) => <Pile {...p} of="draw" />), discard: opened("discard", (p) => <Pile {...p} of="discard" />) },
   // Its map draws the offered cards itself, under its list (pages/map-offers.tsx).
   keepsOffers: () => true,
