@@ -197,15 +197,24 @@ test("at instant speed a fight begins with every ship in its place, and a hand c
   } finally { vi.stubGlobal("window", undefined); vi.stubGlobal("localStorage", undefined); }
 });
 
-// The owner, 2026-12-27: "I still seem to be able to stow wrecks like maybe a quarter of the time at best". Let go of anywhere below the line of her back it goes in, into her hold with a hand on it or drifting, on a desk and under a finger; or it is said why not, and it never stands before a bay instead.
-test.each(phones)("a wreck let go of anywhere below her roof is stowed, on %s", async (_, phone) => {
+// The owner, 2026-12-27: "I still seem to be able to stow wrecks like maybe a quarter of the time at best", and as all of the lower half did it: "I do still need to be able to drop items! ... it'll put it in, but not take up everything".
+// Let go of anywhere on her a wreck goes in, out of a hand or as it drifts, whether a cubicle is free or not, and never before a bay instead; let go of beside her or under her it is dropped.
+test.each(phones)("a wreck let go of on her is stowed, and beside her it is dropped, on %s", async (_, phone) => {
   for (const [how, more] of [["in a hand", { things: [{ kind: "wreck", in: "a0" }] }], ["drifting", { things: [{ kind: "wreck" }] }]] as const) for (const crates of [3, 20]) {
     const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates, turn: 3, ...more } as Parameters<typeof board>[0]), { stage, done, shows } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id, wrong: string[] = []; draw(20);
-    for (const x of [0.06, 0.22, 0.34, 0.46, 0.58, 0.74, 0.95]) for (const y of [0.53, 0.64, 0.76, 0.97]) {
-      const to = { x: x * (phone ? 844 : 1728), y: y * (phone ? 390 : 934) }, from = spot(stage.p(k)); if (far(from, to) < 60) continue; goes(stage, from, to); stage.up(to); const did = done.splice(0).join(); if (!(how === "drifting" ? did.startsWith("grab:") && did.endsWith(`:${k}`) : did.startsWith(`stow:${k}:`))) wrong.push(`${how}, ${crates} containers, at ${x},${y}: ${did || "nothing"}`); shows(s); draw(3);
+    for (const [x, ys] of [[0.17, [0.56, 0.62]], [0.28, [0.53, 0.64]], [0.34, [0.53, 0.66]], [0.46, [0.53, 0.68]], [0.58, [0.53, 0.68]], [0.7, [0.53, 0.62]], [0.82, [0.53, 0.6]], [0.04, [0.6, 0.76]], [0.3, [0.93]], [0.62, [0.95]], [0.96, [0.6, 0.9]]] as const) for (const y of ys) {
+      const to = { x: x * (phone ? 844 : 1728), y: y * (phone ? 390 : 934) }, from = spot(stage.p(k)), on = x > 0.1 && x < 0.9 && y < 0.7; if (far(from, to) < 60) continue; goes(stage, from, to); stage.up(to); const did = done.splice(0).join(); stage.cancel();
+      const good = how === "drifting" ? (on ? did.startsWith("grab:") && did.endsWith(`:${k}`) : did === "") : on ? did.startsWith(`stow:${k}:`) : did === "drop:a0"; if (!good) wrong.push(`${how}, ${crates} containers, at ${x},${y}: ${did || "nothing"}`); shows(s); draw(3);
     }
     expect(wrong).toEqual([]); stage.dispose();
   }
+});
+
+// The same with an open wound: a hand closes it, also one that holds something, and a wreck pulled itself is brought in.
+test.each(phones)("over a wound a hand closes it with what it holds let go of, and a wreck itself is stowed, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], things: [{ kind: "wreck", in: "a0" }], crates: 3, wounds: { 2: 6 }, turn: 3 }), { stage } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id; draw(20); const w = spot(stage.p("w2"));
+  const does = (id: string, from: { readonly x: number; readonly y: number }): string => { stage.down(spot(from)); draw(); const by = stage.grab?.by; stage.move({ x: from.x + 8, y: from.y + 30 }); stage.move(w); draw(); const key = `${by === id ? "" : `${by}! `}${stage.over()?.key}`; stage.cancel(); draw(3); return key; };
+  expect(does(k, stage.p(k))).toMatch(new RegExp(`^stow:${k}:`)); const wrist = stage.belowRing(s.arms[0]!) ?? stage.onWrist(s.arms[0]!)!; expect(does("a0", wrist)).toBe("move:a0:w2"); stage.dispose();
 });
 
 // The owner, 2026-12-27: "I'm having a lot of trouble getting a hand to take over from another". A part whose gift that is takes over wherever it is let go of on something that a hand holds, from the nearest that has it; every other hand joins.
@@ -222,4 +231,12 @@ test.each(phones)("a hand pulled off its ship to any side lets go, and near it i
   const s = board({ hand: ["palm"], foes: ["picket"], on: { a0: "f1" }, crates: 4, turn: 3 }), { stage } = await page(s, { phone }), p = spot(stage.p("f1")), k = phone ? 0.49 : 1; draw(20); const from = spot(stage.onWrist(s.arms[0]!)!);
   for (const [x, y] of [[-420, 0], [420, 0], [360, 60], [0, 420]] as const) { goes(stage, from, { x: p.x + x * k, y: p.y + y * k }); expect(stage.over()?.key, `${x},${y}`).toBe("drop:a0"); stage.cancel(); draw(3); }
   goes(stage, from, { x: p.x, y: p.y }); expect(stage.over()).toBeNull(); stage.dispose();
+});
+
+// A wreck drifted beside her nose while a container stood before the front bay: on the upper half of it a hand took over that container, with "Holds the wreck" before it (a player, 2026-12-27).
+test.each(phones)("a thing that drifts is had wherever it is seen, also beside the strip of the front bay, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: ["picket"], things: [{ kind: "crate", in: "a1", rib: 0 }, { kind: "wreck", of: "boom" }], crates: 4, turn: 3 }), { stage } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id; draw(20); const p = spot(stage.p(k)), z = phone ? 0.59 : 1, had = new Set<string>();
+  stage.down(spot(stage.p("a0"))); draw(); for (const x of [-48, -24, 0, 24, 48]) for (const y of [-42, -28, -14, 0, 14, 28, 42]) { stage.move({ x: p.x + x * z, y: p.y + y * z }); had.add(stage.over()?.key ?? "nothing"); } expect([...had]).toEqual([`grab:a0:${k}`]);
+  // Half a bay beyond the front one its strip is over.
+  const front = stage.frontOf(0), next = stage.frontOf(1), far_ = front.x + 1.3 * Math.abs(front.x - next.x); stage.move({ x: far_, y: front.y }); expect(stage.over()?.key).not.toMatch(/:c\d+/); stage.dispose();
 });
