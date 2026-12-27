@@ -1327,7 +1327,7 @@ export function Hand(props: HandProps) {
   // energy went down with nothing to say whether the card had been played.
   const hintOver = up === null || (dragged && !(carries && dragOver === null)) ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - outBy };
   /** What to do next with it, moved along to leave the table's places in sight (`hintClear`). Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
-  const next = side?.line !== undefined && pointed === side.name ? side.line : whereItGoes(input, onlySaid(open));
+  const next = side?.line !== undefined && pointed === side.name ? side.line : (up?.next ?? whereItGoes(input, onlySaid(open)));
   const hintAt = hintOver === null ? null : placeLook(hintOver, hintSize(next), page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
   const hinted = hintAt !== null && !(props.hintClear === true && (props.places ?? []).some((p) => meets(hintAt, p.rect)));
   const pad = scrolls ? SCROLL_PAD : 0;

@@ -26,15 +26,17 @@ export const SLAB_CSS = `
 [data-slab] > :not(img) { position: relative; }
 [data-slab] h4 { margin: 0; display: flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: ${asText(18)}; line-height: 1.05; font-weight: 700; letter-spacing: 0; }
 [data-slab] [data-slab-name] { margin-right: auto; }
+[data-slab] [data-slab-note] { display: block; margin-top: 1px; font-family: var(--font-display); font-size: ${asText(WORDS)}; line-height: 1; text-align: center; }
+[data-slab][data-small] [data-slab-note] { font-size: ${asText(13)}; }
 [data-slab] [data-cost], [data-slab] [data-cost] > span:first-child { flex-direction: row !important; align-items: center !important; }
 [data-slab] p { margin: 3px 0 0; font-size: ${asText(WORDS)}; line-height: 1.17; text-wrap: pretty; }
-[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: calc(8px + 14px * var(--text-more, 0)) 14px calc(12px + 18px * var(--text-more, 0)) 9px; }
+[data-slab][data-small] { grid-template-columns: ${SMALL.w}px minmax(0, 1fr); column-gap: 8px; min-height: 60px; padding: calc(8px + 14px * var(--text-more, 0)) 14px calc(16px + 18px * var(--text-more, 0)) 9px; }
 [data-slab][data-small] h4 { font-size: ${asText(15)}; }
 [data-slab][data-small] p { margin-top: 1px; font-size: ${asText(SMALL.words)}; }
 `;
 
 /** `seed`: which of the stones; `n`: how many of the card she has. */
-export function Slab(props: { readonly face: PgFace; readonly name: string; readonly act: number; readonly w: number; readonly seed: number; /** A phone's. */ readonly small?: boolean }) {
+export function Slab(props: { readonly face: PgFace; readonly name: string; readonly act: number; readonly w: number; readonly seed: number; /** A phone's. */ readonly small?: boolean; /** What is said under its animal: that it stays home. */ readonly note?: string }) {
   const { face, name, act, w, seed, small = false } = props;
   const beast = small ? SMALL : BEAST, body = face.head?.body ?? null;
   const { it } = useLater(DRAWINGS);
@@ -42,8 +44,9 @@ export function Slab(props: { readonly face: PgFace; readonly name: string; read
   return (
     <span data-slab={face.card} data-thing={THING.card(face.card)} {...(small ? { "data-small": "" } : {})}>
       {stone !== null && <img aria-hidden="true" alt="" draggable={false} src={stone} />}
-      <span data-lifts="" style={{ display: "block", width: beast.w, height: beast.h }}>
+      <span data-lifts="" style={{ display: "block", width: beast.w, minHeight: beast.h }}>
         <Figure card={face.card} w={beast.w} h={beast.h} />
+        {props.note !== undefined && <span data-slab-note="">{props.note}</span>}
       </span>
       <span style={{ display: "block", minWidth: 0 }}>
         <h4>

@@ -4,6 +4,7 @@
 // the scene (draw.ts `ink`); then they sleep until her next turn. It is told what is held (ink.tsx) and decides nothing:
 // what an ink would do is the engine's answer, on the board already (live.ts `hold`). Drawn by the stage, a frame at a time.
 
+import type { FallView } from "../../../mechanics/fall/observe.ts";
 import type { Colour } from "../../../mechanics/types.ts";
 import type { Coat } from "../../../skin/cuttle.ts";
 import type { Act } from "../../../skin/palette.ts";
@@ -45,6 +46,8 @@ export type Told = {
   readonly open: number | null;
   /** The number of what each colour does (`FallView.ink.gives`). */
   readonly gives: Readonly<Record<Colour, string>>;
+  /** And of what it does to the small ones and to the hunter, where they get it differently (`FallView.ink.parts`). */
+  readonly parts: FallView["ink"]["parts"];
   /** Of a card of no colour that is asked for one: those that would do nothing now. */
   readonly idle: readonly Colour[];
   /** The choice of the card in an arm that the pointer is on. */
@@ -95,7 +98,7 @@ export function signsAt(n: number, m: Measure, i: number, as: readonly Colour[])
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
 
 export class InkPainter {
-  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, idle: [], look: null, held: null };
+  told: Told = { takes: 1, asleep: true, done: false, arms: [], open: null, gives: { glow: "", drift: "", heat: "" }, parts: {}, idle: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
   private arms: ArmNow[] = [arm()];
@@ -259,7 +262,7 @@ export class InkPainter {
     orbsAt(n, m).forEach((o, j) => {
       const q = inPlace(box, j);
       const at = { x: lerp(q.x, o.x, k), y: lerp(q.y, o.y, k) + (this.calm ? 0 : 5 * k * Math.sin(clock * 2 + o.x)) };
-      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.gives[o.c], this.told.idle.includes(o.c));
+      choice(g, act, o.c, at, lerp(q.r, o.r, k), this.orb[o.c], k, this.wild, clock, this.told.parts[o.c] ?? this.told.gives[o.c], this.told.idle.includes(o.c));
     });
   }
 
