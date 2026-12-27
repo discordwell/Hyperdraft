@@ -147,7 +147,7 @@ function packed(s: DelveState, inner: GameState, events: readonly LogEntry[]): D
  * The foe whose hit took Wren's last health, in a step that ended the run: the one whose act (the log's `enemyAct` block,
  * labelled with its name) holds the last loss of her health, or in her own Work the one the course said it of just before
  * (a `sign` or a `snapped` about him). Regression (G2 r2, looker-rules 5): the lost ending named only the fight, and three
- * fights are named for a place (Under the Floor, The Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw
+ * fights are named for a place (The Low Gallery, The Ice Cave, Out of the Lake), so "THE ICE CAVE" said nothing of the Thaw
  * whose hit took her. 2026-12-25: a King's Miner who felled her by his pick, in her own Work, was named nowhere.
  */
 function tookOf(g: Game, before: GameState, entries: readonly LogEntry[]): DelveTook | undefined {

@@ -27,18 +27,18 @@ export const countsOne = (game: Game, card: string): boolean => cardData(game, c
 
 /**
  * The run state the forge reads (`run.mech.course`): the pack's ore by metal, and the raises the forge owes for nothing
- * (A3 r1 S45, Keld's Favour's `forgeFree`). The course's close carries `free` through as it stands.
+ * (A3 r1 S45, Favour's `forgeFree`). The course's close carries `free` through as it stands.
  */
 export type ForgeRun = CourseRun & { readonly free?: number };
 
 /** The pack's ore by metal (`run.mech.course`). */
 export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
 
-/** The raises the forge owes for nothing (Keld's Favour). */
+/** The raises the forge owes for nothing (Favour). */
 export const freeOf = (r: Json | null): number => (r as ForgeRun | null)?.free ?? 0;
 
 /**
- * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Keld's Favour
+ * The run state with `n` more raises owed for nothing: an event's, and one as a fight closes in which Favour
  * fired (S45 `forgeFree`; types.ts `CourseState.freeRaise`).
  */
 export const withFree = (r: Json | null, n: number): ForgeRun => ({ ...((r ?? {}) as object), ore: oreOf(r), free: freeOf(r) + n });
@@ -97,9 +97,9 @@ type Paid = { readonly metal: number; readonly price: number; readonly to: numbe
 
 /**
  * How the pack's ore raises a card at `tier`: the lowest metal past its tier the pack holds the price of, a tier at a
- * time. A card that rises `step` tiers a raise (Keld's Heirloom) rises them all, past that metal (2026-12-22: it stopped
+ * time. A card that rises `step` tiers a raise (Heirloom) rises them all, past that metal (2026-12-22: it stopped
  * at the metal, and an act's ore is one metal past the act before's, so it never rose two). Each price passes the
- * keepsakes' point `forge` (Keld's File, Heavy Hammer); where the point `past` gives a multiple (Keld's Old Apron), a
+ * keepsakes' point `forge` (File, Heavy Hammer); where the point `past` gives a multiple (Old Apron), a
  * metal no harder than the card's tier raises it too, past the metal, at that many times the price. Null when the ore
  * pays for no raise.
  */
@@ -121,7 +121,7 @@ function payWith(game: Game, run: RunState, ore: OreByMetal, card: string, tier:
 }
 
 /**
- * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Keld's Heirloom: 2), no
+ * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Heirloom: 2), no
  * higher than the top tier.
  */
 const stepOf = (game: Game, card: string): number => cardData(game, card)?.forgeStep ?? 1;
@@ -137,7 +137,7 @@ export function raisesFrom(game: Game, card: string, tier: number): readonly num
 }
 
 /**
- * The highest metal a raise for nothing reaches (Keld's Favour): the seam's metal of the place the run is in, so a
+ * The highest metal a raise for nothing reaches (Favour): the seam's metal of the place the run is in, so a
  * free raise is one the act's own ore could pay for.
  */
 function freeMetal(game: Game, run: RunState): number {
@@ -197,7 +197,7 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
     // As the keepsakes held leave it, as the raised card's face will say it (2026-12-22: Night's Bargain's tier was missing).
     const gives = def === undefined ? null : cardText(game, def, raise.to, run.relics);
-    // A raise owed for nothing (Keld's Favour) is said so in place of its ore.
+    // A raise owed for nothing (Favour) is said so in place of its ore.
     const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({
       offer: { payload: `raise:${inst.uid}`, name: raiseName(name, raise.to), price, ...(gives === null ? {} : { gives }) },

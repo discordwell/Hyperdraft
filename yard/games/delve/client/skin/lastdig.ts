@@ -13,7 +13,7 @@ import type { Seat, Stop } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, cellsOf, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { fallenLamp } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
-import { fir, house, lampPost } from "./land.ts";
+import { fir, house, lampPost, tornHouse } from "./land.ts";
 import { ownSeat } from "./remains.ts";
 import { Raster, noise } from "./voxels.ts";
 
@@ -155,8 +155,10 @@ export function grassAt(f: Frame, x: number): number {
 /** Her house by the shaft's mouth and the lamp beside it; how large they are drawn. */
 function* herHouse(r: Raster, f: Frame, lit: boolean): Generator<void, number> {
   const u = unitOf(f), home = homeOf(f), top = grassAt(f, 0) + 2;
-  // 2026-12-23, as asked of a lost run: "Lamp and windows out."
-  house(r, home + 10 * u, top, 6, u, lit);
+  // 2026-12-23, as asked of a lost run: "Lamp and windows out." And the miners got through: it stood there whole under those
+  // words (a fresh reader, 2026-12-27). The press on the next run has it whole again, and lit (`litHouse`).
+  if (lit) house(r, home + 10 * u, top, 6, u);
+  else tornHouse(r, home + 10 * u, top, 6, u);
   yield;
   lampPost(r, home + 46 * u, top, 6, u, lit);
   return u;
