@@ -202,7 +202,7 @@ test.each(phones)("a wreck let go of anywhere below her roof is stowed, on %s", 
   for (const [how, more] of [["in a hand", { things: [{ kind: "wreck", in: "a0" }] }], ["drifting", { things: [{ kind: "wreck" }] }]] as const) for (const crates of [3, 20]) {
     const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates, turn: 3, ...more } as Parameters<typeof board>[0]), { stage, done, shows } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id, wrong: string[] = []; draw(20);
     for (const x of [0.06, 0.22, 0.34, 0.46, 0.58, 0.74, 0.95]) for (const y of [0.53, 0.64, 0.76, 0.97]) {
-      const to = { x: x * stage.w, y: y * stage.h }, from = spot(stage.p(k)); if (far(from, to) < 60) continue; goes(stage, from, to); stage.up(to); const did = done.splice(0).join(); if (!(how === "drifting" ? did.startsWith("grab:") && did.endsWith(`:${k}`) : did.startsWith(`stow:${k}:`))) wrong.push(`${how}, ${crates} containers, at ${x},${y}: ${did || "nothing"}`); shows(s); draw(3);
+      const to = { x: x * (phone ? 844 : 1728), y: y * (phone ? 390 : 934) }, from = spot(stage.p(k)); if (far(from, to) < 60) continue; goes(stage, from, to); stage.up(to); const did = done.splice(0).join(); if (!(how === "drifting" ? did.startsWith("grab:") && did.endsWith(`:${k}`) : did.startsWith(`stow:${k}:`))) wrong.push(`${how}, ${crates} containers, at ${x},${y}: ${did || "nothing"}`); shows(s); draw(3);
     }
     expect(wrong).toEqual([]); stage.dispose();
   }

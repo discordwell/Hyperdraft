@@ -1376,7 +1376,8 @@ export class Stage {
   /** How far one that a hand carries into a cubicle is on its way there. */
   private setting(id: string): number { const s = [...this.sets.values()].find((q) => q.id === id); return s === undefined ? 0 : 1 - Math.max(0, Math.min(1, (s.until - this.now) / Math.max(0.01, s.takes))); }
   /** Of the playing turn: a hand carries what it has into a cubicle, and is there in `takes` seconds. */
-  stows(hand: string, id: string, rack: number, takes: number): void { this.sets.set(hand, { id, rack, takes, until: this.now + takes }); }
+  /** `stays`: so much longer the hand is there, s. */
+  stows(hand: string, id: string, rack: number, takes: number, stays = 0): void { this.sets.set(hand, { id, rack, takes, until: this.now + takes + stays }); }
   private readonly unspent = new Unspent(); /** What is thrown now and does not break. */ private readonly whole = new Set<string>();
   staysWhole(id: string): void { this.whole.add(id); }
   /** What she threw comes off the hull it struck: the nth of them. `or`: about where, if that was not seen. */
