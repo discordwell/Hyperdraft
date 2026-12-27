@@ -946,7 +946,9 @@ const wonRun = (cue: EventCue): boolean => cue.within.some((b) => b.block === "e
 const saidOnTop = (at: At): readonly Beat[] => ((ms) => (ms === 0 ? [] : [{ beat: "hold", ms, press: "over" } as const]))(wonTalk(at.before ?? null));
 /** The fight is won, and the stillness after its last door over: he turns to the lens and does what the fight gave him to do, and the win is heard with it (last-door.ts `wonAct`). */
 function wonBeats(at: At): readonly Beat[] {
-  const last = lastFor(at);
+  const now = at.obs?.screen, last = lastFor(at);
+  // Lost: he lies where he fell. In a room whose winning has words of its own he got up, laughed and said them (found by filming how a lost run ends, 2026-12-27).
+  if (now?.view === "over" && now.result === "lost") return [];
   if (last === null) return saidOnTop(at);
   if (at.level === "off") return [{ beat: "sound", sound: "fight.won" }, hold(0, at), ...saidOnTop(at)];
   const act = wonAct(last, at.obs), own = WON_SOUND[act];
