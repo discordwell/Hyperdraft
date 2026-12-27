@@ -277,7 +277,7 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
   const verdict = props.board?.verdict ?? null;
   const costs = props.board === null ? 0 : turnCosts(props.board);
   const doubt = props.board?.doubt === true;
-  const bait = props.board === null || props.board.playing ? 0 : props.board.bait.comes;
+  const bait = props.board === null || props.board.playing || props.board.bait.each === 0 ? 0 : props.board.bait.comes;
   const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.anyway !== null ? `${props.anyway} End the turn, and it goes back to your hand.` : props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.${bait > 0 ? ` For what it cost you, ${bait} food falls as your next turn starts.` : ""}` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>

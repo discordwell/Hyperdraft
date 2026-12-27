@@ -344,7 +344,7 @@ function Large(props: { readonly card: CardView; readonly lay: Rect; readonly fr
           <Face face={faceOf(card, card.uid)} high={lay.h} drawn={1.25} />
         </span>
       </div>
-      <div className="col" style={{ position: "absolute", left: -60, right: -60, top: lay.h + 12, alignItems: "center", gap: 4, textAlign: "center", pointerEvents: "none" }}>{props.children}</div>
+      <div className="col" style={{ position: "absolute", left: -14, right: -14, top: lay.h + 12, alignItems: "center", gap: 4, textAlign: "center", pointerEvents: "none" }}>{props.children}</div>
     </div>
   );
 }
