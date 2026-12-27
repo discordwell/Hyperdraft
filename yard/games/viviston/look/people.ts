@@ -1,7 +1,6 @@
 // The people who are painted for this look. Each painting is large, and it says how it is shown: the place gives way to it, never the other way round.
 // It is what is seen as they come aboard and, smaller, at a dock. Whoever has none yet keeps the picture they have (asked for so, 2026-12-23).
 import { EVENTS, EVENT_SHOTS } from './event-shots.ts';
-import { WAIT } from '../story/signals-3.ts';
 import { SCENES } from './scenes.ts';
 import { SHOTS } from './shots.ts';
 
@@ -36,4 +35,4 @@ export const COME_BACK = {
   ...EVENTS,
 } as const satisfies Readonly<Record<string, Pick<Shot, 'file' | 'round'>>>;
 /** Everybody small and round: the window over their painting is a file of its own, `face-*.webp`, which `faces.mjs` cuts out. A face in the bar had the whole painting sent for, and that of one passenger was half as heavy as all else a fight is made of (asked for so, 2026-12-24). */
-export const FACES: Readonly<Record<string, Pick<Shot, 'file' | 'round'>>> = { ...Object.fromEntries(Object.keys({ ...SHOTS, ...SCENES }).map((id) => [id, shotOf(id)!])), ...Object.fromEntries(Object.entries(COME_BACK).filter(([id]) => !WAIT.includes(id))) };
+export const FACES: Readonly<Record<string, Pick<Shot, 'file' | 'round'>>> = { ...Object.fromEntries(Object.keys({ ...SHOTS, ...SCENES }).map((id) => [id, shotOf(id)!])), ...COME_BACK };

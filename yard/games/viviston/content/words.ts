@@ -29,6 +29,8 @@ export function told(lines: readonly string[]): string {
   for (const line of lines) {
     const [, which = "", says = ""] = /^(\w+) fight(?: from now)?: (.+)$/.exec(line) ?? [], at = (FIGHTS as readonly string[]).indexOf(which), last = all.at(-1);
     if (at < 0) all.push(line);
+    // The same thing again, of a choice that cannot be paid now: it is for the fight after that one.
+    else if (typeof last === "object" && last.from === at && last.says === says) last.to += 1;
     else if (typeof last === "object" && last.from === at && last.to === at) last.says += `, and ${says}`;
     else if (typeof last === "object" && last.says === says && last.to + 1 === at) last.to = at;
     else all.push({ from: at, to: at, says });

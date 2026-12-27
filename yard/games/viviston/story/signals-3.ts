@@ -9,12 +9,6 @@
 
 import type { Signal } from "./signals.ts";
 
-/** These wait for their paintings, and no run meets them yet. */
-export const WAIT: readonly string[] = [
-  "khanMother", "loveLetters", "oldestHuman", "khanCourt", "theBill", "cleaner", "drawing", "ballGame", "twoDistricts", "sonsLetPass",
-  "pilotStays",
-];
-
 export const MORE_TALES = {
   nadiaWrites: {
     after: "sister",
@@ -347,6 +341,8 @@ export const MORE_TALES = {
   },
   cleaner: {
     acts: [3],
+    // A white fortress of the Court, high as a mountain: Shipkhan Talok's ship is long, low and dark red.
+    last: ["everythingInItsPlace", "appeal"],
     about: ["flagship"],
     picture: "A stout woman on a rope ladder, high up on a white wall of shutters, with a bucket and a cloth. Far below her lies the city.",
     says: ["Odile has cleaned the outside of {flagship} for thirty years.", "Nobody aboard has ever asked her name, and you just did."],

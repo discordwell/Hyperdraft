@@ -24,6 +24,7 @@ test("an event names who or what of this run it is about, those who come back me
       if (who !== undefined) expect(s.people.some((p) => p.id === who) || signal.after !== undefined, `${page.id}: ${who}`).toBe(true);
       if (left !== undefined) expect(s.people.some((p) => p.id === left), `${page.id}: ${left}`).toBe(false);
       if (uid !== undefined) expect(s.deck.some((c) => c.uid === uid), page.id).toBe(true);
+      if (signal.last !== undefined) expect(signal.last, page.id).toContain(s.bosses.at(-1));
       if (foe !== undefined) expect(s.story.some((l) => l.what === "won"), page.id).toBe(true);
       if ((signal.about ?? []).length > 0) met[page.about === undefined ? "plain" : "named"]++;
       // Whoever comes back is about the one it was about when she chose that.
