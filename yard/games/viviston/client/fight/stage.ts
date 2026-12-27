@@ -62,7 +62,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Longer, Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { type Area, areas, type Field, fieldAt, type Ground, type Up } from "./fields.ts";
+import { type Area, areas, type Field, fieldAt, type Ground, type Up, within } from "./fields.ts";
 import { after, DARK, GOLD, STOWS, golden, letsGo, noted, trails, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
 import { Past } from "./past.ts";
@@ -276,6 +276,8 @@ const NOBODY: ReadonlySet<string> = new Set();
 const CALLS = { first: 0.7, apart: 0.22, lasts: 0.95, every: 2.8, up: 34 } as const;
 /** What is ours is blue and what hurts them brick red, as everywhere; where nothing comes of it there is only ink. */
 const FIELD = { ours: "36,84,150", harm: "158,42,30", none: "31,27,38" } as const;
+/** What each field is called while it is only there, as the owner saw it on the sketch (2026-12-27). A bay and a cubicle show it themselves. */
+const WORDS: Readonly<Record<string, (f: Field) => string>> = { throw: () => "Throw it", stow: () => "Stow it", grab: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), move: (f) => (/^f/.test(f.on ?? "") ? "Hold it" : ""), strike: () => "Hit it", use: () => "Use it", put: () => "Cover", swarm: (f) => (f.on === "her" ? "You" : "Send them") };
 /** `?drag=old` in the address: the way before the fields, for comparing. */
 const FIELDS = new URLSearchParams(globalThis.location?.search ?? "").get("drag") !== "old";
 const ASIDE_OF = 60, LOOSE = 13, NEAR_HANDS = 90, STIRS = { first: 0.9, apart: 0.28, lasts: 0.75, every: 5 } as const;
@@ -1784,20 +1786,30 @@ export class Stage {
   private get ground(): { readonly g: Ground; readonly up: Up } | null {
     const { grab } = this, see = this.shown?.see; if (!FIELDS || grab === null || see === undefined || !this.trial || this.busy) return null;
     const had = this.grounds, moves = this.legalFor(grab.by); if (had !== null && had.since === grab.since && had.by === grab.by && had.see === see && had.w === this.w && had.h === this.h && had.many === moves.length) return had;
-    const v = this.asSeen, own = handOf(v, grab.by), up = this.upAs(v, moves); if (up === null) return null;
+    const v = this.asSeen, up = this.upAs(v, moves); if (up === null) return null;
+    this.grounds = { g: this.groundOf(v, moves, handOf(v, grab.by) === undefined ? null : grab.hand), up, see, by: grab.by, since: grab.since, w: this.w, h: this.h, many: moves.length, areas: null }; return this.grounds;
+  }
+  /** What is brought from outside the board, as the Swarmers are out of the bar: the fields of it are there as long as it is `up`, and `at` is where it is. The answer is the field it is over. */
+  guest(moves: readonly Move[] | null, at: Spot | null, own: string | null = null): Field | null {
+    if (moves === null || this.view === null || !FIELDS || !this.trial) { this.visit = null; return null; }
+    if (this.visit?.moves !== moves) this.visit = { moves, at, g: this.groundOf(this.asSeen, moves, null), up: { what: "swarm", id: "swarm", own, moves, orders: new Set(), home: null, seat: null, over: new Set(), hauls: false, beside: { x: 0, y: 0 } }, areas: null };
+    this.visit.at = at; return at === null || at.y < this.bar ? null : fieldAt(this.visit.g, this.visit.up, at);
+  }
+  private visit: { readonly moves: readonly Move[]; at: Spot | null; readonly g: Ground; readonly up: Up; areas: readonly Area[] | null } | null = null;
+  /** Where everything lies for `moves`. `but`: the hand that is up itself. */
+  private groundOf(v: Fight, moves: readonly Move[], but: string | null): Ground {
     const { z } = this, row = rowIn({ w: this.w, h: this.h }), bays = Array.from({ length: RIBS }, (_, i) => this.frontOf(i).x), [from, to] = [Math.min(...bays), Math.max(...bays)], roof = (x: number): number => this.o.her.under(Math.max(from, Math.min(to, x)))?.y ?? this.rib(2).y - 100 * this.k, least = this.phone ? 56 : 90;
     const racks = moves.flatMap((m) => { const p = m.verb === "stow" ? this.o.her.place(`cubicle:${m.to!.slice(1)}`) : null; return p === null ? [] : [{ to: m.to!, at: { x: p.x, y: p.y } }]; }), floor = [0, 1, 2, 3].flatMap((i) => { const p = this.o.her.place(`cubicle:${i}`); return p === null ? [] : [p.y + (p.high ?? 0) / 2 + 26 * this.k]; }), belly = floor.length > 0 ? Math.max(...floor) : this.rib(2).y + 100 * this.k;
-    const g: Ground = {
+    return {
       w: this.w, h: this.h, least, top: Math.min(row.top, Math.min(...bays.map(roof)) - least), roof, belly, bays, pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
       ships: v.foes.filter((f) => !this.felled.has(f.id)).map((f) => { const p = { ...(this.still.get(f.id) ?? this.p(f.id)) }; return { id: f.id, at: p, off: (at) => this.offPlates(f, at, [p]), bay: moved(f) ? f.rib : null, depth: ROPES[f.kind] !== undefined ? 3 : f.kind === HAS_GATES ? 2 : this.great(f) || this.hulls?.great?.(f.kind) === true ? 1 : 0, bare: DRAWN.has(f.kind) && f.kind !== HAS_GATES }; }),
-      arms: v.arms.filter((a) => a.id !== grab.hand || own === undefined).map((a) => { const p = { ...this.p(a.id) }, e = a.on === null ? null : (this.arms.ends?.(a.id) ?? null); return { id: a.id, on: a.on, line: e !== null ? [{ ...e.foot }, { ...e.elbow }, { ...e.hand }, p] : a.on === null ? [{ x: p.x, y: belly }, p, { x: p.x, y: p.y + 40 * this.k }] : [{ x: p.x, y: roof(p.x) }, p] }; }),
+      arms: v.arms.filter((a) => a.id !== but).map((a) => { const p = { ...this.p(a.id) }, e = a.on === null ? null : (this.arms.ends?.(a.id) ?? null); return { id: a.id, on: a.on, line: e !== null ? [{ ...e.foot }, { ...e.elbow }, { ...e.hand }, p] : a.on === null ? [{ x: p.x, y: belly }, p, { x: p.x, y: p.y + 40 * this.k }] : [{ x: p.x, y: roof(p.x) }, p] }; }),
       things: v.things.filter((q) => q.land == null).map((q) => { const p = { ...this.p(q.id) }, box = q.home === null ? null : this.o.her.place(this.liesAt(q.id) ?? ""), [wide, high] = box !== null ? [box.wide ?? 50 * this.k, box.high ?? 50 * this.k] : q.kind === "crate" ? [this.crate(q.id), this.deep(q.id)] : q.kind === "wreck" ? [78 * z, 64 * z] : isFruit(q) ? [2 * this.fruits.radius(q.id, z), 2 * this.fruits.radius(q.id, z)] : [44 * z, 88 * z]; return { id: q.id, at: box === null ? p : { x: box.x, y: box.y }, wide, high, bay: q.rib, aboard: q.home !== null }; }),
       signs: moves.flatMap((m) => {
         const { to: on } = m; if (on === null || foeOf(v, on) !== undefined || handOf(v, on) !== undefined || isWound(on) || (thingOf(v, on) !== undefined && thingOf(v, on)?.land == null) || /^[rn]\d+$/.test(on)) return [];
         const s = this.goal(m), shot = /^x(.+)\.(\d+)$/.exec(on), by = shot === null ? undefined : foeOf(v, shot[1]), act = by?.acts[Number(shot?.[2])], hit = by === undefined || act === undefined ? null : (this.aim(by, act) ?? null); return s === null ? [] : [{ to: on, at: { x: s.x, y: s.y }, r: s.r, bay: hit }];
       }),
     };
-    this.grounds = { g, up, see, by: grab.by, since: grab.since, w: this.w, h: this.h, many: moves.length, areas: null }; return this.grounds;
   }
   private grounds: { readonly g: Ground; readonly up: Up; readonly see: Fight; readonly by: string; readonly since: number; readonly w: number; readonly h: number; readonly many: number; areas: readonly Area[] | null } | null = null;
   /** What is up, as the fields know it. */
@@ -1811,9 +1823,14 @@ export class Stage {
     if (a === undefined && !moves.some((m) => m.who === grab.by && ["throw", "put", "stow"].includes(m.verb))) return by === undefined ? null : { ...hand, what: "hand", id: by.id, own: grab.by };
     return { ...hand, beside, what: "load", id: grab.by, own: null, home: null };
   }
+  /** Whether the window is divided into fields for what is up. */
+  get byFields(): boolean { return FIELDS && this.trial; }
   /** The things in the hand of another that the one that is up takes over, and does not hold as well: two hands on one are only worth it where the rules of a part say so (the owner, 2026-12-27: "take over from a hand!" was one circle too many). */
   private takesOver(v: Fight, moves: readonly Move[]): ReadonlySet<string> {
-    return new Set(moves.flatMap((m) => { const over = m.verb !== "pass" || handOf(v, m.to) === undefined ? undefined : m.key.split(":")[2], too = over === undefined || thingOf(v, over) === undefined ? undefined : moves.find((q) => q.to === over && TAKES_HOLD.has(q.verb)); return over === undefined || thingOf(v, over) === undefined || (too !== undefined && this.o.rules.best(v, [m.key, too.key]) === too.key) ? [] : [over]; }));
+    const end = (key: string): Fight => this.o.rules.ends(this.o.rules.tries(v, key).state).state, sum = (all: readonly { readonly n?: number; readonly hull?: number }[], of: "n" | "hull"): number => all.reduce((k, q) => k + (q[of] ?? 0), 0);
+    /** Something comes of both of them holding it: less blood lost, more done to them, more left of it. */
+    const better = (too: string, over: string): boolean => { const a = end(too), b = end(over); return a.blood > b.blood || sum(a.foes, "hull") < sum(b.foes, "hull") || sum(a.things, "n") > sum(b.things, "n"); };
+    return new Set(moves.flatMap((m) => { const over = m.verb !== "pass" || handOf(v, m.to) === undefined ? undefined : m.key.split(":")[2], too = over === undefined || thingOf(v, over) === undefined ? undefined : moves.find((q) => q.to === over && TAKES_HOLD.has(q.verb)); return over === undefined || thingOf(v, over) === undefined || (too !== undefined && better(too.key, m.key)) ? [] : [over]; }));
   }
   /** The field the pointer is in. Null: there are none, `undefined` beside it: nothing is there. */
   private get field(): Field | null { const q = this.ground; return q === null ? null : fieldAt(q.g, q.up, this.mouse); }
@@ -2163,7 +2180,10 @@ export class Stage {
   }
   /** The same by the field: what is meant there, and why nothing comes of it. */
   private refusedHere(): (Refusal & { readonly to: string }) | null {
-    const g = this.grab, f = this.field, own = this.ground?.up.own ?? null, to = f?.on ?? null; if (g === null || f === null || to === null || f.move !== null || to === own || this.nevermind()) return null;
+    const g = this.grab, f = this.field, own = this.ground?.up.own ?? null, to = f?.on ?? null;
+    // Out of its cubicle, and no hand is there that takes it.
+    if (g !== null && !this.nevermind() && this.isStowed(g.by) && this.whoTakes(g.by) === null) { const no = this.refuses(g.by, g.by); return no === null || no.text === "" ? null : { to: g.by, ...no }; }
+    if (g === null || f === null || to === null || f.move !== null || to === own || this.nevermind()) return null;
     if (this.isStowed(g.by)) { const on = this.boundFor(); if (on === null || on.no === null) return null; return { to: on.to, text: on.no, light: [] }; }
     const v = this.view as Fight, up = thingOf(v, g.by) ?? foeOf(v, g.by); if (up !== undefined && to === `r${up.rib}`) return null;
     const no = (g.load === null || g.id === g.hand ? null : this.refuses(g.load, to)) ?? this.refuses(g.hand ?? g.id, to);
@@ -4166,13 +4186,20 @@ export class Stage {
   /** From the place before a rib down to that rib, as a path. */
   private belongs(t: CanvasRenderingContext2D, rib: number, s: Spot): void { const z = this.z, p = this.rib(rib); t.moveTo(s.x, s.y + 40 * z); t.lineTo(p.x, p.y - 36 * z); t.moveTo(p.x + 58 * z, p.y); t.ellipse(p.x, p.y, 58 * z, 36 * z, 0, 0, 7); }
   /** The fields of what is up: the one under the pointer lit, the others only their edges. */
-  private fields(t: CanvasRenderingContext2D): void {
-    const now = this.nevermind() ? null : this.field, z = this.z, some = this.areas; t.save(); t.lineJoin = "round";
-    for (const { field, edges } of some.toSorted((a, b) => Number(a.field.key === now?.key) - Number(b.field.key === now?.key))) {
+  private fields(t: CanvasRenderingContext2D, some: readonly Area[], now: Field | null): void {
+    const z = this.z, read = [...this.figures(this.view as Fight), ...this.incoming.values(), ...this.readable, ...this.titles((this.view as Fight).foes), ...this.discs, ...[...this.icons, ...this.iconsWere].flatMap((q) => [0.15, 0.5, 0.85].map((k) => ({ x: q.x + k * q.w, y: q.y + q.h / 2, r: q.h / 2 + 3 * z })))].map((q) => ({ r: 18 * z, ...q })); t.save(); t.lineJoin = "round";
+    for (const { field, edges, word, room } of some.toSorted((a, b) => Number(a.field.key === now?.key) - Number(b.field.key === now?.key))) {
       const lit = field.key === now?.key, m = field.move, harm = m !== null && ["throw", "strike", "use"].includes(m.verb), color = harm ? FIELD.harm : FIELD.ours, path = new Path2D(); for (const line of edges) { line.forEach((q, i) => (i === 0 ? path.moveTo(q.x, q.y) : path.lineTo(q.x, q.y))); path.closePath(); }
       if (m === null && !lit) continue;
       t.save(); t.clip(path, "evenodd"); t.globalAlpha = m === null ? 0.5 : 1;
       t.fillStyle = `rgba(${m === null ? FIELD.none : color},${lit ? 0.2 : 0.05})`; t.fill(path, "evenodd"); t.lineWidth = (lit ? 7 : 2.4) * Math.max(0.6, z); t.strokeStyle = `rgba(${m === null ? FIELD.none : color},${lit ? 0.95 : 0.4})`; t.stroke(path); t.restore();
+      // What it is, where nothing is brought to it yet: what comes of it is said at the pointer then.
+      const says = lit || m === null ? "" : WORDS[m.verb]?.(field) ?? "", px = this.phone ? 12 : Math.max(15, 18 * z); if (says !== "") {
+        t.save(); t.font = font(px); const half = t.measureText(says).width / 2, bay = /^r(\d)$/.exec(field.key), from = bay === null ? word : { x: this.frontOf(Number(bay[1])).x, y: word.y };
+        // Clear of all that is read there already.
+        const at = half > 1.05 * room ? undefined : [0, 1, -1, 2, -2, 3, -3].flatMap((j) => (bay === null ? [0, 1, -1, 2, -2] : [0]).map((i) => ({ x: from.x + 0.8 * i * half, y: from.y + 1.1 * j * px }))).find((p) => edges.some((line) => within(line, p)) && read.every((q) => Math.abs(q.x - p.x) > half + q.r || Math.abs(q.y - p.y) > 0.7 * px + q.r));
+        if (at !== undefined) { t.globalAlpha = 0.85; write(t, says, at.x, at.y, px, `rgb(${color})`); } t.restore();
+      }
     }
     t.restore();
   }
@@ -4185,7 +4212,8 @@ export class Stage {
       const high = (1.05 * lines.length + 0.25) * px; t.fillStyle = "rgba(13,23,25,.8)"; t.beginPath(); t.roundRect(x - wide / 2, y - high / 2, wide, high, 0.4 * px); t.fill();
       lines.forEach((q, i) => write(t, q.text, x, y + (i - (lines.length - 1) / 2) * 1.05 * px, px, q.color));
     }
-    const id = this.grab?.by ?? focus, byField = this.ground !== null; if (byField && !over) this.fields(t);
+    const id = this.grab?.by ?? focus, byField = this.ground !== null; if (byField && !over) this.fields(t, this.areas, this.nevermind() ? null : this.field);
+    const { visit } = this; if (visit !== null && !over) this.fields(t, (visit.areas ??= areas(visit.g, visit.up, this.bar, this.phone ? 5 : 8)), visit.at === null || visit.at.y < this.bar ? null : fieldAt(visit.g, visit.up, visit.at));
     if (id === null) return;
     const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight), up = handOf(this.view as Fight, id), fits = up !== undefined && this.o.rules.forHand(up);
     const carries = this.trial && this.grab !== null && (this.grab.alone || (foeOf(this.view as Fight, this.grab.id) ?? thingOf(this.view as Fight, this.grab.id)) !== undefined); if (carries && !over) this.opensBays(t, this.isStowed(id) ? this.standsAt(id, all) : all);

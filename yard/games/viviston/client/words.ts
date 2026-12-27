@@ -284,6 +284,8 @@ export const BATTLE = {
   wound: "As many as it takes close that wound. The others spread over your other wounds, then over the ships. Each on you gives 1 blood.",
   her: "They spread over all your wounds, then give you the blood you lack, 1 each. The rest go to the ships.",
   you: "You",
+  /** Why nothing comes of it: they go there now, or she has neither a wound nor blood to win back. Two were let go of on her and nothing was said (reported 2026-12-27). */
+  already: "They go there now.", whole: "You have no wound, and all your blood. They can't help you now.",
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   /** Said once each, in the first and in the second turn of the first such battle. */
