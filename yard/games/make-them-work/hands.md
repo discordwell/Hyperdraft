@@ -212,6 +212,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P61. ~~Forty Boxes: CARRY SOME, and nobody carried.~~ mended: he holds one, one stands by the door, and the pile is smaller
 - P62. ~~Every elevator of every city stopped between 7 and 8.~~ mended: higher from city to city
 - P63. ~~The last night bus: none of the three who came along sat in it, and "Intern, who drives" had lost its article.~~ mended
+- P64. ~~Phone, the lesson: with a sentence of any length SKIP lay wholly under the deck's button, and a finger there opened the list. Nobody could leave.~~ mended here: the sentence has the room the signs at the right leave, and wraps
 - Read under this and not wrong any more: "the night bus did not come after the win" and "in 61 days" were the page as it had been loaded at 22:37.
 
 ## Great turns, and what they had cost
