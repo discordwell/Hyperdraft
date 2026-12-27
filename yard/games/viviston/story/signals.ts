@@ -181,7 +181,7 @@ export const SIGNALS = {
   directions: {
     acts: [2],
     picture: "Ten young people, close together, one of them with a map.",
-    says: ["Ten young deserters ask you the way to Viviston.", "They guarded it for the siege, and know where every guard post is."],
+    says: ["Ten young deserters ask you the way to Viviston.", "They guarded it for the siege, and know every guard post."],
     choices: [
       { id: "tow", label: "Cover them with your body to Viviston", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }] },
       { id: "swap", label: "Give them a container for a stolen weapon", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },

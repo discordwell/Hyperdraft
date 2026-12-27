@@ -4653,7 +4653,7 @@
 {"slot":"breaks","key":"burningGlass","say":["called the city, and…","…every pin that somebody had loosened in that ship was pulled at once."],"dry":false},
 {"slot":"breaks","key":"burningGlass","say":["crackled, and then it was quiet, and…","…all the hatches of the ship flew open, from the inside."],"dry":false},
 {"slot":"breaks","key":"burningGlass","say":["went in with its aerial first, and…","…we wrenched it sideways, and the ship tore open from there to the stern."],"dry":false},
-{"slot":"breaks","key":"burningGlass","say":["was on the wrong channel, and we got a cooking lesson, and…","…on the right channel they asked us which ship, and that was that."],"dry":true},
+{"slot":"breaks","key":"burningGlass","say":["was on the wrong channel, and we got a cooking lesson, and…","…on the right channel they only asked which ship, and after that we heard no more of it."],"dry":true},
 {"slot":"holds","key":"burningGlass","say":["played it the news from Viviston, and…","…its whole crew stopped work to listen."],"dry":true},
 {"slot":"holds","key":"burningGlass","say":["crackled right into its hull, and…","…it stood there, so close that we could hear them arguing inside, and did nothing."],"dry":false},
 {"slot":"holds","key":"burningGlass","say":["caught it by one plate and…","…we were sure that the aerial would snap, but it only bent."],"dry":false},

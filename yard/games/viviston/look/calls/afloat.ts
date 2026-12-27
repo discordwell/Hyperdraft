@@ -5,16 +5,16 @@ import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 import { TONES } from '../flank.ts';
 import { inSkin } from '../hide.ts';
-import { inked } from '../dress.ts';
+import { inked, styleA } from '../dress.ts';
 import { type Call, dyed, type G, hung, placed, shines } from './call.ts';
 
 /** In dots of the hand, that is seen the other way round: its size, the tip of its finger, from where on its arm goes on down as far as the page does; and how large it is. */
-const HAND = { w: 480, h: 523, tip: [162, 121], goes: 440, k: 0.92 } as const;
+const HAND = styleA ? { w: 700, h: 700, tip: [36, 160], goes: 640, k: 0.645 } as const : { w: 480, h: 523, tip: [162, 121], goes: 440, k: 0.92 } as const;
 /** In dots of his picture: where his gloves meet, and how large he is. */
 const HE = { gloves: [134, 24], k: 0.274 } as const;
 /** In dots of his ship: its size, where it is broken, and for each half how far it has drifted from there and how it lies. */
 const SHIP = { w: 1185, h: inked ? 470 : 242, broken: 610, k: inked ? 0.38 : 0.42, halves: [{ from: 0, to: 640, x: -46, y: -14, turn: 0.2 }, { from: 580, to: 1185, x: 62, y: 34, turn: -0.3 }] } as const;
-const LONG = 1180, made = new WeakMap<object, HTMLCanvasElement>();
+const LONG = styleA ? 1500 : 1180, made = new WeakMap<object, HTMLCanvasElement>();
 /** That hand in her own skin, and its arm drawn out downwards, darker the farther it is from the hand, as they all are. */
 function whole(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
   const had = made.get(im); if (had !== undefined) return had;
@@ -24,8 +24,8 @@ function whole(im: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement {
 }
 export const afloat: Call = {
   pictures: () => ['fight-finger', 'pilot-holds', 'corvette-broken'],
-  desk: { mid: [1366, 176], side: [912, 214], unit: 1, her: lies, words: 540, answers: { keep: { at: [96, 252, 400], thing: [690, 140, 450, 150, 0] }, box: { at: [96, 376, 380], thing: [1130, 246, 150, 80, 0] } } },
-  phone: { mid: [712, 88], side: [492, 108], unit: 0.5, words: 330, answers: { keep: { at: [16, 130, 210], thing: [366, 66, 220, 80, 0] }, box: { at: [16, 206, 200], thing: [582, 122, 74, 40, 0] } } },
+  desk: { mid: [styleA ? 1296 : 1366, 176], side: [912, 214], unit: 1, her: lies, words: 540, answers: { keep: { at: [96, 252, 400], thing: [690, 140, 450, 150, 0] }, box: { at: [96, 376, 380], thing: [styleA ? 1060 : 1130, 246, 150, 80, 0] } } },
+  phone: { mid: [styleA ? 668 : 712, 88], side: [492, 108], unit: 0.5, words: 330, answers: { keep: { at: [16, 130, 210], thing: [366, 66, 220, 80, 0] }, box: { at: [16, 206, 200], thing: [styleA ? 538 : 582, 122, 74, 40, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const q = comes(0, AT.there + 200, t), k = HAND.k * unit, found = moved?.id === 'keep' ? soft(80, 620, moved.done) : 0, at = { x: mid.x + 380 * (1 - q) * unit, y: mid.y + (60 * (1 - q) + 3 * Math.sin(now * 0.6)) * unit }, turn = 0.05 * (1 - q) + 0.008 * Math.sin(now * 0.5), on = placed(at, turn, k, HAND.tip as P), tip = on(HAND.tip[0], HAND.tip[1]);
     // He swings on when the hand has stopped, and less and less.
