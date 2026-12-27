@@ -107,6 +107,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const chosen = (uid: number): ActionKey | null => (choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === uid)?.key ?? null));
   /** It can be played, or chosen while a choice is made. */
   const live = (h: HandCard): boolean => (choice === null ? h.playable : chosen(h.uid) !== null);
+  const one = (h: HandCard): boolean => h.cost !== null && (wickOf(enc)?.ones ?? [1]).includes(enc.energy - h.cost);
   const held = inHand(dragged ?? m.aim ?? read);
   const aimed = m.aim === null ? [] : playsOf(m.legal, m.aim);
   const goes = held === null ? [] : playsOf(m.legal, held.uid);
@@ -154,7 +155,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const lost = hand.hand.length > 0 && lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   /** Where the arrow comes out of a card: the middle of what is in sight of its upper edge, lifted as it is. */
   const edgeOf = (i: number): Point => ({ x: l.hand.x + (slots[i]?.x ?? 0) + (slots[i]?.inSight ?? 0) / 2, y: l.hand.y + (slots[i]?.y ?? 0) - LIFT });
-  const pip = l.figures[0]!, lamp = { x: pip.feet.x + pip.height * 0.42, y: pip.feet.y - pip.height * 0.36 }, clear = clearOf(pip, l.figures.slice(1)), stands = standsOf(hand.hand, slots, l.hand);
+  const pip = l.figures[0]!, lamp = { x: pip.feet.x + pip.height * 0.42, y: pip.feet.y - pip.height * 0.36 }, clear = clearOf(pip, l.figures.slice(1)), stands = standsOf(hand.hand, slots, l.hand, one);
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.stage.y + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
@@ -216,6 +217,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 z={i + 1}
                 lifted={held?.uid === h.uid}
                 live={live(h)}
+                one={one(h)}
                 low={choice === null && !h.playable}
                 says={costSays(h.cost, plays, enc)}
                 lock={lockOn(m, h.uid)}
