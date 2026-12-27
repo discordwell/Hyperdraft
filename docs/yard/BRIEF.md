@@ -6707,3 +6707,22 @@ Of Everybody Back In:
 > I *like* the design of [the Beast] but we don't need the pixarification of everything! It's still the SCP foundation, and I think it's interesting to have the *rest* of the world have a Foundation aesthetic while [the Beast] is off doing his own thing
 
 - One hand for the hero and another for his world can be the joke of a game: the more serious everything round him is, the funnier he is. Then nothing else winks.
+
+### 5.226 Strivers, and who stands beside an SCP (2026-12-27)
+
+Of Make Them Work! (5.224), after he had heard a first telling of its story:
+
+> Bryce can be the first boss, but he's not lying in a hammock. He's a good-looking nepo baby but he, like, wakes up early every morning to work out. If I had to describe of enemy-who-becomes-your-cards-and-tools in one word it would be strivers. Maybe you should look up internet discourse around this. In later acts you go to larger cities, eventually ending in either New York or San Francisco.
+>
+> The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
+
+- The enemy of this game is somebody who loves the very thing he is made to do. That is the joke, and why it is not cruel.
+- A last picture may answer a picture that everybody knows, and then the first one is that picture as it is.
+
+Of Everybody Back In:
+
+> oh and in the foundation escape bit, you don't normally see foundation agents fighting side-by-side with SCPs. Is there like some SCP that brainwashes them into doing that? Would they weaponize their favorites in a breach scenario?
+>
+> I mean the D-class personnel alongside 173 makes sense mechanically so we can keep it, even if 173's whole thing is like eating the D-class who clean its cage.
+
+- Who stands together in a fight has a reason in the world, seen in the picture. Where a mechanic is worth keeping, the reason is found for it; where there is none, somebody else stands there.
