@@ -166,6 +166,8 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const said = (x: Pick<Foe, "kind" | "memo">): string => lineIn(f, x).split(/(?<=[.!?])\s+/)[0] ?? "";
   const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string, by: { readonly out?: number } | undefined): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); if ((by?.out ?? 0) > 0) return no(`${name} has shut ${hand} in: ${outFor(by as Hand)}.`, [id]); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
+  // It is let go of at home, and no cubicle takes it.
+  if (to === "n") { const has = s.arms.find((q) => q.on === who || q.also.includes(who)); return e.thing(who) === undefined ? null : e.stower(who) !== undefined ? no(noRoom(f)) : has === undefined ? null : refusal(f, has.id, has.id); }
   // A thing or a ship that is pulled at itself and does not come (2026-12-26: a wreck that drifted was pulled, and nothing said why it stayed).
   if (who === to && a === undefined) {
     const has = s.arms.find((q) => q.on === who || q.also.includes(who)); if (has !== undefined) return refusal(f, has.id, has.id) ?? no("Its hand has had its act this turn.");
@@ -391,6 +393,7 @@ export const rules: Rules = {
   places: (a) => faceOf(a)?.places ?? 1,
   grown: (a) => { const { card, way } = a as unknown as Arm; return way === null ? null : (tongue.card(card, way).called ?? null); },
   changes: (f, a) => may(f).some((key) => { const [verb, by, to = ""] = key.split(":"); return verb === "move" && by === a.id && handOf(f, to) === undefined; }),
+  relieves: (f, a) => new Engine(door.known, state(f)).relieves(a as unknown as Arm),
   orders: (f, a, b) => makerOf((a as unknown as Arm).card) === "court" && can(door.known, state(f), `grab:${a.id}:${b.id}`) && orders(new Engine(door.known, state(f)), a, b.id) !== undefined,
   word: (a) => PARTS[(a as unknown as Arm).card]?.trait?.name ?? null,
   forHand: (a) => { const { card, way } = a as unknown as Arm, it = PARTS[card]; return it?.gives === "hand" && !(way === "both" ? [it.own, it.metal] : way === null ? [] : [it[way]]).some((w) => w?.gives === "anywhere"); },

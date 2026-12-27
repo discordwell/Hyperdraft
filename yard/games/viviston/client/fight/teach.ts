@@ -26,7 +26,7 @@ export const firstHand = (): boolean => !hushed && !["hand", "half", "caught"].s
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
-const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told", "remains", /* two came through a whole act with none, and stood before one of 39 whom nobody had told that a hand can lie on it (2026-12-26) */ "wound"]);
+const LATER: ReadonlySet<string> = new Set(["ship", "talok", "window", "cable", "taken back", "told", "remains", "frees", /* two came through a whole act with none, and stood before one of 39 whom nobody had told that a hand can lie on it (2026-12-26) */ "wound"]);
 
 /** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
 let hushed = false;
@@ -121,6 +121,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   // Where a turn begins with full hands nothing said what they are good for (asked for so by the lead, 2026-12-22).
   const flies = f.foes.find((x) => x.tame && rules.caught(f, x) && f.foes.some((y) => y.id !== x.id && rules.reach(f, y) === null && rules.refuses(f, x.id, y.id) === null));
   say("fling", flies, "Caught, it can be thrown at another ship.");
+  // A third hand has come to a ship, and one of those before it could be wanted elsewhere: to relieve it nobody has to take over from it (asked for so by the owner's coordinator, 2026-12-27; the owner had "a lot of trouble getting a hand to take over from another").
+  say("frees", f.foes.find((x) => handsOn(f, x.id).length > 2 && handsOn(f, x.id).some((a) => !a.acted && rules.changes(f, a))), "Drag a hand from this ship straight to something else. It can still act.");
   // And what can be done about it, in the same line (asked for so by the lead, 2026-12-22): it waits for a turn on which that is so.
   const change = f.arms.filter((a) => a.on !== null && !a.acted).sort((a, b) => b.grip - a.grip).find((a) => rules.changes(f, a));
   const byArm = /* of a ship that is caught what lies on it is the ship */ change !== undefined && f.foes.some((x) => x.id === change.on && rules.caught(f, x)) ? " by its arm" : "";
