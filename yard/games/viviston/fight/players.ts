@@ -319,9 +319,9 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     const hand = to[0] === "w" && (verb === "grab" || verb === "move") ? f.hand(who) : undefined;
     if (hand && throwsAtOnce(f, hand as Arm)) for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
     if (!x) continue;
-    // One that can stow what it takes now, as one move.
-    const by = verb === "grab" ? f.hand(who) : undefined, rack = by && (x.kind === "crate" || x.kind === "wreck") && f.stowsNow(by as Arm, to) ? f.rackFor(x) : undefined;
-    if (rack !== undefined) out.push([key, `stow:${to}:${rack}`]);
+    // What a hand takes now it can stow now, as one move.
+    const by = verb === "grab" ? f.hand(who) : undefined;
+    if (by && x.home === null && x.bag.length < 2 && (x.kind === "crate" || x.kind === "wreck")) for (const rack of f.bringsTo(by, x)) out.push([key, `stow:${to}:${rack}`]);
     // Going over to a thing, only the worst rib is looked at: there are many such acts, and few are worth it.
     if (verb === "move") {
       if (bare[0] !== undefined && x.home !== bare[0]) out.push([key, `put:${to}:${bare[0]}`]);

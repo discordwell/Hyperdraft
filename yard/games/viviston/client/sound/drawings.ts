@@ -46,6 +46,21 @@ const BEDS = {
   lost: { secs: B.LOST, play: B.lost },
   /** The chart's first part, which goes round by itself (index.ts). */
   "chart.1.opens": { secs: B.LANES_FIRST, play: B.lanes },
+  // The first bars of each place, on the one or two chords it begins with: they go round until all of it is drawn, and take a tenth of the time (index.ts).
+  "chart.1.first": { secs: 13, play: B.lanes },
+  "chart.2.first": { secs: 8, play: B.theRing },
+  "chart.3.first": { secs: 15, play: B.roads },
+  "fight.1.first": { secs: B.FIGHT1 / 14, play: B.fight1 },
+  "fight.2.first": { secs: B.FIGHT2 / 14, play: B.fight2 },
+  "fight.3.first": { secs: B.FIGHT3 / 14, play: B.fight3 },
+  "hard.first": { secs: 16, play: B.hard },
+  "boss.1.first": { secs: B.BOSS1 / 12, play: B.boss1 },
+  "boss.2.first": { secs: B.BOSS2 / 12, play: B.boss2 },
+  "boss.3.first": { secs: 12, play: B.boss3 },
+  "quiet.first": { secs: (2 * B.QUIET) / 34, play: B.quiet },
+  "port.first": { secs: 27, play: B.port },
+  "won.first": { secs: 12 * 0.94, play: B.won },
+  "lost.first": { secs: 9, play: B.lost },
 } as const satisfies Record<string, { readonly secs: number; play(ctx: BaseAudioContext, grown: number): void }>;
 
 /** All that is written into numbers.ts. */

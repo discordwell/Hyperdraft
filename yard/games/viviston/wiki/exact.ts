@@ -86,7 +86,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "It is not changed for another hand when it is empty. After it has let go, its grip is whole again next turn.",
   },
   pouch: {
-    as: "Otherwise it stows as any hand does: into a free cubicle, with less grip after, and no new hand comes for it.",
+    as: "It still has less grip after it, as any hand, and no new hand comes for it. With no cubicle free it has a container in it then, and can throw that at once.",
     own: "All it has gained for the fight as well.",
     metal: "The number a container has in your bays, or a wreck as its ship broke. If it has grown, it keeps the larger one.",
   },
@@ -446,7 +446,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
 
 export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   tam: "Once in each fight. The ships are hurt before anything bleeds. The hands on them let go only after the ships have acted, so a ship that was caught does nothing on that turn. A hand on a ship Tam cannot hurt keeps it. A ship that breaks by it leaves its wreck in the hand that held it. A Chain Stopper does not let go.",
-  pim: "Not ships, and missiles cannot be stowed. Stowed at once, it costs the hand what stowing always costs.",
+  pim: "Not ships. Those are thrown the turn after they are caught, at the earliest.",
   ulla: "The line holds and squeezes as a hand does, needs no place, and its grip never falls. Lines on one ship add up. Alone they can catch it, but it takes a hand to throw it. Only grip that runs out leaves one, not a hand opened by you or by a ship.",
   keepDry: "That one and another from the same bay. If there is none, one from the nearest bay. Both are paid when the fight ends. If only one is left, the hand takes one. Thrown, it breaks, too: one of them is in your bays again, in the bay with the fewest containers.",
   sixtieth: "Each ship once, and two ships in a fight. A hand that goes over to something else has let go, too. A throw is none, and neither is grip that runs out. Other hands can stay on that ship. It does nothing at all that turn: it does not burn you either.",

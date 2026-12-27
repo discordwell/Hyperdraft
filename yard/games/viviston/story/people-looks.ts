@@ -3,6 +3,9 @@
 
 import type { PersonId } from "./people.ts"
 
+// Where a text and somebody's large painting (look/art/who-*) differ, the painting is right: by it a player meets them. The comic's figure and the text
+// follow it, in build, face, hair and the color of skin and hide.
+
 /** `look`: one sober sentence on the person. `pic`: what the painter is told. */
 type Looks = { readonly look: string; readonly pic: string }
 
@@ -17,8 +20,8 @@ export const LOOKS = {
     pic: "Jane Novak, who threw her whole cargo overboard so that pirates should not have it: a terrato of the ordinary round build, rust red, with two large eyes high on her shoulders and in the middle of them a human face of about sixty, cross and tired and clever, grey hair combed flat. A sleeveless dark blue captain's waistcoat with brass buttons, torn at the hem. One tentacle has hold of the rail beside an open hatch, another swings a yellow container by its handle.",
   },
   ulla: {
-    look: "A terrato, a rigger: long, lean, all reach, and ships were tied up to her.",
-    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, without a face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; ivory and slate. She holds one hand of cards, spread, with one eye on it and the others on everybody else, and a thin tentacle with an eye at its tip looks round the lamp. Cards and cans drift. The others, one of them with six arms round a short trunk and no legs, one with a plain machine arm, are quite used to her and look at their own cards.",
+    look: "A terrato, a rigger: violet, long, lean, all reach, with a mop of lilac curls and one eye at the end of an arm.",
+    pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, violet all over, long and lean, all reach, without a human face: a body like a stalk, a long neck and a flat, wide head like the head of a hose, with two narrow, half-shut, sly eyes and one very wide, thin, amused mouth; in place of hair a great mop of lilac curls, and on it a card player's dark green eyeshade with an ivory band; hide like a tyre, with pale rings where it grips. She holds one hand of cards, spread, with both eyes on it, and a thin arm with one more eye at its tip looks round the lamp at everybody else. Cards and cans drift. The others, one of them with six arms round a short trunk and no legs, one with a plain machine arm, are quite used to her and look at their own cards.",
   },
   keepDry: {
     look: "A Melk who asked for a human body, with two pairs of shoulders to carry with.",
@@ -42,7 +45,7 @@ export const LOOKS = {
   },
   esperanza: {
     look: "A second, smaller pair of arms under the first, for whatever is just arriving.",
-    pic: "Esperanza Quiroga, a midwife who has delivered four hundred people, and grown arms as well; fifty, broad, strong and unhurried, brown skin, black hair with one white streak in a heavy knot. The one change: four arms. Below her strong, ordinary arms a second pair grows from her ribs, bare, slender and half as long, perfectly made, with small, fine, clean hands, made for the smallest work. The two large arms hang open at her sides, a little out from the body; the two small ones are held in front of her, bare to the shoulder, the small hands lightly cupped as if to take something that is just arriving. All four arms are seen whole and are of the same skin. The garment, a clean washed-out blue, is cut for four arms. She looks at us, and is satisfied with how we are doing.",
+    pic: "Esperanza Quiroga, a midwife who has delivered four hundred people, and grown arms as well; fifty, broad, strong and unhurried, dark brown skin, a great crown of black curls with one white streak through it. The one change: four arms. Below her strong, ordinary arms a second pair grows from her ribs, bare, slender and half as long, perfectly made, with small, fine, clean hands, made for the smallest work. The two large arms hang open at her sides, a little out from the body; the two small ones are held in front of her, bare to the shoulder, the small hands lightly cupped as if to take something that is just arriving. All four arms are seen whole and are of the same skin. The garment, a clean washed-out blue, is cut for four arms. She looks at us, and is satisfied with how we are doing.",
   },
 
   // The great ones.
@@ -50,7 +53,7 @@ export const LOOKS = {
   // finds them strange. Asked for so by the owner, 2026-12-23 (WORLD.md has the words). The other three are Ulla, Fourth Gate and Norm.
   bernadette: {
     look: "A terrato, a lifter: a barrel, with two tentacles that can stop a ship.",
-    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, at lunch with four of her crew, all in a row on a beam above a dock: a terrato, a lifter, a barrel of a body with two tentacles far thicker than the others and a broad, broken-nosed human face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; grey-violet with old white scars. One tentacle holds on to the beam, a thin one passes somebody the salt. She is telling a story with her mouth full, and the crew laugh.",
+    pic: "Bernadette Sloan, a rigger who lifts whole ships by herself, at lunch with four of her crew, all in a row on a beam above a dock: a terrato, a lifter, a barrel of a body with two tentacles far thicker than the others and a broad, broken-nosed human face under a red headscarf and a great deal of blonde hair, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; rust red, paler where it grips, with old white scars. One tentacle holds on to the beam, a thin one passes somebody the salt. She is telling a story with her mouth full, and the crew laugh.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
@@ -140,7 +143,7 @@ export const LOOKS = {
   },
   norm: {
     look: "A terrato, and the largest there is.",
-    pic: "Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
+    pic: "Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; red-brown, paler where it grips. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
   },
 } as const satisfies Record<PersonId, Looks>
 

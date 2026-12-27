@@ -66,6 +66,8 @@ export type BookProps = {
   /** Back to where it was before; none, and there is nowhere to go back to. */
   readonly back?: (() => void) | undefined;
   readonly close?: () => void;
+  /** The sound's switch, beside what closes it; none beside the game. */
+  readonly sound?: ReactNode;
   /** Opens the tutorial; none beside the game. */
   readonly tutorial?: () => void;
   /** What she has, inside a run. */
@@ -74,7 +76,7 @@ export type BookProps = {
   readonly former?: boolean;
 };
 
-export function Book({ at, go, back, close, tutorial, hers = null, former = false }: BookProps) {
+export function Book({ at, go, back, close, sound, tutorial, hers = null, former = false }: BookProps) {
   const [shelf, setShelf] = useState<Shelf>(hers === null ? "how" : "parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
@@ -100,6 +102,7 @@ export function Book({ at, go, back, close, tutorial, hers = null, former = fals
             <input type="search" value={typed} onChange={(e) => setTyped(e.currentTarget.value)} placeholder={BOOK.search} aria-label={BOOK.search} />
           </form>
           {back !== undefined && <button type="button" className="hb-press" onClick={() => { setTyped(""); back(); }}>{BOOK.back}</button>}
+          {sound}
           {close !== undefined && <button type="button" className="hb-close" aria-label={BOOK.close} onClick={close}><Mark name="close" size={22} /></button>}
         </header>
         <div ref={body} className="hb-body">
