@@ -104,7 +104,7 @@ export function roughOf(t: Turn): { readonly all: number; readonly landed: numbe
   return { landed: much(blood), all: much(came + later + 0.5 * held + (loom >= t.was ? 0.5 : 0.25) * rest) };
 }
 /** Whether something came of it: it cost blood, or a wound was open after it that is worth a word. What was shut before it bled is no blow ("the comic told a wound that I never had"; the fight had cost 0, and it was a cut of 2. One player, 2026-12-27), nor is what was struck in the turn with which it was won. */
-const told = (t: Turn, n: number): boolean => n > 0 || t.cut.reduce((a, x, rib) => a + Math.max(0, x - (t.open[rib] ?? 0)), 0) >= t.max / 14;
+const told = (t: Turn, n: number): boolean => n >= t.max / 14 || (/* a scratch in a turn after which she had more blood than before it is none either */ n > 0 && t.blood < t.was) || t.cut.reduce((a, x, rib) => a + Math.max(0, x - (t.open[rib] ?? 0)), 0) >= t.max / 14;
 /** The turn of an act that was the hardest blow: in which fight, whose doing it was, how much, and what all of the act's turns cost together. Null: nothing came through at all. */
 export type Worst = { readonly fight: Fought; readonly turn: Turn; /** Those who did it, the most first: whoever had a quarter of it or more, two at the most. */ readonly by: readonly (readonly [kind: string, times: number])[]; readonly n: number; readonly all: number; /** How rough it was (`roughOf`); half of that where it was nearly all that the act cost, and she had been whole: "you lost 24 hp from full and only took 8 or so elsewhere". */ readonly rough: number; /** That is so. */ readonly most: boolean; /** A container stood in the way and took part of it. */ readonly box: boolean };
 export function worstTurn(fights: readonly Fought[]): Worst | null {
