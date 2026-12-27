@@ -13,8 +13,8 @@ export type Ring = Spot & { readonly r: number };
 /** A sign that is a box, by its middle, and whether a point is on it. */
 export type Box = Spot & { readonly w: number; readonly h: number };
 export const inside = (b: Box, { x, y }: Spot, by = 0): boolean => Math.abs(x - b.x) <= b.w / 2 + by && Math.abs(y - b.y) <= b.h / 2 + by;
-/** `of`: the thing they came out of, and `at` where that is. `from`: where the pointer was as they came. `side`: 1 at its right, -1 at its left. `now`: which of them it is as long as the pointer has gone nowhere; -1: none, and letting go does nothing. */
-export type Popped = { readonly of: string; readonly at: Spot; readonly from: Spot; readonly side: 1 | -1; readonly choices: readonly Choice[]; readonly rings: readonly Ring[]; readonly now: number; readonly far: number; readonly near: number };
+/** `of`: the thing they came out of, `hand` where that is, and `at` what they lie round: that, or the pointer where it is on the arm of it. `from`: where the pointer was as they came. `side`: 1 at its right, -1 at its left. `now`: which of them it is as long as the pointer has gone nowhere; -1: none, and letting go does nothing. */
+export type Popped = { readonly of: string; readonly hand: Spot; readonly at: Spot; readonly from: Spot; readonly side: 1 | -1; readonly choices: readonly Choice[]; readonly rings: readonly Ring[]; readonly now: number; readonly far: number; readonly near: number };
 
 /** So long the pointer is on a thing before they come out, so that a quick pull across it brings out nothing, s; and so long none come there again once one has gone away from them. */
 export const OPENS = 0.1, RESTS = 0.6;

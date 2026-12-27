@@ -380,7 +380,13 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
       const link = links.off(id, at); if (link !== null) return link;
       const q = seen.get(id); if (q === undefined) return all.off?.(id, at) ?? null; if (q.wreck) return null;
       const s = ship(q), large = swells(q, s), near = own(q, at), x = s.bow[0] + (near[0] - s.bow[0]) / large, /* held, its bow and its stern hang down */ y = s.bow[1] + (near[1] - s.bow[1]) / large - sags(q, s) * sagAt(s, x) - buckles(q, s) * Math.abs(x - s.mid[0]);
-      return Math.min(...rimOf(s, jaws.get(id) ?? 0).map(([cx, top, foot]) => Math.hypot(Math.max(0, Math.abs(x - cx) - ROUGH / 2), Math.max(top - y - ROUGH / 2, 0, y - foot - ROUGH / 2)))) * size(q) * large;
+      // The nearest of its columns, with no list made for each question: while something is carried this is asked some hundred thousand times, and the page stood still for fourteen seconds (reported 2026-12-27).
+      const rim = rimOf(s, jaws.get(id) ?? 0), half = ROUGH / 2; let least = Infinity;
+      for (const c of rim) {
+        const wide = Math.max(0, Math.abs(x - c[0]) - half); if (wide * wide >= least) continue;
+        const high = Math.max(c[1] - y - half, 0, y - c[2] - half), far = wide * wide + high * high; if (far < least) { least = far; if (far === 0) break; }
+      }
+      return Math.sqrt(least) * size(q) * large;
     },
     panes(id) { const q = seen.get(id), made = q === undefined || q.wreck ? null : ship(q).made; return q === undefined || made?.t !== 'panes' ? [] : made.at.map(([x, y, w, h]) => ({ ...put(q, [x + w / 2, y + h / 2]), r: (h / 2) * size(q), wide: (w / 2) * size(q) })); },
     along(id) { const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q !== undefined && s?.made.t === 'panes') return /* no sign lies on a pane */ s.made.at.flatMap(([x, y, w, h]) => [0.25, 0.75].map((u) => put(q, [x + u * w, y + h / 2]))); if (q !== undefined && s?.made.t === 'stone') { const where = pieces(q, clock); return s.made.pieces.map(({ cut: [x, y, w, h] }, i) => put(q, [x + w / 2 + (where?.[i]?.[0] ?? 0), y + h / 2 + (where?.[i]?.[1] ?? 0)])); } return q === undefined || s?.glass === undefined ? [] : [0.05, 0.25, 0.45, 0.65, 0.8, 0.95].map((u) => put(q, [u * s.w, s.mid[1]])); },
