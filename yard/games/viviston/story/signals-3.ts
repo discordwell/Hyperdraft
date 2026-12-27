@@ -70,25 +70,25 @@ export const MORE_TALES = {
       { id: "hunt", label: "Break two ships of the siege with them", price: [{ v: "hurt", n: 12 }], gain: [{ v: "wreck", foes: ["lighter", "oyster"] }] },
     ],
   },
-  casperStuck: {
+  brunoCooks: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["quiet", "port", "graveyard"], who: "A letter from Casper", line: "A letter from Casper, the first of your crew to go home." },
-    picture: "A plan of a small house, cut open, and a giant folded up inside it, with a foot in every room.",
-    says: ["Casper, the first of your crew to go home, picked the largest body they had.", "Now he is sitting in his house and does not fit through the door."],
+    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "A letter from Bruno", line: "A letter from Bruno, the first of your crew to go home." },
+    picture: "A very long dining hall with places laid for four hundred, all of them empty, and at the far end a man with a ladle who looks at the door.",
+    says: ["Bruno, the first of your crew to go home, has opened a restaurant.", "He has only ever cooked for all of you, and can't cook for fewer than four hundred."],
     choices: [
-      { id: "roof", label: "Go there and lift his roof off", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "casperHelps" }] },
-      { id: "small", label: "Buy him a smaller one; keep an arm", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
+      { id: "eat", label: "Go there and eat, all of you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
+      { id: "move", label: "Pay for his move to Viviston; they're hungry", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "promise", id: "brunoMoves" }] },
     ],
   },
-  casperHelps: {
-    after: "casperStuck",
-    back: { when: "act", at: ["fight", "hard"], who: "Casper", line: "Casper, whose roof you lifted off." },
-    picture: "A giant with a warship under each arm, not looking at either of them.",
-    says: ["Casper, whose roof you lifted off, has found work for a body of his size.", "He holds ships while other people break them."],
+  brunoMoves: {
+    after: "brunoCooks",
+    back: { when: "act", at: ["port", "lifeboat", "quiet"], who: "Bruno", line: "Bruno, whose kitchen you moved to Viviston." },
+    picture: "A ladle of red stew, very large, held out to us by a man on a wagon, and people eating on the steps to both sides.",
+    says: ["Bruno, whose kitchen you moved to Viviston, now cooks for the people who fight there.", "He has come out to see whether you are eating enough."],
     choices: [
-      { id: "hire", label: "Hire him for your next two fights", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "rested" }, { v: "next", how: "rested" }] },
-      { id: "learn", label: "Let him show you for a day how", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
+      { id: "stock", label: "Fill his pot; whole streets fight on it", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 8 }] },
+      { id: "stay", label: "Let him cook for you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }, { v: "next", how: "rested" }] },
     ],
   },
   mirelaHeld: {

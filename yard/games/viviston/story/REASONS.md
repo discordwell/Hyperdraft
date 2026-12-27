@@ -197,6 +197,18 @@ What each one was, and whether somebody who meets it can tell why. Prices, gains
 | Listed as Sunk (`sunk`) | A Court ship has reported us sunk rather than admit that we got away; what stands on the list is so. |
 | Stuck Together (`stuck`) | A Melk ship is all bow and brakes badly, and the Court's stands where it stands. |
 
+### The first to go home (27 December 2026)
+
+Ten of the four hundred work an arm and are grown into it; when it is taken off they are single people again, and the first of them writes. It is one of six, and never the one of the run before.
+
+| Signal | The reason it gets |
+|---|---|
+| Nadia (`nadiaWrites`, `nadiaBack`) | She has spent years in a crew that never leaves anybody behind, so she goes where people are being left behind. A district that gets weapons fights on; the ship she steals is one of those whose crews have gone over to the city. |
+| Ferdie (`ferdieOwes`, `ferdieSold`) | He has not had a room to himself in years, and wants a whole house. The bank believes that four hundred people in one body are good for the money. Whoever can pays any price to live away from the siege. |
+| Ines (`inesWeds`, `inesKin`) | One meets people when one lives alone. A Melk clan is a family with ships, and hers is owed its pay by the siege; to land in Viviston and fight on the other side is no step at all for people who fight for whoever pays. |
+| Bruno (`brunoCooks`, `brunoMoves`) | He was the cook of four hundred and knows no smaller pot. People who are hungry can't fight, so a kitchen is worth as much to a street as a load of weapons. |
+| Mirela (`mirelaHeld`, `mirelaOut`) | The Court wants to know how four hundred can be one, and arrests whoever was. It may not lie, so its law books are exact, and whoever reads them finds what it has forgotten; those she gets out go back to fighting. |
+
 Whoever comes aboard by "somebody" at a signal is drawn from everybody still to be met. So no signal may describe the one who comes: they are a stowaway, a survivor, a passenger.
 
 ## The people

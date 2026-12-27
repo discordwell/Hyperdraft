@@ -32,8 +32,8 @@ export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   supperPaid: "The Stowaway's Loot", blanketBack: "The Sentry Again", armBack: "The Dock Master Again", register: "The Teacher",
   bet: "A Bet", gangs: "Two Gangs", sprout: "An Arm in the Cargo", hisPiece: "The Captain You Beat", thief: "A Hand That Steals", twoIntoOne: "Two Hands into One", dummy: "A Dummy", nest: "A Nest", calf: "The Whale Calf",
   wantsOff: "A Seat in a Pod", before: "The One Before You", beforeCrew: "The One Before You", beforeCargo: "The One Before You", trial: "A Hand on Trial", trialWon: "A Hand on Trial", trialLost: "A Hand on Trial", shadow: "The Shadow of a Hand", sunk: "Listed as Sunk", stuck: "Stuck Together",
-  nadiaWrites: "A Letter from the Fighting", nadiaBack: "A Stolen Ship", ferdieOwes: "A Letter from the Bank", ferdieSold: "House for Sale", inesWeds: "An Invitation", inesKin: "The In-Laws",
-  casperStuck: "Too Large for the Door", casperHelps: "A Very Large Hand", mirelaHeld: "News from Prison", mirelaOut: "The Law of the Court",
+  nadiaWrites: "A Letter from the Front", nadiaBack: "A Stolen Ship", ferdieOwes: "A Letter from the Bank", ferdieSold: "House for Sale", inesWeds: "An Invitation", inesKin: "The In-Laws",
+  brunoCooks: "Four Hundred Places", brunoMoves: "The Cook Comes By", mirelaHeld: "News from Prison", mirelaOut: "The Law of the Court",
   bait: "Bait", baitOne: "Bait", baitTwo: "Bait", baitAll: "Bait", baitBlast: "Bait",
 };
 

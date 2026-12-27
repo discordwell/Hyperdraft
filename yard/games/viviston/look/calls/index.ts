@@ -48,16 +48,16 @@ import { painted } from './painted.ts';
 
 /** The events that are one painting each, and the place of it that each answer is about. */
 const PAINTED = {
-  nadiaWrites: painted('nadiaWrites', { arms: [512, 900], own: [512, 400] }),
-  nadiaBack: painted('nadiaBack', { stores: [900, 500], city: [500, 400] }),
-  ferdieOwes: painted('ferdieOwes', { pay: [1100, 700], work: [600, 400] }),
-  ferdieSold: painted('ferdieSold', { half: [627, 627], weapon: [1000, 627] }),
-  inesWeds: painted('inesWeds', { dance: [700, 500], gift: [1200, 400] }),
+  nadiaWrites: painted('nadiaWrites', { arms: [560, 470], own: [830, 230] }),
+  nadiaBack: painted('nadiaBack', { stores: [800, 600], city: [1470, 330] }),
+  ferdieOwes: painted('ferdieOwes', { pay: [1000, 830], work: [1250, 500] }),
+  ferdieSold: painted('ferdieSold', { half: [525, 720], weapon: [1180, 600] }),
+  inesWeds: painted('inesWeds', { dance: [620, 620], gift: [1310, 600] }),
   inesKin: painted('inesKin', { side: [800, 400], hunt: [1400, 450] }),
-  casperStuck: painted('casperStuck', { roof: [768, 150], small: [300, 800] }),
-  casperHelps: painted('casperHelps', { hire: [250, 700], learn: [512, 450] }),
-  mirelaHeld: painted('mirelaHeld', { fine: [440, 1600], wall: [440, 400] }),
-  mirelaOut: painted('mirelaOut', { ask: [900, 600], city: [600, 700] }),
+  brunoCooks: painted('brunoCooks', { eat: [600, 700], move: [768, 420] }),
+  brunoMoves: painted('brunoMoves', { stock: [512, 400], stay: [512, 900] }),
+  mirelaHeld: painted('mirelaHeld', { fine: [245, 1600], wall: [410, 200] }),
+  mirelaOut: painted('mirelaOut', { ask: [560, 500], city: [980, 330] }),
 } as const satisfies Readonly<Record<string, Call>>;
 
 export const CALLS: Readonly<Record<string, Call>> = { asleep, onYourBack, claireAsked, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, calf, beforeCrew, beforeCargo, dummy, nest, thief, twoIntoOne, wantsOff, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide, ...PAINTED };
