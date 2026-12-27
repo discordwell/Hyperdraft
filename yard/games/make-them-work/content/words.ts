@@ -84,6 +84,8 @@ const POSTS = [
 const TOPS = [`Taking a step up. It is ${HERO}'s front step. I'm sweeping it.`, "Big announcement: I now report to a man in a hammock.", "I'm stepping back to spend more time with somebody else's hedge."] as const;
 /** `nth`: which fight of the run was won, from 0; `top`: the act whose boss it was, or null. */
 export const postOf = (nth: number, top: number | null): string => (top === null ? undefined : TOPS[top - 1]) ?? POSTS[nth % POSTS.length]!;
+/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along. */
+export const OWNER_STAYS = "Go without me. I own the building.";
 /** What the first of them says who would come along. */
 export const ASKS_ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back."] as const;
@@ -103,7 +105,7 @@ export const ENDINGS = {
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
 export const LIST = "THIS WEEKEND";
 /** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). That it is quiet, the fight has said already. */
-export const QUIET = { title: "Another list", says: "Somebody holds it out of the window. One line of it goes on yours." } as const;
+export const QUIET = { title: "Another list", says: "Somebody holds it out of the window. One line of it goes on yours.", short: "One line of it goes on yours." } as const;
 /** A line picked off the list: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },

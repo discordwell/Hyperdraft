@@ -11,7 +11,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { HERO } from "../content/who.ts";
 import { wonOf } from "../content/cities.ts";
-import { ASKS_ALONG } from "../content/words.ts";
+import { ASKS_ALONG, OWNER_STAYS } from "../content/words.ts";
+import { canCome } from "./door.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
@@ -55,7 +56,9 @@ export function ChairsPage(props: Props) {
   }, [send, legal]);
   const page = obs?.page;
   if (obs === null || looks === null || page === undefined || !("ask" in page) || page.ask !== "chairs") return null;
-  const { along } = obs.own, busy = drag ?? held, came = page.came, first = page.from.at(-1);
+  const { along } = obs.own, busy = drag ?? held, came = page.came;
+  // Whoever sat at the top signed last. An owner does not come along, and says why.
+  const top_ = obs.own.signed.at(-1), stays = page.from.length > 0 && top_ !== undefined && !canCome(top_), first = stays ? top_ : page.from.at(-1);
   const takes = (a: Held) => ({
     onPointerDownCapture: (e: Press) => void (e.button === 0 && ((from.current = { ...a, x: e.clientX, y: e.clientY }), (dragged.current = false))),
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
@@ -69,13 +72,13 @@ export function ChairsPage(props: Props) {
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
-          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{ASKS_ALONG[wonOf(obs) % ASKS_ALONG.length]}&rdquo;</span></span>}
+          {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{stays ? OWNER_STAYS : ASKS_ALONG[wonOf(obs) % ASKS_ALONG.length]}&rdquo;</span></span>}
         </div>
         {/* It keeps its room once somebody sits, so that nothing under it moves. */}
         <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
           {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
         </div>
-        <div className="row" data-region="row" style={{ gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
+        <div className="row" data-region="row" style={{ marginRight: phone ? 100 : 0, gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
           <div className="col" style={{ alignItems: "center", gap: 2, width: phone ? 70 : 130 }}>
             <Him {...looks} sign={false} h={seat.figure} dot={phone ? 1 : 2} /><b style={{ fontSize: phone ? 12 : 17 }}>{HERO}</b>
           </div>
@@ -85,7 +88,7 @@ export function ChairsPage(props: Props) {
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ ...PLATE, fontSize: phone ? 12 : 17 }}>{along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${OWNER_STAYS}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
