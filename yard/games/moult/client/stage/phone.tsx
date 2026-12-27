@@ -200,6 +200,8 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   };
 }
 
+/** How many of her relics there is room for beside her purse and under it, two by two, before her Shell begins (pages/edges.ts). */
+export const relicsIn = (size: DesignBox["size"]): number => (({ health, shell }) => 2 * Math.max(1, Math.floor((shell.y - health.y - health.h) / (TAP + 1))))(partsOf(size));
 /** Where the tags of her cards in play stand (`PhoneSheet`), from the top. */
 export const tagsAt = (size: DesignBox["size"]): number => partsOf(size).hero.y;
 /** Under this width a phone held sideways has the orders that hang (`PhoneSheet`) nearer to her, off the sign over the one that gives them; and a note over her head, held by a finger, may lie on them. */
@@ -256,9 +258,9 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
         <b className="display" style={{ display: "block", fontSize: 17 }}>{card.tip.title}</b>
         {card.tip.line}
         {state.up && <b style={{ display: "block", marginTop: 4, color: "var(--focus)" }}>{foot}</b>}
+        {state.up && card.answer != null && <Again at={card.answer} />}
       </span>
     );
-        {state.up && card.answer != null && <Again at={card.answer} />}
   const face = wordedOf(card.face), laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
   // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
   const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
@@ -276,9 +278,9 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
     </span>
   </>);
 }
+const Again = (props: { readonly at: ActionKey }): ReactNode => <ActionButton actionKey={props.at} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>;
 /** How wide what a card's words mean stands beside it. */
 const MEANS_W = 300;
-const Again = (props: { readonly at: ActionKey }): ReactNode => <ActionButton actionKey={props.at} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>;
 /** The sizes of a slip's words, the largest first. */
 const LOOK_PX = [17, 16, 15, 14] as const;
 
