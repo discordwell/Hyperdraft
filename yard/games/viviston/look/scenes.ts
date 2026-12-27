@@ -18,7 +18,12 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   kostas: { home: scene('who-kostas-presents', 1536, 1024, [0.478, 0.176, 0.19]) },
   haroldIris: { home: scene('who-harold-iris-night', 1448, 1086, [0.508, 0.155, 0.31]) },
   ambrose: { home: scene('who-ambrose-omelet', 1448, 1086, [0.115, 0.31, 0.225]) },
+  gwen: { home: scene('who-gwen-vote', 1536, 1024, [0.503, 0.077, 0.15]) },
+  buzz: { home: scene('who-buzz-breakfast', 1536, 1024, [0.775, 0.29, 0.23]) },
   dot: { home: scene('who-dot-glasses', 1536, 1024, [0.545, 0.232, 0.13]) },
+  // Whoever is met most often: two scenes more for each.
+  esperanza: { home: [scene('who-esperanza-wool', 1536, 1024, [0.155, 0.15, 0.19])] },
+  luis: { home: [scene('who-luis-needle', 1448, 1086, [0.222, 0.09, 0.12])] },
   bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.98, 0.32]), home: scene('who-bernadette-home', 1672, 941, [0.49, 0.19, 0.16]) },
 };
 /** All of them round one table, and who of ours is there. */
