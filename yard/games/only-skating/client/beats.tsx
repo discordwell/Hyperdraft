@@ -65,7 +65,7 @@ import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
 import { aboardOf, comesBy, downsHer, fallsFor, fleesBy, risesFor } from "./bodies.ts";
 import { clearOf } from "./stood.ts";
-import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
+import { TRAVELS, kindOfFoe, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -354,18 +354,20 @@ export const BOSS_COMES = { there: 360, lit: 80, comes: 160, stands: 900, goes: 
 const CARDS_UNDER = 40;
 const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
 const BOSS_LIT = { beat: "hold", ms: BOSS_COMES.lit + BOSS_COMES.comes + CARDS_UNDER, press: "ends" } as const satisfies Beat;
-/** How long after this cue began a boss's name is on its way, or null with no boss coming in. */
+/** How long after this cue began the name of a boss, or of whoever a hard fight is against, is on its way, or null with neither coming in. */
 export const bossIn = (beats: readonly Beat[]): number | null => beats.includes(BOSS_IN) ? BOSS_COMES.there : beats.includes(BOSS_LIT) ? BOSS_COMES.lit : null;
 /** The boss who waits in the dark of the place this step comes to, with how he is lit. */
 function waitsInDark(at: At): (Lit & { readonly who: FigureId; readonly uid: number }) | null {
   const him = bossComes(at) ? foesIn(at.obs).find((e) => litBy(e.enemy as string) !== null) : undefined;
   return him === undefined ? null : { ...litBy(him.enemy as string)!, who: FIG.foe(him.uid), uid: him.uid as number };
 }
-/** Whether this step begins a boss's fight. */
-function bossComes(at: At): boolean {
+/** Whether this step begins a fight with such a one in it. */
+function begins(at: At, is: (enemy: string) => boolean): boolean {
   const now = at.obs?.screen;
-  return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => foeWeight(e.enemy) === "boss");
+  return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => is(e.enemy));
 }
+/** Whether this step begins a boss's fight. */
+const bossComes = (at: At): boolean => begins(at, (enemy) => foeWeight(enemy) === "boss");
 
 /**
  * The quiet once the last of them lies, back at the replay's own pace, ms at Normal, and no less than so much of the page's own:
@@ -1475,6 +1477,8 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
     if (cue.block.block === "turnStart" && bossComes(at)) return waitsInDark(at) === null || at.level === "off" ? [BOSS_IN] : [];
+    // Regression (a reader new to it, 2026-12-27): the Huntsman had a name only on the page of a run lost to him.
+    if (cue.block.block === "turnStart" && begins(at, (enemy) => kindOfFoe(enemy) === "hard")) return [BOSS_IN];
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     if (cue.block.block === "endTurn") {
       const landed = landedIn(cue.block);

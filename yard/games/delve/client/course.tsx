@@ -1506,7 +1506,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     return top !== null && b.stands !== null && top > b.stands.tier ? top : null;
   };
   return (
-    <div data-region="course">
+    <div data-region="course" data-table="">
       {phone && <style>{PHONE_MARKS_CSS}</style>}
       {bearers.some((b) => b.struck === true) && <style>{STOPPED_CSS}</style>}
       {(did.length > 0 || done.rolls.size > 0 || Object.keys({ ...done.walls, ...done.threw }).length > 0) && <style>{MOVED_CSS}</style>}

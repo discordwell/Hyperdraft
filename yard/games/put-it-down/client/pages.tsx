@@ -257,7 +257,7 @@ function Ends({ model: { obs: o }, size, left }: { readonly model: Model; readon
       <div style={{ position: "absolute", left: 0, top: 0, width: g.wide, height: size.h / k, transformOrigin: "0 0", transform: `scale(${k})` }}>
         <div style={{ position: "absolute", inset: 0, translate: `0 ${g.up}px` }}>
           <Painting picture={landingNow(o)} g={g} />
-          {stop === "boss" && <After l={l} is={!won ? "goes" : inside ? "shut" : "stuck"} />}
+          {stop === "boss" && <After l={l} is={won ? "stuck" : "goes"} />}
           {!inside && <Lies l={l} lid={o.artifacts.map((a) => a.id)} />}
           {won && <Rest l={inside ? { ...l, x: [l.x[1] - 70, l.x[1] - 50] } : l} />}
           {!won && note !== null && <img src={note.url} alt="" draggable={false} style={{ position: "absolute", left: hangs.x, top: hangs.y, width: hangs.w, height: hangs.h, transform: "rotate(-3deg)", filter: "drop-shadow(-2px 3px 1px rgb(23 22 27 / .45))" }} />}

@@ -97,6 +97,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - It is kept over a reload and by a newer build (2026-12-24), whole where no page shows what that build does otherwise (33 of 37 runs, 2026-12-25): way, way-newer
 - Its list: pointing shows, a press goes, and forward again: lines, way-back, gfx/way-back
 - UNDO works at the first press while the play still plays (three games, 2026-12-19): undo-live, gfx/replay-tap
+- No grey UNDO on the last page of a won run (two games, 2026-12-27): fight-ends
 - UNDO says what it took back, in words (T7-undo-said, T7-undo-start): undo-said, undo-words, did
 - One press takes back one order, not half of one (2026-12-21); a part of a page is a page (2026-12-24): undo-span, undo-part
 - Undo on Hard takes back only what showed nothing; a step taken again lands where it did: undo.soak
@@ -110,6 +111,7 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Wins in a row (owner, 2026-12-22): past, past-parts
 - The turns of a kept fight add up to what it cost (somebody new to the page, 2026-12-25): kept
 - A won run's ending is reached again (G2-won-reload): won-reload
+- The end of a fight is seen where it happens: what lay on the table goes with the blow that decides it, and a run that is over says how on the same page before another opens (the hand and END TURN stood four to six seconds under the last blow in five games, and that the run was won came after a story, 2026-12-27; 5.228): fight-ends, gfx/fight-ends
 - The Tutorial leaves the saved run as it was: tutorial, coached, boards, gfx/guide
 - The lesson's box stands beside what the foe is about to do (a phone, 2026-12-23): boards
 - A lesson never waits behind a page for good (2026-12-24): lesson
@@ -193,5 +195,6 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The page that goes is seen going, whole, over the one that comes, which takes his press at once (2026-12-23): gfx/turn
 - A press made while a page turns is one of the page that comes; the second of two quick ones is not (2026-12-23): gfx/turn
 - A turn is heard, and the next page begins, when that page is on the glass (2026-12-23, twice): turn
+- A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn

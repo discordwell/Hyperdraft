@@ -152,11 +152,11 @@ export const act2Cases: readonly CaseStory[] = [
   // --- The new fights, each in its own file (act2/fights/).
   ...fightCaseStories,
 
-  // --- The boss: the act's twist, and nothing after it but the act card.
+  // --- The boss: what became of the mayor, whom the Ledger has lost in the flood two pages on.
   {
     case: SLUICE_GATE_NINE, speaker: "bust/striker", knows: [],
     picture: { cracked: "close/sluice_gate" },
-    cracked: [],
+    cracked: ["He went under, and he never came up."],
   },
 ];
 

@@ -1,8 +1,8 @@
 // The end of a run, with no box on it (briefs/frame.md, 2026-12-23). Lost: the slope she was on, dark but for the way she
 // took, she where she fell at the end of it, who beat her, and her own coming down to her (slope.tsx `Slope`, its `ended`;
-// hers.tsx). Won: Maren at home, over the whole window, and her own come home to her. What the run was is one line in the
-// water; the next run is where END TURN was, and the title beside it. What the browser remembers of a run is said here too
-// (packages/shell/src/session/past.ts).
+// hers.tsx). Won: what Carmine's fight left, then, years later, Maren at home, each over the whole window, and her own come
+// home to her. What the run was is one line in the water; the next run is where END TURN was, and the title beside it. What
+// the browser remembers of a run is said here too (packages/shell/src/session/past.ts).
 
 import type { CSSProperties } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
@@ -22,7 +22,7 @@ import { layerOf } from "./grid.tsx";
 import { type Beater, Gang, Her, gangOfHers } from "./hers.tsx";
 import { DRAWINGS } from "./later.tsx";
 import { beaterOf, depthSaid } from "./run-said.ts";
-import { ScenePage } from "./scenes.tsx";
+import { GoesOn, ScenePage } from "./scenes.tsx";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Slope, fellAcross } from "./slope.tsx";
@@ -31,12 +31,12 @@ import { UndoControl } from "./undo.tsx";
 /** A won run's picture (story synthesis 8.4, bible/screens.json "Death and victory"): Maren at home in the whale's jaw, her eggs hung from the bone. */
 const WON_PICTURE = ART.won;
 
-/** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many hunts. */
+/** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many fights. */
 export function endingSaid(o: PgObs, won: boolean): string {
-  const after = o.hunts === 0 ? "" : `, after ${o.hunts} hunt${o.hunts === 1 ? "" : "s"}`;
-  if (won) return `The run is won${after}.`;
+  const after = o.hunts === 0 ? "" : ` after ${o.hunts} fight${o.hunts === 1 ? "" : "s"}`;
+  if (won) return `Years later, the eggs hatch. You won${after}.`;
   const by = beaterOf(o);
-  return `${by === null ? "Maren's health ran out" : `${by.name} beat you`} ${depthSaid(o.run.act)}${after}.`;
+  return `${by === null ? "Your health ran out" : `${by.name} beat you`} ${depthSaid(o.run.act)}${after === "" ? "" : `,${after}`}.`;
 }
 
 const formOf = (box: DesignBox): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
@@ -92,7 +92,7 @@ function Foot({ model, o, box, send, won, fell }: Page & { readonly won: boolean
   // One row: the words have what the buttons leave of it.
   return (
     <div style={{ position: "absolute", left: phone ? edge : 28, right: edge, bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 8 : 20, zIndex: 4, pointerEvents: "none" }}>
-      <p data-words="result" className="display" style={{ margin: 0, flex: "1 1 0", minWidth: 0, maxWidth: LINE.w, fontSize: won ? (phone ? 20 : 34) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)" }}>
+      <p data-words="result" className="display" style={{ margin: 0, flex: "1 1 0", minWidth: 0, maxWidth: won ? "none" : LINE.w, fontSize: won ? (phone ? 20 : 28) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)" }}>
         {endingSaid(o, won)}
       </p>
       <div style={{ flex: "none", display: "flex", alignItems: "center", gap: phone ? 6 : 12, pointerEvents: "auto" }}>
@@ -136,6 +136,15 @@ function Won(props: Page) {
   const level = levelOf(props.model.shell.settings.motion);
   const gang = gangOfHers(o);
   const her = { x: w * 0.5, y: h * 0.9 };
+  // Regression (a stranger, 2026-12-27): he was beaten beside a whole whale, on the next page were bones and eggs, and what became of him nobody saw.
+  if (props.model.local.scene === "left") {
+    const on = () => props.send({ kind: "local", msg: { t: "scene", of: null } });
+    return (
+      <div data-region="ending" data-result="won" onClick={on} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <ScenePage picture={ART.left} next={WON_PICTURE} region="ending-picture" box={box} level={level} right={<GoesOn line="On to the last page." on={on} />} />
+      </div>
+    );
+  }
   return (
     <div data-region="ending" data-result="won" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <ScenePage picture={WON_PICTURE} region="ending-picture" box={box} level={level} />

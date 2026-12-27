@@ -17,7 +17,7 @@ import { godsHeld, groundOf, layoutLaid, sceneOf, spanOf, weightOf } from "./tab
 
 /** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
 type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at: a phone's fight has them smaller. */ readonly most: { readonly desk: number; readonly phone: number } };
-/** `beside`: a run lost to one who stayed across the place from her: both are in the picture where they are, as near as both go in, and the words are over her. */
+/** `beside`: a run lost to one who stayed across the place from her: both are in the picture where they are, as near as both go in, and the words are between them. */
 const STANDS = {
   lost: { x: 0.32, wide: 0.56, tall: 0.72, most: { desk: 2.2, phone: 3.9 } },
   beside: { x: 0.5, wide: 0.96, tall: 0.78, most: { desk: 2.2, phone: 3.9 } },
