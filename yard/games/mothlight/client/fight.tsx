@@ -101,7 +101,7 @@ function Reminders({ enc }: { readonly enc: EncounterView }) {
   return (
     <div data-region="to-come" className="tokens" style={{ justifyContent: "flex-end" }}>
       {shown.map((x, i) => <Token key={i} said={{ title: i < now.length ? "Now" : "Next turn", line: whole(x.line.replace(/^Next turn[:,] ./, (c) => c.at(-1)!.toUpperCase())), sums: x.sums }} size={19} lit={i < now.length} />)}
-      {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `+${more.length}`]] }} size={19} />}
+      {more.length > 0 && <Token said={{ title: "Still to come", line: more.map((x) => whole(x.line)).join(" "), sums: [["later", `${more.length} more`]] }} size={19} />}
     </div>
   );
 }
