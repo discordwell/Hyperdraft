@@ -88,7 +88,7 @@ export function ChairsPage(props: Props) {
           </div>
           {Array.from({ length: CHAIRS }, (_, i) => {
             const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
-            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : phone ? "Before this one" : `Before ${inSentence(who).replace("The ", "the ")}`) : phone ? "Goes home" : `${inSentence(who!)} goes home`;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : phone ? "Before this one" : `Before ${inSentence(who).replace("The ", "the ")}`) : ((goes) => (phone ? goes : `${inSentence(who!)} ${goes}`))(over ? "goes home" : "would go home");
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>

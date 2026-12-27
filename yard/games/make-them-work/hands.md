@@ -94,6 +94,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F78. The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.
 - F83. ~~Somebody upstairs "would cost you 11 patience in place of 6", while END TURN shows no loss at all: the note left out what is shrugged off.~~ mended: it says how much more the day would cost, or that he would give in
 - F84. Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.
+- F85. The won band: THE CHIEF EFFICIENCY OFFICER WORKS FOR YOU fills it from edge to edge, and "NOW." stands alone on a second line.
+- F86. What Doug loses by his own work is not shrugged off: Shrug (8) played, and OVERTIME still costs 5, END TURN 1, while the 8 stands at the left as if it counted. Neither the card nor the button says so.
 - F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
 - F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
@@ -147,6 +149,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P30. ~~"Everybody has a can more."~~ mended
 - P31. ~~What his clothes had paid stood on the board as a pink scrap of 16 px, and higher or lower than the sentence.~~ mended: "Bathrobe +4"
 - P32. ~~Desk: the note of a first door lay over whose day it is.~~ mended
+- P33. ~~Chairs: GOES HOME stood over all three while only one of them would.~~ mended: it stands over the one held over, WOULD GO HOME over the others
 
 ## Great turns, and what they had cost
 
