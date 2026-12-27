@@ -182,6 +182,14 @@ own and is hard for another way of playing; no picture, sound, lesson or reward 
 runs. Its `own.md` is answered, and the rules are inside.
 - **A detailed order of his is checked off word by word in the game as a player sees it** before anybody says that it is done
   (BRIEF 5.203).
+- **The end of a run is seen where it happens** (12-27): the last blow, what becomes of the enemy and of what was at stake, and a few large words that say it,
+  on the fight's own page, before any other page opens. Two of three winners of HOLD FAST could not tell that they had won: the enemy was gone from one
+  moment to the next, and a story page opened.
+- **What decides a run is seen from its first page on, without pointing** (12-27). Three of four readers of HOLD FAST learned on the last day what its lights
+  are, and two had spent what lights them; the words had been there all the time, under the pointer.
+- **A forecast goes on past the player's own death** (12-27). HOLD FAST's stopped where the wounds killed, so the blows that come after were not shown, and
+  somebody closed the wounds and died of the blows.
+- **Readers' own reports are read whole by the lead,** not only the letter about them (12-27): that nobody knew they had won stood in the reports and in no letter.
 - **A run can tell its own story** (BRIEF 5.206, 5.216), and its fights tell it: how close it came to the end, the turn where it changed, the find
   that decided it days later, or that it was a walk. The worst moment gets the largest picture, one voice tells it, every number is true of that run.
   Pages about what was chosen were remembered by nobody. HOLD FAST's `client/comic/saga/` does it out of drawn pieces.
