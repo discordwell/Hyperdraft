@@ -81,7 +81,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   everybodyPull: [0.3, 2, 1.5],
   falseRib: [1.1, 2.3, 2],
   fatLip: [1.8, 3.6, 2.7],
-  fingerLadder: [2.4, 2.6, 2.7],
+  fingerLadder: [1, 2, 2.3],
   fishSlice: [1.8, 2, 2.7],
   frontDoor: [2.5, 3.2, 3.5],
   giveAHand: [0.5, 1.3, 1.5],
