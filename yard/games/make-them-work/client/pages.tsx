@@ -25,7 +25,7 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { CITIES, DAYS, HOURS, cityOf, moreOf, wonOf } from "../content/cities.ts";
+import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf } from "../content/gear.ts";
 import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, postOf, wonBy, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
@@ -40,7 +40,7 @@ import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Hanging, Him, Kitchen, M
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
-import { lastNight, metAt, signedAt, townOf } from "./town.ts";
+import { lastNight, metAt, signedAt, townOf, turnOf } from "./town.ts";
 import { Bar, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf, useAdds } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
@@ -234,7 +234,7 @@ export function OfferPage(props: Props) {
     <>
     <Page
       {...props} region="reward" at="street" part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 0 ? QUIET.short : QUIET.says}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text="" />)}{mended > 0 && <Back n={mended} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`+${x.n}`} />)}</>} over={<Evening still={still} />}
-      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(wonOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss" ? obs.act : null)} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
+      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss")} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
         {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}

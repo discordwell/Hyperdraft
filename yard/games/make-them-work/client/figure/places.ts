@@ -259,21 +259,36 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
   pitch: (p, t) => busy(p, "growth", t, 204),
-  leaving(p, t) {
+  leaving(p) {
     // The card stands behind the cake, open, with everybody's name in it.
     p.poly([[232, 158], [246, 154], [246, 190], [232, 192]], G.line), p.poly([[233, 159], [245, 155], [245, 189], [233, 191]], G.white);
     p.poly([[246, 154], [260, 158], [260, 192], [246, 190]], G.line), p.poly([[247, 155], [259, 159], [259, 191], [247, 189]], G.snow);
     for (let i = 0; i < 9; i++) p.rect(235 + (i % 2) * 14, 163 + i * 3, 5 + ((i * 5) % 5), 1, i % 3 ? G.near : G.dark);
-    p.box(190, 191, 48, 4, G.steel, G.line), p.box(194, 175, 40, 17, G.white, G.line), p.rect(195, 176, 38, 4, G.wall2), p.rect(195, 184, 38, 2, G.wall2);
-    for (let i = 0; i < 6; i++) p.rect(197 + i * 6, 180, 2, 2 + (i % 2) * 2, G.wall2);
-    for (const x of [201, 209, 217, 225]) (p.rect(x, 167, 3, 8, G.stone2), p.rect(x + 1, 163 + (Math.floor(t * 4 + x) % 2), 1, 3, G.lit));
+    // No candles: it is nobody's birthday.
+    p.box(188, 191, 52, 4, G.steel, G.line), p.box(192, 170, 44, 22, G.white, G.line), p.rect(193, 171, 42, 3, G.wall2);
+    for (let i = 0; i < 7; i++) p.rect(194 + i * 6, 174, 3, 1 + (i % 2) * 2, G.wall2);
+    p.text("BYE", 214 - Math.ceil(wide("BYE") / 2), 180, G.dark);
   },
   alarms(p, t) {
-    p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 214, 197);
+    p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197);
+    // Six of them round the chair, and in turn one goes off.
+    [[176, 203], [190, 208], [206, 206], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0], i) => {
+      const rings = Math.floor(t / 1.5) % 6 === i, dx = rings ? (Math.floor(t * 4) % 2) * 2 - 1 : 0;
+      for (const s of [-1, 1]) (p.disc(x + dx + s * 4, y - 12, 2, G.line), p.rect(x + dx + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
+      p.disc(x + dx, y - 6, 6, G.line), p.disc(x + dx, y - 6, 5, rings ? G.lit : G.white), p.line(x + dx, y - 6, x + dx, y - 9, G.line), p.line(x + dx, y - 6, x + dx + 2, y - 6, G.line);
+    });
   },
   retired: (p, t) => busy(p, "retired", t, 216),
   sleep: (p, t) => busy(p, "rest", t, 216, -40),
-  bet: (p, t) => busy(p, "fund", t, 206),
+  bet(p, t) {
+    busy(p, "fund", t, 206);
+    // His screens again, over the drawn ones: without their colours nobody takes those for screens.
+    for (let i = 0; i < 4; i++) {
+      const y = 77 + i * 13, at = (n: number): number => y + 5 + Math.round(3 * Math.sin(n * 1.7 + i * 2 + Math.floor(t * 2) * 0.6));
+      p.box(227, y, 36, 12, G.dark, G.line);
+      for (let n = 0; n < 7; n++) p.line(230 + n * 4, at(n), 234 + n * 4, at(n + 1), G.lit);
+    }
+  },
   club: (p, t) => busy(p, "club", t, 214),
 };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);

@@ -2,6 +2,7 @@
 
 import { DEPTHS, HOURS, cityOf } from "../content/cities.ts";
 import { GROUPS } from "../fight/people.ts";
+import type { Turn } from "../content/words.ts";
 import type { Model } from "./engine.ts";
 import type { PlaceName, Scenery } from "./figure/index.tsx";
 
@@ -13,6 +14,9 @@ export const groupAt = (o: Obs, s: Stop): string | undefined => (s.kind === "bos
 export const metAt = (o: Obs, s: Stop): readonly string[] => GROUPS[groupAt(o, s) ?? ""]?.foes ?? [];
 /** The stops of this city where everybody has signed. */
 export const signedAt = (o: Obs): readonly Stop[] => o.chart.stops.filter((s) => s.been === "taken" && metAt(o, s).length > 0 && !(s.id === o.chart.at && "at" in o.page && o.page.at === "fight"));
+
+/** Where the run is for what people say (content/words.ts `Turn`). This act's map is no other run's, and stays as it is while the act lasts. */
+export const turnOf = (o: Obs): Turn => ({ act: o.act, nth: Math.max(0, signedAt(o).length - 1), run: [...o.chart.stops.map((s) => `${s.id}${s.group ?? s.kind}`).join()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) });
 
 /** The town as it is today: a lawn is mown for everybody who has signed in this city. */
 export const townOf = (o: Obs): Scenery => ({ city: cityOf(o.chart), act: o.act, hour: HOURS[o.act - 1]?.[o.chart.stops.find((s) => s.id === o.chart.at)?.row ?? -1] ?? "", mown: signedAt(o).reduce((n, s) => n + metAt(o, s).length, 0) });
