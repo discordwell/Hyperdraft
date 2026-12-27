@@ -262,7 +262,7 @@ function Landing(props: { readonly best: Best | null; readonly px: number; reado
   return (
     <p data-region="biggest-landing" style={{ ...P, ...(props.under === true ? { marginTop: Math.round(px * 0.3) } : {}) }}>
       Your biggest landing:{props.over === true ? <br /> : " "}<b className="display" style={{ fontSize: px, lineHeight: props.over === true ? 1.06 : 0.9, color: BRASS, verticalAlign: "-0.06em" }}>{whole(best.deals)}</b>
-      {best.on === "" ? "" : ` on ${inside(best.on)}`}
+      {best.on !== "" && <> <span style={{ display: "inline-block", paddingTop: "0.35em" }}>on {inside(best.on)}</span></>}
     </p>
   );
 }
