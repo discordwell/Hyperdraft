@@ -17,7 +17,7 @@ function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
   if (stage.pop !== null) { stage.move({ x: 4, y: 4 }); draw(2); }
   const at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; }); if (at !== undefined) return at;
   // Where several things can be done at one, they come out beside it once the pointer is there.
-  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.boxes[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
+  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.drawn.get(id)?.palm ?? stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.rings[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
   return undefined;
 }
 /** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
