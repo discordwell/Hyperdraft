@@ -56,7 +56,7 @@ export const door: FightDoor<Fight> = {
   value: (f) => f.you - (f.foe / f.might) * f.bite,
   guess: (f) => f,
   see: (f) => f,
-  result: (f) => ({ health: f.you, turns: f.turn - 1, earned: [], counts: {} }),
+  result: (f) => ({ health: f.you, turns: f.turn, earned: [], counts: {} }),
 };
 
 // The ten lines.
