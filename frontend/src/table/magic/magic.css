@@ -22,9 +22,8 @@
 
 /* ---- a card */
 .mx-face { position: relative; width: 100%; aspect-ratio: 488 / 680; container-type: inline-size; }
-.mx-face > .t-painting { position: relative; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
+.mx-face > .t-painting { position: relative; border-radius: 5.5cqw; /* as round as the oldest cards are: no white corners */ box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
 /* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
-.t-read .mx-face > .t-painting { border-radius: 5.4cqw; } /* as round as the oldest cards are: no white corners */
 .mx-face-pt { display: none; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
 .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
@@ -52,7 +51,7 @@
 [data-frame=W] { --edge: var(--edge-W); } [data-frame=U] { --edge: var(--edge-U); } [data-frame=B] { --edge: var(--edge-B); } [data-frame=R] { --edge: var(--edge-R); }
 [data-frame=G] { --edge: var(--edge-G); } [data-frame=M] { --edge: var(--edge-M); } [data-frame=C] { --edge: var(--edge-C); } [data-frame=L] { --edge: var(--edge-L); }
 [data-frame] > .mx-unit-in, .mx-tiny[data-frame], .mx-tab[data-frame], .mx-ability[data-frame] { --edge: inherit; }
-.mx-landcard { position: absolute; inset: 0; display: block; overflow: hidden; border: 3.5cqw solid #17130f; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); }
+.mx-landcard { position: absolute; inset: 0; display: block; overflow: hidden; border: 3.5cqw solid #17130f; border-radius: 5.5cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); }
 .mx-landcard .mx-pip { position: absolute; left: 4cqw; top: 4cqw; font-size: 20cqw; }
 .mx-landcard b { position: absolute; left: 0; right: 0; bottom: 0; padding: 26cqw 6cqw 5cqw; background: linear-gradient(transparent, rgb(12 10 8 / .78)); color: #fff; font: 800 13cqw/1 var(--t-font); }
 .mx-tiny .t-painting { background: color-mix(in srgb, var(--edge) 45%, #fff); } .mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }

@@ -10,8 +10,6 @@ import { letters } from './dress';
 import { groundHere, keepGround } from './ground';
 import { gameHere, loadGame, type GameModule } from './module';
 import { tripped } from './trips';
-import './table.css';
-import './kit/kit.css';
 
 export type Loaded = { state: 'loading' } | { state: 'none' } | { state: 'failed' } | { state: 'ready'; game: GameModule };
 
