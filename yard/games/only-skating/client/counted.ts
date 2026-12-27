@@ -122,5 +122,8 @@ function endSaid(o: SkateObs, end: Committed<Shape> | null): Pick<RunSaid, "wher
   return { where, by: nobody === undefined ? null : { ...nobody, foe: nobody === CLOSING && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 
+/** The foe whose own blow ended a run, by his name, out of what is said to have beaten it (`endSaid`): null where they closed in on her, or where a card, a part or the pavement did it. */
+export const whoseBlow = (by: string | null, foe: string | null): string | null => (by !== null && foe !== null && (game.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[foe]?.name === by ? by : null);
+
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */
 export const heldWords = (l: Left): string | null => (l.held || l.line * 4 < l.hp ? null : l.line >= l.hp ? `You were holding ${whole(l.line)}. That wins it.` : `You were holding ${whole(l.line)}.`);

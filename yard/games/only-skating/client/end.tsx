@@ -27,7 +27,7 @@ import { useLargest } from "../../../packages/shell/src/ui/largest.ts";
 import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
 import type { Best, Left } from "./counted.ts";
-import { heldWords } from "./counted.ts";
+import { heldWords, whoseBlow } from "./counted.ts";
 import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
@@ -214,6 +214,7 @@ function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; rea
     <>
       {/* What is large is what she did; a run with no landing in it has only its title. */}
       <Title as={props.as} {...(landed ? { px: phone ? 50 : 104 } : {})}>You lost</Title>
+      <BeatYou />
       {said !== null && (
         <div data-loss-act={props.o.run.act}>
           <Captions lines={[said]} words="story" />
@@ -223,6 +224,17 @@ function Lost(props: { readonly as: "lost" | "beside"; readonly o: SkateObs; rea
       {props.hindsight !== null ? <p data-region="hindsight" style={P}>{props.hindsight}</p> : props.left !== null && <Close left={props.left} />}
     </>
   );
+}
+
+/**
+ * Whose blow it was, where it was a foe's. Regression (a reader new to it, 2026-12-27): the one name on the page was whom her
+ * biggest landing was on, and he was taken for the man who stands over her. The step that lost the run is gone after a
+ * reload: the runs this browser remembers still say it.
+ */
+function BeatYou() {
+  const store = useStore(), said = store.ended(), at = said?.end?.at, was = at === undefined ? undefined : store.past.last.find((r) => r.at === at);
+  const name = whoseBlow(said?.by?.name ?? was?.by ?? null, said?.by?.foe ?? was?.foe ?? null);
+  return name === null ? null : <p data-region="beat-you" style={P}>{name} beat you.</p>;
 }
 
 /** How close a boss was, on his bar, and the line she still held where that comes near it. */
