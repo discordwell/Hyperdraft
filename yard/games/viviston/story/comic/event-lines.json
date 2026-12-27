@@ -194,7 +194,7 @@
 {"slot":"event","key":"cleaner.stuck","say":["We asked Odile what was wrong with {flagship}. She had been waiting thirty years for that."],"dry":true},
 {"slot":"event","key":"cleaner.soap","say":["We paid Odile for more soap on the hinges of {flagship}."],"dry":false},
 {"slot":"event","key":"cleaner.soap","say":["Odile put soap where we asked her to, and said that she had never been asked."],"dry":true},
-{"slot":"lands","key":"cleaner.soap","say":["{flagship} was slow to open. We thought of Odile and her soap."],"dry":false},
+{"slot":"lands","key":"cleaner.soap","say":["Somewhere above us Odile had been at the hinges of {flagship} with a bucket of soap."],"dry":false},
 {"slot":"event","key":"cleaner.ladder","say":["We held Odile's ladder still while the fighters of a whole district climbed up it."],"dry":false},
 {"slot":"event","key":"cleaner.ladder","say":["Everybody who climbed up Odile's ladder had to wipe their feet first."],"dry":true},
 {"slot":"event","key":"drawing.give","say":["The children of a district drew our {part}, because they needed it. We gave it away."],"dry":false},

@@ -92,7 +92,9 @@ describe("a choice that brings somebody back", () => {
     const by = Object.entries(book.signals).flatMap(([id, x]) => x.choices.flatMap((c) => c.gain.filter((u) => u.v === "promise" && SOON.includes(String(u["id"]))).map((u) => ({ id, choice: c.id, back: String(u["id"]) }))));
     expect(by.map((x) => x.back).toSorted()).toEqual(SOON.toSorted());
     const met = { soon: 0, next: 0, never: 0 };
-    for (let seed = 1; seed <= 12; seed++) wander(seed, (was, events) => {
+    // Twelve runs, and as many more as it takes to have met each case: a new number of a ship sends all of them other ways.
+    const thin = (): boolean => Object.values(met).some((n) => n < 3);
+    for (let seed = 1; seed <= 12 || (thin() && seed <= 60); seed++) wander(seed, (was, events) => {
       if (!events.some((e) => e.e === "stop") || stopOf(was.chart, was.at).kind !== "signal") return;
       for (const { id, choice, back } of by) {
         const s = meets({ ...was, containers: 3, blood: 30, racks: was.racks + 1, asks: [], promises: [], returns: was.returns.filter((r) => r.id !== back), shown: { ...was.shown, signals: [] } }, id), page = pageOf(s);
