@@ -26,6 +26,13 @@ test("a turn of which no picture came, and one that never begins, hold the board
   }
 });
 
+// Regression (2026-12-27): at Instant the page's clock is through before the board has seen it run, and four of five turns stood still for two and a half seconds.
+test("at Instant the next turn stands there at once", async () => {
+  const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows } = await page(s, { pace: () => 0 }), { state, events } = step(K, s, "end");
+  shows(state, { played: { n: 1, key: "end", events: events as readonly Ev[] } }); draw(3);
+  expect([stage.busy, stage.view?.turn]).toEqual([false, state.turn]); stage.dispose();
+});
+
 // Regression (2026-12-22): Undo, Undo, and no hand could be taken up any more. (2026-12-24): after a look at an earlier turn the last act was played once more.
 test("after Undo, and after a look at an earlier turn, the board stands free in that fight and plays nothing twice", async () => {
   let jumps = 0; const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows, plays } = await page(first, { calm: false, jumps: () => jumps }), stands = (): unknown[] => [stage.busy, stage.view?.turn, stage.view?.arms.filter((a) => a.on !== null).length];

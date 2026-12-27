@@ -7,7 +7,7 @@ import type { CardOffer } from "../rules/types.ts";
 import { wanted } from "../look/wanted.ts";
 import { counts, fighting } from "./bar.ts";
 import { Bears } from "./bears.ts";
-import { FourSigns } from "./corner.tsx";
+import { Signs } from "./corner.tsx";
 import { boxPart, partsOf } from "./her.ts";
 import { Pair } from "./her-page.tsx";
 import type { HerProps, Layers, Sea } from "./her-layer.tsx";
@@ -66,7 +66,7 @@ export function Opened({ children, beside = null, ...props }: Props & { readonly
       <div ref={at} className="hf-opens" style={{ left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: innerWidth, height: innerHeight, transform: `scale(${1 / box.scale})` }} />
       {children(mine)}
       {/* The last page has them in its bar, which lies under this one. */}
-      {model.obs !== null && "at" in model.obs.page && model.obs.page.at === "end" && <span className="hf-opened-signs"><FourSigns phone={isPhone(box)} /></span>}
+      {model.obs !== null && "at" in model.obs.page && model.obs.page.at === "end" && <span className="hf-opened-signs"><Signs phone={isPhone(box)} model={model} send={props.send} /></span>}
       {pair !== null && <Pair box={box} card={pair} send={send} />}
     </div>
   );

@@ -14,6 +14,7 @@ import { inTurn, pagesOf } from "../client/comic/saga/pages.ts";
 import { shotOf } from "../client/comic/saga/shot.ts";
 import { stands } from "../client/comic/chapter/figures.ts";
 import type { Panel } from "../client/comic/page.ts";
+import { leftOf, nth, spell } from "../client/comic/saga/names.ts";
 import { allLines, lineOf } from "../client/comic/saga/voice.ts";
 import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
 import { book, tongue } from "../content/game.ts";
@@ -140,11 +141,21 @@ describe("the comic of a run", () => {
     expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
   }, 120_000);
 
+  // "We had -undefined drops, and one hand that would still do as it was told": some ships strike in fractions, and her blood was three and a half (found by a player, 2026-12-27).
+  it("what was left of her blood is said in words, also where it is no whole number", () => {
+    expect([0.4, 1, 3.5, 12, 12.2, 0].map((n) => leftOf(n, 70))).toEqual(["one drop of blood", "one drop of blood", "four drops", "twelve drops", "less than a quarter of our blood", "one drop of blood"]);
+    for (const n of [-3, -0.5, 0, 0.4, 3.5, 12.2, 19.9, 20, 99.6, 100, 121, 5000, Number.NaN, Number.POSITIVE_INFINITY]) expect(spell(n), String(n)).toMatch(/^[a-z]+([ -][a-z]+)*$/);
+    expect([1, 2, 12, 20, 21, 30, 100, 105].map(nth)).toEqual(["first", "second", "twelfth", "twentieth", "twenty-first", "thirtieth", "hundredth", "hundred and fifth"]);
+  });
+
   // The owner of "That turn cost us nothing": "it reads like a log; it's supposed to be a comic and narrative" (2026-12-26). So it is one text over the pictures, and this is what a text needs.
   it("a run is told as one text: every picture has its words, what is begun is finished, nothing is said twice, and nothing out of a ledger", () => {
     const wrong: string[] = [], LEDGER = /\b(turns?|rounds?|damage|damaged|somehow|kettle|glow\w*|cost us|saved us|for the first time|in the end|that was that|little did|act|hit points|hp|player|game|card|cards|day \d+)\b|[{}]|\.\.\./i;
     for (const line of allLines()) for (const text of line.say) if (LEDGER.test(text.replace(/\{\w+\}/g, "one"))) wrong.push(`${line.slot}/${line.key}: ${text}`);
+    // The same acts once more with her blood in fractions, as it is after some ships.
+    const less = (n: number): number => Math.max(0.4, n - 0.6), fractions = (told: Told): Told => (told.facts === undefined ? told : { ...told, facts: { ...told.facts, fights: told.facts.fights.map((f) => ({ ...f, low: less(f.low), ...(f.stood === undefined ? {} : { stood: less(f.stood) }) })) } });
     const tells = (told: readonly Told[], who: string): void => {
+      for (const act of [...inTurn(told), ...inTurn(told.map(fractions))]) for (const text of tellAll(act)) if (/undefined|NaN|(^|[^\w…])-\w|\d/.test(text)) wrong.push(`${who}, act ${act.act}: “${text}”`);
       const said = new Set<string>();
       for (const act of inTurn(told)) {
         const texts = tellAll(act), at = `${who}, act ${act.act}`; for (const [id, say] of Object.entries(act.words ?? {})) if (say.length === 0) wrong.push(`${at}: no words for ${id}`);

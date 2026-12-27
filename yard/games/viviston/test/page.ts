@@ -93,12 +93,12 @@ export function browser(): void {
   afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 }
 
-/** The fight on a desk, or on a phone under a finger. `calm`: nothing moves by itself. `falls`: for how long the doors over her have been falling. `jumps`: how often the page went to another turn. */
-export async function page(s: State, { phone = false, calm = true, ...more }: { readonly phone?: boolean; readonly calm?: boolean; readonly falls?: () => number; readonly jumps?: () => number } = {}): Promise<Page> {
+/** The fight on a desk, or on a phone under a finger. `calm`: nothing moves by itself. `falls`: for how long the doors over her have been falling. `jumps`: how often the page went to another turn. `pace`: how fast the player has it, 0 at Instant. */
+export async function page(s: State, { phone = false, calm = true, ...more }: { readonly phone?: boolean; readonly calm?: boolean; readonly falls?: () => number; readonly jumps?: () => number; readonly pace?: () => number } = {}): Promise<Page> {
   const [w, h] = phone ? [844, 390] as const : [1728, 934] as const, done: string[] = [], her: Her = whale.make(host(), { quality: "high", still: true }), many = s.things.filter((q) => q.kind === "crate").length; let told = "", n = 0;
   vi.stubGlobal("innerWidth", w); vi.stubGlobal("innerHeight", h); frames = []; written = [];
   const stand = fights({ size: { w, h } }); await her.tell({ view: { is: "whole", at: { x: stand.x, y: stand.y }, long: stand.w }, parts: partsOf({ ...STARTER_BODY, people: s.people.map((q) => ({ id: q.id, counts: {} })), containers: many, racks: 20 }), hang: false, open: false });
-  const stage = new Made(host(), { rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: () => true, city: null, living: () => undefined, tell: (what: { readonly told: { readonly words?: string } } | null) => { told = what?.told.words ?? ""; return null; }, ...(more.jumps === undefined ? {} : { jumps: more.jumps }),
+  const stage = new Made(host(), { rules, calm, say: () => undefined, act: (key: string) => void done.push(key), note: () => true, city: null, living: () => undefined, tell: (what: { readonly told: { readonly words?: string } } | null) => { told = what?.told.words ?? ""; return null; }, ...(more.jumps === undefined ? {} : { jumps: more.jumps }), ...(more.pace === undefined ? {} : { pace: more.pace }),
     her: { ...her, grasps: whale.grasps, rests: whale.rests, stacks: whale.stacks, tool: whale.tool, arms: whale.arms, canvas: () => null, paint: () => null, boxes: () => Array.from({ length: many }, (_, i) => boxPart(i)), lifted: () => undefined, ...(more.falls === undefined ? {} : { falls: more.falls }) },
   } as unknown as ConstructorParameters<typeof Stage>[1]) as unknown as Board;
   stage.size(w, h, phone ? 34 : 54 * (w / 1728), phone); stage.finger = phone;

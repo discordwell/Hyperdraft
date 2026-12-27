@@ -2413,7 +2413,7 @@ export class Stage {
     // The page says when it is over; until it has begun its clock says nothing either. It may never begin, when it was taken back
     // before its first picture: nobody waits longer than this for it (2026-12-22: "the fight is dead after Undo"). One that the
     // board itself holds back does begin: given up, its whole turn went by without a picture (2026-12-24).
-    if (t === null && (p.begun || (!this.awaits && this.now - (this.idle ??= this.now) > LONGEST))) return this.settle(s);
+    if (t === null && (p.begun || (!this.awaits && /* at Instant its clock never runs: nearly every turn stood still for as long as that (found 2026-12-27) */ (this.o.pace?.() === 0 || this.now - (this.idle ??= this.now) > LONGEST)))) return this.settle(s);
     // A new object each time something has changed: what the rules were asked about the old one no longer holds.
     if (t !== null && p.to(t, this, this.view as Fight)) this.view = { ...(this.view as Fight) };
     // The board goes out as its last turn ends, and the page after it comes.
