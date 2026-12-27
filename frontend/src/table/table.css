@@ -283,6 +283,10 @@
   .t-continue { flex: 1 0 100%; }
 }
 @media (max-width: 380px) { .t-ways > .t-button.t-button { padding-inline: 8px; } .t-door-ai { column-gap: 8px; } .t-door-ai .t-watch { gap: 6px; font-size: 14px; } .t-door-head p { text-wrap: balance; } } /* three wide words on the narrowest phone */
+@media (min-width: 701px) and (max-width: 1000px) { /* a phone on its side: what the other side does is told whole, and who plays with what stands in the menu, as on an upright one (four games' new players, 2026-12-27) */
+  .t-strip-decks { display: none; }
+  .t-strip-said { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-overflow: clip; text-wrap: balance; line-height: 1.2; }
+}
 @media (max-height: 500px) and (min-width: 701px) { /* a phone on its side: the ways to begin take one line, and over it the decks lie whole in one row that slides */
   .t-door { grid-template-rows: auto auto 1fr auto; gap: 6px; padding-top: 8px; }
   .t-table .t-door-head > .t-door-record { position: absolute; grid-area: auto; top: 8px; right: 48px; display: flex; align-items: center; gap: 18px; min-height: 44px; } /* on the line of the way out: the words of the game have the width of the page */
