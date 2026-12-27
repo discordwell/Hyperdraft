@@ -3,7 +3,6 @@ import type { Spot } from '../../client/fight/arms-types.ts';
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import { sound } from '../../client/sound/mouth.ts';
 import type { P } from '../ships.ts';
-import { inked } from '../dress.ts';
 import { lies } from '../stand.ts';
 import { type Call, hung, placed } from './call.ts';
 
@@ -12,7 +11,7 @@ const POD = { k: 0.52, mid: [450, 220], window: [443, 239, 109], thick: 200, fir
 /** His photograph lies in the window: where his face is on the strip, and how wide a piece of it is seen. */
 const FACE = { at: [160, 172], wide: 330 } as const;
 export const wilfBack: Call = {
-  pictures: () => ['pod-wilf', inked ? 'window-wilf' : 'strip-wilf', 'fire'],
+  pictures: () => ['pod-wilf', 'strip-wilf', 'fire'],
   hears: [{ at: 0, say: () => sound.comes({ whose: 'melk', gain: -14, rate: 1.7 }) }, { at: 940, say: () => sound.winds({ gain: -4 }) }],
   desk: { mid: [312, 556], unit: 1, her: (box) => ({ ...lies(box), x: 1098, y: box.size.h * 0.7, w: 940 }), words: 640, answers: { place: { at: [640, 268, 350], thing: [78, 442, 468, 228, 0] }, coat: { at: [1080, 268, 390], thing: [202, 394, 140, 64, 0] } } },
   phone: { mid: [128, 252], unit: 0.44, her: (box) => ({ ...lies(box), x: 560, y: box.size.h * 0.74, w: 380 }), words: 500, answers: { place: { at: [250, 108, 230], thing: [25, 202, 206, 100, 0] }, coat: { at: [520, 108, 250], thing: [79, 180, 62, 29, 0] } } },
@@ -33,8 +32,6 @@ export const wilfBack: Call = {
           // Its flame, that burns back from it.
           POD.fires.forEach(([x, y], i) => { const long = 330 * push * (1 + 0.12 * Math.sin(now * 23 + 2 * i) + 0.08 * Math.sin(now * 41 + i)); g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(art('fire'), 0, -30, long, 60); g.restore(); });
           g.filter = lit; g.drawImage(art('pod-wilf'), 0, 0); g.filter = 'none';
-          // In ink he is drawn like all there: a photograph in a drawn ship was of another world (2026-12-27).
-          if (inked) { g.save(); g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.clip(); g.drawImage(art('window-wilf'), wx - wr, wy - wr, 2 * wr, 2 * wr); g.restore(); g.strokeStyle = '#26212c'; g.lineWidth = 4; g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.stroke(); return; }
           g.save(); g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.clip(); g.fillStyle = '#1b0f12'; g.fillRect(wx - wr, wy - wr, 2 * wr, 2 * wr); const { at: [fx, fy], wide } = FACE, s = (2 * wr) / wide; g.drawImage(art('strip-wilf'), wx - fx * s, wy - fy * s, 534 * s, 1160 * s);
           // The rim throws a little shade on it.
           const shade = g.createRadialGradient(wx, wy + 4, wr * 0.72, wx, wy + 4, wr * 1.02); shade.addColorStop(0, 'rgba(20,8,14,0)'); shade.addColorStop(1, 'rgba(20,8,14,.62)'); g.fillStyle = shade; g.fillRect(wx - wr, wy - wr, 2 * wr, 2 * wr); g.restore();
