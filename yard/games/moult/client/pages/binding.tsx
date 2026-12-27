@@ -28,6 +28,7 @@ import { frameOf, isLow, roomFrom, wholeOf } from "./frame.ts";
 import { useCounted, usePace } from "./goes.tsx";
 import { grownOf } from "./kept.tsx";
 import type { Tab } from "./leather.ts";
+import { ownOf } from "./deck.tsx";
 import { useTipOn } from "./meaning.tsx";
 import { moreOf } from "./more.ts";
 import { SewnOn } from "./sewn.tsx";
@@ -68,13 +69,13 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
               <Hers o={o} f={f} fight={fight} onAll={opens("relics")} />
             </aside>
             {!f.phone && <header className="m-running">{props.map !== true && <span>{game.content.acts.find((a) => a.act === run.act)?.name}</span>}</header>}
-            {!f.phone && <b className="m-folio" aria-label={`Stop ${leafOn(run)}`}>{leafOn(run)}</b>}
+            {!f.phone && <Folio run={run} />}
             <i className="m-fore" aria-hidden="true" />
           </>
         }
         right={
           <>
-            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "", key: TAB_KEYS.deck }} />
+            <Tabbed tab="deck" word="Deck" n={ownOf(run.deck).length} onClick={opens("deck")} tip={{ title: `Your deck, ${ownOf(run.deck).length} cards`, line: "", key: TAB_KEYS.deck }} />
             {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />}
             {!fight && <Undo />}
           </>
@@ -89,6 +90,11 @@ export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> 
 export const Sizes = (props: { readonly box: Box }): ReactNode => { const box = wholeOf(props.box); return <style>{sizes(frameOf(box), roomFrom(box.size))}</style>; };
 const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} ${isLow(f) ? `--f-gap: ${LOW.gap}px; --f-purse: ${LOW.purse}px; --f-jars: ${LOW.jars}px; --f-deck-word: none; --f-tab-sign: ${f.tabs.map.h < 48 ? 21 : 27}px;` : ""} }`;
 
+/** The number of the leaf at its head, as a page has one. */
+function Folio({ run }: { readonly run: Run }) {
+  const n = leafOn(run), all = game.content.acts.length * ((run.map?.rows ?? 0) + 1), tip = useTip({ title: `Stop ${n} of ${all}`, line: "" });
+  return <b {...tip} className="m-folio" aria-label={`Stop ${n} of ${all}`}>{n}</b>;
+}
 /** The number of the leaf: the stop she is at, counted through all the acts. */
 function leafOn(run: Run): number {
   const { map, act } = run, row = map?.stops.find((s) => s.id === map.at)?.row;
