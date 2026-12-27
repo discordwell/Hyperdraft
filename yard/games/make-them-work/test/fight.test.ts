@@ -23,6 +23,14 @@ test("somebody who makes room for the one he signed does not work a second time"
   expect([state.crew.some((m) => m.id === signs), state.crew.some((m) => m.id === intern.id), state.over]).toEqual([true, false, null]);
 });
 
+/** 2026-12-27, two players by hand: with ten in the row END TURN counted 3 h less for every Intern who went home, for whoever came after somebody who signed was passed over. */
+test("whoever makes room for somebody who signs takes nobody's turn away", () => {
+  const f = start({ seed: 1, group: "study", deck: [], rules: RULES, patience: 45, most: 45, along: ["intern", "hustles", "intern", "intern", "intern", "intern", "intern", "intern", "intern"] });
+  f.room = f.room.map((m, i) => ({ ...m, free: i === 0 ? 6 : 500 }));
+  const { events } = step({ ...f, aim: f.room.map((m) => m.id) }, "end"), worked = new Set(events.flatMap((e) => (e.t === "work" && e.side === 0 ? [e.id] : []))), home = events.flatMap((e) => (e.t === "home" ? [e.id] : []));
+  expect([home.length, f.crew.filter((m) => !worked.has(m.id) && !home.includes(m.id)).map((m) => m.who)]).toEqual([1, []]);
+});
+
 /** 2026-12-27: a Crate of Cans threw in the hands of a test player, for its verb had the name of a glove's. */
 test("whatever is played: what the page says before a press is what happens, no step touches what it was given, and every fight ends", () => {
   const played = new Set<string>(), ids = Object.keys(CARDS), ends = new Set<string>();

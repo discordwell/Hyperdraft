@@ -24,10 +24,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F39. Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
 - F17. Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.
 
-- F61. Ten in the row: whenever an Intern goes home for somebody who signs during the turn, another one further right is skipped. No number over them, and END TURN counts 3 h less for each (29 in place of 32; two gone home, two skipped). Seen three times on day 2 and 3 of act 1's last fight; the hours that then come are the lower number.
-- F62. Ten in the row: Job Offer is struck through, "There is nobody it would do anything for now", though four upstairs have 9 to 29 h free and it hands over 40. A card of hours that fills somebody sends an Intern home; Job Offer does not, and does not say that the row is full. (With F2, F35.)
-- F63. Doug, told to sit in the last days of one fight, begins the next one sitting, without a number over him and without a word. Each fight begins with him on his feet.
-- F64. Three sums for one turn: the numbers over the row make 33, END TURN says +38, and the note of the Note Taker upstairs says "your turn hands over 37 hours in place of 33". So taking them in looks like a loss against the button. (With F19.)
+- F61. ~~Ten in the row: whenever an Intern goes home for somebody who signs during the turn, another one further right is skipped. No number over them, and END TURN counts 3 h less for each (29 in place of 32; two gone home, two skipped). Seen three times on day 2 and 3 of act 1's last fight; the hours that then come are the lower number.~~ mended in the rules: a round goes by who has worked, and no longer by places, of which one falls away. A test stands for it
+- F62. ~~Ten in the row: Job Offer is struck through, "There is nobody it would do anything for now", though four upstairs have 9 to 29 h free and it hands over 40. A card of hours that fills somebody sends an Intern home; Job Offer does not, and does not say that the row is full.~~ mended, a Job Offer does what every card of hours does
+- F63. ~~Doug, told to sit in the last days of one fight, begins the next one sitting, without a number over him and without a word. Each fight begins with him on his feet.~~ mended
+- F64. ~~Three sums for one turn: the numbers over the row make 33, END TURN says +38, and the note of the Note Taker upstairs says "your turn hands over 37 hours in place of 33". So taking them in looks like a loss against the button.~~ mended, the note says how many more
 - F48. Interns who sat down in the night are gone in the morning without a word.
 - F35. Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.
 - F30. The Philanthropist takes somebody back in the same half second in which they signed: no flight and no word. The tag "taken back" says nothing when pointed at (by whom, when, how to hinder it), and two others on the same step have none.
@@ -129,6 +129,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P6. ~~The last page did not say that the run is won, nor what it came to, and its "54 more" left out people of the ten kinds it names.~~ mended
 - P7. ~~THE TWELVE FOUNDERS WORKS FOR YOU NOW.~~ mended
 - P8. ~~Phone: what was won or lost lay over the name of the city; the words of a card one may choose in an elevator were cut off.~~ mended
+- P22. ~~After every fight the same window, the same arm and the same sentence.~~ mended: eleven sentences, none twice in an act, and something else on every sill
+- P23. ~~The Recycling said "Hand somebody 6 hours." three times, one under the other.~~ mended: "Hand somebody 4 hours, three times."
+- P24. ~~Chairs: the Senior Partner's tag had no number, where everybody else's has one.~~ mended
 
 ## Great turns, and what they had cost
 
@@ -137,4 +140,6 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Regular, desk, act 1's boss: OVERTIME +515 on day 6, where END TURN gave 109. It cost four days of cans saved, Conference Call+ on the Run Club Captain (four Interns walk in) and 19 of 64 patience. Earned.
 - Hard, phone, act 1's boss: a night of 734 hours on day 4, 45 of 45 patience left. Healthy Competition (the Thought Leader outdoes Doug), one Promotion on him, Doug's free work in the Track Pants: 48, 68, 80 hours a turn from day 2 on. Two cards and a piece of clothing, and the fight was over before it began.
 - Hard, phone, act 2's first fight, the same three things: 387 hours on day 3, nothing lost. **Perhaps a trick that wins by itself: one who outdoes Doug, a step for them, and saved cans.**
+- Hard, phone, act 2's apartment: 646 hours in the night of day 4. Three days of saved cans, eight each, behind a Morning Person's shrug of 4 and the helmet: nothing came through, so there was nothing to decide until the last night. **Perhaps a trick that wins by itself: shrug everything, save cans, one night.**
+- Regular, desk, act 2's second fight: a night on day 3 where END TURN said YOU GIVE IN. Who goes first was tried out four times, +97, +122, +132 from the order alone. Earned, "the best minute of the run".
 - Regular, act 3 (F21): the Biohacker, the Chief Efficiency Officer and the Team Lead in the row, 1,276 hours on day 1.

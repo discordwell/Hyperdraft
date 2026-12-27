@@ -338,7 +338,7 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
 
 /** Somebody does their job once. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
-  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS) return;
+  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
   const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[m.who]!, k = m.step;
   if (side === 0) f.works++;
   ev?.push({ t: "work", side, id: m.id, why });
@@ -453,11 +453,12 @@ function make(f: Fight, by: number, what: keyof Table, n: number, ev: Log): void
   f.desk[0][what] += n;
   ev?.push({ t: "make", side: 0, by, what, n });
 }
-/** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along. */
+/** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
-  for (let i = 0; i < f.crew.length && f.over === null; i++) {
-    const m = f.crew[i]!;
+  const had = new Set<number>();
+  for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.has(x.id))) {
+    had.add(m.id);
     if (m.asleep || (m.who === ME && f.sits)) continue;
     if (paid) {
       if (m.cans < 1) continue;
@@ -633,7 +634,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       again(m, times);
     },
     titles() {
-      for (const m of f.crew) if (m.step === 1) up(f, m, 1, ev);
+      for (const m of f.crew.slice()) if (m.step === 1) up(f, m, 1, ev);
     },
     rival: () => pair(f, mine(b), mine(a), ev),
     rivalsWork(times) {
@@ -734,15 +735,13 @@ export type Begins = {
   /** Who comes along, in their order; on the first step, all of them. */
   readonly along?: readonly string[];
   readonly horn?: boolean;
-  /** Doug begins on his chair. */
-  readonly sits?: boolean;
 };
 
-export function start({ seed, group, deck, rules, patience, most, along = [], horn = false, sits = false }: Begins): Fight {
+export function start({ seed, group, deck, rules, patience, most, along = [], horn = false }: Begins): Fight {
   const B = BUILDINGS[group]!;
   const f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
-    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
+    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
   };
   f.crew.push(man(f, ME, 1, 0));
   for (const who of along) f.crew.push(man(f, who, 1, 1));
@@ -775,7 +774,7 @@ export function fits(f: Fight, uid: string, m: Man): boolean {
 export function takes(f: Fight, uid: string, m: Man): boolean {
   const use = useOf(f, uid) as { readonly v: string; readonly each?: number };
   if (use.v === "sleepIn" && m.asleep) return false;
-  return !m.full && (use.v !== "offer" || (!isOwner(m.who) && m.top !== true && m.free <= offerLimit(f, use.each!) && f.crew.length < DESKS));
+  return !m.full && (use.v !== "offer" || (!isOwner(m.who) && m.top !== true && m.free <= offerLimit(f, use.each!)));
 }
 /** Whether `a` can be made to outdo `b`. */
 export const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);

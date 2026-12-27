@@ -17,7 +17,7 @@ import { noiseOf } from "./noise.ts";
 import { ME, PEOPLE, type Rung } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
 import { type Fight, type Man, type Side, buildingOf } from "./rules.ts";
-import { type Bit, aloneOf, jobOf, signsOf } from "./says.ts";
+import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Somebody as a place a card is let go on. */
@@ -68,7 +68,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side === 1 && m.top !== true && !m.full && turn !== null) {
     const x = moved(f, m.id), a = power(f), b = power(x);
-    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${b.hours} hours in place of ${a.hours}.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row as it is now, no more hours would come of it.");
+    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${hoursOf(b.hours - a.hours)} more.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row as it is now, no more hours would come of it.");
   }
   if (side === "up") {
     const n = withThem(f, m.id);
