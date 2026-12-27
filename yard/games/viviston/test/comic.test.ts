@@ -13,9 +13,9 @@ import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log
 import { inTurn, pagesOf, sheetsOf } from "../client/comic/saga/pages.ts";
 import { shotOf } from "../client/comic/saga/shot.ts";
 import { stands } from "../client/comic/chapter/figures.ts";
-import type { Panel } from "../client/comic/page.ts";
+import type { Page, Panel } from "../client/comic/page.ts";
 import { leftOf, nth, spell } from "../client/comic/saga/names.ts";
-import { allLines, lineOf } from "../client/comic/saga/voice.ts";
+import { allLines, lineOf, metIn } from "../client/comic/saga/voice.ts";
 import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
 import { book, tongue } from "../content/game.ts";
 import { engine } from "../client/engine.ts";
@@ -156,11 +156,23 @@ describe("the comic of a run", () => {
     expect(wrong).toEqual([]); expect(won_).toBeGreaterThan(0);
   }, 300_000);
 
+  // Of ten runs of one player read in a row the same two people stood in nine crew pictures, and the two pages of the landing were the same in eight (2026-12-27): what somebody has read in the last few runs is told as news no more.
+  it("whoever a player has read of lately does not come aboard as somebody new, and the landing is one page then", () => {
+    const again: string[] = []; let news = 0;
+    for (const [seed, who] of SEEDS) { const { acts, log, end } = runOf(seed, who), told = acts.at(-1)!.told, first = inTurn(acts.map((x) => x.told)), knows = metIn(new Set(first.flatMap((t) => t.lines ?? []))), came = (t: Told): readonly string[] => t.scenes.flatMap((x) => (x.s === "cell" ? [x.who] : x.s === "sum" ? (x.guests ?? []) : [])).filter((id) => knows.has(id.slice(2)));
+      news += came(told).length; for (const id of came(storyOf(log, end, STARTER, null, knows))) again.push(`run ${seed}, act ${told.act}: ${id}`); }
+    expect(news).toBeGreaterThan(0); expect(again).toEqual([]);
+    const lands = { cargo: 3, lights: { before: 4, after: 7 }, flagship: "appeal" }, words = (p: readonly Page[]): number => p.flatMap((x) => x.panels.flatMap((q) => q.says ?? [])).length;
+    expect(arrival(lands)).toHaveLength(2); expect(arrival({ ...lands, again: "city" })).toHaveLength(1); expect(words(arrival({ ...lands, again: "ship" }))).toBe(0);
+  }, 300_000);
+
   // "You have to include pieces that, when you read them, they're connected even if it's just an algorithm throwing shit together" (the owner, 2026-12-27).
   it("takes up what was chosen between the fights, with people who were aboard by then", () => {
     const wrong: string[] = []; let told_ = 0;
     for (const [seed, who] of SEEDS) { const { acts, end } = runOf(seed, who), chose = new Set(end.chosen.flatMap((c) => (c.choice === null ? [] : [`${c.signal}.${c.choice}`]))), came = new Map(end.story.flatMap((l) => (l.what === "aboard" ? [[l.id, l.day] as const] : [])));
-      for (const { told } of acts) for (const x of told.scenes) if (x.s === "event") { told_++; const at = `run ${seed}, act ${told.act}, ${x.id}`; if (!chose.has(x.id)) wrong.push(`${at}: was not chosen`); for (const p of x.people) if ((came.get(p) ?? 99) > x.day) wrong.push(`${at}: ${p} came later`); }
+      for (const { told } of acts) for (const [i, x] of told.scenes.entries()) if (x.s === "event") { told_++; const at = `run ${seed}, act ${told.act}, ${x.id}`; if (!chose.has(x.id)) wrong.push(`${at}: was not chosen`); for (const p of x.people) if ((came.get(p) ?? 99) > x.day) wrong.push(`${at}: ${p} came later`);
+        // Aboard by the calendar, and further down on the page they "came aboard": seven of seventeen such pictures (found 2026-12-27).
+        for (const y of told.scenes.slice(i + 1)) for (const g of y.s === "sum" ? (y.guests ?? []) : y.s === "cell" || y.s === "joins" ? [y.who] : []) if (x.who !== g && x.people.includes(g.slice(2))) wrong.push(`${at}: ${g} comes aboard further down`); }
     }
     expect(told_).toBeGreaterThan(8); expect(wrong).toEqual([]);
   }, 300_000);
