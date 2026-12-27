@@ -1,7 +1,7 @@
 // Hands that hold hands (the owner, 2026-12-27: "some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!").
 import { expect, test } from "vitest";
 import { book } from "../content/index.ts";
-import { lasts } from "../client/fight/crack.ts";
+import { lasts } from "../client/fight/crack-time.ts";
 import { rests } from "../content/parts/found.ts";
 import { layGrown } from "../rules/stock.ts";
 import { allowed, ask, board, end, events, press } from "./board.ts";

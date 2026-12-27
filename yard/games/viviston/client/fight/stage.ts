@@ -1,7 +1,8 @@
 // The board: where everything stands, how it moves, what is under the pointer, and the turn played out. It keeps nothing
 // of the rules; what would come of a drag is the fight itself, stepped on a copy.
 
-import { type Crack, draws, lasts as crackLasts } from "./crack.ts";
+import { type Crack, draws } from "./crack.ts";
+import { lasts as crackLasts } from "./crack-time.ts";
 import type { Arms, Reach, Spot } from "./arms-types.ts";
 import type { Answers, HerBody, Loosens, Sees, Told as ToHer } from "../ship.ts";
 import type { People } from "../peoples.ts";

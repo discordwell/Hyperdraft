@@ -1,7 +1,7 @@
 // A turn played out: each thing that happened gets its moment, and changes the numbers on the board as it happens. How
 // long a turn takes is known beforehand (`lasts`), because the page waits for it.
 
-import { lasts as cracks, passes } from "./crack.ts";
+import { lasts as cracks, passes } from "./crack-time.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
 import { CROSSES } from "./clasps.ts";

@@ -1,21 +1,10 @@
 // A blow that runs through a whole chain of hands (asked for so by the lead, 2026-12-27, for "some crazy combo strat that's just hands holding hands"): it starts at the hand on the ship and goes from hand to hand to
 // the last one, each a little sooner than the one before. Each hand's number is added as it gets there, the sum goes along at the head of it and grows, and then the last hand flies and hits with all of it.
 
+import { FLIES, passes } from "./crack-time.ts";
 import { pxOf } from "./hits.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Ev } from "./seam.ts";
-
-/** Milliseconds: from hand to hand on average, all of a long one, and until the last hand has flown over. The last step is so much of the first. */
-const STEP = 130, MOST = 1500, LAST = 0.35;
-export const FLIES = 190;
-/** When it is at each of so many hands, the first at 0. `most`: all of it is over by then. */
-export function passes(n: number, most = MOST): readonly number[] {
-  if (n < 2) return n === 1 ? [0] : [];
-  const q = LAST ** (1 / Math.max(1, n - 2)), steps = Array.from({ length: n - 1 }, (_, i) => q ** i), k = Math.min(most, STEP * (n - 1)) / steps.reduce((a, b) => a + b, 0); let at = 0;
-  return [0, ...steps.map((s) => (at += s * k))];
-}
-/** How long all of it takes before the blow is there. */
-export const lasts = (n: number): number => (n === 0 ? 0 : passes(n).at(-1)! + FLIES);
 
 export type Crack = { readonly hands: readonly (readonly [id: string, n: number])[]; readonly to: string };
 /** What is drawn of it after so many ms: the number of the hand it is at, and the sum so far, on its way to the next one, and in the end over to the ship. `calm`: only the sum, where the last hand is. */

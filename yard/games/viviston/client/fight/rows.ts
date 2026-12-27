@@ -2,7 +2,7 @@
 // takes its own part off the hull, and is heard a step higher than the one before; then a ship's parts run together
 // into what was done to it (asked for so, 2026-12-23).
 
-import { passes } from "./crack.ts";
+import { passes } from "./crack-time.ts";
 import type { Ev } from "./seam.ts";
 
 /** Milliseconds: a hand opens and clenches; until the next one's; from the last one's of a ship until they are one; and what that takes. */
