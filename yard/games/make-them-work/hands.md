@@ -62,7 +62,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
 - F27. Doug sits: his note says "Hands over 2 hours, and loses 1 patience every time. Press him and he gets up again." It should say that he does nothing as long as he sits.
 - F28. "Brings 2 Interns along" where there is room for one: one comes, and nothing says why.
-- F29. "Revolution. Is now good?" stands in the top bar on the phone without a name and without a tail.
+- F29. ~~"Revolution. Is now good?" stands in the top bar on the phone without a name and without a tail.~~ mended
 
 ## The figure (main's drawing, client/figure/drawn/)
 

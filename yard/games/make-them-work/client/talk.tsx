@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { type MomentId, beginsWith, saidAt } from "../content/says.ts";
+import { Face } from "./figure/index.tsx";
 
 /** All this page has to be told of a fight. The one that is picked says these five, and he speaks in it. */
 export type Heard = {
@@ -42,7 +43,9 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
     return () => waits.forEach(clearTimeout);
   }, [moment]);
   return (
-    <div data-region="talk" data-words="story" className="col" style={{ gap: phone ? 0 : 6, alignItems: "flex-start", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .6s" }}>
+    <div data-region="talk" data-words="story" className={phone ? "row" : "col"} style={{ gap: phone ? 4 : 6, flexWrap: "nowrap", alignItems: phone ? "center" : "flex-start", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .6s" }}>
+      {/* On a phone he speaks from the bar, and is seen there only while he does. */}
+      {phone && <Face h={34} dot={1} far={props.far} />}
       {asks !== null && !phone && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", position: "relative", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{!phone && <svg aria-hidden="true" width="16" height="16" style={{ position: "absolute", left: -11, top: 8 }}><path d="M16 1L0 9l16 5z" fill="var(--paper)" /></svg>}{says}</span>}
     </div>
   );

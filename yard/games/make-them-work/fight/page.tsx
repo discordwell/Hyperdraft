@@ -222,8 +222,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   if (obs === null || (l.phone && w < 760)) return null;
   const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + Math.min(l.cell, (w - l.x0) / f.crew.length) * 0.94, top: l.his.y + l.number, maxWidth: 300 };
   return (
-    <div style={{ position: "absolute", ...where, ...(l.phone ? { gridTemplateColumns: "34px 1fr", gap: 4 } : {}), opacity: quiet || hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      {l.phone && <Face h={34} dot={1} far={far} />}
+    <div style={{ position: "absolute", ...where, opacity: quiet || hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />
     </div>
   );
