@@ -324,7 +324,7 @@ export const told: Readonly<Record<string, Told>> = {
   },
   "a3.ending": {
     lines: [
-      { by: "augie", text: "I swore to what I'd witnessed, and the court threw out every debt in the Trust's books." },
+      { by: "augie", text: "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books." },
       { by: "ida", text: "What's it say?" },
       { by: "dot", text: "Nothing now, Ma." },
       { by: "tuesday", text: "Whistling Joe Mercer." },
