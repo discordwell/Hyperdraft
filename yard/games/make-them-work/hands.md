@@ -85,6 +85,11 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F16. ~~A bubble of two lines sits on the head beside Doug all day; the boss of act 2 opens with the words of act 1's, and "We'd love to have you on the team." opens the last fight of the run as it did the first. Over the green band of a won fight the talk of the first morning starts again.~~ 0d956936ae
 - F18. ~~The tutorial changes the scene between two steps without a word, its bar lies over the numbers, it asks for the end of the turn with a full hand, and it ends without saying how one wins. Its bar covers the numbers it teaches (the Lawyer's -3), END TURN and a card on the wrong one only repeat the sentence, and the shrug the clothes give stands small and pale at the edge while both buttons say +0 H.~~ 0d956936ae
 - F26. ~~Too few houses for acts 2, 3 and 4. Two of three first doors have one name (The Podcast Studio at 4:30, one under the other); the Philanthropist sat in two offices of act 4 one after the other, with the same people upstairs, and the last boss, the Admissions Lady, does what she does in the same words, only larger; one way led through The Corridor twice within three stops, same boss, same people, and it felt like being sent back; act 4's map shows The Charity Run four times and The Apartment with the Pool three times.~~ 0d956936ae (eight houses more)
+- F95. The last fight of the run begins like any other: the map fades, a Monday's room, "You're next.", and Vivian is one more grey figure in a frame, "Boss, day 2". Who she is and that this is the end nobody says; her note has it in half a sentence. (phone2 0654)
+- F98. OVERTIME on a desk still runs out of its button, now with one digit too: the red −8 hangs over the left border, the P of "4 OF YOURS SLEEP" over the right one. The phone's "4 SLEEP" fits. (F5, F43; 1440x800, any fight with three who came along)
+- F99. Phone, STILL UPSTAIRS with five or more: "next ↑2" is cut at both ends ("ext ↑"), and "Boss, by day 2" at its foot. (844x390)
+- F100. Phone, five cards in the hand: the last line of the longer ones is cut in half (Conference Call+ "again for each.", Cc Everybody+). (844x390)
+- F101. In the night whoever has signed is gone from upstairs, and their number goes on hanging white in the empty air for half a second, over nobody. (desk2 0623)
 
 ## The fight: not understood
 
@@ -113,6 +118,9 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F27. ~~Doug sits: his note says "Hands over 2 hours, and loses 1 patience every time. Press him and he gets up again." It should say that he does nothing as long as he sits.~~ 0d956936ae
 - F28. ~~"Brings 2 Interns along" where there is room for one: one comes, and nothing says why.~~ 0d956936ae
 - F29. ~~"Revolution. Is now good?" stands in the top bar on the phone without a name and without a tail.~~ mended
+- F96. Ten in the row, and who signs in the night goes home (F35 says so now). But they are not among those who may come along afterwards either: Biohacker, Networker and Senior Partner had signed, the page offered four others, and the Senior Partner was the one wanted. Whoever has signed should be asked, desk or no desk (door.ts, signedOf). (desk2 0549)
+- F97. OVERTIME says −8, "70 TO 62", and the note on the same button "What they do to you: the First-Year Lawyer 136, who comes down in the night; the First-Year Lawyer 34; the Senior Partner 8". Two of the three sign before they do anything: 178 in one place and 8 in the other. (desk2, 4.1)
+- F102. UNDO pressed once too often goes back over a whole night into the day before, without a word, and there is no way forward but to play it again. It is good that it can; "back to day 1" on the button would say it before. (desk2 0644)
 
 ## The figure (main's drawing, client/figure/drawn/)
 
@@ -120,6 +128,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - D2. The Pressed Chinos have the very colour of his hands: in the mirror, and more so in the small pictures, he looks as if he had no trousers on. And they are as creased as his old ones.
 - D4. With the Bathrobe on, whatever gloves he puts on are hidden in its sleeves: nothing changes in the mirror at the one moment one looks for it.
 - D3. ~~The last night ("pass"): Tess's face and neck are much darker there than on the bus, on her horn and in the last picture.~~ mended
+- D5. The last night ("pass"): he has none of the staff cards at his neck there, in the mirror and on the map a moment later the whole bunch. SceneAsk takes no lanyards.
 
 ## The pages
 
@@ -175,6 +184,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P48. ~~Tess's line about the slippers was said to somebody in shoes.~~ mended: "Nice shoes. Whose?"
 - P49. ~~The last page counted days.~~ mended: it counts who signed
 - P50. ~~"Lunch with Dad", and no father anywhere.~~ mended: a chair is kept for him, with his card on it
+- P51. ~~UNDERLINE IT on one of two: the new name fell onto a second line, the row grew by it, the last line of the list was gone and an arrow came up.~~ mended: the two stand one over the other from the moment the line is picked, and the row keeps its height
+- P52. ~~Phone, the mirror: the fifth thing in the bag was a sliver of 8 px under GO ON, and the heading went away with the list.~~ mended: whole things only, an arrow for more, and the heading stays
+- P53. ~~A long list, scrolled: its first line cut in half under the rule.~~ mended: whole at both ends
+- P54. ~~"+$21 (Pressed Chinos $6) (Bathrobe 4)" with nothing for the 4 to belong to: he had all his patience already.~~ mended: then the bathrobe is not named
+- P55. ~~The last night: GET UP LATE, and he stood there dressed, and it was Tess who fell into the bed.~~ mended: SAY GOOD NIGHT
+- P56. ~~"It takes the place of the Dish Gloves, which goes into your bag."~~ mended: "You take off the Dish Gloves for it."
 
 ## Great turns, and what they had cost
 
@@ -190,3 +205,6 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Regular, desk, act 3's apartment: 1,157 hours in the night of day 4, exactly what was free, not a card played that day. Same Title and Promotion on the Thought Leader while all slept, Employee of the Month+ on day 3 (160 hours a round), a can for each from the Chief Efficiency Officer. A night on day 1, a day asleep, nine energy over three days, 18 patience. Earned.
 - Regular, desk, act 3's second office: 1,227 hours on day 2, nothing lost, four cards left over. Titles for All and First Day on day 1, Healthy Competition and One More Thing on day 2. $68, four energy, 4 patience. "Third fight in a row won by the same thing." **Perhaps a trick that wins by itself: the Thought Leader who outdoes the Run Club Captain, the cans of the Chief Efficiency Officer, one night.**
 - Hard, phone, act 4's first office: 1,360 hours in the night of day 3, 45 of 45 patience left. Reply All+ and Crate of Cans on day 1 and a night at once, then Cc Everybody, Vending Machine+ and Open Bar+ on the day all of his slept, for nobody upstairs could hurt him that day. "Fifth night on a day 3 that ends a fight; earned on day 1, given on day 3."
+- Regular, desk, act 4's Summit: Somebody's Wedding (1) draws five, among them Healthy Competition+ and Sleep In for nothing; Same Title (2) puts the second Thought Leader on the third step beside an Intern who stood there. +107 hours become +284 a day, the night's +427 become +1,152, and +1,538 on the next day win. Three energy, no patience lost, and found by themselves: "an Intern on step 3 is good for something". Earned, though the core is the trick below.
+- Hard, phone: the whole run is won, 107 signed in 50 days. The five fights of act 4 took 3, 3, 2, 2 and 2 days, and patience was lost in one of them.
+- Tricks that win by themselves, seen by both: cans for everybody from the Chief Efficiency Officer (Conference Call+ or One More Thing on them), the Thought Leader on step 2 or 3 outdoing the Run Club Captain, Doug sits, and one night on day 2 or 3. With Reply All and Cc Everybody nothing in act 3 or 4 is large enough. Six fights of one run.

@@ -238,7 +238,7 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{mended > 0 && <Back n={mended} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{mended > 0 && <Back n={mended} />}{mended > 0 && heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
       foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>

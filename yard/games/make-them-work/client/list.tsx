@@ -49,14 +49,16 @@ const PENCIL = 340, STAYS = 620;
  * A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. `drawn` is what the
  * pencil does to it now; until then it is seen faintly where it will go.
  */
-function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one"; readonly drawn?: Deed["why"] | undefined }) {
+function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one"; readonly drawn?: Deed["why"] | undefined; /** The room for it, where one of so many may stand by itself: beside the others, or under them. */ readonly within?: { readonly w: number; readonly h: number } }) {
   const { line: { id, level, n: had, pen }, size, drawn } = props, title = titled(id, level), n = drawn === "copy" ? had + 1 : had;
   const lined = { textDecoration: "underline 2px", textUnderlineOffset: 4 }, one = n > 1 && (props.struck === "one" || props.under === "one");
+  // It gets its + and must not grow by it: the row grew by a line, and the last one of the list was gone (a player at a desk, 2026-12-27).
+  const { within } = props, stacked = one && within !== undefined && (2 * title.length + 4) * size * 0.5 > within.w, small = stacked ? Math.min(size, within.h / 2) : size;
   const faint = { textDecoration: `${props.struck === "one" ? "line-through" : "underline"} 2px color-mix(in srgb, currentColor 30%, transparent)`, textUnderlineOffset: 4 };
   const pencil = { display: "inline-block", backgroundImage: "linear-gradient(currentColor, currentColor)", backgroundRepeat: "no-repeat", backgroundSize: "100% 2px", backgroundPosition: drawn === "remove" ? "0 56%" : "0 100%", animation: `pencil ${PENCIL}ms cubic-bezier(.4, 0, .5, 1) both` };
   return (
-    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? lined : {}) }}>
-      {one && <span>{title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
+    <span style={{ fontFamily: HAND, fontSize: small, lineHeight: stacked ? 1 : 1.15, color: PEN[pen], ...(one ? { whiteSpace: "nowrap" } : {}), ...(props.under === true ? lined : {}) }}>
+      {one && <span style={stacked ? { display: "block" } : {}}>{title}{n > 2 && ` ×${n - 1}`}{!stacked && <>&nbsp; </>}</span>}
       <span style={drawn === "remove" || drawn === "upgrade" ? pencil : props.struck === "all" ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.struck === "one" || props.under === "one" ? faint : {}}>{title}{drawn === "upgrade" && "+"}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
@@ -111,7 +113,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           <div ref={scroll} data-region={`${zone}-list`} data-beside-list="" data-zone={zone} data-glide="" onKeyDown={listArrows} style={{ overflowY: "auto", minHeight: 0, display: "flex", flexDirection: "column", touchAction: "pan-y" }}>
             {lines.map((l) => <Row key={`${l.uid}${l.crossed}`} line={l} z={z} px={px} narrow={narrow} act={deed?.why} takes={keyed(l) !== null} shown={large === l && (up !== undefined || deed === undefined || pointed === l.uid)} picked={up === l} drawn={drawn && up === l} stays={deed === undefined ? null : deed.stays} onPoint={() => setPointed(l.uid)} onPick={() => (setPicked(l.uid === picked ? null : l.uid), setPointed(l.uid))} />)}
           </div>
-          <ScrollMore list={scroll} name={`${zone}-list`} bare whole="[data-list-card], [data-crossed]" />
+          <ScrollMore list={scroll} name={`${zone}-list`} bare pieces="[data-list-card], [data-crossed]" />
         </div>
       </div>
       <div className="col" data-beside-side="" data-take-out-side="" style={{ flex: "none", width: side, minHeight: 0, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, ...(phone && two ? { paddingBottom: 50 } : {}) }}>
@@ -152,7 +154,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
         style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} />
+        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} within={{ w: z.name * 12, h: z.row - 6 }} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>

@@ -72,7 +72,7 @@ export const STOPS = {
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
 /** The bed before the last building of all, where she comes home as he gets up. */
-export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed is still warm.`, rests: { lie: "Get up late" } as Readonly<Record<string, string>> } as const;
+export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed is still warm.`, rests: { lie: "Say good night" } as Readonly<Record<string, string>> } as const;
 
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus", home: "The night bus home" } as const;

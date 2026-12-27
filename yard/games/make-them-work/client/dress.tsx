@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, words } from "../content/words.ts";
@@ -18,7 +19,7 @@ import { Bar, Behind, CORNER, GoOn, PLATE, barOf, key, looksOf } from "./parts.t
 
 export function DressPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props, phone = useForm() === "phone";
-  const mirror = useRef<HTMLDivElement>(null);
+  const mirror = useRef<HTMLDivElement>(null), hung = useRef<HTMLDivElement>(null);
   const { obs } = m;
   useEscape(() => send({ kind: "act", key: key("done") }));
   const { held, takes } = useCarry(mirror, { can: (id) => m.legal.has(`wear:${id}`), give: (id) => send({ kind: "act", key: key(`wear:${id}`) }) });
@@ -56,18 +57,23 @@ export function DressPage(props: Props) {
           </div>
         )}
       </div>
-      <div className="col" data-region="bag" style={{ ...col, left: glass.x + glass.w + (phone ? 10 : 40), right: phone ? 10 : 40, bottom: phone ? 58 : 110, height: "auto", gap: phone ? 4 : 10, alignItems: "stretch" }}>
+      <div className="col" data-region="bag" style={{ position: "absolute", top: glass.y, left: glass.x + glass.w + (phone ? 10 : 40), right: phone ? 10 : 40, bottom: phone ? 62 : 110, gap: phone ? 4 : 10, alignItems: "stretch" }}>
         <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{page.found === null || !bag.includes(page.found) ? "In your bag" : "You found"}</span></h2>
         {bag.length === 0 && <span style={{ ...PLATE, fontSize: small, alignSelf: "flex-start" }}>Nothing else to wear.</span>}
+        <div className="col" style={{ minHeight: 0, flex: "0 1 auto" }}>
+        <div ref={hung} data-region="bag-list" className="col" style={{ minHeight: 0, overflowY: "auto", gap: phone ? 4 : 10, alignItems: "stretch", touchAction: "pan-y" }}>
         {bag.map((id) => (
-          <div key={id} data-gear={id} {...takes(id)} style={{ touchAction: bag.length > (phone ? 4 : 6) ? "pan-y" : "none", opacity: held?.id === id ? 0.3 : 1 }}>
+          <div key={id} data-gear={id} {...takes(id)} style={{ flex: "none", touchAction: bag.length > (phone ? 4 : 6) ? "pan-y" : "none", opacity: held?.id === id ? 0.3 : 1 }}>
             <ActionButton actionKey={`wear:${id}`} style={{ width: "100%", display: "flex", gap: 10, alignItems: "center", textAlign: "left", textTransform: "none", whiteSpace: "normal", padding: phone ? "3px 8px" : "8px 14px", minHeight: phone ? 48 : 80, fontSize: small, cursor: "grab" }}>
               <Shown id={id} h={pic} />
               <span className="col" style={{ gap: 1, alignItems: "flex-start" }}><b>{words.name(id)} · {SLOT_NAMES[slotOf(id)]}</b><span>{words.artifactWords(id)}</span></span>
             </ActionButton>
           </div>
         ))}
-        {bag.length > 0 && bag.length < 4 && <span style={{ ...PLATE, fontSize: small, lineHeight: 1.4, alignSelf: "flex-start", padding: phone ? "4px 8px" : "8px 14px" }}>{bag.length > 1 ? "" : ((has) => (has === undefined ? "Only his own is there now. " : `It takes the place of ${theThing(has)}, which goes into your bag. `))(worn[slotOf(bag[0]!)])}Drag it onto him, or press it.</span>}
+        </div>
+        <ScrollMore list={hung} name="bag-list" bare pieces="[data-gear]" />
+        </div>
+        {bag.length > 0 && bag.length < 4 && <span style={{ ...PLATE, fontSize: small, lineHeight: 1.4, alignSelf: "flex-start", padding: phone ? "4px 8px" : "8px 14px" }}>{bag.length > 1 ? "" : ((has) => (has === undefined ? "Only his own is there now. " : `You take off ${theThing(has)} for it. `))(worn[slotOf(bag[0]!)])}Drag it onto him, or press it.</span>}
       </div>
       <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 12, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word="GO ON" /><UndoButton /></div>
       {held !== null && <div aria-hidden="true" style={{ position: "absolute", left: held.x - 45, top: held.y - 45, pointerEvents: "none", zIndex: 50, display: held.over ? "none" : undefined }}><Hanging id={held.id} h={90} /></div>}
