@@ -21,6 +21,8 @@ import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { SITS, SITS_THERE, WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
+import { afraid } from './fear.ts';
+import { speaker } from './saying.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
@@ -35,7 +37,7 @@ import { toner } from './body/toner.ts';
 import { aping, type Aping } from './aped.ts';
 import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor as waitsForFoe, type Fits, type Worn } from './body/foes.ts';
 import { fallenStill, foeStill, stillName } from './body/foe-still.ts';
-import { filmFigure } from './body/film-figure.ts';
+import { fights, filmFigure } from './body/film-figure.ts';
 import { photograph, photographed, shotsOf } from './body/film-files.ts';
 import type { Man as Trained } from './man.ts';
 
@@ -559,7 +561,9 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     const him: Trained = trained;
     unseen(him.stage);
     him.rests?.();
-    wearing = filmFigure(him, root, shots, mood, photograph, () => 0);
+    // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
+    const ruth = foe === 'ruth';
+    wearing = filmFigure(him, root, shots, photograph, leans => (!ruth ? fights(mood, leans) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
     waits = { comes: photographed(shots) };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);

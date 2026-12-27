@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """film-cut.py FROM TABLE.json [NAME...] : puts photographed figures into the game (client/skin/body/film-figure.ts). TABLE: {"shots": {file:
-[painting under FROM, tall]}, "who": {figure: [stands, strikes, frightened]}}. Each is cut out clean, made 800 px high as he stands upright, written to
+[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}}. Each is cut out clean, made 800 px high as he stands upright, written to
 client/skin/figures/film/<file>.webp, and its measures into shots.json there. `tall`: how high he would stand upright in the painting, in its px,
 judged by head, hands and boots."""
 import sys, json, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']
+D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`
 O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../client/skin/figures/film/')
 HIGH=800
 def clean(im):
@@ -21,9 +21,9 @@ def clean(im):
     return Image.fromarray(np.dstack([np.where((dist>7)[...,None],own,rgb*(1-w)+near*w),al*255]).clip(0,255).astype('uint8'))
 os.makedirs(O,exist_ok=True); J=json.load(open(O+'shots.json')) if os.path.exists(O+'shots.json') else {}; M={}
 want=set(sys.argv[3:])
-for who,poses in WHO.items():
+for who,(high,*poses) in WHO.items():
     if want and who not in want: continue
-    row={}
+    row={'high':high}
     for pose,f in zip(('stands','strikes','frightened'),poses):
         src,tall=SHOTS[f]
         if not os.path.exists(D+src+'.png'): f=poses[0]; src,tall=SHOTS[f]
@@ -32,5 +32,5 @@ for who,poses in WHO.items():
             r.save(O+f+'.webp',quality=86,method=6); A=np.asarray(r)[...,3]; low=int(np.flatnonzero((A>128).any(1))[-1]); c=np.flatnonzero((A[max(0,low-24):low+1]>128).any(0))
             M[f]={'file':f,'size':list(r.size),'foot':[int(c.min()+c.max())//2,low],'tall':HIGH}
         row[pose]=M[f]
-    J[who]=row; print(who,{p:(m['file'],m['size'],m['foot']) for p,m in row.items()})
+    J[who]=row; print(who,high,{p:(m['file'],m['size'],m['foot']) for p,m in row.items() if p!='high'})
 json.dump(J,open(O+'shots.json','w'),indent=1); open(O+'shots.json','a').write('\n')
