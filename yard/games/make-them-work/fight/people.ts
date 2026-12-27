@@ -1,75 +1,141 @@
-// The strivers (the owner's word, 2026-12-27): who they are, what they are at as he walks in, and what they do for him
-// once their week is full. They are from the story that lies under the game (letters 690 and 691). Their numbers are a
-// stand-in, as the fight is: `hours` are what they still have free, and `hits` are what they take off his patience, turn
-// by turn and round again.
+// The strivers (the owner's word, 2026-12-27): who they are, the one job each of them has, and the buildings they are in.
+// A job is the same on both sides, and only whom it hits changes. The rules that read this are rules.ts; the figures are drawn
+// by these names (client/figure/drawn).
 
 import type { Group } from "../../../packages/run/src/index.ts";
-import { RIVAL, SF, NY } from "../content/who.ts";
+import { HERO, RIVAL, SF, NY } from "../content/who.ts";
 
 /** The owner's three words, 2026-12-27: "Rarity is white collar / executive / owner". */
 export type Rung = "white" | "executive" | "owner";
-export type Person = { readonly name: string; readonly rung: Rung; readonly at: string; readonly job: string; readonly hours: number; readonly hits: readonly number[] };
+/** What somebody does each time they work; rules.ts `work` has each of these once. */
+export type Does =
+  | "strike" | "emails" | "calls" | "shrug" | "push" | "perEmail" | "perCall" | "perShrug" | "perHead" | "emailsPerCall" | "callsToEmails"
+  | "again" | "again2" | "callsToWork" | "interns" | "cans" | "lift" | "rent" | "debt" | "poach" | "crunch";
+/**
+ * What is odd about an owner. `rises`: a step up every morning. `opens`: there are two of him, and more every third day, and all have to
+ * be full on the same day. `fails`: he starts again with his next week, a step higher and with two new people. `lends`: a gift on the first day, and he wants it back.
+ */
+export type Odd = "rises" | "opens" | "fails" | "lends";
+export type Person = {
+  readonly name: string; readonly rung: Rung;
+  /** What they are at as he walks in, and what they do on his lawn in the end. */
+  readonly at: string; readonly job: string;
+  /** The hours in their week, before the building makes them more. */
+  readonly week: number;
+  readonly does: Does; readonly n: number; readonly odd?: Odd;
+};
 
-const is = (rung: Rung, hours: number, hits: readonly number[]) => (name: string, at: string, job: string): Person => ({ name, rung, at, job, hours, hits });
-const white = is("white", 15, [4, 6]), calm = is("white", 19, [3, 3, 7]), exec = is("executive", 30, [5, 8]), slow = is("executive", 34, [0, 13]), rich = is("owner", 40, [5, 9]), owner = is("owner", 70, [7, 7, 14]);
+const is = (rung: Rung) => (name: string, week: number, does: Does, n: number, at: string, job: string, odd?: Odd): Person => ({ name, rung, at, job, week, does, n, ...(odd === undefined ? {} : { odd }) });
+const white = is("white"), exec = is("executive"), owner = is("owner");
+
+/** Whom one plays, as somebody in his own row. */
+export const ME = "doug";
 
 export const PEOPLE: Readonly<Record<string, Person>> = {
-  partner: white("Accountability Partner", "Holding a stopwatch for somebody else.", "Mows your lawn"),
-  morning: calm("Morning Person", "Filming a glass of water.", "Brings the milk in"),
-  intern: white("Summer Intern", "Carrying nine coffees.", "Carries the tenth"),
-  consultant: white("Junior Consultant", "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
-  banker: white("Junior Banker", "Having dinner at the desk, at eleven at night.", "Does it again"),
-  lawyer: calm("First-Year Lawyer", "Writing down that she looked up.", "Writes down who had lunch"),
-  doctor: calm("Doctor in Training", "Asleep standing up, in an elevator.", "Looks after the others"),
-  hand: white("The One with Her Hand Up", "It was up before you came in.", "Answers the phone"),
-  runclub: white("Run Club Captain", "Running on the spot at a red light.", "Runs the errands"),
-  poster: calm("The One Who Posts About It", "Pressing return after every sentence.", "Writes the thank-you cards"),
-  vest: exec("Founder in a Vest", "Rolling up the sleeping bag under his desk.", "Airs the beds"),
-  growth: slow("Head of Growth", "Drawing a line that goes up.", "Waters the tomatoes"),
-  chief: exec("Chief of Staff", "On three phones, none of them hers.", "Writes the shift plan"),
-  recovery: slow("Director of Recovery", "Reading out his sleep score.", "Shakes out the blankets"),
-  brand: exec("Personal Brand Coach", "Photographing a book.", "Dusts the books"),
-  triathlon: exec("Vice President Who Does Triathlons", "In the pool, on a call.", "Cleans the pool"),
-  kinder: slow("Kindergarten Strategist", "Reserving a place for a child who isn't born yet.", "Ties the shoelaces"),
-  night: exec("The One Who Answers at 3 A.M.", "Replying to all.", "Drives the night bus"),
-  hustles: exec("The One with Five Side Hustles", "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
-  efficiency: exec("Chief Efficiency Officer", "Drinking lunch.", "Cooks lunch"),
-  rival: owner(RIVAL, "Mowing.", "Mows the other lawn too"),
-  founder: owner("Serial Founder", "Writing his book about failing.", "Proofreads it"),
-  carwash: owner("King of the Car Washes", "Opening the thirteenth.", "Washes the bus"),
-  retired: owner("Retired at Forty", "Following his retirement schedule. It starts at 4:30.", "Comes in anyway"),
-  angel: owner("Angel Investor", "At his second breakfast.", "Makes breakfast"),
-  fund: owner("Fund Manager", "On the treadmill, in front of eight screens.", "Watches the parking lot"),
-  rest: owner("The Woman Who Sells Rest", "Working nights on an app for falling asleep.", "Turns the lights off"),
-  club: rich("Owner of the Members' Club", "Looking over your shoulder for somebody better.", "Holds the door for everybody"),
-  philanthropist: rich("Philanthropist", "Running for a cause. It is printed on the back.", "Does the dishes"),
-  passive: rich("The Man Who Explains Passive Income", "Explaining it, for the ninth hour.", "Rakes the leaves"),
-  father: owner(NY.father, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower"),
-  mail: owner(NY.mail, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
-  admissions: owner("The Admissions Lady", "Behind a very small table.", "Lets everybody in"),
-  voice: owner(SF.voice, "Saying what day it is, very calmly.", "Asleep in a deck chair"),
-  investor: owner("The Investor", "Saying \"Love this. Keep me posted.\"", "Says no"),
-  twelve: owner("Twelve Founders", "Sleeping in turns, so that one is always awake.", "Trim the edges"),
+  [ME]: white(HERO, 0, "strike", 2, "Standing there.", "Lies in bed"),
+  intern: white("Intern", 8, "strike", 3, "Carrying nine coffees.", "Carries the tenth"),
+  banker: white("Junior Banker", 13, "emails", 3, "Having dinner at the desk, at eleven at night.", "Does it again"),
+  consultant: white("Networker", 13, "calls", 2, "First in line at the gate, on a Monday.", "Puts the chairs in a row"),
+  lawyer: white("First-Year Lawyer", 22, "perEmail", 3, "Writing down that she looked up.", "Writes down who had lunch"),
+  hustles: white("Side Hustler", 20, "perCall", 3, "Driving, selling, typing, eating, and on a call.", "Delivers lunch"),
+  morning: white("Morning Person", 22, "shrug", 4, "Filming a glass of water.", "Brings the milk in"),
+  recovery: white("Biohacker", 20, "perShrug", 2, "Reading out his sleep score.", "Shakes out the blankets"),
+  growth: white("Motivational Speaker", 16, "push", 1, "Drawing a line that goes up.", "Waters the tomatoes"),
+  partner: white("Accountability Partner", 12, "again", 1, "Holding a stopwatch for somebody else.", "Mows your lawn"),
+  runclub: white("Run Club Captain", 18, "interns", 1, "Running on the spot at a red light.", "Runs the errands"),
+  poster: white("Thought Leader", 18, "perHead", 1, "Pressing return after every sentence.", "Writes the thank-you cards"),
+  hand: white("Note Taker", 14, "callsToEmails", 2, "Her hand was up before you came in.", "Answers the phone"),
+  vest: exec("Team Lead", 42, "again2", 1, "Rolling up the sleeping bag under his desk.", "Airs the beds"),
+  night: exec("Senior Partner", 50, "emailsPerCall", 4, "Replying to all, at three in the morning.", "Drives the night bus"),
+  chief: exec("Chief of Staff", 44, "callsToWork", 1, "On three phones, none of them hers.", "Writes the shift plan"),
+  efficiency: exec("Chief Efficiency Officer", 40, "cans", 1, "Drinking lunch.", "Cooks lunch"),
+  brand: exec("Brand Coach", 42, "lift", 1, "Photographing a book.", "Dusts the books"),
+  rival: owner(RIVAL, 1, "strike", 2, "Mowing.", "Mows the other lawn too", "rises"),
+  founder: owner("Serial Founder", 1, "strike", 3, "Writing his book about failing.", "Proofreads it", "fails"),
+  carwash: owner("King of the Car Washes", 1, "strike", 4, "Opening the thirteenth.", "Washes the bus", "opens"),
+  angel: owner("Angel Investor", 1, "debt", 30, "At his second breakfast.", "Makes breakfast", "lends"),
+  passive: owner("Passive Income Man", 1, "rent", 2, "Explaining it, for the ninth hour.", "Rakes the leaves"),
+  philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
+  father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
+  mail: owner(NY.mail, 1, "crunch", 5, "Writing \"pls fix\", at three in the morning.", "Fixes it"),
+  admissions: owner("The Admissions Lady", 1, "poach", 5, "Behind a very small table.", "Lets everybody in"),
+  investor: owner("The Investor", 1, "debt", 30, "Saying \"Love this. Keep me posted.\"", "Says no", "lends"),
+  twelve: owner("Twelve Founders", 1, "strike", 5, "Sleeping in turns, so that one is always awake.", "Trim the edges", "opens"),
 };
-/** How much more time they have, and how much harder it comes, in each act: a stand-in too. */
-export const GROWS: readonly number[] = [1, 1.2, 1.35, 1.5];
+export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 
-const office = (act: number, ...foes: string[]): Group => ({ act, rank: "fight", foes });
-const flat = (act: number, ...foes: string[]): Group => ({ act, rank: "hard", foes });
-const last = (act: number, ...foes: string[]): Group => ({ act, rank: "boss", foes });
+// ---------------------------------------------------------------------------
+// The buildings.
 
-export const GROUPS: Readonly<Record<string, Group>> = {
-  lawn: { ...office(1, "partner"), soft: true },
-  recoveryroom: { ...office(1, "recovery"), soft: true }, slides: office(1, "consultant", "intern"), kitchen: office(1, "morning", "poster"), study: office(1, "hand", "lawyer"), errands: office(1, "runclub", "morning"),
-  golfhouse: flat(1, "triathlon", "morning"), homeoffice: flat(1, "brand", "intern"), sauna: flat(1, "recovery", "partner"),
-  lunch: last(1, "rival"),
-  lawoffice: { ...office(2, "lawyer", "hand"), soft: true }, nightdesk: { ...office(2, "banker", "doctor"), soft: true }, garage: office(2, "vest", "intern"), longtable: office(2, "growth", "consultant"), thesis: office(2, "hand", "partner", "lawyer"),
-  penthouse: flat(2, "chief", "recovery"), triplex: flat(2, "hustles", "triathlon"),
-  retreat: last(2, "founder"), thirteenth: last(2, "carwash"), villa: last(2, "retired"),
-  studio: { ...office(3, "brand", "morning"), soft: true }, glassfloor: { ...office(3, "growth", "banker"), soft: true }, corridor: office(3, "chief", "lawyer"), boathouse: office(3, "runclub", "triathlon"), places: office(3, "kinder", "hand"),
-  members: flat(3, "club", "poster"), heights: flat(3, "passive", "efficiency"),
-  breakfast: last(3, "angel"), screens: last(3, "fund"), sleeplab: last(3, "rest"),
-  quiet: { ...office(4, "night", "banker"), soft: true }, tower: { ...office(4, "efficiency", "chief"), soft: true }, gala: office(4, "philanthropist", "poster"), summit: office(4, "growth", "vest"), waiting: office(4, "kinder", "hustles"),
-  pool: flat(4, "passive", "triathlon"), garden: flat(4, "club", "recovery"),
-  rooflawn: last(4, "father"), plsfix: last(4, "mail"), smalltable: last(4, "admissions"), calmvoice: last(4, "voice"), posted: last(4, "investor"), lighthouse: last(4, "twelve"),
+/** Somebody by name, and on which step they are where it is not the first: "intern*2". */
+type Who = string;
+export type Building = {
+  readonly act: number; readonly rank: Group["rank"]; readonly soft?: boolean;
+  /** Who comes down, in groups, each group in an order the seed draws. */
+  readonly who: readonly (readonly Who[])[];
+  /** How many times as long the weeks of each group are. */
+  readonly weeks: readonly number[];
+  /** Whoever sits at the top: full, and the fight is won. The day they come down (0: when nobody else is left upstairs), and their week. */
+  readonly top: readonly [who: Who, day: number, week: number];
+  /** How many are in the room on the first morning, and how many it fills up to, one more each day. */
+  readonly first: number; readonly least: number;
 };
+export const readWho = (who: Who): readonly [id: string, step: number] => ((at) => (at < 0 ? [who, 1] : [who.slice(0, at), Number(who.slice(at + 1))]))(who.indexOf("*"));
+
+type Lay = Pick<Building, "who" | "top"> & Partial<Pick<Building, "weeks" | "first" | "least" | "soft">>;
+const of = (act: number, rank: Group["rank"], usual: Pick<Building, "weeks" | "first" | "least">) => (lay: Lay): Building => ({ act, rank, ...usual, ...lay });
+
+const office1 = of(1, "fight", { weeks: [1, 1.3], first: 2, least: 3 }), flat1 = of(1, "hard", { weeks: [1.2, 1.6], first: 2, least: 4 }), last1 = of(1, "boss", { weeks: [1.2, 1.7, 2.5], first: 3, least: 5 });
+const office2 = of(2, "fight", { weeks: [1.2, 1.8], first: 3, least: 4 }), flat2 = of(2, "hard", { weeks: [1.3, 2], first: 3, least: 5 }), last2 = of(2, "boss", { weeks: [1.1, 1.8, 3.2], first: 4, least: 5 });
+const office3 = of(3, "fight", { weeks: [1.4, 2.4], first: 3, least: 5 }), flat3 = of(3, "hard", { weeks: [1.6, 2.8], first: 4, least: 5 }), last3 = of(3, "boss", { weeks: [1.5, 2.8, 5], first: 4, least: 5 });
+const office4 = of(4, "fight", { weeks: [2, 3.6], first: 4, least: 5 }), flat4 = of(4, "hard", { weeks: [2.2, 4], first: 4, least: 5 }), last4 = of(4, "boss", { weeks: [2, 3.8, 7], first: 4, least: 5 });
+
+export const BUILDINGS: Readonly<Record<string, Building>> = {
+  // Act 1, Bryce's Saturday.
+  lawn: office1({ soft: true, who: [["intern"], ["intern", "banker"]], top: ["partner", 0, 40], first: 1 }),
+  recoveryroom: office1({ soft: true, who: [["intern"], ["morning", "intern"]], top: ["recovery", 0, 40], first: 1 }),
+  slides: office1({ who: [["consultant", "intern"], ["hustles", "intern"]], top: ["vest", 0, 70] }),
+  kitchen: office1({ who: [["morning", "intern"], ["poster", "banker"]], top: ["growth*2", 0, 70] }),
+  study: office1({ who: [["banker", "intern"], ["hand", "lawyer"]], top: ["lawyer*2", 0, 70] }),
+  errands: office1({ who: [["runclub", "morning"], ["partner", "intern"]], top: ["poster*2", 0, 70] }),
+  golfhouse: flat1({ who: [["banker", "lawyer"], ["intern*2", "consultant", "partner"]], top: ["night", 0, 130] }),
+  homeoffice: flat1({ who: [["intern", "banker"], ["poster", "intern*2", "growth"]], top: ["brand", 0, 130] }),
+  sauna: flat1({ who: [["morning", "intern"], ["recovery*2", "partner", "morning"]], top: ["efficiency", 0, 130] }),
+  lunch: last1({ who: [["intern", "banker", "intern"], ["lawyer", "banker*2", "partner", "intern*2"], ["vest"]], top: ["rival*2", 0, 360] }),
+  // Act 2, one of three cities.
+  lawoffice: office2({ soft: true, who: [["banker", "lawyer", "intern"], ["hand", "lawyer*2"]], top: ["night", 0, 150] }),
+  nightdesk: office2({ soft: true, who: [["banker", "banker", "intern"], ["partner", "lawyer*2"]], top: ["vest*2", 0, 150] }),
+  garage: office2({ who: [["intern", "runclub", "growth"], ["poster*2", "intern*2"]], top: ["vest*2", 0, 180] }),
+  longtable: office2({ who: [["consultant", "hustles", "intern"], ["growth*2", "consultant", "poster"]], top: ["chief", 0, 180] }),
+  thesis: office2({ who: [["hand", "consultant", "partner"], ["lawyer*2", "banker*2"]], top: ["night", 0, 180] }),
+  penthouse: flat2({ who: [["consultant", "hustles", "morning"], ["hustles*2", "partner", "consultant*2"]], top: ["chief*2", 0, 260] }),
+  triplex: flat2({ who: [["morning", "recovery", "intern"], ["recovery*2", "morning*2", "growth"]], top: ["efficiency*2", 0, 260] }),
+  retreat: last2({ who: [["intern", "runclub", "poster"], ["intern*2", "poster", "partner", "growth", "banker*2"], ["brand", "lawyer*2"]], top: ["founder", 2, 130] }),
+  thirteenth: last2({ who: [["consultant", "intern", "hustles"], ["consultant*2", "hustles*2", "growth*2", "runclub"], ["chief", "hustles*3"]], top: ["carwash", 3, 450] }),
+  // Act 3, larger again.
+  studio: office3({ soft: true, who: [["poster", "morning", "growth"], ["poster*2", "hustles*2", "consultant"]], top: ["brand*2", 0, 420] }),
+  glassfloor: office3({ soft: true, who: [["banker", "lawyer", "consultant"], ["hand*2", "lawyer*2", "banker*2"]], top: ["night*2", 0, 420] }),
+  corridor: office3({ who: [["consultant*2", "hustles", "partner"], ["hustles*2", "hand", "consultant*2"]], top: ["chief*2", 0, 480] }),
+  boathouse: office3({ who: [["runclub*2", "intern*2", "growth"], ["poster*2", "partner", "growth*2"]], top: ["vest*3", 0, 480] }),
+  places: office3({ who: [["morning*2", "recovery", "hand"], ["recovery*2", "morning*2", "partner"]], top: ["efficiency*2", 0, 480] }),
+  members: flat3({ who: [["poster*2", "growth", "banker*2"], ["lawyer*3", "partner", "poster*2"]], top: ["philanthropist", 0, 700] }),
+  heights: flat3({ who: [["banker*2", "consultant", "intern*2"], ["hand*2", "morning*2", "lawyer*2", "hustles"]], top: ["passive", 0, 700] }),
+  breakfast: last3({ who: [["banker", "morning", "lawyer"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant*2", "night"]], top: ["angel", 0, 3000] }),
+  // Act 4, New York or San Francisco.
+  quiet: office4({ soft: true, who: [["banker*2", "lawyer*2", "hand*2"], ["lawyer*3", "banker*2", "partner"]], top: ["night*3", 0, 1100] }),
+  tower: office4({ soft: true, who: [["consultant*2", "hustles*2", "intern*3"], ["hustles*3", "consultant*2", "growth*2"]], top: ["chief*3", 0, 1100] }),
+  gala: office4({ who: [["runclub*2", "poster*2", "growth*2"], ["poster*3", "runclub*2", "partner"]], top: ["philanthropist", 0, 1300] }),
+  summit: office4({ who: [["growth*2", "poster*2", "intern*3"], ["partner*2", "poster*3", "growth*2"]], top: ["vest*4", 0, 1300] }),
+  waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["recovery*3", "morning*3", "hustles*2"]], top: ["efficiency*3", 0, 1300] }),
+  pool: flat4({ who: [["banker*2", "consultant*2", "lawyer*2"], ["night", "lawyer*3", "hand*2"]], top: ["passive*2", 0, 1900] }),
+  garden: flat4({ who: [["poster*2", "growth*2", "runclub*2"], ["vest", "poster*3", "partner*2"]], top: ["philanthropist*2", 0, 1900] }),
+  rooflawn: last4({ who: [["banker*2", "lawyer*2", "intern*3"], ["lawyer*3", "banker*3", "partner*2", "poster*2"], ["vest*2", "night"]], top: ["father*3", 0, 5000] }),
+  plsfix: last4({ who: [["banker*2", "hand*2", "consultant*2"], ["lawyer*3", "banker*3", "partner"], ["night", "chief"]], top: ["mail", 0, 5000] }),
+  smalltable: last4({ who: [["morning*2", "poster*2", "consultant*2"], ["recovery*3", "morning*2", "hustles*3"], ["efficiency", "brand"]], top: ["admissions", 0, 5000] }),
+  posted: last4({ who: [["banker*2", "morning*2", "lawyer*2"], ["banker*3", "lawyer*2", "recovery*3", "hand*2"], ["consultant*2", "night*2"]], top: ["investor", 0, 9000] }),
+  lighthouse: last4({ who: [["consultant*2", "intern*3", "hustles*2"], ["growth*3", "hustles*3", "runclub*2"], ["chief*2", "vest*2"]], top: ["twelve", 3, 2200] }),
+};
+
+/** Who is in it, once each, whoever sits at the top first. */
+const everybody = ({ who, top }: Building): readonly string[] => [...new Set([top[0], ...who.flat()].map((x) => readWho(x)[0]))];
+export const GROUPS: Readonly<Record<string, Group>> = Object.fromEntries(Object.entries(BUILDINGS).map(([id, b]) => [id, { act: b.act, rank: b.rank, ...(b.soft === true ? { soft: true } : {}), foes: everybody(b) }]));

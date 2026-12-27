@@ -1,0 +1,50 @@
+// How long each moment of a step takes on the page. A night begins slowly and gets faster with every job, and no turn takes longer
+// than `LIMIT`, however much is done in it.
+
+import type { Ev } from "./rules.ts";
+
+const LIMIT = 8000;
+/** Up to here a long turn runs as it is laid, and from here on ever faster towards the limit. */
+const EASY = 4200;
+/** How long the clock and the sum of a night stand, and the quiet after a won fight. */
+const AFTER_NIGHT = 900, AFTER_WON = 1900, AFTER_LOST = 1200;
+
+/** When each event begins, in ms, and when all of it is over. */
+export type Laid = { readonly at: readonly number[]; readonly ms: number };
+
+const squeezed = (t: number): number => (t <= EASY ? t : EASY + (LIMIT - EASY) * (1 - Math.exp(-(t - EASY) / (LIMIT - EASY))));
+
+export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
+  const works = ev.reduce((n, e) => n + (e.t === "work" ? 1 : 0), 0), at: number[] = [];
+  let t = 0, i = 0, night = false;
+  const beat = (): number => (night ? Math.max(9, 210 * 0.93 ** i) : Math.max(45, Math.min(230, 2300 / Math.max(6, works))));
+  for (const e of ev) {
+    at.push(t);
+    const b = beat();
+    switch (e.t) {
+      case "work": i++; t += b * 0.45; break;
+      case "strike": t += b * 0.4; break;
+      case "make": t += b * 0.35; break;
+      case "step": t += b * 0.5; break;
+      case "card": t += 60; break;
+      case "horn": t += 900; break;
+      case "sits": t += 150; break;
+      case "aim": t += 60; break;
+      case "full": t += night ? 260 : 420; break;
+      case "anew": t += night ? 200 : 380; break;
+      case "grow": t += 160; break;
+      case "reopen": t += 320; break;
+      case "join": t += night ? Math.max(40, b * 1.6) : 300; break;
+      case "arrive": t += night ? 60 : 170; break;
+      case "poach": t += 420; break;
+      case "sleep": t += 60; break;
+      case "night": night = true; t += 420; break;
+      case "round": t += Math.max(60, 200 - 14 * e.r); break;
+      case "theirs": t += night ? 880 : 380; night = false; i = Math.min(i, 3); break;
+      case "morning": t += 120; break;
+    }
+  }
+  const last = squeezed(t) + (night ? AFTER_NIGHT : 0) + (over === "won" ? AFTER_WON : over === "lost" ? AFTER_LOST : 120);
+  return { at: at.map(squeezed), ms: Math.round(last) };
+}
+export const msOf = (ev: readonly Ev[], over: "won" | "lost" | null): number => lay(ev, over).ms;
