@@ -6,7 +6,6 @@ import { useEffect, useRef } from "react";
 import type { CardUid } from "@yard/core";
 import type { SymbolName } from "../../shared/theme/symbols.ts";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
-import { closedAt } from "../../shared/layout/closed.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import { signsOf } from "../../shared/ui/Corner.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
@@ -42,20 +41,11 @@ function Leader(props: { readonly from: { readonly x: number; readonly y: number
 const PANEL_W = 380;
 
 /**
- * Where the words stand, the same in every position: in the stage's open middle, off Augie's side of it, under the case
- * band. Once the case has closed its file lies across the middle with the stamp on it, and they stand under both.
- * Regression (a new player, 2026-12-23): the last words of four positions of six lay under them and could not be read.
+ * Where the words stand, the same in every position and at every moment of it: in the stage's open middle, off Augie's side
+ * of it, under the case band. The file of a closed case lies on the table, where the cards were, and never comes near them.
  */
-export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): Rect {
+export function panelRect(m: Pick<EncounterModel, "layout">): Rect {
   const l = m.layout;
-  if (closed) {
-    const { file, stamp } = closedAt(l.backdrop, true);
-    const y = file.y + file.h + stamp.letters * 0.35;
-    // On a phone they reach as far as the stamp, half of it 2.4 letters long.
-    const w = l.phone === true ? stamp.x - 2.5 * stamp.letters - 8 - file.x : PANEL_W * l.u;
-    // On a desk off the middle, where a foe who is left stands.
-    return { x: l.phone === true ? file.x : l.backdrop.w / 2 - w, y, w, h: l.bottom.y + l.bottom.h - y - 8 };
-  }
   if (l.phone === true) {
     // The room between Augie and the first of the foes, under the band and the sign at the door.
     const y = l.caseBand.y + l.caseBand.h + 4;
@@ -120,7 +110,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   if (said === null) return null;
   const { m } = props;
   const { lesson, right } = said;
-  const r = panelRect(m, over && snap.obs?.screen.view !== "encounter");
+  const r = panelRect(m);
   const frame = { x: 0, y: 0, w: m.layout.backdrop.w, h: m.layout.bottom.y + m.layout.bottom.h };
   const marks = guideMarks(snap);
   const cardUid = marks?.card ?? marks?.spend[0] ?? null;
@@ -169,7 +159,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
           )}
         </aside>
       </div>
-      {/* On a phone the way out hangs left of the corner's signs, where no card he picks up comes, until the case closes and its file comes to the middle: then it stands in the words, as at the desk. Regression (a look at a phone, 2026-12-24): the third and the fourth card lay over it. */}
+      {/* On a phone the way out hangs left of the corner's signs, where no card he picks up comes, until the turn is played: then it stands in the words, as at the desk. Regression (a look at a phone, 2026-12-24): the third and the fourth card lay over it. */}
       {!end && phone && !over && (
         <div className="teach-out" style={{ right: `calc(var(--tabs-right) + ${signsOf(snap, true).length} * (var(--tab-w) + var(--tab-gap)))` }}>
           <LeaveTutorial />

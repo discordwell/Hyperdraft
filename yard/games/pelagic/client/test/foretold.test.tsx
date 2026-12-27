@@ -15,8 +15,8 @@ import { boardOf } from "../board/board.ts";
 import { asEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { Ahead, Outcome, PgState } from "../shape.tsx";
-import { VALUE, mechOf } from "../shape.tsx";
-import { NO_DRAFT, ahead, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
+import { KEY, VALUE, mechOf } from "../shape.tsx";
+import { NO_DRAFT, ahead, guardsOf, outcomeOf, played, problemIn, quiet, sameOrder, orderOf, unreadBy } from "../turn.tsx";
 import { KEEPSAKES, dice, loose, looseKeys, looseOrders } from "./loose.ts";
 import { BOTH, drawn, eventsOf, go, keysOf, modelOf, stateOf, storeOf } from "./page.ts";
 
@@ -172,5 +172,22 @@ describe("what is still held", () => {
       }
     }
     expect([...met].sort()).toEqual(["e", "g", "s", "w"]);
+  });
+
+  // A player, 2026-12-27, pulled a card onto a strike to have its fish guard there.
+  it("shows a follower's card held on a strike as it stands once it has joined and guards there", () => {
+    let met = 0;
+    for (const { seed, states } of fights) for (const s of some(states, 2)) {
+      const t = engine.observe(s).turn!, plays = keysOf(s).filter((k) => /^play:\d+$/.test(k)) as Parameters<typeof guardsOf>[1][];
+      for (const key of plays) for (const guards of guardsOf(t, key).slice(0, 2)) {
+        const held = ahead(t, { t: "key", key, guards })!, after = go(s, key), was = new Set(fallOf(quiet(s.inner))!.followers.map((f) => f.id));
+        const joined = fallOf(quiet(after.inner))!.followers.find((f) => !was.has(f.id) && f.card === Number(key.slice(5)))!;
+        if (held.now!.unknown.draws > 0 || engine.observe(after).turn === null) continue;
+        const given = engine.observe(go(after, KEY.order(joined.id, { kind: "g", guards }))).turn!;
+        expect({ blocks: held.blocks, hp: held.outcome?.after.hp }, `fight ${seed}: ${key} before ${guards}`).toEqual({ blocks: given.blocks, hp: given.outcome?.after.hp });
+        met++;
+      }
+    }
+    expect(met).toBeGreaterThan(5);
   });
 });

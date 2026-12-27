@@ -435,6 +435,20 @@ export function comersOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Com
   });
 }
 
+/** Each of them as it will stand there (turn.tsx `comesIn`), its nerve and its push, by the uid it stands in the dark under. */
+export function comersStand(comers: readonly Comer[], turn: Pick<CageTurn, "comes"> | null): ReadonlyMap<number, CageThing> {
+  const left = [...(turn?.comes ?? [])];
+  return new Map(comers.flatMap((c) => ((i) => (i < 0 ? [] : [[c.uid, left.splice(i, 1)[0]!.x] as const]))(left.findIndex((x) => x.enemy === c.enemy))));
+}
+
+/** Whether they come in as this turn ends, all there is here being shut in then: as it stands, or as the card held would have it. */
+export function comesNow(cage: Pick<CageView, "door" | "things"> | null, preview: Pick<PlayPreview, "door" | "things"> | null): boolean {
+  if (cage === null) return false;
+  const { press, slips, then } = (preview ?? cage).door;
+  const inside = preview === null ? cage.things.map((x) => x.inCage || then?.inside.includes(x.uid) === true) : Object.entries(preview.things).map(([uid, x]) => x.inCage || then?.inside.includes(Number(uid)) === true);
+  return press === "shut" && (slips ?? []).length === 0 && inside.every((x) => x);
+}
+
 /** The things to come as the page's observation says them, those already in with them. */
 function toCome(m: Pick<Model, "obs" | "shown">): readonly Coming[] {
   const o = pageObs(m);

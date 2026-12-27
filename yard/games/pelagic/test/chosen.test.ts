@@ -117,6 +117,11 @@ describe("mana", () => {
     const { glow, drift } = colours({ glow: 3, drift: 2 }, { hand: ["middling", "drifts"] }).cast("middling").s.mana;
     expect([glow, drift]).toEqual([1, 1]);
   });
+  it("pays for a follower so that a card its joining makes cheaper stays within reach (2026-12-27)", () => {
+    const w = new Water({ hand: ["wreckfish", "spawning-run", "brittle-star"] });
+    w.s.mana = { glow: 1, drift: 1, heat: 0, any: 0 };
+    expect(w.cast("wreckfish", { young: true }).cast("spawning-run").floor).toHaveLength(3);
+  });
   it("of any colour pays a cost of two colours that has lost one (2026-12-22)", () => {
     expect(colours({ glow: 1 }, { floor: ["both"] }).rise("both").cast("both").floor).toHaveLength(1);
   });
