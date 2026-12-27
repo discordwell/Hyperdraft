@@ -64,7 +64,16 @@ const burner = (p: Pen): string =>
   p.bar("M112 112H152", iron, 9) + p.solid(oval(162, 112, 13, 27), brass, { lit: 3, shade: 5 }) + p.line("M154 96H170M152 106H172M152 118H172M154 128H170", brass.dark, 4, 0.8) +
   p.solid("M40 126H128C150 134 156 158 146 186H22C12 158 18 134 40 126Z", wood, { lit: 4, shade: 10 }) + p.solid(slab(18, 174, 132, 12, 4), brass, { lit: 2, shade: 3 });
 
-export const aboard: Readonly<Record<string, (p: Pen) => string>> = { purse, deck, chart, draw, discard, burnt, book, burner };
+/** The quay's fog horn, for all sound: on, it is heard; off, it is struck through. */
+const horn = (on: boolean) => (p: Pen): string =>
+  p.bar("M84 120V172", iron, 13) + p.solid("M50 170H122L132 186H40Z", wood, { lit: 3, shade: 6 }) +
+  p.solid("M44 74C80 72 106 58 124 26V160C106 128 80 114 44 112Z", brass, { lit: 4, shade: 12 }) + p.line("M68 76V110M92 66V120", brass.dark, 5, 0.6) + p.solid(slab(24, 68, 24, 50, 7), brass, { lit: 3, shade: 6 }) +
+  p.solid(oval(124, 93, 15, 70), brass, { lit: 3, shade: 5 }) + p.fill(oval(127, 93, 9, 57), hole) +
+  (on
+    ? p.line("M152 68C163 84 163 102 152 118", sheet.light, 10) + p.line("M172 46C194 76 194 110 172 140", sheet.light, 10, 0.8)
+    : p.line("M26 24L176 172", hole, 24, 0.85) + p.line("M26 24L176 172", coral.base, 13));
+
+export const aboard: Readonly<Record<string, (p: Pen) => string>> = { purse, deck, chart, draw, discard, burnt, book, burner, horn: horn(true), "horn-off": horn(false) };
 
 /** Where the flames stand in Pip's lantern: x, y of the foot, and how tall. */
 const FLAMES: readonly (readonly (readonly [x: number, y: number, tall: number])[])[] = [

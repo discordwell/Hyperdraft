@@ -281,7 +281,8 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
   const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
   const piles: Rect = { x: W - pilesEnd("phone"), y: H - TAP, w: 3 * PILES.phone.w, h: TAP };
-  const hand: Rect = { x: 6, y: handTop, w: W - WALL.phone - 12, h: tabH };
+  // On the lowest phones the corner's stones reach down to it: it ends before them.
+  const hand: Rect = { x: 6, y: handTop, w: W - (handTop < cornerFoot("phone") ? STONE.phone.w - 2 : WALL.phone) - 12, h: tabH };
 
   // The plates under the feet, and the stage over them.
   // Names on adds no line on a phone: a tap on a figure's column lists every chip by name with its words (stage 2: a

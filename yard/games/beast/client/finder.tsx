@@ -236,7 +236,7 @@ export function Finder(props: {
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5, textPx);
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 5 : 6, textPx);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>

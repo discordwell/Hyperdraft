@@ -426,10 +426,10 @@ export const pinkie = part({
 
 export const pouch = part({
   id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 3, places: 1, n: {},
-  // It stowed for nothing, with none of the prices of stowing: now it does so at once, at the same prices as any hand (asked for so, 2026-12-23).
-  text: "Can stow a container or wreck in the turn it grabs it.",
+  // Every hand stows in the turn it takes since 2026-12-27, which was all that this one could: now stowing does not cost it its act.
+  text: "Once a turn, when it has stowed, it can act again.",
   job: "the hand that clears the deck",
-  on: { stowsNow: () => true },
+  on: { stowed: (c, a) => { if (a.memo["emptied"] === c.s.turn) return; c.memo(a, "emptied", c.s.turn); c.again(a); } },
   own: { name: "Deep Pouch", grip: 4, text: "When it has stowed, it has its full grip again.", on: { stowed: (c, a) => c.refresh(a) } },
   metal: { name: "Packed Whole", grip: 4, text: "What it stows has its full number again.", on: { stowed: (c, _a, _n, x) => c.grow(x, Math.max(0, c.own(x) - x.n)) } },
 });

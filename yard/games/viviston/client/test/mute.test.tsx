@@ -24,7 +24,7 @@ vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLea
 const told: boolean[] = [];
 vi.mock("../sound/mouth.ts", async (own) => ({ ...(await own<object>()), keeps: (s: { readonly sound: boolean }) => void told.push(s.sound) }));
 const { useSoundKey } = await import("../mute.tsx");
-const { Title } = await import("../title.tsx"), { Signs } = await import("../corner.tsx"), { EndPage } = await import("../ending.tsx"), { INTRO, Reader } = await import("../comic/reader.tsx");
+const { Title } = await import("../title.tsx"), { Signs } = await import("../corner.tsx"), { EndPage } = await import("../ending.tsx"), { INTRO, Reader } = await import("../comic/reader.tsx"), { Open } = await import("../handbook/open.tsx"), { turn } = await import("../handbook/way.ts");
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
   slice: { init: () => fresh, model: (i: Parameters<GameClient<Shape>["slice"]["model"]>[0]): Model => ({ obs: i.obs, newest: i.obs, purse: { blood: 1, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }), update, onStep: (_: unknown, local: unknown) => local, cancel: letGo },
@@ -33,7 +33,7 @@ const game = {
 const opened = (): Store<Shape> => new Store<Shape>({ game, clock: new ManualClock(), storage: memoryStore(), strict: true, randomSeed: () => 7, replayer: fakeReplayer });
 const signs = (store: Store<Shape>, page: ReactElement): readonly string[] => [...renderToStaticMarkup(<StoreContext.Provider value={store as unknown as Store<GameShape>}>{page}</StoreContext.Provider>).matchAll(/<button[^>]*data-control="sound"[^>]*>/g)].map(([it]) => /aria-label="([^"]*)"/.exec(it)?.[1] ?? "");
 /** Where the comic hangs is all it asks of the page. */
-const comic: typeof signs = (...of) => { vi.stubGlobal("document", { body: null }); try { return signs(...of); } finally { vi.unstubAllGlobals(); } };
+const comic: typeof signs = (...of) => { vi.stubGlobal("document", { body: null, querySelector: () => null }); try { return signs(...of); } finally { vi.unstubAllGlobals(); } };
 beforeEach(() => { vi.stubEnv("SSR", false); });
 
 it.each([["a desk", 1440, 900, "desk"], ["a phone", 844, 390, "phone"], ["a small phone", 667, 331, "phone"]] as const)("every kind of page has the sound's switch, on %s", (_, w, h, form) => {
@@ -45,8 +45,8 @@ it.each([["a desk", 1440, 900, "desk"], ["a phone", 844, 390, "phone"], ["a smal
     expect(signs(store, <Signs phone={form === "phone"} {...has()} />), "every page of a run").toEqual(says);
     for (const why of ["tells", "again"] as const) for (const at of [0, INTRO.length - 1]) expect(comic(store, <Reader open={{ pages: INTRO, why, on: "Go on", at, then: () => undefined }} heard={has()} />), `page ${at} of the comic`).toEqual(says);
   }
-  // The last page of a run draws the signs itself.
-  store.setSettings({ sound: true }); store.newRun("regular"); const { model } = store.getSnapshot(), page: NonNullable<Model["obs"]>["page"] = { at: "end", won: false, arrived: 0, wounds: [0, 0, 0, 0, 0] };
+  // The last page of a run draws the signs itself, and the wiki lies over all of them.
+  store.setSettings({ sound: true }); store.newRun("regular"); const { model } = store.getSnapshot(); for (const way of [[null], ["t:stow"]]) { turn(way); expect(comic(store, <Open run={model.obs} over={null} heard={has()} />), `the wiki at ${way}`).toEqual(["Sound is on"]); } turn([]); const page: NonNullable<Model["obs"]>["page"] = { at: "end", won: false, arrived: 0, wounds: [0, 0, 0, 0, 0] };
   expect(signs(store, <EndPage box={box} model={{ ...model, obs: { ...model.obs!, page } }} send={send} />), "the end").toEqual(["Sound is on"]);
 });
 

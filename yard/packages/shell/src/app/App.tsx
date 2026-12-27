@@ -27,6 +27,7 @@ import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettl
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
+import { SoundLayer } from "../ui/Sound.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
@@ -60,7 +61,8 @@ import { needsStage } from "./turn.ts";
 import { BoxContext, boxNow, keepBox } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
-import { onTheWay, routeKey, spendsOnSpace } from "./keys.ts";
+import { onTheWay, routeKey, spendsOnSpace, typing } from "./keys.ts";
+import { soundKey } from "./sound.ts";
 import { Ending } from "./Ending.tsx";
 import { DealsPage } from "./DealsPage.tsx";
 import { Title } from "./Title.tsx";
@@ -662,6 +664,8 @@ export function App() {
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
     const onKey = (e: KeyboardEvent) => {
+      // S is the sound's everywhere, whatever lies over the page or plays on it.
+      if (!asking.current && !typing(e.target) && soundKey(store, e)) return;
       // Nor while the game's wiki is open over the page: its keys are its own (wiki/Layer.tsx).
       // Nor under the picture of the page that goes, which stands until the one that comes is whole (turn.ts).
       if (!asking.current && !waiting.current && !wiki.isOpen() && (store.turning === "goes" ? onTheWay(e) : !store.waits)) void (wikiTakes(store, e) || routeKey(store, e));
@@ -769,8 +773,10 @@ export function App() {
   const layers: ReactNode = (
     <BoxContext.Provider value={f}>
       {framed ? <StepBack box={f} motion={motionOn}>{page}</StepBack> : page}
-      {/* Deck, map, wiki, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
+      {/* Deck, map, wiki, sound, menu at the top right of every page of a run, and over an open drawer (ui/Corner.tsx). */}
       {!waits && intro === null && hasCorner(views, snap) && <CornerLayer box={f} fight={kind === "fight"} panel={over === null ? null : over.bar === true ? "bar" : "covers"} inert={coachedOver || wikiOver || s.way === true} />}
+      {/* The speaker, on a page whose own there is none of (ui/Sound.tsx). What lies over the page has a way back to it. */}
+      {s.drawer === null && !wikiOpen && <SoundLayer box={f} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
       <WikiLayer box={f} />
       {/* One tooltip layer over every page. */}

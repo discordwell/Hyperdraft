@@ -18,6 +18,7 @@ import { useLostFight } from "../../lookback/asking.ts";
 import { Art, Picture } from "../../ui/Art.tsx";
 import { paintedOf, useFoePicture } from "../../ui/Foe.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
+import { SoundButton, Speaker } from "../../ui/Sound.tsx";
 import { against } from "../../ui/Tip.tsx";
 import { Card } from "../../ui/card/Card.tsx";
 import type { ExplainAt } from "../../ui/explain.ts";
@@ -217,6 +218,7 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
           nav={NAV}
           types={types}
           shuts={!hasCorner(game.views, snap)}
+          sound={<SoundButton row className="wk-shut wk-sound"><Speaker size={22} /></SoundButton>}
           lost={lost}
           tutorial={tutorial}
           Plan={Plan}

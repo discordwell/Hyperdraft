@@ -202,7 +202,7 @@ export const ABOARD = {
 export const ARM = {
   title: "Which arm do you grow?",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
-  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
+  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; const a = nth.startsWith("eighth") ? "An" : "A"; return more ? `${a} ${nth} arm, and a hand more each turn.` : `${a} ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
 /** What the next press does, on the name of what is picked (asked for so, 2026-12-23): alone, and with what it is done to. */
 const low = (name: string): string => name.replace(/^(A|An|The|Your) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });
