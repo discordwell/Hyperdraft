@@ -6747,3 +6747,9 @@ Of the last boss, which kills whoever sees all of it, so that only one burnt-out
 > oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
 
 - Exact wording and place: keep it through the new look.
+
+### 5.230 Ramp up testing and improvement, every game (2026-12-27)
+
+About 21:47 UTC:
+
+> Okay, excellent! We are generally much less loaded; we can ramp up the testing and improvement in games across the board!
