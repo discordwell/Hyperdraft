@@ -3,13 +3,13 @@
 // card; what they keep in a fight is `deeds` of the fight (night.ts). limit.ts asks here at the places its rule has anyway.
 
 import type { Amount, CardDef, CardFace, CardNow, CardUid, DelayedEffect, Effect, EffectCtx, EncSim, EnemyState, EnemyUid, FoeHit, FoeTrait, Game, GameState, Mechanic, Op, PlayWay, RunState } from "../../../packages/core/src/index.ts";
-import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
+import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginPick, cannotPlay, cardId, changeEnergy, changeStacks, cloneState, createCard, createLog, defOf, effectText, encSim, endTurn, enemyByUid, enemyDef, evalAmount, faceNow, faceOf, fireHook, gainPlace, handAtEndOfTurn, hesitate, loseHp, needsTarget, nextAction, partsInHand, playCard, playsAlone, pushEffect, redrawPiles, relicDef, relicId, rollBelow, runEffect, runPushed, showAgain, showMove, staticsOf, targetsOf, toDiscard, toExhausted, toHandFree, toHandOrDiscard, textAtEach, touchable, withNumbers, yourDoing, zoneOf } from "../../../packages/core/src/index.ts";
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
 import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullIn, grows, halved, has, keptLess, learned, less as lessByThings, oneMore, ownLess, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
-import { type Said, junkSays } from "./said.ts";
+import { type Said, junkSays, spread } from "./said.ts";
 import { inParts, limit, limitAt, type LimitWord } from "./words.ts";
 
 /**
@@ -642,16 +642,27 @@ export const cardRules = {
 
 /** What is another number for each foe. */
 const BY_FOE: readonly string[] = ["Fault on this foe", "that will not hit you this turn", "time this foe was hit this turn"];
+/** Which of what it does is its first verb: what a card says of itself (when it can be played) is none. */
+const verbOf = (effect: Effect): number => Math.max(0, effect.findIndex((o) => !(o.op === "mech" && o.id === "limit" && ITSELF.includes(o.ev as LimitWord))));
+/** The number of its first verb as he plays it now, once for each foe there where it is a blow; none where it goes by the foe and cannot be told. */
+function numbersNow(es: EncSim, uid: CardUid, effect: Effect): readonly number[] {
+  const verb = verbOf(effect), op = effect[verb], foes = there(es);
+  if (op?.op !== "damage" || foes.length < 2) return ((n) => (n === null ? [] : [n]))(numberNow(es, uid, effect));
+  const all = op.target.sel === "chosen" ? null : (partsInHand(es, uid)(verb).combat?.landed ?? []);
+  if (all !== null) return all.length > 0 ? all.map((h) => h.amount) : [numberNow(es, uid, effect) ?? 0];
+  const each = foes.flatMap((foe) => { const hits = partsInHand(es, uid, undefined, foe.uid)(verb).combat?.landed; return hits === undefined ? [] : [hits.find((h) => h.target === foe.uid)?.amount ?? 0]; });
+  return each.some((n) => n > 0) ? each : [];
+}
 /** The number of its first verb as he plays it now; null where it goes by the foe and there are several. */
-function numberNow(es: EncSim, uid: CardUid, [op]: Effect): number | null {
-  const foes = there(es), each = op?.op === "damage" && typeof op.amount !== "number" && op.amount.of?.count === "mech" && BY_FOE.includes(op.amount.of.of);
+function numberNow(es: EncSim, uid: CardUid, effect: Effect): number | null {
+  const verb = verbOf(effect), op = effect[verb], foes = there(es), each = op?.op === "damage" && typeof op.amount !== "number" && op.amount.of?.count === "mech" && BY_FOE.includes(op.amount.of.of);
   if (each && foes.length !== 1) return null;
   const at = by(es, uid, each ? foes[0]!.uid : null);
   if (op?.op === "mech") return op.ev === "build" ? evalAmount(es, op.n, by(es, uid)) * now(es).left + learned(es, uid) : evalAmount(es, op.n, by(es, uid));
   if (op?.op === "block") return evalAmount(es, op.amount, by(es, uid));
   if (op?.op !== "damage") return 0;
   // What it lands for on whoever is hit, where that is the same for all of them.
-  const [first, ...rest] = partsInHand(es, uid)(0).combat?.landed ?? [];
+  const [first, ...rest] = partsInHand(es, uid)(verb).combat?.landed ?? [];
   if (first !== undefined && rest.every((h) => h.amount === first.amount)) return first.amount;
   const { source } = by(es, uid);
   return harder(es, evalAmount(es, op.amount, at) + (source.src === "card" && source.attack ? underlined(es, uid) : 0), source.src === "card" && source.attack);
@@ -716,11 +727,12 @@ function saidOf(card: CardDef, tier: number, at: CardNow | undefined): string | 
   if (wordOn(face, "paste") !== undefined && last !== null) return `Do again what ${defOf(es.game, es.run, last.card).name} did.`;
   if (wordOn(face, "put") !== undefined) return `${parts[uid] ?? 0} of ${WHOLE} tokens are paid. Once all ${WHOLE} are, it deals ${landsNow(es, uid, numberNow(es, uid, face.effect) ?? 0)} damage.`;
   if (wordOn(face, "build") !== undefined) return `At the next reset, this foe takes ${landsLater(es, uid, "reset", (then) => (numberNow(es, uid, face.effect) ?? 0) + its(then).grown)} damage.`;
-  if (said === undefined) return null;
+  // The chassis says it for one foe, and for several where it is the same for all of them.
+  if (said === undefined) { const all = there(es).length < 2 ? [] : textAtEach(es, uid).map((a) => a.text); return new Set(all).size < 2 ? null : spread(all); }
   const later = LATER_HITS[card.id];
   if (later !== undefined) return later(es, uid, said.says[side]);
   if (said.hand === undefined) return said.says[side];
-  const now = numberNow(es, uid, face.effect), n = String(now), goes = wordOn(face, "thrown");
-  const text = now === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
+  const all = numbersNow(es, uid, face.effect), n = spread(all.map(String)), goes = wordOn(face, "thrown");
+  const text = all.length === 0 || n === null || said.says[side].match(/\d+/)?.[0] === n ? said.says[side] : said.hand[side].replace("#", n).replace(/\b1 tokens\b/, "1 token");
   return typeof goes !== "number" ? text : text.replace(`it deals ${goes} to`, `it deals ${thrownNow(es, uid, goes)} to`);
 }
