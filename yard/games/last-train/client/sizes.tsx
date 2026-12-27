@@ -480,7 +480,7 @@ export const SIZES: Readonly<Record<string, FinalSize>> = {
   "char.slag_ladle.attack": { w: 899, h: 749, box: [3, 70, 896, 745] },
   "char.slag_ladle.hit": { w: 899, h: 749, box: [14, 3, 787, 745] },
   "char.slag_ladle.idle": { w: 899, h: 749, box: [14, 158, 647, 745] },
-  "char.stoker.idle": { w: 207, h: 279, box: [3, 3, 204, 276] },
+  "char.stoker.idle": { w: 354, h: 715, box: [0, 0, 354, 715] },
   "char.tie_burner.attack": { w: 699, h: 780, box: [3, 115, 695, 777] },
   "char.tie_burner.hit": { w: 699, h: 780, box: [82, 6, 634, 777] },
   "char.tie_burner.idle": { w: 699, h: 780, box: [15, 51, 555, 777] },

@@ -36,7 +36,7 @@ import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
-import { JAW, fetchNow, tells } from "./telling.ts";
+import { fetchNow, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -132,7 +132,7 @@ export function chartFirst(o: LtObs): () => void {
  * a stop are waited for on the chart, where she rolls on (arrive.ts).
  */
 export function needs(page: string, o: LtObs | null): readonly string[] | null {
-  if (page === "intro") return all([...filesOf(art, INTRO.screens![0]!.picture), art.picture(JAW.rest)]);
+  if (page === "intro") return all(filesOf(art, INTRO.screens![0]!.picture));
   const n = o === null || !page.startsWith(`over:${SCENE_OVER}:`) ? 0 : Number(page.slice(page.lastIndexOf(":") + 1));
   return n === 0 ? null : all(n < seamPictures(o).length ? opensOn(o!, n - 1) : [...opensOn(o!, n - 1), ...held(o!).map(card)]);
 }
@@ -162,7 +162,6 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   return [
     ...(tells(run !== undefined) ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     ...(run === undefined ? [...scenePicture("a1-switch"), ...BUCKS_CARDS.flat().map(card)] : []),
-    ...(tells(run !== undefined) ? Object.values(JAW).map(art.picture) : []),
     ...now,
     ...lineOf(act),
     ...(met === null ? [] : drawnWith(act, met, deck, o?.bosses)),
