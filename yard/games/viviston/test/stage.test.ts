@@ -292,6 +292,12 @@ test.each(phones)("which of them is meant goes by the direction from the hand, h
   for (const [x, y] of [[-130, 10], [300, 20]] as const) { const p = hovers(); stage.move({ x: p.x + x * k, y: p.y + y * k }); draw(2); expect(stage.pop).toBeNull(); stage.move(p); draw(12); expect(stage.pop).toBeNull(); draw(60); expect(stage.pop?.of).toBe("a0"); stage.cancel(); draw(40); } stage.dispose();
 });
 
+// A hand that had acted was offered only to take over there, and did that where it was let go of: what it can do instead of what it did was not looked for (found 2026-12-27).
+test.each(phones)("a hand that has acted has the same choice over another as one that has not, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "bumboat"], on: { a1: "f1", a2: "f2" }, crates: 3, turn: 3 }), door = makeDoor(BOOK), { stage, shows } = await page(s, { phone }), over = (): readonly string[] => { draw(20); const p = spot(stage.drawn.get("a2")!.palm); goes(stage, spot(stage.p("a0")), p); draw(14); const all = stage.pop?.choices.map((c) => c.title) ?? []; stage.cancel(); return all; };
+  const fresh = over(), key = "grab:a0:a1", since = door.noted(s, door.read(s, key)!, undefined); shows(step(K, s, key).state, { since } as never); expect(fresh).toEqual(["Hold the ship", "Take over", "Hold the Palm"]); expect(over()).toEqual(fresh); stage.dispose();
+});
+
 // 2026-12-24: brought back to its ship, a hand took hold of the one beside it, and the ship came loose.
 test.each(phones)("a hand let go of over another on its own ship stays where it was, and what it can do with that one stands beside it, on %s", async (_, phone) => {
   const s = board({ hand: ["palm", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], on: { a0: "f1", a1: "f1" }, crates: 4, turn: 3 }), { stage, done } = await page(s, { phone }); draw(20); const to = spot(stage.drawn.get("a1")!.palm);
