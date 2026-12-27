@@ -145,6 +145,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P28. ~~In an elevator the joke was told and not shown: "Then he sits down on the floor", and he stood there and went on stretching.~~ mended: sixteen of the 24 choices have a picture of what comes of them
 - P29. ~~In an elevator UNDO jumped up into the bar once one had chosen.~~ mended
 - P30. ~~"Everybody has a can more."~~ mended
+- P31. ~~What his clothes had paid stood on the board as a pink scrap of 16 px, and higher or lower than the sentence.~~ mended: "Bathrobe +4"
+- P32. ~~Desk: the note of a first door lay over whose day it is.~~ mended
 
 ## Great turns, and what they had cost
 

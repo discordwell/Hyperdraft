@@ -136,7 +136,7 @@ export function MapPage(props: Props) {
         <CityPlan map={map} city={city} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w - side} h={h - barOf(phone)} him={him} signs={signsOf(m.obs)} mown={mownOf(m.obs)} act={m.obs.act} />
       </div>
       <Bar {...props} />
-      <div style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 42), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
+      <div data-tip-clear="" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 42), padding: phone ? "0 8px" : "0 12px", boxSizing: "border-box", textAlign: "center" }}>
         <h1 className="display" style={{ margin: phone ? 0 : "0 -4px 10px", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
         {phone && <span style={{ fontSize: 14 }}>{DAYS[m.obs.act - 1]}</span>}
         {!phone && (
@@ -208,7 +208,7 @@ type Does = { readonly v: string; readonly n?: number; readonly by?: number };
 const wearing = (on: readonly { readonly id: string }[], v: string): readonly { readonly id: string; readonly n: number }[] =>
   on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? u.by ?? 0 }] : [])));
 const Worn = ({ id, text }: { readonly id: string; readonly text: string }) => (
-  <span className="display" aria-label={`${words.name(id)} ${text}`} style={{ marginLeft: 8, display: "inline-flex", alignItems: "center", gap: 6, verticalAlign: "middle", whiteSpace: "nowrap", fontSize: "var(--fs-lg)" }}><Hanging id={id} h={28} />{text}</span>
+  <span style={{ marginLeft: 12, display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>{words.name(id)}{text !== "" && <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{text}</b>}</span>
 );
 
 export function OfferPage(props: Props) {
