@@ -23,6 +23,11 @@ describe("the Auditor", () => {
     const [hard, regular] = both(held).map((s) => grabs(s, 4)) as [State, State];
     expect([lands(hard), lands(regular)]).toEqual([2, 0]);
   });
+  // Let out by Appeal in the dark it struck twelve times for 68, and two runs of five that were lost there ended by it (found 2026-12-27).
+  it("what the dark city and Appeal add is on its first blow only", () => {
+    const s = board({ ...held, hard: true, lights: 0 }), f = s.foes[0]!, n = (x: State): readonly (number | undefined)[] => shots(x).map((a) => a.n), plain = n(grabs(board({ ...held, hard: true, lights: 40 }), 4))[0]!;
+    expect(n(grabs({ ...s, foes: [{ ...f, memo: { ...f.memo, harder: 50 } }] }, 4))).toEqual([plain + 7 + 50, plain, plain]);
+  });
 
 });
 

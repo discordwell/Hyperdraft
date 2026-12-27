@@ -245,7 +245,7 @@ export const BOSSES_TOLD = {
   // Every case is heard again (asked for so, 2026-12-23).
   appeal: {
     looks: "A pale wall with three tall niches in it, and in each stands a ship we broke long ago, whole again.",
-    does: "The three ships that hurt you most in this run come back, one at a time, with more hull than they had. Each gives back half the blood it took when it breaks. Until Appeal is caught, none of them can be, and they hit harder than they did.",
+    does: "The three ships that hurt you most in this run come back, one at a time, with more hull than they had. Each gives back half the blood it took when it breaks. Until Appeal is caught, none of them can be, and they hit harder by the grip it still takes.",
     half: "One niche of the three is left.",
     asks: "What hurt us before, and can we hold one ship while we break another?",
   },

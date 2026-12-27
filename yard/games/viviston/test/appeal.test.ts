@@ -26,7 +26,7 @@ const kinds = (s: State): string[] => s.foes.map((f) => f.kind), named = (s: Sta
 
 // "The implementation just feels off" (the owner, 2026-12-26): all of them stood there by the third turn.
 it("the three that took most are heard one at a time, the worst last: the next comes when one breaks, or when its turns are up; each has armour and strikes harder while Appeal is loose; broken it gives half of what it took back", () => {
-  const { turns, armour, harder } = KINDS["appeal"]!.n as { turns: number; armour: number; harder: number };
+  const { turns, armour } = KINDS["appeal"]!.n as { turns: number; armour: number }, harder = KINDS["appeal"]!.pull;
   let s = meet({ greaser: 3, seenAndNotHeard: 34, picket: 14, cutter: 21 });
   expect([kinds(s), s.comes?.map((x) => [x.kind, x.in, x.blood])]).toEqual([["appeal", "picket"], [["cutter", turns, 21], ["seenAndNotHeard", 2 * turns, 34]]]);
   expect([named(s, "appeal").hull, named(s, "picket").hull]).toEqual([3, fullHull(KINDS["picket"]!, 1) + 14 + armour]);
@@ -60,8 +60,10 @@ it("held by a Chain Stopper, the ship that was out broken, the next one comes al
 it("on Hard the blood they took is not on their hull, and what it adds to their blows is off them while it is caught, and on them again once it is let go", () => {
   const s = meet({ seenAndNotHeard: 34, picket: 14, cutter: 21 }, [], { hard: true }), blow = (x: State): number => Math.max(...named(x, "picket").acts.map((a) => a.n ?? 0));
   const looks = (x: State): State => { const f = new Fight(K, structuredClone(x)); f.look(); return f.s; }, held = looks(holds(s, "f1"));
-  const { armour, harder } = KINDS["appeal"]!.hard!.n as { armour: number; harder: number }; expect(named(s, "picket").hull).toBe(fullHull(KINDS["picket"]!, 1) + armour);
+  const { armour } = KINDS["appeal"]!.hard!.n as { armour: number }, harder = KINDS["appeal"]!.hard!.pull!; expect(named(s, "picket").hull).toBe(fullHull(KINDS["picket"]!, 1) + armour);
   expect([blow(s) - blow(held), blow(looks({ ...held, arms: s.arms }))]).toEqual([harder, blow(s)]);
+  // Whoever has not the grip for it had nothing of a hand there, and five decks of five that lost had laid none (2026-12-27).
+  const some = looks({ ...s, arms: s.arms.map((a, i) => (i < 2 ? { ...a, on: "f1", grip: 4 } : a)) }); expect([blow(s) - blow(some), blow(looks({ ...some, arms: s.arms }))]).toEqual([8, blow(s)]);
 });
 
 // Under a Flaying Edge it broke with the first of the three, nobody let the others out, and the fight had no end (found in played runs, 2026-12-24).
