@@ -45,7 +45,7 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
 /** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands, how large its words and who came are in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
   desk: { every: 286, one: { w: 80, h: 68 }, close: [{ w: 48, h: 48 }, { w: 36, h: 36 }], beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 140, asks: 16, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
-  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 112, asks: 14, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: [{ w: 28, h: 28 }], beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 126, asks: 14, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
 /**
  * How wide a letter is on the average, of its size: a name's and the words'; what the end of a line leaves of itself where

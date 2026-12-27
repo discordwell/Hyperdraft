@@ -62,7 +62,7 @@ const STONE = { wide: 400, most: 460, gap: 8, high: 118 } as const;
 /** The two cards at the largest and the least, the hoop between them as a share of their height, and the water between them and the stones. */
 const PAIR = { most: 410, least: 320, hoop: 0.36, beside: 30 } as const;
 /** The same on a phone, where the stones lie in one row down the page. */
-const PHONE_PAIR = { most: 240, hoop: 0.16, beside: 12 } as const;
+const PHONE_PAIR = { most: 240, hoop: 0.2, beside: 12 } as const;
 /** Room at the stones' right edge for the bar they slide by. */
 const BAR = 12;
 /** How long a pointer rests on one before it comes up, once one is up: the way from it to its cards leads over others. */
@@ -98,6 +98,7 @@ const CSS = `
 [data-yard] [data-slab] > img { filter: brightness(.92); }
 [data-yard] [data-up] [data-slab] > img { filter: none; }
 [data-yard] [data-up] [data-slab] > [data-lifts] { transform: translateY(-4px) scale(1.2); }
+[data-yard] [data-up] [data-slab][data-small] > [data-lifts] { transform: scale(1.08); }
 [data-yard] [data-learner] > button:active [data-slab] > * { transform: translateY(2px); transition-duration: 60ms; }
 [data-yard] [data-stones] { display: grid; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--line) transparent; overscroll-behavior: contain; }
 [data-yard] [data-learner] > button:focus-visible [data-slab-name] { text-decoration: underline 2px; text-underline-offset: 3px; }
@@ -122,6 +123,12 @@ function Side(props: { readonly name: "was" | "becomes"; readonly of: Learner; r
   return <span {...tip} {...{ [`data-${props.name}`]: "" }} style={{ position: "relative", display: "flex" }}>{props.children}</span>;
 }
 
+/**
+ * On a phone, the green arrow that makes it so: a tap on a stone only shows it. One tap had practised the card that was shown
+ * already, a tap on the next only showed that, and nothing said which of the two a tap would do (by hand, 2026-12-27).
+ */
+const Makes = () => <span className="display" data-makes="" style={{ position: "relative", display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: "50%", background: "var(--game-glow)", color: "var(--ink)", border: "2.5px solid var(--ink)", boxShadow: "0 0 0 2px var(--game-glow), 0 0 14px var(--game-glow)", fontSize: 24, lineHeight: 1 }}>→</span>;
+
 /** What it is, the hoop, and what it becomes. */
 function Two(props: { readonly of: Learner & { readonly up: PgFace }; readonly high: number; readonly zone: string; readonly act: number; readonly phone: boolean }) {
   const { of, high, zone, phone } = props;
@@ -132,7 +139,7 @@ function Two(props: { readonly of: Learner & { readonly up: PgFace }; readonly h
       <Side name="was" of={of} text={of.was.text}><Face face={besideThe(faceOf(of.was, of.was.uid), of.up)} high={high} zone={zone} drawn={drawn} /></Side>
       <span aria-hidden="true" style={{ position: "relative", flex: "none", display: "grid", placeItems: "center", width: room, height: 2 * ry + 20 }}>
         {!phone && it !== null && <span data-hoop="" style={{ position: "absolute", left: "50%", top: "50%", width: 2 * rx + 20, height: 2 * ry + 20, marginLeft: -rx - 10, marginTop: -ry - 10 }} dangerouslySetInnerHTML={{ __html: it.hoopArt(props.act, rx * 2, ry * 2, false) + `<i style="position:absolute;inset:0">${it.hoopArt(props.act, rx * 2, ry * 2, true)}</i>` }} />}
-        <span className="display" style={{ position: "relative", fontSize: phone ? 20 : 52, lineHeight: 1, WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>→</span>
+        {phone ? <Makes /> : <span className="display" style={{ position: "relative", fontSize: 52, lineHeight: 1, WebkitTextStroke: "7px var(--ink)", paintOrder: "stroke fill" }}>→</span>}
       </span>
       <Side name="becomes" of={of} text={of.up.text}>
         <StaysHome uid={of.was.uid} />
@@ -207,7 +214,7 @@ function Stones(props: { readonly all: readonly Kind[]; /** Whether one stays ho
     to.style.setProperty("--dx", `${Math.round((from.left + 50 * px - at.left - at.width * 0.2) / px)}px`);
     to.style.setProperty("--dy", `${Math.round((from.top + from.height / 2 - at.top - at.height / 2) / px)}px`);
   }, [up.was.uid]);
-  // A finger's first touch on one shows it, and the next practises it; one that slides the stones along shows none.
+  // A finger on one shows it, and the arrow or the cards themselves practise it; one that slides the stones along shows none.
   const finger = useRef(false);
   return (
     <div data-yard={pace === 0 ? "still" : "alive"} className="row" style={{ width: "100%", height: room.h, marginBottom: sand, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", gap: (phone ? PHONE_PAIR : PAIR).beside, ...vars({ "--ms": `${Math.round(COMES * pace)}ms` }) }}>
@@ -217,12 +224,15 @@ function Stones(props: { readonly all: readonly Kind[]; /** Whether one stays ho
         ref={pair}
         data-pair={up.was.uid}
         className="yard-pair row"
-        onClick={() => lifted()?.querySelector("button")?.click()}
+        onClick={() => { finger.current = false; lifted()?.querySelector("button")?.click(); }}
         onWheel={(e) => void gang.current?.scrollBy({ top: e.deltaY })}
         style={{ flex: "none", alignItems: "center", justifyContent: "center", gap: 0, flexWrap: "nowrap" }}
       >
         {up.up === null ? (
-          <Side name="was" of={up} text={up.was.text}><StaysHome uid={up.was.uid} /><Face face={faceOf(up.was, up.was.uid)} high={lay.high} zone={zone} drawn={phone ? 1 : DRAWN} /></Side>
+          <>
+            <Side name="was" of={up} text={up.was.text}><StaysHome uid={up.was.uid} /><Face face={faceOf(up.was, up.was.uid)} high={lay.high} zone={zone} drawn={phone ? 1 : DRAWN} /></Side>
+            {phone && <span aria-hidden="true" style={{ flex: "none", width: 0, position: "relative", zIndex: 3 }}><span style={{ position: "absolute", left: -22, top: -20 }}><Makes /></span></span>}
+          </>
         ) : (
           <Two of={{ ...up, up: up.up }} high={lay.high} zone={zone} act={act} phone={phone} />
         )}
@@ -239,7 +249,7 @@ function Stones(props: { readonly all: readonly Kind[]; /** Whether one stays ho
                 onPointerEnter={(e: ReactPointerEvent) => e.pointerType !== "touch" && points(uid, shown === null)}
                 onPointerLeave={() => clearTimeout(rests.current)}
                 onFocus={() => !finger.current && points(uid, true)}
-                onPointerDownCapture={(e) => { finger.current = e.pointerType === "touch" && x !== up; if (!finger.current) points(uid, true); }}
+                onPointerDownCapture={(e) => { finger.current = e.pointerType === "touch"; if (!finger.current) points(uid, true); }}
                 onClickCapture={(e) => { if (finger.current) { e.stopPropagation(); show(uid); } finger.current = false; }}
               >
                 <ActionButton actionKey={x.k} tip={null}>

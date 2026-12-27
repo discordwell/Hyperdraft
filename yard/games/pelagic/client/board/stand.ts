@@ -516,7 +516,7 @@ const liesIn = (h: Pick<Hunter, "art">): { readonly by: number; readonly rot: nu
 /** Those that hold their head up have no eye that their drawing knows of: all of the head is their face. */
 const HEADS_UP: readonly string[] = ["sea_lion", "hooded_seal"];
 /** How high one may come on a phone before it is behind the signs in the corner; the Thresher's tail is its rule, and all of it is seen (by hand, 2026-12-27). */
-const PHONE_TALL = { most: 80, boss: 92, tail: 114 } as const;
+const PHONE_TALL = { most: 80, boss: 92, tail: 122 } as const;
 /** How high whoever hunts here comes over where it lies, for the signs over it (measure.ts): with what it carries on its back. */
 export function tallOf(h: Pick<Hunter, "art" | "boss"> | null | undefined): Tall | undefined {
   if (h === null || h === undefined) return undefined;
