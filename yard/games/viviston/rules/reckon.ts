@@ -113,7 +113,7 @@ export function fedBy(book: Book, s: RunState): number {
 /** What a choice may cost if it goes wrong: what stands on the page it risks. */
 const risked = (book: Book, c: Choice): readonly Use[] => c.price.flatMap((u) => (u.v !== "risk" ? [] : (book.signals[String(u["to"])]?.choices ?? []).flatMap((x) => (x.must === true ? x.price : []))));
 /** Whether an event asks for something that she has. */
-export const comesTo = (book: Book, s: RunState, { needs, day = 0, last }: Signal): boolean => s.day >= day && (last === undefined || last.includes(s.bosses.at(-1) ?? "")) && (needs === undefined || (needs === "taken" ? lastTaken(s.deck, book.tongue) !== undefined : needs === "person" ? s.people.length > 0 : s.people.some((p) => p.id === needs)));
+export const comesTo = (book: Book, s: RunState, { needs, day = 0, last }: Signal): boolean => s.day >= day && (last === undefined || last.includes(s.bosses.at(-1) ?? "")) && (needs === undefined || (needs === "taken" ? lastTaken(s.deck, book.tongue) !== undefined : needs === "cargo" ? s.containers > 0 : needs === "person" ? s.people.length > 0 : s.people.some((p) => p.id === needs)));
 
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {

@@ -4,8 +4,8 @@
 import { expect, test } from "vitest";
 import { signalWords } from "../client/say.ts";
 import { book } from "../content/index.ts";
-import { aboutHere } from "../rules/about.ts";
-import { grafted } from "../rules/reckon.ts";
+import { type About, aboutHere } from "../rules/about.ts";
+import { foesIn, grafted } from "../rules/reckon.ts";
 import { anySignal } from "../rules/stock.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, must, quick, wander } from "./quick.ts";
@@ -41,7 +41,7 @@ test("an event names who or what of this run it is about, those who come back me
 
 test("what is promised for the landing comes as she lands, the lights by the number that the chart says", () => {
   const gives = [{ v: "lights", n: 9 }, { v: "next", how: "rested" }] as const; let seen = 0;
-  for (let seed = 1; seed <= 3; seed++) wander(seed, (s) => {
+  for (let seed = 1; seed <= 40 && seen === 0; seed++) wander(seed, (s) => {
     if (s.place.at !== "chart" || s.asks.length > 0 || s.act !== book.numbers.acts) return;
     const at = { ...s, lights: 12, containers: 3, landing: [{ signal: "bets", choice: "bet", gives }] } as RunState, stop = quick.observe(at).chart.stops.find((x) => x.kind === "boss" && x.open);
     if (stop === undefined) return;
@@ -69,4 +69,29 @@ test("whatever state she is in, an event that comes has something she can do, an
     expect(can(page), `${id}, act ${s.act}, state ${i}`).toBe(true);
   }
   expect(Object.entries(met).filter(([, n]) => n < 100)).toEqual([]);
+});
+
+// "The pilot who put two holes in you has lost his ship" was said to a reader who had never been hit (a whole run read, 2026-12-27).
+/** Words that say of her, or of what is hers, that something has happened. */
+const PAST = /\b[Yy]ou(?:r \w+| all)? (?:have |had |have been |had been )?(?!need|want|feed|speed|bleed|proceed)(?:\w+ed|broke|broken|built|bought|brought|came|cut|did|fed|found|fought|gave|got|had|held|hit|kept|left|let|lost|made|met|paid|put|said|sank|sent|set|shot|slept|sold|stole|struck|sunk|took|told|went|won)\b|\b(?:bit|broke|cut|had|hit|hurt|lost|put|robbed|saved|shot|struck|took)\b[^.]*\b(?:in|from|off|of) you\b|\b(?:bit|hit|hurt|robbed|saved|shot|struck) you\b/;
+const won = (s: RunState): readonly string[] => s.story.flatMap((l) => (l.what === "won" ? [l.id, ...foesIn(book, s, l.id)] : []));
+/** What an event that nothing before it brings says of her past, and whether that was so. What the comic before the first day shows is so in every run, and what the event itself tells as news needs nothing. */
+const HAPPENED: Readonly<Record<string, (s: RunState, about: About) => boolean>> = {
+  onYourBack: () => true, theHead: () => true, thief: () => true, strike: () => true, baitBlast: (s) => s.chosen.some((c) => c.signal.startsWith("bait")),
+  loveLetters: () => true, radioOne: () => true, leftBehind: (s, { left }) => left === undefined || s.story.some((l) => l.what === "refused" && l.id === left), oldestHuman: (s) => won(s).length > 0, theBill: (s, { broken }) => broken === undefined || won(s).length >= Number(broken),
+};
+test("whatever an event says has happened to her has happened in this run", () => {
+  const told = (id: string, about?: About): string[] => signalWords(id, about).says.filter((x) => PAST.test(x));
+  for (const [id, x] of Object.entries(book.signals)) if (x.after === undefined && told(id).length > 0) expect(HAPPENED[id], `${id}: "${told(id).join(" ")}"`).toBeDefined();
+  let met = 0;
+  for (let seed = 1; seed <= 40; seed++) wander(seed, (s) => {
+    const { page } = quick.observe(s); if (!("at" in page) || page.at !== "signal") return;
+    const { id, about = {} } = page, { after } = book.signals[id]!, says = told(id, about).join(" "), names = [about.foe, about.boss].filter((x) => x !== undefined);
+    // A ship that it names is one she has broken.
+    for (const x of names) expect(won(s), `${id}: ${x}`).toContain(x);
+    if (after === undefined) { if (says !== "") { met++; expect(HAPPENED[id]?.(s, about), `${id}: "${says}"`).toBe(true); } return; }
+    const brings = book.signals[after]!.choices.filter((c) => c.gain.some((u) => u.v === "promise" && u["id"] === id)).map((c) => c.id); met++;
+    expect(s.chosen.some((c) => c.signal === after && c.choice !== null && brings.includes(c.choice)) || (book.signals[id]!.orHome === true && s.tally.home > 0), `${id}: "${says}"`).toBe(true);
+  }, begin(seed, seed % 2 ? "hard" : "regular"));
+  expect(met).toBeGreaterThan(20);
 });

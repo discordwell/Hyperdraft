@@ -66,6 +66,8 @@ const backs = (id: string): Back => { const { back } = (SIGNALS as Readonly<Reco
 export const COMES_BACK = {
   /** By name too: of a small face alone a player said "I don't know who or what that is" (asked for so, 2026-12-24). */
   when: ({ id, act, days }: Pick<Coming, "id" | "act" | "days">): string => `${backs(id).who} in ${days === null ? `act ${act}` : many(days, "day")}`,
+  /** What stands there: the same, and of somebody who goes home with the part she leaves, that. */
+  says: (of: Pick<Coming, "id" | "act" | "days">): string => { const { leaves } = backs(of.id), when = COMES_BACK.when(of); return leaves === undefined ? when : `${leaves}${when.slice(backs(of.id).who.length)}.`; },
   where: ({ id, act, days, at }: Coming): string => `${backs(id).who} will be ${AT[at]} ${days === null ? `in act ${act}` : `${many(days, "day")} from here`}.`,
   /** On the chart, at the stop: who it is and what you did. */
   line: (id: string): string => backs(id).line,

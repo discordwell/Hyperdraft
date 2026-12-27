@@ -54,7 +54,7 @@ export type Use =
  * fight, what they give holds for that very fight. `who` begins what the choice says before it is made ("Maud will be at a dock in act 2"), so it names nobody she has
  * not heard of; `line` is what the chart says at the stop: who it is and what you did.
  */
-export type Back = { readonly when: "act" | number; readonly at: readonly [Where, ...Where[]]; readonly who: string; readonly line: string }
+export type Back = { readonly when: "act" | number; readonly at: readonly [Where, ...Where[]]; readonly who: string; readonly line: string; /** Whoever goes home as a part is left behind: said there, for "News of Mirela in act 2" told nobody who she is (four readers, 2026-12-27). */ readonly leaves?: string }
 type Where = "fight" | "hard" | "port" | "quiet" | "lifeboat" | "graveyard"
 
 export type Choice = { readonly id: string; readonly label: string; readonly price: readonly Use[]; readonly gain: readonly Use[]; /** Only where the event is about one, or only where it is not (`about`). */ readonly needs?: AboutKind; readonly lacks?: AboutKind; /** It has happened, and nothing here can be passed by. */ readonly must?: true }
@@ -62,8 +62,8 @@ export type Signal = {
   readonly acts?: readonly number[]
   /** A page of the event of that name: only a choice there leads to it. */
   readonly inside?: string
-  /** Comes only to somebody who has one: a part off a wreck, a person aboard, or this very person. */
-  readonly needs?: "taken" | "person" | PersonId
+  /** Comes only to somebody who has one: a part off a wreck, a container, a person aboard, or this very person. */
+  readonly needs?: "taken" | "cargo" | "person" | PersonId
   /** Not before this day of the run. */
   readonly day?: number
   /** Only in a run that one of these ends: its painting shows that ship. */
@@ -107,6 +107,7 @@ export const SIGNALS = {
   },
   knocking: {
     acts: [1],
+    needs: "cargo",
     picture: "One of your containers, and two marks where somebody is knocking from the inside.",
     says: ["Somebody is hiding in one of your containers.", "It was the one with your rations, and they are knocking for more."],
     choices: [
@@ -155,7 +156,7 @@ export const SIGNALS = {
   afloat: {
     acts: [2, 3],
     picture: "A pilot in a space suit, holding on to one of your fingers.",
-    says: ["The pilot who put two holes in you has lost his ship, and is holding on to your finger.", "He says that others are still in the wreck."],
+    says: ["A pilot of the siege has lost his ship, and is holding on to your finger.", "He says that others are still in the wreck."],
     choices: [
       { id: "keep", label: "Stay a day and search the wreck", price: [{ v: "days", n: 1 }], gain: [{ v: "person" }] },
       { id: "box", label: "Give him a container for what he knows", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "ports" }, { v: "know", what: "graveyard" }, { v: "know", what: "weak" }] },
@@ -267,7 +268,7 @@ export const SIGNALS = {
   wilfWrites: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["quiet", "port", "graveyard"], who: "A letter from Wilf", line: "A letter from Wilf, the first of your crew to go home." },
+    back: { when: "act", at: ["quiet", "port", "graveyard"], leaves: "Wilf of your crew goes home. You'll hear from him", who: "A letter from Wilf", line: "A letter from Wilf, the first of your crew to go home." },
     picture: "A letter, and with it a photograph of one man outside a small house.",
     says: ["Wilf, the first of your crew to go home, has written.", "He has a body of his own again, and is lonely in it."],
     choices: [

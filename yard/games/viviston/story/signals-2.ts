@@ -50,7 +50,7 @@ export const NEW_TALES = {
     acts: [1, 2],
     needs: "taken",
     picture: "Somebody in a small open craft, pointing at the piece of a warship that has grown into you.",
-    says: ["The captain of a ship you broke has come to you alone.", "He wants back the piece of it that you wear."],
+    says: ["A captain has come to you alone, without a ship.", "You wear a piece of it, and he wants that back."],
     choices: [
       { id: "sell", label: "Sell it back to him", price: [{ v: "giveBack" }], gain: [{ v: "cargo", n: 4 }] },
       { id: "swap", label: "Swap it for one he has brought", price: [{ v: "giveBack" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }, { v: "cargo", n: 1 }] },
@@ -175,7 +175,7 @@ export const NEW_TALES = {
   trial: {
     acts: [3],
     picture: "A wall of the Court with a door and three cells, and one of your hands in the middle cell.",
-    says: ["The Court has tried your strongest hand, and not the rest of you, for holding its ships.", "It is to work for them for five days, for pay."],
+    says: ["The Court has tried your strongest hand, and not the rest of you.", "It is to work for them for five days, for pay."],
     choices: [
       { id: "serve", label: "Let it serve the five days", price: [{ v: "away", days: 5, whose: "strongest" }], gain: [{ v: "brings", gives: [[{ v: "cargo", n: 5 }]] }] },
       { id: "appeal", label: "Appeal", price: [{ v: "risk", to: "trialLost", of: 2 }], gain: [{ v: "leads", to: ["trialWon"] }] },

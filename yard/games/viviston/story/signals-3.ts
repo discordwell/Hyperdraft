@@ -13,7 +13,7 @@ export const MORE_TALES = {
   nadiaWrites: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["quiet", "port", "graveyard"], who: "A letter from Nadia", line: "A letter from Nadia, the first of your crew to go home." },
+    back: { when: "act", at: ["quiet", "port", "graveyard"], leaves: "Nadia of your crew goes home. You'll hear from her", who: "A letter from Nadia", line: "A letter from Nadia, the first of your crew to go home." },
     picture: "People on a heap of ship's plates in a street, handing long crates up from one to the next. A small woman at the top takes them.",
     says: ["Nadia, the first of your crew to go home, went to Viviston instead.", "She is fighting the Court there, street by street, and her people have run out of weapons."],
     choices: [
@@ -34,7 +34,7 @@ export const MORE_TALES = {
   ferdieOwes: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "A letter from Ferdie's bank", line: "A letter from the bank of Ferdie, the first of your crew to go home." },
+    back: { when: "act", at: ["port", "quiet", "graveyard"], leaves: "Ferdie of your crew goes home. You'll hear from him", who: "A letter from Ferdie's bank", line: "A letter from the bank of Ferdie, the first of your crew to go home." },
     picture: "A very small house alone on a rock in space, a proud man in its door, and in front, from behind, somebody from the bank with a case.",
     says: ["Ferdie, the first of your crew to go home, has bought a house.", "He told the bank that you would pay for it."],
     choices: [
@@ -55,7 +55,7 @@ export const MORE_TALES = {
   inesWeds: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["quiet", "port", "graveyard"], who: "An invitation from Ines", line: "An invitation from Ines, the first of your crew to go home." },
+    back: { when: "act", at: ["quiet", "port", "graveyard"], leaves: "Ines of your crew goes home. You'll hear from her", who: "An invitation from Ines", line: "An invitation from Ines, the first of your crew to go home." },
     picture: "A wedding photograph: a bride with a wide smile beside a very broad Melk in a yellow vest, and his whole clan behind them, all trying to look friendly.",
     says: ["Ines, the first of your crew to go home, is getting married.", "The groom is a Melk, and all four hundred of you are invited."],
     choices: [
@@ -76,7 +76,7 @@ export const MORE_TALES = {
   brunoCooks: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "A letter from Bruno", line: "A letter from Bruno, the first of your crew to go home." },
+    back: { when: "act", at: ["port", "quiet", "graveyard"], leaves: "Bruno of your crew goes home. You'll hear from him", who: "A letter from Bruno", line: "A letter from Bruno, the first of your crew to go home." },
     picture: "A very long dining hall with places laid for four hundred, all of them empty, and at the far end a man with a ladle who looks at the door.",
     says: ["Bruno, the first of your crew to go home, has opened a restaurant.", "He has only ever cooked for all of you, and can't cook for fewer than four hundred."],
     choices: [
@@ -97,7 +97,7 @@ export const MORE_TALES = {
   mirelaHeld: {
     after: "sister",
     orHome: true,
-    back: { when: "act", at: ["port", "quiet", "graveyard"], who: "News of Mirela", line: "News of Mirela, the first of your crew to go home." },
+    back: { when: "act", at: ["port", "quiet", "graveyard"], leaves: "Mirela of your crew goes home. You'll hear from her", who: "News of Mirela", line: "News of Mirela, the first of your crew to go home." },
     picture: "A white wall as high as the picture, and near the top one small window, with an arm out of it that waves.",
     says: ["Mirela, the first of your crew to go home, never got there.", "The Court has locked her up, and she can be bought out."],
     choices: [
