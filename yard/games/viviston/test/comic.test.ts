@@ -2,6 +2,7 @@
 // From yard/: node_modules/.bin/vitest run --project game games/viviston/test/comic.test.ts
 
 import { describe, expect, it } from "vitest";
+import { boxOf, lay } from "../client/comic/draw.ts";
 import { LETTER } from "../client/comic/letter.ts";
 import { looks, scaleOf } from "../client/comic/looks.ts";
 import { INTRO } from "../story/comic/intro.ts";
@@ -10,6 +11,9 @@ import { lastPage } from "../story/comic/pages/last.ts";
 import { bledOf } from "../client/say.ts";
 import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log.ts";
 import { inTurn, pagesOf } from "../client/comic/saga/pages.ts";
+import { shotOf } from "../client/comic/saga/shot.ts";
+import { stands } from "../client/comic/chapter/figures.ts";
+import type { Panel } from "../client/comic/page.ts";
 import { allLines, lineOf } from "../client/comic/saga/voice.ts";
 import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
 import { book, tongue } from "../content/game.ts";
@@ -171,6 +175,25 @@ describe("the comic of a run", () => {
       const best = Math.max(...looks(page, screen).filter((l) => l.on.includes(p.id)).map((l) => scaleOf(l.box, screen) * LETTER * (b.size ?? 1))); if (best < 11) wrong.push(`run ${seed}: “${b.text}” ${best.toFixed(1)}`);
     }
     expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // Three times a caption lay on the face of whoever the page was about; in the long passage it was on every third (found 2026-12-27).
+  it("no caption lies on the face of somebody who stands in the picture", () => {
+    const wrong: string[] = []; let faces = 0;
+    // The figures are drawn at one size in all pictures, so where somebody's mouth is says where the face is: a caption keeps that far off it.
+    const on = (q: Panel, [x, y]: readonly [number, number], r: number): boolean => {
+      const [x0, y0, w, h] = q.box; if (x < x0 || x > x0 + w || y < y0 || y > y0 + h) return false; faces++; return (q.says ?? []).some((b) => { const [bx, by, bw, bh] = boxOf(lay(b)); return x + r > bx && x - r < bx + bw && y > by && y - 2 * r < by + bh; });
+    };
+    for (const [seed, who] of [[721, "FAIR"], [722, "FAIR"], [6, "QUICK"], [301, "QUICK"], [308, "QUICK"], [723, "QUICK"], [736, "FAIR"], [518, "PLAIN"]] as const) for (const act of inTurn(sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts.map((a) => a.told))) for (const page of pagesOf(act)) for (const q of page.panels) {
+      const [x0, y0, w, h] = q.box, shot = shotOf(q.picture.of), told = `run ${seed}, act ${act.act}, ${q.id}: “${(q.says ?? []).map((b) => b.text).join(" ")}”`;
+      if (shot !== null) for (const t of shot.things) { if (t.t !== "person") continue; const { mouth: [mx, my] } = stands(t.id, [0, 0], 1, 1); if (on(q, [x0 + w / 2 + (t.at[0] + mx * t.high - shot.at[0]) * shot.k, y0 + h / 2 + (t.at[1] + my * t.high - shot.at[1]) * shot.k], 0.03 * t.high * shot.k)) wrong.push(`${told} on ${t.id}`); }
+      else for (const l of q.picture.lays ?? []) {
+        // Only the cabin and the passage: at a door the words are at somebody's feet.
+        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
+        if (on(q, [x0 + ((l.at[0] + (mx * high) / wide - sx) / sw) * w, y0 + ((l.at[1] + high / 2 + my * high - sy) / sh) * h], (0.03 * high * h) / sh)) wrong.push(`${told} on ${id}`);
+      }
+    }
+    expect(faces).toBeGreaterThan(30); expect(wrong).toEqual([]);
   }, 120_000);
 
   it("a run saved by an older build, or before there was a comic, has its pages too", () => {
