@@ -88,12 +88,15 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 ## The pages
 
-- P9. The Lawn, The Gutters and The Garage, three of the first hand's five, have one picture, a white calendar on grey: they can't be told apart by it and look like placeholders beside people drawn with so much care. Every card gets a small picture of its own, in dots, on the ground of its kind. (In work.)
+- P9. ~~The Lawn, The Gutters and The Garage, three of the first hand's five, had one picture, a white calendar on grey.~~ mended, every one of the 64 cards has a small picture of its own, in dots (`client/figure/cards.ts`)
 - P10. ~~That Doug held signs for a living was said nowhere, and Bryce and Tess came up on the first map without a word of who they are.~~ mended
 - P11. ~~The Dish Gloves were a pink lump.~~ mended, gloves are drawn as gloves
 - P12. ~~The note of a first door covered the other two; the note of a thing to wear said "Take it", and that he has something there where he had nothing.~~ mended
 - P13. ~~UNDO changed its place from page to page: after a card NOBODY lay where it had been, and sent both people away.~~ mended, it is in one corner on every page between two fights
 - P14. ~~The town's own sign stood behind the third card on a phone; the pitch in the elevator was cut in two by the edge of the picture; what was won lay over his clothes in the bar.~~ mended
+
+- P15. ~~The big board of the CLOSING-DOWN SALE had an empty lower half.~~ mended, it has a line of its own in each act
+- P16. ~~The two trees that hold the hammock were grey ovals on posts.~~ mended
 
 - P1. ~~The map of act 3 on a desk: the text at the left runs under the mirror and loses its last line when the mirror's button takes two lines.~~ mended
 - P2. ~~Phone, maps of acts 2 and 3: the hour of the middle first door covers the upper half of the lowest one.~~ mended

@@ -323,6 +323,14 @@ function closet(p: Pen, at: Scenery): void {
   p.rect(-120, 30, 620, 3, G.steel);
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }
+/** A tree's head: round lumps of leaves in one line, the light on its upper left. */
+function crown(p: Pen, x: number, y: number): void {
+  const lumps = [[0, -8, 20], [-19, 3, 15], [19, 2, 15], [-8, 12, 14], [9, 13, 13]] as const;
+  for (const [a, b, r] of lumps) p.disc(x + a, y + b, r + 1, G.line);
+  for (const [a, b, r] of lumps) p.disc(x + a, y + b, r, G.long);
+  for (const [a, b, r] of lumps) p.disc(x + a - 2, y + b - 2, r - 3, G.grass2);
+  for (let i = 0; i < 46; i++) ((a, b) => a * a + b * b < 1 && p.rect(x + a * 30, y + 2 + b * 22, 3, 1, i % 3 ? G.long : G.grass))(lot(i, x) * 2 - 1, lot(i, x + 1) * 2 - 1);
+}
 /** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
 function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
   const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
@@ -332,7 +340,7 @@ function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
     // A hammock in a yard where nobody minds.
     p.rect(ALL.x0, 158, W, 300, G.grass);
     for (let x: number = ALL.x0; x < ALL.x1; x += 2) p.rect(x, 158 - lot(x, 1) * 6, 1, 8, G.long);
-    for (const x of [92, 292]) (p.box(x, 40, 9, 134, G.wood2, G.line), p.disc(x + 4, 34, 30, G.line, 0.8), p.disc(x + 4, 34, 29, G.grass2, 0.8));
+    for (const x of [92, 292]) (p.box(x, 40, 9, 134, G.wood2, G.line), p.rect(x + 1, 40, 3, 134, G.wood), crown(p, x + 4, 32));
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));

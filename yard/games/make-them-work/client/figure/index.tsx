@@ -17,6 +17,7 @@ import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
+import { CARD, lowest, onCard } from "./cards.ts";
 import { gloves, wornOn } from "./worn.js";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
@@ -155,6 +156,17 @@ const once = (key: string, made: () => string): string => {
   return had;
 };
 const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
+/**
+ * The picture of a card. It has no size and no shape of its own, so that the shell, which crops what it shows to the box a
+ * card leaves for it, crops nothing: the ground fills any box, and in it stands the thing, each dot of it the same whole
+ * number of points. `w`: how wide the box is. A box higher than a hand's shows more above it than under it.
+ */
+export function cardPicture(id: string, w: number, ground: string): string | null {
+  const ink = onCard(id);
+  if (ink === null) return null;
+  const sharp = Math.max(1, Math.round(globalThis.devicePixelRatio ?? 1)), k = Math.max(1, Math.floor((w / 44) * sharp) / sharp);
+  return `<svg ${crisp}><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g transform="translate(0 -7) scale(${k}) translate(${-CARD.x} ${8 - lowest(id) - CARD.y})">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
+}
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {

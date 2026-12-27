@@ -13,18 +13,20 @@ const LETTERS: Readonly<Record<string, string>> = {
 export const wide = (s: string, k = 1): number => (s.length * 4 - 1) * k;
 
 type Pt = readonly [x: number, y: number];
-export class Pen {
-  readonly to: CanvasRenderingContext2D;
+/** What a pen writes on: a canvas, or whatever else takes rectangles (cards.ts). */
+type Leaf = Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect"> & Partial<Pick<CanvasRenderingContext2D, "drawImage">>;
+export class Pen<T extends Leaf = CanvasRenderingContext2D> {
+  readonly to: T;
   /** Where the picture's own 0, 0 is on the sheet. */
   readonly x: number;
   readonly y: number;
-  constructor(to: CanvasRenderingContext2D, x: number, y: number) {
+  constructor(to: T, x: number, y: number) {
     this.to = to;
     this.x = x;
     this.y = y;
   }
   /** The same pen, its 0, 0 so far over. */
-  from(x: number, y: number): Pen {
+  from(x: number, y: number): Pen<T> {
     return new Pen(this.to, this.x + x, this.y + y);
   }
   rect(x: number, y: number, w: number, h: number, ink: string): void {
@@ -59,7 +61,7 @@ export class Pen {
   put(p: Picture, x: number, y: number): void {
     scrap ??= document.createElement("canvas");
     paint(scrap, p, 1);
-    this.to.drawImage(scrap, Math.round(x - p.feet[0]) + this.x, Math.round(y - p.feet[1]) + this.y);
+    this.to.drawImage!(scrap, Math.round(x - p.feet[0]) + this.x, Math.round(y - p.feet[1]) + this.y);
   }
 }
 let scrap: HTMLCanvasElement | null = null;

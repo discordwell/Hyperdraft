@@ -29,6 +29,8 @@ const GEAR_VERBS = {
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
+/** What is said over a closing-down sale, by its act. Somebody else holds the sign there, as he did until yesterday. */
+export const SALES = ["Somebody else holds the sign today. Doug knows how heavy it is.", "Everything has to go by five. Nobody says where.", "It opened yesterday and has been closing ever since.", "The shop is closing to focus on closing."] as const;
 /** A name for two verbs is one verb lost: the gloves' cans took the crate's, and whoever played the crate had a page that threw (2026-12-27). */
 type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS);
 export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS };
