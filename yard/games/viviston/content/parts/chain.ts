@@ -16,7 +16,7 @@ const climb = (c: C, on: Hand, many: number, grip?: number): void => {
 };
 export const fingerLadder = part({
   id: "fingerLadder", name: "Finger Ladder", family: "grown", rarity: "common", looks: "nerve", grip: 3, places: 1, n: { fingers: 3, more: 1 },
-  text: "When it grabs, {fingers:word} Fingers climb onto it, each holding the one before.",
+  text: "When it grabs, {fingers:word} Fingers climb onto it in a chain, each on the one before.",
   job: "a chain of four hands in the place of one",
   on: { grab: (c, a, n) => climb(c, a, n.fingers) },
   own: {
