@@ -568,5 +568,87 @@
     "tall": 640
    }
   }
+ },
+ "ramp": {
+  "hands": {
+   "high": 1.0,
+   "stands": {
+    "file": "shield-shot",
+    "size": [
+     389,
+     478
+    ],
+    "foot": [
+     194,
+     475
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "shield-2",
+    "size": [
+     599,
+     548
+    ],
+    "foot": [
+     317,
+     545
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "shield-3",
+    "size": [
+     415,
+     514
+    ],
+    "foot": [
+     203,
+     511
+    ],
+    "tall": 640
+   }
+  }
+ },
+ "wish_cell": {
+  "hands": {
+   "high": 1.0,
+   "stands": {
+    "file": "shield-signed",
+    "size": [
+     332,
+     568
+    ],
+    "foot": [
+     166,
+     565
+    ],
+    "tall": 640
+   },
+   "strikes": {
+    "file": "shield-2",
+    "size": [
+     599,
+     548
+    ],
+    "foot": [
+     317,
+     545
+    ],
+    "tall": 640
+   },
+   "frightened": {
+    "file": "shield-3",
+    "size": [
+     415,
+     514
+    ],
+    "foot": [
+     203,
+     511
+    ],
+    "tall": 640
+   }
+  }
  }
 }
