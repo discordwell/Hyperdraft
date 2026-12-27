@@ -2,8 +2,8 @@
   "id": "santa",
   "title": "Santa Claude",
   "icon": {
-    "picture": "yard/games/santa/client/painted/santa.rest.webp",
-    "crop": [90, 0, 218],
+    "picture": "yard/games/santa/client/painted/cover.webp",
+    "crop": [972, 22, 276],
     "ground": "#10286a"
   },
   "cover": "yard/games/santa/cover.webp",

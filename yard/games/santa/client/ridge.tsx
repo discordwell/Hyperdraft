@@ -98,7 +98,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
   const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
   // On a small phone the buttons are narrower, and the list has what room is beside them. Regression (2026-12-27): there it lay over the words, over Tutorial and Hard, and over the button that makes Hard harder.
-  const across = hard === null ? (four ? 372 : Math.min(372, Math.floor(lies(box.size, phone).left + PRESENT * lies(box.size, phone).k - w * 0.045 - 8))) : Math.min(372, Math.round(w * 0.46)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
+  const across = Math.min(372, Math.floor(lies(box.size, phone).left + PRESENT * lies(box.size, phone).k - w * 0.045 - 8)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
   // His list lies over the roofs at the left; on a phone, and beside a night to go on with, the buttons are there, and it hangs over the board: then what that says stands on a strip over the list.
   const onBoard = hard !== null && (phone || four), large = phone ? "var(--fs-md)" : `min(var(--fs-xl), ${(w * 0.0185).toFixed(1)}px)`;
   return (
