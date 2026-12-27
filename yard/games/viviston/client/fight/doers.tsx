@@ -44,11 +44,11 @@ function shows(d: Doing): void {
 /** The board tells what happens now. */
 export function doersHear(e: Ev): void {
   if (waits.length === 0) return;
-  for (const d of waits) if (d.by === "event" ? e.t === "person" && e.id === d.who : d.by === "number" && ((e.id !== undefined && d.at.includes(e.id)) || (e.arm !== undefined && d.at.includes(e.arm)) || (typeof e.rib === "number" && d.at.includes(`w${e.rib}`))) && e.t !== "act") shows(d);
+  for (const d of waits) if (d.by === "event" ? e.t === "person" && e.id === d.who : d.by === "number" && ((e.id !== undefined && d.at.includes(e.id)) || (e.arm !== undefined && d.at.includes(e.arm)) || (typeof e.rib === "number" && d.at.includes(`w${e.rib}`))) && e.t !== "act" && /* a hand more is out only once the board is still: a face for it stood in the middle of the ship, among the blows (2026-12-27) */ d.at[0]?.[0] !== "a") shows(d);
 }
 
 type Spot = { readonly x: number; readonly y: number };
-const spotOf = (stage: Stage | null, at: string): Spot | null => { if (stage === null) return null; const p = stage.spotOf(at) ?? (at === "her" ? null : stage.at()(at)); return p === null || p.x < -500 ? null : p; };
+const spotOf = (stage: Stage | null, at: string): Spot | null => { if (stage === null) return null; const p = stage.spotOf(at) ?? (/* of what it does not know the board says the middle of the window */ stage.pos.has(at) ? stage.at()(at) : null); return p === null || p.x < -500 ? null : p; };
 
 export function Doers({ fight, played, stage, phone }: { readonly fight: Fight; readonly played: { readonly n: number; readonly key: string; readonly events: readonly Ev[] } | null; readonly stage: () => Stage | null; readonly phone: boolean }): ReactNode {
   const before = useRef({ fight, n: played?.n ?? -1 });
