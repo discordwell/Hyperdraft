@@ -32,10 +32,13 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F35. ~~Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.~~ 0d956936ae
 - F30. ~~The Philanthropist takes somebody back in the same half second in which they signed: no flight and no word. The tag "taken back" says nothing when pointed at (by whom, when, how to hinder it), and two others on the same step have none.~~ 0d956936ae
 - F37. ~~With the Track Pants on Doug works for nothing, and his note still says that he loses 1 patience, his label shows the minus and the heart.~~ 0d956936ae
+- F87. The King of the Car Washes, act 2's boss: the board says "Boss, comes on day 3", his note "Every third day there is another one", and on day 3 two come in the same second, 2,000 hours where one had counted on 1,000 for three days. Neither before nor when it happens does a word say so.
 
 ## The fight: wince
 
 - F52. The won fight has no last picture: the boss stays standing upstairs with FULL over him, nobody sits down, "2 hours of work in the last turn. It is quiet.", and two seconds later the page is another. He is said to work for him now, and one never sees it. It is what the whole fight was for: he comes down and sits, and then the words.
+- F88. The two Kings of the Car Washes on day 3: both have one face, one pose and one easel's width between them, their two weeks run into each other like one frame with a twin in it, and FWSHHHH lies across both.
+- F89. Six upstairs with the Motivational Speaker at the right: his easel, his 2 and his "+4" lie over the board STILL UPSTAIRS and cover the face of "next". (With F68.)
 - F65. The boss comes down without a word: half a second after END TURN they stand there among the numbers of the day, TAKATAKATAK across them and their sign. And Bryce, to whom the whole first act leads, says nothing, neither as he comes down nor as he signs; "You're welcome? I think?" hung there from the first card of day 1 to the end of day 6. (With F42.)
 - F66. Whoever signs glides down already sitting, a man seated in the air before the upper floor, in a third of a second, while the hours of the next one fly.
 - F67. From seven in the row on Doug has no sign: from one card to the next it is out of his hands, though it is his whole trade.
@@ -53,6 +56,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F81. ~~Desk: the note of END TURN lies over all of OVERTIME and a corner of the fifth card, just when one compares the two (F9 was mended for the phone).~~ 0d956936ae
 - F82. Phone, STILL UPSTAIRS: CHIEF EFFICIENCY OFFICER breaks into three lines and pushes "Boss, last" half out of the board.
 - F31. ~~Seven cards or more in the hand (Running Shoes, the Angel Investor's gift): no card shows a word of what it does, names are squeezed to different widths, pictures cut to scraps, though 150 to 200 px beside the hand are free. Conference Call+ and 4,000 Unread+ show a strip of 14 px for a picture. Holding one card cuts its neighbours straight off, and the top bar covers the corner of the large one.~~ 0d956936ae
+- F91. Act 3's Passive Income Man, 1,200 hours: "2 hours for everybody in your row" is all he does, and in a fight won on day 3 it never came. The richest of the act is the least of its bosses.
 - F33. ~~The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.~~ 0d956936ae (from day 3 on)
 - F32. ~~The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.~~ 0d956936ae
 - F34. ~~Phone, Healthy Competition: after the first drop the card stands three times as large over two of the four one may choose now.~~ 0d956936ae
@@ -96,6 +100,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F84. Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.
 - F85. The won band: THE CHIEF EFFICIENCY OFFICER WORKS FOR YOU fills it from edge to edge, and "NOW." stands alone on a second line.
 - F86. What Doug loses by his own work is not shrugged off: Shrug (8) played, and OVERTIME still costs 5, END TURN 1, while the 8 stands at the left as if it counted. Neither the card nor the button says so.
+- F90. The small blue "8 first" at the knees of somebody upstairs was read as "this one goes first". It is what a Morning Person two places on shrugs off before one's hours count. Nothing ties it to them, and the note of the one who wears it says nothing of it.
 - F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
 - F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
@@ -150,6 +155,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P31. ~~What his clothes had paid stood on the board as a pink scrap of 16 px, and higher or lower than the sentence.~~ mended: "Bathrobe +4"
 - P32. ~~Desk: the note of a first door lay over whose day it is.~~ mended
 - P33. ~~Chairs: GOES HOME stood over all three while only one of them would.~~ mended: it stands over the one held over, WOULD GO HOME over the others
+- P34. ~~Where one picks a line to underline, those crossed off stood among them.~~ mended: they are on the list one reads, and not on the one one picks from
+- P35. ~~UNDERLINE IT, and half a second later the map: no line was drawn before one's eyes, no + came up.~~ mended: the pencil draws it (or crosses it off), and then the page goes on
 
 ## Great turns, and what they had cost
 
@@ -161,3 +168,4 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Hard, phone, act 2's apartment: 646 hours in the night of day 4. Three days of saved cans, eight each, behind a Morning Person's shrug of 4 and the helmet: nothing came through, so there was nothing to decide until the last night. **Perhaps a trick that wins by itself: shrug everything, save cans, one night.**
 - Regular, desk, act 2's second fight: a night on day 3 where END TURN said YOU GIVE IN. Who goes first was tried out four times, +97, +122, +132 from the order alone. Earned, "the best minute of the run".
 - Regular, act 3 (F21): the Biohacker, the Chief Efficiency Officer and the Team Lead in the row, 1,276 hours on day 1.
+- Hard, phone, act 3's first office: 984 hours in the night of day 3, 45 of 45 patience left. Act 3's apartment: 78, 138, and a night of 1,396 on day 3, nothing lost. Both of one kind: the Senior Partner in the row (8, and 2 for every email, again for each call), somebody beside them who writes calls, Reply All, and saved cans; three energy and two days. **Perhaps a trick that wins by itself: the Senior Partner behind whoever writes calls, Reply All, one night on day 3.**
