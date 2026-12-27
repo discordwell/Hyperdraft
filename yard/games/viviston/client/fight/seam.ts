@@ -184,6 +184,8 @@ export interface Rules {
   forHand(hand: Hand): boolean;
   /** What the city did to the flagship before her first turn, for the lights she landed with, as if it had been told (rules/siege.ts). */
   strikesFirst?(f: Fight): readonly Ev[];
+  /** Whether a ship of this kind is a flagship: with it gone the battle is won. */
+  crown(kind: string): boolean;
   /** Why a Chain Flail can't throw its chain at this ship: the chain holds it, or it was hung there only now. null: it can, or it is none. */
   flails(f: Fight, hand: string, to: string | null): "held" | "next" | null;
   /** What a hand gives to another it holds besides more grip: "" where that is nothing. */

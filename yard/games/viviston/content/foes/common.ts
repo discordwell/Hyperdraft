@@ -23,7 +23,7 @@ export const asItComes = (f: SeenFoe, turn: number, roll: Roll, n: { readonly ba
 export const AS_IT_COMES = "As it comes it strikes {bays:word} bays side by side, caught or not. After that it strikes one.";
 /** For a ship with `pieces`. "It breaks in five pieces" was read as something that falls off it (found 2026-12-25). */
 /** What the city does in the battle, said on each of the three flagships: the owner had won by the lights and did not know it (these words asked for so by the lead, 2026-12-27). */
-export const strikes = (whom: string, of: string): string => `For every {ten} lights the city strikes ${whom} once: a quarter of ${of} hull. At {forty} the city is free, and you have won.`;
+export const strikes = (whom: string, of: string, breaks: string): string => `For every {ten} lights the city strikes ${whom} once: a quarter of ${of} hull. Break ${breaks} or light all {forty}, and you have won.`;
 /** The numbers in it. */
 export const MARKS = { ten: PER, forty: WHOLE } as const;
 export type Marks = { readonly [K in keyof typeof MARKS]: number };

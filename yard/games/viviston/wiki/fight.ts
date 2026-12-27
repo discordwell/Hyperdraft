@@ -47,7 +47,7 @@ export const TURN = {
     "Every hand works on what it holds, all at once. A ship loses hull by all the grip on it, a wound gets smaller by it. Containers, wrecks, missiles and plates lose nothing.",
     CITY.works,
     "Every wound bleeds what the hands have left of it. Ships that bleed lose hull if no hand is on them.",
-    "If no ship is left, you have won, and if your wounds took all your blood in that same step, 1 is left. A wreck of this turn that no hand has waits for one more turn, on which nothing bleeds. Otherwise, at 0 blood you are lost.",
+    "If no ship is left, or in the last battle the flagship is gone, you have won, and if your wounds took all your blood in that same step, 1 is left. A wreck of this turn that no hand has waits for one more turn, on which nothing bleeds. Otherwise, at 0 blood you are lost.",
     "What is on its way lands. Then each ship that was not caught when you ended the turn does what it showed. A caught one does only what its line says it does \"even caught\", or \"caught or not\". If that takes the last of your blood, you are lost.",
     "Every hand that holds something loses 1 grip, unless another hand holds that hand. At 0 it lets go.",
     "What has drifted long enough is gone. Empty hands go among the spent.",
