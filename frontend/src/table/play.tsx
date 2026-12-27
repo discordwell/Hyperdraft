@@ -867,11 +867,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const top = el('hand')?.getBoundingClientRect().top;
       return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
     };
+    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
+    const beside = (id: string | null, x: number, y: number) => {
+      const at = document.elementFromPoint(x, y), place = dataset(at, 'place');
+      return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
+    };
     /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
     const along = (e: PointerEvent) => {
       if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
       const { press } = opened, { clientX: x, clientY: y } = e;
-      if (sideways(press, x, y)) {
+      if (!beside(press.id, x, y) && sideways(press, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
         opened = { ...opened, press: { ...press, id, x } };
@@ -964,13 +969,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // However it went, once it is out of the hand it has one: the card it came from in a straight line, or else the one it had come to.
       if (press.touch && press.hand) press.way.points.push({ x, y });
       const top = el('hand')?.getBoundingClientRect().top;
-      const out = dy < 0 && top !== undefined && y < top - SLACK;
+      const aside = press.touch && press.hand && !s.hold && beside(press.way.from, x, y);
+      const out = aside || (dy < 0 && top !== undefined && y < top - SLACK);
       if (press.touch && press.hand && out && press.slid && !s.hold) {
-        if (straight(press.way.points)) Object.assign(press, { id: press.way.from, ...press.way.points[0] });
+        if (aside || straight(press.way.points)) Object.assign(press, { id: press.way.from, ...press.way.points[0] });
         press.slid = false;
         setRaised(null);
       }
-      if (sideways(press, x, y)) {
+      if (!aside && sideways(press, x, y)) {
         press.slid = true;
         const over = under(x, y);
         if (over !== null && over !== press.id) {
