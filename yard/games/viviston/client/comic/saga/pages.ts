@@ -48,7 +48,7 @@ function laid(rows: readonly Row[], told: Told, id: string, from: number, cut = 
     scenes.forEach((s, i) => {
       const w = i === scenes.length - 1 ? M + W - x : Math.round((wide * wants[i]!) / all), left = i > 0 && lean > 0, right = i < scenes.length - 1 && lean > 0, box: Box = [left ? x - lean / 2 : x, y, w + (left ? lean / 2 : 0) + (right ? lean / 2 : 0), h], [bx, by, bw, bh] = box;
       const corners: readonly Point[] | undefined = lean === 0 ? undefined : [[left ? bx + lean : bx, by], [bx + bw, by], [right ? bx + bw - lean : bx + bw, by + bh], [bx, by + bh]];
-      places.push({ scene: s, id: `${id}-${n}`, box, nth: n, ...(corners === undefined ? {} : { corners }), ...(cut && r === rows.length - 1 && i === scenes.length - 1 ? { cut: true as const } : {}) }); n++; x += w + GAP;
+      places.push({ scene: s, id: `${id}-${n}`, box, nth: n, ...(corners === undefined ? {} : { corners }), ...(cut && s.s !== "waits" && r === rows.length - 1 && i === scenes.length - 1 ? { cut: true as const } : {}) }); n++; x += w + GAP;
     });
     y += h + GAP;
   });
@@ -63,11 +63,12 @@ function cutIn(sheet: Sheet, waits: Scene | null): Sheet {
   const [x, y, w, h] = under.box, iw = Math.round(Math.min(370, w * 0.36)), ih = Math.round(Math.min(300, h * 0.52)); return { ...sheet, places: [...sheet.places.slice(0, -1), { ...under, cut: true }, { scene: waits, id: `${sheet.id}-waits`, box: [x + w - iw - 22, y + h - ih - 22, iw, ih], nth: 40, inset: 10 }] };
 }
 /** What is left out first, where a page would have more on it than it can hold. */
-const SPARE: readonly Scene["s"][] = ["rests", "holds", "near", "cell", "before"];
+const SPARE: readonly Scene["s"][] = ["rests", "holds", "cell", "before"];
 function thinned(scenes: readonly Scene[], most = 1.16): readonly Scene[] { let all = scenes; for (const s of SPARE) if (highOf(rowsOf(all)) > H * most) all = all.filter((x) => x.s !== s); return all; }
 
 /** Where every scene of an act stands. */
-function sheetsOf(given: Told): readonly Sheet[] {
+/** The pages with the scene of each picture. */
+export function sheetsOf(given: Told): readonly Sheet[] {
   const waits = given.scenes.at(-1)?.s === "waits" ? given.scenes.at(-1)! : null, told: Told = { ...given, scenes: waits === null ? given.scenes : given.scenes.slice(0, -1) };
   if (given.shape === "stroll" && given.scenes[0]?.s === "opens") return strolled(told, waits);
   const pages = laidOut(told, waits); return [...pages.slice(0, -1), cutIn(pages.at(-1)!, waits)];
@@ -92,8 +93,10 @@ export function pagesOf(given: Told, memory: Memory = NOTHING): readonly Page[] 
  * An easy act: its pictures lie as its days ran, a small one beside a large one, two or three side by side, or one across, and
  * each has as much of the page as it weighs. Every way to break them into rows is tried. What cost her most weighs most.
  */
-const WEIGHS: Partial<Readonly<Record<Scene["s"], readonly [weight: number, least: number]>>> = { easy: [1, 0.25], cell: [1.2, 0.28], joins: [1.4, 0.3], spared: [2.3, 0.45], earns: [2.4, 0.5], boss: [2, 0.45], worst: [3.6, 0.56], sum: [2.4, 0.64], waits: [1, 0.34] };
-const weighs = (x: Scene): readonly [number, number] => (x.s === "earns" && x.took !== undefined ? [3.4, 0.5] : (WEIGHS[x.s] ?? [1.4, 0.3])), chief = (x: Scene): boolean => x.s === "worst" || (x.s === "earns" && x.took !== undefined);
+const WEIGHS: Partial<Readonly<Record<Scene["s"], readonly [weight: number, least: number]>>> = { easy: [1, 0.25], cell: [1.2, 0.28], joins: [1.4, 0.3], spared: [2.6, 0.5], earns: [2.4, 0.5], boss: [2, 0.45], worst: [3.6, 0.56], sum: [2.2, 0.62], waits: [1.3, 0.38] };
+/** The one that is to be the largest: the hardest blow, or the turn on which most was to come, whichever was the rougher. */
+const chief = (x: Scene): boolean => ("main" in x && x.main !== undefined ? x.main : x.s === "worst" || (x.s === "earns" && x.took !== undefined));
+const weighs = (x: Scene): readonly [number, number] => (chief(x) ? (x.s === "earns" ? [3.4, 0.5] : x.s === "spared" ? [3.6, 0.52] : [3.6, 0.56]) : x.s === "worst" ? [2.2, 0.42] : (WEIGHS[x.s] ?? [1.4, 0.3]));
 /** Lower than this a row has no room for its captions; one of small pictures alone can be lower. */
 const leastOf = (row: readonly Scene[]): number => (row.every((x) => x.s === "easy") ? 260 : row[0]!.s === "sum" ? 330 : 300);
 type Tried = { readonly rows: readonly Row[]; readonly cost: number };
