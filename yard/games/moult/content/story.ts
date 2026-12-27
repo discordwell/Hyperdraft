@@ -4,18 +4,19 @@
 //
 // 2026-12-23, the lead: the lines here are his, word for word, and what has no line is told by its picture. A new one has
 // to tell a player something true that they want and cannot see. Six weeks is the road: 45 stops, a stop a day.
+// 2026-12-27: to whoever knew nothing of it a step was missing here and there; each such line stands beside his, which are as they were.
 
 import type { ActNo, CaseDef, EndingSlot, FlagDef, FlagId, IntroData, Line, PersonDef, RowScene, Speaker } from "../../../packages/core/src/index.ts";
 import type { PersonId } from "./people.ts";
 import { PEOPLE } from "./people.ts";
 
 export const INTRO: IntroData = {
-  who: "Dame Gunnora Tull", doing: "going to see the man who has been her for eleven years",
+  who: "Dame Gunnora Tull", doing: "going to stop the man who has been her for eleven years, before he has the King’s shell too",
   screens: [
     { picture: "scene/open-1", lines: ["When you outgrow your shell you climb out of it, and for three days you’re soft. Somebody has to mind the door."] },
     { picture: "scene/open-2", lines: ["Perkin Loy minded mine. He unlocked it, and walked out in my shell."] },
-    { picture: "scene/open-3", lines: ["He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
-    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door."] },
+    { picture: "scene/open-3", lines: ["Since then I climb out standing up, in seconds. He’s been Dame Gunnora Tull for eleven years. They say I’ve improved."] },
+    { picture: "scene/open-4", lines: ["In six weeks the King climbs out of his, and Perkin Loy will be minding the door. He’ll have that one too, unless I stop him. The way there is through Hanger Wood."] },
   ],
 };
 
@@ -33,18 +34,18 @@ export const brokeFlag = (boss: string): FlagId => `broke_${boss}` as FlagId;
 const byBoss = (of: readonly (readonly [boss: string, panel: string])[], says: Shown["says"] = []): EndingSlot =>
   of.map(([boss, panel]) => shown({ panel, says }, [{ cond: "flag", flag: brokeFlag(boss), set: true }])) as unknown as EndingSlot;
 
-/** After the boss of Hanger Wood: the dealer has its shell on his cart, and Loy wears it. */
+/** After the boss of Hanger Wood, whichever it was: the dealer has its shell on his cart, and Loy tries it on. */
 const SOLD: readonly EndingSlot[] = [
-  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"]], [["pask", "Dame Gunnora Tull has sent the cart for it."]]),
-  byBoss([["stag", "scene/loy-stag"], ["wallfish", "scene/loy-wallfish"], ["hornet", "scene/loy-hornet"]]),
+  byBoss([["stag", "scene/sold-stag"], ["wallfish", "scene/sold-wallfish"], ["hornet", "scene/sold-hornet"], ["dor", "scene/sold-dor"], ["forty_legs", "scene/sold-forty-legs"]], [["pask", "Dame Gunnora Tull has sent the cart for it."]]),
+  byBoss([["stag", "scene/loy-stag"], ["wallfish", "scene/loy-wallfish"], ["hornet", "scene/loy-hornet"], ["dor", "scene/loy-dor"], ["forty_legs", "scene/loy-forty-legs"]], [["loy", "I’ll wear this one."]]),
 ];
 
 /** The way into Hasp. What Loy says on the floor at the very end answers this. */
-const HASP: readonly EndingSlot[] = [[shown({ panel: "scene/hasp", says: [["her", "Have you a room without a door?"]] })]];
+const HASP: readonly EndingSlot[] = [[shown({ panel: "scene/hasp", says: [["her", "Have you a room without a door?"], ["cheale", "Not in Hasp. You can have the yard."]] })]];
 
 /** After the boss of Hasp: Loy wears that one too, and the road goes on over the King's Acres. */
 const KING: readonly EndingSlot[] = [
-  byBoss([["number_nine", "scene/loy-nine"], ["robber", "scene/loy-robber"], ["victualler", "scene/loy-victualler"]]),
+  byBoss([["number_nine", "scene/loy-nine"], ["robber", "scene/loy-robber"], ["victualler", "scene/loy-victualler"], ["upholsterer", "scene/loy-upholsterer"], ["porter", "scene/loy-porter"]], [["loy", "I’ll wear this one too."]]),
   [shown({ panel: "scene/acres", says: [] })],
 ];
 
@@ -62,7 +63,7 @@ export const LEFT = { dead: "loy_dead" as FlagId, alive: "loy_left" as FlagId } 
 const went = [{ cond: "flag", flag: LEFT.alive, set: true }] as const;
 /** The King comes out, and asks after Loy where he walked out past him; she minds the door; and what they say of her. Nothing before it hints that Loy can be let go. */
 const ENDS: readonly EndingSlot[] = [
-  [shown({ panel: "scene/king-out", says: [["king", "Who was that, going out?"], ["her", "My squire."]] }, went), shown({ panel: "scene/king-out", says: [] })],
+  [shown({ panel: "scene/king-out", says: [["king", "Who was that, going out?"], ["her", "My squire."]] }, went), shown({ panel: "scene/king-alone", says: [] })],
   [shown({ panel: "scene/minds-alone", says: [] })],
   [shown({ panel: "scene/gone-off", says: [["her", "I’m Dame Gunnora Tull again. They say I’ve gone off."]] })],
 ];

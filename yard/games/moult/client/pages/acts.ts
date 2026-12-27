@@ -21,10 +21,12 @@ export type Part = {
   /** It lies over the picture and goes, from the top down, in this time. */
   readonly bares?: { readonly after: number; readonly ms: number };
   readonly parts?: readonly Part[];
+  /** A picture of the fight (stage/leaves.ts) laid here, `w` wide, with its upper left corner at `at`; `turned`: it faces the other way. */
+  readonly lays?: { readonly of: string; readonly at: At; readonly w: number; readonly turned?: true };
 };
 /** `same`: it is the same place as the picture before, so only who is in it changes. */
 /** `heard`: what strikes when, ms after the picture comes up: for the sounds. */
-export type Act = { readonly heard: readonly (readonly [ms: number, what: "door" | "lock" | "step" | "reach" | "bow" | "crack" | "stone" | "cart"])[]; readonly same?: true; /** What all of it does together. */ readonly all?: Pick<Part, "pin" | "does">; readonly under: readonly Part[]; readonly parts: readonly Part[] };
+export type Act = { readonly heard: readonly (readonly [ms: number, what: "door" | "lock" | "step" | "reach" | "bow" | "crack" | "stone" | "cart"])[]; readonly same?: true; /** The painted picture it is made out of, where it is no painting of its own: something is taken out of that, and what lay in the fight is laid in. It stays in its pieces. */ readonly on?: string; /** What all of it does together. */ readonly all?: Pick<Part, "pin" | "does">; readonly under: readonly Part[]; readonly parts: readonly Part[] };
 
 const box = (x0: number, y0: number, x1: number, y1: number): readonly At[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const goes = (x: number, y = 0): string => `translate(${x}u, ${y}u)`;
@@ -60,6 +62,8 @@ type Cart = {
   /** As much of his head as is away when it is up: what is left under his chin is his neck. */
   readonly brow: readonly At[];
   readonly neck: At;
+  /** What lies on it in place of what is painted there, which is within `out`. */
+  readonly load?: { readonly out: readonly At[]; readonly lies: Part };
 };
 const ROLLS = 108, ROLLED = { after: 320, ms: 760 } as const;
 const cart = (c: Cart): Act => {
@@ -75,7 +79,8 @@ const cart = (c: Cart): Act => {
         hole: all, does: { ...ROLLED, ease: "cubic-bezier(.3,.2,.4,1)", frames: [goes(-ROLLS), [0.86, goes(4)], "none"] },
         parts: [
           behind(one, c.side[2]), behind(two, c.side[3]), ground(c.legs[0], 40), ground(1932, 40),
-          { cut: less(all, ...stars, legs) },
+          ...(c.load === undefined ? [] : [c.load.lies]),
+          { cut: less(all, ...stars, legs, ...(c.load === undefined ? [] : [c.load.out])) },
           ...stars.map((cut, i): Part => ({ cut, pin: c.wheels[i]!, does: { ...ROLLED, ease: "cubic-bezier(.3,.2,.4,1)", frames: ["rotate(-90deg)", [0.86, "rotate(4deg)"], "none"] } })),
           { cut: legs, pin: [1700, c.legs[1]], does: { ...ROLLED, ease: "ease-in-out", frames: steps(3, "skewX(-9deg)") } },
         ],
@@ -87,6 +92,38 @@ const cart = (c: Cart): Act => {
     ],
   };
 };
+
+/** The Wallfish's cart; and the same with the shell off it and another beast on it, behind its side and what is knotted there. */
+const WALLFISH: Cart = {
+  tail: [[812, 150], [812, 470], [768, 484], [768, 602], [810, 606], [810, 663]], wheels: [[891, 598], [1233, 597]], spoke: 45, foot: 663, side: [545, 597, 110, -110], ground: [663, 1000], legs: [1392, 582],
+  pask: [[620, 170], [730, 170], [730, 270], [812, 285], [796, 380], [764, 480], [764, 600], [762, 663], [580, 663], [555, 560], [560, 250]],
+  head: [[618, 172], [722, 172], [722, 235], [712, 266], [700, 278], [672, 276], [650, 264], [632, 248], [618, 236]], brow: [[618, 172], [722, 172], [722, 235], [716, 252], [660, 254], [632, 244], [618, 236]], neck: [648, 260],
+};
+const ITS_SHELL: readonly At[] = [[822, 255], [1242, 255], [1242, 498], [1214, 503], [1176, 503], [1176, 511], [1040, 511], [1040, 503], [1004, 503], [1004, 511], [898, 511], [898, 503], [861, 503], [861, 511], [828, 511], [820, 500]];
+const carted = (of: string, at: At, w: number): Act => ({ ...cart({ ...WALLFISH, load: { out: ITS_SHELL, lies: { lays: { of, at, w } } } }), on: "scene/sold-wallfish" });
+
+/** He has come out of her shell, which stands behind him, and looks at the next one: what lay there at the end of the fight, where the Ninth's door is painted. */
+const DOOR: readonly At[] = [[893, 40], [1600, 40], [1600, 650], [893, 650]];
+const triedOn = (of: string, at: At, w: number): Act => ({
+  heard: [[770, "step"]], on: "scene/loy-nine",
+  // The ground under the door, out of a clear stretch of it.
+  under: Array.from({ length: 10 }, (_, i): Part => ({ cut: box(893 + 71 * i, 570, Math.min(1602, 965 + 71 * i), 650), from: [776 - 893 - 71 * i, 0] })),
+  parts: [
+    { hole: DOOR, parts: [{ lays: { of, at, w } }] },
+    { cut: [[640, 120], [780, 120], [780, 592], [640, 592]], pin: [710, 590], does: { after: 580, ms: 640, ease: "ease-in-out", frames: ["skewX(-4deg)", [0.5, "skewX(4deg)"], "none"] } },
+    flag(box(1605, 34, 1833, 146), [1834, 80], 480),
+  ],
+});
+
+/** The King out of his shell. In the picture somebody in hers goes out past him: that one is taken out, and `who` goes there. */
+const kingOut = (who: readonly Part[]): Pick<Act, "on" | "under" | "parts"> => ({
+  on: "scene/king-out",
+  under: [{ cut: box(870, 586, 937, 598), from: [67, 0] }, { cut: box(1036, 586, 1108, 598), from: [-72, 0] }],
+  parts: [
+    { cut: [[1100, 255], [1614, 255], [1614, 594], [1130, 594], [1112, 550], [1100, 540]], pin: [1360, 596], does: { after: 580, ms: 1500, ease: "ease-in-out", frames: [[0, "none"], [0.4, "scale(1.006, 1.035)"], [1, "none"]] } },
+    { hole: [[870, 250], [1098, 250], [1098, 548], [1108, 552], [1108, 598], [1036, 598], [1036, 590], [937, 590], [937, 598], [870, 598]], parts: who },
+  ],
+});
 
 /** He in the lid's chair, down to its rim. */
 const SITS: readonly At[] = [[958, 130], [1072, 130], [1072, 226], [1050, 236], [1056, 250], [1064, 290], [1070, 326], [1098, 344], [1116, 372], [1060, 383], [1000, 383], [938, 374], [940, 312], [950, 272], [980, 242], [980, 226], [958, 206]];
@@ -182,11 +219,9 @@ export const ACTS: Readonly<Record<string, Act>> = {
     pask: [[590, 110], [700, 110], [700, 235], [775, 245], [752, 350], [744, 440], [744, 540], [735, 641], [540, 641], [505, 530], [505, 200]],
     head: [[588, 116], [694, 116], [694, 180], [688, 214], [672, 228], [640, 226], [620, 216], [602, 198], [590, 180]], brow: [[588, 116], [694, 116], [694, 180], [690, 206], [640, 208], [606, 196], [590, 180]], neck: [622, 214],
   }),
-  "scene/sold-wallfish": cart({
-    tail: [[812, 150], [812, 470], [768, 484], [768, 602], [810, 606], [810, 663]], wheels: [[891, 598], [1233, 597]], spoke: 45, foot: 663, side: [545, 597, 110, -110], ground: [663, 1000], legs: [1392, 582],
-    pask: [[620, 170], [730, 170], [730, 270], [812, 285], [796, 380], [764, 480], [764, 600], [762, 663], [580, 663], [555, 560], [560, 250]],
-    head: [[618, 172], [722, 172], [722, 235], [712, 266], [700, 278], [672, 276], [650, 264], [632, 248], [618, 236]], brow: [[618, 172], [722, 172], [722, 235], [716, 252], [660, 254], [632, 244], [618, 236]], neck: [648, 260],
-  }),
+  "scene/sold-wallfish": cart(WALLFISH),
+  "scene/sold-dor": carted("foe/dor/dead", [832, 212], 402),
+  "scene/sold-forty-legs": carted("foe/forty-legs/dead", [816, 254], 424),
   "scene/sold-hornet": cart({
     tail: [[672, 150], [672, 480], [645, 492], [645, 580], [672, 590], [672, 661]], wheels: [[754.5, 597], [1129, 597]], spoke: 52, foot: 669, side: [530, 581, 130, -130], ground: [661, 860], legs: [1330, 583],
     pask: [[500, 220], [610, 220], [610, 320], [670, 335], [650, 420], [641, 480], [641, 661], [480, 661], [464, 560], [464, 300]],
@@ -222,16 +257,12 @@ export const ACTS: Readonly<Record<string, Act>> = {
       flag(box(1640, 48, 1858, 150), [1858, 90]),
     ],
   },
-  // The Ninth's door swings wide, and he stands further off.
-  "scene/loy-nine": {
-    heard: [[480, "lock"], [560, "door"], [770, "step"]],
-    under: [{ cut: box(893, 574, 990, 624), from: [-98, 0] }, { cut: box(988, 574, 1088, 624), from: [-194, 0] }],
-    parts: [
-      { cut: [[906, 58], [945, 60], [1080, 128], [1083, 145], [1083, 233], [1068, 235], [1068, 270], [1083, 272], [1083, 468], [1068, 470], [1068, 508], [1083, 510], [1083, 585], [1068, 587], [1000, 606], [945, 624], [898, 624]], pin: [1083, 340], does: { after: 520, ms: 560, ease: OUT, frames: ["perspective(1500u) rotateY(82deg)", [0.66, "perspective(1500u) rotateY(-9deg)"], "none"] } },
-      { cut: [[640, 120], [780, 120], [780, 592], [640, 592]], pin: [710, 590], does: { after: 580, ms: 640, ease: "ease-in-out", frames: ["skewX(-4deg)", [0.5, "skewX(4deg)"], "none"] } },
-      flag(box(1605, 34, 1833, 146), [1834, 80], 480),
-    ],
-  },
+  // Of what has no painting of its own: her shell on a stand, he beside it, and the next one before him.
+  "scene/loy-dor": triedOn("foe/dor/dead", [930, 163], 590),
+  "scene/loy-forty-legs": triedOn("foe/forty-legs/dead", [905, 196], 670),
+  "scene/loy-nine": triedOn("foe/number-nine/dead", [900, 70], 600),
+  "scene/loy-upholsterer": triedOn("foe/upholsterer/dead", [920, 230], 650),
+  "scene/loy-porter": triedOn("foe/porter/dead", [890, 260], 700),
   // The shell he had made into a chair with a lid: it comes up, and he sits up in it.
   "scene/loy-robber": {
     heard: [[560, "door"], [860, "lock"]],
@@ -299,25 +330,15 @@ export const ACTS: Readonly<Record<string, Act>> = {
       },
     ],
   },
-  // He walks out of the empty shell; and what was in it breathes.
+  // He goes out in his shirt, as she let him go; and what was in the great shell breathes. If she did not, there is nobody.
   "scene/king-out": {
     heard: [[480, "step"], [710, "step"], [940, "step"]],
-    under: [],
-    parts: [
-      { cut: [[1100, 255], [1614, 255], [1614, 594], [1130, 594], [1112, 550], [1100, 540]], pin: [1360, 596], does: { after: 580, ms: 1500, ease: "ease-in-out", frames: [[0, "none"], [0.4, "scale(1.006, 1.035)"], [1, "none"]] } },
-      {
-        hole: [[870, 250], [1098, 250], [1098, 548], [1108, 552], [1108, 593], [870, 593]], does: { after: 340, ms: 720, ease: "cubic-bezier(.3,.3,.4,1)", frames: [goes(-190), "none"] },
-        parts: [{
-          does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, goes(0, -5)) },
-          parts: [
-            { cut: [[916, 495], [960, 520], [930, 548], [924, 580], [932, 593], [872, 593], [872, 560], [900, 540]], pin: [945, 490], does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(-32deg)") } },
-            { cut: [[1010, 505], [1052, 505], [1060, 560], [1108, 570], [1108, 593], [1042, 593], [1036, 560], [1012, 530]], pin: [1025, 490], does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(28deg)") } },
-            { cut: [[890, 250], [1098, 250], [1098, 480], [1052, 480], [1052, 510], [1008, 512], [985, 492], [960, 522], [914, 498], [890, 480]] },
-          ],
-        }],
-      },
-    ],
+    ...kingOut([{
+      does: { after: 340, ms: 720, ease: "cubic-bezier(.3,.3,.4,1)", frames: [goes(-190), "none"] },
+      parts: [{ does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, goes(0, -5)) }, parts: [{ lays: { of: "foe/loy/walks", at: [918, 277], w: 148, turned: true } }] }],
+    }]),
   },
+  "scene/king-alone": { heard: [], ...kingOut([]) },
   // She minds the door, and there is nobody to come. She breathes.
   "scene/minds-alone": {
     heard: [],

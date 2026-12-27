@@ -5,6 +5,7 @@ import { EVENTS } from "../../content/events.ts";
 import { game } from "../../content/index.ts";
 import { brokeFlag } from "../../content/story.ts";
 import { soon } from "../stage/ahead.ts";
+import { filesOf } from "./acted.tsx";
 import { pictureOf } from "./page.tsx";
 import { madeOf } from "./where.tsx";
 
@@ -20,5 +21,5 @@ function told(act: number, boss: string): readonly string[] {
 
 export function fetchRoad(act: number, boss: string): void {
   const events = EVENTS.filter((e) => e.act === act).flatMap((e) => madeOf(e.id)), page = (names: readonly string[]) => names.map(pictureOf);
-  soon([...new Set([...events, ...page(["page/rest-1", "page/shop-1", "page/chest-1", "page/chest-shut", ...told(act, boss)])])]);
+  soon([...new Set([...events, ...page(["page/rest-1", "page/shop-1", "page/chest-1", "page/chest-shut"]), ...told(act, boss).flatMap(filesOf)])]);
 }
