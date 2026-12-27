@@ -156,6 +156,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P32. ~~Desk: the note of a first door lay over whose day it is.~~ mended
 - P33. ~~Chairs: GOES HOME stood over all three while only one of them would.~~ mended: it stands over the one held over, WOULD GO HOME over the others
 - P34. ~~Where one picks a line to underline, those crossed off stood among them.~~ mended: they are on the list one reads, and not on the one one picks from
+- P35. ~~UNDERLINE IT, and half a second later the map: no line was drawn before one's eyes, no + came up.~~ mended: the pencil draws it (or crosses it off), and then the page goes on
 
 ## Great turns, and what they had cost
 

@@ -7,7 +7,9 @@
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import { useRef, useState } from "react";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { listArrows, usePutBack } from "../../../packages/shell/src/ui/CardList.tsx";
 import { LISTS } from "../../../packages/shell/src/ui/CardsBeside.tsx";
@@ -41,14 +43,21 @@ const bare: CSSProperties = { border: "none", minHeight: 0, minWidth: 0, textTra
 
 /** Its name as the card itself has it. */
 const titled = (id: string, level: number): string => `${faceOf(id, level).title}${level > 0 ? "+" : ""}`;
-/** A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. */
-function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one" }) {
-  const { line: { id, level, n, pen }, size } = props, title = titled(id, level);
+/** How long the pencil takes, and the page stays for it: the change was only promised, half a second later the map stood there (a player on a phone, 2026-12-27). */
+const PENCIL = 340, STAYS = 620;
+/**
+ * A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. `drawn` is what the
+ * pencil does to it now; until then it is seen faintly where it will go.
+ */
+function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean | "one"; readonly drawn?: Deed["why"] | undefined }) {
+  const { line: { id, level, n: had, pen }, size, drawn } = props, title = titled(id, level), n = drawn === "copy" ? had + 1 : had;
   const lined = { textDecoration: "underline 2px", textUnderlineOffset: 4 }, one = n > 1 && (props.struck === "one" || props.under === "one");
+  const faint = { textDecoration: `${props.struck === "one" ? "line-through" : "underline"} 2px color-mix(in srgb, currentColor 30%, transparent)`, textUnderlineOffset: 4 };
+  const pencil = { display: "inline-block", backgroundImage: "linear-gradient(currentColor, currentColor)", backgroundRepeat: "no-repeat", backgroundSize: "100% 2px", backgroundPosition: drawn === "remove" ? "0 56%" : "0 100%", animation: `pencil ${PENCIL}ms cubic-bezier(.4, 0, .5, 1) both` };
   return (
     <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? lined : {}) }}>
       {one && <span>{title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
-      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.under === "one" ? lined : {}}>{title}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
+      <span style={drawn === "remove" || drawn === "upgrade" ? pencil : props.struck === "all" ? { textDecoration: "line-through 2px", opacity: 0.6 } : props.struck === "one" || props.under === "one" ? faint : {}}>{title}{drawn === "upgrade" && "+"}{!one && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
 }
@@ -79,16 +88,28 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
   const up = at(picked), large = up ?? at(pointed) ?? (deed === undefined ? lines.find((l) => !l.crossed) : undefined) ?? null;
   usePutBack(up !== undefined, () => setPicked(null));
   const two = deed?.becomes !== undefined, w = two ? z.two : phone ? 118 : z.large, side = two ? 2 * w + 26 : phone && !narrow ? 172 : w;
+  // The pencil first, and then the page goes on: the press waits for it, and nothing else takes one meanwhile.
+  const [drawn, draw] = useState(false), sent = useRef(false), calm = levelOf(useSnap().shell.settings.motion) === "off";
+  const press = (e: MouseEvent): void => {
+    if (sent.current || calm || up === undefined) return once(e);
+    const button = (e.target as Element).closest("button");
+    e.preventDefault();
+    e.stopPropagation();
+    if (drawn || button === null) return;
+    draw(true);
+    setTimeout(() => void ((sent.current = true), button.click()), STAYS);
+  };
   const first = useTip({ title: deed?.words.take ?? "", line: "Pick a line first." });
   const once = (e: MouseEvent) => void (e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }));
   const now = large === null ? null : faceOf(large.id, large.level, uidOf(large.uid), adds), next = now === null || large === null || !two || keyed(large) === null ? null : against(now, [deed!.becomes!(large)])[0]!;
   return (
-    <div className="row" data-cards-beside={zone} style={{ flex: "1 1 0", alignSelf: "stretch", width: "100%", height: "100%", minHeight: 0, minWidth: 0, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center", gap: z.gap, ...props.style }}>
+    <div className="row" data-cards-beside={zone} style={{ flex: "1 1 0", alignSelf: "stretch", width: "100%", height: "100%", minHeight: 0, minWidth: 0, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center", gap: z.gap, ...(drawn ? { pointerEvents: "none" } : {}), ...props.style }}>
       <div className="col" data-take-out-deck="" style={{ ...SHEET, flex: `0 1 ${z.paper}px`, minWidth: 0, minHeight: 0, maxHeight: "100%", alignSelf: "center", padding: z.pad, gap: phone ? 2 : 8, alignItems: "stretch" }}>
+        {drawn && <style>{"@keyframes pencil { from { background-size: 0 2px } }"}</style>}
         <Head size={phone ? 19 : 30} />
         <div className="col" style={{ minHeight: 0, flex: "0 1 auto" }}>
           <div ref={scroll} data-region={`${zone}-list`} data-beside-list="" data-zone={zone} data-glide="" onKeyDown={listArrows} style={{ overflowY: "auto", minHeight: 0, display: "flex", flexDirection: "column", touchAction: "pan-y" }}>
-            {lines.map((l) => <Row key={`${l.uid}${l.crossed}`} line={l} z={z} px={px} narrow={narrow} act={deed?.why} takes={keyed(l) !== null} shown={large === l && (up !== undefined || deed === undefined || pointed === l.uid)} picked={up === l} stays={deed === undefined ? null : deed.stays} onPoint={() => setPointed(l.uid)} onPick={() => (setPicked(l.uid === picked ? null : l.uid), setPointed(l.uid))} />)}
+            {lines.map((l) => <Row key={`${l.uid}${l.crossed}`} line={l} z={z} px={px} narrow={narrow} act={deed?.why} takes={keyed(l) !== null} shown={large === l && (up !== undefined || deed === undefined || pointed === l.uid)} picked={up === l} drawn={drawn && up === l} stays={deed === undefined ? null : deed.stays} onPoint={() => setPointed(l.uid)} onPick={() => (setPicked(l.uid === picked ? null : l.uid), setPointed(l.uid))} />)}
           </div>
           <ScrollMore list={scroll} name={`${zone}-list`} bare />
         </div>
@@ -103,7 +124,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           <>
             {!phone && <span style={{ minHeight: 42, fontSize: px(16), lineHeight: "21px", textAlign: "center", textWrap: "balance" }}>{large === null ? null : keyed(large) === null ? deed.stays : deed.words.gone}</span>}
             <div className={phone && two ? "row" : "col"} style={{ alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, flexWrap: "nowrap" }}>
-              <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex" }}>
+              <span data-list-act="" onClickCapture={press} style={{ display: "inline-flex" }}>
                 <ActionButton pays actionKey={up === undefined ? null : keyed(up)} {...(up === undefined ? { tip: first } : {})} control={TAKE_OUT.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, whiteSpace: "nowrap", minHeight: phone ? 44 : 52, padding: phone ? "4px 6px" : undefined, ...(phone ? { gap: 5, fontSize: 14 } : {}), textTransform: "none" }}><span className="display">{deed.words.take}</span>{deed.price}</ActionButton>
               </span>
               {props.back}
@@ -115,8 +136,8 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
   );
 }
 
-type Rowed = { readonly line: Line; readonly z: (typeof SIZES)["desk" | "phone"]; readonly px: (n: number) => number; readonly narrow: boolean; readonly act: Deed["why"] | undefined; readonly takes: boolean; readonly shown: boolean; readonly picked: boolean; readonly stays: string | null; readonly onPoint: () => void; readonly onPick: () => void };
-function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, onPick }: Rowed) {
+type Rowed = { readonly line: Line; readonly z: (typeof SIZES)["desk" | "phone"]; readonly px: (n: number) => number; readonly narrow: boolean; readonly act: Deed["why"] | undefined; readonly takes: boolean; readonly shown: boolean; readonly picked: boolean; readonly drawn: boolean; readonly stays: string | null; readonly onPoint: () => void; readonly onPick: () => void };
+function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onPoint, onPick }: Rowed) {
   const face = faceOf(line.id, line.level, uidOf(line.uid), useAdds()), uid = uidOf(line.uid), can = act === undefined || takes;
   const tip = useTip({ title: face.title, line: face.text }, { page: `c:${line.id}`, hovers: false, focusOpens: false });
   // One column for what it costs, one for its name, and one for what it does.
@@ -131,7 +152,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
         style={{ ...bare, ...laid, outlineOffset: -4, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} />
+        <Name line={line} size={px(z.name)} under={picked && act === "upgrade" ? "one" : line.level > 0} struck={picked && act === "remove" ? "one" : undefined} drawn={drawn ? act : undefined} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>
