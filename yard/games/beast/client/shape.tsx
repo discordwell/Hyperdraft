@@ -212,6 +212,8 @@ export type CageTurn = {
   readonly stuck?: true;
   /** The ends offered now, `press` first. */
   readonly ends: readonly EndOffer[];
+  /** Who stands in the dark and comes in next, each as it will stand there: its nerve and its push. */
+  readonly comes: readonly Arrival[];
   /** Each legal play's preview, by its key. */
   readonly previews: Readonly<Record<string, PlayPreview>>;
   /**
@@ -1109,6 +1111,8 @@ export type ThingLineProps = {
   readonly thing: CageThing;
   /** The figure it is the plate of, where that is not the thing's own (fight.tsx `Expected`). */
   readonly figure?: FigureId;
+  /** It stands in the dark and is still to come (enamel.tsx `inTheDark`). */
+  readonly waits?: boolean;
   /** It is standing up on the page: its nerve is counted up as it does (door.tsx `useRises`). */
   readonly rises?: boolean;
   readonly enemy: EncounterView["enemies"][number] | null;

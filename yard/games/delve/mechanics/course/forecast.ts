@@ -154,7 +154,10 @@ function signsHeard(): { readonly signs: readonly FoeSign[]; readonly hear: (e: 
     const sign = signIn(e);
     if (sign !== null) {
       signs.push(sign);
-      if (BLOWS.has(sign.kind) && (sign.n ?? 0) > 0) {
+      if (sign.turned === true) {
+        blow = null;
+        signs[signs.length - 1] = { ...sign, takes: 0 };
+      } else if (BLOWS.has(sign.kind) && (sign.n ?? 0) > 0) {
         // A rock that rolls onto a wall comes down on nobody else.
         blow = sign.kind === "rolls" && "card" in sign.on ? null : { at: signs.length - 1, sign, left: sign.n!, takes: 0 };
         signs[signs.length - 1] = { ...sign, takes: 0 };
