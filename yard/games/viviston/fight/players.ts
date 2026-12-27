@@ -112,7 +112,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     if (kind.meek) continue;
     let g = 0;
     let more = 0;
-    for (const a of s.arms) if (holds(a, x.id)) {
+    for (const a of s.arms) if (f.grips(a, x.id)) {
       const p = f.power(a, x.id);
       g += p;
       more += (p * (p + 1)) / 2;
