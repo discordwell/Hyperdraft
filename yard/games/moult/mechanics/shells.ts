@@ -51,5 +51,7 @@ export const holdsIn = (kind: Kind, run: Pick<RunState, "mech">): number => kind
 /** How much more it holds for good once a fight of this kind is won. */
 export const swellsBy = (kind: Kind, tier: string): number => (kind.swells === null ? 0 : tier === "normal" ? kind.swells.won : kind.swells.hard);
 
+/** For whoever weighs her health (the players): how much of it 1 is worth to one who has so much less. */
+export const dearIn = (game: Pick<Game, "content">): number => kindOf(game).part;
 /** A number of health as it is in this shell: a part of it, and never nothing. */
 export const partOf = (kind: Kind, n: number): number => Math.ceil(n / kind.part);

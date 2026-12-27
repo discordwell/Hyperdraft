@@ -28,8 +28,9 @@ export function fumble(game: Game, state: GameState, obs: Observation, roll: (n:
     let score: number;
     if (l.action.t === "mech") {
       // "Three Might for all this Shell, and only twelve coming": it looks big, and she can take the blow.
-      const big = v.moult.might >= 3 && obs.run.hp - coming > 0.35 * obs.run.maxHp;
-      score = big ? 7 + v.moult.might - 0.35 * Math.min(coming, shell) : -5;
+      const gives = v.moult.hurls === undefined ? v.moult.might : v.moult.hurls.n / 5;
+      const big = gives >= 3 && obs.run.hp - coming > 0.35 * obs.run.maxHp;
+      score = big ? 7 + gives - 0.35 * Math.min(coming, shell) : -5;
     } else if (l.action.t === "play") {
       const played = l.action.card;
       const es = simIn(game, cloneState(state));

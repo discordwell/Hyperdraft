@@ -72,7 +72,7 @@ function Shells({ box, send }: Props) {
             >
               <Slip />
               <span className="m-hook-it" aria-hidden="true"><svg viewBox="0 0 24 34"><path d="M12 0V12.5C12 15 13 16 15 16.8C19 18.4 20 24 16.4 27C12.8 30 6.6 28.6 5.6 23.6" /></svg><Empty shell={id} /></span>
-              <span className="m-hook-says"><b>{name}</b><span data-words="rules">{face}</span></span>
+              <span className="m-hook-says"><b>{name.replace(/ Shell$/, "")}</b><span data-words="rules">{face}</span></span>
             </button>
           );
         })}
@@ -82,9 +82,9 @@ function Shells({ box, send }: Props) {
 }
 
 /** The shell she is in on this run, sewn to her margin first of all she has; nothing for her own. */
-export function InShell({ deal }: { readonly deal: Deal }): ReactNode {
-  const tip = useTipOn({ title: deal.name, line: deal.face }, deal.face);
-  return <span {...tip} role="img" aria-label={`${deal.name}: ${deal.face}`} className="m-thing" data-shell={deal.id}><Empty shell={deal.id} /></span>;
+export function InShell({ deal, holds }: { readonly deal: Deal; /** What it holds by now, where that grows from fight to fight. */ readonly holds: number | null }): ReactNode {
+  const says = holds === null ? deal.face : `${deal.face} It holds ${holds} now.`, tip = useTipOn({ title: deal.name, line: says }, deal.face);
+  return <span {...tip} role="img" aria-label={`${deal.name}: ${says}`} className="m-thing" data-shell={deal.id}><Empty shell={deal.id} />{holds !== null && <b>{holds}</b>}</span>;
 }
 
 export const SHELLS_DRESS: DealDress = {
@@ -119,9 +119,9 @@ export const SHELLS_CSS = `
 [data-many] .m-hangs.m-hangs.m-hangs { flex-direction: row; align-items: flex-start; gap: ${u(12)}; padding: 0 ${u(12)} 0 ${u(6)}; }
 [data-many] .m-hook-it { width: ${u(160)}; height: ${u(214)}; } [data-many] .m-hook-says { flex: 1; min-width: 0; align-self: auto; padding-top: ${u(24)}; font-size: max(15px, ${u(23)}); } [data-many] .m-hook-says > b { font-size: max(18px, ${u(31)}); }
 ${P} > .m-head { left: 12px; top: 4px; right: 214px; gap: 2px; } ${P} > .m-head h1 { font-size: 24px; } ${P} > .m-head p { font-size: 15px; } ${P} > .m-head > .m-way { font-size: 17px; padding: 6px 12px; }
-${P} .m-hooks { left: 8px; top: 66px; width: 622px; bottom: 6px; gap: 6px; } ${P}[data-many] .m-hooks { width: auto; right: 8px; } ${P}[data-many] > .m-head { right: 12px; }
+${P} .m-hooks { left: 8px; top: 66px; width: 622px; bottom: 6px; gap: 6px; } ${P}[data-many] .m-hooks { width: auto; right: 8px; } ${P}[data-many] > .m-head { right: 164px; }
 ${P} .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 8px 8px; } ${P} .m-hangs::before { left: -3px; right: -3px; border-top-width: 2px; }
 ${P} .m-hook-it { width: 124px; height: 156px; padding-top: 16px; } ${P} .m-hook-it > svg { width: 16px; height: 22px; }
 ${P} .m-hook-says { gap: 4px; font-size: 15px; line-height: 1.16; } ${P} .m-hook-says > b { font-size: 19px; text-decoration-thickness: 1.6px; }
-${P}[data-many] .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 6px 0 2px; } ${P}[data-many] .m-hook-it { width: 70px; height: 96px; padding-top: 14px; } ${P}[data-many] .m-hook-says { gap: 2px; padding-top: 8px; font-size: 15px; } ${P}[data-many] .m-hook-says > b { font-size: 18px; }
+${P}[data-many] .m-hangs.m-hangs.m-hangs { gap: 6px; padding: 0 6px 0 2px; } ${P}[data-many] .m-hook-it { width: 88px; height: 118px; padding-top: 14px; } ${P}[data-many] .m-hook-says { gap: 2px; padding-top: 8px; font-size: 15px; } ${P}[data-many] .m-hook-says > b { font-size: 18px; }
 `;

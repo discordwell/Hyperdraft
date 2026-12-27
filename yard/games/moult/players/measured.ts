@@ -30,6 +30,23 @@ export const CARDS: Readonly<Record<string, readonly [number, number?]>> = {
   attention: [-0.2, 0.2], backswing: [0.1, -0.8], hole: [-1.4, -1.3], loaded: [1.2, 0.9], missedme: [-1.1, -1.9], newone: [-1.5, -0.6], plenty: [-0.0, -1.1],
   scraps: [-1.4, 0.9], second: [0.9, 3.8], setting: [-0.8, -0.4], twomoves: [-1.1, -2.0], windback: [-3.3, -0.7],
 };
+/** What each is worth more in a boss's shell (deals/), or less, by what the shell does with it: thought out, and held to the runs of table.ts `play --shell`. */
+export const IN_SHELL: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  stag: {
+    split: 2, skin: 2.5, halfway: 1.5, holdit: 1.5, paper: 2.5, cant: 2, takedoor: 1.5, tight: 1.5, straps: 1.5, bigger: 1.5, brace: 1, pad: 0.8, buckram: 0.8, stretch: 1, windback: 3.5, setting: 0.5,
+    door: -2, backout: -1.5, barely: -1.5, half: -1.5, second: -2.5, newone: 0.5, bed: 4, key: 3, horn: 2, shoehorn: 2, stone: 1, jack: 1, steel: -1, sinkers: 0.5, cord: -1,
+  },
+  wallfish: { room: 1, lot: 1, sit: 1.5, shoulder: 0.8, setting: 1, bigger: -0.5, straps: 1.5, brace: -0.5, takedoor: -0.5, split: 0.5, spall: 0.5, second: 1, stone: 1, cover: 2, sinkers: 0.5, horn: 1, key: 1.5 },
+  hornet: {
+    twogrew: 4, four: 2, newone: 1.5, milk: 0.5, lot: 3.5, slab: 3, one: 2, under: 1.2, behind: 1.5, grip: 1, brace: 1.5, door: 1.5, legs: 1.2, holdit: 1, bigger: 1, barely: 1, stripped: 2, teneral: 1.5, rope: 1,
+    comeon: -1, twomoves: -1, notyet: -1, arm: -1, eatone: -1.5, after: -0.5, drop: -0.8, nail: -0.8, claw: -0.8, topple: -0.5, bud: 4, splint: 2, moss: 1, hook: 0.5,
+  },
+  dor: {
+    topple: 3, clout: 3, claw: 2, rope: 2, scraps: 3, loaded: 1, shutin: 1, eat: 1, tryon: 1.5, drag: 1, split: 1.5, paper: 2.5, cant: 2.5, spall: 1, aniseed: 0.5, bigger: 0.5, straps: 1,
+    brace: -0.8, sit: -0.8, setting: -0.5, lodger: 3, stone: 1, key: 2, horn: 2, jack: 1.5, sinkers: -0.5,
+  },
+  "forty-legs": { slip: 1, under: 0.5, legs: 1, count: 1.5, missedme: 1.5, stripped: 1.5, teneral: 1.5, hole: 1.5, nail: 0.8, front: 0.8, wait: 0.5, chew: 0.8, comeon: -1, twomoves: -1, over: -0.5, brace: -0.5, silk: 1, blanket: 1.5, grease: 2, bed: 1 },
+};
 /** A relic in decks of all five ways, by `knows`, sure to about 0.6. A boss's that has changed since is left to what its kind is worth. */
 export const RELICS: Readonly<Record<string, number>> = {
   stone: 1.4, bud: 2.9, peg: 2.1, jack: 1.3, gauge: 1.6, steel: 1.9, pauldron: 1.4, shirt: 1.8, hook: 2.2, aniseed: 2.4, splint: 0.9, moss: 1.4,

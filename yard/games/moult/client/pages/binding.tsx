@@ -168,7 +168,7 @@ function Hers(props: { readonly o: Observation; readonly f: Frame; readonly figh
       {!fight && <Waiting of={o} {...(high === undefined ? {} : { high, most: Math.max(1, Math.floor(free / (high + 1))) })} />}
       {(relics.length > 0 || shell !== null) && (
         <span data-region="relics" className="m-badges" data-small={small ? "" : undefined}>
-          {shell !== null && <InShell deal={shell} />}
+          {shell !== null && <InShell deal={shell} holds={moreOf(o).holds} />}
           {all || !f.phone
             ? relics.map((r, i) => <Badge key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={grownOf(o.run, r.relic)} nth={i} />)
             : last !== undefined && <All n={relics.length} art={`relic/${last.relic}`} onClick={props.onAll} />}
