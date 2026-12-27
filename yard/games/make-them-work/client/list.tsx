@@ -111,10 +111,10 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
           <div ref={scroll} data-region={`${zone}-list`} data-beside-list="" data-zone={zone} data-glide="" onKeyDown={listArrows} style={{ overflowY: "auto", minHeight: 0, display: "flex", flexDirection: "column", touchAction: "pan-y" }}>
             {lines.map((l) => <Row key={`${l.uid}${l.crossed}`} line={l} z={z} px={px} narrow={narrow} act={deed?.why} takes={keyed(l) !== null} shown={large === l && (up !== undefined || deed === undefined || pointed === l.uid)} picked={up === l} drawn={drawn && up === l} stays={deed === undefined ? null : deed.stays} onPoint={() => setPointed(l.uid)} onPick={() => (setPicked(l.uid === picked ? null : l.uid), setPointed(l.uid))} />)}
           </div>
-          <ScrollMore list={scroll} name={`${zone}-list`} bare />
+          <ScrollMore list={scroll} name={`${zone}-list`} bare whole="[data-list-card], [data-crossed]" />
         </div>
       </div>
-      <div className="col" data-beside-side="" data-take-out-side="" style={{ flex: "none", width: side, minHeight: 0, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14 }}>
+      <div className="col" data-beside-side="" data-take-out-side="" style={{ flex: "none", width: side, minHeight: 0, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, ...(phone && two ? { paddingBottom: 50 } : {}) }}>
         {deed !== undefined && <h2 className="display" data-take-out-ask="" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)", lineHeight: 1.1, textAlign: "center", textWrap: "balance" }}>{deed.words.ask}</h2>}
         <div className="row" data-beside-place="" style={{ flex: "none", flexWrap: "nowrap", alignSelf: "stretch", justifyContent: two ? "space-between" : "center", alignItems: "center", gap: 0 }}>
           <Large face={now} w={w} zone={zone} />
@@ -144,7 +144,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, drawn, stays, onP
   const laid = { display: "grid", gridTemplateColumns: narrow ? "30px minmax(0, 1fr)" : `30px minmax(0, ${z.name * 12}px) minmax(0, 1fr)`, alignItems: "center", columnGap: 10, width: "100%", boxSizing: "border-box", padding: "3px 8px" } as const;
   if (line.crossed) return <div data-crossed={line.id} aria-label={`Crossed off: ${face.title}`} style={{ ...laid, minHeight: z.row * 0.7 }}><span /><Name line={line} size={px(z.name)} struck="all" />{!narrow && <span />}</div>;
   return (
-    <span data-list-card="" onPointerEnter={onPoint} onFocus={onPoint} style={{ display: "block" }}>
+    <span data-list-card="" onPointerMove={(e) => void ((e.movementX !== 0 || e.movementY !== 0) && !shown && onPoint())} onFocus={onPoint} style={{ display: "block" }}>
       <UiButton
         control={act !== undefined && takes ? LISTS.pick(uid) : `${LISTS.reads}${uid}`} selected={picked} tip={tip} attrs={{ [TAP_WHOLE]: "", ...(can ? {} : { "data-stays-in": "" }) }}
         label={`${act !== undefined && takes ? "Pick" : "Read"} ${face.title}${line.n > 1 ? `, ${line.n} of them` : ""}. ${face.text}${can || stays === null ? "" : ` ${stays}`}`}

@@ -95,8 +95,16 @@ export type Turn = { readonly act: number; /** Which fight won in this act it is
 const lineOf = (lines: readonly string[], { act, nth, run }: Turn): string => ((own) => own[(run + nth) % own.length]!)(lines.filter((_, i) => i % 4 === act - 1));
 /** `top`: whoever sat at the top of the act was beaten. */
 export const postOf = (at: Turn, top: boolean): string => (top ? TOPS[at.act - 1] : undefined) ?? lineOf(POSTS, at);
-/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along. */
-export const OWNER_STAYS = "Go without me. I own the building.";
+/** What whoever sat at the top says after a won fight, where that is an owner, who does not come along: each has a reason of their own. */
+const STAYS: Readonly<Record<string, string>> = {
+  rival: "Go without me. It's my turn on the mower.",
+  founder: "Go without me. I'm about to start something. I'm always about to.",
+  carwash: "Go without me. Tomorrow I open the fourteenth.",
+  angel: "Go without me. I'll have a small percentage of how it was.",
+  passive: "I'd come along. But then I'd be doing something.",
+  philanthropist: "Go without me. I'm giving a dinner for those who can't come.",
+};
+export const ownerStays = (who: string): string => STAYS[who] ?? "Go without me. I own the building.";
 /** What the first of them says who would come along. */
 const ALONG = ["I could come along tomorrow. I'm up anyway.", "Where are we going next? I made a list.", "Can I come? I already told my followers.", "I'm free at five. In the morning. Every morning.",
   "I blocked the whole day for this. And the one after.", "What should I bring? I brought everything.", "I told everybody that I'm out. They asked which company.", "Is there a seat at the back? I've never sat at the back.",

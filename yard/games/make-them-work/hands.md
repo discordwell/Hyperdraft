@@ -57,6 +57,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F82. Phone, STILL UPSTAIRS: CHIEF EFFICIENCY OFFICER breaks into three lines and pushes "Boss, last" half out of the board.
 - F31. ~~Seven cards or more in the hand (Running Shoes, the Angel Investor's gift): no card shows a word of what it does, names are squeezed to different widths, pictures cut to scraps, though 150 to 200 px beside the hand are free. Conference Call+ and 4,000 Unread+ show a strip of 14 px for a picture. Holding one card cuts its neighbours straight off, and the top bar covers the corner of the large one.~~ 0d956936ae
 - F91. Act 3's Passive Income Man, 1,200 hours: "2 hours for everybody in your row" is all he does, and in a fight won on day 3 it never came. The richest of the act is the least of its bosses.
+- F94. What a boss does himself is read and hardly ever met. In act 3 and at the start of act 4 four in a row were full on the day they came down or the day after: the Chief Efficiency Officer who takes two cards from the hand (day 2), the Senior Partner who takes all calls (day 3), the Team Lead who lets the two before him work again (day 3, with nobody before him who does anything), the Passive Income Man (day 3).
 - F33. ~~The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.~~ 0d956936ae (from day 3 on)
 - F32. ~~The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.~~ 0d956936ae
 - F34. ~~Phone, Healthy Competition: after the first drop the card stands three times as large over two of the four one may choose now.~~ 0d956936ae
@@ -100,6 +101,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F84. Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.
 - F85. The won band: THE CHIEF EFFICIENCY OFFICER WORKS FOR YOU fills it from edge to edge, and "NOW." stands alone on a second line.
 - F86. What Doug loses by his own work is not shrugged off: Shrug (8) played, and OVERTIME still costs 5, END TURN 1, while the 8 stands at the left as if it counted. Neither the card nor the button says so.
+- F92. (With F86.) OVERTIME WINS said −20, and a Shrug of 10 made it −18: the 20 were Doug's own, ten times 2. Told to sit he cost nothing, and it still won. "The best trick I have found, and no page has told me of it."
+- F93. One More Thing on the Chief Efficiency Officer, who drinks one of his 3 cans and gives everybody else 2: OVERTIME falls from +884 to +760, more cans on every desk and a worse night, and nothing says why. (desk, act 3, seen once)
 - F90. The small blue "8 first" at the knees of somebody upstairs was read as "this one goes first". It is what a Morning Person two places on shrugs off before one's hours count. Nothing ties it to them, and the note of the one who wears it says nothing of it.
 - F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
 - F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
@@ -157,6 +160,12 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P33. ~~Chairs: GOES HOME stood over all three while only one of them would.~~ mended: it stands over the one held over, WOULD GO HOME over the others
 - P34. ~~Where one picks a line to underline, those crossed off stood among them.~~ mended: they are on the list one reads, and not on the one one picks from
 - P35. ~~UNDERLINE IT, and half a second later the map: no line was drawn before one's eyes, no + came up.~~ mended: the pencil draws it (or crosses it off), and then the page goes on
+- P36. ~~UNDO stood beside BACK where a line is picked, and in the corner on the sale before and after it.~~ mended
+- P37. ~~That page opened with the card of whatever line happened to lie under the pointer, as if it were chosen, while CROSS IT OFF was grey.~~ mended: a line shows its card once the pointer moves over it
+- P38. ~~The list cut its last line in half above the round arrow.~~ mended: only whole lines
+- P39. ~~"Go without me. I own the building.", word for word from two bosses.~~ mended: each owner has a reason of their own
+- P40. ~~Another list: the boss who mows in came to rest with his words over the face of the grey man in the street.~~ mended: he stops before him
+- P41. ~~"+$23 Pressed Chinos ♥ +8 Bathrobe +4": the chinos named for the whole sum, or with no number at all, and the numbers 2 px higher than the words.~~ mended: "+$23 (Pressed Chinos $6)"
 
 ## Great turns, and what they had cost
 
@@ -169,3 +178,6 @@ No number of the balance is changed from these: how a great turn is earned will 
 - Regular, desk, act 2's second fight: a night on day 3 where END TURN said YOU GIVE IN. Who goes first was tried out four times, +97, +122, +132 from the order alone. Earned, "the best minute of the run".
 - Regular, act 3 (F21): the Biohacker, the Chief Efficiency Officer and the Team Lead in the row, 1,276 hours on day 1.
 - Hard, phone, act 3's first office: 984 hours in the night of day 3, 45 of 45 patience left. Act 3's apartment: 78, 138, and a night of 1,396 on day 3, nothing lost. Both of one kind: the Senior Partner in the row (8, and 2 for every email, again for each call), somebody beside them who writes calls, Reply All, and saved cans; three energy and two days. **Perhaps a trick that wins by itself: the Senior Partner behind whoever writes calls, Reply All, one night on day 3.**
+- Regular, desk, act 3's apartment: 1,157 hours in the night of day 4, exactly what was free, not a card played that day. Same Title and Promotion on the Thought Leader while all slept, Employee of the Month+ on day 3 (160 hours a round), a can for each from the Chief Efficiency Officer. A night on day 1, a day asleep, nine energy over three days, 18 patience. Earned.
+- Regular, desk, act 3's second office: 1,227 hours on day 2, nothing lost, four cards left over. Titles for All and First Day on day 1, Healthy Competition and One More Thing on day 2. $68, four energy, 4 patience. "Third fight in a row won by the same thing." **Perhaps a trick that wins by itself: the Thought Leader who outdoes the Run Club Captain, the cans of the Chief Efficiency Officer, one night.**
+- Hard, phone, act 4's first office: 1,360 hours in the night of day 3, 45 of 45 patience left. Reply All+ and Crate of Cans on day 1 and a night at once, then Cc Everybody, Vending Machine+ and Open Bar+ on the day all of his slept, for nobody upstairs could hurt him that day. "Fifth night on a day 3 that ends a fight; earned on day 1, given on day 3."

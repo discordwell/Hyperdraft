@@ -61,7 +61,7 @@ export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: w
 export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts), signed: m.obs.own.signed, slippers: m.obs.act === 1 });
 
 export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
-  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
+  <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="gold" size={20} /></span>{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
 );
 
 type Purse = { readonly health: number; readonly gold: number };
@@ -132,7 +132,7 @@ export function Page(props: Props & Before & { readonly region: string; readonly
       {props.title !== undefined && (
         <div style={{ position: "absolute", left: (w - wide) / 2, top: under - high }}>
           <Board words={props.title} w={wide} h={high} posts={out} over={out ? (h - under) * 0.7 : b.over}>
-            {props.says !== undefined && <p data-words="story" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", height: phone ? 22 : 26, fontSize: phone ? 17 : 20, lineHeight: 1, whiteSpace: "nowrap" }}>{props.says}</p>}
+            {props.says !== undefined && <p data-words="story" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", height: phone ? 22 : 26, fontSize: phone ? 17 : 20, lineHeight: 1, whiteSpace: "nowrap" }}><span style={{ display: "inline-flex", alignItems: "baseline" }}>{props.says}</span></p>}
           </Board>
         </div>
       )}

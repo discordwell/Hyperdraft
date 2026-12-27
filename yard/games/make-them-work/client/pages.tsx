@@ -169,20 +169,20 @@ const LAWNS = { desk: { y0: -60, y1: 140 }, phone: { y0: -34, y1: 166 } } as con
 /** On the page of a list held out of a window: how wide the window and his own list are, and what the three cards take between them. */
 const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 150, list: 250, h: 296 } } as const, CARDS_TAKE = 3 * 210 + 2 * 24, GAPS = 2 * 32 + 40;
 /** Whoever has just signed stands on the lawn: no more than so many, so high at most, and what the cards leave them on the page. */
-const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5 } as const;
+const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 5, says: 310, beside: 0.56, passer: 0.66 } as const;
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
 const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
-/** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it. */
-function OnTheLawn({ who, says, h, room, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly room: number; readonly still: boolean }) {
-  const tall = h - ON_LAWN.foot, step = Math.min(tall * ON_LAWN.apart, room / Math.max(1, who.length - 1));
+/** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it, and stops where that hides nobody who stands in the street. */
+function OnTheLawn({ who, says, h, w, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly w: number; readonly still: boolean }) {
+  const tall = h - ON_LAWN.foot, room = Math.min(w - 900, w * ON_LAWN.passer - 40 - tall * ON_LAWN.beside - ON_LAWN.says), step = Math.min(tall * ON_LAWN.apart, room / Math.max(1, who.length - 1));
   return (
     <div data-region="lawn" style={{ position: "absolute", left: 40, bottom: ON_LAWN.foot, height: tall }}>
       {who.map((id, i) => (
         <div key={`${id}${i}`} style={{ position: "absolute", left: room - i * step, bottom: 0 }}>
           <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still}>
             {i === 0 && (
-              <p data-words="story" style={{ position: "absolute", left: tall * 0.56, bottom: tall * 0.66, width: "max-content", maxWidth: 390, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
+              <p data-words="story" style={{ position: "absolute", left: tall * ON_LAWN.beside, bottom: tall * 0.66, width: "max-content", maxWidth: ON_LAWN.says, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
                 {says}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
               </p>
             )}
@@ -201,14 +201,15 @@ function Evening({ still }: { readonly still: boolean }) {
 }
 
 /** The patience that a won fight gives back. */
-const Back = ({ n }: { readonly n: number }) => <span className="display" aria-label={`${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}><Glyph name="health" size={20} />+{n}</span>;
+const Back = ({ n }: { readonly n: number }) => <span className="display" aria-label={`${n} patience back`} style={{ marginLeft: 14, display: "inline-flex", alignItems: "baseline", gap: 6, fontSize: "var(--fs-lg)" }}><span style={{ alignSelf: "center", display: "inline-flex" }}><Glyph name="health" size={20} /></span>+{n}</span>;
 
 /** What a piece he wears does for a page, said where it does it: `n` for each piece that does it. */
 type Does = { readonly v: string; readonly n?: number; readonly by?: number };
 const wearing = (on: readonly { readonly id: string }[], v: string): readonly { readonly id: string; readonly n: number }[] =>
   on.flatMap(({ id }) => ((g): readonly Does[] => [...(g?.always ?? []), ...(g?.when ?? []).flatMap((w) => (w.on === "fightWon" ? w.does : []))])(GEAR[id]).flatMap((u) => (u.v === v ? [{ id, n: u.n ?? u.by ?? 0 }] : [])));
-const Worn = ({ id, text }: { readonly id: string; readonly text: string }) => (
-  <span style={{ marginLeft: 12, display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap" }}>{words.name(id)}{text !== "" && <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{text}</b>}</span>
+/** `of`: what it did is in the sum beside it already, and stands in brackets. */
+const Worn = ({ id, text, of = false }: { readonly id: string; readonly text: string; readonly of?: boolean }) => (
+  <span style={{ marginLeft: of ? 8 : 12, whiteSpace: "nowrap" }}>{of ? `(${words.name(id)} ${text})` : <>{words.name(id)} <b className="display" style={{ fontSize: "var(--fs-lg)" }}>{text}</b></>}</span>
 );
 
 export function OfferPage(props: Props) {
@@ -235,8 +236,8 @@ export function OfferPage(props: Props) {
   return (
     <>
     <Page
-      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text="" />)}{mended > 0 && <Back n={mended} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`+${x.n}`} />)}</>} over={<Evening still={still} />}
-      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss")} h={foot} room={w - 900} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
+      {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{mended > 0 && <Back n={mended} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
+      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss")} h={foot} w={w} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
         {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}
@@ -330,8 +331,9 @@ export function PickPage(props: Props) {
         <TheList
           key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
           deed={{ why: page.why, words: PICKS[page.why], price: page.price > 0 ? <Gold n={page.price} {...(phone ? { size: 14 } : {})} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid), adds) } : {}) }}
-          back={<span className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center" }}><UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72 }}>Back</UiButton><UndoButton /></span>}
+          back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72, ...(phone && page.why !== "upgrade" ? { marginRight: 56 } : {}) }}>Back</UiButton>}
         />
+        <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />
       </div>
     </>
   );
