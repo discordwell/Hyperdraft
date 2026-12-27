@@ -13,13 +13,15 @@ export type Ship = { readonly id: string; readonly at: Spot; off(at: Spot): numb
 /** An arm of hers, from her to its fingers. `on`: what it holds; null: it hangs under her. */
 export type Arm = { readonly id: string; readonly on: string | null; readonly line: readonly Spot[] };
 /** A container, a wreck or a missile. `bay`: the one it stands before. `aboard`: it stands in a cubicle. */
-export type Lying = { readonly id: string; readonly at: Spot; readonly wide: number; readonly high: number; readonly bay: number | null; readonly aboard: boolean };
+export type Lying = { readonly id: string; readonly at: Spot; readonly wide: number; readonly high: number; /** Where its number is read. */ readonly told: readonly (Spot & { readonly r: number })[]; readonly bay: number | null; readonly aboard: boolean };
 /** What is only a sign: a blow that can be taken, a face, a pile, a place. `bay`: where a blow lands. */
 export type Sign = { readonly to: string; readonly at: Spot; readonly r: number; readonly bay: number | null };
 export type Ground = {
   readonly w: number; readonly h: number;
   /** No field is less wide or high than this where it can be helped: 90 on a desk, 56 under a finger. */
   readonly least: number;
+  /** So far round what is seen of a thing it is still that thing: 14 under a mouse, 26 under a finger. */
+  readonly skin: number;
   /** Where the strip of cover begins. */
   readonly top: number;
   /** The upper edge of the places before her bays: from there down it is the bay's, whatever hangs down into it. */
@@ -142,8 +144,15 @@ const thing = (bay: boolean): Rule => (q) => {
   if (it == null) return null;
   const m = doable(q, it.id)[0] ?? overFrom(q, it.id) ?? null; return m === null && it.id !== q.up.own && !bay ? null : { key: it.id, on: it.id, move: m };
 };
-/** A blow that a hand can take: its number. */
-const mark: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.to[0] === "x" && to(q, s.to, TAKES) !== undefined), (s) => Math.hypot(s.at.x - q.at.x, s.at.y - q.at.y), 0.4 * q.g.least); return it === null ? null : { key: it.to, on: it.to, move: to(q, it.to, TAKES)! }; };
+/**
+ * What can be taken and is seen here is itself, all of its body and its number and a little round it, before any strip, field or sky is asked; of two that lie on one another the one whose middle is nearer.
+ * Seven of eight newcomers wanted to catch a missile over a bay, and none did at the first try: the hand lay right on it, and the sky behind it was meant. And the strip of the front bay ran on over a wreck that drifted beside her nose (reported 2026-12-27).
+ */
+const seen: Rule = (q) => {
+  const things = q.g.things.flatMap((x) => { if (x.aboard || x.id === q.up.id || x.id === q.up.own) return []; const off = Math.min(offBox(x, q.at), ...x.told.map((n) => Math.hypot(n.x - q.at.x, n.y - q.at.y) - n.r)); if (off > q.g.skin) return []; const m = doable(q, x.id)[0] ?? overFrom(q, x.id); return m === undefined ? [] : [{ id: x.id, off, mid: x.at, m }]; });
+  const blows = q.g.signs.flatMap((s) => { const off = Math.hypot(s.at.x - q.at.x, s.at.y - q.at.y) - 0.26 * q.g.least, m = s.to[0] !== "x" || off > q.g.skin ? undefined : to(q, s.to, TAKES); return m === undefined ? [] : [{ id: s.to, off, mid: s.at, m }]; });
+  const all = [...things, ...blows], on = all.filter((x) => x.off <= 0), it = least(on.length > 0 ? on : all, (x) => (on.length > 0 ? Math.hypot(x.mid.x - q.at.x, x.mid.y - q.at.y) : x.off)); return it === null ? null : { key: it.id, on: it.id, move: it.m };
+};
 /** The same, wherever over the bay it comes to. */
 const blow: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.bay === q.bay && to(q, s.to, TAKES) !== undefined), (s) => Math.abs(s.at.x - q.at.x)); return it === null ? null : { key: it.to, on: it.to, move: to(q, it.to, TAKES)! }; };
 /** A face, a pile, a place. */
@@ -185,17 +194,17 @@ const TABLE: Readonly<Record<What, Readonly<Record<Zone, readonly Rule[]>>>> = {
   load: { them: [back, ship], cover: [guards, hangsLow, cover], us: [wound(THROWN), sign, onlyOnHer(stow), home] },
   aboard: { them: [ship], cover: [guards, hangsLow, cover], us: [hanging, home] },
   loose: { them: [back, ship], cover: [guards, hangsLow, cover], us: [hanging, onlyOnHer(stow), home] },
-  hand: { them: [ordered, mark, thing(false), ship], cover: [stays, ordered, mark, shoulder, guards, thing(true), sleeve, blow, thing(false), along, itself, ship], us: [stays, ordered, mark, thing(false), hanging, sign, shut, wound(TAKES), onlyOnHer(stowed), container, itself, home] },
-  gift: { them: [anyHand, mark, thing(false), ship], cover: [anyHand, mark, guards, thing(true), blow, thing(false), ship], us: [anyHand, mark, thing(false), sign, wound(TAKES), container, itself, home] },
+  hand: { them: [ordered, seen, thing(false), ship], cover: [ordered, seen, stays, shoulder, guards, thing(true), sleeve, blow, thing(false), along, itself, ship], us: [ordered, seen, stays, thing(false), hanging, sign, shut, wound(TAKES), onlyOnHer(stowed), container, itself, home] },
+  gift: { them: [seen, anyHand, thing(false), ship], cover: [seen, anyHand, guards, thing(true), blow, thing(false), ship], us: [seen, anyHand, thing(false), sign, wound(TAKES), container, itself, home] },
   swarm: { them: [ship], cover: [guards, ship], us: [wound(["swarm"]), herself] },
 };
 
 /** Which of the three it is. */
-export const zoneAt = (g: Ground, at: Spot): Zone => (at.y < g.top ? "them" : at.y < g.roof(at.x) ? "cover" : "us");
+export const zoneAt = (g: Ground, at: Spot, /** where the middle of what is carried is */ x = at.x): Zone => (at.y < g.top ? "them" : at.y >= g.roof(at.x) ? "us" : /* it ends half a bay beyond the last of them, and beside that is the sky */ x > Math.min(...g.bays) - g.pitch && x < Math.max(...g.bays) + g.pitch ? "cover" : "them");
 /** The field this point is in; null: there is nothing. */
 export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
   const x = at.x - up.beside.x, bay = g.bays.reduce((best, b, i) => (Math.abs(b - x) < Math.abs(g.bays[best]! - x) ? i : best), 0), q: Q = { g, up, at, bay };
-  for (const rule of TABLE[up.what][zoneAt(g, at)]) { const f = rule(q); if (f !== null) return from(f, q); }
+  for (const rule of TABLE[up.what][zoneAt(g, at, x)]) { const f = rule(q); if (f !== null) return from(f, q); }
   return null;
 }
 
