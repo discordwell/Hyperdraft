@@ -62,6 +62,14 @@ describe("a save of another build", () => {
     expect([bells(true), bells(false)]).toEqual([[3], undefined]);
   });
 
+  // Regression (Santa Claude, 2026-12-25): 29 of 32 of its runs of an hour before were refused, for one new field in a group of fields.
+  it("starts anew what a group of a module's fields lacks, and keeps the rest of the group", () => {
+    const id = noir.rules.mechanics.defining.id, e = enc(now);
+    const game = keeping({ deeds: { sent: 0, bells: [3] } }, (kept) => { if ((kept as unknown as { deeds: { bells: readonly number[] } }).deeds.bells.length > 9) throw new Error("no"); });
+    const was = old({ ...now, screen: { screen: "encounter", enc: { ...e, mech: { ...e.mech, [id]: { ...(e.mech?.[id] as object | undefined), deeds: { sent: 5 } } } } } } as GameState);
+    expect((enc(continueRetired(game, was)!).mech?.[id] as { deeds?: unknown }).deeds).toEqual({ sent: 5, bells: [3] });
+  });
+
   // Regression (Pelagic's lead, 2026-12-22): 13 of 82 old fights were refused, for a move renamed since they were saved.
   it("has a foe about to make a move that is gone make the one its pattern has there now", () => {
     const gone = <T extends { readonly intent: ShownIntent | null }>(x: T): T => (x.intent === null ? x : { ...x, intent: { ...x.intent, action: "a_move_renamed" as ActionId } });

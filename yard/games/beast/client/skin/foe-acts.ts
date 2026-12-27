@@ -4,7 +4,7 @@
 // answers (`ANSWERS`, or the hit it takes). A row says where the body goes and how it stands from moment to moment; its
 // limbs are its own blow's (`attack`). It runs under whatever comes after it, so it never holds up his next click: what
 // the rule does lands `FOE_LEAD` in, all the page waits for it (beats.tsx `HOLD.foe`). None is played with motion off.
-// No three here: the beats read the table too. test/foe-acts.test.ts holds every sign to a row.
+// No three here: the beats read the table too.
 
 import type { Weight } from "../../../../packages/shell/src/game.ts";
 import type { SignKind } from "../../mechanics/types.ts";
@@ -148,8 +148,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   sinks: { ms: 900, aim: "none", at: (t) => ({ own: trip(t, 0, L, 640, 880) }) },
   // SCP-2006 has not seen this card before: off the floor with both feet, down again, and a shake.
   learns: { ms: 680, aim: "none", at: (t) => ({ eyes: 1 + 0.5 * trip(t, 0, 60, 420, 680), up: leap(t, 0, 360, 0.13), tip: -0.06 * trip(t, 0, 120, 300, 620) + 0.05 * sin(t / 20) * trip(t, 380, 430, 480, 680) }) },
-  // The Doorman bows his head to what the fire takes (gate_fire.ts).
-  feeds: { ms: 640, aim: "none", at: (t) => ({ tip: 0.09 * trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
+  // The Doorman bows his head to what the fire takes, one hand out to it (gate_fire.ts; big/gate_two.ts).
+  feeds: { ms: 640, aim: "none", at: (t) => ({ own: trip(t, 0, L, 420, 640), tall: 1 - 0.03 * trip(t, 0, L, 420, 640) }) },
   // SCP-049 dabs a sign off his slip; at a card that does not fit he draws himself up and shakes his beak; and with the slip full he bows over it.
   ticks: { ms: 460, aim: "none", at: (t) => ({ attack: 0.4 * trip(t, 0, L - 40, L + 40, 460), tip: 0.09 * trip(t, 0, L - 40, L + 40, 460) }) },
   blots: { ms: 640, aim: "none", at: (t) => ({ tall: 1 + 0.06 * trip(t, 0, 160, 420, 640), spin: 0.22 * sin((t / 640) * 6 * PI) * swell(t, 0, 240, 640) }) },
@@ -440,6 +440,8 @@ const poursAt: FoeAct = {
 export const POUNCES = "pounces";
 /** How long they crouch and fly before the first of them lands, beside what the stage gives a blow, how long after it each next one lands, and how far apart they are heard to set out, in ms at Normal. */
 export const POUNCE = { flies: 340, next: 200, apart: 70 } as const;
+/** How long after a sprinkle of a Celebrant's the next one lands on him, in ms at Normal: seven of them take no longer than four blows do (2026-12-26). */
+export const SPRINKLES = 170;
 /** How far short of his middle it stands as its hand is on him, how high up him, how far over that its arc goes, in its own heights, and how much of its way across comes late. */
 export const PREY = { short: 0.46, up: 0.72, arc: 0.85, steep: 2 } as const;
 const pouncesAt: FoeAct = {
@@ -533,7 +535,7 @@ const grown = (n: number) => (t: number): FoePose => {
  * How a thing stands for as long as its rule or its next move holds it so, `t` ms after it began to, by the word behind the `+` of its art
  * key (`stanced`; table.tsx `sceneWith`). An act it plays meanwhile takes its place. Held still, it stands as it ends up.
  */
-export const STANCES = {
+const STANCES = {
   // SCP-049-2 lies down in the cage, its head to him, and breathes.
   lies: (t: number): FoePose => ({ tip: 1.42 * ease(t, 0, 420), across: 0.5 * ease(t, 0, 420), up: 0.12 * ease(t, 100, 420), tall: 1 + 0.02 * sin(t / 600) }),
   // Asleep in a room one hand long (../one-hand.tsx): it has sunk down over what it lies on, and breathes slowly.
@@ -724,20 +726,18 @@ export const STANCES = {
   // What holds a prize, with the box at its feet (prize-box.ts).
   prized: ofItsBody,
 
-  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`).
+  // A spider in the back rank (shares.ts `inRanks`): a step behind the others, clear of their legs (`farBack`); and the Doorman Unlocked with anybody he has let in, or beside his furnace (`behindThem`).
   back_rank: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
-export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
+const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).includes(so);
 /** What a figure built standing so has stood in all along, and does not come into as it is first seen: behind a door, and what is shut till it opens, or in its egg (scp_3199.ts); and whoever sleeps in a room one hand long as he comes in sits there from the first picture (as asked, 2026-12-25). */
 export const stoodSo = (so: Stance): boolean => isShut(so) || so === "sleeps" || so === "closed" || so === "empty" || so === "talks" || so === "behind" || so === "over_key" || so === "back_rank" || so === "egg" || so === "tiny";
 /** How the `k`th thing behind one door stands. */
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The doors there are in the Doorman's corridor, in the order they open. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-/** Whether a stance is a number drawn on a body, a door open in a coat, a tooth of a lever, a card in a memory, an eye shut, an arm in a wall, a door let open or a rank, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "claw_in" || so === "measures" || so === "in_wall" || so === "let_in" || so === "closed" || so === "empty" || so === "talks" || so === "behind" || so === "over_key" || so === "looks_up" || so === "no_tag" || so === "back_rank" || so === "prized" || /^(key|lit|tooth|mem|eye|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The doors open in his coat now, and those he has reached through, as the words of his art key; none for a thing with no such coat. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -773,6 +773,7 @@ export const DOORMAN_READY: Readonly<Record<string, Stance>> = {
   "The First Lock": "reaches",
   "One Lock More": "reaches",
   // With the fire: he fans it with his door, then leans back from it.
+  "Light the Fire": "flaps",
   "Stoke the Fire": "flaps",
   "Open the Furnace": "winds",
 };
@@ -838,6 +839,8 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gorilla: { Slingshot: "braced", "Bucket on the Door": "braced_2", "Glitter Bomb": "braced_3" },
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
+  // Whom the Doorman lets in (2026-12-26).
+  celebrant: "braced", scp_457: "braced",
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
   squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: { Screech: "braced", Thunderclap: "braced_2" }, hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
   squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },

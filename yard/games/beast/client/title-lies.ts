@@ -58,5 +58,6 @@ export function canvasOn(h: number, phone: boolean): { readonly left: string; re
   if (phone) return { left: `min(calc(50% + ${px((PHONE.right - back * PHONE.tall) * h)}), calc(100% - ${px((REACH.cage * PHONE.tall + PHONE.room + back * PHONE.tall) * h)}))`, width: px(wide * PHONE.tall * h) };
   return { left: `calc(50% - min(${px((back - DESK.right) * h)}, ${pc((back - DESK.right) / DESK.slim)}))`, width: `min(${px(wide * h)}, ${pc(wide / DESK.slim)})` };
 }
-/** The same on a phone held upright, over the words that ask to turn it: his face whole and his hands cut by the page's sides. */
-export const UPRIGHT_CANVAS = { left: pc(0.45 - MIDDLE / CANVAS.h), width: pc(CANVAS.w / CANVAS.h), bottom: 150 } as const;
+/** The same on a phone held upright, in the room its words leave (the shell's app/Upright.tsx): as high as that is, and no higher than it is wide, his face whole and his hands cut by the page's sides. */
+const UPRIGHT = "min(var(--room-w), var(--room-h))";
+export const UPRIGHT_CANVAS = { left: `calc(45% - ${UPRIGHT} * ${(MIDDLE / CANVAS.h).toFixed(4)})`, width: `calc(${UPRIGHT} * ${(CANVAS.w / CANVAS.h).toFixed(4)})`, bottom: 0 } as const;

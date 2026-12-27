@@ -1,0 +1,314 @@
+[
+ {
+  "out": "../in/look/arm-clot.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The palm, turned to us, is one broad smooth round cushion, slightly domed and paler than the rest, as large as a lid, and the fingers are short and drawn up round its edge: a hand that stops a wound.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-shared-tendon.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Three such hands one behind the other, all gripping the same way, and one strong pale tendon runs under the skin from wrist to wrist to wrist: they pull together.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-relay-muscle.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand has just let go: thrown wide open, fingers spread; the muscle of the forearm stands out swollen and ready, twice as thick as on the reference.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-growth-gland.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The thumb and the ball of the thumb are deep leaf green, the green runs out softly into the rose of the palm; the hand cups one small red freight container of the fourth reference.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-handover.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Two hands from below: the left one lays a small blue freight container of the fourth reference into the open right one; both touch it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-nerve-block.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The palm straight towards us, fingers upright and closed side by side: halt. Fine silver-grey lines of nerves lie under the skin of the palm and come together at the wrist.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-stall-grip.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The arm bends round as in an embrace, the inner side of forearm and fingers towards us, covered evenly with broad soft flat ridges of paler skin that cling to anything.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-training-fibre.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A hand half closed round nothing on a forearm far too strong for it, every strand of muscle clearly parted under smooth skin.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-feeder-artery.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A large hand holds a smaller, slender hand by its wrist, gently, as one leads a child; under the skin of the large forearm runs one wide dark red artery into the grip.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-slender-hand.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A very slender hand on a very slender long forearm, fine long fingers lightly bent, half as wide as an ordinary one.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-pouch.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Between thumb and forefinger hangs a wide clean fold of skin like a pocket, and out of it looks half of a small yellow freight container of the fourth reference.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-pain-reflex.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand has been snatched back: fingers spread and bent, wrist drawn in, the skin flushed deep red from the finger tips to the wrist.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-bone-plate.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand is held up before us like a guard, its back towards us; forearm and back of the hand are covered with five smooth broad overlapping plates of pale bone, edges clean and rounded.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-lash.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A long slim supple forearm in one great swung curve like the stroke of a whip, the open hand at its end just turning over.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-offering-hand.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The open hand, palm up, holds out a small orange freight container of the fourth reference that lies free on it: here, take it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png",
+   "../in/look/containers.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-constrictor.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The long arm is wound twice round a thick bent piece of olive and slate hull, and its hand has hold of its own forearm: it only gets tighter.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-callus.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The palm and the inner side of the fingers, towards us, are covered with a thick smooth yellowish horn, worn and polished, the hand broad as a shovel.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-shed-limb.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Round the wrist runs one clean smooth seam, and there the hand has come off: it floats a finger's breadth above the forearm, whole, both ends closed with smooth skin.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-linked-shoulder.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Two arms from below, left and right, hold each other by the wrist, as two people do who carry a third between them.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-storing-tendon.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A closed fist drawn back hard, and along the inner side of the forearm one pale tendon stands out free and tight like the string of a bow.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-final-cramp.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A hand in a cramp: fingers bent like iron, every knuckle white, the skin drained to ivory, gripping nothing, and it will never open.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-budding-palm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The open hand, palm towards us, and along its outer edge five small new fingers have sprouted, neat, like young shoots.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-bleeding-bud.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Out of the middle of the forearm two small perfect new hands have grown, opening; at their root three round dark red drops float free.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-feeding-palm.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The palm towards us is deep dark red like velvet, and from it five dark red vessels run under the skin down the forearm: it drinks.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-wound-lifter.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. Thumb and two fingers hold up one great round dark red drop, as one holds a ball before throwing it.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-late-bud.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. The hand is not open yet: five long fingers folded into one another like the petals of a bud, half still in a sheath of smooth skin that has begun to open.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-suture.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A slender hand presses thumb and forefinger together exactly, very fine and sure, as one closes something with two fingers.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/arm-sling.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. One of the arms of the great living ship: an entirely human, strong and beautiful hand with four fingers and one thumb, clean nails, the pale rose skin of the second reference, its forearm coming from the lower edge as in the third reference. It has been grown for one task, and one sees which at a glance; strange and calm, never ugly: no raw flesh, no gore, no teeth, no mouth, nothing of an animal. A long lean arm bent far back at the wrist, the hand lying back open, about to throw.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/hand-open.png",
+   "../in/look/part-rib-hammer.png"
+  ]
+ }
+]

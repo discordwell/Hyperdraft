@@ -214,8 +214,15 @@ export async function startRun(page: Page, url: string, o: { readonly seed: numb
   await saw();
   // Each once the page is still: a button that stands where the one before it stood takes no press for a moment, as it would be a double click's second.
   await begin(page, { difficulty: o.difficulty, press: (at) => pressed(page, at, by), saw });
+  await comesUp(page);
   await underWay(page, by, saw);
 }
+
+/**
+ * Waits for the run, or for a page before it that is pressed on: a title may take its time to leave, and nothing on it is pressed
+ * meanwhile (HOLD FAST's ship sets out first, 2026-12-27: its run was looked for too early, and the game called one that starts none).
+ */
+const comesUp = (page: Page): Promise<unknown> => page.waitForFunction(() => (window as unknown as Win).__yard.observation() !== null || document.querySelector("[data-move-on]") !== null, null, { timeout: 20_000 }).catch(() => undefined);
 
 /** A control pressed once the page is still. */
 async function pressed(page: Page, at: string, by: By): Promise<void> {

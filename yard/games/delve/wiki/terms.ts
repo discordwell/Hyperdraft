@@ -292,7 +292,6 @@ function fieldSays(d: CourseCardData): Says[] {
 
 /** Everything a card's course data says: its fields, its ops, what it does as it is built and on the seam's face. */
 function cardSays(def: CardDef): Says[] {
-  if (def.type === "junk") return [];
   const d = cardData(game, def.id);
   if (d === null) return [];
   return [...fieldSays(d), ...d.ops.map(opSays), ...(d.onBuild ?? []).map(opSays), ...(d.onFace ?? []).map(opSays)];
@@ -600,7 +599,7 @@ export const terms: GameTerms = {
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
         "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
-        "Keld's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
+        "Smith's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
       ],
       rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-thing", "course.on-block", "course.stone", "course.frozen"],
     }),
@@ -651,7 +650,7 @@ export const terms: GameTerms = {
       page: [
         DIG_LEVELS,
         "To dig a seam too hard for your cards, lay Deep Drill on the last block or Strip the Seam on any block: both dig any ore at any level.",
-        `${upFirst(oreRaises(COURSE_TUNING))}. With Keld's Old Apron a raise can go past that, at twice the price.`,
+        `${upFirst(oreRaises(COURSE_TUNING))}. With the Old Apron a raise can go past that, at twice the price.`,
       ],
       rules: ["course.face", "course.forge"],
     }),
@@ -702,7 +701,7 @@ export const terms: GameTerms = {
       forms: ["beside the blocks"],
       short: "Some things leave their block after the Work they are laid in, and stand beside the blocks for the rest of the fight. They take up no block and activate every turn. A light there stays lit.",
       page: [
-        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Keld's Mark, Look for Flaws and Freeze and Thaw.",
+        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Smith's Mark, Look for Flaws and Freeze and Thaw.",
         "They activate there as each later Work starts, before the cards on the blocks.",
       ],
       rules: ["course.stands"],
@@ -817,7 +816,7 @@ export const terms: GameTerms = {
       page: [
         "This lasts while Ring Wall stands. A card between two walls does both.",
         "The number is 3 times as big with two other walls standing, 6 times with three and 10 times with four.",
-        "Ring Wall is a wall for this too, and never counts itself.",
+        "Ring Wall is a wall for this too. It counts a second Ring Wall, and never itself.",
       ],
       rules: ["course.fold-strike"],
     }),
@@ -1058,9 +1057,9 @@ export const terms: GameTerms = {
       id: T.loose,
       name: "Ore shaken loose",
       kind: "term",
-      forms: ["[Ss]hakes? \\d+ ore loose", "shaken loose"],
+      forms: ["[Ss]hakes? \\d+ ore loose", "shaken loose", "shook loose"],
       short: "Ore you get from any block, with no dig. It is yours when the fight is won. Each time it makes one noise, and no Muffle quiets that.",
-      page: ["It counts as ore dug this fight, and as ore beyond the seam."],
+      page: ["It is no dig, and a card that counts it says so. It is ore beyond the seam."],
       rules: ["noise.heard"],
     }),
     row({
@@ -1073,7 +1072,7 @@ export const terms: GameTerms = {
         `A Fight you choose on the map pays more of the same ore when it is won: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves and ${COURSE_TUNING.plainOre[2]} in the Old Country.`,
         "After a fight won you can dig on for a little more, and what that wakes waits with the act's boss.",
         "A card that spends ore in a fight spends your pack's. Ore dug in the same fight is not there yet.",
-        "Ore dug this fight counts the ore dug from the seam and the ore shaken loose.",
+        "Ore dug is what your cards took out of the seam. What counts the ore shaken loose too says both.",
         "Half the ore dug or shaken loose in a Work with Burst the Vein, rounded up, goes up in its blast and never reaches the pack.",
         ...namedLine("ore", "ore"),
       ],
@@ -1087,9 +1086,9 @@ export const terms: GameTerms = {
       short: "After each fight won, the forge raises cards one level at a time while the ore lasts.",
       page: [
         `A level costs 3 bluesilver, 4 lake-iron or 6 roots-metal ore. ${upFirst(oreRaises(COURSE_TUNING))}.`,
-        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Favour, laid in a fight, makes the next raise cost no ore.",
+        "Old Apron, carried, lets a raise go past that, at twice the price. Favour, laid in a fight, makes the next raise cost no ore.",
         `A night at a Rest can raise one card for no ore, ${REST_RAISES}.`,
-        "Keld's Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
+        "An Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
         "A card that has the same numbers at every level can't be raised, at the forge or at a Rest.",
       ],
       rules: ["course.forge", "course.forge-more"],

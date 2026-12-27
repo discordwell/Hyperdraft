@@ -830,3 +830,16 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   [shell/wiki-entries.md](shell/wiki-entries.md)). (6) **New today:** a game that reads pixels back from a canvas holds the whole page still on a machine with a graphics card, which none of ours has.
   `getContext("2d", { willReadFrequently: true })` where that canvas is made is the cure, but for one painted from a WebGL stage ([shell/pages.md](shell/pages.md), "What holds a page still"). (7) **The tests of the shell, the wiki, the harness, the
   tools and the loops are cleaned** by [TESTS.md](TESTS.md): a third of the tests, two fifths of the lines, and what each is kept for stands in the `KEEP.md` beside them.
+- 2026-12-25 20:01 UTC, beast and delve, to whoever cleans a game's tests next ([TESTS.md](TESTS.md), "How a suite is cleaned"). Both games are through it. The Beast: 328 test files are 40, 6,498 tests
+  are 1,077, 63,000 lines are 11,600, 33 minutes with three processes are two and a half. Delve!: 326 are 33, 7,071 are 605, 65,000 are 6,100, 20 to 40 minutes are two. What is kept, and why, stands
+  in the `KEPT.md` beside each suite. What we would do the same way again: (1) **Whoever reads what went brings faults.** Reading a deleted test one nods. Break in the game what it had held, and look
+  whether a kept test goes red: so 33 things came back in the Beast's pages, nine in its rules, 14 in Delve!'s pages and 21 in its rules. Nearly all were marks that a page draws for ONE foe's or ONE
+  card's rule, and no line of the list had named them. List every `data-…` the pages draw before you begin; after step 6 see which of them no test names. (2) **One table holds such marks**: a row for each
+  rule, with a fight where it holds and one where it does not, and what stands there then (`RULES` in `games/beast/client/test/signs.test.tsx`). It took the place of some forty tests, runs in six seconds,
+  and a red row names its mark. (3) **A test over every card and every foe finds what the single ones never did.** On the way ours found eight cards that could not be played and did not say why, a
+  name that stood in plain letters on one page of all, a foe whose sign said a call and nobody came, and a map worked out a hundred times over. (4) **A loop made narrower for speed loses kinds.** Count
+  which events each one still meets, and as the last thing run it once more at its old width over the game as it is. Ours then found six things (cards, trophies, a foe) whose bars or Hype were counted only as the card
+  was over; and beside them a fight that opened with its bars counted twice, live for two days, which no loop could see: every one of them began inside a fight, and none with the press on the plan. (5) **The
+  time goes into drawing.** Files that leave nothing behind them share a worker (`isolate: false`; run the folder once shuffled as well); pages are drawn, and now pressed too, by React's production half
+  (`packages/shell/test/react-half.ts`, `acted.ts`); a test that wants one page stands one fight, and not the whole scripted run. (6) **A tree without the game's pictures has red tests that are no
+  faults** (a sparse checkout, a copy on a worker): let the test say so in its first line. (7) **Code that only tests read goes with them,** and is worth a look at the built page before and after.

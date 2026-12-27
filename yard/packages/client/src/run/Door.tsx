@@ -42,7 +42,7 @@ function runKept(raw: string | null): string | null {
   }
 }
 
-type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown; readonly volumes?: unknown };
+type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown; readonly volumes?: unknown; readonly sound?: unknown };
 
 /** His settings as the browser keeps them, read without the game: what the page needs of them before it has come. */
 export function keptSettings(storage: Storage | null): Kept {
@@ -56,12 +56,12 @@ export function keptSettings(storage: Storage | null): Kept {
 
 /** How loud he has the sounds of the page itself, 0 to 1. */
 export function keptLoudness(storage: Storage | null): number {
-  const { master = 1, ui = 1 } = (keptSettings(storage).volumes ?? {}) as { readonly master?: number; readonly ui?: number };
-  return master * ui;
+  const { volumes, sound } = keptSettings(storage), { master = 1, ui = 1 } = (volumes ?? {}) as { readonly master?: number; readonly ui?: number };
+  return sound === false ? 0 : master * ui;
 }
 
 /** The title's facts as the browser's storage has them, for a page at `address`: what the game's own title will say of them (Title.tsx). */
-export function storedFacts(storage: Storage | null, address: URLSearchParams): Omit<TitleFacts, "press"> {
+export function storedFacts(storage: Storage | null, address: URLSearchParams): Omit<TitleFacts, Told> {
   const read = (key: string): string | null => {
     try {
       return storage?.getItem(key) ?? null;
@@ -84,14 +84,26 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
   };
 }
 
-export function Door(props: { readonly facts: Omit<TitleFacts, "press">; readonly press: (what: Press) => void }) {
+/** What the title is told besides what the browser keeps: what its presses do. */
+type Told = "press" | "sound" | "onSound";
+
+export function Door(props: { readonly facts: Omit<TitleFacts, Told>; readonly storage: Storage | null; readonly press: (what: Press) => void }) {
   const fit = useFrame();
   const { past } = props.facts;
   const [pressed, setPressed] = useState<Press | null>(null);
+  const [sound, setSound] = useState(() => keptSettings(props.storage).sound !== false);
+  const onSound = () => {
+    try {
+      props.storage?.setItem(SETTINGS_KEY, JSON.stringify({ ...keptSettings(props.storage), sound: !sound }));
+    } catch {
+      // It is kept for this page alone.
+    }
+    setSound(!sound);
+  };
   if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={past} />;
   return (
     <DesignBox frame={fit.frame} ask={null} past={past} open>
-      <TitlePage {...props.facts} still behind={<TitleStill />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
+      <TitlePage {...props.facts} still behind={<TitleStill />} sound={sound} onSound={onSound} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
     </DesignBox>
   );
 }

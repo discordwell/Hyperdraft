@@ -18,17 +18,28 @@ import { ATTR } from "../page.ts";
 /** The media query of a page a finger can touch: the overscroll rule's (`TOUCH_CSS`) and the pinch's (`installTouchPage`). */
 export const FINGER_MEDIA = "(any-pointer: coarse)";
 
+/**
+ * What a list lets the browser do with a finger, in a sheet's words: go along it, down or across. A browser reads those as
+ * the window's own down and across, whatever way the list is turned in it (Chromium and Safari, 2026-12-25), so on a page
+ * that lies sideways in its window (app/sideways.ts, `TURNED` on its root) each is the other. The wiki's frame, which also stands
+ * alone, writes them out (wiki/frame/css.ts).
+ */
+export const PAN_X = "var(--pan-x)", PAN_Y = "var(--pan-y)";
+export const TURNED = "data-turned";
+
 /** What one writes in, or draws along: every press on it is the browser's. */
 const FIELD = ':is(input, textarea, [contenteditable="true"])';
 
 /** The touch rules' stylesheet, part of every skin's (theme/css.ts `skinCss`). */
-export const TOUCH_CSS = `html, body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+export const TOUCH_CSS = `:root { --pan-x: pan-x; --pan-y: pan-y; }
+:root[${TURNED}] { --pan-x: pan-y; --pan-y: pan-x; }
+html, body { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @media ${FINGER_MEDIA} { html, body { overscroll-behavior: none; } }
 :root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 :root:not([${INPUT_ATTR}="touch"]) [data-region="wiki"], ${FIELD} { -webkit-user-select: text; user-select: text; }
 ${FIELD} { -webkit-touch-callout: default; }
 @media (hover: hover) { button:hover:not(:disabled, [${ATTR.outline}="own"], :has([${ATTR.outline}="here"])) { outline: 2px solid var(--focus); } }
-@media (hover: hover) { button:hover:has([data-flying]) { outline: none; } }`;
+@media (hover: hover) { button:hover:has([data-flying]), [data-hand][data-dragged=""] button:hover { outline: none; } }`;
 
 /** Whether a finger can touch the page now (`FINGER_MEDIA`); false with no `matchMedia` (Node). */
 export const fingerCanTouch = (): boolean => globalThis.window?.matchMedia?.(FINGER_MEDIA).matches === true;
@@ -107,10 +118,49 @@ function noPinch(doc: Document, touchable: () => boolean): () => void {
   };
 }
 
-/** What a finger does on the page beyond the stylesheet's rules: no pinch, no throw where nothing scrolls, no menu. Returns the uninstall. A no-op without a document (Node). */
+/**
+ * A finger is heard to its end though what it came down on has left the page: a card drawn anew as it is lifted. A page of its
+ * own needs nothing for it. To a page in a frame (app/sideways.ts) Chromium says no more of that finger, its release among it,
+ * so it is held to the page itself as its element goes. Regression (2026-12-26): on a phone held upright a card dragged was
+ * lifted, hung there and went nowhere.
+ */
+function keepFinger(doc: Document): () => void {
+  const view = doc.defaultView ?? null;
+  if (view === null || view === view.parent) return () => {};
+  const on = new Map<number, Element>();
+  const goes = new MutationObserver(() => {
+    for (const [finger, el] of on) {
+      if (el.isConnected) continue;
+      on.delete(finger);
+      try {
+        doc.documentElement.setPointerCapture(finger);
+      } catch {
+        // It is up already.
+      }
+    }
+  });
+  const down = (e: PointerEvent) => {
+    const el = elementOf(e);
+    if (e.pointerType === "mouse" || el === null) return;
+    on.set(e.pointerId, el);
+    goes.observe(doc, { childList: true, subtree: true });
+  };
+  const up = (e: PointerEvent) => {
+    on.delete(e.pointerId);
+    if (on.size === 0) goes.disconnect();
+  };
+  const hears = [["pointerdown", down], ["gotpointercapture", down], ["pointerup", up], ["pointercancel", up]] as const;
+  for (const [type, hear] of hears) view.addEventListener(type, hear, { capture: true });
+  return () => {
+    goes.disconnect();
+    for (const [type, hear] of hears) view.removeEventListener(type, hear, { capture: true });
+  };
+}
+
+/** What a finger does on the page beyond the stylesheet's rules: no pinch, no throw where nothing scrolls, no menu, and heard to its end. Returns the uninstall. A no-op without a document (Node). */
 export function installTouchPage(doc: Document | undefined = globalThis.document, touchable: () => boolean = () => fingerCanTouch()): () => void {
   if (doc === undefined) return () => {};
-  const ends = [noPinch(doc, touchable), keepMoves(doc), noMenu(doc)];
+  const ends = [noPinch(doc, touchable), keepMoves(doc), noMenu(doc), keepFinger(doc)];
   return () => {
     for (const end of ends) end();
   };

@@ -79,7 +79,7 @@ function linesOf(words: readonly number[], wide: number, px: number, spare = 0.9
 /** The most lines any card's words take on a face `w` wide at `px`. */
 const linesAt = (w: number, px: number): number => Math.max(...WORDS.map((words) => linesOf(words, w - edgesOf(w).side, px)));
 /** The picture the wordiest card of the game keeps on a face `w` by `h` with its words at `px`, in px; under 0, its words do not stand on it. */
-export const leastPicture = (w: number, h: number, px: number): number => h - edgesOf(w).over - linesAt(w, px) * px * LEAD;
+const leastPicture = (w: number, h: number, px: number): number => h - edgesOf(w).over - linesAt(w, px) * px * LEAD;
 
 const SIZES = Array.from({ length: 27 }, (_, i) => 25 - i / 2);
 /** What of a face's height the wordiest card's picture keeps: in a hand of `FULL` places and more, and on any other face, whose words stand a step or two larger. */

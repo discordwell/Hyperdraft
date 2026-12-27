@@ -6,8 +6,8 @@
 // Landslide is the cairn road's cash-in (synthesis 10.2; LN136, LN137): the Cairns a run builds up are spent at once
 // for a hit on every foe that grows with them, and the blocks come free to build again. Where the words leave a case
 // open (P-cairn, 2026-12-12):
-//   - its count is the Cairns it throws, each by its weight (Heaped Cairn two), so a wall that only counts as a Cairn, by
-//     Cairn Mortar, is neither counted nor thrown (2026-12-22);
+//   - its count is the Cairns it throws, each by its weight (Heaped Cairn's cards), a wall under Cairn Mortar among them
+//     (2026-12-24, ops/counts.ts `isCairn`);
 //   - it throws down every Cairn standing on the course, to its left and to its right: one to its right does not fire
 //     in this Work, so a Drive Home laid after it counts none, and the order of the two is the player's to choose.
 

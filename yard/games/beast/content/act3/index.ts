@@ -34,10 +34,10 @@ import type { ActDef, CaseDef, CaseId, CaseTier, Condition, EndingSlot, EnemyDef
 import { HERO, caseId, flagId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
-import { pagesOf, rowScene } from "../pages.ts";
+import { pagesOf, paintingOf, rowScene, saysOf } from "../pages.ts";
 import type { CaseData, GateData, GateWay, RoomSize } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
-import { PREFIX, thingId } from "../keys.ts";
+import { PREFIX } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, FIELD_TAKES, LIMB_NERVES, actThreeFirst, actThreeOpens, actThreeThingId } from "./things.ts";
 import { ACT_ONE_THINGS } from "../act1/things.ts";
@@ -279,8 +279,8 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_gate", scene: "a3-boss", kind: "boss", comes: "queue", things: ["gate_one"], calls: ["captain", "goat"], people: [RUTH_BEHIND] },
   // The other two ways he fights, one of the three a run (2026-12-24, asked for so): the same gate, the same first form and
   // the same door behind him. What he opens his own to in his second form is ways.ts's.
-  { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], people: [RUTH_BEHIND] },
-  { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], people: [RUTH_BEHIND] },
+  { key: "a3_gate_chains", scene: "a3-boss", kind: "boss", comes: "chains", things: ["gate_one"], calls: ["celebrant", "celebrant"], people: [RUTH_BEHIND] },
+  { key: "a3_gate_fire", scene: "a3-boss", kind: "boss", comes: "fire", things: ["gate_one"], calls: ["scp_457", "scp_457"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", out: "normal" };
@@ -321,7 +321,7 @@ const WAITED = 75;
 export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_chains"), fire: foeId("gate_fire") };
 /** What he opens his door to as he comes back. */
 const COMES_WITH: Partial<Readonly<Record<GateWay, EnemyId>>> = { chains: foeId("scp_2317") };
-/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
+/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there: in those he lets in his own (`calls`). */
 const letsIn = (way: GateWay): boolean => way === "queue";
 
 /** The Front Gate's own case, whose picture all three ways stand before. */
@@ -356,7 +356,7 @@ function caseOf(p: Piece): CaseDef {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...hardBlowOf(3, p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
-    ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? {} : { calls: p.calls.map(foeId) }),
+    ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(p.again === undefined ? {} : { again: p.again }),
     ...(p.kind === "out" && p.things.includes("scp_1048") ? { slips: [foeId("scp_1048")] } : {}),
     ...sizesOf(3, p, [...p.things, ...(p.then ?? []).flatMap((w) => w.things), ...(p.calls ?? []), ...atDoor].map((k) => [k, foeId(k)])),
@@ -499,15 +499,22 @@ export const BEFORE_LAST: Readonly<Record<CaseId, readonly EndingSlot[]>> = {
  */
 const is = (flag: FlagId, set = true): Condition => ({ cond: "flag", flag, set });
 const page = (key: string, when: readonly Condition[] = [], painting?: string): EndingSlot[] => pagesOf(sceneOf(key), linesOf(key), when, painting);
+/** Who was walked past in a Hard room and never shut in, by its name: the first of them still loose as the Doorman is shut in for good (mechanics/cage/gate.ts). A run that came past him before it was kept who says no name. */
+const WALKED = { room_173: "scp_173", room_096: "scp_096", room_1048: "scp_1048", a2_clockworks: "scp_914", a2_surgery: "scp_049", a2_rot: "scp_106", a3_machine_room: "scp_079", a3_mask: "scp_035", a3_reptile: "scp_682" } as const satisfies Readonly<Record<string, Foe>>;
+const stillOut = (when: readonly Condition[], name: string): EndingSlot[number] => ({ when, panel: paintingOf("a3-end-morning"), says: saysOf(linesOf("a3-end-one-out").map((l) => ({ ...l, says: l.says.replace("Something", name) }))) });
+const STILL_OUT: EndingSlot = nonEmpty([...Object.entries(WALKED).map(([room, who]) => stillOut([is(OUT), is(flagId(`${PREFIX}${room}_loose`))], foeName(who))), stillOut([is(OUT)], "Something")], "the page of who is still out");
 const ENDING: readonly EndingSlot[] = [
   ...page("a3-end", [is(WON), is(KEPT)]),
   ...page("a3-end", [is(WON), is(KEPT, false)], "scene/a3-end-loose"),
   ...page("a3-end-kept", [is(KEPT)]),
   ...page("a3-end-w", [is(WON, false)]),
+  ...page("a3-end-last"),
   ...page("a3-end-inside"),
   ...page("a3-end-grass"),
-  ...page("a3-end-one-out", [is(OUT)], "scene/a3-end-morning"),
+  STILL_OUT,
   ...page("a3-end-morning"),
+  // 2026-12-27, the owner's exact words, for the painting of this page: "someone has written "redesignate to Apollyon?" in pen under
+  // Keter and then scratched it out, kinda underneath and at an angle" (art/pen-note.py). It stays through any new look of the page.
   ...page("a3-end-page"),
   ...page("a3-day-one", [], "panel/end_card"),
 ];

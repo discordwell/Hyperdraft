@@ -135,8 +135,11 @@ export const noirArt: GameArt = {
       case "status":
         return STATUS_SYMBOL[p.status];
       case "arrives":
+        return p.himself === true ? "rises" : "arrive";
       case "call":
         return "arrive";
+      case "rewrite":
+        return p.empties === true ? "emptied" : "rewrite";
       case "flees":
         return "flee";
       case "cuff":

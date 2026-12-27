@@ -1,6 +1,6 @@
 // How far each figure of the 3D cast reaches to either side of its feet at rest, for each unit of its height, as the stage
 // stands it. The fight makes room by these as it lays its page out, and the cast itself comes behind the title (site.tsx),
-// so they are written down here. test/look.test.tsx measures every figure against its line and says the line to write.
+// so they are written down here. test/tables.ts writes them anew.
 
 /**
  * How much room over its head a thing's next move is given, in its own heights: how far off the floor one that hops is while his next card misses it
@@ -63,6 +63,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a2_vents": 0.446,
   "enemy/beast_a2_white": 0.343,
   "enemy/beast_a3_big_moth": 0.244,
+  "enemy/beast_a3_celebrant": 0.195,
   "enemy/beast_a3_corgi": 0.462,
   "enemy/beast_a3_crab": 0.705,
   "enemy/beast_a3_crawler": 0.862,
@@ -75,6 +76,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a3_portal": 0.309,
   "enemy/beast_a3_scp_035": 0.389,
   "enemy/beast_a3_scp_079": 0.694,
+  "enemy/beast_a3_scp_457": 0.211,
   "enemy/beast_a3_scp_682": 0.873,
   "enemy/beast_a3_scrap": 0.405,
   "enemy/beast_a3_spider": 0.4,
@@ -142,7 +144,7 @@ export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readon
 /**
  * How far right of its place in the row each is drawn at the most, in its own heights, however its rule or its next move has
  * it stand there: before a blow it leans back, always to the right. The last of a row ends inside the picture by these
- * (table.tsx `closesUp`). test/whole-row.test.tsx measures every one against its line and says the line to write.
+ * (table.tsx `closesUp`). test/tables.ts writes them, and test/figures.test.tsx sees where one is short.
  */
 export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_brass": 0.37,
@@ -172,6 +174,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_vents": 0.59,
   "enemy/beast_a2_white": 0.35,
   "enemy/beast_a3_big_moth": 0.34,
+  "enemy/beast_a3_celebrant": 0.21,
   "enemy/beast_a3_corgi": 0.54,
   "enemy/beast_a3_crab": 0.72,
   "enemy/beast_a3_crawler": 0.88,
@@ -184,6 +187,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a3_portal": 0.32,
   "enemy/beast_a3_scp_035": 0.4,
   "enemy/beast_a3_scp_079": 0.66,
+  "enemy/beast_a3_scp_457": 0.27,
   "enemy/beast_a3_scp_682": 0.99,
   "enemy/beast_a3_scrap": 0.57,
   "enemy/beast_a3_spider": 0.44,

@@ -1,6 +1,6 @@
 // The binding round every page of a run (frame.ts): in her margin her health, her purse, her jars, what waits for her and
 // her relics, sewn on; at the page's head the act and the number of the leaf; at the fore-edge the tabs of the deck, the
-// map, the rules and the settings, and at its foot the way back. The shell's own run bar gives the last two, and is itself no box here.
+// map, the rules, the sound and the settings, and at its foot the way back. The shell's own run bar gives the last three, and is itself no box here.
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
@@ -11,6 +11,7 @@ import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { RunBar, SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../../packages/shell/src/ui/Sound.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
@@ -214,6 +215,7 @@ export function TabsOver(props: { readonly box: Box; readonly open: string; read
       <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "", key: TAB_KEYS.deck }} />
       <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "", key: TAB_KEYS.map }} />
       <Tabbed tab="rules" word="Wiki" onClick={() => openWiki()} tip={WIKI_TIP} />
+      <SoundButton />
       <Tabbed tab="settings" word="Settings" onClick={go(SETTINGS_DRAWER)} tip={SETTINGS_TIP} />
     </nav>
   );

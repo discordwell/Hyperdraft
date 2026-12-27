@@ -188,7 +188,7 @@ export function barFramePath(type: CardFaceView["type"], w: number, h: number, s
 }
 
 /** The frame's outline for a type, inside a w by h box, inset by half the stroke. */
-export function framePath(type: CardFaceView["type"], w: number, h: number, s: number): string {
+function framePath(type: CardFaceView["type"], w: number, h: number, s: number): string {
   const i = s / 2;
   const cut = Math.round(w * 0.11);
   if (type === "attack") return `M${i} ${i}H${w - cut}L${w - i} ${cut}V${h - i}H${i}Z`;

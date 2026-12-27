@@ -10,9 +10,10 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, actionKey, withHand, caseGold, contentHash, continueRetired, createLog, dealTable, dealtAct, encSim, encounterKey, faceOf, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, takesBack, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
+import { offeredAs } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
@@ -260,6 +261,28 @@ export function pointedAt(o: BeastObs, on: number | null): BeastObs {
   return then;
 }
 
+/** Each page with another card the first of his hand. */
+const laid = new WeakMap<BeastObs, Map<number, BeastObs>>();
+
+/**
+ * The page with this card laid the first of his hand, where the turn's end goes along it (Butler's Hand Bell; BRIEF 5.182,
+ * 2026-12-25): all it says is worked out on the fight as the hand lies then, and its ends name the card (`EndOffer.sends`).
+ */
+export function laidWith(o: BeastObs, first: number | null): BeastObs {
+  const state = seen.get(o);
+  if (first === null || state === undefined) return o;
+  const known = laid.get(o) ?? new Map<number, BeastObs>();
+  laid.set(o, known);
+  let then = known.get(first);
+  if (then === undefined) {
+    const hand = [first as unknown as CardUid], page = observed(withHand(state, hand)), { turn } = page;
+    then = turn === null ? page : { ...page, turn: { ...turn, ends: turn.ends.map((e) => ({ ...e, sends: actionKey({ t: "endTurn", payload: e.payload, hand }) as string as ActionKey })) } };
+    seen.set(then, seen.get(page)!);
+    known.set(first, then);
+  }
+  return then;
+}
+
 /**
  * The pages one press away that hold cards he does not have: the shops behind the ways on from the plan, and in a fight
  * the page of Free Samples in his hand. Each is stepped to only when it is called: the pictures of what stands there are
@@ -279,12 +302,24 @@ export function pagesNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 
 /** Whoever stands in the room he is in, those who run in later among them, then whoever stands in the rooms he can go to next, by their ids: whose bodies are fetched before he meets them (skin/body/foe-files.ts). Before a run, whoever a first day may open on. */
 export function foesNext(o: BeastObs | null): readonly string[] {
-  const state = o === null ? undefined : seen.get(o);
-  if (state === undefined) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  if (o === null || !seen.has(o)) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  const { now, ahead } = fightsNext(o);
+  return [...new Set([now, ...ahead].flatMap((f) => f?.stand ?? []))];
+}
+
+/** A fight by its case, and whoever stands in its room, by their ids, as often as each is there. */
+export type Meets = { readonly fight: string; readonly stand: readonly string[] };
+/** The fight he is in, and those behind the stops he can go to next: what each is drawn with is fetched before he comes (next.ts). None before a run. */
+export function fightsNext(o: BeastObs): { readonly now: Meets | null; readonly ahead: readonly Meets[] } {
+  const state = seen.get(o);
+  if (state === undefined) return { now: null, ahead: [] };
   const g = played(state), { screen, run: { map } } = state, stops = map?.stops ?? [], at = stops.find((s) => s.id === map?.at);
-  const ahead = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
-  const rooms = [screen.screen === "encounter" ? screen.enc.caseId : null, ...ahead.map((s) => map?.dealt?.[s.id] ?? s.case)];
-  return [...new Set(rooms.flatMap((id) => (id === null || g.content.cases[id] === undefined ? [] : roomOf(g, g.content.cases[id]!))))];
+  const next = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
+  const meets = (id: (typeof stops)[number]["case"] | null): readonly Meets[] => {
+    const c = id === null ? undefined : g.content.cases[id];
+    return c === undefined ? [] : [{ fight: String(c.id), stand: roomOf(g, c) }];
+  };
+  return { now: meets(screen.screen === "encounter" ? screen.enc.caseId : null)[0] ?? null, ahead: next.flatMap((s) => meets(map?.dealt?.[s.id] ?? s.case)) };
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
@@ -370,8 +405,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => playerEvents(asBlocks(log), before, after),
   // A control's words are a player's, never the typed command's ids and arrows (protocol `spokenName`; WORDS.md rule 7).
   // Each end of the turn is named by the pack's own `endTurnNames` entry ("End turn: shut the door on two", "End turn:
-  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads.
-  name: (obs, key) => spokenName(obs, key as string, (uid) => calledIn([obs as BeastObs], uid)),
+  // hold the door (take 4)", "End turn: the cage bursts (2 get out)"), which `spokenName` reads, whichever card he has laid first.
+  name: (obs, key) => spokenName(obs, offeredAs(key), (uid) => calledIn([obs as BeastObs], uid)),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule", foeName: (uid) => calledIn([after, before], uid) }),
   own: (action) => OWN.has(action.t),

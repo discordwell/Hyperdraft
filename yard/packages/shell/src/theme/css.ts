@@ -5,6 +5,7 @@
 import type { Rarity, Skin } from "../game.ts";
 import { HIS_PRESS_CSS } from "../app/his-press.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { DECIDED_CSS } from "./decided.ts";
 import { TEXT_ATTR, TEXT_MORE, asText } from "./text.ts";
 import { TOUCH_CSS } from "./touch.ts";
 
@@ -78,6 +79,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
   return {
     "--ink": t.ink,
     "--paper": t.paper,
+    // What is written on the ground itself: in a game whose pages are paper that is its ink.
+    "--on-ground": t.paper === t.ground ? t.onPaper : t.paper,
     "--on-paper": t.onPaper,
     "--ground": t.ground,
     "--line": t.line,
@@ -201,7 +204,8 @@ button:where([data-asking]) { background: var(--hot); color: var(--on-hot); }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 :where([data-start-line]) > [data-region="goes-on"] { font: inherit; }
-button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
+/* Not a stop of a map that is marked: the map has a mark of its own (BRIEF 5.178). */
+button[data-selected="true"]:where(:not([data-stop])) { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
 /* On the page of a kept run every button is quiet, in the page's own ink; under any rule of the game's, so a game's own buttons are its own there too. */
 :where([data-region="drawer-kept"]) button:where(:not([data-selected="true"], [data-asking])) { background: transparent; color: inherit; border-color: currentColor; }
 /* The large one round a small one (ui/Glyph.tsx \`MostGlyph\`), whatever the game's glyph is drawn with. */
@@ -266,11 +270,18 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 @keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
 :where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
+body:has([data-region="lesson"]) [data-region="corner"] [data-control="sound"] { visibility: visible; }
 /* Nor is there an UNDO in the corner over the wiki or an open drawer, one of the game's own there included (ui/Corner.tsx): what a step back changes could not be seen. */
 [data-region="corner"][data-page-covered] [data-control="undo"] { visibility: hidden; }
+/* A speaker shows its waves or its stroke by what the page's root says (app/sound.ts), before the script too. */
+:root[data-muted] [data-heard="on"], :root:not([data-muted]) [data-heard="off"] { display: none !important; }
+/* One speaker on a page: the shell's own (ui/Sound.tsx \`SoundLayer\`, ui/RunBar.tsx \`PageRules\`) goes where one of the game's can be pressed. */
+:root:has([data-control="sound"]:not([data-region="sound"] *, [inert] *)) [data-region="sound"],
+:root:has([data-control="sound"]:not([data-region="sound"] *, [data-region="page-rules"] *, [inert] *)) [data-region="page-rules"] [data-control="sound"] { display: none !important; }
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
+${DECIDED_CSS.trimStart()}
 /* What the game says of a lost fight (lookback/WhyLost.tsx): a sheet of paper with a sentence a line, and at its foot a sign that it is still looking, or its button. It keeps its height while the lines come, so nothing under it moves. A game's own rule stands over these. */
 :where([data-region="why-lost"]) { box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 580px; max-width: 100%; min-height: 212px; padding: 12px 16px; text-align: left; text-transform: none; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); font-size: var(--fs-md); line-height: 1.35; }
 :where([data-region="why-lost"]) > :where(div) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }

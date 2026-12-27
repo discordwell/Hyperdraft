@@ -9,7 +9,7 @@ import { dataFn, SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
-import { namesIn, namesNow } from "./names.ts";
+import { PIECE, namesIn, namesNow } from "./names.ts";
 import { cracksFrom } from "./ops/blocks.ts";
 import { works } from "./ops/counts.ts";
 import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
@@ -24,7 +24,8 @@ export function ownName(game: Game, deck: RunState["deck"], card: number): strin
   const own = deck[card as CardUid], def = own === undefined ? undefined : game.content.cards[own.card];
   return own === undefined ? `card #${card}` : def === undefined ? own.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, own.tier) });
 }
-export const cardName = (es: EncSim, card: number): string => ownName(es.game, es.run.deck, card);
+/** What a thing of the fight is called wherever it is named: a card of the run by its own name, and a wall that fell off The King's house by its. */
+export const cardName = (es: EncSim, card: number): string => (courseState(es)?.pieces?.[card] === undefined ? ownName(es.game, es.run.deck, card) : PIECE);
 
 /** Whether a card's numbers come from its tier, so its lines say the tier. */
 function byTier(es: EncSim, card: number): boolean {
@@ -61,6 +62,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
     ...(about.relic === undefined ? {} : { relic: about.relic }),
+    ...(about.right === undefined ? {} : { own: { right: about.right } }),
   };
   emitMech(
     es,
@@ -74,6 +76,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
         ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
+        ...(about.right === undefined ? {} : { right: about.right }),
       }),
     Object.keys(data).length === 0 ? undefined : data,
   );

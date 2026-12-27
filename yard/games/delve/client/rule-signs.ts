@@ -9,8 +9,9 @@
 // there (signs.tsx `SIGN`). What each says is the foe's own sentence (course/foes `brief`), so no word of a rule is written here.
 
 import { BADGER } from "../content/act1/foes.ts";
-import { BREATH } from "../content/act2/foes.ts";
 import type { FoeSign } from "../mechanics/types.ts";
+import type { RuleAt, RuleCount } from "../mechanics/course/foes/counts.ts";
+import { RULE_COUNTS } from "../mechanics/course/foes/counts.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
 import { NOISE_TUNING, noiseNumber } from "../mechanics/noise/tuning.ts";
@@ -18,34 +19,17 @@ import type { CourseView, GlyphName } from "./shape.tsx";
 import type { Mark } from "./table.tsx";
 
 type Foe = CourseView["foes"][number];
-/** What a rule's number is read from beside the foe himself. */
-export type RuleAt = {
-  readonly hard: boolean;
-  /** An act's harder fight. */
-  readonly elite: boolean;
-  /** His health now and the most he has. */
-  readonly hp: number;
-  readonly max: number;
-  /** How many Standing Stones stand. */
-  readonly ring: number;
-  /** The ore in the stone as the page stands, less what the row as laid takes out of it. */
-  readonly ore: number;
-  /** What the foes will do in the Work as laid and in their turn after it. */
-  readonly signs: readonly FoeSign[];
-};
 /** `said`: his number as he writes it ("0/3", "=3"), where it is not `n` alone. */
 type Rule = { readonly glyph: GlyphName; readonly n?: number; readonly said?: string; /** His rule's name over its sentence, its number in it. */ readonly title: string };
-
-/** How many of a kind of sign he will make. */
-const comes = (f: Foe, at: RuleAt, kind: FoeSign["kind"]): number => at.signs.filter((s) => s.kind === kind && s.foe === f.uid).length;
-/** The most one card can take from him: down to the end of the coil he is in. */
-const toCoilsEnd = (hp: number, coil: number): number => hp - Math.floor((hp - 1) / coil) * coil;
 
 /** The noise the Badger asleep has heard of what wakes him, as its count is written. */
 const heardSaid = (heard: number): string => `${noiseNumber(heard)}/${NOISE_TUNING.mark}`;
 
 const DIGGER = (): Rule => ({ glyph: "broken", title: "Comes up through a block" });
 const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", title: "Gets the fallen up" } : null);
+
+/** A rule the text tells too, in its words, with its glyph. */
+const counts = (glyph: GlyphName, c: RuleCount | null): Rule | null => (c === null ? null : { glyph, title: c.title, ...(c.n === null ? {} : { n: c.n }) });
 
 /** Each foe's rule by its key (course/foes `FOES`); null where it asks nothing now. */
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
@@ -55,21 +39,18 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   badger: ({ uid, asleep }, at) => (asleep === undefined || at.signs.some((s) => s.foe === uid && s.kind === "wakes") ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard ?? 0, said: heardSaid(asleep.heard ?? 0), title: `${NOISE_TUNING.mark} noise wakes him` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
-  // On the Shell-Beast's back (`as`) too: there it must be hit before that falls.
-  climber: () => ({ glyph: "must-hit", title: "Must be hit" }),
+  climber: () => counts("must-hit", RULE_COUNTS.climber()),
   crawler: () => ({ glyph: "crawler", title: "Hangs over a block" }),
   dam: (f) => ({ glyph: "snap-past", n: f.snaps, title: `Snaps back ${f.snaps}` }),
   delver: DIGGER,
   delver2: DIGGER,
   eel: (_f, at) => ((n) => ({ glyph: "bolt" as const, n, title: `Shock ${n} a block` }))(at.hard ? (at.elite ? SHOCK_HARDER : SHOCK[1]) : SHOCK[0]),
   foreman: (f) => (f.n === undefined ? null : { glyph: "called", n: f.n, said: `=${f.n}`, title: `He calls ${f.n}` }),
-  // As asked, 2026-12-24: the ore it still holds and nothing else.
-  geode: (_f, at) => ({ glyph: "ore", n: at.ore, title: at.ore === 0 ? "Open" : `${at.ore} ore in it` }),
+  geode: (f, at) => counts("ore", RULE_COUNTS.geode(f, at)),
   gnawer: () => ({ glyph: "thrown", title: "Brings down the oldest" }),
-  hallminer: (_f, at) => ({ glyph: "topples", n: at.max, title: `Falls for ${at.max}` }),
+  hallminer: (f, at) => counts("topples", RULE_COUNTS.hallminer(f, at)),
   hod: () => ({ glyph: "boulder", title: "Drops stones" }),
-  // As the row lies: he calls one, and none once it makes a noise. A horn's number is always a count (2026-12-23, as asked), so none has none.
-  hornblower: (f, at) => ((n) => ({ glyph: "arrive" as const, ...(n === 0 ? {} : { n }), title: n === 0 ? "His horn" : `Calls ${n} in` }))(comes(f, at, "calls")),
+  hornblower: (f, at) => counts("arrive", RULE_COUNTS.hornblower(f, at)),
   hound: () => ({ glyph: "bitten", title: "Bites a block" }),
   household: () => ({ glyph: "foe-pick", title: "His pick" }),
   hungry: () => ({ glyph: "eats-light", title: "Eats your light" }),
@@ -79,7 +60,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   kinghouse: () => ({ glyph: "foot", title: "Steps on two blocks" }),
   maren: () => ({ glyph: "pushed", title: "Pushes" }),
   ringstone: (f, at) => (f.front && at.ring > 1 ? { glyph: "turned", title: "The ring turns" } : null),
-  serpent: (f, at) => (f.n === undefined ? null : ((n) => ({ glyph: "coil" as const, n, title: `One card, ${n} at most` }))(toCoilsEnd(at.hp, f.n))),
+  serpent: (f, at) => counts("coil", RULE_COUNTS.serpent(f, at)),
   shell: (f) => (f.closed === true ? { glyph: "gets-in", n: 0, title: "No card gets in this turn" } : { glyph: "gets-in", n: 1, title: "One card gets in" }),
   // As asked, 2026-12-24, after a stranger who read "0/3" and "split it" as two foes to come: what 3/3 is, in a picture.
   stone: (f) => ({ glyph: "halves", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
@@ -89,8 +70,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   thaw: () => ({ glyph: "frozen", title: "Freezes blocks" }),
   // The number he asks now stands on his sack, so it is read without words (2026-12-22, as asked). With none in it there is nothing to shake loose.
   thief: (f) => ((f.n ?? 0) > 0 && f.asks !== undefined ? { glyph: "sack", n: f.asks, title: `One card for ${f.asks}` } : { glyph: "sack", title: "His sack" }),
-  // What waiting costs her a turn. What the blast does stands at the two flames (gas.tsx), and how far the gas has come on her blocks.
-  toad: (_f, at) => ((n) => ({ glyph: "gas" as const, n, title: `Breath, ${n} a block` }))(BREATH[at.hard ? 1 : 0]),
+  toad: (f, at) => counts("gas", RULE_COUNTS.toad(f, at)),
   toll: () => ({ glyph: "tolls", title: "Takes from your hand" }),
   watch: ({ beside }) => (beside === undefined ? null : { glyph: "spear", n: beside, title: `Spear ${beside}` }),
 };

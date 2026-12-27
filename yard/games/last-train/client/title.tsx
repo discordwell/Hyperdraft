@@ -37,6 +37,7 @@ import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Cred
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PLAN_TIP, WIKI_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -115,7 +116,8 @@ export function Title(props: Props) {
         <span>{way.word.toUpperCase()}</span>
         {way.line !== null && (
           <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? askedPx(way.line.length, b.asks.line, b.room.w - 2 * b.side) : asTextTo(b.line, (b.room.w - 2 * b.side) / (LETTER * way.line.length)), whiteSpace: "normal", textWrap: "balance" }}>
-            {way.line}
+            {/* By this name the title before the script finds where to say where her run stands (app/early.ts). */}
+            {b.id === "continue" ? <span data-region="goes-on" style={{ font: "inherit", letterSpacing: "inherit", textTransform: "inherit" }}>{way.line}</span> : way.line}
           </small>
         )}
       </button>
@@ -171,6 +173,7 @@ export function Title(props: Props) {
         <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
         <StartLink send={send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: asText(l.start.px), fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
         <div style={{ position: "absolute", left: l.small.x, top: l.small.y, display: "flex", gap: "0 .95em", fontSize: asText(l.small.px) }}>
+          <SoundButton row {...lettered(small)} />
           <TipButton words={SETTINGS_TIP} data-control="settings" {...lettered(small)} onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             SETTINGS
           </TipButton>

@@ -325,7 +325,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back does Undo go?",
-      a: "On Regular, to the start of the run, or to the last act's boss you beat. That's back over turns, whole fights and stops. Hold Undo to pick a moment from a list. On Hard it stays in the turn or the stop you're at.",
+      a: "On Regular, to the start of the fight, even once you've won it or lost it, or to when you got to the stop you're at. Once you've gone on to the next stop, the one before stays as it is. Hold Undo to pick a moment from a list. On Hard it stays in the turn or the stop you're at.",
       also: ["Can I go back to an earlier turn?", "Can I undo a whole fight?", "Can I start the fight again?", "Can I undo a turn?", "Can I undo my turn?", "Can I undo more than one thing?", "How many times can I undo?", "Can I play a fight again?", "I took the wrong road, can I undo it?", "Can I undo a boss?"],
     },
     {
@@ -337,7 +337,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-on-hard",
       q: "Is Undo different on Hard?",
-      a: "Yes. On Regular you can take back anything since the last act's boss. On Hard you can take back a card that showed you nothing new, and what you did at a stop until you go on to the next. A turn you've ended stands.",
+      a: "Yes. On Regular you can take back anything since the fight began, or since you got to the stop. On Hard you can take back a card that showed you nothing new, and what you did at a stop until you go on to the next. A turn you've ended stands.",
       also: ["Does Undo work on Hard?", "Can I undo on Hard?", "Is there an undo on Hard?", "What can I undo on Hard?", "Why does Undo do less on Hard?", "Can I go back a turn on Hard?"],
     },
     {
@@ -1586,7 +1586,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. Lord Alabaster ropes off each one behind you. Only Undo takes you back, on Regular. The next act has a map of its own.",
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. Lord Alabaster ropes off each one behind you. The next act has a map of its own.",
       also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?", "What is the red rope on the map?", "Why is a stop shut?"],
     },
     {

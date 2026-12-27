@@ -1,9 +1,10 @@
-# Delve!: first runs on Hard and on Regular (9aa85a4b8; aa992c158, live since 06:58, plays the same), read by 07:46 UTC on 25 December 2026
+# Delve!: Hard and Regular (live a7cbad6292 since 21:32 UTC on 27 December; it plays as 4b69919405 did), read by 13:40 UTC on 26 December 2026
 
-- **On Hard a first run ends in Act 2.** Somebody who knows such games and has never seen this one won 1 of 40; three ended in Act 1, 34 in Act 2, two in Act 3.
-- **The plain rooms of Act 2 stop him.** One takes 30 health of him, 15 of the strongest player and 16 of the one that chooses as people do; they ended 21 of his runs. Out of the Lake, Watch on the Shelf and The Flooded Stair take 36 to 41.
-- **On Regular the same rooms take 2.5 health of him,** and he won 24 of 40. About 30 of 100 is the aim there.
-- **For a good player Hard is a little too kind.** The strongest won 15 of 40 and the one that chooses as people do 13. The Shield-bearer, The Foreman and The Geode end the most of their runs.
-- **The Low Gallery does its work now:** 18 health, and it ended 6 of 25 good runs that met it. Bad Air takes 19 and ends nobody.
-- **What to change first:** the plain rooms of Act 2 on Hard a little kinder, Bad Air harder.
-- How: forty whole runs by each player, the good ones on Hard only. A beginner won 1 of 40 on Hard, and 13 ended in Act 1. The players see only what a player sees.
+- **On Hard a first run still ends in Act 2.** Since three plain rooms of Act 2 were made kinder, somebody who knows such games and has never seen this one won 0 of 40: four ended in Act 1, 31 in Act 2, five in Act 3. Before, it was 1 of 40, with 34 in Act 2.
+- **On Hard the Rubble can now be laid, and is gone for the fight.** It changes little: on the same forty starts a first run won 0 with it and 0 without, and Act 2 ended 31 each time. It is worth more than its words say. Laid just right of a Ring Wall, it makes the wall hit, as any card there does.
+- **For a good player Hard is about right.** The strongest won 4 of 20 on the live build, and 4 of 20 on the one before from the same starts. Before the three rooms were changed it had won 15 of 40.
+- **What still costs the strongest most in Act 2:** Watch on the Shelf, 47 of 100 health, then Shell and Climber 37, The Foreman 33, Bad Air 31, The Thing in the Lake 28.
+- **Buying every keepsake in the shop does not help here.** On the same twenty starts it won the same five runs, with 15 keepsakes bought in place of 3.
+- **On Regular** the first run won 24 of 40 on the morning of 25 December. The foes of Acts 2 and 3 hit harder there since, and its lead then counted 16 of 40. About 30 of 100 is the aim.
+- **What to change first:** for a first run Act 2 of Hard, Watch on the Shelf before the others. Regular rests until the owner has spoken.
+- How: whole runs, the players see only what a player sees. First run and strongest on Hard: counted on 4b69919405 and on b72ade0b53 from the same starts. What the rooms cost and the keepsakes: 7a3a0af7d. Regular: 9aa85a4b8; the Rubble is in no deck there. You lay your hand in your own order, so Deep Pocket and Set Aside keep the cards you choose. Our players leave the hand as it came.

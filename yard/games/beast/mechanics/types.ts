@@ -488,7 +488,7 @@ export const POWER_EVS: readonly CageCardEv[] = [
  * his bars the door swings back on the thing, and it takes n Fright; at the last of its nerve the door shuts on it
  * (index.ts `swing`). `burn` (the Fire Eater, 2026-12-22): the last cell shut comes open (rules.ts `openCell`). `winds` (2026-12-22):
  * it does nothing, and says the n its next move hits for (content/things.ts `windUpOf`). `windsLong`: the same, for the
- * blow a turn later still. `throws` (the Doorman at the Chains, 2026-12-24): the lock that sprang open as this turn started
+ * blow a turn later still. `throws` (the Doorman with SCP-2317, 2026-12-24): the lock that sprang open as this turn started
  * hits him for n, whatever else has made the thing's hits harder or softer (foes/scp_2317.ts `throwLock`). `lays` and `hatches` (SCP-3199, 2026-12-24): half of the thing goes into an egg beside it, and an
  * egg is one of them from then on (port.ts `layEgg`); their n is read by nobody.
  */
@@ -588,7 +588,7 @@ export type Cell = {
  * the bars it needs, and each copy past the first puts up bars as it shuts (B5); a big card's Loud counts once more for
  * each Make Some Noise! down (B2), a better copy's from the Loud it names (`ampFrom`, one entry a copy; absent for none). The pool's new powers keep their counts in their family's state (`CageState.fam`).
  */
-export type Powers = { scaffold: number; echo: number; wild: number; amp: number; ampFrom?: number[] };
+type Powers = { scaffold: number; echo: number; wild: number; amp: number; ampFrom?: number[] };
 
 /**
  * Each family's fight state (`CageState.fam`), by the family's id: its shape is the family file's own (`DreadState` in
@@ -860,7 +860,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Star Power's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true; /** One nobody can play, like Buffering (core `JunkCardDef`). */ readonly junk?: true };
+export type CardInfo = { readonly uid: number; readonly kind: string; /** Its name as printed (cage/foes; 2026-12-22). */ readonly name?: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -1219,6 +1219,8 @@ export type FoeSign = {
   readonly n?: number;
   /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */
   readonly to?: readonly number[];
+  /** Of a turn's end told ahead (cage/foes/forecast.ts `burstOnly`): only the cage that bursts brings it, and the door he may hold in its place does not. In no event of the log. */
+  readonly burst?: true;
 };
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

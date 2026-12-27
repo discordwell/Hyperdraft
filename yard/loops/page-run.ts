@@ -45,6 +45,7 @@ import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { everyFrames, gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
 import { gameCache } from "./cache.ts";
 import { graphicsOf } from "./client.ts";
+import type { Behind } from "./laid.ts";
 import { beginLooks, ofCore, pageNamed } from "./laid.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
 import { saveAfter } from "./one-act.ts";
@@ -62,7 +63,7 @@ import { type Browser, type Client, type Page, type Win, kindOf, pastPanels, pla
 
 const SEEDS = 20;
 /** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
-const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
+const CORNER = ["deck", "map", "rules", "sound", "settings"], CALLED = ["deck", "map", "wiki", "speaker", "menu"];
 /** The most actions of a run: past it the page has shown what it can. */
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
@@ -538,7 +539,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
     return await found("stuck", words(x));
   } finally {
     const wrong = [...amiss.values()].filter((x) => x !== "");
-    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
+    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki, speaker and menu from left to right, with M for the map: ${wrong.join("; ")}`);
     if (byItself.size > 0) notes.push(`the page took steps by itself, which nobody pressed here, and was followed by its run's own record: ${[...byItself].join(", ")}`);
     if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();
@@ -555,11 +556,11 @@ const picturesOf = (m: Manifest): { readonly pictures: string; readonly called: 
 const NONE = { now: 0, best: 0, wins: 0, runs: 0 };
 /** Runs behind a player, the most a title says of them. */
 const PAST = { streaks: { regular: NONE, hard: { now: 2, best: 3, wins: 9, runs: 12 } }, last: [true, false, true].map((won) => ({ won, difficulty: "hard", at: null, where: "in act two", by: won ? null : "A foe" })) };
-/** Lays in a page what it keeps for a player who comes back: a run just begun, and those behind him. */
-async function cameBack(client: Client, seed: number): Promise<(page: Page) => Promise<void>> {
+/** Lays in a page what it keeps for a player who comes back: a run just begun, those behind him, or both. */
+async function cameBack(client: Client, seed: number): Promise<(page: Page, has: Behind) => Promise<void>> {
   const { key, slot } = await saveAfter(client, { seed, difficulty: "regular", keys: [], acts: {}, act: 1, result: null }, 0);
-  const kept = [[key, slot], [storageKey(client.ns, KEY.past), JSON.stringify(PAST)]] as const;
-  return (page) => page.evaluate((all) => all.forEach(([k, v]) => localStorage.setItem(k, v)), kept);
+  const saved = [key, slot] as const, finished = [storageKey(client.ns, KEY.past), JSON.stringify(PAST)] as const, kept = { saved: [saved], finished: [finished], both: [saved, finished] };
+  return (page, has) => page.evaluate((all) => all.forEach(([k, v]) => localStorage.setItem(k, v)), kept[has]);
 }
 
 /** What an app of its own opens over the board of an act (packages/client/src/shared/hooks/test-hooks.ts `place`). */
@@ -574,7 +575,8 @@ async function looksOnly(m: Manifest, dist: string, seed: number): Promise<{ rea
       const browser = await launch().catch(() => null);
       if (browser === null) return null;
       try {
-        const back = (page: Page): Promise<void> => page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown, o: { save: true }): Promise<void> } }).__yard.loadSave(save, { save: true }), states[0] as unknown);
+        // Its finished runs lie within its save, and none are laid in here.
+        const back = async (page: Page, has: Behind): Promise<void> => void (has !== "finished" && await page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown, o: { save: true }): Promise<void> } }).__yard.loadSave(save, { save: true }), states[0] as unknown));
         const looks = beginLooks(browser, server.url, { flat: await drawsSlowly(browser), back, ...picturesOf(m) });
         for (const s of states) {
           looks.comes({ name: ofCore(s, () => "between fights"), state: s, tags: [] });

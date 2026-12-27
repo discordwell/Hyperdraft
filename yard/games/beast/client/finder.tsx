@@ -129,7 +129,7 @@ export const DECK_COUNT = "data-deck-count";
 type DeckThen = { readonly from: number; readonly to: string };
 
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+function Tapes(props: { /** The deck's sign on a phone; on a desk the corner has one (run-corner.tsx). */ readonly control: typeof CONTROL.deck | typeof CONTROL.tapes; /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -236,7 +236,7 @@ export function Finder(props: {
   const bar = props.dress?.bar(o);
   const where = placeOf(act, gameAt(o));
   const variant = o.run.tuning?.name ?? null;
-  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 4 : 5, textPx);
+  const head = headOf(size.w, { chapter: size.w > CHAPTER_NARROW ? `Act ${act}: ${where}` : where, items: bar?.items ?? [], deal: useDealName(variant), unsaved }, props.live ? 5 : 6, textPx);
   return (
     <div data-region="run-bar" style={{ position: "absolute", left: 0, top: 0, width: size.w, height: BAR_ROOM, pointerEvents: "none" }}>
       <style>{deskLesson(size.w)}</style>

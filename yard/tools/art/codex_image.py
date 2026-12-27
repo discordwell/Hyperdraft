@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate images through a headless Codex session on the owner's own login.
 
-  codex_image.py gen   --prompt TEXT --out PATH [--ref PATH ...] [--transparent]
+  codex_image.py gen   --prompt TEXT --out PATH [--ref PATH ...] [--transparent] [--about-light]
   codex_image.py batch JOBS.json [-j 3]
   codex_image.py matte IN.png OUT.png [--key auto|#rrggbb] [--tol N] [--holes N] [--contract 1]
 
@@ -12,7 +12,11 @@ public. It exits 2 when no image was
 made, and 3 when the tool did not get the references, the transparency flag or the
 prompt (whitespace aside) that the call asked for.
 
-batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?}; relative
+Every order ends with a sentence on plain light (PLAIN_LIGHT), which nobody has to
+write. A picture whose subject is its light goes without it: --about-light, or
+"about_light": true in a job.
+
+batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?, "about_light"?}; relative
 paths resolve against the JSON file's folder. Jobs whose out exists are skipped,
 so a batch stopped half way is run again whole. The game's key picture
 (yard/games/<id>/key.png) goes first among the references of every job, with a
@@ -74,7 +78,7 @@ Call the image generation tool exactly once, with exactly these arguments (JSON)
 
 {args}
 
-Do not read skill files, open or view any image, run shell commands, write code that draws, or create, copy or edit any file. The tool saves the image itself. If the call fails, do not retry: reply with the error. After a successful call, reply with only: DONE"""
+The image tool may want a reference to be viewed first: then view the reference files that are listed above, once each, and nothing else. Do not read skill files, run shell commands, write code that draws, or create, copy or edit any file. The tool saves the image itself. If the call fails, do not retry: reply with the error. After a successful call, reply with only: DONE"""
 
 
 class GenError(Exception):
@@ -239,7 +243,7 @@ def start_session(cmd):
     with _LIVE_LOCK:
         if STOPPING.is_set():
             raise GenError(5, "the run was stopped")
-        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+        proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
         _LIVE[proc.pid] = proc
         _write_record()
     return proc
@@ -286,7 +290,7 @@ def foreign_sessions():
     except (OSError, ValueError):
         pass
     try:
-        listing = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, timeout=10).stdout
+        listing = subprocess.run(["ps", "-A", "-o", "pid=,command="], capture_output=True, text=True, errors="replace", timeout=10).stdout
     except (OSError, subprocess.TimeoutExpired):
         listing = ""
     for line in listing.splitlines():
@@ -418,8 +422,19 @@ def image_lock(wait=True):
     return fh
 
 
+# "I do think that agents do too much with light" (the owner, 2026-12-25, BRIEF 5.177). All eight orders for the hero he said it of had
+# let light come out of a parcel, and a rule in a document has to be thought of by whoever writes the next order. The tool says it.
+PLAIN_LIGHT = ("Ordinary light: daylight, or the lamps, windows and fires that are in the picture, and they light it as such things do. "
+               "Nobody and nothing glows, shines or throws a beam because it matters.")
+
+
+def in_plain_light(prompt, about_light=False):
+    """An order with the sentence on its light at the end. One whose subject is its light stays as it was written."""
+    return prompt if about_light or prompt.endswith(PLAIN_LIGHT) else f"{prompt}\n\n{PLAIN_LIGHT}"
+
+
 def cmd_gen(a):
-    prompt = Path(a.prompt_file).read_text().strip() if a.prompt_file else a.prompt
+    prompt = in_plain_light(Path(a.prompt_file).read_text().strip() if a.prompt_file else a.prompt, a.about_light)
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
@@ -485,7 +500,7 @@ def cmd_batch(a):
             return {"out": shown(out), "status": "not started"}
         try:
             prompt, refs = with_key(job, key, base)
-            meta = generate(prompt, out, refs, job.get("transparent", False), a.timeout)
+            meta = generate(in_plain_light(prompt, job.get("about_light") is True), out, refs, job.get("transparent", False), a.timeout)
             res = {"out": shown(out), "status": "ok", "mode": meta["mode"], "wall_seconds": meta["wall_seconds"],
                    "tool_seconds": meta["tool_seconds"]}
         except Exception as e:  # one bad job must not stop the batch
@@ -696,6 +711,7 @@ def main(argv=None):
     g.add_argument("--out", required=True)
     g.add_argument("--ref", action="append", default=[], help="reference image path, repeatable")
     g.add_argument("--transparent", action="store_true", help="set transparent_background: true")
+    g.add_argument("--about-light", action="store_true", help="its light is what the picture is about: the order goes without the sentence on plain light")
     g.add_argument("--timeout", type=int, default=900)
     g.add_argument("--no-wait", action="store_true", help="exit 4 when another run holds the image tool")
     b = sub.add_parser("batch", help="a JSON list of jobs")

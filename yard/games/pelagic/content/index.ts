@@ -250,7 +250,7 @@ const words: Partial<Words> = {
   exhaust: "Gone until the fight ends",
   hardJunk: "Hard's price: it takes a draw. Nothing plays it or cleans it out, but it can go into the ink.",
   junkRefused: "nothing plays it",
-  unknownHolds: "two or three ways on, each with its price",
+  unknownHolds: "two to four ways on, each with its price",
 };
 
 /**

@@ -85,13 +85,15 @@ const RUN = [...steps(1)], came = (what: string, is: (c: Came) => boolean): Came
   if (c === undefined) throw new Error(`the run comes to no ${what}`);
   return c;
 };
-const rest = came("Rest", (c) => keysOf(c.to).includes("offDuty:study") && (c.to.run.map?.scenes ?? []).length === 0);
+const cart = came("cart", (c) => c.to.screen.screen === "fence").to, rest = came("Rest", (c) => keysOf(c.to).includes("offDuty:study") && (c.to.run.map?.scenes ?? []).length === 0).to;
+/** The first thing that begins so, done there: the way to a stop goes back on neither difficulty (the owner, 2026-12-26). */
+const done = (from: GameState, starts: string): Came => ((key) => ({ from, key, to: stepped(from, key) }))(keysOf(from).find((k) => k.startsWith(starts))!);
 const PAGES: readonly (readonly [what: string, step: Came])[] = [
-  ["a picture over the map", came("picture", (c) => (c.to.run.map?.scenes ?? []).length > 0)],
+  ["a picture over the map", came("picture", (c) => c.from.screen.screen === "reward" && (c.to.run.map?.scenes ?? []).length > 0)],
   ["a picture between two acts", came("second act", (c) => c.to.run.act > c.from.run.act)],
-  ["the cart", came("cart", (c) => c.to.screen.screen === "fence")],
-  ["a Rest", rest],
-  ["cards to fix", { from: rest.to, key: "offDuty:study", to: stepped(rest.to, "offDuty:study") }],
+  ["the cart", done({ ...cart, run: { ...cart.run, gold: 900 } }, "buyCard:")],
+  ["a Rest", done(rest, "mech:")],
+  ["cards to fix", done(rest, "offDuty:study")],
   ["cards to be rid of", came("card to throw out", (c) => c.to.screen.screen === "study")],
 ];
 /** What is brought up over a page: the first of its things of each kind (`closer:buyCard:…`), and a card out of a deck. */
@@ -123,8 +125,8 @@ it.each(PAGES.flatMap(([what, step]) => FORMS.map((form) => [what, form, step] a
     undos()[0]!.setAttribute("data-live", "");
     await p.on.point("data-live");
     await p.on.click();
-    // As it stood before the step, a picture that was over it then with it, and nothing brought up.
-    expect([p.store.getSnapshot().shell.undoDepth, p.up(), p.isOver()], presses.join()).toEqual([0, [], p.was]);
+    // As it stood before the step, a picture that was over it then with it, and no card brought up; the deck she is choosing from stays.
+    expect([p.store.getSnapshot().shell.undoDepth, p.up(), p.isOver()], presses.join()).toEqual([0, presses.includes(TAKE_OUT.open) ? ["take-out"] : [], p.was]);
     expect(p.on.of("button").filter((x) => x["data-control"] === "undo").length, "one place").toBeLessThanOrEqual(1);
   }
 });

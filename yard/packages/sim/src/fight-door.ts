@@ -62,6 +62,8 @@ export type FightDoor<S> = {
    * sixty places, and a dozen of them have a reason. Absent: `legal` is short enough.
    */
   likely?(s: S): readonly Key[];
+  /** Keys of `legal` that spend what is wanted for a later fight: neither `likely` nor `turns` nor `quick` has them but where you die without. Absent: there are none. */
+  saves?(s: S): readonly Key[];
   /**
    * The next keys of the game's own quick player, up to the turn's end or to the first that shows something new (a card drawn): what a
    * line is played on with. It goes by the page and by `n`, its dice, and by no number counted in whole runs.
@@ -78,8 +80,16 @@ export type FightDoor<S> = {
   over(s: S): Over;
   /** The numbers a search asks at every leaf, without the words of `seen`: your health and what is left of all the foes', each with the most it can be. */
   health(s: S): { readonly you: number; readonly youMax: number; readonly foes: number; readonly foesMax: number };
-  /** Who stands against you, none when the fight is over: each by a name that no other has. */
-  foes(s: S): readonly Pick<Body, "id" | "name" | "health">[];
+  /**
+   * Who stands against you, none when the fight is over: each by a name that no other has. `kind`: the name without its number, where numbers go by
+   * the order in which they come. The number of whoever comes in later is another's on the next deal, so a look over many deals tells them by this.
+   */
+  foes(s: S): readonly (Pick<Body, "id" | "name" | "health"> & { readonly kind?: string })[];
+  /**
+   * The same fight dealt for, and played by, somebody so quick that every way to begin this turn can be played to the fight's end: they are put
+   * in order by that. Absent, or null where nobody is so quick: by `worth` as the turn ends.
+   */
+  swift?(s: S): { might(s: S, n: number): S; quick(s: S, n: number): readonly Key[] } | null;
   /** Whether the run is won with this fight, so that health is worth nothing after it. Absent: that cannot be told here. */
   last?(s: S): boolean;
   /** After a fight that is won: what it leaves you besides health and pay, in the page's words (a lit lantern); "" for nothing. */

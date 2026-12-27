@@ -43,7 +43,7 @@ export function play(g: Ship, from: Kept, commands: readonly string[], first: nu
 }
 
 export type Encounter = { readonly act: number; readonly day: number; readonly name: string; readonly tier: string; readonly hpStart: number; readonly hpLost: number; readonly turns: number; readonly result: "victory" | "loss" | "away" | "in progress" };
-export type Summary = { readonly game: string; readonly difficulty: string; readonly result: "won" | "lost" | "in progress"; readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly steel: number; readonly deck: readonly string[]; readonly parts: readonly string[]; readonly lines: number; readonly rejected: number; readonly encounters: readonly Encounter[] };
+export type Summary = { readonly game: string; readonly difficulty: string; readonly knows: string; readonly result: "won" | "lost" | "in progress"; readonly act: number; readonly day: number; readonly hp: number; readonly maxHp: number; readonly steel: number; readonly deck: readonly string[]; readonly parts: readonly string[]; readonly lines: number; readonly rejected: number; readonly encounters: readonly Encounter[] };
 
 /** How the run stands or ended, in the shape of session.ts's: a day is a stop of the map, hp her hull. */
 export function summarize(g: Ship, meta: Meta, run: Run, lines: number, rejected: number): Summary {
@@ -51,5 +51,5 @@ export function summarize(g: Ship, meta: Meta, run: Run, lines: number, rejected
   const encounters: Encounter[] = run.log.filter((x) => x.id !== undefined).map((x) => ({ act: x.act + 1, day: x.at, name: name(x.id!), tier: x.kind, hpStart: x.before, hpLost: x.before - x.left, turns: turns(x.match?.keys), result: x.away ? "away" : x.left > 0 ? "victory" : "loss" }));
   const f = inFight(run), hp = f === null ? run.hull : g.fight.see(f).me.hull;
   if (f !== null) encounters.push({ act: run.act + 1, day: run.at, name: name(run.fighting!), tier: g.run.stopAt(run).kind, hpStart: run.hull, hpLost: run.hull - hp, turns: turns(run.match?.keys) + 1, result: "in progress" });
-  return { game: meta.game, difficulty: meta.difficulty, result: run.end ?? "in progress", act: run.act + 1, day: run.at, hp, maxHp: run.of, steel: run.steel, deck: run.deck.map((id) => cardName(g, id)), parts: run.parts.map((id) => g.words.parts[id]?.name ?? id), lines, rejected, encounters };
+  return { game: meta.game, difficulty: meta.difficulty, knows: meta.knows, result: run.end ?? "in progress", act: run.act + 1, day: run.at, hp, maxHp: run.of, steel: run.steel, deck: run.deck.map((id) => cardName(g, id)), parts: run.parts.map((id) => g.words.parts[id]?.name ?? id), lines, rejected, encounters };
 }

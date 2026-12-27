@@ -543,7 +543,7 @@ function gripping(body: Body, turns: Pose, dir: 1 | -1): Pose {
  * whatever his hips do over it, and the knee takes up the rest (it bends the way it is painted, forward where it is
  * painted straight). `feet`: how far each is off that place, and which way the knees go meanwhile.
  */
-export function planted(body: Pick<Body, "joints" | "ankles" | "tall">, hips: Turn, stride: Move["stride"], dir: 1 | -1, feet: Steps | null = null): Pose {
+function planted(body: Pick<Body, "joints" | "ankles" | "tall">, hips: Turn, stride: Move["stride"], dir: 1 | -1, feet: Steps | null = null): Pose {
   const out: Partial<Record<Joint, Turn>> = {};
   const lean = hips.z ?? 0;
   const pelvis = body.joints[JOINTS.indexOf("hips")]!;
@@ -909,7 +909,7 @@ export function outlineIn(body: Body, does: string, side: 1 | -1, painted = fals
 }
 
 /** The squares the triangles of `at` (x and up by turns) lie over. */
-export function outlineOf(at: Float32Array, index: ArrayLike<number> | null, cell: number): Outline {
+function outlineOf(at: Float32Array, index: ArrayLike<number> | null, cell: number): Outline {
   let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
   for (let i = 0; i < at.length; i += 2) {
     x0 = Math.min(x0, at[i]!);

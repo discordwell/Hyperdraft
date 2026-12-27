@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { EndingParts } from "../src/app/Ending.tsx";
 import { routeKey } from "../src/app/keys.ts";
 import type { Store } from "../src/app/store.ts";
-import type { Engine, Envelope, GameClient, GameShape } from "../src/game.ts";
+import type { ActionKey, Engine, Envelope, GameClient, GameShape } from "../src/game.ts";
 import { KEY, storageKey } from "../src/game.ts";
 import { WhyLost } from "../src/lookback/WhyLost.tsx";
 import { askingOf } from "../src/lookback/asking.ts";
@@ -60,15 +60,21 @@ function playOn({ store, clock }: Page, seed: number, until: (o: Seen) => boolea
   }
   return null;
 }
-/** A run that is lost, by the first seed that loses one so; `meets`: what happens to its save where `stops` says. */
-function lost(o: { readonly in?: number; readonly difficulty?: "hard" | "regular"; readonly stops?: (o: Seen) => boolean; readonly meets?: (saved: Envelope<TinyShape>) => object | null } = {}) {
+/** A run that is lost, by the first seed that loses one so; `meets`: what happens to its save where `stops` says; `paid`: the state of the last reward before it. */
+function lost(o: { readonly in?: number; readonly difficulty?: "hard" | "regular"; readonly stops?: (o: Seen) => boolean; readonly meets?: (saved: Envelope<TinyShape>, paid: Envelope<TinyShape>["state"] | null) => object | null } = {}) {
   for (let seed = 1; seed < 400; seed++) {
-    const storage = memoryStore(), first = testStore({ game, storage });
+    const storage = memoryStore(), put = storage.setItem, first = testStore({ game, storage });
+    let paid: Envelope<TinyShape>["state"] | null = null;
+    storage.setItem = (key, text) => {
+      const saved = key === SLOT ? (JSON.parse(text) as Envelope<TinyShape>).state : null;
+      if (saved?.page === "reward") paid = saved;
+      put(key, text);
+    };
     first.store.newRun(o.difficulty ?? "hard", { seed });
     let page = first;
     if (o.stops !== undefined) {
       playOn(first, seed, o.stops);
-      const met = o.meets === undefined ? undefined : o.meets(JSON.parse(storage.getItem(SLOT)!) as Envelope<TinyShape>);
+      const met = o.meets === undefined ? undefined : o.meets(JSON.parse(storage.getItem(SLOT)!) as Envelope<TinyShape>, paid);
       if (met === null) continue;
       if (met !== undefined) storage.setItem(SLOT, JSON.stringify(met));
       page = testStore({ game, storage });
@@ -96,13 +102,17 @@ describe("the fight a run is lost in", () => {
     expect(leadsToTheLoss(lost({ stops: (o) => o.pile < 9 }).store.lostFight())).toBe(true);
   });
 
-  // 2026-12-24: on Regular UNDO goes back over whole fights, and a run carried over in its second fight took the first one's
-  // beginning for this one's, so the lost run "can't be played again".
+  // 2026-12-24: on Regular UNDO went back over whole fights, and a run carried over in its second fight took the first one's
+  // beginning for this one's, so the lost run "can't be played again". The saves of before 2026-12-26 hold such a way still.
   it("can be from where he stood, in a run an older build began, though an undo goes back past it", () => {
     const { store } = lost({
       difficulty: "regular",
       stops: (o) => o.fights === 1 && o.hp < 20,
-      meets: ({ fights: _, ...older }) => (older.state.page === "fight" && older.undo?.base.fights === 0 ? older : null),
+      meets: ({ fights: _, ...older }, paid) => {
+        const { undo } = older, leads = (key: ActionKey): boolean => ((r) => r.ok && JSON.stringify(r.state) === JSON.stringify(undo?.base))(engine.step(paid!, key));
+        const took = paid === null || undo === null ? undefined : engine.legal(engine.observe(paid)).find((l) => leads(l.key));
+        return took === undefined ? null : { ...older, undo: { base: paid, keys: [took.key, ...undo!.keys] } };
+      },
     });
     expect(leadsToTheLoss(store.lostFight())).toBe(true);
     expect(store.lostFight()).toMatchObject({ whole: false, base: { page: "fight", fights: 1 } });

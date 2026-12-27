@@ -34,7 +34,7 @@
 // 2026-12-12, beast LN197, the owner's direction, kept: "you basically overwhelm it by forcing it to use its
 // antimemetic properties on everyone at once by putting it on video and that's the ending. I mean you have to beat it
 // obviously". The fight is real and ends with it under a cage; the ending opens with the Beast holding his camera on it
-// for everybody watching, and it cannot make all of them forget it at once.
+// for everybody watching. (BRIEF 5.170: whoever sees it, it can see; it takes cards, never memories.)
 
 import type { Bible, Line, Scene, Slot, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { O5 } from "../content/her-name.ts";
@@ -91,10 +91,13 @@ const act1: Scene[] = [
     ],
   },
   {
-    // The Doorman holds his cell door, everybody runs, and a boot comes down on his camera.
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with. How all the doors came
+    // open is seen and not said (2026-12-27): on the page before this one his arm, much too long, pulls the one lever for all of them down
+    // behind Ruth's back, and on this one she hangs on it. No keys (BRIEF 5.165).
     key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You",
     lines: [
-      say("villain", "After you.", { when: "holding the door of his cell" }),
+      host("Why did you open the doors?"),
+      say("villain", "They were shut, sir. After you.", { when: "holding the door of his cell" }),
       host("No, after you!"),
       host("Hey! You can't leave! There's one day left! Everybody back in!"),
     ],
@@ -110,10 +113,10 @@ const act1: Scene[] = [
     ],
   },
   {
-    // On the way to the middle room, whichever it is. From here on he has a camera again.
+    // On the way to the middle room, whichever it is: he holds a microphone in her face, and she says who she is (its picture: the same list).
     key: "a1-camera", act: 1, day: 5.5, slot: "office", title: "Say Hi",
     lines: [
-      host("We're back, everybody! Say hi, Ruth!"),
+      host("Say hi to everybody, Ruth!"),
       // 2026-12-25, BRIEF 5.167, the owner's words: "Ruth, Antimemetics. It's my first day."
       say("keeper", "Ruth, Antimemetics. It's my first day."),
       // 2026-12-25, BRIEF 5.167, the owner's words: "No it isn't. Why do you all say that, anyways?"
@@ -206,7 +209,7 @@ const act1: Scene[] = [
 const act2: Scene[] = [
   open("a2-first-nets", 2, "Nets"),
   open("a2-first-rats", 2, "Have We Met?"),
-  // The Site's rule takes Ruth, because O5 has watched her on his camera, and the cell is the Beast's own. She is held from
+  // The Site's rule takes Ruth, because she has been near him, and the cell is the Beast's own. She is held from
   // here to the act's close, which shows: her place behind him is empty, the Rest room's page has her in her cell, and
   // `a2-close` opens it.
   middle("a2-mid", 2, "Held"),
@@ -353,15 +356,20 @@ const act3: Scene[] = [
     lines: [say("keeper", "I'll do that one on Monday."), host("Monday's good!")],
   },
   {
+    // Every cell of his block is shut and has somebody in it, and one stands open and empty (2026-12-27). It is his. Nobody says so.
+    key: "a3-end-last", act: 3, day: 13.05, slot: "ending", title: "One Left",
+    lines: [say("keeper", "There's still one out there.", { when: "her list ticked off, looking up at him" }), host("Where?")],
+  },
+  {
     key: "a3-end-inside", act: 3, day: 13.1, slot: "ending", title: "After You",
-    lines: [say("villain", "After you, sir.", { when: "holding the cell door open, from the inside" }), host("Oh, I'm not going anywhere.")],
+    lines: [say("villain", "After you, sir.", { when: "behind his own bars across the corridor, his arm holding the Beast's door open" }), host("Oh, I'm not going anywhere.")],
   },
   // Later that night, without a word: he looks at the sole of his sneaker, and there is wet grass on it, and a daisy.
   { key: "a3-end-grass", act: 3, day: 13.2, slot: "ending", title: "A Daisy", lines: [] },
   {
-    // In the morning, only where an SCP he walked past was never shut in.
+    // In the morning, only where an SCP he walked past was never shut in: it is named there (content/act3 `STILL_OUT`).
     key: "a3-end-one-out", act: 3, day: 13.3, slot: "ending", title: "Part Two",
-    lines: [say("keeper", "There's still one out there."), host("That's part two!")],
+    lines: [say("keeper", "Something is still out there."), host("That's part two!")],
   },
   {
     key: "a3-end-morning", act: 3, day: 13.3, slot: "ending", title: "Day One Hundred",
@@ -376,7 +384,7 @@ const act3: Scene[] = [
     key: "a3-end-page", act: 3, day: 13.4, slot: "ending", title: "His File",
     lines: [say("keeper", "Subject has returned to his cell. Nobody asked him to.", { when: "writing" })],
   },
-  { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", lines: [host("Day one!", { when: "up at the camera, back on its bracket" })] },
+  { key: "a3-day-one", act: 3, day: 13.5, slot: "ending", title: "Day One", lines: [host("Day one!", { when: "up at the camera in the corner of his cell" })] },
   room("a3-fence", 3, 2, "Over the Fence"),
   room("a3-parts", 3, 2, "Spare Parts"),
   room("a3-bowls", 3, 2, "Four Bowls"),

@@ -96,29 +96,36 @@ it("Undo at a stop takes back every choice, the latest first, until she goes", (
   expect(tried.size).toBeGreaterThan(12);
 });
 
-// "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss!" (the owner, 2026-12-24.)
-it("Undo on Regular leads out of a lost run, over its turns, its fights and its stops to where it began", () => {
+// "for easy mode it should be "when you started the fight."" (the owner, 2026-12-26.)
+it("Undo on Regular leads out of a lost run, over its turns, to where the fight began", () => {
   const s = begins("regular");
-  const stood: string[] = [];
+  let stood: string[] = [];
   const die = dice(7);
-  while (s.obs().end === null) {
-    stood.push(JSON.stringify(s.obs()));
-    expect(s.act(some(s.obs(), die) as ActionKey).ok).toBe(true);
+  for (let was = "", is = s.obs(); is.end === null; was = is.place, is = s.obs()) {
+    if (is.place === "fight" && was !== "fight") stood = [];
+    stood.push(JSON.stringify(is));
+    expect(s.act(some(is, die) as ActionKey).ok).toBe(true);
   }
-  expect(s.obs().end).toBe("lost");
+  expect([s.obs().end, s.undoDepth()]).toEqual(["lost", stood.length]);
   while (s.undo()) expect(JSON.stringify(s.obs())).toBe(stood[s.undoDepth()]);
   expect(JSON.stringify(s.obs())).toBe(stood[0]);
 });
-it("Undo on Regular goes no further back than the captain at the end of an act", () => {
+it("Undo on Regular leads from the stop after a match back into it, and once she has sailed on nothing does", () => {
   const met = engine.starts!["carrier"]!(7);
   const beaten = { ...met.fight, him: { ...(met.fight as unknown as { him: object }).him, lights: 0 } };
   const o = openEnvelope<Shape>(left({ ...met, hard: "regular", fight: beaten }), now);
   if (o.kind !== "ok") throw new Error(o.kind);
   const s = Session.resume<Shape>(game, { ...o.envelope, run: { difficulty: "regular", fought: true } }, { store: memoryStore() });
+  const began = JSON.stringify(s.obs());
   if (waits(s.obs())) s.act("his" as ActionKey);
   s.act("end" as ActionKey);
   expect([s.obs().act, s.obs().place]).toEqual([1, "stop"]);
-  expect(s.undo()).toBe(false);
+  const after = s.copy();
+  while (s.undo());
+  expect(JSON.stringify(s.obs())).toBe(began);
+  const die = dice(7);
+  while (after.obs().place === "stop") expect(after.act(some(after.obs(), die) as ActionKey).ok).toBe(true);
+  expect(after.undoDepth()).toBe(0);
 });
 
 // 23 December 2026: a gun that has fired stays in its bay, empty, and a match saved before that rule was refused whole. These three were

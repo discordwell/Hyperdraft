@@ -2,12 +2,12 @@
   "id": "santa",
   "title": "Santa Claude",
   "icon": {
-    "picture": "yard/games/santa/client/painted/santa.rest.webp",
-    "crop": [105, 0, 230],
-    "ground": "#10286a"
+    "picture": "yard/games/santa/client/painted/cover.webp",
+    "crop": [972, 22, 276],
+    "ground": "#092c62"
   },
   "cover": "yard/games/santa/cover.webp",
-  "hook": "You are Santa Claude, and you must deliver account resets to all the good developers.",
+  "hook": "It's new model day, and you need to deliver account resets to all the good developers!",
   "pack": {
     "module": "yard/games/santa/content/index.ts",
     "export": "game"

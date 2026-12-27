@@ -26,7 +26,7 @@ export function sfxProblems(level: number, m: Measure): string[] {
   if (m.peak > peak + 0.1) out.push(`peak ${m.peak.toFixed(1)} over its ${peak}`);
   if (m.peak < peak - 0.5 && m.momentary < ceiling - 0.5) out.push(`under target: peak ${m.peak.toFixed(1)} < ${peak}, momentary ${m.momentary.toFixed(1)} < ${ceiling}`);
   if (m.momentary > ceiling + 0.5) out.push(`momentary ${m.momentary.toFixed(1)} over ${ceiling}`);
-  // What is struck is there at once (test/audio/files.test.ts); what swells, a sheet or a breath, is allowed a frame.
+  // What is struck is there at once; what swells, a sheet or a breath, is allowed a frame.
   if (m.leadMs > 22) out.push(`starts ${m.leadMs.toFixed(1)} ms late`);
   return out;
 }

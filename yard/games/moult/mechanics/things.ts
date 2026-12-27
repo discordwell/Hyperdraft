@@ -10,7 +10,7 @@ import {
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
-import { keptOf, tornBy } from "./beasts.ts";
+import { BACK, keptOf, tornBy } from "./beasts.ts";
 import { TUNING, answered, fightOf, gets, getsOf, holdsRule, mightOf, moultCost, numbersOf, ownMoults, pressesAgain, twiceOver, worth } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
@@ -518,7 +518,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       ...inner.acts!,
       menu: (es, s) => (dries(es, s) === null && shoeKills(es, pressHealth(es, s)) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
       // What a relic lends or adds counts: it said "0 Shell for 0 Might" in the Shoehorn, and Might came (2026-12-25).
-      name: (es, s) => ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView),
+      // Of the moult alone: each relic The Porter gives back was called one too (the page beside its text, 2026-12-26).
+      name: (es, s, payload) => (payload.startsWith(BACK) ? inner.acts!.name(es, s, payload) : ((v) => `moult: ${v.shell + (v.moult.lent ?? 0)} Shell for ${v.moult.might} Might`)(observe(es, s) as unknown as MoultView)),
       problem: (es, s, payload) => dries(es, s) ?? shoeKills(es, pressHealth(es, s)) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
@@ -592,12 +593,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       span: (game) => ({ least: 0, most: game.content.economy.offerSize }),
       says: "Three cards to choose one from.",
     },
-    playing(es, s, card, cost, effect) {
+    playing(es, s, card, cost, effect, given) {
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
       const at = of(s), limb = cost === 0 && !at.things.free.includes(card) && byLimb(es, s, card, faceOf(es.game, es.run, card)!);
       // Paid before what made it free is used up: Pay in Shell took 8 Shell for a card that showed 0 (2026-12-24, test/cards.test.ts).
-      let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
+      let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect, given);
       if (limb) does(es, at, "limb", 1);
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       if (heavy(es, card) !== null) played = twiceOver(es, played);

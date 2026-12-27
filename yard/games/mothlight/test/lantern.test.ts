@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, mechOfferCards, relicPool, rewardCards } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, mechOfferCards, observe, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
+import { aheadText, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { begin, enc, fight, FILL, flame, legal, page, play, quiet, withEnergy } from "./table.ts";
 
@@ -40,6 +41,36 @@ it("what counts as 1 energy in a turn does not at a win, a beacon leaves one lig
   const more = starts(play(win(["firefly"], 1), "play:1:e1"));
   // Leave a Light On is held, and was worth Flame for each energy saved up.
   expect([1, 9].map((energy) => starts(play(win(["firefly", "leftlight"], energy), "play:1:e1")))).toEqual([more, more]);
+});
+
+/** The line of the text game that says this of the fight as it stands. */
+const line = (s: GameState, of: string): string => renderObservation(observe(game, s), {}).split("\n").find((l) => l.includes(of)) ?? "";
+
+// KEEP 69 (2026-12-25): "that is Choir Gull" was said of all the blows, the gull felled itself, and the next foe hit Pip for 12; "your
+// lantern is lit" of a win on the energy one had, before its card was paid for; "You draw Afterglow next" of a card The Whale took first.
+it("the text says whom each blow goes to, what a win leaves on what energy, and who takes a known card first", () => {
+  // The first of the two has the most Flame and too little health for its own blow; or gets its Flame by a blow of its own; or neither.
+  for (const [health, theirs, mine] of [[1, 9, 0], [400, 9, 0], [400, 0, 9], [1, 9, 9]] as const) {
+    const s = play(fight(["lookthere", ...FILL], { room: "1_lock", foes: [health, 400] }), "play:1:e1");
+    enc(s).enemies[0]!.statuses.grit = theirs;
+    enc(s).player.statuses.grit = mine;
+    const r = step(game, s, legalAction(game, s, "endTurn:")!.action), names = Object.fromEntries(page(s).enemies.map((e) => [e.uid, e.name]));
+    if (!r.ok) throw new Error(r.rejected.reason);
+    const to = r.events.flatMap((b) => b.children).flatMap((b) => ("children" in b && b.block === "enemyAct" ? b.children : [])).flatMap((e) => ("e" in e && e.e === "hit" ? [e.target.unit === "player" ? "you" : names[e.target.uid]!] : []));
+    expect(to.length, `${health}, ${theirs}, ${mine}`).toBeGreaterThan(1);
+    expect(/that is (.+)\.$/.exec(line(s, "As it stands"))![1]!.split(", then ")).toEqual(to.filter((x, i) => x !== to[i - 1]));
+  }
+  for (const lights of [0, 2]) for (const relics of [[], ["fee"]]) for (const energy of [1, 2, 3]) {
+    const s = withEnergy(fight(["beam", ...FILL], { room: "1_shore", foes: [1], lit: lights, relics }), energy), [, on, other] = /^Win with exactly 1 energy left .*?: (.+)\. Win with any other: (.+)\.$/.exec(line(s, "Win with"))!, where = `${lights} lights, ${energy} energy, ${relics.join()}`;
+    expect(/ lit/.test(energy === 2 ? on! : other!), where).toBe(lit(play(s, "play:1:e1")));
+    expect(aheadText(game, s, "1").some((l) => /Your lantern/.test(l)), where).toBe(true);
+  }
+  for (const room of ["3_whale", "3_light"]) {
+    const s = fight(["beam", "wake", "salt", "dust", "beam", "stream", ...FILL], { room, foes: [] }), { piles } = enc(s), [top] = piles.unseen.splice(0, 1);
+    piles.window = [top!];
+    const then = page(play(s, "endTurn:")).hand.some((c) => c.uid === top);
+    expect(line(s, "You draw") !== "", room).toBe(then);
+  }
 });
 
 // KEEP 16 (2026-12-24): "This leads to optimal play being unfun." Whoever can win does not stay for what the run keeps.

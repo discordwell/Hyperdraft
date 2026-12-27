@@ -214,7 +214,6 @@ const BUILDS = {
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type PropName = keyof typeof BUILDS;
-export const PROP_NAMES = Object.keys(BUILDS) as readonly PropName[];
 
 /** What has letters on it, which read the right way round whichever way he faces. */
 export const LETTERED: ReadonlySet<PropName> = new Set<PropName>(['full_sign', 'live_lamp', 'front_page']);

@@ -79,7 +79,7 @@ const FULL_ROW = 6;
 const ROW_COLUMN = 190;
 
 /** The hand as the page draws it: every card's box, the panels at its two ends, and what of each foe is on the page: his figure, his plate, his moves. */
-export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
+type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number; readonly foes: readonly Box[] };
 /**
  * Where the card of the hand that stands up will stand, though it is still on its way there (HandCard.tsx `data-stands`).
  * Regression (a picture of ten cards, 2026-12-23): its words were placed as it began to rise, and lay on its name and cost.

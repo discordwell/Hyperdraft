@@ -1,4 +1,4 @@
-// What a card's words say is what its play gives (KEPT.md, bugs 4 and 33; 2026-12-13 to 12-24), for every card of the game
+// What a card's words say is what its play gives (KEPT.md, bugs 4, 33 and 64; 2026-12-13 to 12-25), for every card of the game
 // at both faces.
 
 import { describe, expect, it } from "vitest";
@@ -19,10 +19,10 @@ import { foeFight, plain, playIn, viewOf } from "./helpers/foe-fight.ts";
 
 const FACES = KIND_KEYS.flatMap((k) => [0, 1].map((tier) => [k, tier] as const));
 
-/** Things that ask nothing, with nerve enough that none runs in, and the card in the hand. `rich`: a fight where every count finds something, and a cage no bars hold. */
-function room(k: KindKey, tier: number, { rich = false, alone = false, trophies = [] }: { readonly rich?: boolean; readonly alone?: boolean; readonly trophies?: readonly TrophyKey[] }): FoeFight {
+/** Things that ask nothing, with nerve enough that none runs in, and the card in the hand. `rich`: a fight where every count finds something, and a cage no bars hold. `down`: the cards played before it, each made better. */
+function room(k: KindKey, tier: number, { rich = false, alone = false, trophies = [], down = [] }: { readonly rich?: boolean; readonly alone?: boolean; readonly trophies?: readonly TrophyKey[]; readonly down?: readonly KindKey[] }): FoeFight {
   const loose = Array(alone ? 1 : 3).fill("monitor") as string[];
-  const f = foeFight([...loose, ...(rich ? [{ key: "guard", in: true, panic: 40 } as const] : [])], [[k, tier], "surprise", "surprise"], { trophies, bars: rich ? 11 : 0, pile: Array(24).fill("surprise") });
+  const f = foeFight([...loose, ...(rich ? [{ key: "guard", in: true, panic: 40 } as const] : [])], [[k, tier], "surprise", "surprise", ...down.map((x) => [x, 1] as const)], { trophies, bars: rich ? 11 : 0, pile: Array(24).fill("surprise") });
   const s = edit(plain(f.s), (es, c) => {
     for (const e of es.enc.enemies.slice(0, loose.length)) [e.hp, e.maxHp] = [900, 900];
     // A card came before it: Chills land with the turn's first.
@@ -36,7 +36,7 @@ function room(k: KindKey, tier: number, { rich = false, alone = false, trophies 
     famOf(c, "dread").creep[String(f.things[1])] = { "-1": 4 };
     c.cells.push({ heads: 1, kinds: [es.enc.enemies[0]!.enemy], classes: ["safe"], row: 1, hundred: true });
   }, game);
-  return { ...f, s };
+  return down.reduce<FoeFight>((g, _, i) => playIn(g, 3 + i), { ...f, s });
 }
 
 /** The card's words as they stand in the hand, held over a thing or over none. */
@@ -45,26 +45,26 @@ const says = (f: FoeFight, on: number | null): string => {
   return cageCardText(game, game.content.cards[inst.card]!, inst.tier, es.run.relics, { run: es.run, fight: es, inHand: uid as CardUid, card: uid }, on === null ? null : (f.things[on] as unknown as EnemyUid))!;
 };
 
-type Gives = { readonly marked: boolean; readonly Block: number; readonly Hype: number; readonly bars: number; readonly cards: number; readonly noise: number; readonly chills: readonly number[]; readonly fright: readonly number[] };
+type Gives = { readonly marked: boolean; readonly Block: number; readonly Hype: number; readonly bars: number; readonly cards: number; readonly used: number; readonly noise: number; readonly chills: readonly number[]; readonly fright: readonly number[] };
 function has(f: FoeFight): Omit<Gives, "marked"> & { readonly marks: string } {
   const c = cageIn(f.s, game), { things } = viewOf(f), { player, piles } = read(f.s, game).enc;
   const chills = f.things.map((uid) => Object.values(famOf(c, "dread").creep[String(uid)] ?? {}).reduce((a, b) => a + b, 0));
   const marks = JSON.stringify([things.map((t) => t.marks), { ...c.fam, turn: null }]);
-  return { marks, Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
+  return { marks, Block: player.block, Hype: c.hype, bars: c.bars, cards: piles.hand.length, used: piles.exhausted.length, noise: c.noise, chills, fright: things.map((t) => t.fright + t.panic) };
 }
 
-/** The card played on a thing of the row, or on none where it aims at none, every choice it gives made, but no card given up that need not be: what it gave. Null where it cannot be played. */
-function gives(f: FoeFight, on: number): Gives | null {
+/** The card played on a thing of the row, or on none where it aims at none, every choice it gives made, but no card given up past `give` that need not be: what it gave. Null where it cannot be played. */
+function gives(f: FoeFight, on: number, give = 0): Gives | null {
   const pick = legalAction(game, f.s, `play:${f.hand[0]}:e${f.things[on]}`) ?? legalAction(game, f.s, `play:${f.hand[0]}`);
   if (pick === null) return null;
-  let s = act(f.s, pick.key, game).state;
+  let s = act(f.s, pick.key, game).state, left = give;
   while (s.screen.screen === "encounter" && s.screen.enc.pending !== null) {
-    const { choice } = s.screen.enc.pending, first = choice.choice === "exhaustFromHand" && choice.by === undefined ? "doneChoosing" : "chooseCard";
+    const { choice } = s.screen.enc.pending, first = choice.choice === "exhaustFromHand" && choice.by === undefined && left-- <= 0 ? "doneChoosing" : "chooseCard";
     s = act(s, (legalActions(game, s).find((l) => l.action.t === first) ?? legalActions(game, s)[0]!).key, game).state;
   }
   const [was, is] = [has(f), has({ ...f, s })], less = (a: readonly number[], b: readonly number[]) => a.map((x, i) => x - b[i]!);
   // The card itself has left the hand.
-  return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
+  return { marked: is.marks !== was.marks, Block: is.Block - was.Block, Hype: is.Hype - was.Hype, bars: is.bars - was.bars, cards: is.cards - was.cards + 1, used: is.used - was.used, noise: is.noise - was.noise, chills: less(is.chills, was.chills), fright: less(is.fright, was.fright) };
 }
 
 const GAIN = { Block: /(?:Gain|gain) (\d+) Block/, Hype: /(?:Gain|gain) (\d+) Hype/, bars: /(?:Put up|and) (\d+) bars?/, cards: /(?:Draw|draw) (a|\d+) cards?/, chills: /Give (?:a thing|a loose thing|every loose thing|all loose things) (\d+) Chills?/ } as const;
@@ -79,7 +79,8 @@ function said(text: string, what: keyof typeof GAIN): number | null {
     const m = GAIN[what].exec(s) ?? (/^(?:Double|Turn) .*(bars|Hype) \(/.exec(s)?.[1] === what ? ["", "0"] : null);
     if (m === null) continue;
     const both = /\((\d+) and (\d+) now\)/.exec(s), now = both?.[what === "bars" ? 2 : 1] ?? /\((\d+) now\)/.exec(s)?.[1];
-    if (now === undefined && /for (each|every)|plus|, \+/.test(s)) return null;
+    // With no number now, a count found nothing: the floor before it is all the card gives. One with no floor leaves it to what it finds, and one by each thing's own Fright to the thing.
+    if (now === undefined && (/its Fright/.test(s) || (/for (each|every)/.test(s) && !/plus|, \+/.test(s)))) return null;
     sum = (sum ?? 0) + (now !== undefined ? Number(now) : m[1] === "a" ? 1 : Number(m[1])) - (/put one on top/.test(s) ? 1 : 0);
   }
   return sum;
@@ -90,6 +91,9 @@ const FIGHTS: readonly (readonly [string, Parameters<typeof room>[2]])[] = [
   ["one thing alone, with Foam Finger", { alone: true, trophies: ["foam_finger"] }],
   ["a fight where every count finds something", { rich: true }],
   ["the same with every trophy that adds to a card", { rich: true, trophies: ["foam_finger", "bullhorn", "second_camera", "must_go", "double"] }],
+  // 2026-12-25: a card whose count found nothing said its floor as printed, Barricade its Block as it was, Double Up more than it put up, and Shout-Out its own Loud.
+  ["a bare room, after every card that adds to one", { down: ["deluxe_cage", "superfan"] }],
+  ["a fight where every count finds something, after those", { rich: true, down: ["deluxe_cage", "superfan"] }],
 ];
 
 describe("a card of the hand gives what its words say", () => {
@@ -117,6 +121,38 @@ describe("a card of the hand gives what its words say", () => {
     expect(apart).toEqual([]);
     expect(held.size).toBeGreaterThan(KIND_KEYS.length / 2);
   });
+});
+
+// 2026-12-25, BRIEF 5.180: under Everything Must Go Clear the Shelves gave half of what it said for each, Down the Chute drew one
+// for each and said 2 more where it drew 1 more, and Biggest Giveaway Ever said half of what it does with each.
+it("a card gives what its words say for each card used up, and twice that under Everything Must Go", () => {
+  for (const tier of [0, 1]) {
+    const each = ([[], ["must_go"]] as const).map((trophies) => {
+      const shelves = room("clear_shelves", tier, { trophies }), chute = room("jumble_sale", tier, { trophies });
+      const cleared = gives(shelves, 1)!, swapped = gives(chute, 1, 2)!, [, twice, more] = /draw (twice )?as many(?:, \+(\d+))?/.exec(says(chute, null))!;
+      // The card after it is used up, and quiet.
+      const ever = foeFight(["monitor"], [["giveaway", tier], "scaffolding"], { trophies }), down = playIn(ever, 0), spread = viewOf(playIn(down, 1)).things[0]!.fright - viewOf(down).things[0]!.fright;
+      const said = [/Gain (\d+) Block for each/.exec(says(shelves, null))![1], twice === undefined ? 1 : 2, /This fight, (\d+) more/.exec(says(ever, null))![1]].map(Number);
+      expect([cleared.Block / cleared.used, (swapped.cards + swapped.used - Number(more ?? 0)) / 2, spread], `tier ${tier}, ${trophies.join() || "no trophy"}`).toEqual(said);
+      return said;
+    });
+    expect(each[1]).toEqual(each[0]!.map((n) => 2 * n));
+  }
+});
+
+// 2026-12-25, BRIEF 5.180: Put Up Bars' better face and Tally Marks counted it once, where every other card counted it twice.
+it("a thing that counts as 2 is two for every card that counts it, in the cage and in a cell", () => {
+  const count = (heads: number, things: number): readonly string[] =>
+    FACES.flatMap(([k, tier]) => {
+      const f = foeFight(["monitor", ...Array(things).fill({ key: "guard", in: true })], [[k, tier]], { before: (es, c) => {
+        if (heads > things) famOf(c, "crowd").guests[String(es.enc.enemies[1]!.uid)] = heads - things;
+        c.cells.push({ heads: 3 + heads, kinds: Array(3 + things).fill("beast_moth"), classes: Array(3 + things).fill("safe"), row: 0, hundred: false });
+      } });
+      const text = says({ ...f, s: plain(f.s) }, KINDS[k].aimed ? 0 : null);
+      return /thing in the cage|shut in this run/.test(text) ? [`${k}${tier > 0 ? "+" : ""}: ${text}`] : [];
+    });
+  expect(count(2, 1)).toEqual(count(2, 2));
+  expect(count(2, 1).filter((text, i) => text !== count(1, 1)[i]).length).toBeGreaterThan(5);
 });
 
 // 2026-12-25: beside SCP-049 and his patients Jump Scare said 6, what it lands on somebody it is not aimed at.

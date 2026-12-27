@@ -130,22 +130,32 @@ it("UNDO stands over every picture his step brought, and there its key takes the
   }
 });
 
-it("the way back on Regular has a line for each turn, case, reward and morning, and each leads there and forward again", () => {
+it("the way back on Regular has a line for each turn of the case, and before it for the reward and the morning, and each leads there and forward again", () => {
   const { store, now, press } = at(won(morning({ day: 3, leads: [] }), "the_gray_homburg"));
   store.openWay(true);
   expect(store.way()).toBeNull();
+  const reward = now();
   while (store.getSnapshot().screen === "reward") press("takeRelic");
   const early = now();
+  expect(way(store, "Reward")).toEqual(["4 Now <", "3 Reward"]);
+  expect(now()).toMatchObject({ ...reward, undo: null });
+  expect(way(store, "Where you were")).toEqual(["4 Where you were", "3 Reward <"]);
+  expect(now()).toEqual({ ...early, hub: expect.anything() });
+  // Out at a case he is where it begins.
   press("follow");
+  expect(store.undo()).toBe(false);
+  expect(store.getSnapshot().stands).toBe("case");
   const turn = now(), name = store.currentSession()!.caseTitle();
   press("endTurn");
   press("endTurn");
   const last = now();
-  expect(way(store, "turn 1")).toEqual(["4 Now <", "Turn 2", `${name}: turn 1`, "Morning", "3 Reward"]);
-  expect(now()).toMatchObject({ ...turn, undo: expect.any(String) });
-  way(store, "Morning");
-  expect(now()).toEqual({ ...early, hub: expect.anything() });
-  expect(way(store, "Where you were")).toEqual(["4 Where you were", name, "Morning <", "3 Reward"]);
+  expect(way(store, "turn 1")).toEqual(["4 Now <", "Turn 2", `${name}: turn 1`]);
+  expect(now()).toEqual(turn);
+  expect(store.undo()).toBe(false);
+  store.openWay(true);
+  expect(store.way()!.ends).toBe(STANDS.case);
+  store.openWay(false);
+  expect(way(store, "Where you were")).toEqual(["4 Where you were", "Turn 2", `${name}: turn 1 <`]);
   expect(now()).toEqual(last);
 });
 
@@ -167,15 +177,15 @@ it("its newest line names the day he stands on: after a shop, and on an act's fi
 });
 
 // Regression (seen, 2026-12-24): the hand, the piles, END TURN and UNDO stayed off the table until his next move.
-it.each(["won", "lost"] as const)("lays the fight's table again when he goes back into it from its end: %s", (how) => {
+it("lays the fight's table again when he goes back into it from its end", () => {
   const first = firstTurnState(noir, "fulton_street_at_dawn", { oneBlow: true });
-  const { store, clock } = shown(how === "won" ? first : { ...first, run: { ...first.run, hp: 1 } }, { mode: "run", speed: "normal" });
+  const { store, clock } = shown({ ...first, run: { ...first.run, hp: 1 } }, { mode: "run", speed: "normal" });
   const fx = fxOf(store), quiet = () => { for (let t = 0; t < 60_000 && store.getSnapshot().busy; t += 250) clock.advance(250); clock.advance(3000); };
   quiet();
   for (let turn = 0; turn < 5 && fx.getEnding() === null; turn++) {
-    expect(store.press(how === "won" ? store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.target != null)!.key : store.endTurnKey()!)).toBeNull();
+    expect(store.press(store.endTurnKey()!)).toBeNull();
     quiet();
   }
-  expect([fx.getEnding(), store.undo()]).toEqual([how, true]);
+  expect([fx.getEnding(), store.undo()]).toEqual(["lost", true]);
   expect([store.getSnapshot().screen, fx.getEnding(), fx.active()]).toEqual(["encounter", null, []]);
 });

@@ -2,12 +2,14 @@
 // did not happen twice. The parts' own commands are scripted here; all of it together on the shell's stub is
 // machine/playable-stub.test.ts.
 
-import { writeFileSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Carried } from "../../loops/carried.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import type { Touched } from "../../loops/touch-lines.ts";
 import { readManifest } from "../../packages/core/node/manifest.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 import type { FirstPages } from "../run/first-pages.ts";
 import { type Playable, type PlayableInput, playable } from "../run/playable.ts";
 import type { Timed } from "../run/push.ts";
@@ -106,6 +108,13 @@ describe("a game", () => {
     // 2026-12-25: a game whose wiki cannot be made. One line in the middle of a long build was all that said so.
     const without = await ask(built({ site: "/a/site", why: null, lacking: [] }), { manifest: readManifest("moult") });
     expect([without.findings, without.advice.map((a) => a.code)]).toEqual([[], ["site.no-wiki"]]);
+    // 2026-12-25: Santa Claude's wiki was built with every frame empty, and nothing said so.
+    const site = testDir("yard-bare-wiki-"), frames = (n: number) => Array.from({ length: n }, (_, i) => `<img data-art="card/${i}" alt="">`).join("");
+    onTestFinished(() => rmSync(site, { recursive: true, force: true }));
+    mkdirSync(join(site, "wiki"));
+    for (const f of ["entries.json", "index.html"]) writeFileSync(join(site, "wiki", f), `<img src="art/one.webp" data-art="card/one">${frames(f === "index.html" ? 6 : 0)}`);
+    const bare = await ask(built({ site, why: null, lacking: [] }), { manifest: readManifest("moult") });
+    expect([bare.findings, bare.advice.map((a) => [a.code, a.message])]).toEqual([[], [["site.wiki-bare", expect.stringContaining("6 of the 7 pictures")]]]);
   });
 });
 

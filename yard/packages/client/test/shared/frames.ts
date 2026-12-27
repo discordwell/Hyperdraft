@@ -83,7 +83,7 @@ function afterSeam(act: 2 | 3): GameState {
 let frames: readonly Frame[] | null = null;
 
 /** Every state of real play there is to read. */
-export function gameFrames(): readonly Frame[] {
+function gameFrames(): readonly Frame[] {
   frames ??= existsSync(GAME_FRAMES) ? readFrames([GAME_FRAMES]) : played();
   return frames;
 }

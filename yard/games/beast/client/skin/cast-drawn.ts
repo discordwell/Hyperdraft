@@ -2,7 +2,7 @@
 // right, and up from its feet; at rest, and as its next move, its own rule or its sleep has it stand (skin/foe-acts.ts). Two
 // at once have a line of their own where that is more than both, or much less. The ring round it and every press on it go by
 // these (aim.ts `bodies`). The cast itself comes behind the title (site.tsx), so they are written down here;
-// test/whole-row.test.tsx measures every one and says the line to write. A figure with no line goes by its size at rest: the
+// test/tables.ts writes them anew. A figure with no line goes by its size at rest: the
 // ordinary things' bodies are being made anew, and get their lines after that (2026-12-24).
 
 export type Round = readonly [left: number, right: number, up: number];
@@ -16,5 +16,5 @@ export const CAST_DRAWN: Readonly<Record<string, Readonly<Record<string, Round>>
   "enemy/beast_scp_2006": { rest: [0.49, 0.5, 1], boos: [0.49, 0.5, 1], gathers: [0.49, 0.49, 1.01], seen_it: [0.41, 0.5, 0.97], sleeps: [0.41, 0.34, 0.63] },
   "enemy/beast_scp_939": { rest: [0.54, 0.58, 1], springs: [0.4, 0.74, 0.83], hears: [0.56, 0.59, 0.97], sleeps: [0.45, 0.43, 0.6], "hears+springs": [0.4, 0.74, 0.83] },
   "enemy/scp_3125": { rest: [0.46, 0.46, 0.99], sleeps: [0.46, 0.46, 0.99] },
-  "enemy/villain": { rest: [0.27, 0.27, 1], bows: [0.31, 0.19, 0.96], flaps: [0.27, 0.25, 1], winds: [0.17, 0.37, 1.03], rings: [0.28, 0.29, 1.04], reaches: [0.37, 0.16, 0.97], opens: [0.26, 0.3, 0.94], sleeps: [0.25, 0.27, 1] },
+  "enemy/villain": { rest: [0.27, 0.27, 1], bows: [0.31, 0.19, 0.96], flaps: [0.27, 0.25, 1], winds: [0.17, 0.37, 1.03], rings: [0.28, 0.29, 1.04], reaches: [0.42, 0.17, 1], opens: [0.26, 0.3, 0.94], sleeps: [0.25, 0.27, 1] },
 };

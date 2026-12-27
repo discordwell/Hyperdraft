@@ -23,6 +23,13 @@ export const GOES = 420;
  */
 export const FURNACE_COMES = { after: 260, ms: 240 } as const;
 export const FURNACE_OPENS = { after: 500, ms: 400 } as const;
+/**
+ * Where he comes back with SCP-2317 (chained.tsx), it comes up through the floor of the open cage once that has come down
+ * in its place again (door.tsx `DOWN`), this long after he begins to step out, and `locks` later its chains are seen on
+ * the rail. (2026-12-26, seen on film: it stood behind him in his own cell before he had changed, and then in the room
+ * with no cage round it.)
+ */
+export const CHAINED_COMES = { after: 660, locks: 260 } as const;
 
 /**
  * The door that shuts him in for good (2026-12-24, as asked): the loudest and the stillest of all (audio/cues.ts `HIS_SLAM`).

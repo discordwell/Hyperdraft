@@ -25,8 +25,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
-import type { Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
@@ -44,9 +43,10 @@ import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK, useLarger } from "./skin.tsx";
-import { DEEP_CELLS } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN } from "./skin/brush.ts";
 import { reachOn } from "./title-lies.ts";
-import { LineHold, TitlePicture, UprightPicture } from "./title-line.tsx";
+import { LineHold, TitlePicture } from "./title-line.tsx";
+import { SoundKey } from "./sound-key.tsx";
 import { Ways } from "./title-ways.tsx";
 import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP, wrap } from "./phone/rect.tsx";
@@ -57,7 +57,7 @@ import { DESK } from "./title-ways-css.ts";
  * Each quiet control's tooltip, as the shell's title page says them (B5.4-tip-every-control, LN160). Regression
  * (screen.tip-every-control, T7 r5, 2026-12-12): the cover's SETTINGS anchored none.
  */
-export const COVER_TIPS = {
+const COVER_TIPS = {
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
   videos: { title: "Past videos", line: "Your finished runs on this device: how each ended, and the plans he chalked." },
@@ -65,7 +65,7 @@ export const COVER_TIPS = {
 } as const;
 
 /** The cover's tagline, in his chalk (packet section 2: "*Like & shut the door* in his chalk"; LN17, 2026-12-10). */
-export const COVER_LINE = "Like & shut the door";
+const COVER_LINE = "Like & shut the door";
 
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.38, most: 760 } as const;
@@ -79,7 +79,7 @@ const LEFT: CSSProperties = { textAlign: "left", maxWidth: "none" };
 
 /** The letters of the hall's signs (skin/world.ts `paintedWall`). */
 export const LETTERS = "#fff5d8";
-const { deep: DARK, light: LAMP } = DEEP_CELLS;
+const { deep: DARK, light: LAMP } = DEEP_CELLS_SEEN;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` } as const satisfies CSSProperties;
 /** The most words of the name take across, of its size. */
@@ -90,7 +90,7 @@ const WAYS_FOOT = 118;
 const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
-const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
+const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "66% 150%" : "54% 96%"} at 0% 100%, #0a0b08f7 0%, #0a0b08e8 48%, #0a0b088c 74%, #0a0b0800 100%)` });
 /** His line across the wall under it, as his hand slopes. */
 const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 
@@ -136,15 +136,6 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
       <DealOffer send={props.send} style={{ ...high, justifyContent: "flex-start" }} />
     </div>
   );
-}
-
-/**
- * The picture of a phone held upright (the shell's app/Upright.tsx, over which it writes the name and the ask to turn):
- * the title's hall and both of him in it, one still frame.
- */
-export function UprightCover() {
-  const { w, h } = useViewport();
-  return <UprightPicture w={w} h={h} />;
 }
 
 /** Where the keys at the desk's head end, and the least the name shrinks to under them. */
@@ -276,6 +267,7 @@ export function Cover(props: ViewProps<Shape>) {
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, pointerEvents: "none", fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
           <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", pointerEvents: "none", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
+            <SoundKey style={phone === null ? { minHeight: 40, padding: "0 12px", pointerEvents: "auto" } : { width: TAP, minHeight: TAP, padding: 0, pointerEvents: "auto" }} />
             {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
             {starts.ending !== null && (
               <StartButton way={starts.ending} style={keyStyle(starts.ending.word, phone?.keyPx ?? null)}>

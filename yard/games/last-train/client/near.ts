@@ -84,7 +84,7 @@ export type ShopLay = Near & {
   readonly sell: Rect;
   /** How far the car drops back while the way on is pointed at. */
   readonly back: number;
-  /** Her card with what she has to spend on it, its foot under the page's; null where there is no room for it (a phone's bar says it close by). */
+  /** Her card with what she has to spend on it, the whole of it: on the car beside the goods, and on a phone before the Cash Cow; null where she has no room either. */
   readonly purse: Rect | null;
 };
 
@@ -152,7 +152,7 @@ function phoneShop(box: DesignBox, cards: number, fittings: readonly Plate[], tx
   const [tag, price] = [grownPx(24, 15.5, tx), grownPx(PLATE.phone.price, 14, tx)];
   const over = lever.y - (sell.y + sell.h);
   const row = (width: number, tall: number) => Array.from({ length: cards }, (_, i): Rect => ({ x: x0 + i * (width + 4), y: top, w: width, h: tall }));
-  const laid = (all: readonly Rect[], tall: number) => ({ ...near, deck: top + tall + 2, car: carAt(box, top + tall + 2), cards: all, prices: all.map((r) => ({ x: r.x + r.w / 2, y: top + tall - 3 })), remove, sell, purse: null, trader: over < 60 ? null : { x: w - 196, y: lever.y - over + 4, w: 190, h: 88 }, back: 34 * near.s });
+  const laid = (all: readonly Rect[], tall: number) => ({ ...near, deck: top + tall + 2, car: carAt(box, top + tall + 2), cards: all, prices: all.map((r) => ({ x: r.x + r.w / 2, y: top + tall - 3 })), remove, sell, purse: over < 60 ? null : { x: remove.x + 5, y: sell.y + sell.h + 5, w: Math.min(84, over + 12) * CARD_ASPECT, h: Math.min(84, over + 12) }, trader: over < 60 ? null : { x: w - 196, y: lever.y - over + 4, w: 190, h: 88 }, back: 34 * near.s });
   const fits = (to - x0 - 4 * (cards - 1)) / Math.max(1, cards);
   // The fittings under the cards on the car's side, as tall as the words of the longest need.
   const across = (to - x0 - PLATES * (fittings.length - 1)) / Math.max(1, fittings.length);
@@ -204,9 +204,9 @@ export function shopLay(box: DesignBox, cards: number, fittings: readonly Plate[
   const names = triedFrom(m.name.map((n) => Math.max(16, Math.round(n * s))), tx);
   const sizes = triedFrom(m.words, tx).flatMap((words) => names.map((name) => ({ words, name })));
   const px = sizes.find((p) => fittings.every((f) => plateNeeds(f, pw, p.words, m, column, p.name) <= foot - from)) ?? { words: 11, name: 16 };
-  // Her card is taken out beside the two that are paid with it: held up from the page's foot, its balance over the edge.
   const sell = { x: x0 + 344 * s, ...button, w: 204 * s };
-  const purse = { x: sell.x + sell.w + 26 * s, y: foot + 5 * s, w: 176 * s, h: (176 * s) / CARD_ASPECT };
+  // Her card stands on the deck beside what it pays for, its foot where theirs are.
+  const purse = { x: ends + 24 * s, y: row[0]!.y + row[0]!.h - (118 * s) / CARD_ASPECT, w: 118 * s, h: (118 * s) / CARD_ASPECT };
   return {
     ...near,
     deck,

@@ -192,7 +192,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
     worth: () => noiseWorth(PLAIN.boombox.loud),
   },
   clicker: {
-    text: () => `${plainSaid("clicker")} Cards that count things in the cage count ${N.clicker.heads} more.`,
+    text: () => `${plainSaid("clicker")} Cards that count everything in the cage count ${N.clicker.heads} more.`,
     // A head is about 3 Fright or 3 Block to a card that counts it, one of which a deck that holds them plays a turn.
     worth: () => N.clicker.heads * 3 * BLOCK * FIGHT.turns * FIGHT.drawn * FIGHT.reader,
   },
@@ -327,7 +327,7 @@ const at: Points = {
     // (judge-bold B17, no threshold); every cell's heads would pay what every deck makes as it cages (LN297).
     const biggest = ctx.r.studio_audience ? Math.max(0, ...block.map((c) => c.heads)) : 0;
     st.start.hype += N.studio_audience.hype * biggest;
-    st.seats = N.studio_audience.block * biggest;
+    if (biggest > 0) st.seats = N.studio_audience.block * biggest;
   },
   turnStart: ({ s, port, ctx, kit, turn }) => {
     const r = ctx.r;

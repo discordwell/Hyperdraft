@@ -5,6 +5,8 @@
 
 import type { ReactNode } from "react";
 import { createElement } from "react";
+import { waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -436,4 +438,24 @@ describe("on a phone", () => {
           }
     expect(said).toBeGreaterThan(5);
   });
+});
+
+// BRIEF 5.178 (the owner, 2026-12-25): "I really have to mouse over to see where I can reach". What a stop further on leads to
+// was as dim as the rest till then.
+it("a stop further on shows the ways there and all that can still be reached from it, and no other way", async () => {
+  let lit = 0;
+  for (const rows of [0, 4]) {
+    const store = settled(onChart(rows, { seed: 3 })), box = boxAt({ w: 1728, h: 934 }, "desk"), map = mapOf(pageObs(store.getSnapshot().model as unknown as Model)?.inner)!;
+    const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+    const roads = (is: string): readonly string[] => page.of("g").flatMap((g) => (g["data-lit"] === is ? [g["data-way"]!] : [])).sort();
+    for (const { id } of map.stops.filter((s) => s.been === undefined && !map.next!.includes(s.id))) {
+      await page.point("data-stop", id, { pointerType: "mouse" });
+      const { there, on } = waysThrough(map, id);
+      expect([roads("there"), roads("on")], id).toEqual([there, on]);
+      lit += there.length + on.length;
+      await page.point("nowhere", "", { pointerType: "mouse" });
+    }
+    await page.away();
+  }
+  expect(lit).toBeGreaterThan(100);
 });

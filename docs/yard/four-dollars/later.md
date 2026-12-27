@@ -83,3 +83,11 @@ The rest, one line each:
   left to play. It asks most of a hand that has just drawn.
 - "12 more for every man you've beaten" at the Undertaker's was not met in two fights: five on the register send his Pallbearers home in the
   first turn.
+- What a relic does as a turn starts, after the draw (the Ward Boss's Card puts 2 Shaken on everybody in the second turn), is in no grey
+  number of the turn before: Loom's said 34 and he then showed 22. The number read there is that of the turn as it opens, up to the draw (25 December).
+- In a window 1024 wide a card of the hand is 118 px across, and Jimmy, Lateral Thinking and Desk Job, made better at the Study and lying
+  Paired, lose their last words under the PAIRED tab until the card stands up. A least size of 122 px would take the words off every card of such a hand.
+- On a page without WebGL the strips over and under the hand raise no card: the plain picture there is no canvas (`Hand.tsx`).
+- The fight's log says "Kid Donnelly: Mugger arrives (HP 40)", as if he had brought him.
+- No test asks that the page puts a press to the rule of B26 before it takes it (`App.tsx` asks `shared/ui/aim.ts`; the rule itself is held by
+  `client/shared/aim`). It would want a small browser spec: the opening's pictures clicked on at one place, and nothing answered on the page after.

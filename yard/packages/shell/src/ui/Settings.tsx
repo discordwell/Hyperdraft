@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
+import { Rule } from "./Harder.tsx";
 import { Drawer } from "./Drawer.tsx";
 import { rulesTitle } from "./RunBar.tsx";
 import type { SettingRow, SettingWay, Slides } from "./settings.ts";
@@ -100,8 +101,9 @@ const RULES: readonly SettingWay["id"][] = ["rules", "lesson", "story"];
 
 export function Settings() {
   const { rows, ways } = useSettings();
-  const { game } = useStore();
+  const store = useStore(), { game } = store, level = store.runLevel();
   const rules = ways.filter((w) => RULES.includes(w.id));
+  const reads = ways.filter((w) => w.id === "reads");
   const credits = ways.find((w) => w.id === "credits"), stop = ways.find((w) => w.id === "to-title");
   return (
     <Drawer title="SETTINGS" kind="settings" rules={false}>
@@ -116,12 +118,30 @@ export function Settings() {
             ))}
           </Group>
         )}
+        {reads.length > 0 && (
+          <Group title="To read">
+            {reads.map((w) => (
+              <Way key={w.title} way={w} />
+            ))}
+          </Group>
+        )}
         {/* While a run is on, the way out of it stands in sight, before all there is to set (two strangers' first looks,
             2026-12-24: it was the last thing, far under the window's edge). Its heading is one a person would say (ask
             T7-shell-words: "ELSEWHERE" over a TITLE button). */}
         {stop !== undefined && (
           <Group title="Stop for now" note={stop.note}>
             <Way way={stop} />
+          </Group>
+        )}
+        {level !== null && (
+          <Group title={level.name}>
+            <div data-region="level-rules" style={{ lineHeight: 1.35 }}>
+              {level.rules.map((r) => (
+                <p key={r.variant} style={{ margin: "0 0 4px" }}>
+                  <Rule of={r} />
+                </p>
+              ))}
+            </div>
           </Group>
         )}
         {rows.map((r) => (

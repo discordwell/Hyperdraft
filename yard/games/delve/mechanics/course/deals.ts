@@ -7,7 +7,7 @@ import {
   addEnemy, arrivalOrigin, createCard, deckCards, gainPlace, gainedOnTheWay, loseForRun, playsDeal, raiseTier, starterTier, toDiscard, toExhausted, toHandOrDiscard, zoneOf,
 } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WallStruck, WorkRules } from "../types.ts";
-import { cardData, rowView, workRules } from "./data.ts";
+import { cardData, heldData, rowView, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
 import { onCourse } from "./ops/counts.ts";
@@ -143,14 +143,15 @@ export function layFelled(es: EncSim, c: CourseState): void {
 
 /** A body the foes broke gets up at the back, and its card leaves the deck until it is felled again. False for any other wall. */
 export function getsUp(es: EncSim, c: CourseState, wall: { readonly uid: number; readonly at: number }): boolean {
-  const uid = wall.uid as CardUid;
-  const data = cardData(es.game, es.run.deck[uid]?.card ?? "");
+  const uid = wall.uid as CardUid, card = es.run.deck[uid]?.card ?? "";
+  const data = cardData(es.game, card);
   if (data?.body === undefined) return false;
   const enemy = data.body as EnemyId;
-  const hp = data.wall!.health.plus;
-  emitAbout(es, "rose", risesWith(hp), { card: uid, block: wall.at });
+  // With part of the health its card says, which is more under Cairn Mortar (2026-12-26: the card said so and the foe got up with less).
+  const hp = data.wall!.health.plus, left = risesWith(heldData(es)(card).wall!.health.plus);
+  emitAbout(es, "rose", left, { card: uid, block: wall.at });
   loseForRun(es, uid);
-  const up = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left: risesWith(hp), ...placeOf(es, enemy) });
+  const up = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left, ...placeOf(es, enemy) });
   c.stood = [...(c.stood ?? []), { uid: up, enemy, hp }];
   return true;
 }

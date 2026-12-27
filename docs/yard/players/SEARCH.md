@@ -47,6 +47,8 @@ A look that stops after three turns never sees what pays later. Look to the end 
 
 **2.5 When to ask.** When two lines are close or somebody may die. A strong program for a game of this kind looks ahead only in its hardest fights, and only where its first choice is less than 90 in 100 sure ([AlphaDefect](https://arxiv.org/html/2611.31076v2)).
 
+**2.6 What a run has few of.** By the health of one fight a thing that lasts a whole run always pays: our look opened all four of Santa Claude's presents on the first foe of the first night. Close such a button to the quick player and to the search, but in the last fight and where he would die without. Say in the answer that it is kept, and let a line that names it do it.
+
 **No more work on** the rule for choosing or on depth. From 8 deals on take the highest mean: on 87 recorded turns it hardly mattered whether the search's first line was left at once, at one error or at two. And that program gained nothing from 128 or 256 tries over 32.
 
 ## 3. Weighing

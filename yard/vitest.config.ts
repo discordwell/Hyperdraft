@@ -61,7 +61,7 @@ export default defineConfig({
       { test: { name: "game-isolated", setupFiles: tmpTest.setupFiles, include: MOCKS, testTimeout: 600_000 } },
       { test: { name: "soak", setupFiles: tmpTest.setupFiles, include: SOAK, testTimeout: 600_000 } },
       { test: { name: "sweeps", setupFiles: tmpTest.setupFiles, include: SWEEPS, testTimeout: 600_000 } },
-      { test: { name: "client", isolate: false, setupFiles: ["loops/shared-worker.ts", ...tmpTest.setupFiles], include: ["packages/client/test/**/*.test.ts"], exclude: ["**/node_modules/**", ...ALONE], testTimeout: 600_000 } },
+      { test: { name: "client", isolate: false, setupFiles: ["loops/shared-worker.ts", "packages/client/test/settled.ts", ...tmpTest.setupFiles], include: ["packages/client/test/**/*.test.ts"], exclude: ["**/node_modules/**", ...ALONE], testTimeout: 600_000 } },
       { test: { name: "client-isolated", setupFiles: tmpTest.setupFiles, include: ALONE, testTimeout: 600_000 } },
     ],
   },

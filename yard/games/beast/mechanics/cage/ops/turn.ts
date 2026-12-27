@@ -493,7 +493,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
 };
 
 /** Why Just a Rehearsal is refused: nothing he has played this turn lies where it takes from. */
-export const NOTHING_BACK = "no card you played this turn is in your discard pile";
+const NOTHING_BACK = "no card you played this turn is in your discard pile";
 
 export const turn: Family = {
   id: "turn",

@@ -6,7 +6,7 @@
 // wiring check holds every encounter of the acts built to a frame so tagged.
 
 import { CREDITS } from "./credits.ts";
-import type { Action, CaseDef, EncounterState, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
+import type { Action, CaseDef, EncounterState, Game, GameState, IntentView, Observation, PartView } from "../../../packages/core/src/index.ts";
 import { createLog, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
@@ -15,12 +15,13 @@ import { INTRO } from "./intro.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { EVENTS } from "../content/events.ts";
 import { game } from "../content/index.ts";
+import { neverSaid, partsShown } from "../content/signs.ts";
 import type { Shape, Tried } from "./engine.tsx";
 import { engine } from "./engine.tsx";
 import { behindCount } from "./behind.ts";
 import { wordGlyph } from "./glyphs.tsx";
 import { eventOf } from "./event.tsx";
-import { HERO, countChips, countField, enemyId, partsShown } from "./table.tsx";
+import { HERO, countChips, countField, enemyId } from "./table.tsx";
 
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `SceneOver`). */
 const SCENE_TAG = "scene";
@@ -51,6 +52,10 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
       return { glyph: "act", n: null, times: 1 };
   }
 }
+
+/** A foe's moves of this turn as the state holds them: one that does not get to its move has the one sign for that, and what comes to nothing no number. */
+const heldMoves = (i: IntentView, also: IntentView | undefined): readonly ReturnType<typeof heldChip>[] =>
+  neverSaid(i) !== null ? [{ glyph: "gone", n: null, times: 1 }] : [i, ...(also === undefined ? [] : [also])].flatMap((x) => partsShown(x).map(heldChip).map((c) => (x.nothing === "noEffect" && c.n === 0 ? { ...c, n: null, times: 1 } : c)));
 
 export const facts: FactsTable<Shape> = {
   budgets: { title: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
@@ -92,7 +97,7 @@ export const facts: FactsTable<Shape> = {
       ...e.enemies.map((x) => ({
         figure: enemyId(x.uid),
         statuses: { ...held(x.statuses), ...Object.fromEntries(countChips((o as Tried).counts ?? [], x.uid).map((c) => [c.glyph, c.n])) },
-        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: [x.intent, ...((i) => (i === undefined ? [] : [i]))((o as Tried).ahead?.[0]?.also[x.uid])].flatMap(partsShown).map(heldChip) },
+        intent: x.intentHidden === true ? { unread: true, chips: [] } : x.intent === null ? null : { unread: false, chips: heldMoves(x.intent, (o as Tried).ahead?.[0]?.also[x.uid]) },
       })),
     ];
   },

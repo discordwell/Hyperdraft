@@ -277,8 +277,9 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
   if (stopped.length === 0) return null;
   const taken = [...effect.slice(0, at), ...(unless ? op.else : op.then), ...effect.slice(at + 1)];
   const why = capitalize(said.slice(unless ? "unless ".length : said.startsWith("if ") ? "if ".length : 0));
-  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken);
-  return `${lands}. ${why}, which stops “${clauses(tc, stopped)}”`;
+  const lands = taken.length === 0 ? "nothing" : clauses(tc, taken), stops = clauses(tc, stopped);
+  // What it stops may be a hit that lands no times now, which has no words.
+  return stops === "" ? lands : `${lands}. ${why}, which stops “${stops}”`;
 }
 
 /** Whether a run condition holds now in the fight's state (a flag set or not, a kit piece held or not); null for any other. */
@@ -718,6 +719,8 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
     }
     case "wholeOffer":
       return "You take every card of a reward, or none.";
+    case "anyOffered":
+      return "Of the cards of a reward you take as many as you like.";
     case "fixCopies":
       return "A card made better takes every copy of it along.";
     case "passRemoves":
@@ -766,6 +769,9 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>, r
   }
 }
 
+/** `{next}` of a relic's words: the fights it is still good for, by the game's word for one. */
+export const nextFights = (left: number, fight: string): string => (left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`);
+
 /**
  * A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. In the pack's
  * own words `{next}` is the fights it is still good for (`RelicDef.fights`): "your next case", "your next 2 boss cases";
@@ -777,7 +783,7 @@ export function relicText(tc: TextCtx, def: RelicDef, left = def.fights ?? 1, ru
   const w = wordsOf(tc.game);
   const sort = def.against === undefined ? undefined : w.sorts?.[def.against];
   const fight = `${sort === undefined ? "" : `${sort} `}${encounterWord(w)}`;
-  return def.says?.replace("{next}", left === 1 ? `your next ${fight}` : `your next ${left} ${fight}s`).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))).replace(/\{drunk (\d+)\}/, (_, n: string) => `${Math.max(Number(n), dealRule(tc.game, "drunkAtLeast") ?? 0)} Drunk`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
+  return def.says?.replace("{next}", nextFights(left, fight)).replace(/\{energy (\d+)\}/, (_, n: string) => energySaid(tc.game, Number(n))).replace(/\{drunk (\d+)\}/, (_, n: string) => `${Math.max(Number(n), dealRule(tc.game, "drunkAtLeast") ?? 0)} Drunk`) ?? moduleRelicText(tc.game, def, run) ?? [passivesText(tc, def.passives, run), maxHpText(def.maxHp)].filter((s) => s !== "").join(" ");
 }
 
 /** The max HP a relic gives as it is taken (RelicDef.maxHp). */

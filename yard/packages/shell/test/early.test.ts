@@ -61,6 +61,7 @@ describe("the title before the script", () => {
         const [a, b] = [early, script].map((s) => s.match(NUMBER)!.map(Number));
         expect(Math.max(...a!.map((x, i) => Math.abs(x - b![i]!))), at).toBeLessThan(1.5);
       }
+    for (const [name, still] of Object.entries(stills)) if (earlyUpright(titles)?.includes(still)) stood.add(name);
     // Each picture has its copy there, and the script is told of it by the address it has the picture at.
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.keys(titles.stills)).toEqual(pictures.map((_, i) => `./assets/${i}.webp`));
@@ -69,8 +70,12 @@ describe("the title before the script", () => {
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came.
   it("is the game's own page on a phone held upright, where that is drawn without the script", () => {
-    const upright = (early: boolean) => earlyUpright(titlesOf({ ...game, cover: { scene: () => createElement("i", null, "the road"), ...(early ? { early } : {}) } } as never, drawing, "Tiny"));
-    expect([upright(true)?.includes("the road"), upright(true)?.includes("Turn the phone."), upright(false)]).toEqual([true, true, null]);
+    const upright = (cover: object, words = {}) => earlyUpright(titlesOf({ ...game, words: { ...game.words, ...words }, cover } as never, drawing, "Tiny"));
+    const scene = () => createElement("i", null, "the road"), early = upright({ scene, early: true });
+    expect([early?.includes("the road"), early?.includes("Turn the phone."), upright({ scene })]).toEqual([true, true, null]);
+    expect(upright({ picture: "./road.webp", wide: 1.6, keeps: [0, 1] })).toContain("Turn the phone.");
+    // Regression (ADDENDUM-776, 2026-12-26): one game's sentence showed the marks of its stress there.
+    expect(upright({ scene, early: true }, { hook: "It is *your* road." })).toContain("It is <em>your</em> road.");
   });
 
   // Asked by the owner, 2026-12-24: every title starts Regular, Hard and the Tutorial in one press, with no page between.
@@ -184,8 +189,8 @@ describe("the script's files", () => {
   /** A page of 51 KB from 350 ms away, at 130 KB a second. */
   const SLOW = { requestStart: 5, responseStart: 355, responseEnd: 747, encodedBodySize: 51 * 1024, transferSize: 51 * 1024 + 300 };
 
-  /** A page with a title and its pictures, and what it has asked for and started so far, in order. `slow`: it came as the owner's line brings it. `table`: a run's first page needs a file besides. */
-  function page(o: { bare?: boolean; hidden?: boolean; old?: boolean; slow?: boolean; table?: boolean } = {}) {
+  /** A page with a title and its pictures, and what it has asked for and started so far, in order. `slow`: it came as the owner's line brings it. `table`: a run's first page needs a file besides. `upright`: it is that of a phone held upright. */
+  function page(o: { upright?: boolean; bare?: boolean; hidden?: boolean; old?: boolean; slow?: boolean; table?: boolean } = {}) {
     vi.useFakeTimers();
     vi.spyOn(performance, "getEntriesByType").mockReturnValue(o.slow === true ? [SLOW as PerformanceNavigationTiming] : []);
     const started: string[] = [], on = new Map<string, () => void>();
@@ -199,11 +204,11 @@ describe("the script's files", () => {
     const builds = vi.fn(() => Promise.resolve("build.json" as unknown as Response));
     vi.stubGlobal("yardBuild", undefined);
     vi.stubGlobal("fetch", builds);
-    vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)), ask: () => void started.push("pictures"), kb: () => 121 } });
+    vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)), ask: () => void started.push("pictures"), now: () => void started.push("the upright picture"), kb: () => 121 } });
     vi.stubGlobal("addEventListener", (name: string, then: () => void) => on.set(name, then));
     // The face the title is drawn in, and one of the pages after it.
     const face = (name: string, status: string) => ({ status, load: () => (started.push(name), Promise.reject(new Error("the line dropped"))) });
-    vi.stubGlobal("document", { fonts: [face("the title's letters", "loading"), face("letters", "unloaded")], baseURI: "https://a.example/play/game/", hidden: o.hidden === true, readyState: "interactive", querySelector: () => ({ content: files }), createElement: () => ({}), head: { append: (s: object) => void started.push(s === files ? (inside.includes(table) ? "files and table" : "files") : (s as { src: string }).src) } });
+    vi.stubGlobal("document", { fonts: [face("the title's letters", "loading"), face("letters", "unloaded")], baseURI: "https://a.example/play/game/", hidden: o.hidden === true, readyState: "interactive", querySelector: (what: string) => (what.includes("upright") && o.upright !== true ? null : { content: files }), querySelectorAll: () => [], createElement: () => ({}), head: { append: (s: object) => void started.push(s === files ? (inside.includes(table) ? "files and table" : "files") : (s as { src: string }).src) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(then: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = () => then({ getEntriesByName: (n) => (n === "first-contentful-paint" ? [n] : []) });
@@ -212,7 +217,7 @@ describe("the script's files", () => {
     });
     startScript({ hasAttribute: () => o.bare !== true } as unknown as HTMLElement);
     const then = (does: () => void) => async () => (does(), await vi.advanceTimersByTimeAsync(0));
-    return { started, builds, seen: then(() => painted()), here: then(() => here()), press: then(() => on.get("pointerdown")!()), types: then(() => on.get("keydown")!()), late: () => vi.advanceTimersByTimeAsync(FILES_MS), one: then(() => link.onload()), lost: then(() => (link.onload(), other.onerror())) };
+    return { started, builds, seen: then(() => painted()), here: then(() => here()), press: then(() => on.get("pointerdown")!()), types: then(() => on.get("keydown")!()), turn: then(() => on.get("resize")!()), late: () => vi.advanceTimersByTimeAsync(FILES_MS), one: then(() => link.onload()), lost: then(() => (link.onload(), other.onerror())) };
   }
   const FILES = ["names", "files", "letters"];
 
@@ -238,6 +243,16 @@ describe("the script's files", () => {
     // One of them is lost.
     await p.lost();
     expect(p.started).toEqual([...FILES, "a.js", "pictures"]);
+  });
+
+  // Regression (2026-12-25, a stranger's first seconds on a phone): behind the files the picture of the upright page stood blurred
+  // for five seconds, and on this line for eight. Nobody plays there, so it goes first; who turns the phone waits for no picture.
+  it.each(["turn", "late"] as const)("come behind the picture of a phone held upright on a slow line too (%s)", async (how) => {
+    const p = page({ slow: true, upright: true });
+    await p.seen();
+    expect(p.started).toEqual(["the upright picture"]);
+    await p[how]();
+    expect(p.started).toEqual(["the upright picture", ...FILES, "a.js"]);
   });
 
   // Asked by a game's lead, 2026-12-24: its button was full after 6 seconds and the page came after 14, nine tenths of a second

@@ -6,7 +6,7 @@
 // A fight is won by clearing the room: the course has no second way (secondWay false), so each case has no step
 // (`beats: []`) and the room's clearing passes it at every tier (rule 181). A fight of two waves brings its second as
 // the room is cleared (rule 180). Five bring it by a turn at the latest, if the room is not cleared first: the cold opens
-// Wolves at the Door and Under the Floor on turn 2 (T5 r3), and, as asked on 2026-12-22, Stone Hounds on turn 2 and Miner,
+// the King's Wolves and his Diggers on turn 2 (T5 r3), and, as asked on 2026-12-22, Stone Hounds on turn 2 and Miner,
 // Hound and Mender (on Hard turn 2, as asked on 2026-12-24) and Shell and Eel on turn 3. Who waits is at the edge of the
 // page from turn one, and nothing counts down. Each fight says its place on `mech.course` and the kind its noise wakes on
 // `mech.noise`. Four fights of the Old Country and one of the King's Stair give a piece of the King's kit as they close

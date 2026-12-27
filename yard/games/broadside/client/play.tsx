@@ -70,6 +70,8 @@ export function Game(props: ViewProps<Shape>) {
   /** How often the title was come to: a window for each. None before the title has been drawn once. */
   const [visit, setVisit] = useState(0);
   const [stands, setStands] = useState(false);
+  /** This browser gave the page no 3D to draw in: the title says so, and has no way to begin (title.tsx). */
+  const [flat, setFlat] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
@@ -107,6 +109,8 @@ export function Game(props: ViewProps<Shape>) {
     };
     /** The run that found no room, and why. */
     let refused: { readonly of: string; readonly why: "full" | "shut" } | null = null;
+    /** The page has drawn. */
+    let drawn = false;
     // The same as `<KeepRun />` of the shell (packages/shell/src/kept/Keep.tsx), for a last page that is drawn in the window.
     const kept: Host["kept"] = () => {
       const run = store.endedRun()?.run;
@@ -152,7 +156,10 @@ export function Game(props: ViewProps<Shape>) {
         if (is === "kept") void tellKept(store as never, run.runId, run.endedAt, store.getSnapshot().obs);
         else refused = { of: run.runId, why: is };
       },
-      stands: () => setStands(true),
+      stands() {
+        drawn = true;
+        setStands(true);
+      },
     };
     let gone = false;
     void import("./page.ts").then(({ HTML, pageUrl, steelUrl }) => {
@@ -161,6 +168,12 @@ export function Game(props: ViewProps<Shape>) {
       doc.write(HTML);
       doc.close();
       win.host = { ...host, steel: steelUrl };
+      // Everything here is drawn in 3D. In a browser that gives none the page stops at its first line, and no press on the title led anywhere (2026-12-26).
+      win.addEventListener("error", () => {
+        if (drawn || document.createElement("canvas").getContext("webgl2") !== null) return;
+        setFlat(true);
+        if (!host.front()) store.send({ kind: "title" });
+      });
       const bring = (url: URL): void => {
         const script = doc.createElement("script");
         script.src = url.href;
@@ -225,7 +238,7 @@ export function Game(props: ViewProps<Shape>) {
       {visit > 0 && <iframe key={visit} ref={frame} title={store.game.words.title} data-region={front ? undefined : "play"} aria-hidden={front} tabIndex={front ? -1 : undefined} style={whole(box)} />}
       {/* The run's page says that it is bare until the window has drawn: the title stays, and the button pressed on it fills (docs/yard/shell/turns.md, "A page comes whole"). */}
       <div className={`sa-picture${stands ? " sa-gone" : ""}`} aria-hidden="true" data-loading-page={front || stands ? undefined : "bare"} style={{ ...filled(box), backgroundImage: `url("${picture}")` }}>{!front && <i className="sa-comes" />}</div>
-      {front && <Title {...props} />}
+      {front && <Title {...props} flat={flat} />}
     </>
   );
 }

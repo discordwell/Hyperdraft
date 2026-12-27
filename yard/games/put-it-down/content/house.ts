@@ -1,0 +1,7 @@
+// The numbers of a run that its rules (index.ts), the page and the wiki's answers (../wiki/questions.ts, which cannot read index.ts) all have from here.
+
+export const STARTER = ["brace", "brace", "shove", "shove", "toolbox", "grip", "grip", "wax", "middle", "geton"];
+/** The floors with somebody or something on them. On the last one nobody is home: the highest with people on it is the one below. */
+export const FLOORS = 12;
+/** `turn`, `out` and `rest.minutes` are minutes; `draws`: keys a turn; `door`: the floor of the open door; `lies`: how many lost pianos are to be seen. */
+export const BOOK = { rungs: 16, keys: STARTER.length, hours: 5, turn: 3, draws: 5, out: 20, rest: { rungs: 3, minutes: 20 }, door: 5, last: FLOORS - 1, lies: 3 } as const;

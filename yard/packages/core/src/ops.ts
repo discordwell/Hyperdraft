@@ -359,6 +359,8 @@ export type AttackOp = {
   readonly counting?: true;
   /** The engine's own too (`SizedAttack.landed`): `amount` is what each hit came to, and no status is counted into it again. */
   readonly landed?: true;
+  /** The engine's own too (`SizedAttack.more`): what the player's own turn may still add to it. */
+  readonly more?: string;
 };
 /**
  * An enemy gains Block: itself, everybody on its side, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
@@ -745,7 +747,7 @@ export type StaticMod =
  * many hundredths off everything there, so many off the first thing bought on each visit, and a Rest at a stop of a rest or a Study that goes on to the Study. `passCosts`
  * is the money each card that `passRemoves` takes out costs.
  */
-export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase" | "restHeal" | "wholeOffer" | "anyOffered" | "fixCopies" | "passRemoves" | "passCosts" | "noRest" | "noFightGold" | "anyStop" | "goldTimes" | "fenceRelics" | "fenceLess" | "fenceFirst" | "restAndStudy";
 
 export type StaticModKind = StaticMod["mod"];
 

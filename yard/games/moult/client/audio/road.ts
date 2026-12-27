@@ -117,7 +117,7 @@ const HAULS: Partial<Record<Word, Hears>> = {
 };
 /** The pictures after the opening (pages/acts.ts), so many seconds long: whether a leaf turns to it or it passes in the frame of the one before; what is under a foot in it; and what a word is there that is something else than in the opening. */
 const TOLD = {
-  "sold-stag": [1.6, leaf, onLeaves, HAULS], "sold-wallfish": [1.6, leaf, onLeaves, HAULS], "sold-hornet": [1.6, leaf, onLeaves, HAULS],
+  "sold-stag": [1.6, leaf, onLeaves, HAULS], "sold-wallfish": [1.6, leaf, onLeaves, HAULS], "sold-hornet": [1.6, leaf, onLeaves, HAULS], "sold-dor": [1.6, leaf, onLeaves, HAULS], "sold-forty-legs": [1.6, leaf, onLeaves, HAULS],
   // The wing case goes up on its hinge, a little too far, and lies back.
   "loy-stag": [1.4, slip, onLeaves, { reach: (t, at) => sleeve(t, at), door: (t, at) => {
     t.creak(at - 0.14, 0.34, { slips: [28, 84], body: hollow(190, 0.07), peak: 0.7, rise: 0.4, fall: 0.2 });
@@ -137,8 +137,9 @@ const TOLD = {
     t.grains(at, 0.28, { rate: 1500, f: [2400, 5600], peak: 0.5 * a, shape: (u) => swell(u, 0.35, 0.5) });
     t.strike(at + 0.24, skin(340, 0.035), 0.5 * a, 0.003);
   } }],
-  // The key goes round, and it swings wide and fetches up.
-  "loy-nine": [1.5, leaf, onStone, { lock: (t, at) => HEARD.lock(t, at, 1), door: (t, at) => { HEARD.door(t, at, 1); t.strike(at + 0.36, timber(132, 0.12), 0.7, 0.004, 0.4); } }],
+  // He stands before the next one, and shifts his feet.
+  "loy-dor": [1.2, slip, onLeaves, {}], "loy-forty-legs": [1.2, slip, onLeaves, {}],
+  "loy-nine": [1.2, leaf, onStone, {}], "loy-upholsterer": [1.2, leaf, onStone, {}], "loy-porter": [1.2, leaf, onStone, {}],
   // The lid goes up, and falls back on its hinge.
   "loy-robber": [1.5, leaf, onStone, { door: (t, at) => {
     t.creak(at - 0.03, 0.36, { slips: [22, 70], body: hollow(168, 0.1), peak: 0.8, rise: 0.4, fall: 0.2, loose: 0.3 });

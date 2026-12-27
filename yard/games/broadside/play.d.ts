@@ -1,5 +1,9 @@
 // What the shell's half of the game reads of play/, which is plain JavaScript.
 
+declare module "*/grid/board/drawn.js" {
+  /** The drawings of the signs, 32 by 32, by their names (icons.js). */
+  export const DRAWN: Readonly<Record<string, string>>;
+}
 declare module "*/run/road.mjs" {
   export type Hard = "hard" | "regular";
   export type Rarity = "plain" | "seldom" | "old";

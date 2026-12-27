@@ -12,13 +12,12 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
 import { handAhead } from "../mechanics/course/index.ts";
-import { numberWord } from "../mechanics/course/words.ts";
+import { actNext, foundWords } from "../mechanics/course/road.ts";
 import type { Change } from "./event.ts";
 import { useMoves } from "./refused.tsx";
 import type { DelveObs } from "./shape.tsx";
@@ -69,11 +68,7 @@ function usePointed(o: DelveObs): Change | null {
 }
 
 /** The act of the next fight: the reward of an act's last fight leads to the next act. */
-function actAhead(o: DelveObs): number {
-  const { act, map } = o.inner.run;
-  if (o.next?.act != null) return o.next.act;
-  return o.inner.screen.view === "reward" && map?.stops.find((s) => s.id === map.at)?.kind === LAST_STOP ? act + 1 : act;
-}
+const actAhead = (o: DelveObs): number => o.next?.act ?? (o.inner.screen.view === "reward" ? actNext(o.inner.run) : o.inner.run.act);
 
 /** The found cards and the hand they lead to, with the deck as it is or as `change` would leave it. */
 export function foundNow(o: DelveObs, change: Change | null = null): ReturnType<typeof handAhead> {
@@ -105,12 +100,6 @@ function smallCards(now: number, then: number, per: number): readonly Small[] {
     return n < Math.min(now, then) ? "found" : n < now ? "goes" : n < then ? "comes" : "not";
   });
 }
-
-/** The sign's words: the hand, and what it is made of. */
-const foundWords = (f: { readonly found: number; readonly per: number; readonly hand: number }): { readonly title: string; readonly line: string } => ({
-  title: `You draw ${f.hand} cards a turn`,
-  line: `You draw one more for every ${numberWord(f.per)} different cards you find. You've found ${f.found}.`,
-});
 
 /**
  * A small card has a picture in its upper half, as every card of hers has, so it reads as one at eight pixels; a place

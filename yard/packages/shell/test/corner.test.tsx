@@ -141,6 +141,21 @@ describe("the corner", () => {
     expect(drawer(store), "the run is left").toBeNull();
   });
 
+  // Regression (two players' looks at a phone, 2026-12-26): the deck, which that game calls otherwise, came back as the settings
+  // were shut that had been opened last, and the press on the page's button fell on it.
+  it("does not give back what another of its signs had opened, whatever the game calls that", async () => {
+    const more = { drawers: { ...tiny.views.drawers, hers: () => null, map: () => null } } as Partial<Views<TinyShape>>;
+    const store = inRun(withCorner({ deck: { opens: "hers" } }, more)), page = await mounted(layer(store)), press = async (name: string) => (await page.point("data-control", name), await page.click(), drawer(store));
+    for (const last of ["map", "settings"]) {
+      expect(await press("deck")).toBe("hers");
+      if (last === "settings") expect(await press("map")).toBe("map");
+      expect(await press(last)).toBe(last);
+      expect(await press(last), `${last} shut`).toBeNull();
+    }
+    store.openDrawer("discard");
+    expect([await press("deck"), await press("deck")], "a pile of the page's own").toEqual(["hers", "discard"]);
+  });
+
   // Regression (a player's look at a phone, 2026-12-24): with a stop's words open on the map, the first press on the map's
   // sign shut the words alone, and the sign seemed dead.
   it("has a finger's press on the deck's and the map's sign do its own while an explanation is open, and shut that too", () => {

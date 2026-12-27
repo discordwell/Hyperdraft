@@ -1,8 +1,9 @@
-// A run under a deal starts by it and plays by its rule (KEPT.md, promise 15 and ruling 44; deals/).
+// A run under a deal starts by it and plays by its rule (KEPT.md, promise 15, ruling 44 and bug 11; deals/).
 
 import { describe, expect, it } from "vitest";
 import { dealsOf, gameForRun, newRun, observe, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import type { Card, Fight, Setup } from "./helpers/asked-fight.ts";
 import { fight } from "./helpers/asked-fight.ts";
 
@@ -34,6 +35,16 @@ describe("the rule of", () => {
     f.work("pick@1");
     expect([f.on(1)!.health, deckSize(f)]).toEqual([full, size + 1]);
     expect([f.work("topple@2").hurt() > full, f.on(1), deckSize(f)]).toEqual([true, null, size + 1]);
+  });
+
+  // 2026-12-26. Regression: under Cairn Mortar the wall's card named one number and the foe got up with another.
+  it.each<{ readonly relics: readonly string[] }>([{ relics: [] }, { relics: ["dovetail"] }])("You Broke It, You Keep It: a foe whose wall the others break gets up with the health its card says, holding $relics", ({ relics }) => {
+    const f = under("you-broke-it")(["pick"], { relics, hp: 900, foes: [{ is: "noonman" }, { hit: 400 }] });
+    f.foes[0]!.hp = 1;
+    f.still().work("pick@1");
+    const { card } = f.s.run.deck[f.on(1)!.uid as never]!, said = cardText(f.game, f.game.content.cards[card]!, 1, relics.map((k) => `delve_${k}`))!;
+    f.work("pick@2");
+    expect(f.foe("noonman").hp).toBe(Number(/gets up with (\d+) health/.exec(said)![1]));
   });
 
   // 2026-12-24. Regression: a horn blown every other turn gave the deck a wall every other turn.

@@ -214,8 +214,6 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   found_footage: [(p) => { p.box(black, 0, 0, 0, 94, 56, 20); p.box(foam, 0, 0, 1, 88, 50, 20); p.box(ink, 0, -6, 11, 74, 24, 2); for (const side of sides) { disc(p, white, side * 22, -6, 11.6, 11, 2); disc(p, black, side * 22, -6, 12, side > 0 ? 9.6 : 6, 2); for (let k = 0; k < 6; k++) p.box(white, side * 22 + sin(k * TAU / 6) * 4, -6 + cos(k * TAU / 6) * 4, 13, 1.8, 3, 1, -k * TAU / 6); } p.box(white, 0, 17, 11, 74, 13, 2, 0); p.box(red, -28, 17, 12.4, 9, 7, 1); p.cord(ink, 1.3, [-16, 15, 12.6], [-8, 20, 12.6], [-2, 14, 12.6], [7, 20, 12.6], [14, 15, 12.6], [28, 19, 12.6]); }, -.42, .24],
   clearance: [(p) => { p.box(lemon, 5, 0, 0, 74, 46, 4); p.box(lemon, -32, 0, 0, 33, 33, 4.2, PI / 4); p.ring(gold, -39, 0, 2, 6, 2); disc(p, ink, -39, 0, 1.6, 4.4, 1.6); p.cord(white, 1.4, [-39, 0, 3], [-56, 14, 5], [-58, 32, 0], [-42, 40, -4]); p.box(ink, 6, 11, 3, 40, 8, 1.6); p.box(red, 6, 11, 4.4, 52, 3.4, 1.6, .2); p.box(red, 8, -9, 3, 48, 14, 1.6); p.box(white, 8, -9, 4, 36, 4, 1.6); }, -.36, .14, .22],
 };
-/** The held things that a trophy is drawn as. */
-export const TROPHY_PROPS: ReadonlySet<PropName> = new Set(Object.values(TROPHIES).flatMap(([build]) => (typeof build === 'string' ? [build] : [])));
 
 /** What stands in the Rest room's bays (rest-room.tsx), on its own floor: the bunk with his slippers by it, and the table where cards are made better. */
 export const ROOM_THINGS = {

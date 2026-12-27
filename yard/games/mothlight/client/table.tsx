@@ -10,6 +10,7 @@ import { hatched, seated } from "./hatch.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
 import { WICK } from "../mechanics/kinds.ts";
+import { wickOf } from "../mechanics/wick.ts";
 import { marksOf as givesOf } from "./phone/marks.ts";
 
 export const HERO: FigureId = "hero";
@@ -147,13 +148,13 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     const f = faces.get(uid as unknown as number);
     return f === undefined ? [] : [{ ...faceOf(f), text: habitLine(f) }];
   });
-  if (v === null || v.turn === 0) return { hand, inPlay, draw: null, discard: null, exhausted: null, top: [] };
+  if (v === null || v.turn === 0) return { hand, inPlay, draw: null, discard: null, exhausted: null, top: [], takes: null };
   // A card put back on top is still in the draw pile. Only this prefix is public.
   const top = v.window.flatMap(uid => {
     const card = faces.get(uid);
     return card === undefined ? [] : [cardLabel(card)];
   });
-  return { hand, inPlay, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top };
+  return { hand, inPlay, draw: v.unseen.length + v.window.length, discard: v.discard.length, exhausted: v.exhausted.length, top, takes: wickOf(page)?.takes ?? null };
 }
 
 /**

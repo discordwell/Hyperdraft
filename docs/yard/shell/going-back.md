@@ -1,26 +1,31 @@
 # Going back
 
-The owner, 2026-12-24: "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act
-boss! It should also let you undo shopping decisions and choices when you haven't moved on yet".
+The owner, 2026-12-26: "honestly being able to undo all the way back to the beginning is kinda degen; IMO for easy mode it should be
+"when you started the fight."" This takes the place of his "up to the last act boss" of 2026-12-24. What he said then of shops stands: "It
+should also let you undo shopping decisions and choices when you haven't moved on yet".
 
 ## What the player gets
 
 | | On Regular | On Hard |
 | --- | --- | --- |
-| UNDO goes back over | everything: plays, draws, the foes' turns, whole fights, rewards, shops, events, the map, and a run just lost | plays, and what was chosen at a stop, until he moves on |
-| It stops at | the act's start: the moment after the last act's boss fell | the first step that showed something nobody could have known |
-| The button | stands on every page of a run, grey only at the act's start, where its words say why | is there while something can go back, or forward again |
+| UNDO goes back over | everything since the fight began, or since he came to the stop: plays, draws, the foes' turns, what the fight paid, what he bought or chose, and a run just lost | plays, and what was chosen at a stop, until he moves on |
+| It stops at | where the fight began, or where he came to the shop, the event or the rest. On the map after it he can still go back into it, until he travels on | the first step that showed something nobody could have known |
+| The button | stands on every page of a run, grey only where the fight or the stop began, where its words say why | is there while something can go back, or forward again |
 
+- **What goes back on Hard goes back on Regular.** Where a game lets a step back on both, Regular follows it past where a stop began.
+- **A run that was won stays won.**
 - **One press is one step.** The button's words say where it leads: "Back to turn 3: before you played Brace."
-- **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of this
-  fight, and for each fight and stop before it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
+- **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of the
+  fight, one for its start, and one for each page after it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
 - **Forward again** by the same list, Ctrl+Shift+Z, Command+Shift+Z or Ctrl+Y, until he does something else.
 - **The luck stays the same.** The same play after going back draws the same cards.
 - **A lost run goes on.** UNDO on its last page leads back into the fight, and the run is a run again: its save, its wins in a row, its record.
 - **A page he comes back to stands finished.** No film, no card flying in, no counting, no sting.
 - The save keeps all of it over a reload.
-- **A newer build of the game keeps the way.** Where a step leads to another page than it did on the build the run was played on, the fight or the stop that step was in is gone over in one press, to where it began, and forward again the same. What differs and shows on no page costs nothing of the way; whoever then plays a step he had not taken there may have other luck.
-- **Why it ends there is said only where it is so**: "the last boss stays beaten" after a boss, "the game has changed since" where a newer build could keep no more of it.
+- **A newer build of the game keeps the way.** Where a step leads to another page than it did on the build the run was played on, it is gone over in one press, to where the fight or the stop began, and forward again the same. What differs and shows on no page costs nothing of the way; whoever then plays a step he had not taken there may have other luck.
+- **A save of before 2026-12-26** may hold a longer way. It is cut to this as it is loaded, and nothing is said.
+- **Why it ends there is said only where it is so**: "This is where you came in." in a fight and in a shop alike, "The run began here." on its first pages, "the game has changed since" where a newer build could keep no more of it.
+- **The first page of a game says nothing of UNDO** (the owner, 2026-12-26). Every game's wiki does, as the last step of how a run goes (`UNDOES` in `packages/wiki/src/entries.ts`); the game writes nothing for it.
 
 ## What a game writes
 
@@ -40,7 +45,9 @@ Most of it needs nothing. Look at these five:
    and stands at its end. CSS animations that end are finished by the shell; those that run for ever are left alone.
 4. **A stage that remembers.** One who is dead, gone or on the move in the game's own scenery has to come back when the scene says so, on the same page and in the
    same fight. In Last Train the train stayed dead in the fight UNDO had brought back, and its foes stood off the page.
-5. **`engine.marks` with `act: true`** on the fight that ends an act: `coreMarks` does it. Without it Regular goes back to the run's start.
+5. **`engine.marks` and where he stands.** A fight begins where the marks say so (`coreMarks` does it). A stop is known by its place on the map: its
+   fight, what that paid and the map after it are one stop (`stopOf` in `src/session/stood.ts`). A run on no map is told by the names `stood` gives; there a page that goes on from
+   the one before it says `on: true`. A game that has neither marks nor names goes back to the run's start.
 
 `GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
 name, the stop's name and its kind from the observation. `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line

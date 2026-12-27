@@ -11,7 +11,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { DOUBLE, RULES } from "../../mechanics/moult.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
-import { drawsSay, inItSays, moultSays } from "../../mechanics/waits.ts";
+import { drawsSay, inItSays, moultSays, namedSays } from "../../mechanics/waits.ts";
 import type { Range } from "../../mechanics/ends.ts";
 import { healthLost, wakesWith } from "../ends.tsx";
 import type { Shape } from "../engine.tsx";
@@ -153,7 +153,7 @@ function OneCast(props: { readonly n: number; /** So many attacks lie in it. */ 
   return (
     <>
       <span {...tip} aria-hidden="true" data-region="cast-body" style={at({ x: r.x + r.w / 2 - 0.3 * height, y: r.y + r.h, w: height * 0.6, h: Math.max(0, feet.y - r.y - r.h) })} />
-      <span {...tip} data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
+      <span {...tip} data-table="" data-region="cast" data-tip-clear="" className="display" role="img" aria-label={says.title} style={{ ...at(r), boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: 0, background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", zIndex: "var(--z-live)" }}>
         <Glyph name={glyph} size={small ? 19 : 26} />
         <span style={{ fontSize: small ? 18 : 24, lineHeight: 1 }}>{n}</span>
         {(props.holds ?? 0) > 0 && <span data-holds={props.holds} style={{ display: "inline-flex" }}><Glyph name="hit" size={small ? 17 : 22} /></span>}
@@ -171,7 +171,7 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
   const { view: v, shell, shown } = props, { holds, boundless } = props.peek ?? v, after = props.peek === null ? null : cutOf(props.peek), high = props.low === true ? 28 : props.phone ? 34 : 42, named = props.named?.n ?? null;
   // A stranger had 27, thought to keep 20 and woke with 9: what is left of it stands beside it, and what goes is struck on the bar (2026-12-23).
   const has = props.peek?.shell ?? shell, wakes = props.wakes !== null && !props.woken && (props.wakes.least !== has || props.wakes.most !== has) ? props.wakes : null, left = wakes?.least ?? null;
-  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `Have ${props.named.n} on as this turn ends: ${props.named.off === 0 ? "you do, and it costs you nothing" : `the difference costs you ${props.named.off} health now`}. `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` }, { page: "t:holds" });
+  const tip = useTip({ title: v.boundless ? `Shell ${shell}` : `Shell ${shell} of ${v.holds}`, line: `${props.named === null ? "" : `${namedSays(props.named.n, props.named.off)} `}${wakes === null ? "" : `If you end the turn now you wake with ${healthLost(wakes)}. `}${v.boundless ? "Your shell holds any amount." : `What goes over ${v.holds} is lost.`} ${DOUBLE}` }, { page: "t:holds" });
   return (
     <span {...tip} data-region="shell" data-tip-clear="" role="img" aria-label={`Shell ${shell}${v.boundless ? "" : ` of ${v.holds}`}${wakes === null ? "" : `, ${healthLost(wakes)} as you wake`}`} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -201,7 +201,7 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
   const was = useHardened(now, props.hardens), bar = useRef<HTMLDivElement>(null), pad = 8;
   useFistsFly(bar, left !== null, fistsOn(now), pace, now.gets);
   return (
-    <div ref={bar} data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
+    <div ref={bar} data-table="" data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
       <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} named={props.named} phone={props.phone} low={props.low === true} wide={props.wide - 2 * pad - 2} />
       <Limbs v={props.woken && peek !== null ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />

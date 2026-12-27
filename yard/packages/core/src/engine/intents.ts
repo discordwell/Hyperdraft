@@ -340,3 +340,8 @@ export function aboutToSwing(es: EncSim, e: EnemyState): boolean {
     return enemyDef(es.game.content, enemy).healthShows === true && es.enc.enemies.some((x) => x.enemy === enemy && (cast === undefined || x.cast === cast));
   });
 }
+
+const ownGo = fact((effect: Effect): boolean => opsIn(effect).some((op) => op.op === "flee" || (op.op === "damage" && op.target.sel !== "player")));
+
+/** Whether he has a move that strikes one of his own or takes somebody off the board (the strikers and the Specials, Both Sides of the Street): a blow another of them has ready may never land. */
+export const clearsHisOwn = (es: EncSim, e: EnemyState): boolean => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => ownGo(actionDef(enemyDef(es.game.content, e.enemy).pattern, a.id, es.run.difficulty).effect));

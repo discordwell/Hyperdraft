@@ -196,7 +196,7 @@ const withOre = (s: DelveState, ore: Readonly<Record<string, number>>, run: obje
 
 describe("a card says one level and one number wherever it stands", () => {
   // Regression (a fresh player, 2026-12-22): with Night's Bargain every card in the hand still said its old level and numbers,
-  // Keld's Heirloom 3 and 12 where it was 4 and 24 once laid; and the Rise she has was on a laid card alone. LN449, LN450:
+  // Heirloom 3 and 12 where it was 4 and 24 once laid; and the Rise she has was on a laid card alone. LN449, LN450:
   // nor could one see the level a Hone or the Heirloom gives for the fight.
   it("in the hand as laid on an empty course: under every keepsake, with a level kept for the fight, and with her Rise", () => {
     const same = SOME.flatMap((k, i) => ((tier, f) => (JSON.stringify(f.hand) === JSON.stringify(f.laid) ? [[k, tier, f.hand[0]] as const] : []))(1 + (i % 2), both(holding(k, 1 + (i % 2), []))));
@@ -234,7 +234,7 @@ describe("a card says one level and one number wherever it stands", () => {
 });
 
 describe("the forge", () => {
-  // 2026-12-12: a raise's price stood in a metal the act does not give; 2026-12-22: with Keld's File the Pick's tile said 3
+  // 2026-12-12: a raise's price stood in a metal the act does not give; 2026-12-22: with File the Pick's tile said 3
   // ore while the pack held them and 4 while it was short; 2026-12-23: another number once she held the red ore.
   it("a raise costs what its tile says, in every act, whatever keepsakes she holds, and with one ore less there is no raise", () => {
     let raises = 0;

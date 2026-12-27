@@ -193,6 +193,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** The fights it is good for pay no relic: what a stop promises leaves it out. The fight itself is the module's (`EncounterState.noRelic`). */
+  readonly noRelic?: true;
   /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
   readonly apart?: string;
   /**
@@ -1141,6 +1143,11 @@ export type FenceDef = {
    */
   readonly attacks?: number;
   /**
+   * From this act on, the first card of the shelf is one of these, while one of them can be offered; absent, none is asked for. (santa, 2026-12-26: of 55 first
+   * runs that came to its last act, 7 had been offered one card that is any help in a long fight, and a long fight is what it ends with.)
+   */
+  readonly sure?: { readonly from: number; readonly cards: readonly CardId[] };
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
@@ -1652,6 +1659,13 @@ export type MapRules = {
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
   readonly waits?: readonly ("last" | "idle" | "rooms" | "acts" | "acted" | "start")[];
+  /**
+   * An act is finished before the next one begins (santa, 2026-12-25: "you really should pick the card, then the present,
+   * then the act rollover"): the boss's reward has no relic in it, the board stays in the old act for as long as a module
+   * asks for something there, and the choice of the boss's relic is the first thing of the new act, on its map
+   * (days.ts `actEnds`). Absent: the relic comes before the card, and the new act begins after both.
+   */
+  readonly finishes?: true;
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals

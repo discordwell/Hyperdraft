@@ -1,7 +1,12 @@
 // Trying a choice (src/weigh.ts, BRIEF 5.172), on fights whose worth is known.
 
 import { expect, it } from "vitest";
-import { tellWeighed, type Tried, weigh } from "../src/weigh.ts";
+import type { Game } from "@yard/core";
+import { newRun, seed } from "@yard/core";
+import { game } from "../../../harness/scaffold/content/index.ts";
+import { madeBigger } from "../src/bigger.ts";
+import type { Trial } from "../src/trials.ts";
+import { tellWeighed, type Tried, weigh, weighChoice } from "../src/weigh.ts";
 
 /** Luck of a fight, the same for whoever fights it: from -0.5 to 0.5. */
 const luck = (round: number): number => ((Math.imul(round + 1, 2654435761) >>> 0) / 4294967296) - 0.5;
@@ -32,13 +37,25 @@ it("does not call a winner where luck alone decides", () => {
 
 it("says what the mean hides: a fight where it is otherwise, and a card that was hardly played", () => {
   const one = (key: string | null, of: Partial<Tried>): Tried => ({ key, also: [], verdict: "open", fights: 72, score: 0.5, behind: 0.02, sure: 0.02, apart: [], played: null, ...of });
-  const its = [one(null, {}), one("shield", { apart: [{ role: "boss", behind: -0.1, sure: 0.03 }], played: 1.4 }), one("whistle", { verdict: "less", behind: 0.09, played: 0.2 }), one("sword", { verdict: "best", behind: 0, played: 2 })];
+  const its = [one(null, {}), one("shield", { apart: [{ role: "boss", behind: -0.1, sure: 0.03 }], played: 1.4 }), one("whistle", { verdict: "less", behind: 0.09, played: 0.2 }), one("drum", { verdict: "less", fights: 12, behind: 0.15, sure: 0.12 }), one("sword", { verdict: "best", behind: 0, played: 2 })];
   expect(tellWeighed(its, (key) => key)).toEqual([
     "sword: ahead, but too close for 72 fights to tell from the next 2",
     "as it is now: too close to tell (2 of 100 health a fight behind, give or take 4); 72 fights",
     "shield: too close to tell (2 of 100 health a fight behind, give or take 4); 72 fights; against the boss alone 10 ahead, give or take 6",
     "whistle: a little worse (9 of 100 health a fight behind, give or take 4); 72 fights; the card was played 0.2 times a fight, so it was hardly tried",
+    "drum: fell behind early and was left out (15 of 100 health a fight behind, give or take 24); 12 fights",
   ]);
   // Some answer has to be taken: so one is named ahead whatever the fights say, and "no difference" is said only where there was none.
   expect(tellWeighed([one("oar", { verdict: "best", behind: 0 }), one("rope", { verdict: "same", behind: 0, sure: 0 })], (key) => key)).toEqual(["oar: ahead", "rope: no difference, every fight went the same; 72 fights"]);
+});
+
+// Weighing on Pelagic's map did not come back in ten minutes (2026-12-26): what makes its fights ready waited for foes without health.
+it("leaves whoever has health some of it, however small the foes are made", () => {
+  const weak = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([id, e]) => [id, { ...e, hp: 4 }])) } } as Game;
+  expect(Object.values(madeBigger(weak, { health: 0.1, blows: 0.1 }).content.enemies).map((e) => e.hp)).toEqual(Object.keys(game.content.enemies).map(() => 1));
+});
+
+it("asks for no fight where no answer changes the deck", () => {
+  const asked = new Proxy<readonly Trial[]>([], { get: () => { throw new Error("a fight was asked for"); } });
+  expect(weighChoice(game, newRun(game, { seed: seed(1), difficulty: "regular" }), {}, {}, asked)).toEqual([]);
 });

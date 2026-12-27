@@ -30,14 +30,14 @@ import { ASKED, FIGHT_TURNS, LAST_TURN, LIMBS, PREPARES, RUTH_COMES, SCRIPT, TYP
 import type { FightTurn, ScriptLine } from "../../content/act3/script.ts";
 import type { CageEvent, CageState, DoormanGate, GateData, GateStage, GateState, WholeGate } from "../types.ts";
 import { CAGE, key } from "../types.ts";
-import { caseDataOf, keyStepIn, queueOf } from "./data.ts";
+import { caseDataOf, keyStepIn, queueOf, stillLoose } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { cagePort } from "./port.ts";
 import { beastMode } from "./beast-mode.ts";
 import { checkBag } from "./bag.ts";
 import { keyWorth, ringWorth } from "./ring.ts";
 import { fieldSays } from "./field-words.ts";
-import { FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
+import { COMES_TO, FIELD_BLOCK, LOST_THERE, TWO_FIGHTS } from "./room-words.ts";
 import { numberWord, scriptSaid } from "./words.ts";
 
 /** Which of the last fights this is, or undefined in any other room. */
@@ -178,7 +178,9 @@ export function afterDoors(es: EncSim, s: CageState): void {
     return;
   }
   if (g.fight !== "doorman" || s.gate?.stage !== "two" || !shutIn(es, g.risen)) return;
-  if (queueOf(es.game, es.run.flags).some((enemy) => !s.cells.some((c) => c.kinds.includes(enemy)))) setFlag(es, g.out as FlagId);
+  // Who was walked past and is shut in by now is loose no more; whoever still is, the ending names.
+  es.run.flags = stillLoose(es.game, es.run.flags, new Set(s.cells.flatMap((c) => c.kinds)));
+  if (queueOf(es.game, es.run.flags).length > 0) setFlag(es, g.out as FlagId);
   s.waiting = [];
   s.inCage = [];
   if (es.enc.enemies.length > 0) leave(es, es.enc.enemies.map((e) => e.uid));
@@ -420,9 +422,9 @@ export const goesOn = {
       ? []
       : [
           // 2026-12-25, BRIEF 5.169, the owner's exact words: "Take the W"
-          { payload: LEAVE, name: "Take the W", price: "", gives: "The run is won.", forced: true, worth: 1 },
+          { payload: LEAVE, name: "Take the W", price: "", gives: `${COMES_TO.leave.won}. ${COMES_TO.leave.stays}.`, forced: true, worth: 1 },
           // 2026-12-25, BRIEF 5.169, the owner's words: "enter with Ruth"
-          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)}`, forced: true, worth: 0 },
+          { payload: ENTER, name: "Enter with Ruth", price: LOST_THERE, gives: `${TWO_FIGHTS} ${inThere(game, run)} ${fieldSays(1, "it", FIELD_BLOCK)} ${COMES_TO.enter.won}. ${COMES_TO.enter.lost}.`, forced: true, worth: 0 },
         ],
   /** Takes one, or null for a payload that is not one of them. Going on starts the fight the run was asked about (core `HubActs.starts`); the run is won once nothing asks any more. */
   apply: (sim: Sim, payload: string): boolean => {

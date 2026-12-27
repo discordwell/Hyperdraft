@@ -4,8 +4,9 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, Content, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
-import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
-import { endingLine, heldText, moveSaid, twiceSaid } from "./text.ts";
+import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, midSentence, moveSaid, playerEvents, relicWord, statusKit, statusNameIn, statusSaid, sumSaid, sumShort } from "@yard/core";
+import { endingLine } from "./page-between.ts";
+import { energyWord, heldText, twiceSaid } from "./page-fight.ts";
 import { foeName, vocabularyOf } from "./names.ts";
 
 const capital = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
@@ -355,7 +356,7 @@ function names(list: readonly string[]): string {
  * Rules 166-168 as the relics leave them, said once a turn's draw has been rolled: which cards will miss (or, under
  * Iron Liver, cost more to hit), and which have dead symbols (or, under Rosa's Tab, spend as a wild).
  */
-function marksLines(screen: EncounterView, card: (uid: CardUid) => string): string[] {
+function marksLines(screen: EncounterView, card: (uid: CardUid) => string, w: Words): string[] {
   const out: string[] = [];
   const misses = screen.hand.filter((h) => h.miss === "misses").map((h) => card(h.uid));
   const sweeps = screen.hand.filter((h) => h.miss === "sweeps").map((h) => card(h.uid));
@@ -364,7 +365,7 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
   const each = (list: readonly string[], one: string, many: string) => (list.length === 1 ? one : many);
   if (misses.length > 0) out.push(`${names(misses)} ${each(misses, "misses", "miss")} this turn: no damage, the rest of the text happens.`);
   if (sweeps.length > 0) out.push(`${names(sweeps)} ${each(sweeps, "misses", "miss")} this turn, and ${each(sweeps, "hits", "hit")} all enemies instead.`);
-  if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more energy to play, and ${each(paid, "it hits", "they hit")}.`);
+  if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more ${energyWord(w)} to play, and ${each(paid, "it hits", "they hit")}.`);
   if (dead.length > 0) {
     const spend = screen.drinking.relief.deadSpendsWild ? `${each(dead, "it spends", "each spends")} as 1 wild` : `${each(dead, "it cannot", "they cannot")} be spent`;
     out.push(`${names(dead)} ${each(dead, "has", "have")} dead symbols this turn: ${spend}.`);
@@ -559,7 +560,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const sayMarks = () => {
     marksDue = false;
     if (after.screen.view !== "encounter") return;
-    lines.push(...marksLines(after.screen, n.card));
+    lines.push(...marksLines(after.screen, n.card, w));
   };
   // A card whose name holds a comma ("Hello, Everybody!") is told apart by semicolons (beast T5 r3, S13: "You draw Duck,
   // Hello, Everybody!, Surprise!." read as two cards called Hello and Everybody!); a turn with none keeps its commas. The
@@ -625,8 +626,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         const pile = join === undefined || e.from !== "deck" ? null : pileName(e.to);
         if (join !== undefined && pile !== null) {
           // The Ragpicker's Rags said only "Bruise joins your deck", naming neither who nor which pile (tier 2 pilot 1, wording 14).
-          lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
+          const goes = ` goes ${pile}${join.leaves}.`, who = `${join.by}${n.card(e.card)}`;
+          lines[join.at] = `${who}${goes}`;
           joined.delete(e.card);
+          // Several of a kind, one after another, are one line: the four Cinders of a highball said the same four times (2026-12-26).
+          const last = join.at === lines.length - 1 ? lines[join.at - 1] : undefined;
+          const many = last === `${who}${goes}` ? 1 : last?.startsWith(`${who} ×`) === true && last.endsWith(goes) ? Number(last.slice(who.length + 2, -goes.length)) : 0;
+          if (many > 0) lines.splice(join.at - 1, 2, `${who} ×${many + 1}${goes}`);
         } else if (taking && !took && e.from === "window" && e.to === "hand") {
           took = true;
           lines.push(`${n.card(e.card)} comes to your hand.`);
@@ -857,6 +863,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.relic(e.relic)} is used up.`);
         break;
       case "cardGained": {
+        // What a foe set there is no card of hers: its own line says where it stands.
+        if (e.foes === true) break;
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime === "encounter" ? w.fight : e.lifetime})`;
         joined.set(e.card, { at: lines.length, by, leaves });
         lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
@@ -897,7 +905,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "energy":
         // Where cards are paid for in money the two are one, and it has just been told (engine/energy.ts `paysGold`).
-        if (e.delta > 0 && !paysGold && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
+        if (e.delta > 0 && !paysGold && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} ${energyWord(w)} (${e.after}).`);
         break;
       case "triggered":
         triggeredThisTurnStart = true;
@@ -908,14 +916,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (within.includes("play") && e.actor !== null) {
           const now = n.intentNow(e.actor);
           // One that just came in had no intent to change (tune-midcheck, 2026-12-06).
-          // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more.
+          // A move lost is said in the game's words for it (Words.hesitates, HG), and then says nothing more: "will Hesitate: now
+          // Hesitate" stood under Santa Claude's Basket (2026-12-25).
           const hesitates = w.hesitates ?? "will Hesitate";
           // Regression (a test player of Mothlight's, 2026-12-25): "Droplet 3 arrives. Droplet 3 intends Drip 10." read as a
           // blow of this turn, and one that has just come in makes none.
           const justIn = after.screen.view === "encounter" && after.screen.enemies.some((x) => x.uid === e.actor && x.justIn);
           if (arrivedNow.has(e.actor)) lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : now === null ? "shows its intent" : justIn ? `makes no move this turn, and for the next intends ${now}` : `intends ${now}`}.`);
-          else if (e.hesitate && w.hesitates !== undefined) lines.push(`${n.enemy(e.actor)} ${hesitates}.`);
-          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
+          else lines.push(`${n.enemy(e.actor)} ${e.hesitate ? hesitates : `changes its intent${now === null ? "" : `: now ${now}`}`}.`);
         }
         break;
       case "encounterStarted":
@@ -933,7 +941,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "cardRemoved":
-        lines.push(`${n.card(e.card)} leaves your deck.`);
+        if (e.foes !== true) lines.push(`${n.card(e.card)} leaves your deck.`);
         break;
       case "cardUpgraded": {
         // HG (ask T5-chassis-text 3): where the game words its tiers, a card raised says the tier it reaches ("Drive Home is

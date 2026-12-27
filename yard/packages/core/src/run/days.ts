@@ -32,7 +32,7 @@ import {
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { doorOpens } from "./door.ts";
-import { healRun, panelsOf, winRun } from "./rewards.ts";
+import { healRun, openGifts, panelsOf, winRun } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
@@ -174,6 +174,7 @@ function goStraightOn(sim: Sim): void {
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
+  if (actEnds(sim)) return;
   if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null || mapRulesOf(game)?.waits?.includes("acted") === true) return;
   const ways = travelActions(game, state);
@@ -181,6 +182,14 @@ function goOnFromBoard(sim: Sim): void {
   if (way === null || way.t !== "travel") return;
   const stop = openStops(game, state.run).find((s) => s.id === way.stop);
   if (stop !== undefined && !waitsAt(game, state.run, stop)) travel(sim, way.stop);
+}
+
+/** The act's last fight is won and paid, and nothing is asked on its board any more: the next act begins (content `MapRules.finishes`). Whether it did. */
+export function actEnds(sim: Sim): boolean {
+  const { game, state } = sim, { map } = state.run;
+  if (map === undefined || state.screen.screen !== "board" || stopAt(map)?.kind !== LAST_STOP || holdsMore(game, state.run)) return false;
+  endDay(sim);
+  return true;
 }
 
 /**
@@ -223,6 +232,10 @@ export function endDay(sim: Sim): void {
     for (const card of deckCards(run)) if (card.lifetime === "act") dropFromRun(sim, card.uid);
   }
   startDay(sim);
+  const { opens } = run;
+  if (opens === undefined) return;
+  delete run.opens;
+  openGifts(sim, [opens]);
 }
 
 /** Follow actions for one open lead: one per playable route (rules 119, 122, 147). */

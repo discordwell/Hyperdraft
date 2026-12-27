@@ -33,6 +33,8 @@ export const attack: OpModule<"attack"> = {
   },
   text(said, tc) {
     const op = tc.combat === null ? said : attackNow(tc.combat.es, said, tc.combat.ctx);
+    // A foe's hit that a module gives no times to land (`FoeRules.attack`: the Adder's heads that are gone) has no words.
+    if (op.sized === true && op.times === 0) return "";
     const hits = hitsPhrase(tc, op.times);
     const size = sizedByWords(tc, op) ? "damage" : quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n, op.landed) });
     return `${words(size, hits)}${hitWordsText(tc, op)}`;

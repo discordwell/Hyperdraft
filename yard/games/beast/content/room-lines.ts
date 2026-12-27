@@ -24,6 +24,7 @@ const ruth = (text: string): RoomLine => ({ by: "keeper", text });
 const loud = (text: string): RoomLine => ({ by: { loud: O5 }, text });
 const it = (thing: EnemyId, text: string, all?: true): RoomLine => ({ by: { thing, ...(all === undefined ? {} : { all }) }, text });
 
+const GUARD = one("guard"), SHIELD = one("hands"), RESEARCHER = two("chair");
 const GREY = one("grey"), DOG = one("scp_939"), JUMPS = one("scp_2006"), GORILLA = one("gorilla");
 const DIRECTOR = two("director"), DOCTOR = two("scp_049");
 const COMPUTER = three("scp_079"), MASK = three("scp_035"), REPTILE = three("scp_682");
@@ -55,6 +56,10 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 1.
   catcher: { in: [it(one("moth"), "Run! There's a house after me!"), he("How big?"), it(one("moth"), "Two bedrooms!")] },
   drains: { comes: [it(one("guard"), "I wasn't asleep."), he("You were snoring!")] },
+  // Why somebody of the Foundation stands beside an SCP is seen in the room and never said (2026-12-27, the owner: "invisible lore"
+  // that doesn't "force the lore onto the player"). So this line, The Wish's, The Meeting's and The Flagpole's are jokes and no reasons.
+  guards: { in: [it(GUARD, "It thinks I'm its mother.")] },
+  wish: { in: [it(SHIELD, "I read most of it.")] },
   wheels: { in: [he("Hi, Doctor! Your legs just growled at me!")] },
   gorillas: { in: [it(GORILLA, "This is a revolution!"), he("I love it! Who's in charge?"), it(GORILLA, "I am.", true)] },
   cell_nine: SIGNS,
@@ -62,7 +67,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   years: SIGNS,
   boss: {
     in: [it(GREY, "Don't mind me."), he("Okay!"), ruth("No. Mind him.")],
-    won: [it(GREY, "You won't remember this."), ruth("I've been after him for six years."), he("After who?")],
+    won: [it(GREY, "I was never here."), ruth("I've been after him for six years."), he("He was right there!")],
   },
   boss_939: {
     in: [it(DOG, "It's my first day."), he("No it isn't!"), ruth("That wasn't me. Don't talk.")],
@@ -75,6 +80,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 2.
   a2_nets: OUT,
   a2_rats: OUT,
+  a2_meeting: { in: [he("Hi, kitty!"), it(RESEARCHER, "That is the auditor.")] },
   a2_mid: HELD,
   a2_white_room: HELD,
   a2_quiet_room: HELD,
@@ -91,6 +97,7 @@ export const ROOM_LINES: Readonly<Record<string, RoomLines>> = {
   // Act 3.
   a3_dogs: { in: [ruth("Whatever you do, don't throw anything."), he("FETCH!")] },
   a3_dock: { in: [ruth("There's nothing behind that door."), he("Then who's that?")] },
+  a3_pole: { in: [it(three("hands"), "He's on our side."), he("Does he know?")] },
   a3_gate: gate(ruth("You told me that was everybody."), he("They looked busy!")),
   a3_gate_chains: gate(ruth("It's all right. It's on seven chains."), he("I can see one.")),
   a3_gate_fire: gate(he("Sir! You're on fire!"), ruth("He knows.")),

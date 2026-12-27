@@ -122,6 +122,14 @@ export type PackWikiData = {
   readonly cardPictures?: string;
   /** Pictures the game keeps in files of its own, by the key a page names: each a path from the repo's root. They stand before what `drawn` draws. */
   readonly files?: Readonly<Record<string, string>>;
+  /**
+   * How many pixels across a picture is at most on a page that lists all of a kind (`cards/index.html`), by its frame's
+   * class (`cf-art`, `pic-figure`, `pic-relic`, `pic-tile`): forty paintings are not fetched whole for frames an inch wide
+   * (2026-12-25). Absent, or for a frame it does not name, the picture goes as it is.
+   */
+  readonly listed?: Readonly<Record<string, number>>;
+  /** Rules of the game's own after the site's stylesheet, for a game that has no `look`: what stands behind its pictures. */
+  readonly sheet?: string;
   /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
   readonly look?: WikiLook;
 };
@@ -329,5 +337,7 @@ export function packWiki(g: PackGame, data: PackWikiData = {}, terms?: GameTerms
     ...(data.credits === undefined ? {} : { credits: data.credits }),
     ...(data.licence === undefined ? {} : { licence: data.licence }),
     ...(data.basedOn === undefined ? {} : { basedOn: data.basedOn }),
+    ...(data.listed === undefined ? {} : { listed: data.listed }),
+    ...(data.sheet === undefined ? {} : { sheet: data.sheet }),
   };
 }

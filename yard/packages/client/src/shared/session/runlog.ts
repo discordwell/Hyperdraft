@@ -23,13 +23,13 @@ import { PLAYER_KEY } from "./keys.ts";
 import { SAVE_KEY, STORAGE_PREFIX } from "./save.ts";
 
 export { PLAYER_KEY };
-export const OUTBOX_KEY = `${STORAGE_PREFIX}outbox`;
+const OUTBOX_KEY = `${STORAGE_PREFIX}outbox`;
 
 /** Characters of chunks queued while the address does not answer; past it the oldest go. */
-export const OUTBOX_CHARS = 400_000;
+const OUTBOX_CHARS = 400_000;
 
 /** How chunks leave the page: a POST's HTTP status (0: no answer, offline), and a beacon for a page being hidden. */
-export type Transport = {
+type Transport = {
   post(url: string, body: string): Promise<number>;
   beacon(url: string, body: string): boolean;
 };

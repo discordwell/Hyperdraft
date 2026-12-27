@@ -5,10 +5,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useContext, useState } from "react";
 import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
-import { dollars, goldBounds } from "@yard/core";
+import { dollars, favorLine, goldBounds } from "@yard/core";
 import { StoreContext, useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { HisThings, favorLine } from "../shared/ui/His.tsx";
+import { HisThings } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -313,8 +313,8 @@ export function faceScaleAt(w: number, narrow: number, wide: number): number {
 }
 
 /** Where faceScaleAt's ramp starts and ends: it ends at the layout's step, so 1280 and wider draw as before. */
-export const FACE_RAMP_FROM = 1180;
-export const FACE_RAMP_TO = 1280;
+const FACE_RAMP_FROM = 1180;
+const FACE_RAMP_TO = 1280;
 
 /** The card reward's offers: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;

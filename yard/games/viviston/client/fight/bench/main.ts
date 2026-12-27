@@ -1,0 +1,61 @@
+// The board alone: on the toy's rules, ?fight=pikes|mortar|comb|warden&deck=plain|strong|wild&seed=1, or on the fight's own (real.ts). &her=0: without her.
+
+import { PARTS } from "../../../content/cards.ts";
+import { NAMES, NAMES_PHONE, fold, named, pitch, under, UNDER } from "../ink.ts";
+import type { Ev, Fight, Hand } from "../seam.ts";
+import { mount } from "../mount.ts";
+import { beats, lasts } from "../play.ts";
+import { rules } from "../rules.ts";
+import { cityOnBoard } from "../../../look/city/on-board.ts";
+import { STARTER_BODY } from "../../start.ts";
+import { boxPart, partsOf } from "../../her.ts";
+import { body as made } from "../../ship.ts";
+import type { Her } from "../../ship.ts";
+import { realFight } from "./real.ts";
+import { toy } from "./toy.ts";
+
+const q = new URLSearchParams(location.search), $ = (id: string) => document.getElementById(id) as HTMLElement;
+const game = q.has("real") ? realFight(q) : toyFight();
+function toyFight(): ReturnType<typeof realFight> {
+  let s = toy.start({ seed: +(q.get("seed") ?? 2), fight: q.get("fight") ?? "pikes", deck: q.get("deck") ?? "plain" }) as Fight;
+  const before: Fight[] = [];
+  return { see: () => s, legal: () => toy.legal(s), crates: s.things.filter((t) => t.kind === "crate").length, act(key) { const r = toy.step(s, key); if (key === "end") before.length = 0; else before.push(s); s = r.state; return r.events as readonly Ev[]; }, back() { const b = before.pop(); if (b === undefined) return false; s = b; return true; } };
+}
+let see = game.see(), ship: Her | null = null, lifted: readonly string[] = [];
+const body = { ...STARTER_BODY, containers: game.crates, racks: 16 };
+const parts = () => partsOf(body).map((p) => (lifted.includes(p.id) ? { ...p, hurt: 0.97 } : p));
+const phone = (): boolean => innerWidth < 1000;
+const stands = (): void => void ship?.tell({ view: { is: "whole", at: { x: innerWidth * 0.5, y: innerHeight * (phone() ? 0.54 : 0.57) }, long: innerWidth * 0.8 } });
+if (q.get("her") !== "0") { ship = made.make($("her"), { quality: "high", still: q.has("still") }); void ship.tell({ parts: parts(), hang: false }); stands(); }
+let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
+const board = mount($("layers"), $("page"), {
+  rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: cityOnBoard(() => ({ city: 1, lightsMax: 40 })),
+  her: { coming: () => ship?.coming() ?? false, place: (id) => ship?.place(id) ?? null, tell: (what) => void ship?.tell(what), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, canvas: () => ship?.canvas() ?? null, under: (x) => ship?.under(x) ?? null, arms: made.arms, lifted: (ids) => { lifted = ids; void ship?.tell({ parts: parts() }); } },
+  act(key) {
+    before = see;
+    const events = game.act(key), ms = lasts(events);
+    see = game.see();
+    played = { n: (played?.n ?? 0) + 1, key, events };
+    if (ms > 0) { began = performance.now(); show(before); setTimeout(() => { began = null; show(see); }, ms); } else show(see);
+  },
+});
+const show = (at: Fight): void => board.show({ see: at, next: see, played, clock: () => (began === null ? null : performance.now() - began), legal: new Set(began === null ? game.legal() : []) });
+const size = (): void => board.size(innerWidth, innerHeight, phone() ? 40 : 54 * (innerWidth / 1728), phone());
+addEventListener("resize", () => { stands(); size(); }); size(); show(see);
+void ship?.tell({ wounds: { ...see.wounds.map((w) => (w.n === 0 ? 0 : Math.min(1, 0.28 + w.n / 22))) } });
+$("end").onclick = () => board.stage.end();
+$("undo").onclick = () => { if (began === null && game.back()) { see = game.see(); played = null; show(see); } };
+/** Every part grown every way, as its words stand under one of so many hands in this window: those that have no room. */
+function cut(hands: number): { readonly parts: number; readonly short: readonly string[]; /** Names too wide for their place. */ readonly wider: readonly string[] } {
+  const g = document.createElement("canvas").getContext("2d") as CanvasRenderingContext2D, z = Math.min(innerWidth / 1728, innerHeight / 934), small = phone(), room = pitch(innerWidth, small ? z * 1.42 : z, hands, small), wide = room.words, short: string[] = [], wider = new Set<string>();
+  let parts = 0;
+  for (const card of Object.keys(PARTS)) for (const way of [null, "own", "metal", "both"]) {
+    const lines = fold(g, rules.short({ card, way } as unknown as Hand), wide, under(z) * z);
+    parts++;
+    const name = rules.name({ card, way } as unknown as Hand);
+    if (!(small ? named(g, name, room.name, NAMES_PHONE, 1) : named(g, name, room.name, NAMES, z)).fits) wider.add(name);
+    if (lines.length > UNDER) short.push(`${card} ${way}: ${lines.join(" / ")}`);
+  }
+  return { parts, short, wider: [...wider] };
+}
+Object.assign(globalThis, { bench: { get see() { return see; }, get busy() { return began !== null; }, /** What happened last, and when: `[ms, event]`. */ get beats() { return beats(played?.events ?? []).list.map((b) => [Math.round(b.at), b.e]); }, stage: board.stage, get ship() { return ship; }, cut } });

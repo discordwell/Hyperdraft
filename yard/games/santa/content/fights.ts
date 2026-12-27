@@ -14,14 +14,18 @@ const GUTTER = ["timeout_small", "timeout", "timeout_big"] as const;
 export const FIGHTS: readonly CaseDef[] = [
   // The easy ones, for the first two houses.
   fight("first", "The Flat over the Bakery", "normal", ["flaky", 60]),
-  fight("clock", "The Hall Clock", "normal", ["cron", 80]),
+  fight("clock", "The Hall Clock", "normal", ["cron", 56]),
 
   fight("puddle", "The Bathroom Floor", "normal", "leak"),
   fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
   fight("pantry", "The Goose in the Pantry", "normal", "merge", "merge2"),
   fight("door", "The Front Door", "normal", "spam"),
+  // The promotion's own (the owner, 2026-12-27): alone; behind the banner one has to accept first; and signing up brings letters.
+  fight("offer", "The Offer on the Table", "normal", "terms"),
+  fight("consent", "The Consent Form", "normal", "cookie", ["terms", 62]),
+  fight("newsletter", "The Newsletter", "normal", ["spam", 34], ["terms", 50]),
   // A drop that grows while something else has to be guarded against every other turn.
-  fight("both", "The Night Kitchen", "normal", ["flaky", 36], ["leak", 54]),
+  fight("both", "The Night Kitchen", "normal", ["flaky", 34], ["leak", 50]),
   // It grows behind the tablecloth, where nobody can get at the tap.
   fight("table", "The Laid Table", "normal", "cookie", "leak"),
   // The banner is back with the reset, and the clock strikes just before.
@@ -30,20 +34,20 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("porch", "The Porch", "normal", ...GUTTER, "zombie"),
   // He strikes his own neighbours: whatever still hangs there on the dry turn he breaks off over his own head.
   fight("landing", "The Landing", "normal", "cron", ...GUTTER),
-  // Letters on the dry turn, and a blow on every other.
-  fight("mat", "The Doormat", "normal", ["spam", 54], ["flaky", 38]),
+  // Letters on the dry turn, and a hit on every other.
+  fight("mat", "The Doormat", "normal", ["spam", 44], ["flaky", 32]),
   // The clock ends the one on the floor, if it lies there when it strikes.
-  fight("hall", "The Long Hall", "normal", "zombie", ["cron", 48]),
-  fight("attic", "The Loft", "normal", ["flaky", 44], ["flaky", 44]),
+  fight("hall", "The Long Hall", "normal", "zombie", ["cron", 42]),
+  fight("attic", "The Loft", "normal", ["flaky", 36], ["flaky", 36]),
 
   fight("web", "The Desk by the Wall", "elite", "heisenbug"),
-  // Nothing to spare for an icicle when only the first blow lands.
+  // Nothing to spare for an icicle when only the first hit lands.
   fight("eaves", "Under the Eaves", "elite", "timeout", "timeout_big", "heisenbug"),
   fight("yard", "The Yard", "elite", "watchdog"),
   // Letters are something one can feed to a dog.
-  fight("kennel", "The Dog and the Post", "elite", "spam", "watchdog"),
-  // Whoever puts the one at the boiler out first is cold at the reset; whoever does not has a test that fails harder each time.
-  fight("boiler", "The Boiler Room", "elite", ["flaky", 66], "daemon"),
+  fight("kennel", "The Dog and the Post", "elite", ["spam", 40], ["watchdog", 44]),
+  // Whoever kills the one at the boiler first has fewer tokens at the clock reset; whoever does not has a test that fails harder each time.
+  fight("boiler", "The Boiler Room", "elite", ["flaky", 52], "daemon"),
 
   fight("fireplace", "The Fireplace", "boss", "firewall"),
   fight("window", "The Big Window", "boss", "captcha"),

@@ -270,6 +270,11 @@ function swallow(es: EncSim, e: EnemyState): void {
   const { window, unseen } = es.enc.piles;
   for (const uid of [...window, ...unseen].slice(0, traitOf(es, e, "swallows")?.n ?? 0)) takeCard(es, uid, e.uid);
 }
+/** Who does so as your next turn starts, and how many it takes. */
+export function takesTop(es: EncSim): { readonly uid: EnemyUid; readonly n: number } | null {
+  const by = es.enc.enemies.find((e) => traitOf(es, e, "swallows") !== undefined);
+  return by === undefined ? null : { uid: by.uid, n: traitOf(es, by, "swallows")!.n };
+}
 /** What it swallowed comes up, once it has lost enough; of what it loses in its own turn, as yours starts, so that its blow is the one its plate showed. As it falls, core gives back what it holds. */
 function comeUp(es: EncSim, s: Fight, e: EnemyState): void {
   const t = traitOf(es, e, "swallows"), mine = read(es, s, e);

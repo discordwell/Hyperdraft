@@ -269,7 +269,7 @@ const TROPHY_NAME = 24, TROPHY_PIC = 28;
  * `row`: what the cards it stands with are read at by a player who has the text larger; its words are that large too as long
  * as its picture keeps half of its height, as a card's does.
  */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0, row: Sizes | null = null): TrophyLaid {
+function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0, row: Sizes | null = null): TrophyLaid {
   const inner = w - 20, normal = nameSize(inner, TROPHY_NAME);
   const tall = (text: number): number => wrap(t.text, text, inner).lines * text * LEAD;
   const laid = (size: number, words: readonly number[], pic: number): TrophyLaid => {

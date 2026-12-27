@@ -28,6 +28,7 @@ The file itself: `entries.test.ts`
 - A line said of one card is not read as said of its neighbour (2026-12-24, "It counts the Hype you have")
 - A file that leads nowhere says so, a line for each fault; so do a game's hints
 - A fight told as an event, and a foe whose blows hang on what is played, have no table of turns
+- One that comes into a fight has its turns there (2026-12-26, the Doorman's page had no hit on the turns he throws a lock)
 
 The search (ruling 5.138: "I like search features"): `find.test.ts`
 - A name is found whole, by its beginning, with a slip, without its article, and by the player's own word for it; whatever else stands beside it (2026-12-24, "goon turn 3" found nothing)

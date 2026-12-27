@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "game": "four-dollars",
+  "plans": [
+    {
+      "name": "drinks-long",
+      "cards": {
+        "needle_beer": 2,
+        "one_for_the_road": 2,
+        "mean_drunk": 1,
+        "bender": 1,
+        "bourbon": 2,
+        "applejack": 1,
+        "moonshine": 1,
+        "gin_rickey": 1,
+        "black_coffee": 2,
+        "red_eye": 1,
+        "dutch_courage": 1,
+        "absinthe": 1,
+        "hot_toddy": 1,
+        "forty_winks": 1
+      },
+      "out": [],
+      "better": [
+        "needle_beer",
+        "one_for_the_road",
+        "mean_drunk",
+        "bender",
+        "bourbon",
+        "applejack",
+        "moonshine",
+        "gin_rickey",
+        "black_coffee",
+        "red_eye",
+        "dutch_courage",
+        "absinthe",
+        "hot_toddy",
+        "forty_winks"
+      ],
+      "others": "own",
+      "build": "44eb2885cacce5b28ac9f4a8b8112482d30d88d4",
+      "player": "strongest",
+      "runs": 24,
+      "won": 15,
+      "acts": 4.12
+    }
+  ]
+}

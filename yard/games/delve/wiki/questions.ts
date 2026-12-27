@@ -141,7 +141,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-how-far",
       q: "How far back can I undo?",
-      a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
+      a: "On Regular to where the fight began, over whole turns, and between fights to where you came to this stop. On Hard to your last Work, and between fights to where you came to this stop, but a choice there that showed you something new stands.",
       also: ["Can I undo after I press Work?", "Can I take back a turn?", "How far back does undo go?", "Why can't I press Undo?", "Is undo different on Hard?", "Do I get fewer undos on Hard?", "How many undos do I have?", "Does undo run out?"],
     },
     {
@@ -433,14 +433,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "two-folds",
       q: "Do two Ring Walls add up?",
-      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Neither counts the other: each counts only your other walls, and no Ring Wall.",
+      a: "Yes. Each card you lay just left of a wall adds what both Ring Walls give to its health; just right, that wall hits for as much. Both ring. Each counts the other as one of your other walls, and never itself.",
       also: [
         "Does Ring Wall stack?",
         "Do Ring Walls stack?",
         "Which walls does Ring Wall count?",
         "Is a second Ring Wall worth it?",
-        "Why does my Ring Wall count too few walls?",
-        "Why does it say one other wall stands when I have three walls?",
+        "Does a Ring Wall count another Ring Wall?",
       ],
     },
   ],
@@ -837,8 +836,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "rubble-stays",
       q: "How do I get rid of the Rubble?",
-      a: "You can't get it out of your deck: no stall takes it, and the fire at a Rest won't burn it. Clear the Rubble throws it out for the fight, and it is back in the next one.",
-      also: ["What is Rubble for?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
+      a: "Lay it: it takes a block, does nothing, and is gone until the next fight. Clear the Rubble throws out all of it in your hand at once. It never leaves your deck: no stall takes it, and the fire at a Rest won't burn it.",
+      also: ["What is Rubble for?", "Can I lay Rubble?", "How do I remove Rubble from my deck?", "Why is Rubble always in my hand?", "Is Rubble gone forever when I throw it out?", "Does Clear the Rubble take the Rubble out of my deck for good?"],
     },
   ],
   "c:delve_temper": [
@@ -1009,7 +1008,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "capstone-where",
       q: "What does a Cairn do under a Capstone?",
-      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall that counts as one keeps its block, so no Capstone goes on it.",
+      a: "It activates in this Work on its block, then stands beside the blocks. There it activates first in each later Work and still counts as a Cairn. A wall takes a Capstone only if it is also a Cairn, and beside the blocks it is no wall any more.",
       also: ["Does a Cairn with a Capstone still count?", "Where does the Cairn go with a Capstone?", "Can I lay a Capstone on a wall?", "Why can't I lay Capstone?"],
     },
   ],
@@ -1137,7 +1136,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "tailings-once",
       q: "Does Dirt Heap grow when I dig more ore later?",
-      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug this fight up to then. Ore you dig later adds nothing.`,
+      a: `No. It takes its health once, as the Work you lay it in ends: ${TAILINGS} for each ore dug or shaken loose this fight up to then. Ore you get later adds nothing.`,
       also: ["Does Dirt Heap get more health when I keep digging?", "Does Dirt Heap heal?", "Should I lay Dirt Heap before I dig?"],
     },
   ],
@@ -1405,7 +1404,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leave-a-fight",
       q: "Can I run away from a fight?",
-      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to its start.",
       also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?", "Can I skip a fight?"],
     },
     {
@@ -1502,7 +1501,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "undo-bought",
       q: "Can I undo a card I picked or bought?",
-      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Regular you can go back even after that. On Hard a choice that showed you something new, such as how a gamble went, stands.",
+      a: "Yes, and a keepsake or a trade too, until you set out for the next stop. On Hard a choice that showed you something new, such as how a gamble went, stands.",
       also: ["I took the wrong card after the fight", "Can I take back a trade at the stall?", "Can I give back a keepsake?"],
     },
   ],
@@ -1596,7 +1595,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "try-again",
       q: "Can I go back after I lose?",
-      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back to where it began. On Hard a lost run is over.",
       also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
     },
     {

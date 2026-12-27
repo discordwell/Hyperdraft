@@ -5,6 +5,7 @@
 // and the look (art.tsx, flat.tsx, the skin) imports three.
 import { join } from "node:path";
 import { defineConfig } from "vitest/config";
+import { tmpTest } from "../../../packages/tmp/src/vitest.ts";
 
 const SHELL = join(import.meta.dirname, "../../../packages/shell/node_modules");
 
@@ -12,9 +13,10 @@ export default defineConfig({
   root: import.meta.dirname,
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
+    ...tmpTest,
     include: ["test/**/*.test.tsx"],
     // The fight and the pictures come behind the title (later.tsx): a test starts with them here.
-    setupFiles: ["test/deep.ts"],
+    setupFiles: [...tmpTest.setupFiles, "test/deep.ts"],
     exclude: ["**/node_modules/**"],
     testTimeout: 900_000,
   },

@@ -73,7 +73,7 @@ export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
  * plays on; 2026-12-24, as asked), whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or
  * his fear while he is low. The game is the one the observation's run is stepped against (acts.ts `gameAt`).
  */
-export function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs" | "shown">): BedAt {
+function bedAt(o: BeastObs, m?: Pick<Model, "seam" | "scene" | "after" | "obs" | "shown">): BedAt {
   // The scene after the Doorman has the music of a run that is won, until it is cut off; then the hall has only its own hum.
   if (m !== undefined && atTheScene(m)) return { act: o.run.act, boss: false, who: m.after != null || m.scene > 1 ? HALL : WON_MUSIC };
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
@@ -299,7 +299,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     muffled: (page, o) => page !== "fight" && o !== null && FLOORS.has(bedFor(page, bedAt(o))),
     // A bed stands under his blows and theirs, evened (audio/beds.ts), and goes 5 to 9 dB down under each. The whole of a
     // session is at -20 LUFS, as every game's (2026-12-23, as asked: "One loudness for all games: a whole session at -20
-    // LUFS, give or take 1.5, its peak under -1 dB"); the master gain sets it, and test/loudness.test.tsx holds it.
+    // LUFS, give or take 1.5, its peak under -1 dB"); the master gain sets it, and test/sound.test.tsx holds it.
     mix: { gain: { master: 6.2, music: -8 }, giveWay: 9 },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.

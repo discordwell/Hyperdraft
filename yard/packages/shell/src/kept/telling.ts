@@ -54,7 +54,7 @@ export function logOf(store: Keeps, runId: string): RunLog | null {
 
 /**
  * What tells a run, the shell's part and a game's own, once it is here. A fetch that was given up on is made again by whoever asks for a story next (`tellKept`).
- * Regression (found by reading, HOLD FAST's lead, 2026-12-25): kept while the line was down, a run stayed untold until the
+ * Regression (found by reading, a game's lead, 2026-12-25): kept while the line was down, a run stayed untold until the
  * page was loaded anew, and its page said that the browser had had no room for its steps.
  */
 const here = <T,>(part: Later<T>): Promise<T> =>

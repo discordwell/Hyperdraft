@@ -1,12 +1,15 @@
 # What lies underneath: the order
 
 One agent who has seen nothing of the game gets what stands under the first line, with the owner's message whole in its place, and no other
-page of ours. It takes five to ten minutes. What comes back is kept as `yard/games/X/under.md`; the telling at its head is what the owner is shown.
-Whoever designs, builds or paints gets that page, his message, and the part from "The story of a game" to "change it there".
+page of ours. It is started outside your session (`python3 yard/tools/lead/cold.py --order FILE`), or it knows what you talked of last. It takes
+five to ten minutes. What comes back is kept as `yard/games/X/under.md`; the telling at its head is what the owner is shown, within the first half
+hour, before a card or a picture is made from it: one word of his can turn it over (it was "strivers", 27 December). Where he names a kind of
+people, or says who the enemy is, a fresh writer first reads for twenty minutes how such people are really talked about, for and against (`--web`, and
+a line in the order that asks for it). Whoever designs, builds or paints gets that page, his message, and the part from "The story of a game" to
+"change it there".
 
-Then one short question to somebody who gets only the telling: "What do I do in a turn, and what makes it hard?" If they cannot say, the telling
-is squeezed or the game is not clear, and the writer mends whichever it is. (On 23 December the owner could see how to play one of six tellings, and
-one such reader the same one and no other. The judges who had read the whole pages had said nothing of it.)
+Then the cold look ([`cold.md`](cold.md)) at the telling alone, as a text. If its reader cannot say what one does in a turn and what makes it hard, the telling is
+squeezed or the game is not clear, and the writer mends whichever it is.
 
 ---
 
@@ -33,9 +36,22 @@ something has happened to you, and you go and deal with it. Then decide everythi
 - For foes, small bosses, cards and stops look first at what is really there in such a place and already funny, strange or frightening,
   before you make anything up: a twelve-foot skeleton from the garden department is better than any monster. Each does what such a thing
   would do, so that a name and a picture half tell the rule.
-- A gift, a shop, a rest is a place. A person is there only if they fight, or it is about them, or what the player does changes them.
+- A gift, a shop, a rest is a place. A person is there only if they fight, or it is about them, or what the player does changes them. Whoever
+  helps the player has a reason to, one that costs them something.
 - A line tells something one needs, or it is really funny. Any other is not printed, and nothing depends on a line having been read.
 - A choice says what it gives.
+
+The few pages that do tell something (the opening, the end of an act, the last page) are a chain of pictures. Write for each picture one plain
+sentence that says what is going on in it. Then:
+
+- Between two pictures stands "so" or "but", never only "then". The step with which it all begins (how the thing was stolen, and who helped) is the one
+  that gets left out, because you know it.
+- A fight is a link of that chain too, and so is the step from the last picture of the opening into the first fight. For each write what one sees last on
+  the one side and first on the other: where is whoever lost, what is broken and what still stands, how did one get from there to here.
+- A picture and its words say the same thing. Whoever has died does not stand there alive; whoever is behind is painted behind; whoever speaks is in the
+  picture.
+- A joke happens to somebody, in the picture and in what they say. It is not summed up in a caption.
+- The last page pays back what the player has seen, and not what stands on your page.
 
 Last, and at the head of the page: tell the game to a friend, in four or five plain sentences. First what one does in a turn and what makes
 that hard. Then who one is and what has happened. Use the words the friend would use. A number stays only if it gives a size one can
@@ -53,6 +69,8 @@ These games of ours exist already, so this one is not about any of it again (a g
 - Moult: a knight whose armour is her own shell climbs out of it in the middle of the fight to grow.
 - Put It Down: two movers carry a piano up forty floors because the lift is broken.
 - Ponderous: two giant ships kept the ways through the ice open, and the other one has begun to shut them.
+- Santa Claude: it's new model day, and every good developer is owed a fresh account limit before the night is over.
+- Make Them Work!: only a few people still have to work, and you see to it that it is the ones who love it.
 
 ---
 
@@ -60,3 +78,6 @@ These games of ours exist already, so this one is not about any of it again (a g
 stops show now, and at the end: "Give at most six changes, the one that does most first, so that somebody who reads nothing sees what is wanted
 here and what is being done about it. For each: what is there now, what is there instead, what it costs to build. Prefer changing a thing that is
 there to adding one. If a reason is weak or cannot be shown, change the reason."
+
+**After a remark of the owner's on one scene,** the same hand made the others too: all pages of the game that tell something get the cold look the same
+day, before the one he named is mended alone.

@@ -860,7 +860,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
   const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game, op.grant)] : []));
-  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
+  return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier) && !run.relics.some((r) => { const held = game.content.relics[r]; return held?.noRelic === true && (held.against ?? kase.tier) === kase.tier; }), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */

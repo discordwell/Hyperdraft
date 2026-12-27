@@ -340,12 +340,12 @@ function givenAt(r: Reading): { readonly mends: number; readonly hits: number } 
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const { mends, hits } = givenAt(r);
-  const each = foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
+  const each = foldGives(op, r.c, r.data, r.t, fold) * magnitudeAt(r.t, fold.tier);
   return (op.who === null ? 0 : FOE_HP * hits * each * targets(op.who, r.b)) + Math.min(mends * each, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */
-const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && onCourse(thing));
+const foldYields = (r: Reading, thing: Built): boolean => r.fold === thing || (r.t.foldCopies === "add" && cairnStands(thing));
 
 /** HP one op of a standing thing yields at one Work, with the thing's own number `n` and its tier. */
 function opYield(op: CourseOp, n: number, thing: Built, r: Reading): number {
@@ -412,8 +412,8 @@ function workYield(r: Reading, thing: Built, n: number): number {
   let y = 0;
   for (const op of data.ops) y += opYield(op, n, thing, r);
   // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
-  // only up to the hits that come.
-  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
+  // only up to the hits that come. Beside the blocks it is no wall (ops/counts.ts `besideBlocks`).
+  if (data.wall !== undefined && thing.at >= 0) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 
@@ -641,7 +641,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
     cracks: (es.enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[STATUS_ID.cracks] ?? 0,
   };
   // The one Fold that counts: the largest standing on the course, not flat (2.4; work.ts `foldNow`).
-  const folds = c.built.filter((x) => onCourse(x) && foldOf(data(x.card)) !== undefined);
+  const folds = c.built.filter((x) => cairnStands(x) && foldOf(data(x.card)) !== undefined);
   const fold = folds.reduce<Built | null>((best, x) => (best === null || x.tier > best.tier ? x : best), null);
   const r: Reading = { c, t, b, data, fold };
   const horizon = turnsLeft(c, t, foeHp, m);
@@ -695,7 +695,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
       const walls = c.built.filter((w) => onCourse(w) && isOtherWall(data(w.card)));
       if (walls.length > 0) {
         const { mends, hits } = givenAt(r);
-        const add = (mends + hits) * foldGives(op, c, data, t) * magnitudeAt(t, best.tier);
+        const add = (mends + hits) * foldGives(op, c, data, t, null) * magnitudeAt(t, best.tier);
         const share = drawShare(es, c, t, (cd) => foldOf(cd) !== undefined);
         stands += works(...walls) * leaf.foldTerm * share * FOE_HP * add;
       }
@@ -748,7 +748,7 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
       if (counts && (kind === "wall" ? onCourse(thing) : cairnStands(thing)) && deckHolds(es, (cd) => countsKind(cd, kind))) road += leaf.roadBonus[roadOfKind(kind)] * (kind === "wall" ? 1 : 1 + heapOn(d, thing));
     }
     const fed = foldOf(d);
-    if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
+    if (fed !== undefined && !foldPaid && cairnStands(thing) && deckHolds(es, isOtherWall) && c.built.some((w) => onCourse(w) && data(w.card).wall !== undefined && freeBeside(c, w) > 0)) {
       road += 2 * leaf.roadBonus.mason;
       foldPaid = t.foldCopies !== "add";
     }

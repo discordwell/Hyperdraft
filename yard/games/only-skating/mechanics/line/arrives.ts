@@ -6,7 +6,7 @@
 
 import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import type { Kind, LineCard, LineState, SpotArrival } from "../types.ts";
+import type { Kind, LineCard, LineState, LineView, Lot, SpotArrival } from "../types.ts";
 import { KINDS } from "../types.ts";
 import { lineOf } from "../state.ts";
 import { mostOn } from "./bar.ts";
@@ -69,6 +69,16 @@ export function alikes(s: LineState): number {
 
 /** Whether it comes to anything: what Block she has left is only known once she has had what her landing gives her. */
 export const comesToMuch = (a: SpotArrival): boolean => a.n > 0 || a.does === "collect";
+
+/** Those who come together, by name: "Mummer, Crawler ×3". */
+export const lotNames = (lot: Lot): string => lot.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+/** What is said of who steps in next: when, that nothing of a landing carries on to them, what they do as they come and the turn after, and who comes after them. `cleared`: that it is as the room is cleared is said too. */
+export function nextSaid({ next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextComes }: Pick<LineView, "next" | "nextThen" | "nextHits" | "nextSwing" | "nextSays" | "nextDoes" | "nextComes">, cleared = true): string {
+  const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
+  const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
+  const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`, when = nextComes ?? (cleared ? "Clear the room and they step in." : "");
+  return `${when === "" ? "" : `${when} `}Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}`;
+}
 
 /** One of them does it. */
 export function arrives(es: EncSim, s: LineState, uid: number, a: SpotArrival): void {

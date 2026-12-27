@@ -13,6 +13,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
 import { TIMES as TOO_MANY_TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { TIMES as CAUGHT_TIMES } from "../mechanics/cage/foes/scp_106.ts";
+import { dueTip, keptTip } from "../mechanics/cage/sign-tips.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
 import { allOut, EVEN, EVEN_ALL_OUT, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
 import { BarOff } from "./black-bar.tsx";
@@ -930,9 +931,8 @@ export function Due(props: { readonly x: CageThing; readonly after: ThingAfter |
   const now = dueOf(x);
   const due = now ?? after?.due ?? null;
   if (due === null) return null;
-  const tip = { title: due === "tomorrow" ? "It waits for your next turn" : "It runs in with your next card", line: due === "tomorrow" ? `It stays out of the cage this turn, and runs in with your next turn's first card. It will push with ${x.push}.` : `It runs in as the next card you play is done, whatever the card is. It will push with ${x.push}.` };
   return (
-    <Said tip={tip} attrs={{ "data-due": due, "data-due-of": String(x.uid), ...(now !== null ? {} : { "data-preview": "" }) }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={dueTip(due, x.push)} attrs={{ "data-due": due, "data-due-of": String(x.uid), ...(now !== null ? {} : { "data-preview": "" }) }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint={now === null} u={props.u}>{DUE_WORDS[due]}</Tag>
     </Said>
   );
@@ -1232,9 +1232,8 @@ export function Signs(props: SignsProps) {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;
         if (!now && !then) return null;
-        const tip = { title: now ? "It's waiting" : "It will wait", line: `It has broken, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is extra push.` };
         return (
-          <Said key={t.x.uid} tip={tipOf(t.x.name, tip)} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
+          <Said key={t.x.uid} tip={tipOf(t.x.name, keptTip(t.x, now))} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />
           </Said>
         );
@@ -1337,16 +1336,6 @@ export function CutStamp(props: { readonly n: number; readonly who?: string; rea
         <Glyph name="hit" size={px} />
         {props.n}
       </span>
-    </span>
-  );
-}
-
-/** On the card that stays in his hand as the turn ends: the trophy that keeps it, stuck on its top edge. */
-export function StaysNote(props: { readonly by: { readonly relic: string; readonly name: string }; readonly w: number; readonly size: number }) {
-  const tip = useTip({ title: "Stays in your hand", line: `${props.by.name} keeps this card as your turn ends.` }, { focusable: false });
-  return (
-    <span {...tip} data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", left: (props.w - props.size) / 2, top: -props.size / 2, width: props.size, height: props.size, transform: "rotate(-5deg)", zIndex: 2, pointerEvents: "auto", lineHeight: 0 }}>
-      <Art artKey={`relic/${props.by.relic}`} w={props.size} h={props.size} fit="contain" />
     </span>
   );
 }

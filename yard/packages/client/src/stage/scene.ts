@@ -190,7 +190,7 @@ export type SceneInput = {
  * What the stage stands besides the fighters: the picture, the bystanders, the waiting figures and the tell, and the
  * room's spot (`scene.at`) with who its intent as presented brings in there (the cellar's drain: one or two rats).
  */
-export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { /** Whoever slept here and was woken (`wokenIn`). */ readonly woken?: PresentedStage["people"]; readonly lean?: number; readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
+type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { /** Whoever slept here and was woken (`wokenIn`). */ readonly woken?: PresentedStage["people"]; readonly lean?: number; readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
 
 /** How far a pole somebody stands on leans, 0 to 1: how much of what the fight's own rule counts down is gone (its `left`, mechanics case/rooms/rule.ts). */
 export function leanOf(enc: EncounterView): number {

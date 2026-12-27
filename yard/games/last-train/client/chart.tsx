@@ -46,12 +46,12 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
 import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
-import type { FoeKey } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import { fullWords } from "../mechanics/train/carriages.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
+import { BOSS_DOES, FOES_DO, TAKES, waysInWords } from "../mechanics/road/stop-words.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { Purse, SPENT_LINE } from "./clopper.tsx";
@@ -63,7 +63,7 @@ import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
 import type { Mark } from "./stop.tsx";
 import { MarkSaid, StopPage, givenMarks } from "./stop.tsx";
-import { toldExtra, waysInWords } from "./told.tsx";
+import { toldExtra } from "./told.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
@@ -251,22 +251,6 @@ function whichOf(map: MapFacts, id: string): string {
   return i === 0 ? ", the upper one" : i === same.length - 1 ? ", the lower one" : ", the middle one";
 }
 
-/**
- * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
- * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
- */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
-
-/** What a boss does that a train is built for on the way to him, said from the act's first stop on. */
-const BOSS_DOES: Readonly<Record<string, string>> = { devil_table: "Only the carriages beside his table can hit him, and each Highball brings up one more." } satisfies Partial<Record<FoeKey, string>>;
-
-/** The Hangman's taking of her back carriage (content/map.ts `a1-late`), said at the row where he does it and, by its day, on his own sign. */
-const TAKES = {
-  // Asked for in these words, 2026-12-24.
-  here: "The Hangman takes your back carriage as you get here. Beat him, and you have it back.",
-  on: (day: number): string => `The Hangman takes your back carriage on day ${day}. Beat him, and you have it back.`,
-} as const;
-
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
@@ -295,7 +279,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   // it. Regression (a player's look, 2026-12-23): she went to one, and the plan was gone without a word.
   const mark = plan.marked ? (plan.look === true ? PLOT_LINE.planned : PLOT_LINE.marked) : plan.taught || plan.look === true ? "" : PLOT_LINE.mark;
   const lost = plan.leaves === 0 ? "" : `Go here and you can't reach ${plan.leaves > 1 ? "every stop" : "the stop"} you marked.`;
-  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost, ahead: mark, shut: "No way goes there now." };
+  const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost === "" && plan.marked ? PLOT_LINE.planned : lost, ahead: mark, shut: "No way goes there now." };
   const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
   const ahead = state === "open" || state === "ahead";
   const trouble = foesOf(s);
@@ -312,7 +296,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const label: Readonly<Record<StopState, string>> = {
     here: `${stop}, ${HERO} is here`,
     taken: `${stop}, done`,
-    open: plan.look === true ? `${stop}, next` : `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost === "" ? "" : ", away from the way you plan"}`,
+    open: plan.look === true ? `${stop}, next` : `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost !== "" ? ", away from the way you plan" : plan.marked ? ", marked on the way you plan" : ""}`,
     ahead: `${stop}, ahead${plan.marked ? ", marked on the way you plan" : ""}`,
     shut: `${stop}, no way goes there now`,
   };

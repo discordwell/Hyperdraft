@@ -24,10 +24,12 @@ import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
 import { howMany, severalOf } from "./pass.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
-/** The Cinders she has: those in the hand and those in the ash pan. */
-export const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length + ctx.port.pan();
-/** The next of them to be used up, the hand's first, then one out of the pan; null with none. Whoever asks puts it somewhere at once. */
-export const nextCinder = (ctx: TrainCtx): number | null => ctx.port.hand().find((c) => c.cinder)?.uid ?? (ctx.port.pan() > 0 ? ctx.port.takeCinder() : null);
+/** The Cinders in the discard pile, the last to come at the end. */
+export const cindersThere = (ctx: TrainCtx): readonly number[] => ctx.port.discarded().filter((uid) => ctx.port.card(uid).cinder);
+/** The Cinders she has: those in the hand and those in the discard pile. */
+export const cinderCount = (ctx: TrainCtx): number => ctx.port.hand().filter((c) => c.cinder).length + cindersThere(ctx).length;
+/** The next of them to burn, the hand's first, then the last to come to the discard pile; null with none. */
+const nextCinder = (ctx: TrainCtx): number | null => ctx.port.hand().find((c) => c.cinder)?.uid ?? cindersThere(ctx).at(-1) ?? null;
 /** The cows aboard the train, by the head: none in the cab. */
 const heads = (ctx: TrainCtx): number => Object.values(ctx.s.cows).reduce((a, b) => a + b, 0);
 /** The cows aboard where a card counts them, in a typical fight. */
@@ -321,7 +323,7 @@ export const LOAD: Family<
   "heat" | "multiply" | "boiler" | "spend" | "burn" | "throw" | "destroy" | "cows" | "light" | "gather" | "putOut",
   "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cows" | "cowCars" | "cowsThere" | "ownCows",
   "lost" | "burned" | "spent" | "cowAboard",
-  "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount" | "cowsGive"
+  "firstHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount" | "cowsGive"
 > = {
   acts: {
     heat: { does: makeHeat, says: heatSays, there: heatThere, worth: (a, v) => v.count(a) * PRICE.heat },
@@ -362,7 +364,7 @@ export const LOAD: Family<
         if (a.to === "hand") ctx.port.cinders(a.n);
         else ctx.port.drop(a.n);
       },
-      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `drop ${cinders(a.n)} into your ash pan`),
+      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `put ${cinders(a.n)} in your discard pile`),
       worth: (a) => -a.n,
     },
     destroy: {
@@ -538,10 +540,9 @@ export const LOAD: Family<
   },
   holds: {
     firstHeat: { stack: "add", says: (a) => alone(`each time your train activates, the first carriage that generates Heat generates ${a.n} more`), worth: (a) => a.n * PRICE.heat },
-    cinderHeat: { stack: "add", says: (a) => alone(`each coupled Cinder generates ${a.n} Heat each time your train activates`), worth: (a) => a.n * MEANS.cinders * PRICE.heat },
     boilerEvery: { stack: "most", says: (a, w) => alone(`Runaway Boiler burns you 1 for every ${a.n} Heat, not every ${w.t.boilerEvery}`), worth: () => 1.5 },
     fewerCinders: { stack: "add", says: (a) => alone(`a Highball drops ${a.n} fewer ${a.n === 1 ? "Cinder" : "Cinders"}`), worth: (a) => a.n },
-    softCinders: { stack: "least", says: (a, w) => alone(`a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
+    softCinders: { stack: "least", says: (a, w) => alone(a.n === 0 ? "a Cinder you hold at the end of your turn doesn't burn you" : `a Cinder you hold at the end of your turn burns you for ${a.n}, not ${w.ash.burn}`), worth: () => 0.5 },
     moreHeat: { stack: "times", says: (a) => clause(`your carriages generate ${asMuch(a.n)} Heat`), worth: (a) => (a.n - 1) * MEANS.heat * PRICE.heat },
     burnLate: { stack: "add", says: (a) => alone(`alight carriages burn up ${a.n === 1 ? "a turn" : `${numberWord(a.n)} turns`} later`), worth: (a) => a.n },
     fireproof: { stack: "any", says: (a, w) => alone(`${carriagesOf(a.who, w)} never burns up`, "when it would, its fire goes out"), worth: () => 2 },

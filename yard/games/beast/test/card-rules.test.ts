@@ -571,7 +571,7 @@ describe("a dare", () => {
       c.bars = 20;
       (es.enc.mech![DARE] as unknown as { due: number[] }).due.push(7);
     });
-    const says = game.rules.mechanics.risk!.narrate!(dares(f) as never, game.words as never).join(" "), held = then(f, "endTurn:hold");
+    const says = game.rules.mechanics.risk!.narrate!(dares(f) as never, game.words as never, read(f.s, game)).join(" "), held = then(f, "endTurn:hold");
     expect(says).toMatch(/if the cage bursts, and never if you hold the door/);
     expect([won(held.s), 70 - held.s.run.hp]).toEqual([true, door(f).hold]);
   });

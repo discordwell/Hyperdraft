@@ -4,7 +4,7 @@
 import type { Foe } from "./foe.ts";
 import { notTwoAimed } from "./hider.ts";
 
-export const NOT_TWICE = "Dr. Gears takes one thing at a time: play a card you don't aim first";
+const NOT_TWICE = "Dr. Gears takes one thing at a time: play a card you don't aim first";
 
 export const head: Foe = {
   says: () => "One thing at a time: while he's loose, you can't aim two cards in a row.",

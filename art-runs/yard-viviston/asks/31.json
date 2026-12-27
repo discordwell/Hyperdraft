@@ -1,0 +1,123 @@
+[
+ {
+  "out": "../in/log/wonLit-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: Berth fourteen of Viviston seen from high above, from where we are, with every lamp along the dock lit and warm. Our enormous fingers are just taking hold of the edge of the dock. On the dock, quite alone and no more than a speck, a woman with a slate stands and looks up. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/wonDark-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: Berth fourteen in complete darkness: one can just make out the edge of the dock, frost, and three of our great fingers laid on it, feeling the way. Far along the dock one small warm lamp is coming towards us. Whoever carries it cannot be seen. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/lostInTheRing-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. What one sees: Escape pods scattered through the dark between two bands of the ring, near ones and far ones, down to points of light. Each has one small warm window, full of small outlines of people turned to each other, with their hands in the air as they talk. There is no ship anywhere. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/lostInTheRoads-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. What one sees: Forty escape pods in one long line, seen from behind, each with a small warm light, falling away from us into the picture. At the end of the line hangs Viviston in the night, large, with a few of its quarters lit. One berth in front of it is empty. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/sister-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp",
+   "../in/folk/maud.png"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. Far from its sun: one small, hard, white sun from the upper left, one side sharply lit and the other black, a little cold blue light from a pale ringed gas giant below. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: A very small old round-bellied boat lies alongside our flank of dark skin and ribs, close enough to touch, and is tiny beside it. In its one round, warmly lit window stands a small, very upright old lady in lilac. She is pointing out at us with a strong, dark young arm that is not her own. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/maudBack-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp",
+   "../in/folk/maud.png"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: The same small old boat lies alongside our flank again, with its hatch open on a warmly lit airlock. In it stands the same small, very upright old lady in lilac, with a large packed bag at her feet. Her left arm is another one than before, pale, freckled and very thick. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/wilfWrites-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: A printed card of a round green hill under a pale sky, with one path up it and one bench, a little bent at the corners. It is held up between two of our enormous fingertips, with great care. Behind it, out of focus, there are only black space and the ring. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/wilfBack-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp",
+   "../in/folk/wilf.png"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: The smallest pod there is, hardly larger than the man in it, keeps close behind the long dark radiator leaves of our stern. Through its round, warmly lit window one sees a slight young man with a kind face, in a good dark coat, sitting very straight, with his knees together. Nothing else is there for a very long way. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/knocking-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. Far from its sun: one small, hard, white sun from the upper left, one side sharply lit and the other black, a little cold blue light from a pale ringed gas giant below. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: A row of worn steel shipping containers lies racked along our long spine, between ribs and dark skin, in hard white light. One of them has a shallow dent pushed out in its wall from the inside. A thin line of warm light shows along the edge of its door. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/rentedArm-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. Far from its sun: one small, hard, white sun from the upper left, one side sharply lit and the other black, a little cold blue light from a pale ringed gas giant below. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: A small, neat work boat hangs in front of three of our enormous folded arms, each of them forty metres long and thicker than the boat. In its lit window is the outline of a man with a slate, no larger than a match, with very fine, long fingers, looking up at the arms. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/vote-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. Far from its sun: one small, hard, white sun from the upper left, one side sharply lit and the other black, a little cold blue light from a pale ringed gas giant below. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: The long passage down the middle of us, seen from end to end: tall pale ribs one behind the other, warm dark tissue between them, open doorways on both sides, nobody in it. Half of its small warm lamps are on and half are off, in no order. The last one, far away, is on. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/supperPaid-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: The inside of one of our steel shipping containers, swept clean, with nobody in it and hard light falling through the open door. A folded note lies on the floor, held down by a rough lump of iron. One plate of the floor is not quite shut, and it is dark under it. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/fairExchange-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/ship/start.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: Another freighter grown of skin, tendon and bone, as large as we are and older than we are, passes the other way, long arms hanging loose. Most of her is grey, sunken and white with frost, and her fins are dark. Only a small part round the heart is still rosy and warm, and one hand is held out towards ours at the edge of the picture. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/pilot-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: Far off in the dark, a pilot's hull barely two metres high, with one steady white lamp and a small warm window with an outline in it. In front, black and huge against the lights of the city, are the fingers of one of our hands, half folded, keeping still. The empty space between them is most of the picture. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/eastSide-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. What one sees: The docks of Viviston in the long night: berths and towers grown like bone and coral, kilometres of them, all dark, with frost on them. High on one tower a single window is lit, warm, with the small outline of one woman at it. Behind the dark docks one quarter of the city, the east one, still shines. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/usherLast-2.png",
+  "size": "1536x1024",
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the shadow of a gas giant, there is no sun here: the only light comes from a few lit quarters of a great grown city, from the things in the picture themselves, and from the thin bright edge of the planet. What one sees: Out in the dark a very long, narrow, quilted silver heat blanket, wrapped round somebody very tall of whom nothing shows, falls steadily towards the distant lights of the city. There is no ship round it and none near it. A little steam trails off it and catches the light. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ },
+ {
+  "out": "../in/log/armBack-2.png",
+  "size": "1536x1024",
+  "refs": [
+   "../../../yard/games/viviston/art/hand/plain-open.webp"
+  ],
+  "prompt": "A real photograph, not an illustration and not a render: medium-hard science fiction, sober and quiet, one frame of a great film, looked at for a long time. Hard vacuum: no haze, no fog, no nebula, few stars. Real scale, real materials, real skin, enormous fineness of detail. One clear thing to look at, much dark empty space round it. In the plane of the rings of a pale gas giant: one small, hard, white sun from the upper left, a thin glittering dust of ice, black shadow. Our own body is one enormous living ship, a hundred and fifty metres long, of skin, muscle, tendon and bone, with long human arms, as in the reference picture; warm and weathered, never horrible. What one sees: One of our own great arms, forty metres long and without us, lies resting along an empty dock with its hand laid flat on the edge. It is brown from the sun, down to a sharp line near the top. On one finger is a wide, plain gold ring. No text, no writing, no frame. No sea, no boats on water, no robots, no insects, no crabs, no shells, no claws, no gore, no space helmets, nothing comic."
+ }
+]

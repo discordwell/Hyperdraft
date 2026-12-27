@@ -11,6 +11,7 @@ none of these is not kept.
 |---|---|
 | What End turn says it costs, and the Shell she wakes with, is what then happens, with any cards and relics, in every room | foretold |
 | What stands over the foes' heads as she ends her turn is what hits her, in every room | foretold |
+| What a foe is said to do if she ends the turn the other way is what it shows once she stands so (26: Annis Thrupp) | foretold |
 | The number on a card is what a plain foe loses, with every relic, jar and lasting card | cards |
 | The number on Moult is the Might she gets, and its price what it takes | cards |
 | What a card says it takes (energy, Shell) is what it takes | cards |
@@ -98,6 +99,7 @@ none of these is not kept.
 | 23 | The Slater lay Cracked each time it cast its back half | foes |
 | 24 | At a moult two men of the Queue went up a suit, not one | foes |
 | 24 | The Thumb-splitter's arm came down at a moult that called its meal off, where the page said its other fist | foes |
+| 26 | The Porter's shelf offered each of six relics as "take it back", and to a reader of text none had a name | foes |
 | 23 | Two Coursers look at once: the second said 54 for a run of 27 | foes |
 | 23 | The Doorhead and the Master Gunner struck for 39 and 60 on turn 2, and turn 1 told of neither | foes |
 
@@ -118,6 +120,7 @@ none of these is not kept.
 | 23 | Get It Over With put him into the next shell with the move of a man in the open, and the page died | foes, loy |
 | 24 | Your Squire's claw came again the turn after | loy |
 | 24 | Of a boss he had no shell of he wore another's, and the story showed another's pictures | loy |
+| 27 | After four of the ten bosses no picture told that he has its shell | loy |
 
 ## Bugs: the road and the page
 

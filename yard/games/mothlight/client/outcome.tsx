@@ -118,7 +118,7 @@ function tried(state: GameState, key: string): Outcome | null {
   const again = righted(r.state).find((id) => !righted(state).includes(id)), risen = page.view === "encounter" ? page.enemies.find((e) => e.enemy === again) : undefined;
   const fell = state.screen.screen === "encounter" ? state.screen.enc.enemies.find((e) => e.enemy === again)?.uid : undefined;
   if (risen !== undefined && fell !== undefined && foes[fell]?.falls === true) Object.assign(foes[fell], { falls: false, up: risen.hp });
-  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(lanternOf(r.state.run)) : null };
+  return { you, gets: listed(mine), foes: Object.fromEntries(Object.entries(foes).map(([uid, f]) => [uid, { ...f, gets: listed(f.gets) }])), next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, marks: (page.view === "encounter" ? (page.mech?.["foes"] as unknown as FoesView | undefined)?.foes : undefined) ?? {}, missing: (page.view === "encounter" ? wickOf(page)?.missing : undefined) ?? {}, wins, won: wins ? leftBy(lanternOf(r.state.run), events) : null };
 }
 
 /** The turn's end as a play would leave it: what it would cost, and the fight as it would stand. */

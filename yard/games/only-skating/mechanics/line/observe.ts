@@ -38,10 +38,11 @@ import { timesOf } from "./bar.ts";
 import { counted, foursOf, landingOf, landingUntold, isVelvet, standsAt, timesNow, timesWas } from "./landing.ts";
 import { atHer, velvetOf } from "./park.ts";
 import { asItEnds, asItRides, hatCoin, heldTo, landRefusal, landable, landsFree, landsOnThing, notched, rideRefusal, skateFor, thingInReach, unreached } from "./payload.ts";
-import { comesToMuch, takesBlock } from "./arrives.ts";
+import { comesToMuch, lotNames, nextSaid, takesBlock } from "./arrives.ts";
+import { figure as large, partsSaid } from "./multiplier.ts";
 import { READS_KINDS, arrivesHere, fallsFor, goWith, kindsReadBy, landCosts, payWords, rowOf, spotComes, spotAsksAfter, spotBeside, spotByPlace, spotHears, spotHearsLandings, spotRises, spotShows, spotSigns, spotView, stepIn, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
-import { pastShut } from "./spot-verbs.ts";
+import { LEFT_ALONE, pastShut } from "./spot-verbs.ts";
 import { shutsOut } from "./shuts.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, hangs, lendHealth, whistles } from "./ride.ts";
 import { wornNow } from "./stale.ts";
@@ -727,6 +728,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   }
   const bar = barWords(v.bar);
   out.push(`  The bar: ${bar === "" ? "empty" : bar}.${v.lead === null ? "" : ` ${capitalize(KIND_WORD[v.lead].many)} lead.`}`);
+  if (v.times.parts.length > 0) out.push(`  The multiplier: ×${large(v.times.n)}, made of ${partsSaid(v.times.parts)}.`);
   if (v.grip > 0) out.push(`  Grip: ${v.grip}.`);
   const { meals, goes, feeds } = v.company;
   if (meals.length > 0) out.push(`  The worms' meals, the oldest first: ${meals.map((m) => `${m.name === null ? "" : `${m.name}, `}${barWords(m.bar) || "nothing"}`).join("; ")}.${goes ? " The first of them goes with the first card you play." : feeds ? " They eat the first card you play." : ""}`);
@@ -735,13 +737,15 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   const trick = v.spot.trick;
   if (trick !== null) {
-    const row = rowOf(trick.key);
+    const row = rowOf(trick.key), notes = [...(trick.note === null ? [] : [trick.note]), ...trick.sign.marks.flatMap((x) => (x.does === "grows" ? [`${x.n} ${LEFT_ALONE}`] : []))];
     const pays = row === null || row.pays.length === 0 ? "" : ` Pays: ${payWords(row.pays, row.either)}.`;
-    if (trick.state === "open" && trick.says !== "") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`);
+    if (trick.state === "open" && trick.says !== "") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${notes.length === 0 ? "" : ` (${notes.join("; ")})`}`, `    ${trick.rule}${pays}`);
     else if (trick.state === "done") out.push("  The spot's trick is done.");
     const tag = trick.sign.priced;
     if (tag !== undefined) out.push(`  ${tag.rule} ${tag.says}${tag.due ? "" : " You have paid for every kind this turn."}`);
   } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
+  // That they step in once the room is cleared is in the fight's own line of what clearing it brings.
+  if (v.next.length > 0) out.push(`  Next in: ${lotNames(v.next)}. ${nextSaid(v, false)}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);
   if (v.marks.grabbedBy !== null) out.push(`  Grabbed: you land only on ${[...(v.marks.heldTo?.him === false ? [] : ["the grabber"]), ...(v.marks.heldTo?.thing === undefined ? [] : [v.marks.heldTo.thing])].join(" or ")}. Riding on tears you loose, at a price.`);
   if (v.marks.roped) out.push(`  Roped: no ${KIND_WORD[v.marks.ropedOff ?? "grind"].many} this turn.`);

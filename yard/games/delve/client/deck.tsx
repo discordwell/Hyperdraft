@@ -15,6 +15,7 @@ import { PaneFace, paneFace } from "./bunk.tsx";
 import { overBelt } from "./frame/room.ts";
 import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import type { Each } from "./listed.tsx";
+import { hers } from "./named.tsx";
 import { Peekable } from "./peek.tsx";
 import type { Shape } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
@@ -92,7 +93,7 @@ export function Deck(props: ViewProps<Shape>) {
   return o === null ? null : (
     <>
       <RunDeal />
-      <Kinds cards={o.inner.run.deck} o={o.inner} />
+      <Kinds cards={hers(o.inner.run.deck)} o={o.inner} />
     </>
   );
 }

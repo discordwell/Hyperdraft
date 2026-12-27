@@ -43,7 +43,7 @@ const TAB_H = { short: TAP, tall: 56 } as const;
 const GAUGE_W = 92;
 /** The lever's scale on the shortest and the tallest phone (lever.tsx's units): each notch a finger's size, its words read. */
 const LEVER_K = { least: 0.6, most: 0.7 } as const;
-/** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
+/** The piles' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: its one row, and the room of the row and the chips that hang under it (layout.tsx `PLATE`); Daisy's and a foe's widths, `column`: at most, where the counts are a column (`Way`). */
 export const PLATE_ROW = 26;
@@ -141,8 +141,8 @@ export type PhoneFightParts = {
   readonly lever: LeverPlace;
   readonly prompt: Rect;
   readonly done: Rect;
-  /** The draw pile's, the discard pile's and the ash pan's places: the two piles over the gauge and the pan over the draw pile, which it is emptied into; on a low box in a row after the gauge, the pan's lip at the draw pile's side. */
-  readonly piles: readonly [Rect, Rect, Rect];
+  /** The draw pile's and the discard pile's places: over the gauge, or on a low box in a row after it. */
+  readonly piles: readonly [Rect, Rect];
   /**
    * The room a raised card's sheet stands in: over the bar and the chips' row, the train and the foes live under it;
    * from the bar's money on (`MONEY_ROOM`), which stays in sight (LN294).
@@ -337,7 +337,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const rowY = rail + PLATE_UNDER;
   /** Where the row under the rail ends: on the shorter phones the lever's top reaches the row's foot. */
   const rowEnd = Math.min(W - SIDE, ...leverAll.filter((r) => r.y < rowY + PLATE_H).map((r) => r.x - PLATE_GAP));
-  const pilesW = 3 * PILE.w + 2 * PILE.gap;
+  const pilesW = 2 * PILE.w + PILE.gap;
   /** Whether the counts stand at the right under the rail, the ground's left corner left to the foes. */
   const countsUp = gaugeAt === "rail";
   const pileY = countsUp ? rowY : groundFoot - PILE.h;
@@ -348,12 +348,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const pilesFrom = gaugeAt !== "band" ? gauge.x + gauge.w + PILE.gap : countsFrom;
   const half = (GAUGE_W - PILE.gap) / 2;
   const over = gauge.y - PILE.gap - PILE.h;
-  const piles: [Rect, Rect, Rect] = column
-    ? [{ x: SIDE, y: over, w: half, h: PILE.h }, { x: SIDE + half + PILE.gap, y: over, w: half, h: PILE.h }, { x: SIDE, y: over - PILE.gap - PILE.h, w: PILE.w, h: PILE.h }]
-    : ([0, 2, 1].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect]);
+  const pile = (nth: 0 | 1): Rect => (column ? { x: SIDE + nth * (half + PILE.gap), y: over, w: half, h: PILE.h } : { x: pilesFrom + nth * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h });
+  const piles: readonly [Rect, Rect] = [pile(0), pile(1)];
   const pilesEnd = column ? gauge.x + gauge.w : piles[1].x + piles[1].w;
-  /** Where the row under the rail begins: past the ash pan where that stands in it. */
-  const rowFrom = night ? pilesEnd + PLATE_GAP : column && piles[2].y < rowY + PLATE_H + PLATE_GAP ? piles[2].x + piles[2].w + PLATE_GAP : SIDE;
+  /** Where the row under the rail begins: past the piles where they stand in it. */
+  const rowFrom = night || (column && piles[0].y < rowY + PLATE_H + PLATE_GAP) ? pilesEnd + PLATE_GAP : SIDE;
 
   // ---- the foes ahead on the rail past the cowcatcher, on a low phone: the room they take
   // The train keeps each car's chip a finger wide and apart: the foes ahead stand closer before it shortens further.
@@ -635,7 +634,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     heat,
     drag: dragCount,
     hand: tabs,
-    counters: { x: gauge.x, y: piles[2].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[2].y },
+    counters: { x: gauge.x, y: piles[0].y, w: pilesEnd - gauge.x, h: groundFoot + GAP + tabH - piles[0].y },
     endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",
     phone: { band, gauge, tabs, lever, prompt, done, piles, sheet, tabH, foeH: rows.foeH },

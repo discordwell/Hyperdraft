@@ -95,6 +95,9 @@ export function signText(s: FoeSign, thing: (uid: number) => string, card: (uid:
   return WORDS[s.kind]({ who: thing(s.foe), on, n: (s.n ?? 0) * ("cards" in s.on ? s.on.cards.length : 1) });
 }
 
+/** The signs a thing already says by its own numbers: its push and its next hit, and what it winds up for; by the slip in its hand (sign-tips.ts `slipTip`); and by what it has eaten (`bellyTip`). */
+export const IN_ITS_NUMBERS: readonly SignKind[] = ["coughsUp", "swells", "copies", "winds", "windsLong", "throws", "ticks", "blots", "fills", "lays", "hatches"];
+
 /** Said of a thing that has got out as often as it can (rules.ts `wornOut`). */
 const WORN = "It has got out twice and it's worn out, so it stays in.";
 

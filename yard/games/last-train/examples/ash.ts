@@ -1,20 +1,19 @@
 // The ash's examples. Owed, by id:
-// - cinders-in-pan (ash.throw, promise 10: a Highball that activates three carriages drops three Cinders into the ash pan,
-//   and the next hand is five real cards);
-// - pan-shuffled-in (ash.shuffle's `shuffle`: as the discard pile is shuffled into the draw pile, the pan's Cinders go in with
-//   it, and the draw may take them);
-// - pan-after-hand (ash.hand: a card that burns a Cinder takes the hand's, and with none there the pan's);
+// - cinders-in-discard (ash.throw, promise 10: a Highball that activates three carriages puts three Cinders in the discard
+//   pile, and the next hand is five real cards);
+// - cinder-played (ash.play: a Cinder costs 1 energy, does nothing else and is out of the fight);
+// - hand-before-discard (ash.have: a card that burns a Cinder takes the hand's, and with none there the discard pile's);
 // - cinder-burns (ash.burn, promise 10: a Cinder in the hand as the turn ends burns away for 2 health);
 // - cinders-gone (ash.gone, promise 10: Cinders are gone from the deck when the fight ends);
 // - ash-apart (ash.apart, promise 11: a Highball's Cinders change no carriage, no Heat and no Drag).
 //
 // Each plays the Yard Bull's fight (content/foes.ts: a hit, then 1 Drag and a hit, then a harder hit, each 1 harder than
 // the last), on Regular through the real `step`, at the pack's numbers, the deck dealt in its listed order. A Cinder
-// that comes out of the pan has no label: a check names it by its uid ("#14"), the next uid after the deck's. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 1 energy
+// made in the fight has no label: a check names it by its uid ("#14"), the next uid after the deck's. The ash's numbers are mechanics/ash/tuning.ts's; a Highball costs 1 energy
 // (mechanics/train/tuning.ts).
 //
-// What the ash does is read by its events (`dropped` into the pan, `tipped` out of it by a shuffle, `burned` as the turn
-// ends), by its view (`observed ash pan` and `held`: the Cinders in the pan and in the hand), and by the piles.
+// What the ash does is read by its events (`dropped` into the discard pile, `out` of it to burn, `burned` as the turn ends),
+// by its view (`observed ash lying` and `held`: the Cinders in the discard pile and in the hand), and by the piles.
 
 import type { DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
@@ -52,11 +51,11 @@ const HIGHBALL = { act: { do: "endTurn", payload: ":hb" } } as const;
 /** What a Highball of the three Braces activates, carriage 1 first. */
 const THREE_RUN = ["B1@0:0", "B2@1:0", "B3@2:0"];
 
-// ash.throw (promise 10): turn 2's Highball activates the three carriages. Three Cinders drop into the pan, and turn 3's hand
-// is the five cards left in the draw pile.
-const CINDERS_IN_PAN: ModuleExample = {
-  id: "cinders-in-pan",
-  title: "A Highball that activates three carriages drops three Cinders into your ash pan, and your next hand is five cards of your own",
+// ash.throw (promise 10): turn 2's Highball activates the three carriages. Three Cinders lie in the discard pile, over what was
+// played and before what was left in the hand, and turn 3's hand is the five cards left in the draw pile.
+const CINDERS_IN_DISCARD: ModuleExample = {
+  id: "cinders-in-discard",
+  title: "A Highball that activates three carriages puts three Cinders in your discard pile, and your next hand is five cards of your own",
   teaches: [],
   setup: { ...GATE, deck: FIFTEEN, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5", "H6", "H7", "H8", "H9", "H10"]] },
   script: [
@@ -65,41 +64,37 @@ const CINDERS_IN_PAN: ModuleExample = {
       expect: [
         { check: "forecast", payload: ":hb", fires: THREE_RUN },
         { check: "pile", pile: "draw", is: ["H6", "H7", "H8", "H9", "H10"] },
-        { check: "observed", id: "ash", at: "pan", is: 0 },
+        { check: "observed", id: "ash", at: "lying", is: 0 },
       ],
     },
+    { act: { do: "play", card: "H3", target: "Bull" } },
     HIGHBALL,
     {
       expect: [
         { check: "events", id: "ash", are: ["dropped:3"] },
-        { check: "observed", id: "ash", at: "pan", is: 3 },
+        { check: "observed", id: "ash", at: "lying", is: 3 },
         { check: "observed", id: "ash", at: "held", is: 0 },
         { check: "hand", is: ["H6", "H7", "H8", "H9", "H10"] },
-        { check: "pile", pile: "draw", is: [] },
+        { check: "pile", pile: "discard", is: ["H1", "H2", "H3", "#16", "#17", "#18", "B4", "B5", "H4", "H5"] },
       ],
     },
   ],
 };
 
-// ash.shuffle's shuffle: the same Highball with the draw pile spent. As turn 3's draw begins the discard pile is shuffled into
-// the draw pile, and the three Cinders go in with it: one is drawn, and two lie among the cards left.
-const PAN_SHUFFLED_IN: ModuleExample = {
-  id: "pan-shuffled-in",
-  title: "When your discard pile is shuffled into your draw pile, the Cinders in your ash pan go in with it, and you may draw them",
+// ash.play: a Cinder in the first hand costs 1 of the 3 energy, takes nothing of the Bull, and lies in no pile of the fight.
+const CINDER_PLAYED: ModuleExample = {
+  id: "cinder-played",
+  title: "Playing a Cinder costs 1 energy and does nothing else, and it is gone for the fight",
   teaches: [],
-  setup: { ...GATE, deck: TEN, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5"], ["H1", "#11", "H2", "B4", "B5", "H3", "#12", "H4", "#13", "H5"]] },
+  setup: { ...GATE, deck: BURN_DECK, shuffles: [BURN_DECK.map((d) => d.label)] },
   script: [
-    LAY_THREE,
-    { expect: [{ check: "pile", pile: "draw", is: [] }, { check: "pile", pile: "discard", is: ["H1", "H2"] }] },
-    HIGHBALL,
+    { act: { do: "play", card: "Ash1", target: null } },
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
-        { check: "observed", id: "ash", at: "pan", is: 0 },
-        { check: "observed", id: "ash", at: "held", is: 1 },
-        { check: "hand", is: ["H1", "#11", "H2", "B4", "B5"] },
-        { check: "pile", pile: "draw", is: ["H3", "#12", "H4", "#13", "H5"] },
+        { check: "energy", is: 3 - ASH_TUNING.costs },
+        { check: "hand", is: ["Ash2", "B1", "B2", "B3"] },
         { check: "pile", pile: "discard", is: [] },
+        { check: "pile", pile: "exhausted", is: ["Ash1"] },
       ],
     },
   ],
@@ -108,21 +103,21 @@ const PAN_SHUFFLED_IN: ModuleExample = {
 /** The starter, two Clinker's Rakes, a Cinder, and Headbutts enough that no Rake's draw shuffles. */
 const RAKE_DECK: readonly DeckEntry[] = [...TEN, deal("R1", "clinkers_rake"), deal("R2", "clinkers_rake"), { label: "Ash", card: CINDER, upgraded: false }, ...["H6", "H7", "H8", "H9", "H10"].map((l) => deal(l, "headbutt"))];
 
-// ash.hand: turn 3 holds two Clinker's Rakes and a Cinder, with three in the pan. The first Rake burns the one in the hand,
-// the second one out of the pan.
-const PAN_AFTER_HAND: ModuleExample = {
-  id: "pan-after-hand",
-  title: "A card that burns a Cinder takes one in your hand first, and with none there one out of your ash pan",
+// ash.have: turn 3 holds two Clinker's Rakes and a Cinder, with three in the discard pile. The first Rake burns the one in the
+// hand, the second one of the discard pile's.
+const HAND_BEFORE_DISCARD: ModuleExample = {
+  id: "hand-before-discard",
+  title: "A card that burns a Cinder takes one in your hand first, and with none there one in your discard pile",
   teaches: [],
   setup: { ...GATE, deck: RAKE_DECK, shuffles: [["B1", "B2", "B3", "H1", "H2", "B4", "B5", "H3", "H4", "H5", "R1", "R2", "Ash", "H6", "H7", "H8", "H9", "H10"]] },
   script: [
     LAY_THREE,
     HIGHBALL,
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 3 }, { check: "observed", id: "ash", at: "held", is: 1 }] },
+    { expect: [{ check: "observed", id: "ash", at: "lying", is: 3 }, { check: "observed", id: "ash", at: "held", is: 1 }] },
     { act: { do: "play", card: "R1", target: "Bull" } },
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 3 }, { check: "observed", id: "ash", at: "held", is: 0 }] },
+    { expect: [{ check: "observed", id: "ash", at: "lying", is: 3 }, { check: "observed", id: "ash", at: "held", is: 0 }] },
     { act: { do: "play", card: "R2", target: "Bull" } },
-    { expect: [{ check: "observed", id: "ash", at: "pan", is: 2 }] },
+    { expect: [{ check: "observed", id: "ash", at: "lying", is: 2 }] },
   ],
 };
 
@@ -160,7 +155,7 @@ const GONE_DECK: readonly DeckEntry[] = [
 // ash.gone (promise 10): three Buckshots laid at turn 1's end; turn 2 plays the fourth and Highballs, so two Cinders are
 // shuffled in and drawn with the one dealt with the deck, and the pass leaves the Bull at 6. Three Cinders are in the hand
 // when a Headbutt fells him. The fight won, Ash is out of the deck, while the Headbutt and the coupled cards are still in it. A
-// check names a card by its label, and only a card dealt with the deck has one: the two from the pan are the same card, made
+// check names a card by its label, and only a card dealt with the deck has one: the ones the Highball made are the same card, made
 // for the fight, and leave with it as Ash does.
 const CINDERS_GONE: ModuleExample = {
   id: "cinders-gone",
@@ -173,7 +168,7 @@ const CINDERS_GONE: ModuleExample = {
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
+        { check: "events", id: "ash", are: ["dropped:3"] },
         { check: "observed", id: "ash", at: "held", is: 3 },
         { check: "enemyHp", enemy: "Bull", is: 6 },
       ],
@@ -218,7 +213,7 @@ const ASH_APART: ModuleExample = {
     HIGHBALL,
     {
       expect: [
-        { check: "events", id: "ash", are: ["dropped:3", "tipped:3"] },
+        { check: "events", id: "ash", are: ["dropped:3"] },
         { check: "hp", is: APART_HP[0] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 1 },
@@ -240,4 +235,4 @@ const ASH_APART: ModuleExample = {
   ],
 };
 
-export const ASH_EXAMPLES: readonly ModuleExample[] = [CINDERS_IN_PAN, PAN_SHUFFLED_IN, PAN_AFTER_HAND, CINDER_BURNS, CINDERS_GONE, ASH_APART];
+export const ASH_EXAMPLES: readonly ModuleExample[] = [CINDERS_IN_DISCARD, CINDER_PLAYED, HAND_BEFORE_DISCARD, CINDER_BURNS, CINDERS_GONE, ASH_APART];

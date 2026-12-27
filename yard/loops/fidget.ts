@@ -302,7 +302,8 @@ async function offersOf(at: Hands): Promise<Offers> {
     piles: await all('[data-control="draw-pile"], [data-control="discard-pile"]'),
     undo: (await all('[data-control="undo"]:not(:disabled)'))[0] ?? null,
     things: await all(THINGS),
-    hand: await all(HAND),
+    // One that can go nowhere does nothing else than explain itself: a click on it opens its page (docs/yard/shell/pointing.md, rule 6).
+    hand: await all(`${HAND}:not([aria-disabled="true"] *)`),
     line: (await all('[data-control="line"]:not(:disabled)'))[0] ?? null,
     behind: behind.filter((b, i) => behind.findIndex((c) => c.via === b.via) === i),
   };

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { StoreContext } from "../src/app/context.tsx";
 import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
-import type { GameClient, GameShape, KeptOwn } from "../src/game.ts";
+import type { CardFace, GameClient, GameShape, KeptOwn } from "../src/game.ts";
 import { KeptRunPage } from "../src/kept/Kept.tsx";
 import type { CardLook, RelicLook, RunLook } from "../src/kept/look.ts";
 import { KEY, storageKey } from "../src/game.ts";
@@ -231,6 +231,14 @@ describe("a kept run's story", async () => {
     let at = -1;
     const between = told(text, { ...strange, sort: "own", engine: { ...engine, marks: () => [], opening: () => null }, kept: { look: () => ((at = Math.min(at + 1, 6)), { act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck: decks[Math.floor(at / 2)]! }) } })!;
     expect(between.stops.flatMap((s) => s.parts.map((p) => (p.t === "deed" ? p.got : p.t)))).toEqual([{ better: ["a+1"] }, { cards: ["c"] }, { gone: ["b"] }]);
+  });
+
+  // Regression (a reader of one game's kept runs, 2026-12-26): its cards start at tier 1, and each stood there a level higher than it was, "Pick+" with Hit 8 for Pick with Hit 5.
+  it("shows a card at the level it had where a game's cards start at a tier above none", () => {
+    const face = (id: string, tier: number): CardFace => ({ ...template.wiki!.cardFace!(Object.keys(story.faces)[0]!.replace(/\+.*$/, ""))!, id, tier, title: `${id}${"+".repeat(tier - 1)}` });
+    const deck = [1, 2, 3].map((tier): CardLook => ({ card: "pick", name: "pick", text: "", type: "Attack", rarity: "common", cost: 1, tier }));
+    const raised = told(text, { ...strange, sort: "own", wiki: { cardFace: (id) => face(id, 1) }, upgradesOf: (f) => [2, 3].filter((t) => t > f.tier!).map((t) => face(f.id!, t)), kept: { look: () => ({ act: 1, day: 1, hp: 9, most: 9, gold: 0, relics: [], deck }) } })!;
+    expect(raised.end!.deck.map((d) => raised.faces[d.card]!.title)).toEqual(["pick", "pick+", "pick++"]);
   });
 
   // Regression (a look at one game's kept runs, 2026-12-25): two empty wagons ride behind the train in every fight, and stood at every stop as got on the way there and lost in the fight.

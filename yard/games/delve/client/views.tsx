@@ -71,7 +71,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { RunCorner } from "./frame/corner.tsx";
+import { RunCorner, SoundStone } from "./frame/corner.tsx";
 import { ActMap, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
@@ -99,7 +99,7 @@ import { useLively, usePace } from "./lively.ts";
 import { BLOW, raisingIn, useStone } from "./raise.tsx";
 import { FirstNightfall, ON_HER_WAY } from "./first-nightfall.tsx";
 import { Taken, offerUid } from "./taken.tsx";
-import { WaitsAhead } from "./waits.tsx";
+import { WaitMarks, WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk, useWayOut } from "./walk.tsx";
 import type { OreWon } from "./won.tsx";
@@ -111,7 +111,8 @@ import { raiseName } from "../mechanics/course/words.ts";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { EventChoiceView } from "./event.ts";
 import { DigPage } from "./dig.tsx";
-import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, liftWords, playedGame, raisedTier } from "./table.tsx";
+import { liftWords } from "../mechanics/course/cards-now.ts";
+import { HAND_WIDEST, darkLine, faceOf, firesAtMetal, playedGame, raisedTier } from "./table.tsx";
 import { stageOf } from "./last-fell.tsx";
 import { useListed } from "./listed.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -272,7 +273,7 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
   if (top === undefined) return [];
   const metals = [...new Set(t.seamMetal)].filter((m) => m <= top).sort((a, b) => a - b);
   const deck = Object.fromEntries(o.inner.run.deck.map((c) => [c.uid, { uid: c.uid, card: c.card, tier: c.tier, lifetime: "run", origin: String(c.uid) }]));
-  // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with Keld's File the
+  // With the keepsakes held, which change a raise's price. Regression (a fresh player, 2026-12-22): with File the
   // Pick's tile said 3 ore while the pack held them and 4 while it was short.
   const run = { deck, relics: o.inner.run.relics.map((r) => r.relic) } as unknown as RunState;
   const have = (m: number): number => o.ore[String(m)] ?? 0;
@@ -412,6 +413,8 @@ export const OTHERS_CLEAR = { "data-tip-clear": "others" } as const;
 
 /** The height of the reward's line that the fight was won. */
 const WON_H = 32;
+/** How tall one who waits, in the next fight or with the act's boss, stands on the page after a won fight. */
+const WAITS_H = 48;
 /** The height of the reward's line that names the fight it opens. */
 const NEXT_H = 24;
 /** The height of a row of relics offered (`OfferedKeepsake`: its name, picture and words). */
@@ -431,13 +434,13 @@ export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs
   `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
- * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: that the act is over, or the
- * run's first fight by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
+ * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the place the next
+ * act goes to, or the run's first fight, by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
  * 3): as whole sentences the reward at the act's end held 49 words at rest, against the reward's own 30 (facts.tsx
  * `budgets`), and said two heals in a row; the heal the act's end gives back is a mark by the health glyph beside these
- * words (`NextFight`).
+ * words (`NextFight`). 2026-12-27: it said "Act one is over.", which could stand in any game, and not where she goes.
  */
-export const nextWords = (next: Next): string => (next.act === null ? `Next: ${next.name}` : `Act ${actWord(next.act - 1)} is over.`);
+export const nextWords = (next: Next): string => `Next: ${next.act === null ? next.name : PLACE_NAMES[placeOfAct(next.act)]}`;
 
 /** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
@@ -640,7 +643,7 @@ function Run(props: Props) {
     <Page {...props} region="run" body={{ padding: 0 }} her={{ place: { act: o.inner.run.act, top: 85 } }}>
       {rock !== null && <HillPicture {...rock} walk={walk} />}
       {rock !== null && <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} rock={rock} />}
-      {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
+      {rock !== null && <ActMap rock={rock} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} walk={props.model.walk ?? null} />}
       <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, padding: RUN_SLAB, ...NO_SLAB }}>
         <Forge tiles={tiles} raised={props.model.raised} o={o} lay={runForge(props.box).lay} pane="left" />
       </div>
@@ -805,7 +808,12 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       <div data-tip-clear="" className="col" style={{ position: "absolute", left: marks.x, top: marks.y, right: w - to, alignItems: "flex-start", gap: 8, pointerEvents: "none" }}>
         {o.face === undefined && o.atBoss !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
-            <WaitsAhead at={o.atBoss} h={WON_H} />
+            <WaitsAhead at={o.atBoss} h={WAITS_H} px={16} />
+          </span>
+        )}
+        {o.atNext !== undefined && (
+          <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
+            <WaitMarks who={o.atNext.who} h={WAITS_H} px={16} />
           </span>
         )}
         {o.kit !== undefined && (
@@ -968,8 +976,12 @@ function KitTaken(props: { readonly flag: string; readonly o: DelveObs }) {
 
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
 
-/** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
-export const AGAIN_WORDS = "Defend the house again";
+/**
+ * The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). Until 2026-12-27
+ * it said "Defend the house again", as what was asked of the climb (climb.tsx) names it: she had been far below, and no fight
+ * has the house in it.
+ */
+export const AGAIN_WORDS = "Dig down again";
 /** The same of a run that set out at a boss (boss-start.ts), however it ended. */
 const bossAgain = (whom: "him" | "it") => `Fight ${whom} again`;
 
@@ -1606,6 +1618,7 @@ export const views: Views<Shape> = {
     return box.form !== "phone" && (o === null || rewardKind(o.inner) !== "opening" || openingRow(rewardParts(m), box).beside);
   },
   corner: RunCorner,
+  sound: SoundStone,
   settings: SettingsBench,
   route,
   over: () => null,

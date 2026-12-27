@@ -1,7 +1,7 @@
 // A card is a ticket with two parts, for it has two uses: PLAY above, dark under its painting, and COUPLE below, a stub
 // of pale stock in the paint of the carriage it becomes. A line of holes parts them where it tears, with a half round
 // punched out of both edges, and the land is seen through every hole. An upgraded one is held by four bolts at its
-// corners. One that says a single thing (the Cinder) is a stub whose PLAY is burnt off.
+// corners.
 //
 // The shell keeps the card's element with its explanation, its presses and its flight (`CardSlots.whole`); all that
 // stands on the face is drawn here. In the hand's row a ticket says no sentence: each half has its signs and their numbers
@@ -28,7 +28,7 @@ import { Count } from "./kit.tsx";
 import { Needs } from "./needs.tsx";
 import { textW } from "./phone/rect.tsx";
 import { Plus } from "./plus.tsx";
-import { cardSides } from "./sides.ts";
+import { cardSides, deckLine, lineGlyph } from "./sides.ts";
 import { hangs, subjectOf } from "./subjects.ts";
 import { paintOf } from "./table.tsx";
 
@@ -105,17 +105,6 @@ export function slipPath(w: number, h: number, corner: number, notch: number, te
   const [top, foot] = tear === null ? ["", ""] : [`H${tear - notch}${round(notch, tear + notch, 0)}`, `H${tear + notch}${round(notch, tear - notch, h)}`];
   const right = folds.couple === null ? `V${h - corner}${round(corner, w - corner, h)}` : `V${h - folds.px}L${w - folds.px} ${h}`;
   return `M${corner} 0${top}H${w - corner}${round(corner, w, corner)}${right}${foot}${lowerLeft(h, corner, folds.px, folds.play)}V${corner}${round(corner, corner, 0)}Z`;
-}
-
-/** The same, its head burnt off: a ragged edge, the same for every one. */
-export function burntPath(w: number, h: number, corner: number, deep: number, folds: Folds = FLAT): string {
-  const n = Math.round(w / (deep * 0.87));
-  const at = (i: number): number => {
-    const x = Math.sin((i + 3) * 91.7) * 9301.13;
-    return x - Math.floor(x);
-  };
-  const edge = Array.from({ length: n + 1 }, (_, i) => `L${((w * i) / n).toFixed(1)} ${(deep * (0.15 + 0.85 * at(i))).toFixed(1)}`).join("");
-  return `M${w} ${h - corner}${round(corner, w - corner, h)}${lowerLeft(h, corner, folds.px, folds.play)}${edge}Z`;
 }
 
 /** The paper turned over at each folded corner, its back up. `w`: where the carriage's corner is the lower right one, as on a slip. */
@@ -198,12 +187,12 @@ export function Signs(props: { readonly signs: readonly Sign[]; readonly px: num
 const DECK_PAD = { x: 5, y: 2 } as const;
 /** The room `DeckSign` takes across. */
 export const deckWide = (signs: readonly Sign[], px: number): number => 2 * DECK_PAD.x + px * 1.16 + signsWide(signs, px);
-/** What a card does by being in the deck, in a hand: the deck's sign and what it gives, on a label of its own, apart from what she can do with the card. */
-export function DeckSign(props: { readonly signs: readonly Sign[]; readonly px: number; readonly style?: CSSProperties }) {
+/** What a card does by being in the deck or in the hand, in a hand: the sign of where and what it gives, on a label of its own, apart from what she can do with the card. */
+export function DeckSign(props: { readonly signs: readonly Sign[]; readonly of: "deck" | "hand"; readonly px: number; readonly style?: CSSProperties }) {
   const { px } = props;
   return (
     <span data-deck-sign="" aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", gap: px * 0.3, boxSizing: "border-box", padding: `${DECK_PAD.y}px ${DECK_PAD.x}px`, borderRadius: 4, background: "var(--game-ink-plum-deep)", color: "var(--game-ink-bone)", boxShadow: "0 0 0 1px var(--game-ink-bone-dim)", fontSize: px, lineHeight: 1, ...props.style }}>
-      <Glyph name="deck" size={px * 0.86} />
+      <Glyph name={props.of} size={px * 0.86} />
       <Signs signs={props.signs} px={px} />
     </span>
   );
@@ -291,7 +280,6 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const parts = cardSides(face.text);
   const one = parts === null || parts.length < 2;
   const deck = deckGives(face.text), deckPx = phone ? 12 : 17;
-  const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
   const drawn = useDesignBox()?.scale ?? 1;
@@ -346,9 +334,8 @@ export function TicketFace(props: CardDrawn): ReactNode {
   });
   const { corner, notch, disc, side } = cut;
   const tear = one || low ? null : now.tear;
-  const deep = phone ? 7 : 14;
   const line = phone ? 1.6 : 2.6;
-  const paint = burnt ? "ash" : (paintOf(face.id ?? null) ?? "bone");
+  const paint = face.id === "cinder" ? "ash" : (paintOf(face.id ?? null) ?? "bone");
   const no = !props.playable;
   const rests = useContext(HandRests);
   // Only in the hand is anything paid: a price anywhere else only says what the card will cost.
@@ -379,7 +366,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   // One that has sunk in the hand's rack is folded where it comes out of it.
   const under = h - (inHand && (no || rests) ? SINKS : 0);
   const folds: Folds = { px: fold, play: halves?.[0]?.more === true ? (tear ?? under) : null, couple: !one && halves?.[1]?.more === true ? under : null };
-  const out = burnt ? burntPath(w, h, corner, deep, folds) : low ? slipPath(w, h, corner, notch, null, folds) : ticketPath(w, h, corner, notch, tear, folds);
+  const out = low ? slipPath(w, h, corner, notch, null, folds) : ticketPath(w, h, corner, notch, tear, folds);
   const holes = tear === null ? "" : holesPath(w, tear, notch, phone, false, folds.play === null ? 0 : fold);
   const cost = face.cost !== null && (
     <span className="card-cost display" {...(props.says === null ? {} : saysAttrs(props.says))} data-playable={no ? "false" : "true"} data-price={price} data-new={face.was !== undefined && face.was.cost !== face.cost ? "" : undefined} aria-label={`costs ${face.cost}${no ? ", cannot be played now" : ""}`} style={{ width: disc, height: disc, fontSize: disc * 0.62 }}>
@@ -402,7 +389,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const many = useContext(HowMany);
   const rarity = slots?.rarity === undefined ? <RarityCorner rarity={face.rarity} w={w} radius={0} words={!phone && !narrow} /> : slots.rarity(face);
   return (
-    <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-rest={rests && props.zone === "hand" ? "" : undefined} data-lit={props.selected ? "" : undefined} data-quiet={quiet ? "" : undefined} data-plate={plate ? "" : undefined} data-burnt={burnt ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
+    <span data-ticket={one ? "one" : "two"} data-no={no ? "" : undefined} data-rest={rests && props.zone === "hand" ? "" : undefined} data-lit={props.selected ? "" : undefined} data-quiet={quiet ? "" : undefined} data-plate={plate ? "" : undefined} style={{ position: "absolute", inset: 0, display: "block", "--stock": `var(--game-stock-${paint})`, "--side": `${side}px` } as CSSProperties}>
       {/* Its outline and its light reach over its neighbour, whose pointer that is. */}
       <svg width={w} height={h} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}>
         <path data-glow="" d={out} style={{ fill: "none", stroke: "var(--game-ring)", strokeWidth: phone ? 7 : 11, strokeLinejoin: "round" }} />
@@ -413,7 +400,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
           {face.art !== null ? <Art artKey={face.art} w={Math.round(Math.max(w, h * 0.8))} h={Math.round(Math.max(w, h * 0.8) / 2)} fit="cover" style={{ position: "absolute", ...(hung === null ? { inset: 0, width: "100%", height: "100%" } : { left: hung.x, top: hung.y, width: hung.w, height: hung.h, maxWidth: "none", ...(hung.y > 0 ? { maskImage: SKY, WebkitMaskImage: SKY } : {}) }) }} /> : face.glyph !== null && <Glyph name={face.glyph} size={Math.min(w * 0.4, 64)} />}
           <span data-shade="" aria-hidden="true" />
           {rarity}
-          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: seen } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px ${5 + plateHigh}px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (low ? 2 : phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }), ...(burnt ? { top: deep * 0.6 } : {}) }}>
+          <span data-head="" style={{ position: "absolute", inset: 0, ...(narrow ? { width: seen } : {}), display: "flex", ...(column ? { flexDirection: "column", justifyContent: "space-between", padding: `6px 3px ${5 + plateHigh}px` } : { alignItems: "center", height: `min(100%, ${Math.max(disc, now.lines * now.name * NAME_LINE) + 2 * (low ? 2 : phone ? 3 : 5)}px)`, gap: phone ? 4 : 6, paddingLeft: phone ? 5 : 7 }) }}>
             <span style={{ flex: "none", display: "inline-flex", ...(column ? { paddingLeft: 2 } : {}) }}>{costs}</span>
             {(!narrow || props.inSight >= 56) && (
               <span ref={name} data-card-name="true" className="display" style={{ minWidth: 0, maxWidth: room, fontSize: now.name, lineHeight: NAME_LINE, textWrap: now.lines > 1 ? "balance" : "nowrap", ...(column ? { alignSelf: "center", textAlign: "center" } : {}) }}>
@@ -452,7 +439,7 @@ export function TicketFace(props: CardDrawn): ReactNode {
       {many > 1 && <Count n={many} data-many="" style={{ position: "absolute", right: phone ? -4 : -6, top: now.foot - (phone ? 20 : 33) }} />}
       {!narrow && <Needs foot={now.foot} phone={phone} />}
       {face.also !== undefined && <CardAlso mark={face.also} left={phone ? 5 : 7} top={disc + (phone ? 6 : 10)} />}
-      {quiet && deck.length > 0 && deckWide(deck, deckPx) <= seen - 4 && <DeckSign signs={deck} px={deckPx} style={{ position: "absolute", left: phone ? 4 : 7, top: disc + (phone ? 6 : 12) + (face.also === undefined ? 0 : 24) }} />}
+      {quiet && deck.length > 0 && deckWide(deck, deckPx) <= seen - 4 && <DeckSign signs={deck} of={lineGlyph(deckLine(face.text))} px={deckPx} style={{ position: "absolute", left: phone ? 4 : 7, top: disc + (phone ? 6 : 12) + (face.also === undefined ? 0 : 24) }} />}
       {face.pinned !== undefined && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: seen, pointerEvents: "none" }}>{slots?.pinned?.(face.pinned, h)}</span>}
       {/* The sentences its signs stand for are read aloud whole. */}
       <span className="sr-only">{[...(narrow ? [title] : []), ...(quiet ? [face.text] : [])].join(" ")}</span>

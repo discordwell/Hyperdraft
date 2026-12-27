@@ -9,9 +9,9 @@ import { FOUR, JINGLE, PLUM, REST_YE, SHCHEDRYK, SILENT, keyOf, played } from ".
 /**
  * What the music follows. `dark`: windows of the first page. `desk`: which one of the night it is, and `act` where. `turn`: full, middle, dry.
  * `foes`: they are at it. `wide`: a present was opened, and the clock has not come round since. In the last fight `gives` is what the clock gave
- * last, and `back` how many have given theirs back. `end`: where a night that is won stands.
+ * last, and `rounds` how often it has come round. `end`: where a night that is won stands.
  */
-export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, act: 1 as Act, desk: 0, gives: 10, back: 0, end: "roofs" as "roofs" | "house" | "page" };
+export const tonight = { lights: 10, turn: 1 as 1 | 2 | 3, foes: false, wide: false, dark: 0, act: 1 as Act, desk: 0, gives: 10, rounds: 0, end: "roofs" as "roofs" | "house" | "page" };
 
 const n = (on: Part, at: number, key: string | number, hard: number, held?: number): Told => ({ on, at, key: typeof key === "number" ? key : keyOf(key), hard, ...(held === undefined ? {} : { held }) });
 const nth = <T>(of: readonly T[], i: number): T => of[((i % of.length) + of.length) % of.length]!;
@@ -148,14 +148,14 @@ const SONG: readonly (readonly [Form | "ends", Way])[] = [
 const LEADS = [0, 1, 1.5, 2] as const, FALLS = [63, 62, 63, 60] as const;
 /**
  * The song is heard once in full, here. The box, a string and a motor are there from the start and go with the limit, as ever; the tune is not.
- * Each present that is given back brings a voice, whoever's it was, and that one stays, whatever is left of the limit. After the last bar the
+ * Each time the clock comes round it brings a voice, and that one stays, whatever is left of the limit. After the last bar the
  * clock is alone for four, and it begins again. The bell strikes as many as the clock gave.
  */
 function last({ bar, round, gone }: Where): Told[] {
-  const { lights, turn, foes, wide, gives, back } = tonight, at = gone % (SONG.length * 4), [form, way] = SONG[Math.floor(at / 4)]!, in4 = at % 4, chord = CHORDS[way[in4]!], [low, a, b, c] = chord;
-  const out: Told[] = [], alone = at >= (SONG.length - 1) * 4, keys = [keyOf(a), keyOf(b), keyOf(c)] as const, soft = foes ? 0.72 : 1, opens = wide && bar < 8, has = (v: number): boolean => back >= v && !alone;
+  const { lights, turn, foes, wide, gives, rounds } = tonight, at = gone % (SONG.length * 4), [form, way] = SONG[Math.floor(at / 4)]!, in4 = at % 4, chord = CHORDS[way[in4]!], [low, a, b, c] = chord;
+  const out: Told[] = [], alone = at >= (SONG.length - 1) * 4, keys = [keyOf(a), keyOf(b), keyOf(c)] as const, soft = foes ? 0.72 : 1, opens = wide && bar < 8, has = (v: number): boolean => rounds >= v && !alone;
 
-  for (const [i, t] of LEADS.entries()) out.push(n("works", t, FALLS[i]!, (i === 0 ? 0.72 : 0.56) * (alone || back === 0 ? 1.25 : 1)));
+  for (const [i, t] of LEADS.entries()) out.push(n("works", t, FALLS[i]!, (i === 0 ? 0.72 : 0.56) * (alone || rounds === 0 ? 1.25 : 1)));
   if (foes && turn === 3) for (const t of [0.5, 2.5]) out.push(n("tick", t, 62, 0.7));
   if (!wide) for (let i = 0; i < 3; i++) if (bar * 3 + i < gives) out.push(n("bell", i, "G3", bar + i === 0 ? 0.95 : 0.7), ...(bar + i === 0 ? [n("bell", i, "G2", 0.7)] : []));
   if (alone) return out;
@@ -231,30 +231,6 @@ const hum = (by = 1, loud = 0): Under => (ctx, to, at) => {
   });
   return (until) => nodes.forEach((o) => o.stop(until));
 };
-/** Warm rain on a roof of tin, with a veranda under it: a rush far off, and near by one drop after another. */
-const rain = (loud: number): Under => (ctx, to, at) => {
-  const rate = 24_000, s = 9, buf = ctx.createBuffer(2, rate * s, rate), rng = mulberry32(27), src = ctx.createBufferSource(), all = ctx.createGain();
-  for (const side of [0, 1]) {
-    const d = buf.getChannelData(side);
-    let low = 0, deep = 0;
-    for (let i = 0; i < d.length; i++) {
-      low += 0.42 * (rng() * 2 - 1 - low);
-      deep += 0.07 * (low - deep);
-      d[i] = (low - deep) * 0.2;
-    }
-    // Round the loop's end as well, so that nobody hears where it closes.
-    for (let k = 0; k < 330; k++) {
-      const from = Math.floor(rng() * d.length), w = (2 * Math.PI * (700 + 2300 * rng() ** 2)) / rate, a = 0.5 * rng() ** 4 + 0.05, falls = (0.004 + 0.014 * rng()) * rate;
-      for (let i = 0; i < falls * 6; i++) d[(from + i) % d.length]! += a * Math.sin(w * i) * Math.exp(-i / falls);
-    }
-  }
-  src.buffer = buf;
-  src.loop = true;
-  all.gain.value = 10 ** (loud / 20);
-  src.connect(all).connect(to);
-  src.start(at);
-  return (until) => src.stop(until);
-};
 /** Two of them at once. */
 const both = (a: Under, b: Under): Under => (ctx, to, at) => { const [x, y] = [a(ctx, to, at), b(ctx, to, at)]; return (until) => (x(until), y(until)); };
 
@@ -302,7 +278,7 @@ const MACHINE: Score = {
   },
 };
 
-/** A hut on a pass: two clocks, and one is not quite the other. */
+/** A rest: two clocks, and one is not quite the other. */
 const HUT: Score = {
   bpm: 60, beats: 8, room: 1.4, under: wind(-20, 340),
   bar: ({ bar }) => [
@@ -337,11 +313,11 @@ const HOME: Score = {
 
 // ---- where they are played ---------------------------------------------------------------------------------------------
 
-/** Warm rain, and a hall that hums on the note the fight stands on. */
-const OUTSIDE = { 2: rain(-23), 3: hum(0.98, 2) } as const;
+/** The suburbs: snow takes every sound but the wind in the wires from house to house. The city: a building that hums on the note the fight stands on. */
+const OUTSIDE = { 2: wind(-22, 640), 3: hum(0.98, 2) } as const;
 const inAll = (p: Score, second: Under = OUTSIDE[2], third: Under = OUTSIDE[3]) => [by(1, p), by(2, p, second), by(3, p, third)] as const;
 /** By act, from the first. */
-export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, rain(-15), both(wind(-19, 170), hum(0.98, 3))), DESKS = inAll(DESK), HUTS = inAll(HUT, rain(-18)), STABLES = inAll(STABLE);
+export const FIGHTS = inAll(FIGHT), BOSSES = inAll(BOSS), MAPS = inAll(ROOFS, both(wind(-18, 340), wind(-24, 640)), both(wind(-19, 170), hum(0.98, 3))), DESKS = inAll(DESK), HUTS = inAll(HUT), STABLES = inAll(STABLE);
 export const ONCE = { title: by(1, TITLE), last: by(1, LAST), machine: by(1, MACHINE), dawn: by(1, DAWN), home: by(1, HOME) } as const;
 
 type LastNote = { readonly sound: `desk.last.${Act}` | `desk.low.${Act}`; readonly rate: number; readonly dip?: number; readonly after?: number };

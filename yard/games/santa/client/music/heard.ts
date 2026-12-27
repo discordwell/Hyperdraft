@@ -4,8 +4,8 @@
 import type { Beat, CueTable, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { PATCHES, type SantaSound } from "../../audio/patches.ts";
 import type { Shape } from "../engine.tsx";
-import { gaveBack } from "../last.ts";
-import { HERO, enemyId } from "../table.tsx";
+import { lastIn } from "../last.ts";
+import { HERO, encounterOf, enemyId } from "../table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 export type Heard = SoundAsk & { readonly sound: SantaSound };
@@ -86,8 +86,9 @@ export const heardIn = (cues: CueTable<Shape>): CueTable<Shape> => ({
   beats: (cue, at) => {
     const seen = cues.beats(cue, at), out: Heard[] = seen.flatMap((b) => asks(b, at));
     const e = cue.t === "event" ? cue.event : null;
-    if (e?.e === "energy") out.push(...lights(e.after - e.delta, e.after));
-    if (e?.e === "mech" && e.by === "limit" && e.ev === "opened") out.push(gaveBack(at.before, at.obs) === null ? { sound: "paper.opens", gain: 1 } : { sound: "window.lit", gain: 3 });
+    // What the developers send as the last fight opens is heard token by token, as each comes in (last.tsx).
+    if (e?.e === "energy" && !(e.delta > 0 && at.obs !== null && lastIn(at.obs) !== null && encounterOf(at.obs)?.turn === 1)) out.push(...lights(e.after - e.delta, e.after));
+    if (e?.e === "mech" && e.by === "limit" && e.ev === "opened") out.push({ sound: "paper.opens", gain: 1 });
     if (e?.e === "cardMoved" && e.from === "hand" && (e.to as string) === "resolving") out.push({ sound: "card.play" });
     if (e?.e === "gold") out.push(e.delta < 0 && (at.before ?? at.obs)?.screen.view === "fence" ? { sound: "vends" } : { sound: "cookies" });
     if (e?.e === "encounterEnded" && e.result === "victory") out.push({ sound: "won", dip: 12, dipFor: 2600 });

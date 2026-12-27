@@ -130,7 +130,7 @@ function lands(effect: Effect, blow: number, es: EncSim, card: CardUid): Often {
   const on = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = fightOf(on)!;
   // A step that is no blow is there once for each time the card happens.
   const step: Op = { op: "draw", n: 0 }, hit: Op = { op: "damage", amount: 0, times: 1, target: { sel: "chosen" } }, op = effect[blow];
-  const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step, hit]);
+  const played = es.game.rules.mechanics.defining.playing!(on, s as never, card, s.price, [...effect, step, hit], false);
   const of = (x: Op): number => played.filter((y) => y === x).length;
   // A cast falls once, on each foe as often as an attack hits.
   if (op?.op === "mech" && op.ev === "topple") return { happens: 1, hits: s.swings };

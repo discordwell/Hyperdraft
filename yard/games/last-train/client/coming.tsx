@@ -15,11 +15,12 @@ import { InWord } from "../../../packages/shell/src/ui/Words.tsx";
 import { chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { thingPageNamed } from "../../../packages/shell/src/wiki/pages.ts";
 import { game } from "../content/index.ts";
+import { effectOf, sameEachTurn } from "../mechanics/train/coming.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import { keptLine } from "../mechanics/train/foe-words/moon.ts";
 import { glyphs } from "./glyphs.tsx";
 import { FOR_EACH } from "./foe-signs.ts";
-import { NOW, holdsFor, intentOf, sameEachTurn, strengthOf } from "./table.tsx";
+import { NOW, holdsFor, intentOf, strengthOf } from "./table.tsx";
 
 /** `says`: its words over the foe's head, or by how much for each of what it counts: how many there will be by then nobody knows. */
 type Sign = { readonly glyph: string; readonly n: string; readonly says: string };
@@ -33,8 +34,7 @@ type Order = { readonly once: readonly (readonly Sign[])[]; readonly round: read
  * the moon, by the cards she keeps.
  */
 function signsOf(kind: string, move: MoveToCome, hard: boolean): readonly Sign[] {
-  const does = game.content.enemies[kind as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === move.action);
-  const effect = (hard ? does?.hardEffect : undefined) ?? does?.effect ?? [];
+  const effect = effectOf(game, kind as EnemyId, move.action, hard);
   const words = effect.flatMap((op) => (op.op === "mech" ? [op] : []));
   const hits = effect.flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []));
   const kept = foeDataOf(game, kind as EnemyId, hard ? "hard" : "regular")?.moon?.kept;

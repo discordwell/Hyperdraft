@@ -18,7 +18,7 @@ export function faceAcross(name: string): number {
   return (card === null ? undefined : ACROSS[card]) ?? (typeof still === "string" ? 0.5 : (still.face ?? 0.5));
 }
 /** Where a picture twice as wide as tall is laid in a window `w` by `h`, as `object-position`'s per cent across, so that what is `at` across it stands in the middle of the window's first `sight` px. */
-export function faceInSight(at: number, sight: number, w: number, h: number): number {
+function faceInSight(at: number, sight: number, w: number, h: number): number {
   const wide = Math.max(w, 2 * h);
   if (wide <= w) return 50;
   return Math.round(1000 * Math.min(1, Math.max(0, (sight / 2 - at * wide) / (w - wide)))) / 10;

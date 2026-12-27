@@ -8,19 +8,16 @@ import type { PictureWords, Quad, Run, WordBlock } from "./set-words.ts";
 import { quadBox } from "./set-words.ts";
 import { WordsOn } from "./SetWords.tsx";
 
-/** What the front page says: its headline (a line and an optional smaller second) and an optional smaller line under it. */
-export type LedgerPage = { readonly headline: readonly [string] | readonly [string, string]; readonly below: string | null };
+/** What the front page says: its headline and an optional smaller line under it. */
+export type LedgerPage = { readonly headline: string; readonly below: string | null };
 
 /** The pages by cutscene: Act 2's closing (story v3 7.3) and the ending (story v3 7.4), both in the cutscene player. */
 export const LEDGER_PAGES = {
-  "2-closing": { headline: ["MAYOR LOST IN MINE FLOOD", "GORSKI ELECTED"], below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
-  ending: { headline: ["ASHWORTH TRUST CLOSES ITS DOORS", "ALDERMAN ASHWORTH MISSING"], below: null },
+  "2-closing": { headline: "MAYOR LOST IN MINE FLOOD", below: "ASHWORTH TRUST SAYS MINERS STILL OWE" },
+  ending: { headline: "ASHWORTH TRUST CLOSES ITS DOORS", below: null },
 } as const satisfies Readonly<Record<string, LedgerPage>>;
 
 export type LedgerPageId = keyof typeof LEDGER_PAGES;
-
-/** The words key a front page's words are checked under (the picture sheet's, set-words.spec). */
-export const ledgerKey = (page: LedgerPageId): string => `panel/ledger@${page}`;
 
 /**
  * The painting's two blank bands (panel.ledger, 1672 x 941), measured on the final painting (Her Mark 4b, 2026-12-10):
@@ -29,7 +26,6 @@ export const ledgerKey = (page: LedgerPageId): string => `panel/ledger@${page}`;
  */
 const MASTHEAD_BAND: Quad = [[262, 158], [1135, 101], [1140, 220], [280, 278]];
 const HEADLINE_BAND: Quad = [[282, 296], [1150, 230], [1188, 368], [300, 430]];
-export const LEDGER_BANDS = { masthead: MASTHEAD_BAND, headline: HEADLINE_BAND } as const;
 
 /** The part of a quad from `a` to `b` of its height (0 the top edge, 1 the bottom). */
 function slice(q: Quad, a: number, b: number): Quad {
@@ -42,9 +38,8 @@ const block = (q: Quad, inset: number, lines: readonly (readonly Run[])[], size:
 const line = (text: string, size: number): Run[] => [{ text, ink: "print", size }];
 
 /** A front page's words on the painting, with each block's name (`data-ledger`). */
-export function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
-  const [first, second] = page.headline;
-  const head = [line(first, 46), ...(second === undefined ? [] : [line(second, 33)])];
+function ledgerWords(page: LedgerPage): { readonly set: PictureWords; readonly names: readonly string[] } {
+  const head = [line(page.headline, 46)];
   const masthead = block(MASTHEAD_BAND, 10, [line("THE HARROW LEDGER", 76)], 76);
   // With a smaller line, the headline takes the band's upper two thirds and the line its foot.
   const blocks =
@@ -56,5 +51,5 @@ export function ledgerWords(page: LedgerPage): { readonly set: PictureWords; rea
 
 export function LedgerType(props: { readonly page: LedgerPageId }) {
   const { set, names } = ledgerWords(LEDGER_PAGES[props.page]);
-  return <WordsOn set={set} id={ledgerKey(props.page)} fit="fill" names={names} attr="ledger" />;
+  return <WordsOn set={set} id={`panel/ledger@${props.page}`} fit="fill" names={names} attr="ledger" />;
 }

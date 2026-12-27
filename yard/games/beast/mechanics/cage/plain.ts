@@ -137,7 +137,7 @@ const at: Points = {
   aim: (p) => giveAll("aim", p, p.th),
   ran: (p) => giveAll("runIn", p, p.th),
   door: (p) => {
-    for (const [k, u] of heldOn(p.ctx.r, "caught")) give(k, { ...u, ...(u.heal === undefined ? {} : { heal: u.heal * p.cell.kinds.length }) }, p);
+    for (const [k, u] of heldOn(p.ctx.r, "caught")) give(k, { ...u, ...(u.heal === undefined ? {} : { heal: u.heal * p.cell.heads }) }, p);
   },
   // The Stick of Chalk is out as a fight starts, as after a door on one (rules.ts `loud`).
   init: ({ s, ctx }) => {

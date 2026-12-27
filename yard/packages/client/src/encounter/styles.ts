@@ -108,9 +108,9 @@ button.enc-block { --tick: 1.05; }
 [data-ends="lost"] .enc-leaves [data-enemy-uid] { transform: translateY(840px); transition: transform calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(105ms * var(--pace)); }
 [data-ends] .enc-pays-list { display: none; }
 [data-ends="lost"] .enc-leaves { --after: 0ms; }
-[data-ends="lost"] :is([data-region="player-plate"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"], .enc-case, [data-region="run-bar"]) { translate: 0 var(--gone); visibility: hidden; transition: translate calc(240ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(240ms * var(--pace)); }
 [data-ends="lost"] { --gone: -300px; }
-[data-ends="lost"] [data-region="player-plate"] { --gone: 420px; }
+[data-ends="lost"] :is([data-region="player-plate"], [data-region="his-health"]) { --gone: 420px; }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
@@ -153,6 +153,8 @@ button.enc-block { --tick: 1.05; }
 }
 /* A line that would lie on the odd rule comes once that is back in the file. */
 [data-region="app"]:has(.enc-slip[data-out]) .enc-say[data-on-rule] { visibility: hidden !important; }
+/* Who is still to come stands under the file and what hangs from it, but on the head the slip has left bare for him. Regression (2026-12-27, a phone 667 wide): in four rooms his sign lay behind the slip. */
+[data-region="app"]:has(.enc-slip[data-out][data-bare]) { --comes-z: calc(var(--z-live) + 1); }
 /* The odd rule (Says.tsx): yellow paper, never taken for somebody's speech, that lies under the case's file and slides out below it. Only what is out from under it shows. */
 .enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
 .enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }

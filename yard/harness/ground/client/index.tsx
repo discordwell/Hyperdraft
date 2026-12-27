@@ -53,6 +53,9 @@ export default defineGame<Shape>({
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
     intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }] },
+    // What stands large on the fight's own page once the run is won or lost: what has come of it, in this game's voice, five words at the most
+    // (docs/yard/shell/ends.md).
+    over: { won: "You won.", lost: "You lost." },
     drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,

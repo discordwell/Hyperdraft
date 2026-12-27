@@ -10,6 +10,7 @@ import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
+import { PAN_Y } from "../theme/touch.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
 import type { Said } from "./Caption.tsx";
@@ -268,7 +269,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
         <ScenePictures picture={props.picture} over={props.over} size={size} turn={props.turn} />
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>
-        <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", ...comes(props.turn) }}>
+        <div key={props.turn?.n} ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: PAN_Y, ...comes(props.turn) }}>
           <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
             {props.said ?? <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />}
           </div>

@@ -41,7 +41,7 @@ export type SettingRow = {
 
 /** A way out of the settings, which is no setting. Its control on the page is `data-control="<id>"`. */
 export type SettingWay = {
-  readonly id: "rules" | "lesson" | "story" | "credits" | "to-title";
+  readonly id: "rules" | "lesson" | "story" | "reads" | "credits" | "to-title";
   readonly title: string;
   readonly line: string;
   readonly note?: string;
@@ -113,11 +113,13 @@ export function useSettings(): { readonly rows: readonly SettingRow[]; readonly 
     { id: "record", title: "Record runs", note: RECORD_NOTE, options: ON_OFF("Each run is recorded.", "No run is sent."), value: s.record ? "on" : "off", pick: (v) => set({ record: v === "on" }) },
     ...(skins.length > 1 ? [{ id: "skin", title: "Look", options: skins.map((k) => ({ v: k.id, label: k.title, line: `Draw the game in its ${k.title} look.` })), value: skin, pick: (v) => v !== skin && switchSkin(() => set({ skin: v })) } satisfies SettingRow as SettingRow] : []),
   ];
-  const run = shell.mode === "run";
+  // Regression (two players' looks at a phone, 2026-12-26): the page of a run just lost said that Continue would return to it, and the title it led to had none.
+  const run = shell.mode === "run" && store.ended() === null;
   const ways: SettingWay[] = [
     ...(game.words.terms === undefined ? [] : [{ id: "rules" as const, ...says, go: () => openWiki() }]),
     ...(store.tutorial === null || store.inTutorial() !== null ? [] : [{ id: "lesson" as const, ...tutorialTip(store), go: () => void store.openTutorial() }]),
     ...(shell.screen === "title" && store.story ? [{ id: "story" as const, ...storyTip(store), go: () => store.readStory() }] : []),
+    ...(game.reads?.() ?? []).map((r) => ({ id: "reads" as const, ...r })),
     ...((game.words.credits ?? []).length === 0 ? [] : [{ id: "credits" as const, ...CREDITS_TIP, go: () => store.openDrawer(CREDITS_DRAWER) }]),
     ...(obs === null ? [] : [{ id: "to-title" as const, title: "Back to the title", line: run ? "Stop here. Your run is saved." : "Leave this and go to the title.", ...(run ? { note: "The run is saved after every action. Continue on the title returns to this moment." } : {}), go: () => store.send({ kind: "title" }) }]),
   ];

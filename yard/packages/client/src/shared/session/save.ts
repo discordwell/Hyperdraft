@@ -60,7 +60,7 @@ export type Envelope = {
   readonly unlost?: ClientProfile;
   /** Of a run that stands at a case its day began of itself, with nothing done in it yet (eve.ts). */
   readonly eve?: Eve;
-  /** Of a run on HARD: how many of its last steps go back (undo.ts); absent with none. */
+  /** How many of its last steps go back (undo.ts). A save from before 2026-12-26 has none of it on REGULAR, nor on HARD where nothing went back. */
   readonly back?: number;
 };
 
@@ -95,9 +95,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back = 0, home = false): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back: number | undefined = undefined, home = false): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === 0 ? {} : { back }), ...(home ? { home: true as const } : {}) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === undefined ? {} : { back }), ...(home ? { home: true as const } : {}) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -155,7 +155,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // records from here only what it can replay.
   // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
   const end = savedEnd(state.run.difficulty, env.end);
-  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
+  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! >= 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
   const played = savedGame(game, state);
   const own = played !== null && env.contentHash === hashOf(played);
   const moved = own || env.contentHash !== state.contentHash ? null : continueRetired(game, state);
@@ -210,6 +210,8 @@ export type Settings = {
    */
   readonly motion: "system" | "reduced" | "full" | "lively";
   readonly volumes: Volumes;
+  /** All sound at once: the speaker of the corner (ui/Speaker.tsx). Off, nothing is heard, however loud each is set. */
+  readonly sound: boolean;
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
@@ -232,6 +234,7 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   motion: "system",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
+  sound: true,
   playWhenMuted: false,
   labels: false,
   text: "normal",
@@ -246,7 +249,7 @@ export function readSettings(store: KeyValueStore | null): Settings {
     const raw = store.getItem(SETTINGS_KEY);
     if (raw === null) return DEFAULT_SETTINGS;
     const s = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
+    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), sound: s.sound !== false, volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
   } catch {
     return DEFAULT_SETTINGS;
   }

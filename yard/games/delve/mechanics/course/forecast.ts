@@ -14,6 +14,7 @@
 import type { CardId, CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { cardData, courseOf, dataFn, rowView, workRules } from "./data.ts";
+import { blocksBack } from "./foes/holds.ts";
 import { atPoint, startReads, withHeld } from "./keepsakes.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { gapsOf } from "./ops/marks.ts";
@@ -87,7 +88,7 @@ export function byStruck(hits: readonly Struck[]): readonly (readonly Struck[])[
 /**
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
  * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
- * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Deep Drill too soft, and the ore before
+ * chip sized the dig by a rule of its own, and said a Pick dug under Stamp, the Deep Drill too soft, and the ore before
  * a Digging Cairn, Strip the Seam or Follow the Vein changed it.
  */
 export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
@@ -458,7 +459,10 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       es.enc.turn += 1;
       es.enc.phase = "player";
       strikeFromBehind(es, c);
-      if (es.enc.outcome === null) atPoint("turnStart", { es, c, n: 0 });
+      if (es.enc.outcome !== null) return;
+      // Regression (2026-12-26): without the block she gets back first, a man the King calls in there was shown a block too far left.
+      blocksBack(es, c);
+      atPoint("turnStart", { es, c, n: 0 });
     },
   });
   return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, splits, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };

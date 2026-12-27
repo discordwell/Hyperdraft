@@ -13,8 +13,7 @@
 //
 // Words are templates: `{n}` and the other names in braces are filled from the
 // observation by `words()`, which throws on a name it was not given, so a
-// tooltip never shows a brace. Test: test/shared/symbols.test.ts reads this
-// table; e2e/symbols.spec.ts draws it as a sheet and checks no two look alike.
+// tooltip never shows a brace.
 
 import type { CardSymbol, HowDone, PartView, RewardGrant, StatusId } from "@yard/core";
 import { symbolGlyphs } from "./glyphs.ts";
@@ -45,8 +44,6 @@ const card = (s: CardSymbol): string => `<path fill-rule="evenodd" d="${symbolGl
 
 /** The plus a pour and a heal both wear: one grammar mark, "more of this", the one part two symbols of a slot may share. */
 const ADD = `<path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`;
-/** Marks of the symbols' grammar that several symbols wear on purpose (test/shared/symbols.test.ts lets them be shared). */
-export const SHARED_MARKS: readonly string[] = [ADD];
 
 const ARRIVE_DOOR = `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M13.4 3.4 17.6 5v15.4l-4.2-1.4Z"/>`;
 const HEART = "M12 21.2C5 16.3 2.4 12.7 2.4 8.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.6 2.3c0 3.8-2.6 7.4-9.6 12.3Z";
@@ -792,36 +789,6 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   upgrade: "t:upgrade", remove: "t:removal", copy: "t:deck", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
   pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
-};
-
-/**
- * Where symbols stand side by side and are read against each other: no two in one slot may look alike at fight size
- * (e2e/symbols.spec.ts). A symbol in no two slots together with another is told apart by where it stands and the
- * colour of what it sits on (a pip on a step tile and a shield on a plate).
- */
-export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
-  /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "rises", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "goesFirst", "advance", "rewrite", "emptied", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck", "bribe"],
-  /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
-  status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
-  /** A step tile, its on-fill tab and the band's joins. */
-  tile: ["tag", "boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "rout", "meter", "coin", "clue", "tip", "arrive", "again", "flee", "swap", "rewrite", "emptied", "heal", "first", "deck", "owed", "wheel", "mover", "maxHp", "upgrade", "remove", "copy", "pickOne", "pickTwo", "relic", "exposed", "shaken", "hesitate"],
-  /** Your health: what you have, what goes of it, what comes back, room for more, and the shield when all of it is stopped. */
-  health: ["heart", "loss", "heal", "maxHp", "shield"],
-  /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
-  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "sweep", "dead", "refused"],
-  /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
-  table: ["deck", "discard", "window", "exhaust", "spend", "goesFirst", "moon", "undo", "next", "first", "plus", "chevron", "link", "wild"],
-  /** The words of the wiki that are looked up beside each other and stand nowhere on the table. */
-  words: ["eye", "discard", "exhaust"],
-  /** A step's pips. */
-  pips: ["pip", "pipOn", "pipGhost"],
-  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "pickOne", "pickTwo", "relic", "sour", "consequence", "link", "flee", "tip"],
-  /** The days off: what each gives and a closed one; the calendar's past days; and the days off left. */
-  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "tick"],
-  /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
-  run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "copy", "tick"],
 };
 
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */

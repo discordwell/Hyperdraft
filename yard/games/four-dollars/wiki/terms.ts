@@ -500,7 +500,7 @@ export const terms: GameTerms = {
       forms: ["undo"],
       short: "Takes back the last thing you did, one press at a time.",
       page: [
-        "On Regular it goes back as far as the last boss. Hold the button to see the whole way, and press a line of it to go there.",
+        "On Regular it goes back to the start of the case. Hold the button to see the whole way, and press a line of it to go there.",
         "On Hard it stops where you have seen something new, such as a card you drew.",
       ],
       rules: [],
@@ -861,7 +861,7 @@ export const terms: GameTerms = {
         `After a case in Act 1 you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}.`,
         `Between acts you heal ${HARD_BETWEEN} of what you have lost.`,
         "A Hangover starts in your deck.",
-        "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",
+        "Undo stops where you have seen something new. On Regular it goes back to the start of the case.",
         "It pays the same.",
       ],
     }),

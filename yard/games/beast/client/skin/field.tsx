@@ -15,7 +15,7 @@ import { SMUDGE } from "./names.ts";
 /** Its middle in the scene's own px, and how tall it stands. */
 type Spot = { readonly x: number; readonly y: number; readonly h: number };
 /** Where the field comes from, or null with none in the room. */
-export function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
+function fieldOf(scene: Pick<StageScene, "figures">): Spot | null {
   const part = scene.figures.find((f) => f.kind === "fighter" && unstanced(f.art)[0] === SMUDGE);
   return part === undefined ? null : { x: part.feet.x, y: part.feet.y - 0.52 * part.height, h: part.height };
 }

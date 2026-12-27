@@ -160,7 +160,9 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   // A shop that takes no card out (content `FenceDef.removal`) opens with its removal spent, so no reader offers it.
   const removal = { removalPrice: off(removalPrice(game, run)), removalUsed: eco.fence.removal === "none" };
   const trays = eco.fence.trays;
-  const alone = (): FenceCard[] => firstShelf((_, pool) => pool, eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
+  const { sure } = eco.fence;
+  const surely = (pool: readonly RewardCard[]): readonly RewardCard[] => { const those = sure === undefined || run.act < sure.from ? [] : pool.filter((c) => sure.cards.includes(c.id)); return those.length > 0 ? those : pool; };
+  const alone = (): FenceCard[] => firstShelf((i, pool) => (i === 0 ? surely(pool) : pool), eco.fence.cards).map((c) => (eco.fence.trade === undefined ? c : asTraded(game, c)));
   if (trays === undefined) return { cards: halved(alone()), ...(secondShelf === null ? {} : { secondShelf }), relics, ...removal };
   // One of the first shelf's beside each relic, then beside each of the shop's own, never one of that card's kind.
   const hers = secondShelf ?? [];

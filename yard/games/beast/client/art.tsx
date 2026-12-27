@@ -93,9 +93,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The story's pages painted whole (whole.ts). */
 const WHOLES = wholesIn(FINALS);
 
-/** A page's painting as a file, and how far away each point of it is (film/shots.ts), for a page that draws it itself; null where it is not there. */
+/** A page's painting as a file, for a page that draws it itself (film/shots.ts); null where it is not there. */
 export const paintingOf = (key: string): string | null => WHOLES[key] ?? null;
-export const deepOf = (key: string): string | null => FINALS[`deep.${key.replaceAll("/", ".")}`] ?? null;
 
 /** Each page's painting 48 points wide, in the code itself (cwebp -resize 48 0 -q 70 -sharp_yuv, from its file of the same name): what stands there, blurred, until the painting is whole. */
 const TINY: Readonly<Record<string, string>> = import.meta.glob("../../../../art-runs/yard-beast/final/gloss/tiny/*.webp", { eager: true, query: "?inline", import: "default" });
@@ -416,6 +415,9 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   beast_a3_scp_035: 0.95,
   beast_a3_scp_682: 1.25,
   beast_a3_gate_two: 1.34,
+  // Whom he lets in (2026-12-26): a man in a helmet, and the one in his furnace again at half the size.
+  beast_a3_celebrant: 1.0,
+  beast_a3_scp_457: 0.68,
   beast_a3_spider: 0.9,
   beast_a3_terminal: 0.72,
   beast_a3_portal: 1.0,
@@ -534,7 +536,7 @@ export function lensGrown(act: number, day: number): number | null {
  * Act 2 on in every shot, standing in the yard at the gate (a3-boss), small under a cage in the ending (a3-end); in Act 1,
  * in no shot.
  */
-export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
+function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
   if (scene === undefined) return null;
   if (scene.key === "a3-boss") return "standing";
   if (scene.key === "a3-end") return "caged";
@@ -854,9 +856,10 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
  * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
  * - O5, the Director (art/tables.ts `beast_boss_2`), drawn in code (`director`) and built in 3D in skin/big/o5.ts;
- * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast.
+ * - SCP-3125 as a smudge in the flat illustrations and a hand of five in the 3D cast;
+ * - the Doorman in his livery, and once he has let himself out what was under it, whichever way he fights then (BRIEF 5.69).
  */
-export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER };
+export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE, villain: PORTER, unlocked: `enemy/${RISEN.queue}` };
 
 /**
  * The figure a case's Scene that acts stands as, by its name. None acts now: A4 r3 (2026-12-21, LN696), the Doorman, in
@@ -865,7 +868,7 @@ export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, 
 export const SCENE_ART: Readonly<Record<string, string>> = {};
 
 /** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain", [RISEN.chains]: "villain", [RISEN.fire]: "villain" };
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3", [BOSSES_LATER.enemies.doorman]: "villain", [RISEN.chains]: "unlocked", [RISEN.fire]: "unlocked" };
 
 /**
  * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the
@@ -891,7 +894,7 @@ function actPlateOf(caseId: string): string | null {
 /** The flat plate a fight stands before where the 3D cannot be: its room's, or its act's hall for a room that has none (the Old Wing, the later acts' rooms). */
 const plateOf = (key: string): string => (FINALS[key.replaceAll("/", ".")] !== undefined || roomNamed(key) === null ? key : (actPlateOf(Object.keys(ROOMS).find((c) => roomOf(c) === key) ?? "") ?? ART.hall));
 /** The title's hall by its lamps alone, where a page has neither the picture nor its small copy. */
-const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#23456e"/><stop offset="1" stop-color="#050b16"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+const titleDusk: Drawn = ({ w, h }) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}"><radialGradient id="g" cx="52%" cy="50%" r="60%"><stop offset="0" stop-color="#4a4d42"/><stop offset="1" stop-color="#141510"/></radialGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
 const drawnBackdrop = (key: string): Drawn => (key === ART.title ? titleDusk : key === CONTAINMENT ? drawnRoom : hall(key.replace(/\W/g, "-")));
 
 /** What a card's picture stands on until it is drawn (skin/stills.ts), a scare's hot and any other's cool, as its own ground will be. */

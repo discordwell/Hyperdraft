@@ -113,7 +113,6 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
   const chain = newChain(how);
   // The locomotive.
   if (!port.over()) happens(ctx, "pass", {}, chain);
-  if (!port.over()) s.heat += holding(ctx, "cinderHeat", 0) * coupledFlatcars(ctx).filter((f) => port.card(s.cars[at(f)]!).cinder).length;
   // The cars, each in its turn.
   const { had, missed } = chain.pass;
   let nth = 0;

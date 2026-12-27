@@ -229,8 +229,8 @@ export class LookLayer {
     c.sprite.texture = Texture.EMPTY;
     void this.track(loadPlate(key, act)).then((p) => {
       // A picture that loads after the stage was torn down (Esc out of the ending onto the account) draws nothing: its
-      // graphics are gone, and drawing them threw "Cannot read properties of null (reading 'clear')" (gfx:input,
-      // cutscene.spec.ts, about one run in two, 2026-12-13).
+      // graphics are gone, and drawing them threw "Cannot read properties of null (reading 'clear')" (about
+      // one run in two of a browser test, 2026-12-13).
       if (p === null || c.key !== key || p.status !== "real" || this.back.destroyed) return;
       c.sprite.texture = p.texture;
       if (this.look !== null) this.draw(this.look, act);

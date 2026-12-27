@@ -66,7 +66,7 @@ export const NO_HISTORY: History = { videos: [], book: [] };
  * pack's observation nor the shell gives it to a view (ask G2-seed; this unit asks for `BeastObs.seed` in its report).
  * No seed is negative, so it is never read as one. The frames' history (`historyOf`) is made from states and keeps theirs.
  */
-export const SEED_UNREAD = -1;
+const SEED_UNREAD = -1;
 
 // ---- what a device keeps ---------------------------------------------------------------------------------------------
 
@@ -127,7 +127,7 @@ const dealIn = (tuning: string | undefined): Pick<PastVideo, "deal"> => {
 const dealOf = (v: PastVideo): Deal | null => engine.deals?.list.find((d) => d.id === v.deal) ?? null;
 
 /** The run's video once `step` ends it (`step.ended`), numbered `n`, with the plans kept and the act it ended in; else null. */
-export function videoOf(step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[], n: number): PastVideo | null {
+function videoOf(step: Pick<Committed<Shape>, "before" | "after" | "ended">, plans: readonly KeptPlan[], n: number): PastVideo | null {
   if (step.ended === null) return null;
   const all = withPlan(plans, keepPlan(step.after) ?? keepPlan(step.before));
   // The run's close has put the last fight's cells on the block; a step whose after holds none keeps what was before it.
@@ -530,7 +530,7 @@ const CLASS_LINE: Readonly<Record<ThingClass, string>> = {
 const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** How a move's chip says it when pointed at. */
-export function moveLine(m: BookMove): string {
+function moveLine(m: BookMove): string {
   // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): a move that cuts the bars said "It hits for 9." and not the bars it
   // cuts off the cage, which the fight's own intent says.
   const does = m.does ?? [];
@@ -553,7 +553,7 @@ const BOOK_PAGE = 79;
 const BOOK_GAP = 8;
 
 /** The book's pages fitted to `h`, the box's height: at full size where they fit, else each page shorter, and closer. */
-export function bookFit(n: number, h: number): BookFit {
+function bookFit(n: number, h: number): BookFit {
   const room = h - BOOK_HEAD;
   if (n * BOOK_PAGE + Math.max(0, n - 1) * BOOK_GAP <= room) return { page: BOOK_PAGE, gap: BOOK_GAP, pad: 8, picture: 60, compact: false };
   const gap = 4;
@@ -562,7 +562,7 @@ export function bookFit(n: number, h: number): BookFit {
 }
 
 /** A page of the book's words on a phone, read by a tap on it: its class, then each move as its chip says it. */
-export function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
+function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
   const cls = classOf(e);
   const moves = movesOf(e).map((m) => `${m.name}: ${moveLine(m)}`);
   return { title: e.name, line: [cls === null ? null : `${CLASS_WORD[cls]}. ${CLASS_LINE[cls]}`, ...moves].filter((x) => x !== null).join(" ") };

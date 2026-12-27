@@ -5,10 +5,11 @@ import { beforeAll, expect, it, vi } from "vitest";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, newRun, seed } from "../../../../packages/core/src/index.ts";
-import { aheadOf } from "../../../../packages/shell/gfx/page-reads.ts";
+import { aheadOf, waysThrough } from "../../../../packages/shell/gfx/page-reads.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { ENTRIES } from "../../../../packages/shell/src/wiki/entries.ts";
 import { forgetPages, reachAct, setFramed, setGameTerms } from "../../../../packages/shell/src/wiki/pages.ts";
+import type { Knot } from "../../../../packages/shell/test/mounted.ts";
 import { entriesFrom } from "../../../../packages/wiki/bin/entries.ts";
 import { buildEntries } from "../../../../packages/wiki/src/build-entries.ts";
 import type { Entries } from "../../../../packages/wiki/src/entries.ts";
@@ -22,7 +23,7 @@ import type { ZineMapProps } from "../grid.tsx";
 import { ZineMap, layerOf, leadsOn } from "../grid.tsx";
 import client from "../index.tsx";
 import { bossFoe, caseAt } from "../stop-figure.tsx";
-import { FORMS, boxAt, frame, live, markup, storeAt } from "./page.tsx";
+import { FORMS, boxAt, frame, live, markup, stands, storeAt, within } from "./page.tsx";
 
 type Facts = ZineMapProps["map"];
 const mapOf = (s: GameState): Facts => layerOf(storeAt(s).getSnapshot().model).map!;
@@ -102,6 +103,24 @@ it("leads from each name on it to whoever stands there, else to such a stop's pa
   }
 });
 
+// BRIEF 5.178 (the owner, 2026-12-25): "I really have to mouse over to see where I can reach". The ways there were pale till then.
+it("lights at a stop pointed at the ways there and all that can still be reached from it, and nothing else", async () => {
+  let lit = 0;
+  for (const s of MAPS) {
+    const map = mapOf(s), page = await live(storeAt(s), "desk", <ZineMap map={map} open={{}} act={s.run.act} w={1728} h={812} />);
+    const roads = (is: string) => page.of("line").flatMap((l) => (l["data-lit"] === is ? [l["data-path"]!] : [])).sort();
+    for (const { id } of map.stops) {
+      await page.point("data-stop", id);
+      const { there, on } = waysThrough(map, id);
+      expect([roads("there"), roads("on")], `act ${s.run.act}, ${id}`).toEqual([there, on]);
+      lit += there.length + on.length;
+      await page.point("nowhere");
+    }
+    await page.away();
+  }
+  expect(lit).toBeGreaterThan(100);
+});
+
 it("a mark of hers is on a stop she can still come to, goes with the last way there, and is back with an Undo", async () => {
   const s = frame("run"), map = mapOf(s), to = (m: Facts, id: string): readonly string[] => m.paths.flatMap(([a, b]) => (a === id ? [b] : [])), on = (id: string): ReadonlySet<string> => leadsOn(map, id)?.stops ?? new Set();
   /** The same act once she has gone on to `id`. */
@@ -141,4 +160,29 @@ it.each(FORMS)("what a place has left on a fight ahead stands on whom it touches
   const left = (of: object): string => pageOf(((s) => (Object.assign(s.run.mech!, { line: { bar: null, notches: {}, marks: { act: 1, of } } }), s))(hardOrNot(1).hard), form), on = (html: string) => new Set([...html.matchAll(/data-left-here="(\w+)"/g)].map((x) => x[1]!));
   expect([on(left({})), on(left({ home: 2 })), on(left({ home: 2, tip: 1 }))]).toEqual([new Set(), new Set(["home"]), new Set(["home", "tip"])]);
   expect(left({ home: 2 })).toContain("\u2212100");
+});
+
+// Regressions (played by thumb, 2026-12-24 and before): on a small phone, and beside the gods' offer, the act's page is larger
+// than its box, and it opened with three of four ways on out of the box. The trunk's page-run leaves out what a box scrolls to.
+it("opens on a small phone with every way on whole in its box", async () => {
+  const boards = [1, 2, 3].flatMap((n) => [...run(n)].filter((s) => s.screen.screen === "board" && s.run.act < 4)), store = storeAt(boards[0]!), on = await stands(null);
+  // Nobody lays out the page here: what is made on it is as high inside as its style says.
+  const page = document as unknown as { body: Knot; createElement: (name: string) => Knot }, made = page.createElement;
+  page.createElement = (name) => ((k) => Object.defineProperty(k, "clientHeight", { get: () => k.offsetHeight }))(made(name));
+  await on.after(() => on.draw(within(store, boxAt("phone", [640, 300]))));
+  const seen = { across: 0, down: 0 }, out: string[] = [];
+  for (const s of boards) {
+    await on.after(() => { store.loadFixture(s as never); store.settleNow(); });
+    const all = page.body.all(), at = all.find((k) => k.attrs.get("data-region") === "map-scroll") as (Knot & { readonly scrollLeft?: number; readonly scrollTop?: number }) | undefined;
+    if (at === undefined) continue;
+    const { scrollLeft: left = 0, scrollTop: top = 0 } = at, inner = at.firstElementChild!;
+    if (inner.offsetWidth > at.offsetWidth) seen.across++;
+    if (inner.offsetHeight > at.offsetHeight) seen.down++;
+    for (const way of all.filter((k) => k.attrs.get("data-stop-been") === "next")) {
+      const x = Number.parseFloat(String(way.style["left"])) - left, y = Number.parseFloat(String(way.style["top"])) - top;
+      if (!(x >= 0 && y >= 0 && x + way.offsetWidth <= at.offsetWidth && y + way.offsetHeight <= at.offsetHeight)) out.push(`act ${s.run.act}, ${way.attrs.get("data-stop")}: ${Math.round(x)} ${Math.round(y)} in ${at.offsetWidth} by ${at.offsetHeight}`);
+    }
+  }
+  expect(out).toEqual([]);
+  expect(Object.values(seen).every((n) => n > 9), JSON.stringify(seen)).toBe(true);
 });

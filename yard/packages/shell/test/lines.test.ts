@@ -1,5 +1,5 @@
-// The way back as a list (session/lines.ts; the owner, 2026-12-24: "a list from now to the act's start"): what its lines
-// say, where each leads, and which one stands on. And the list a run opens (app/store.ts): pointing shows a moment and moves
+// The way back as a list (session/lines.ts; the owner, 2026-12-24: "the way back: a list"; since 2026-12-26 to where the fight
+// or the stop began): what its lines say, where each leads, and which one stands on. And the list a run opens (app/store.ts): pointing shows a moment and moves
 // nothing, a press goes there and the list stays, back and forward again.
 
 import { describe, expect, it } from "vitest";
@@ -21,9 +21,9 @@ const said = (stood: readonly (Stood | null)[], at: number) => linesOf(stood, at
 describe("the way back's lines", () => {
   const way = [map, steer(1), steer(1), steer(2), { stop: "the reward" }, map, shop, shop, map, twins(1), twins(1), twins(2), twins(3)];
 
-  it("are the turns of this fight and, before it, a line a fight and a stop; the map between two has none", () => {
-    expect(said(way, 12)).toEqual(["12 here Turn 3", "11 behind Turn 2", "9 behind Turn 1", "6 behind The shop: before you bought anything", "4 behind The reward: before you chose", "1 behind The Bum Steer: from its start", "0 behind The map: before you chose"]);
-    expect(linesOf(way, 12).map((l) => l.sign)).toEqual([null, null, null, "shop", null, "fight", null]);
+  it("are a line a turn of a fight and one for its start, and a line a stop; the map between two has none", () => {
+    expect(said(way, 12)).toEqual(["12 here Turn 3", "11 behind Turn 2", "9 behind Twins: from its start", "6 behind The shop: before you bought anything", "4 behind The reward: before you chose", "3 behind Turn 2", "1 behind The Bum Steer: from its start", "0 behind The map: before you chose"]);
+    expect(linesOf(way, 12).map((l) => l.sign)).toEqual([null, null, "elite", "shop", null, null, "fight", null]);
   });
 
   it("are a step each on Hard, each to before it was taken", () => {

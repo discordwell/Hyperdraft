@@ -10,10 +10,31 @@ Paths are from `yard/packages/shell/`.
 a small one), so look at those two first, in WebKit. A desk window of 1728 by 934 is the owner's: `fillsWindow: true` lets
 pages reach its sides.
 
+## The map
+
+A stop pointed at, by the mouse, the keys or a finger, shows the ways that lead there from where one stands, the strongest, and
+all that can still be reached from it; the rest steps back (the owner, 2026-12-25). `<RunMap>` does it. A map the game draws
+itself, over `<RunMap drawn>` or alone, asks `src/ui/map-ways.ts` and draws the answer in its own hand:
+
+```tsx
+const [over, points] = usePointedStop(), by = over === null ? null : waysBy(map, over);
+<div {...points}>…</div> // every stop in it carries data-stop
+by?.road(a, b); // "there": it leads to the stop; "on": it goes on from it; null: neither. No `by`: all as at rest
+```
+
+A press on a stop ahead marks it (`useCourse`). A press on one that is open goes there, so a **right click** marks that one, and a
+finger or the keys do it by the control in the words they hold: `marking(marked, mark)` in `src/ui/RunMap.tsx` has the words and
+the handler, and a game whose mark has a name of its own ("flag it") says so there and in `drawn.says`. The mark is a thing of the game's world (a flag, a pin, a ring in pencil); the edge of a chosen button never stands
+round a `data-stop`.
+
 ## The corner of every page
 
-Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,
-in every game (the owner, 2026-12-24). Each opens over the page and changes nothing. It goes away with the same press, Escape or
+Deck, map, wiki, speaker, menu: the same five signs in the same order at the top right of every page of a run, on a desk and on
+a phone, in every game (the owner, 2026-12-24, and the speaker 2026-12-27). The speaker turns all sound off and on again, and
+**S** does the same; a game that has its own use for S says so (`Views.keepsS`). A page without the corner has a speaker too: the
+title's among its small buttons, else the shell's by itself at the top right, drawn as the game draws it (`Views.sound`). A
+speaker is a `SoundButton` with both its drawings in it (`src/ui/Sound.tsx` `HEARD`), so the page before the script shows the right
+one. Each of the others opens over the page and changes nothing. It goes away with the same press, Escape or
 a press beside it, and the page under it stands as it was: a card picked stays picked. **D** opens the deck, **M** the map.
 
 `views.corner` is a view of the game's own, made of the shell's signs (`src/ui/Corner.tsx`) with its drawing in them:
@@ -278,6 +299,28 @@ where the row, the open table and the places stand, and keeps which card is up i
   read it there and not off the spots.
 - On a phone, and in a row that scrolls, the card read is shown over the row and nobody goes aside. A finger that rests on a card
   reads it so with its words beside it, and so does a tap on one that can't be played; a second tap shuts it.
+- **The hand lies in the player's own order** (the owner, 2026-12-25), in every game with this hand and with nothing to switch on
+  (`src/ui/hand/order.ts`). A card dragged along the row goes where it is let go, and the others make room for it on the way; it
+  is over the row by its middle, as it is over any place, and out of it it is played or aimed as before. A card that can't be
+  played goes along the row too, and says why as it leaves it. An aimed card goes with the pointer while that is in the row. In a row
+  that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
+  the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
+  end. The number keys go by what is seen. No rule knows of it. A game whose rules read the order of the hand (the leftmost stays,
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do, or lets its rules hear of it as the turn
+  ends: its `endTurn` says when they read it (`readsHand`, core's `EndTurnPayloads`), and the page names the cards
+  in that end's key, after a "~" (`endTurn:press~15,12`). Only the plain key is among the legal ones, so whatever holds a pressed
+  key against those asks `offeredAs(key)` (`src/engine.ts`). The Beast does so in `client/own-hand.ts`, Delve! in `client/turn.tsx`.
+  What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
+  its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
+  So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds
+  the card by `[data-hand-card]`; a `look` of its own is told where the card lies (`lies`, its last argument).
+- **A place beside the row for the card that stays** (the owner, 2026-12-25): `side` (`src/ui/hand/side.ts`), for a game whose rules
+  let one keep a single card. The game says where it stands, at the right of the row and of a card's size, how `n` cards then lie in
+  the row (`lay`), which card lies there (`holds`), what `put` and `back` do, how it looks `empty` and what is said over the card in it
+  (`sign`). The hand does the rest: any card of the row goes there by a drag, two clicks, two taps, the arrows or Shift and an arrow
+  past the row's end, also one that can't be played; it changes places with the one that lies there, is read and played from there,
+  and is dragged back into the row. It has the number key after the row's last. For the rules it is a card of the hand all the while.
+  In use: `games/santa/client/keeps.tsx`.
 - A press shorter than 200 ms that ends within 24 px of where it went down is a click: it picks the card up and plays nothing. A
   card is over no place before it is 24 px from there, so a click that slips spends none (`CLICK` in `src/ui/drag.ts`).
 - While the row closes up or opens, a press on the place a card is on its way to is that card's: there is no gap between two.

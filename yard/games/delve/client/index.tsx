@@ -55,6 +55,8 @@ export const words: GameWords = {
   // code or test spells it: the build hands it in, and outside a build it is read from there too.
   title: env["VITE_YARD_TITLE"] ?? MANIFEST.title,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before any other opens.
+  over: { won: "He won't come up again.", lost: "You couldn't hold them off." },
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.
@@ -143,5 +145,5 @@ export default defineGame<Shape>({
   goesOn,
   stood,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
-  cover: { scene: Descent, early: true },
+  cover: { scene: () => <div data-soft="" style={{ position: "absolute", inset: 0 }}><Descent /></div>, early: true },
 });

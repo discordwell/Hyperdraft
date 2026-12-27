@@ -86,14 +86,14 @@ export function capped(fs: readonly FightRecord[], as: readonly ActRecord[]): { 
  * The health each turn of a fight cost: the turn's health less the next turn's, or less the fight's end for its last.
  * A fight run to the cap stopped with no end, so its last turn is left out.
  */
-export function turnCosts(f: FightRecord): number[] {
+function turnCosts(f: FightRecord): number[] {
   const ts: readonly TurnRecord[] = f.turns;
   const out = ts.map((t, i) => t.hp - (ts[i + 1]?.hp ?? f.hpEnd));
   return f.capped ? out.slice(0, -1) : out;
 }
 
 /** The best of these decks by acts cleared, the first named on a tie; null when none was played. */
-export function bestOf(rows: Readonly<Record<string, ActsRow>>, decks: readonly string[]): { readonly deck: string; readonly cleared: number } | null {
+function bestOf(rows: Readonly<Record<string, ActsRow>>, decks: readonly string[]): { readonly deck: string; readonly cleared: number } | null {
   let best: { deck: string; cleared: number } | null = null;
   for (const d of decks) {
     const r = rows[d];

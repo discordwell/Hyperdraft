@@ -19,7 +19,7 @@ export type TurnWorld = {
   /** Draws what `change` brings about before it returns. */
   readonly draw: (change: () => void) => void;
   readonly after: (ms: number, then: () => void) => () => void;
-  /** Writes both ends, the time and the last press on the page's root for the game's sheet, or takes them off. */
+  /** Writes both ends, the time and the last press on the page's root for the game's sheet, in place of those of the page that goes, or takes them off. */
   readonly dress: (turn: { readonly from: string; readonly to: string; readonly ms: number } | null) => void;
 };
 
@@ -64,8 +64,6 @@ export function browserTurns(draw: TurnWorld["draw"], pressed: () => { readonly 
       root.dataset["goesFrom"] = ends.from;
       root.dataset["goesTo"] = ends.to;
       const t = document.startViewTransition(() => {
-        delete root.dataset["goesFrom"];
-        delete root.dataset["goesTo"];
         // Only the page that goes is a picture: an element that is one takes no press, and the page that comes would have been too.
         root.style.setProperty("view-transition-name", "none");
         change();
@@ -84,6 +82,9 @@ export function browserTurns(draw: TurnWorld["draw"], pressed: () => { readonly 
         delete root.dataset["turnTo"];
         return;
       }
+      // Here and not as the browser has its picture: a page that comes without it, for it took too long, is drawn under no name of the one that goes.
+      delete root.dataset["goesFrom"];
+      delete root.dataset["goesTo"];
       root.dataset["turnFrom"] = turn.from;
       root.dataset["turnTo"] = turn.to;
       const press = pressed() ?? { x: innerWidth / 2, y: innerHeight / 2 };

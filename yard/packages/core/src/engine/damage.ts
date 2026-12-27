@@ -124,11 +124,17 @@ export function hitOn(es: EncSim, attacker: UnitRef | null, target: UnitRef, amo
   return attacker?.unit === "player" && target.unit === "enemy" ? mechFoeTakes(es, target.uid, amount, source) : amount;
 }
 
+/** What a module adds to a hit of yours on whomever it meets, for a number told before anybody is aimed at: 0 where it is not the same for all. */
+function onAnybody(es: EncSim, source: EffectSource): number {
+  const [first, ...rest] = es.enc.enemies.map((e) => mechHitBonus(es, e.uid, source));
+  return first === undefined || rest.some((n) => n !== first) ? 0 : first;
+}
+
 /** What a hit of `base` comes to on a unit before a module's `foeHit` and its Block: `computeHit` with what the fight's rules and modules make of it, and no more than `most`. It writes nothing. */
 function comesTo(es: EncSim, source: EffectSource, attacker: UnitRef | null, target: UnitRef, base: number, attack: boolean, most: number): number {
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const e = enemyOrNull(es, target);
-  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
+  const more = !attack ? 0 : e !== null ? mechHitBonus(es, e.uid, source) : attacker?.unit === "player" ? onAnybody(es, source) : 0;
   return Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game)), source));
 }
 

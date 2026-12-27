@@ -10,6 +10,7 @@ import { memo, useEffect, useMemo, useRef } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { WaysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import type { MapDrawn } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { RunMap, useCourse, useKindTerm } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -92,16 +93,19 @@ const Currents = memo(function Currents(props: { readonly map: MapFacts; readonl
 });
 const UNDER: CSSProperties = { position: "absolute", left: 0, top: 0, pointerEvents: "none" };
 
+/** How much is left of what no way through the stop pointed at comes by: as of a stop she has passed. */
+const BACK = 0.3;
+
 /** What drifts down the currents open to her: a few small marks that the browser carries, and nothing painted. */
-const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [string, Way])[] }) {
+const Drift = memo(function Drift(props: { readonly ways: readonly (readonly [string, Way])[]; /** Those that sink back now, "a>b". */ readonly back: string }) {
   const N = 9, MOTES = 4;
   return (
     <div aria-hidden="true" style={UNDER}>
       <style>{props.ways.map(([name, w], i) => `@keyframes sea-drift-${i}{${Array.from({ length: N + 1 }, (_, j) => { const p = along(w, j / N); return `${((100 * j) / N).toFixed(1)}%{transform:translate(${f(p.x)}px,${f(p.y)}px);opacity:${j === 0 || j === N ? 0 : 1}}`; }).join("")}}/*${name}*/`).join("")}</style>
-      {props.ways.flatMap(([name], i) => Array.from({ length: MOTES }, (_, j) => {
+      {props.ways.map(([name], i) => <span key={name} style={{ transition: "opacity 150ms", ...(props.back.split(" ").includes(name) ? { opacity: BACK } : {}) }}>{Array.from({ length: MOTES }, (_, j) => {
         const r = [4, 2.6, 3.4, 2.2][j]!, ms = 3100 + 260 * (i % 3), side = [0, 5, -5, 3][j]!;
-        return <i key={`${name}${j}`} data-drifts="" style={{ position: "absolute", left: side - r, top: side * 0.6 - r, width: 2 * r, height: 2 * r, borderRadius: "50%", background: "var(--paper)", animation: `sea-drift-${i} ${ms}ms linear infinite both`, animationDelay: `${-(ms * j) / MOTES}ms` }} />;
-      }))}
+        return <i key={j} data-drifts="" style={{ position: "absolute", left: side - r, top: side * 0.6 - r, width: 2 * r, height: 2 * r, borderRadius: "50%", background: "var(--paper)", animation: `sea-drift-${i} ${ms}ms linear infinite both`, animationDelay: `${-(ms * j) / MOTES}ms` }} />;
+      })}</span>)}
     </div>
   );
 });
@@ -117,13 +121,13 @@ export const livesOf = (it: Drawings, map: MapFacts, act: number): readonly stri
   map.stops.flatMap((s) => (isLook(s.kind) ? [seedOf(s.id), 0].flatMap((seed) => Object.values(it.stopPictures(s.kind as Look, DEPTH_OF_ACT[act]!, seed)).filter((src) => src !== undefined)) : []));
 
 /** One stop's own picture, `w` across. */
-const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly pressed: boolean }) {
+const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly act: number; readonly how: "next" | "ahead" | "taken" | "passed"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly pointed: boolean; readonly back: boolean; readonly pressed: boolean }) {
   const { stop, how, x, y, w, h } = props, { it } = useLater(DRAWINGS);
   if (it === null || !isLook(stop.kind)) return null;
   const seed = seedOf(stop.id), all = it.stopPictures(stop.kind, DEPTH_OF_ACT[props.act]!, seed), here = how === "next" || how === "ahead";
   const layer = (src: string | undefined, more: Record<string, unknown> = {}) => src === undefined ? null : <img alt="" draggable={false} src={src} {...more} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", maxWidth: "none", ...(more["style"] as CSSProperties | undefined) }} />;
   return (
-    <div data-lives={stop.id} data-lives-kind={stop.kind} data-lives-how={how} {...(props.pointed ? { "data-pointed": "" } : {})} {...(props.pressed ? { "data-pressed": "" } : {})} aria-hidden="true" style={{ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h }}>
+    <div data-lives={stop.id} data-lives-kind={stop.kind} data-lives-how={how} {...(props.pointed ? { "data-pointed": "" } : {})} {...(props.back ? { "data-back": "" } : {})} {...(props.pressed ? { "data-pressed": "" } : {})} aria-hidden="true" style={{ position: "absolute", left: x - w / 2, top: y - h / 2, width: w, height: h }}>
       {how === "next" && <i data-calls="" />}
       {layer(here ? all.back : (all.gone ?? all.back))}
       {here && layer(all.pupils, { "data-pupils": `${f(x)} ${f(y)}` })}
@@ -134,10 +138,10 @@ const Lives = memo(function Lives(props: { readonly stop: MapStopFacts; readonly
 });
 
 const DRESS = `
-[data-lives] { pointer-events: none; transform-origin: 50% 62%; transition: scale 170ms cubic-bezier(.3,1.6,.5,1); }
+[data-lives] { pointer-events: none; transform-origin: 50% 62%; transition: scale 170ms cubic-bezier(.3,1.6,.5,1), opacity 150ms; }
 [data-lives-how="next"] { scale: 1.14; }
 [data-lives-how="taken"] { opacity: .74; }
-[data-lives-how="passed"] { opacity: .3; }
+[data-lives-how="passed"], [data-lives][data-back] { opacity: ${BACK}; }
 /* The wiki lights them with the others: at rest's paleness each was an empty square in the dark. */
 :root:has(.wk-table) [data-lives-how="passed"] { opacity: .85; }
 [data-lives][data-pointed] { scale: 1.2; z-index: 2; }
@@ -193,10 +197,11 @@ export function plannedOn(map: Pick<MapFacts, "at" | "stops" | "paths">, course:
 const UNSEEN = { taken: "transparent", ahead: "transparent", open: "transparent", shut: "transparent", course: "transparent", stop: "transparent", here: "transparent" } as const;
 
 /**
- * The map in `chart`. `pointed`: the stop pointed at, whose ways from `her` are `lit`; `dark`: a run that has ended, with only the way she took still seen.
+ * The map in `chart`. `pointed`: the stop pointed at, whose ways from `her` are `lit`, and `by` it all that goes there and on
+ * from there, while the rest sinks back (BRIEF 5.178, the owner, 2026-12-25: "see where I can reach"); `dark`: a run that has ended, with only the way she took still seen.
  */
-export function SeaMap(props: { readonly map: MapFacts; readonly act: number; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly dark?: boolean }) {
-  const { map, act, chart, open, alive, her = null, pointed = null, pressed = null, lit = [], dark = false } = props;
+export function SeaMap(props: { readonly map: MapFacts; readonly act: number; readonly chart: Chart; readonly open: Readonly<Record<string, ActionKey>>; readonly next: readonly string[]; readonly alive: boolean; readonly her?: Point | null; readonly pointed?: string | null; readonly pressed?: string | null; readonly lit?: readonly Way[]; readonly by?: WaysBy | null; readonly dark?: boolean }) {
+  const { map, act, chart, open, alive, her = null, pointed = null, pressed = null, lit = [], by = null, dark = false } = props;
   const { it } = useLater(DRAWINGS);
   const next = props.next.join(" "), { picture, tap } = chart;
   const box = useGaze(alive && !dark, her, (picture.w / 240) * 7);
@@ -209,22 +214,23 @@ export function SeaMap(props: { readonly map: MapFacts; readonly act: number; re
     // He is pressed wherever he is seen.
     reach: (s) => (s.kind === "last" ? { x: chart.boss.x - chart.boss.rx, y: chart.boss.y - chart.boss.ry, w: 2 * chart.boss.rx, h: 2 * chart.boss.ry } : { x: chart.at(s.id).x - picture.w * 0.42, y: chart.at(s.id).y - picture.h * 0.42, w: picture.w * 0.84, h: picture.h * 0.84 }),
   };
-  const k = picture.w / 116;
+  const k = picture.w / 116, runs = (is: "there" | "on"): string => map.paths.flatMap(([a, b]) => (by?.road(a, b) === is ? [`${a}>${b}`] : [])).join(" ");
   return (
     <div ref={box} data-sea-map={alive ? "alive" : ""} style={{ position: "absolute", left: 0, top: 0, width: chart.w, height: chart.h }}>
       <style>{DRESS}</style>
-      <Currents map={map} chart={chart} next={next} dark={dark} />
+      <div style={{ transition: "opacity 150ms", opacity: by === null ? 1 : BACK }}><Currents map={map} chart={chart} next={next} dark={dark} /></div>
+      {by !== null && <svg data-sea-on={runs("on")} key={`on ${pointed}`} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: map.paths.map(([a, b], i) => (by.road(a, b) === "on" ? current(chart.way(a, b), "ahead", i, Math.max(0.8, k)) : "")).join("") }} />}
       {planned.length > 0 && (
         <svg width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER}>
           {planned.map((id) => { const [a, b] = id.split(">") as [string, string]; return <path key={id} d={thread(chart.way(a, b))} fill="none" stroke="var(--paper)" strokeWidth={7 * k} strokeLinecap="round" strokeDasharray={`0.1 ${15 * k}`} />; })}
         </svg>
       )}
       {lit.length > 0 && (
-        <svg data-sea-lit="" key={pointed} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: lit.map((w, i) => current(w, "open", i, 1.35 * k)).join("") }} />
+        <svg data-sea-lit={runs("there")} key={pointed} width={chart.w} height={chart.h} viewBox={`0 0 ${chart.w} ${chart.h}`} aria-hidden="true" style={UNDER} dangerouslySetInnerHTML={{ __html: lit.map((w, i) => current(w, "open", i, 1.35 * k)).join("") }} />
       )}
-      {alive && !dark && <Drift ways={drifts} />}
+      {alive && !dark && <Drift ways={drifts} back={by === null ? "" : drifts.flatMap(([way]) => ((([a, b]) => by.road(a!, b!) === null)(way.split(">")) ? [way] : [])).join(" ")} />}
       {map.stops.some((s) => s.kind === "last" && props.next.includes(s.id)) && <i data-calls="boss" aria-hidden="true" style={{ left: chart.boss.x - 1.3 * chart.boss.rx, top: chart.boss.y - 1.7 * chart.boss.ry, width: 2.6 * chart.boss.rx, height: 3.4 * chart.boss.ry }} />}
-      {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} pressed={pressed === s.id} />; })}
+      {map.stops.map((s) => { const p = chart.at(s.id); return <Lives key={s.id} stop={s} act={act} how={s.been ?? (s.id === map.at ? "taken" : next.split(" ").includes(s.id) ? "next" : "ahead")} x={p.x} y={p.y} w={picture.w} h={picture.h} pointed={pointed === s.id} back={by !== null && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id)} pressed={pressed === s.id} />; })}
       <RunMap map={map} open={open} w={chart.w} h={chart.h} glyphs={mapGlyphs()} direction="down" legend={false} inks={UNSEEN} drawn={drawn} who={Object.fromEntries(Object.entries(whoAt(map, act)).map(([id, who]) => [id, { ...who, head: () => null }]))} {...(it !== null || dark ? { here: "" } : {})} />
     </div>
   );

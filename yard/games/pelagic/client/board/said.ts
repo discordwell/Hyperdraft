@@ -5,7 +5,7 @@
 
 import { andList } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
+import { NO_PLACE, behindSaid, bodyWord, hushedSaid } from "../../mechanics/fall/observe.ts";
 import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { numberWord } from "../../mechanics/fall/words.ts";
 import type { StrikeRef } from "../../mechanics/types.ts";
@@ -77,7 +77,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
   const turn = f.eaten !== null ? "The hunter eats it as its turn begins." : f.goes === "in" ? "The hunter swallows it." : turnSaid(f, b, name);
   const ends = f.dies !== null || f.eaten !== null || f.goes === "in";
   const sting = f.stings === null || ends ? null : f.stings.sinks ? `its Sting takes ${f.stings.n} as your next turn starts, and it sinks` : `its Sting takes ${f.stings.n} as your next turn starts`;
-  const next = sting === null ? (f.crowded && !ends ? "it has no place left as your next turn starts, and it sinks" : null) : sting;
+  const next = sting === null ? (f.crowded && !ends ? `it ${NO_PLACE}` : null) : sting;
   if (turn !== null) return said(turn, next === null ? (f.doubt && !ends ? "A dark strike may pull it in front of you." : null) : `Then ${next}.`);
   const { view: v } = f;
   const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
@@ -205,7 +205,7 @@ export function strikeSaid(lane: Lane, b: Board, name: Names): string {
   }
   if (guards.length === 0) {
     const best = thickest(b);
-    return said(`It goes through a guard, but loses the guard's toughness and ${less(0)} more${best === null || flags.includes("beckon") ? "" : `: with ${best.name}, ${Math.max(0, n - best.plate.toughness - less(0))} reaches you`}.`, also);
+    return said(`It goes through a guard, but loses the guard's toughness and ${less(0)} more${best === null || flags.includes("beckon") ? "" : `: ${behindSaid(best.name, Math.max(0, n - best.plate.toughness - less(0)))}`}.`, also);
   }
   const who = andList(guards.map((g) => name(g.follower)));
   const fell = guards.filter((g) => b.fish.find((f) => f.id === g.follower)?.dies === "hunt");

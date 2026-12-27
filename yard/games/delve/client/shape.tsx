@@ -62,7 +62,8 @@ export type DelveAction =
   | { readonly t: "lay"; readonly card: number; readonly at: number }
   | { readonly t: "lift"; readonly card: number }
   | { readonly t: "move"; readonly card: number; readonly at: number }
-  | { readonly t: "work" }
+  /** `hand`: the cards left in the hand from the left as the player has laid them, where the Work goes along them so (BRIEF 5.182). */
+  | { readonly t: "work"; readonly hand?: readonly number[] }
   | { readonly t: "inner"; readonly action: Action };
 
 /** The keys of the client's own actions. An inner action's key is the pack's key unchanged (`follow:...`, `takeCard:...`). */
@@ -71,7 +72,17 @@ export const KEY = {
   lift: (card: number) => `lift:${card}` as ActionKey,
   move: (card: number, at: number) => `move:${card}@${at}` as ActionKey,
   work: "work" as ActionKey,
+  /** The Work with the hand as the player has laid it: `work~15,12`. */
+  workBy: (hand: readonly number[]) => `work~${hand.join(",")}` as ActionKey,
 } as const;
+
+const WORKS = /^work(?:~([1-9][0-9]*(?:,[1-9][0-9]*)*))?$/;
+/** The hand a Work's key says, null where it says none; undefined for any other key. */
+export function handIn(key: string): readonly number[] | null | undefined {
+  const is = WORKS.exec(key);
+  return is === null ? undefined : (is[1]?.split(",").map(Number) ?? null);
+}
+export const isWork = (key: string | null | undefined): boolean => key != null && WORKS.test(key);
 
 /**
  * The row changed, and the row after it: a card laid on a block (`from` "hand", `to` `block:<at>`) or lifted back
@@ -335,14 +346,14 @@ export type Beside = {
  * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
+ * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much: `each`, the least and the most it comes to in this Work, for one that stood gives by the level it last activated at till it activates again.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
  * - `balance` (Rocking Stone): the cards on the blocks `left` and `right` of it as it goes; `counts`: as many on each side, so it hits.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
-  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, which it never counts; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
+  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly each: readonly [number, number]; readonly counts: boolean; /** The other Folds standing, each of which gives its own; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
   | { readonly op: "balance"; readonly left: number; readonly right: number; readonly counts: boolean };
 

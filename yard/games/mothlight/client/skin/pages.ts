@@ -24,8 +24,6 @@ const u = (n: number, least?: number): string => (least === undefined ? `calc(${
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
 const PAGE_CSS = `
-/* The type, everywhere in the game: words as they are written, never in capitals. */
-body h1, body h2, body h3, body .display, body button { text-transform: none; letter-spacing: 0.005em; }
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
@@ -360,11 +358,11 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* Its plate comes, and its name over that, once it stands. */
 [data-region="fight"] > [data-coming] { opacity: 0; }
 [data-region="fight"] > :is([data-foe], [data-column]):not([data-coming]) { transition: opacity 240ms ease-out; }
-[data-keeper-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
-[data-form="phone"] [data-keeper-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
-[data-keeper-name][data-unseen] { opacity: 0; }
+[data-foe-name] { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 21px; line-height: 1; color: #fff6dc; -webkit-text-stroke: 4px rgb(${NIGHT}); paint-order: stroke fill; pointer-events: none; z-index: var(--z-live); translate: -50% -100%; transition: opacity 260ms ease-out; }
+[data-form="phone"] [data-foe-name] { font-size: 14px; -webkit-text-stroke-width: 3px; }
+[data-foe-name][data-unseen] { opacity: 0; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
-[data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
+[data-region="app"]:has([data-foe-name]) [data-fx="stamp"] { margin-top: -24px; }
 ${SWELL_CSS}
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }

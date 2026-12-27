@@ -16,7 +16,7 @@ const dogs = ({ s, me }: Pick<FoeSelf, "s" | "me">): number => Object.values(s.f
 function last({ s, me, uid }: FoeSelf, row: readonly ThingView[]): boolean {
   const kind = row.find((th) => th.uid === uid)?.enemy;
   const others = row.filter((th) => th.uid !== uid && s.foes?.[th.uid]?.ask === me.ask);
-  const shut = s.cells.reduce((n, cell) => n + cell.heads, 0);
+  const shut = s.cells.reduce((n, cell) => n + cell.kinds.length, 0);
   return others.every((th) => s.inCage.includes(th.uid)) && (others.length > 0 || s.cells.some((cell) => cell.kinds.some((k) => k === kind))) && shut + row.length >= s.written;
 }
 const day = waitsADay(last);

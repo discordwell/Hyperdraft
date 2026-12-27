@@ -45,6 +45,11 @@ export function aimAmong(standing: readonly Pick<FoeView, "uid" | "hp" | "role" 
   return wanted.reduce<(typeof foes)[number] | null>((best, f) => (best === null || f.hp < best.hp ? f : best), null)?.uid ?? null;
 }
 
+/** What the sight says on the foe it is on, where there is another to hit. */
+export const SIGHTED = "Your carriages hit this one first";
+/** The foe that stands under it: nobody where there are not several to hit. */
+export const sightedNow = (ctx: TrainCtx): number | null => (foesThere(ctx).length > 1 ? aimOf(ctx) : null);
+
 export const aimPayload = (foe: number): string => `aim:${foe}`;
 
 /** The foe an act's payload sets the sight on, or null for one that sets none. */

@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand, settingDone } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand, refusedWhy, settingDone } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -20,6 +20,8 @@ export type SessionMeta = {
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (BRIEF 5.11); absent: the game's default. The driver loads the game under it. */
   readonly tuning?: TuningName;
+  /** The modules ask what they choose for a search (core `Mechanic.byHand`); absent for a run begun before they did, which goes on as it was. */
+  readonly byHand?: true;
   /** Act 1's cold-open variant (rule 150), named so a replay does not depend on how newRun picks one. */
   readonly coldOpen: CaseId;
   /** The content's hash when the run began; a replay against changed content fails here. */
@@ -66,7 +68,7 @@ export type Rejection = { readonly afterLine: number; readonly command: string; 
 export type BatchStop =
   | { readonly stop: "rejected"; readonly index: number; readonly command: string; readonly reason: string }
   /** `index` is the last command applied. */
-  | { readonly stop: "interrupted"; readonly index: number; readonly reason: string };
+  | { readonly stop: "interrupted"; readonly index: number; readonly command: string; readonly reason: string };
 
 export type BatchResult = {
   readonly state: GameState;
@@ -84,9 +86,10 @@ export function where(state: GameState): Where {
 
 /** A new run of `game` (under the named tuning if one is given; play it on gameForRun(game, state.run)). */
 export function newSession(game: Game, gameName: string, runSeed: number, difficulty: Difficulty, tuning?: TuningName): { readonly meta: SessionMeta; readonly state: GameState } {
-  const state = newRun(game, { seed: seed(runSeed), difficulty, ...(tuning === undefined ? {} : { tuning }) });
+  // Regression (a reader of Pelagic, 2026-12-26): a card taken sent another home that nobody had named; the page asks who.
+  const state = newRun(game, { seed: seed(runSeed), difficulty, byHand: true, ...(tuning === undefined ? {} : { tuning }) });
   const named = state.run.tuning === undefined ? {} : { tuning: state.run.tuning };
-  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
+  return { meta: { schema: 1, game: gameName, seed: runSeed, difficulty, ...named, byHand: true, coldOpen: state.run.coldOpen, contentHash: state.contentHash, start: stateHash(state) }, state };
 }
 
 /**
@@ -104,19 +107,6 @@ export function splitCommands(input: string): string[] {
     else if (c !== "") out.push(c);
   }
   return out;
-}
-
-/**
- * The command that stands at `i`, and of how many of the parts it is: an action whose listed name holds a ";" itself was
- * cut at it. Regression (a test player of Only Skating, 2026-12-25): a row of a look into the pile, typed as it was listed.
- */
-export function nextOf(commands: readonly string[], i: number, named: readonly { readonly name: string }[]): { readonly command: string; readonly took: number } {
-  const plain = (x: string): string => x.replace(/\s+/g, " ").trim().toLowerCase();
-  for (let took = commands.length - i; took > 1; took--) {
-    const typed = plain(commands.slice(i, i + took).join("; ")), hit = named.find((n) => plain(n.name) === typed);
-    if (hit !== undefined) return { command: hit.name, took };
-  }
-  return { command: commands[i]!, took: 1 };
 }
 
 /**
@@ -151,19 +141,17 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
   const lines: LogLine[] = [];
   let current = state;
   const done = (stop: BatchStop | null, from: number): BatchResult => ({ state: current, lines, stop, notApplied: commands.slice(from) });
-  for (let i = 0; i < commands.length; i++) {
-    const before = observe(game, current), named = actionNames(before), at = i;
-    const { command, took } = nextOf(commands, i, named);
-    i += took - 1;
-    const reject = (reason: string) => done({ stop: "rejected", index: at, command, reason }, i + 1);
+  for (const [i, command] of commands.entries()) {
+    const before = observe(game, current), named = actionNames(before);
+    const reject = (reason: string) => done({ stop: "rejected", index: i, command, reason }, i + 1);
     if (current.screen.screen === "over") return reject("the run is over");
     // A number names a line of the screen the player last saw, which an earlier command in this batch has changed.
-    if (at > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${at} changed that screen. Use the action's name in a batch.`);
+    if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
     const parsed = parseCommand(command, named, before, game);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
     // The module's words for a row it refuses, where it gives them (T5 r1 finding F6: "illegal" alone).
-    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? "illegal") : result.rejected.reason}`);
+    if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason === "illegal" ? (result.rejected.why ?? refusedWhy(parsed.legal.action, before) ?? "illegal") : result.rejected.reason}`);
     // A payload the player typed that is none of the listed actions (two lays and a highball) is named by the module's
     // own name for it, never its key (ask last-train T5-typed-whistle-name: "endTurn:12@1,13@2" in the log).
     const name = named.find((n) => n.legal.key === parsed.legal.key)?.name ?? nameActions(game, current, [parsed.legal])[0]?.name ?? parsed.legal.key;
@@ -189,7 +177,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     current = result.state;
     if (i < commands.length - 1) {
       const why = interruption(prev, current);
-      if (why !== null) return done({ stop: "interrupted", index: i, reason: why }, i + 1);
+      if (why !== null) return done({ stop: "interrupted", index: i, command, reason: why }, i + 1);
     }
   }
   return done(null, commands.length);
@@ -205,7 +193,7 @@ export type ReplayedLine = { readonly line: LogLine; readonly before: GameState;
  * first mismatch, naming the line.
  */
 export function replay(base: Game, meta: SessionMeta, lines: readonly LogLine[], opts: { readonly to?: number; readonly visit?: (r: ReplayedLine) => void } = {}): GameState {
-  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }) });
+  let state = newRun(base, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.tuning === undefined ? {} : { tuning: meta.tuning }), ...(meta.byHand === undefined ? {} : { byHand: meta.byHand }) });
   const game = gameForRun(base, state.run);
   if (state.contentHash !== meta.contentHash) throw new ReplayError(`the game's content changed since this run began (content hash ${meta.contentHash}, now ${state.contentHash}), so its log cannot replay`);
   if (stateHash(state) !== meta.start) throw new ReplayError(`the starting state's hash is ${stateHash(state)}, but session.json recorded ${meta.start}`);
@@ -251,7 +239,7 @@ const sameWhere = (a: Where, b: Where): boolean =>
  * the first line where the rebuilt run already stood somewhere else.
  */
 export function replayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): KeyReplay {
-  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen, ...(meta.byHand === undefined ? {} : { byHand: meta.byHand }) });
   let drift: Drift | null = null;
   for (const l of lines) {
     const now = where(state);

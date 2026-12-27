@@ -112,6 +112,17 @@ describe("a fight that need not be lost is lived through", () => {
     }
   });
 
+  // 25 December 2026, the Beast: the player won a fight on turn 1 with 38 health left where a win on turn 2 left 49. Whoever
+  // looks at several turns takes the later win when it costs less, and a win now that costs nothing at once.
+  it("a win now that costs more health than one a turn later is left for the later one", () => {
+    const dear = (price: number): Game => ruled({ hooks: { cardPlayed: (es) => void (es.enc.turn === 1 && price > 0 && loseHp(es, { unit: "player" }, price)) } });
+    const spec: BotSpec = { bot: "t2", t2: { ahead: { lines: 4, samples: 4, steps: 300, turns: 8 } } };
+    const [at, free] = [dear(10), dear(0)].map((game) => played(game, fight(game, { foe: 12 }), 5, spec)) as [ReturnType<typeof played>, ReturnType<typeof played>];
+    expect(at.ended).toBe(2);
+    expect(at.hp).toBeGreaterThan(60 - 2 * 10);
+    expect(free).toMatchObject({ ended: 1, hp: 60 });
+  });
+
   // The Beast, 11 December 2026: its table of statuses lacks the first game's four, every value came out as no number, and
   // the searching players lost every fight.
   it("in a game that lacks the first game's statuses", () => {

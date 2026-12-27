@@ -90,7 +90,7 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       inBlock(es, "play", "choose", () => doneChoosing(es));
       return;
     case "endTurn":
-      endTurn(es, action.payload, between);
+      endTurn(es, action.payload, between, action.hand);
       return;
     default:
       throw new Error(`action ${action.t} is not an encounter action`);
@@ -287,11 +287,31 @@ function moduleProblem(game: Game, state: GameState, action: Action): string | n
  * the player's turn with no choice open; null where it takes it, and for an action no module has the say on.
  */
 export function turnProblem(es: EncSim, action: Action): string | null {
-  if (action.t === "endTurn") return payloadsOf(es.game).problem(es, action.payload);
+  if (action.t === "endTurn") return payloadsOf(es.game).problem(es, action.payload) ?? (action.hand === undefined ? null : handProblem(es, action.payload, action.hand));
   if (action.t === "mech") return mechActProblem(es, action.id, action.payload);
   if (action.t !== "play" || !modulesSay(es.game, action)) return null;
   if (action.how === "") return "a play that names nothing more has no how";
   return cannotPlay(es, action.card) ?? mechPlayProblem(es, action.card, { target: action.target, how: action.how ?? "" });
+}
+
+/** Why the turn cannot end with the hand laid so (actions.ts `hand`), or null. */
+function handProblem(es: EncSim, payload: string, order: readonly CardUid[]): string | null {
+  if (payloadsOf(es.game).readsHand?.(es, payload) !== true) return "nothing goes by the order of your hand now";
+  for (const [i, uid] of order.entries()) {
+    if (es.enc.piles.hand.every((h) => h.uid !== uid)) return `card ${uid} is not in your hand`;
+    if (order.indexOf(uid) !== i) return `${defOf(es.game, es.run, uid).name} is named twice`;
+  }
+  return null;
+}
+
+/**
+ * The end of the turn a key names, `endTurn:<payload>`, and past a "~" the hand as the player has laid it, for a module
+ * that reads it (`readsHand`); null for any other key.
+ */
+export function endTurnKeyed(game: Game, key: string): Extract<Action, { readonly t: "endTurn" }> | null {
+  if (!key.startsWith("endTurn:")) return null;
+  const said = key.slice("endTurn:".length), named = payloadsOf(game).readsHand === undefined ? null : /^(.*)~([1-9][0-9]{0,8}(?:,[1-9][0-9]{0,8})*)$/.exec(said);
+  return named === null ? { t: "endTurn", payload: said } : { t: "endTurn", payload: named[1]!, hand: named[2]!.split(",").map((n) => cardUid(Number(n))) };
 }
 
 const PLAY_KEY = new RegExp("^play:([1-9][0-9]{0,8})(?::e([1-9][0-9]{0,8}))?(?:>(.+))?$");
@@ -311,10 +331,8 @@ const ACT_KEY = new RegExp("^mech:([^:]+):(.*)$");
 export function legalAction(game: Game, state: GameState, key: string): LegalAction | null {
   const listed = legalActions(game, state).find((l) => l.key === key);
   if (listed !== undefined) return listed;
-  if (key.startsWith("endTurn:")) {
-    const action: Action = { t: "endTurn", payload: key.slice("endTurn:".length) };
-    return moduleLegal(game, state, action) ? legal(action) : null;
-  }
+  const ends = endTurnKeyed(game, key);
+  if (ends !== null) return moduleLegal(game, state, ends) ? legal(ends) : null;
   // A play or an act a module takes though its menu does not list it: `play:12:e3>how`, `mech:<id>:<payload>`.
   const played = PLAY_KEY.exec(key);
   if (played !== null) {
@@ -361,7 +379,7 @@ function keyText(a: Action): string {
     case "answer":
       return `answer:e${a.enemy}:${a.card ?? "gold"}${a.ahead === true ? ":ahead" : ""}`;
     case "endTurn":
-      return `endTurn:${a.payload}`;
+      return `endTurn:${a.payload}${a.hand === undefined ? "" : `~${a.hand.join(",")}`}`;
     case "scryPlace":
       return `scryPlace:${a.window.join(",")}`;
     case "chooseCard":

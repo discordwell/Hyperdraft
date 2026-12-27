@@ -37,7 +37,8 @@ export type Out = {
   readonly next: Cell | null; readonly does: string; readonly ends: string | null; readonly rests: boolean; readonly twice: boolean; readonly canTwice: boolean; readonly done: boolean; readonly idle: boolean; readonly held: number; readonly hook?: boolean; readonly cover?: boolean; readonly load: unknown; readonly loot?: { readonly him: readonly (readonly [number, string])[]; readonly foes: readonly (readonly [string, string])[] };
 };
 export type Foe = {
-  readonly id: string; readonly kind: string; readonly at: Cell; readonly face: number; readonly cells: readonly Cell[]; readonly size: number; readonly reached: number; readonly ends: string | null; readonly next: Cell | null; readonly held?: number; readonly does?: string; readonly shell?: "shut" | "open"; readonly open?: number | null;
+  readonly id: string; readonly kind: string; readonly at: Cell; readonly face: number; readonly cells: readonly Cell[]; readonly size: number; readonly reached: number; readonly ends: string | null; readonly next: Cell | null; readonly shell?: "shut" | "open"; readonly open?: number | null;
+  /** It does its work this turn, or in so many (1: this one); the shot of a Railgun is among what falls. */ readonly aims: boolean; readonly fires: number; readonly held: number; readonly hook?: true; readonly rests?: string;
 };
 export type Small = { readonly id: string; readonly kind: string; readonly card?: string; readonly mine: boolean; readonly at: Cell; readonly face: number; readonly hull: number; readonly ship?: true; readonly run?: readonly Way[] };
 export type Seen = {
@@ -48,7 +49,7 @@ export type Seen = {
   readonly falls: readonly { readonly id: string; readonly by?: string; readonly at?: Cell; readonly in: number; readonly cells: readonly Cell[]; readonly n: number }[]; readonly comes: readonly { readonly id: string; readonly kind: string; readonly in: number; readonly cells: readonly Cell[]; readonly size: number }[];
   readonly left: number | null; readonly chase: number | null;
 };
-export type Fight = { readonly over?: unknown; readonly him?: unknown; readonly [k: string]: unknown };
+export type Fight = { readonly over?: unknown; readonly him?: unknown; /** `turns`: how often it can still turn. */ readonly torps?: readonly { readonly id: number; readonly kind: string; readonly turns?: number }[]; readonly [k: string]: unknown };
 
 /** What the page draws of a turn, from one table (play/grid/board/sight.js). */
 export type Span = { readonly part: number | string; readonly from: number; readonly to: number; readonly card: boolean; readonly by: readonly string[]; readonly does: readonly string[] };
@@ -57,13 +58,13 @@ export type Sight = {
   readonly left: number; readonly worst: number; readonly doomed: readonly { readonly id: string; readonly bay: number | null; readonly mine: boolean }[]; readonly gone: readonly { readonly id: string; readonly mine: boolean; readonly why: string }[]; readonly leaves: readonly string[];
   readonly pale: readonly { readonly id: string; readonly kind: string; readonly card?: string; readonly mine: boolean; readonly at: Cell; readonly face: number; readonly cells?: readonly Cell[]; readonly from: { readonly of?: string; readonly bay?: number | string } | null; readonly comes: boolean; readonly dead: boolean }[];
   readonly his: readonly { readonly part: string; readonly n: number; readonly all: number; readonly armor: number }[]; readonly small: readonly { readonly id: string; readonly n: number; readonly of: number | null; readonly took: number | null; readonly mine: boolean }[];
-  readonly swings: readonly { readonly by: number; readonly n: number }[]; readonly blows: readonly { readonly by: string; readonly id: string; readonly to: string; readonly part: number | string; readonly n: number; readonly dmg: number; readonly kills: boolean; readonly lost?: boolean }[];
+  readonly swings: readonly { readonly by: number; readonly n: number }[]; readonly blows: readonly { readonly by: string; readonly id: string; readonly to: string; readonly part: number | string; readonly n: number; readonly dmg: number; readonly kills: boolean; readonly lost?: boolean; readonly stops: { readonly why: string; readonly who: string } | null }[];
 };
 export type Future = { readonly seen: Seen; readonly turns: readonly { readonly before: Seen; readonly after: Seen; readonly over: string | null; readonly events: readonly Happening[] }[] };
 export type Mark = { readonly to: string; readonly place: number | string; readonly n: number; readonly lost: readonly string[] };
 
 export type Rules = {
-  readonly ROAD: { readonly bays: readonly string[]; readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, string]>>; readonly acts: readonly { readonly ground?: string }[] };
+  readonly ROAD: { readonly bays: readonly string[]; readonly trades: readonly string[]; readonly cards: Readonly<Record<string, readonly [number, string]>>; readonly acts: readonly { readonly ground?: string; /** who can hold its end */ readonly end: readonly string[] }[]; /** who comes in another form on Hard, and who stands at an end only for one who has lost a ship before */ readonly harder: Readonly<Record<string, string>>; readonly heirs: readonly string[] };
   readonly FOES_OF: Readonly<Record<string, readonly (readonly [number, string, ...unknown[]])[]>>;
   see(f: Fight): Seen; legal(f: Fight): readonly Key[]; step(f: Fight, key: string): { readonly state: Fight; readonly events: readonly Happening[] }; over(f: Fight): string | null; veiled(f: Fight): Fight; gripped(ship: unknown): boolean;
   losses(f: Fight, turns?: number): readonly unknown[]; looming(f: Fight): Iterable<unknown>; /** `laid`: what the most needs that he would have to hold. */
@@ -86,7 +87,7 @@ export type Fought = { readonly act: number; readonly at: number; readonly id?: 
 export type Run = {
   readonly seed: number; readonly hard: Hard; readonly place: "stop" | "fight" | "end"; readonly end: "won" | "lost" | null; readonly act: number; readonly at: number; readonly way: readonly (number | null)[]; readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly left: readonly string[]; readonly lost?: unknown;
   readonly hull: number; readonly of: number; readonly steel: number; readonly wrecked: readonly string[]; readonly ordered: number | null; readonly here: Here | null; readonly next: readonly string[]; readonly fight: Fight | null; readonly fighting: string | null; readonly match: { readonly keys: readonly string[] } | null; readonly log: readonly Fought[];
-  readonly want: { readonly card?: number | null; readonly one?: string | null; readonly pick?: string; readonly further?: boolean; readonly does?: readonly string[]; readonly keep?: readonly number[]; readonly buys?: readonly string[]; readonly builds?: readonly number[]; readonly strike?: string; readonly plates?: number; readonly next?: number; readonly after?: number; readonly places?: readonly number[] };
+  readonly want: { readonly card?: number | null; readonly one?: string | null; readonly pick?: string; readonly further?: boolean; readonly does?: readonly string[]; readonly keep?: readonly number[]; readonly buys?: readonly string[]; readonly builds?: readonly number[]; readonly refit?: string; readonly strike?: string; readonly plates?: number; readonly next?: number; readonly after?: number; readonly places?: readonly number[] };
   readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly cross: readonly (readonly number[])[]; readonly end: string };
 };
 export type Ask = "card" | "one" | "pick" | "refit" | "strike" | "place" | "course";
@@ -98,12 +99,13 @@ export type RunSeen = {
 };
 export type Captain = { readonly name: string; readonly about: string; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[]; readonly does?: string; readonly asks?: string; readonly heir?: unknown; readonly carries?: unknown };
 export type Road = {
+  /** The run with its fight as this one: what comes after it, once that is over (`done`). */ stands(s: Run, fight: Fight, done: boolean): Run; /** A run that stands before this end of an act, his first orders yet to come. */ meets(seed: number, end: string, has: Pick<Run, "deck" | "parts" | "sits" | "hull" | "steel" | "left">): Run;
   start(seed: number, hard: Hard): Run; legal(s: Run, again?: boolean): readonly Key[]; step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happening[] }; see(s: Run): RunSeen; stopAt(s: Run, at?: number, lane?: number): Stop; rows(s: Run): number;
   holds(s: Run, act?: number): string; captain(id: string, left?: readonly string[], lost?: unknown): Captain; partOf(s: Run, id: string): string | null; lineup(id: string): { readonly name: string } | undefined; refitted(id: string): string; plain(id: string): string; isCard(id: string): boolean; isShip(id: string): boolean;
   readonly PARTS: Readonly<Record<string, "small" | "great">>; readonly REFITTED: Readonly<Record<string, string>>;
 };
 
-export type Said = { readonly name: string; readonly text: string; readonly brief?: string; readonly his?: string };
+export type Said = { readonly name: string; readonly text: string; readonly brief?: string; readonly his?: string; /** what a small foe does that does not shoot: "sends a torpedo" */ readonly acts?: string };
 export type Words = {
   readonly title: string; readonly first: string; readonly turn: readonly string[]; readonly match: readonly string[]; readonly ground: readonly string[]; readonly cards: Readonly<Record<string, Said & { readonly goes: string; readonly cost: number }>>; readonly parts: Readonly<Record<string, Said>>; readonly kinds: Readonly<Record<string, Said>>;
   readonly rubble: { readonly name: string; readonly text: readonly string[]; readonly drifts: string }; readonly mass: { readonly name: string; readonly text: readonly string[] };

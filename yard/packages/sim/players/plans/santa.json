@@ -1,0 +1,54 @@
+{
+  "v": 1,
+  "game": "santa",
+  "plans": [
+    {
+      "name": "far-more",
+      "cards": {
+        "merge": 1,
+        "delegate": 3,
+        "samefix": 3,
+        "memoize": 1,
+        "useit": 1,
+        "review": 3,
+        "squash": 1,
+        "stash": 1,
+        "blame": 2,
+        "pool": 1,
+        "favour": 2,
+        "freeze": 1,
+        "night": 1
+      },
+      "relics": [
+        "haiku",
+        "opus",
+        "fable",
+        "sonnet"
+      ],
+      "out": [
+        "fix",
+        "check"
+      ],
+      "better": [
+        "merge",
+        "delegate",
+        "samefix",
+        "memoize",
+        "useit",
+        "review",
+        "squash",
+        "stash",
+        "blame",
+        "pool",
+        "favour",
+        "freeze",
+        "night"
+      ],
+      "build": "46da3583c82c6333a46c361a587a7520f3164979",
+      "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --route bold --habits genre-rest-hard --turned never act:limit open until act 3; always act:limit desk:leave",
+      "runs": 40,
+      "won": 37,
+      "acts": 5.8
+    }
+  ]
+}

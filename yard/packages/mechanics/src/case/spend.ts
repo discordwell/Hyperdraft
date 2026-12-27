@@ -41,6 +41,28 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
+/**
+ * How a turn's different symbols come to a wild, and cards that fit nothing (`floor`), as the page says it under the spend
+ * slots. `wild`: one lies among those spent.
+ */
+export function wildSaid(rule: Tuning["hunch"], floor: Pick<NonNullable<Tuning["floor"]>, "minSpent" | "wilds"> | null, wild = false): string {
+  const bad = floor === null ? "" : ` ${floor.minSpent === 2 ? "Two" : floor.minSpent} or more cards give you ${floor.wilds} too, if none of them fits a step.`;
+  return `${rule.threshold} different symbols spent in one turn give you ${rule.wilds} wild, all five give ${rule.allFive}.${wild ? " Wilds don't count." : bad}`;
+}
+
+/** What this turn has of the different symbols that make a wild, before a card is spent at its end; null where none make one (V29). */
+export function wildNow(es: EncSim): { readonly now: number; readonly of: number; readonly line: string } | null {
+  const rule = hunchRule(es), { floor } = es.game.content.tuning, { bothPlayed, bothDead, early = [] } = es.enc.turnState;
+  if (rule.threshold > 5) return null;
+  const spent = [...bothPlayed.filter((_, place) => !bothDead.includes(place)).map((uid) => effectiveSymbols(es, uid)), ...early].flat();
+  const twice = (n: number): number => twiceOver(es, n);
+  return {
+    now: new Set(spent.filter((s) => s !== "wild")).size,
+    of: rule.threshold,
+    line: wildSaid({ ...rule, wilds: twice(rule.wilds), allFive: twice(rule.allFive) }, floor === null ? null : { ...floor, wilds: twice(floor.wilds) }, spent.includes("wild")),
+  };
+}
+
 /** So many wilds on their way to the case, as they count this turn: twice where everything does (Sleep on It, core `TurnState.twice`). */
 export const twiceOver = (es: EncSim, wilds: number): number => (es.enc.turnState.twice === "all" ? 2 * wilds : wilds);
 

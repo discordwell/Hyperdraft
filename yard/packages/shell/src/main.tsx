@@ -24,6 +24,7 @@ import { keepSmall } from "./art/small.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { browserNewest, dropNext, isOther, nextRun } from "./app/newest.ts";
 import { escapeLeavesScreen } from "./app/screen.ts";
+import { sayMuted } from "./app/sound.ts";
 import { Stopped, leaveBack, takeBack } from "./app/stopped.tsx";
 import { Store } from "./app/store.ts";
 import { installTurns, standing } from "./app/turn.ts";
@@ -183,6 +184,9 @@ installSkin(store.skin);
 // Before the app reads the store, so what is measured as it is drawn anew is measured at the size it has.
 const sizeWords = () => showText(store.getSnapshot().shell.settings.text);
 sizeWords();
+const sayHeard = () => sayMuted(store.getSnapshot().shell.settings.sound);
+sayHeard();
+store.subscribe(sayHeard);
 // What was pressed stays in sight, where the rows over it have grown.
 store.subscribe(() => void (sizeWords() && requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: "nearest" }))));
 keepStills(leftStills());
@@ -267,7 +271,7 @@ const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 watchHand(root, {
   moves: () => (clock.frozen() || document.visibilityState === "hidden" ? null : movesOf(game.handMoves, store.getSnapshot().shell.settings)),
-  away: (uid) => String(drags.get()?.uid) === uid || store.fx.flying(Number(uid)),
+  away: (uid) => [drags.get()?.uid, drags.getBack()?.uid].map(String).includes(uid) || store.fx.flying(Number(uid)),
 });
 watchNumbers(root, {
   counts: () => (clock.frozen() || document.visibilityState === "hidden" ? null : countsOf(game.counts, store.getSnapshot().shell.settings, { replay: store.replayer.progress(), sinceStep: clock.now() - store.changedAt, tooSlow: tooSlowFor })),
@@ -310,6 +314,9 @@ let told: StoryLeft | null = null;
 const takeOver = (page: HTMLElement): void => {
   for (const img of [...page.querySelectorAll("img"), ...leftPictures().coming]) drawnEarly(img);
   const left = takeEarly(root, page);
+  // The speaker was pressed while the script was read.
+  const { sound } = readSettings(storage, game.ns);
+  if (sound !== store.getSnapshot().shell.settings.sound) store.send({ kind: "settings", patch: { sound } });
   const run = next();
   dropNext(tab, game.ns);
   if (run !== null) store.newRun(run.difficulty, { variant: run.variant, intro: !run.again });

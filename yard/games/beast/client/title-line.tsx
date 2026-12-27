@@ -74,7 +74,7 @@ function Side({ who, files }: { readonly who: Who; readonly files: Files }) {
 }
 
 /** The warning lamp over the door at the hall's end, from the picture's middle, in heights of it. */
-const LAMP = { across: 0.0466, down: 0.449, wide: 0.24 } as const;
+const LAMP = { across: 0.0355, down: 0.4435, wide: 0.066 } as const;
 
 /** Once the line has gone over him it rests there, however often the title is come back to. */
 let opened = false;
@@ -120,12 +120,20 @@ function Him({ box, files, style, data }: { /** Absent: nobody drags the line, a
   );
 }
 
-/** The same on a phone held upright, over the ask to turn it: one still frame, the same in any window. */
-export function UprightPicture({ w, h }: { readonly w: number; readonly h: number }) {
+/**
+ * The picture of a phone held upright (the shell's app/Upright.tsx, which writes the name over it and the ask to turn under
+ * it): the title's hall and both of him in it, one still frame, laid by rules alone.
+ */
+export function UprightCover() {
   return (
     <>
-      <Art artKey={ART.title} w={w} h={h} fit="cover" />
-      <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      <div data-soft="" style={{ position: "absolute", inset: 0 }}>
+        <Art artKey={ART.title} w={400} h={400} fit="cover" />
+      </div>
+      {/* The line through him ends with the picture, and goes through no word. */}
+      <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+        <Him files={FILES.phone} style={UPRIGHT_CANVAS} data={{}} />
+      </div>
     </>
   );
 }
@@ -146,7 +154,7 @@ const within = (x: number): number => Math.max(share(ENDS.least), Math.min(share
 export type Pressed = "cage" | "him";
 
 /** Moves the line of `box` by what is done on `hold`, the part of the page he may be reached in. */
-export function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
+function takeLine(box: HTMLElement, hold: HTMLElement, still: boolean, onPress: (what: Pressed) => void): () => void {
   let x = share(REST), v = 0, to = x, home = x, pull: number = PULL.home;
   let swing = 0, swings = 0, looks = 0, looksTo = 0;
   let mode: "free" | "near" | "held" = "free";

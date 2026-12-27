@@ -34,7 +34,7 @@ const knocked = (ms: number, big: number, w: number, h: number): string => `tran
 /** The counting of what a cell pays: the first price after this long, each next one this long after it at most. */
 const COUNTS = { from: 50, every: 80 };
 /** When price `i` of the `of` up to the one it pays is counted, in ms from the slam: the last as the things in it go down. */
-export const countsAt = (i: number, of: number): number => PAYS_AT - (of - 1 - i) * Math.min(COUNTS.every, (PAYS_AT - COUNTS.from) / Math.max(1, of - 1));
+const countsAt = (i: number, of: number): number => PAYS_AT - (of - 1 - i) * Math.min(COUNTS.every, (PAYS_AT - COUNTS.from) / Math.max(1, of - 1));
 
 const shake = (ms: number): number => (ms >= SHAKES.ms ? 0 : SHAKES.far * (1 - ms / SHAKES.ms) ** 2 * Math.cos(ms / 13));
 
@@ -210,7 +210,7 @@ export function rodHeard(k: number, many: number): number | null {
 }
 
 /** The rods as they go from `from` to `to`, `ms` in: how many are to be drawn, how far off its place each is, how many are home, and whether it is over. */
-export function rodsAt(from: number, to: number, ms: number): { readonly rods: Rods; readonly home: number; readonly over: boolean } {
+function rodsAt(from: number, to: number, ms: number): { readonly rods: Rods; readonly home: number; readonly over: boolean } {
   const many = Math.abs(to - from), every = rodsEvery(many);
   if (to >= from) {
     const at = (k: number): number => ms - (k - from) * every;

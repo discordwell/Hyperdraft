@@ -15,6 +15,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Fire } from "../mechanics/types.ts";
+import { furnaceTip } from "../mechanics/cage/sign-tips.ts";
 import { usePace } from "./door.tsx";
 import type { CageView, FoeSign, Model } from "./shape.tsx";
 import { ZONE, thingFigure } from "./shape.tsx";
@@ -153,12 +154,6 @@ type FurnaceProps = {
   /** The page has no 3D, so the furnace is drawn here. */
   readonly drawn: boolean;
 };
-
-/** What it says when pointed at. */
-export function furnaceTip(fire: Fire | null): TipWords {
-  if (fire === null) return { title: "The furnace is shut", line: "It shut with the Doorman." };
-  return { title: "The Doorman's furnace", line: `As each turn ends it burns the last card you played, and he hits harder by the biggest number on it from then on. ${fire.fed === 0 ? "It has burned nothing yet." : `So far that is ${fire.fed}.`}` };
-}
 
 /** What the card in his hand says: why it is this one, and what it does. */
 export function burnsTip(name: string, n: number, played: boolean): TipWords {

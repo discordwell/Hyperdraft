@@ -41,8 +41,10 @@ export const WAY_BACK_CSS = `
 export const KEY_CSS = `
 button { background: ${GLASS}; border-width: var(--stroke); border-radius: 0; }
 button:disabled { background: ${GLASS}; }
-button[data-selected="true"] { background: ${GLASS}; color: var(--on-btn); border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0; }
+button[data-selected="true"]:where(:not([data-stop])) { background: ${GLASS}; color: var(--on-btn); border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: 0; }
 button[data-danger="true"] { background: var(--hot); }
 button:where([data-asking]) { background: var(--hot); }
+/* The one to press, wherever the shell draws it. Regression (2026-12-26, PLAY SIDEWAYS on a phone held upright): the first rule here took the light ground from under its dark letters. */
+button:where([data-lit]) { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 :is(${[...SHELLS, "button[data-main-key]"].join(", ")}):not(:disabled) { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 `;

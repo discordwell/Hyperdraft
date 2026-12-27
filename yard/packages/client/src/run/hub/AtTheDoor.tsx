@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { useLayoutEffect } from "react";
 import type { DoorView, FavorView } from "@yard/core";
+import { favorLine } from "@yard/core";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
 import { skin } from "../../shared/theme/skin.ts";
@@ -12,7 +13,7 @@ import { SYMBOLS, type SymbolName } from "../../shared/theme/symbols.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import { Art } from "../../shared/ui/Art.tsx";
 import { ScaledCard } from "../../shared/ui/card/Card.tsx";
-import { favorLine, favorTip } from "../../shared/ui/His.tsx";
+import { favorTip } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Words } from "../../shared/ui/Words.tsx";

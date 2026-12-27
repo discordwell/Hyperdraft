@@ -21,6 +21,7 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { NAME_BOX } from "../skin/name.ts";
@@ -130,11 +131,12 @@ const Picture = ({ id }: { readonly id: WayId }) => (
   </span>
 );
 
-/** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons, and under the name and over a finger's line of words. */
-function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean): { readonly name: number; readonly way: number } {
+/** How wide the name and one start's picture are: on a phone what the words' part of it leaves beside the small buttons (`fourth`: there are four), and under the name and over a finger's line of words. */
+function wide(phone: boolean, size: { readonly w: number; readonly h: number }, waits: boolean, fourth: boolean): { readonly name: number; readonly way: number } {
   if (!phone) return { name: 520, way: Math.round(Math.min(184, size.w * 0.108)) };
   const across = size.w * 0.59 - 10, high = ((size.h - (!waits ? 184 : size.h < SHORT ? 254 : 298)) * 4) / 3;
-  return { name: Math.round(Math.max(120, Math.min(204, across - 286))), way: Math.round(Math.max(88, Math.min(152, high, (across - 28) / 3))) };
+  // Regression (2026-12-27): with the speaker among them and a run to go on with, WIKI stood off the page.
+  return { name: Math.round(Math.max(88, Math.min(204, across - (fourth ? 300 : 236)))), way: Math.round(Math.max(88, Math.min(152, high, (across - 28) / 3))) };
 }
 
 export function Front(props: { readonly phone: boolean; readonly size: { readonly w: number; readonly h: number } }) {
@@ -144,7 +146,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
   const { words } = store.game;
   const { onward, ending, regular, hard, tutorial } = useStarts();
   const waits = onward !== null;
-  const { name: nameWide, way: wayWide } = wide(phone, props.size, waits);
+  const { name: nameWide, way: wayWide } = wide(phone, props.size, waits, store.story || ending !== null);
   const box = useEyes(levelOf(shell.settings.motion) !== "off");
   const ways = [regular, hard, tutorial].filter((w) => w !== null);
 
@@ -154,9 +156,10 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
       {ending !== null && <button {...ending.button}>{phone ? "ENDING" : ending.word}</button>}
       {store.story && !(phone && ending !== null) && (
         <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
-          THE STORY
+          {phone ? "STORY" : "THE STORY"}
         </TipButton>
       )}
+      <SoundButton row />
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>

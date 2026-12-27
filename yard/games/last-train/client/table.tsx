@@ -11,7 +11,7 @@ import { PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { HIRED } from "../content/keys.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
-import { flungAt } from "../mechanics/train/fling.ts";
+import { SAME, addsToHits, sameEachTurn, strengthIn } from "../mechanics/train/coming.ts";
 import { dataOf } from "../mechanics/train/data.ts";
 import { keptLine } from "../mechanics/train/foe-words/moon.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
@@ -22,6 +22,7 @@ import { changesAt } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import { COMING_DOWN } from "../mechanics/train/view.ts";
 import type { Arrives, FoeWork } from "../mechanics/train/forecast.ts";
+import { dragSaid } from "../mechanics/train/leaves.ts";
 import type { FoeCar, FoeData, FoeRole, Lever, StandingName } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { carWords } from "../mechanics/train/words.ts";
@@ -67,7 +68,8 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const newest = encounterOf(m.obs);
   const v = m.view?.inner.encounter ?? null;
   const faces = new Map<number, Faced>();
-  for (const c of (m.obs ?? pageObs(m))!.inner.run.deck) faces.set(c.uid as unknown as number, c as unknown as Faced);
+  // The deck as the step began too: a Cinder drawn as the fight ends has left the newest one's.
+  for (const o of [pageObs(m), m.obs]) for (const c of o?.inner.run.deck ?? []) faces.set(c.uid as unknown as number, c as unknown as Faced);
   for (const h of page.hand) faces.set(h.uid as unknown as number, h as unknown as Faced);
   for (const h of newest?.hand ?? []) faces.set(h.uid as unknown as number, h as unknown as Faced);
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
@@ -760,7 +762,7 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out until you Highball.`;
+  return dragSaid(cs);
 }
 
 type Presented = NonNullable<View["encounter"]>;
@@ -773,19 +775,14 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
 /** What the house the Company Town threw does, on its plate and where it is still to come. `next`: it isn't down on the line yet. */
 export const houseCalls = (next: boolean): string => `When ${next ? "your next" : "this"} turn ends you run into it, and it hits you for the health it has left.`;
 
-/** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
-const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
 /** What a foe adds to each of its hits now. */
-export const strengthOf = (e: Pick<EnemyView, "statuses">): number => Object.entries(e.statuses).reduce((n, [id, stacks]) => n + (addsToHits(id) ? Number(stacks) : 0), 0);
-
-/** Whether a foe has one move only, and makes it every turn: that one stands over its head already. */
-export const sameEachTurn = (c: MovesToCome): boolean => c.once.length === 0 && c.round.length === 1;
+export const strengthOf = (e: Pick<EnemyView, "statuses">): number => strengthIn(game, e.statuses);
 
 /**
  * The order a foe's moves come in, in words, where its card has no row of their signs (`coming`, coming.tsx): one that does
  * the same every turn, and one whose order only a sentence can say, as its page does (`foeOrder`).
  */
-const orderSaid = (def: EnemyDef, now: ActionId | undefined, coming: MovesToCome | undefined): string => (coming === undefined ? `\n${foeOrder(game, def, undefined, false, now)}` : sameEachTurn(coming) ? "\nIt does the same every turn." : "");
+const orderSaid = (def: EnemyDef, now: ActionId | undefined, coming: MovesToCome | undefined): string => (coming === undefined ? `\n${foeOrder(game, def, undefined, false, now)}` : sameEachTurn(coming) ? `\n${SAME}` : "");
 
 /**
  * A foe's plate: its numbers, and what they say: its health, now and after the turn, and where no signs show it, the order its
@@ -796,7 +793,7 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
-  const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
+  const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(game, c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
   // The house on the line says what it hits her for: the health it will have left as her train runs into it.
   const house = isHouse(String(e.enemy));
@@ -954,16 +951,11 @@ export function movesOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, Rea
   return out;
 }
 
-/** The Cinder on top of the ash pan, where a card of the hand is named by its uid: picked up, held and thrown as one of those is (fling.tsx). */
-export const PAN_LUMP = -2;
-
-/** The plays of a hand card, or of the pan's Cinder: each key with its target (null: none). */
+/** The plays of a hand card: each key with its target (null: none). */
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): readonly { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => {
     const a = l.action.t === "inner" ? l.action.action : null;
-    if (a?.t === "play" && a.card === uid) return [{ key: l.key, target: a.target as number | null }];
-    const foe = uid === PAN_LUMP && a?.t === "mech" ? flungAt(a.payload) : null;
-    return foe === null ? [] : [{ key: l.key, target: foe }];
+    return a?.t === "play" && a.card === uid ? [{ key: l.key, target: a.target as number | null }] : [];
   });
 }
 

@@ -128,6 +128,25 @@ export function HowPage() {
               </div>
             </>
           )}
+          {(how.harder ?? []).length > 0 && (
+            <>
+              <h2>After a win on Hard</h2>
+              <p>Win on Hard, and it gets one more rule, in this order. The ones before it stay. The minus and the plus under Hard on the title take them off and put them back, but only a win with all the rules you have opened opens the next one.</p>
+              <div className="wk-hards" data-region="harder">
+                {how.harder!.map((s, i) => (
+                  <div key={s.head} style={{ alignItems: "flex-start" }}>
+                    <span>
+                      {/* As the shell calls it (session/past.ts `levelName`), which this frame takes nothing from. */}
+                      <b>{`Hard +${i + 1}`}</b>
+                      <p>
+                        {s.head} <Txt text={s.text} />
+                      </p>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
       {once(pages.map((p) => p.under ?? REST)).map((head) => {

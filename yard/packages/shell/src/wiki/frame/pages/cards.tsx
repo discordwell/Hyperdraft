@@ -253,6 +253,7 @@ export function CardPage(props: { readonly id: string; readonly ask: string | nu
           <SmallAsks on={`c:${c.id}`} asked={props.ask} />
           <Exact lines={c.exact} />
         </div>
+        {c.from !== undefined && <p className="wk-from">{c.from}</p>}
       </div>
     </div>
   );

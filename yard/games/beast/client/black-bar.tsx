@@ -52,7 +52,7 @@ export function barsOver(card: HTMLElement, w: number): readonly Rect[] {
 }
 
 /** When each of `n` bars is taken and is off, all of them inside `from` to `to`: one after another, the next begun before the last is quite off. */
-export function pullsOf(n: number, from: number, to: number): readonly { readonly from: number; readonly to: number }[] {
+function pullsOf(n: number, from: number, to: number): readonly { readonly from: number; readonly to: number }[] {
   const long = (to - from) * (n <= 1 ? 1 : n === 2 ? 0.68 : 0.5), step = n <= 1 ? 0 : (to - from - long) / (n - 1);
   return Array.from({ length: n }, (_, i) => ({ from: from + i * step, to: from + i * step + long }));
 }

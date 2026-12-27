@@ -100,7 +100,7 @@ export type RowPlace = { readonly slot: ChipSlot; readonly lines: 1 | 2; readonl
  * (`others`) lies there. Asked anew each time. Regression (seen on a phone, 2026-12-24): at Lindauer's the Doorway's stood
  * beside her head for the file's sake, at under half its size and on the next man's 26, with her own place free.
  */
-export function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
+function placeRow(row: RowSize, gap: number, slot: ChipSlot, apart: number, lids: readonly Rect[], first: boolean, others: readonly ChipSlot[]): RowPlace {
   const at = (s: ChipSlot, under: readonly Rect[]): RowPlace => {
     const { lines, natural, k, from } = rowFit(row, gap, s, apart, under, first ? SPILLS : 0);
     const w = natural * k;
@@ -355,9 +355,10 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
-        visibility: placed ? "visible" : "hidden",
+        // Unset once it is placed, and never "visible": that would show it in a layer that has left (styles.ts, `[data-ends]`).
+        visibility: placed ? undefined : "hidden",
         // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
-        zIndex: props.door === true ? 1 : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
+        zIndex: props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
       }}
     >

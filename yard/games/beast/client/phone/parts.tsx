@@ -33,7 +33,7 @@ export const box = (r: Rect): CSSProperties => ({ position: "absolute", left: r.
  * finger tall (Regression, the beast-phone verifier r1: the Likes count was 37 by 44 with one digit). Only under the
  * phone form: the desk's pages are as they were.
  */
-export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-form="phone"] [data-region="run-bar"] > div { gap: 4px !important; }
+const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-form="phone"] [data-region="run-bar"] > div { gap: 4px !important; }
 [data-form="phone"] [data-region="run-bar"] [data-dress="item"] { min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
 [data-form="phone"] [data-region^="drawer-"]:not([data-spread]) > .row > [data-control="drawer-close"] { position: absolute; right: 12px; top: 0; }

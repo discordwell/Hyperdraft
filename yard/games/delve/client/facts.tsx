@@ -32,6 +32,7 @@ import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, dealtHealth, figuresOf, waveFigure, wavesCameIn, wavesComing } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
 import { atBunk, nightsAt } from "./bunk.tsx";
+import { hers } from "./named.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, scaleNumber, toldFigure } from "./shape.tsx";
 
@@ -83,7 +84,7 @@ export const facts: FactsTable<Shape> = {
       [valueField.hp(HERO)]: run.hp,
       [valueField.maxHp(HERO)]: run.maxHp,
       [VALUE.gold]: run.gold,
-      [VALUE.deck]: run.deck.length,
+      [VALUE.deck]: hers(run.deck).length,
     };
     for (const metal of METALS) t[VALUE.ore(metal)] = o.ore[String(metal)] ?? 0;
     // G2 (2026-12-12): the act and the row of the act's map the run stands on, from 1 (0 before its first row),
@@ -173,7 +174,7 @@ export const facts: FactsTable<Shape> = {
 
 /**
  * A new run's seed (Regular, or Hard where a frame says so): the first morning's choice, then, with no card taken,
- * Wolves at the Door with LN109's starter, the front wolf in Wren's lamp and the one behind it unread in the dark. Its
+ * The King's Wolves with LN109's starter, the front wolf in Wren's lamp and the one behind it unread in the dark. Its
  * first hand is the Drystone Wall, the Lampstone, the Mattock, two Picks and a Brace: every kind of card the starter
  * holds but the Chisel, the two built things the first hand deals first among them, and a card two blocks wide. A1 r2
  * (2026-12-12): the seed found again with that hand and those wolves, since the run opens on the choice (1000292 dealt
@@ -825,7 +826,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         if (pieces(s) > 0 && (kit === null || pieces(s) >= pieces(kit))) kit = s;
         if (!roots) {
           roots = true;
-          // Forged to lake-iron and no further: with Keld's Old Apron held (A3 r1's keepsake, which the walk may take), ore
+          // Forged to lake-iron and no further: with Old Apron held (A3 r1's keepsake, which the walk may take), ore
           // raises a card past its own metal, and every raise the lake-iron paid for left no card below roots-metal.
           const tierIn = (x: S, uid: number) => Object.values(x.inner.run.deck).find((c) => (c.uid as unknown as number) === uid)?.tier;
           let forged = withOre(shown(s), { [String(LAKE_IRON)]: 999 });

@@ -37,6 +37,7 @@ import type { FightKept, FightsKept } from "./lookback/kept.ts";
 import type { Line } from "./session/lines.ts";
 import type { Stood } from "./session/stood.ts";
 import type { Delta } from "./session/delta.ts";
+import type { HardRule } from "./session/harder.ts";
 import type { Begins } from "./session/way.ts";
 import { fightsKeptOf } from "./lookback/kept.ts";
 import { runKeptOf } from "./session/past.ts";
@@ -77,7 +78,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run. `next` and `sought` are the tab's own, kept over a reload (app/newest.ts).
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", kept: "kept.", room: "room", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", back: "back", lesson: "lesson", seed: "seed", hand: "hand", sideways: "sideways", level: "level" } as const;
 
 /** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
 const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
@@ -262,7 +263,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
       const moved = (was: StateOf<G>) => expect.migrateSave!(was, previous as string, hash) as StateOf<G> | null;
       const undo = undoOf<G>(e.undo);
       e.undo = undo && undoCarried(undo, previous as string, moved);
-      // Regression (2026-12-24): with none of the way kept, UNDO said that the last boss stays beaten.
+      // Regression (2026-12-24): with none of the way kept, UNDO said that it was as far back as the run let him go.
       if (undo !== null && e.undo === null) e.begins = "changed";
       const fights = fightsKeptOf<G>(e.fights);
       const began = fights?.now && expect.migrateSave!(fights.now.base, previous as string, hash);
@@ -272,7 +273,7 @@ export function openEnvelope<G extends GameShape>(raw: string | null, expect: En
   }
   if (e.state === undefined || e.state === null) return refused("the save holds no state", SAVE_REFUSED.unread, profile);
   // Trusted from here: it is of this build's schema and content, or the game carried it over.
-  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
+  return { kind: "ok", envelope: { v: ENVELOPE_VERSION, game: expect.game, schema: expect.schema, contentHash: hash, variant, state: e.state as StateOf<G>, profile: e.profile as ProfileOf<G>, kept: e.kept ?? null, rec: e.rec ?? null, undo: undoOf<G>(e.undo), ...(e.begins === "run" || e.begins === "stop" || e.begins === "later" || e.begins === "changed" ? { begins: e.begins } : {}), ...(e.won === true ? { won: true as const } : {}), ...((run) => (run === null ? {} : { run }))(runKeptOf(e.run)), ...(typeof e.at === "string" ? { at: e.at } : {}), ...(typeof e.by === "string" ? { by: e.by } : {}), ...((fights) => (fights === null ? {} : { fights }))(fightsKeptOf<G>(e.fights)) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -305,6 +306,13 @@ export type Settings = {
 
 export const DEFAULT_SETTINGS: Settings = { speed: "normal", motion: "system", labels: false, text: "normal", record: true, skin: null, sound: true, music: 1, effects: 1 };
 
+/**
+ * A fight that is over, from the blow that decides it until its page goes (docs/yard/shell/ends.md): what lay on its table
+ * leaves with that blow (theme/decided.ts). `says`: the run is over with it, and these words stand large on the page
+ * (app/Decided.tsx) before any other opens.
+ */
+export type Decided = { readonly how: "won" | "lost" | "away"; readonly says?: string };
+
 /** What the shell's store holds besides the game's local state; every view may read it. */
 export type ShellState = {
   /**
@@ -324,7 +332,7 @@ export type ShellState = {
   readonly announce: readonly string[];
   /** How many steps UNDO can take back. */
   readonly undoDepth: number;
-  /** UNDO goes back freely, to the last act's boss (session/way.ts): the run is on Regular. */
+  /** UNDO goes back over everything to where the fight or the stop began (session/way.ts): the run is on Regular. */
   readonly free?: boolean;
   /** How many steps one went back over, and can go over again. */
   readonly aheadDepth?: number;
@@ -361,6 +369,8 @@ export type ShellState = {
   readonly coached: CoachedAt | null;
   /** The player pressed to go on while the replay waited for its scene (`Waiting.hurried`): until the next step. Absent: he has not. */
   readonly hurried?: true;
+  /** A fight is won or lost, and its page still stands. Absent: there is none, or it goes on. */
+  readonly decided?: Decided;
   /** The names of the story's pictures this browser has been told, in a run (session/told.ts); none in a frame or a test. */
   readonly told?: ReadonlySet<string>;
 };
@@ -377,7 +387,8 @@ export type Input<Msg> =
   | { readonly kind: "act"; readonly key: ActionKey }
   /** Changes the game's local state (Slice.update); never reaches the engine. */
   | { readonly kind: "local"; readonly msg: Msg }
-  | { readonly kind: "drawer"; readonly open: string | null }
+  /** `sign`: a sign of the corner opens it (app/corner.ts), under whatever name the game has it. */
+  | { readonly kind: "drawer"; readonly open: string | null; readonly sign?: true }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
   /** Goes over the step taken back last again, as long as nothing else was done since. */
@@ -595,6 +606,8 @@ export type RulesPage = {
   /** To the page a run is planned from; null on it, and in a build that has none. */
   readonly plan: (() => void) | null;
   readonly close: (e: MouseEvent) => void;
+  /** The speaker, for the head beside what closes it: the page lies over the corner, and the music goes on under it. */
+  readonly sound: ReactNode;
   /** The place in the head the box to ask in comes to; laid on an element that stays while the panel is open. */
   readonly ask: Ref<HTMLDivElement>;
   readonly children: ReactNode;
@@ -647,12 +660,22 @@ export type Views<G extends GameShape> = {
    */
   keepsOffers?(model: ModelOf<G>, box: DesignBox): boolean;
   /**
-   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * The corner at the top right of every page of a run: deck, map, wiki, sound, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
-   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * over an open drawer, the game leaves the five out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
    * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
    */
   readonly corner?: View<G>;
+  /**
+   * The speaker as it stands by itself at the top right of a page where no corner of the game's stands and nothing of its
+   * own has one: the introduction, a scene over the page (ui/Sound.tsx `SoundLayer`, app/sound.ts). Made of ui/Sound.tsx's
+   * `SoundButton` in the drawing its corner has. The shell's plain one when absent.
+   */
+  readonly sound?: View<G>;
+  /** S is a key of the game's own, and does not switch the sound (app/sound.ts). */
+  readonly keepsS?: true;
+  /** It is heard without the shell's player (`GameClient.audio`): its own page makes its sound, by the same setting. */
+  readonly sounds?: true;
   /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).
@@ -825,6 +848,11 @@ export type Replay<G extends GameShape> = {
   readonly rate?: number;
   /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends before the event this says the fight is over by, and where a cut would turn the page. */
   readonly stays?: (event: EventOf<G>) => boolean;
+  /**
+   * The step ends a fight: the blow that decides it is told (`ReplayerDeps.decided`). `cut`: only where a cut turns the page
+   * after it, for the next fight begins on the same page.
+   */
+  readonly decides?: "page" | "cut";
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -861,6 +889,8 @@ export type Replayer<G extends GameShape> = {
   onPress?(fn: (p: Pressed) => void): () => void;
   /** The playing replay's clock, or null with none playing: the stage times its moves by it, so a skip carries the stage. */
   progress(): ReplayProgress | null;
+  /** Whether the page of a fight that is over stands on with all of it played (ReplayerDeps.leaves): the stage leaves everything as the fight left it. */
+  lingers(): boolean;
   /** The cues of the playing replay yet to run, in order, with when each starts and how long it lasts on its clock. */
   coming(): readonly Pick<Delivered<EventOf<G>>, "cue" | "beats" | "at" | "dur">[];
   /**
@@ -904,6 +934,13 @@ export type ReplayerDeps<G extends GameShape> = {
    * by the page's own clock. `due`: the next cue's hour has come. Absent: it never waits.
    */
   readonly held?: (due: boolean) => boolean;
+  /**
+   * Of a step that ends a fight (`Replay.decides`), once each: "blow", the last blow struck in it lands; "fall", the last who
+   * goes down goes, with the blow or after it. Both come before its page goes, whatever the step shows.
+   */
+  readonly decided?: (what: "blow" | "fall") => void;
+  /** Whether the page of that fight may go now: asked before the cut that turns it, and at the end of a replay with none. Absent: at once. */
+  readonly leaves?: () => boolean;
   /** Development and tests throw on a fold that does not end on the expected view. */
   readonly strict: boolean;
 };
@@ -1094,7 +1131,13 @@ export type Beat =
    * nothing. It lengthens no cue. With motion off no two come nearer together than the eye tells them apart
    * (stage/timing.ts `APART_MS`).
    */
-  | { readonly beat: "under"; readonly ms: number };
+  | { readonly beat: "under"; readonly ms: number }
+  /**
+   * The fight is won or lost here, for a step that ends one where the last blow does not say so (no blow is struck in it, or
+   * more is after the one that decides). It takes no time and shows nothing: what lay on the table leaves (docs/yard/shell/ends.md).
+   * `after`: so long after the cue began, in ms at Normal, for a game that plays a whole moment in one.
+   */
+  | { readonly beat: "decided"; readonly after?: number };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {
@@ -1500,7 +1543,7 @@ export type StageProps = {
    * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
    * says how far a blow must travel. A cue asks for a picture at the frame's end (stage/frame-end.ts), never for one of its own.
    */
-  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & Partial<Pick<Replayer<GameShape>, "lingers">> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
@@ -1705,8 +1748,8 @@ export type CardSlots = {
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
-  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
-  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number] | undefined;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot, and at its left where it has no picture for that to lie on (absent: as with one); undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number, bare?: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
@@ -2110,10 +2153,16 @@ export type GameWords = {
   /** What the regular setting is beside it, said when Regular is pointed at. Absent: "Easier fights. Good for a first run." */
   readonly regular?: string;
   /**
-   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Under Regular the owner's
-   * clause about UNDO follows it, and stands alone where there is none. Absent: Hard and the Tutorial are their words alone.
+   * A line of the game's own under each way to begin on its title, where it has something true and short to say. Absent: it is its
+   * word alone.
    */
   readonly starts?: { readonly regular?: string; readonly hard?: string; readonly tutorial?: string };
+  /**
+   * What the last fight's own page says of a run that is won and of one that is lost, large, before any other page opens
+   * (app/Decided.tsx; docs/yard/shell/ends.md): five words at the most, to be said aloud, in the game's voice. Absent: "You
+   * won." and "You lost." `null` for one its page says in a way of its own.
+   */
+  readonly over?: { readonly won?: string | null; readonly lost?: string | null };
   /**
    * What the game takes from elsewhere, credited part by part (packages/protocol credits.ts; asks G5-shell-credits,
    * T1-credits; B5.26-licence): drawn on the shell's credits page, reached from the title and the settings, and on the
@@ -2240,10 +2289,11 @@ export type AudioSound = {
  * one for the music does not. It stands down under a blow as the music does. `level`: how much louder or softer than it is
  * made it stands beside the game's other beds, dB. `live`: the page has it play itself into `to` from `at` on instead of a
  * loop of it, note by note as the game goes; what comes back is called with when it is to be still. `draw` stays what the tools hear.
+ * `meanwhile`: another bed, a short piece of this one that is drawn in a moment, which is heard until this one is drawn.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; readonly meanwhile?: string; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */
@@ -2399,6 +2449,11 @@ export type GameAudio<G extends GameShape = GameShape> = {
    */
   readonly early?: boolean;
   /**
+   * How many drawn beds are held past their page, the one that plays among them; what is wanted, plays or is named by
+   * `soon` is held whatever this says. Each is its whole length in memory. Absent: five. (Asked for so by a game's lead, 2026-12-23.)
+   */
+  readonly loopsKept?: number;
+  /**
    * When a file bed's file is fetched. "unlock" (absent): every file bed's element is made and loaded on the press that
    * unlocks sound, so each may start later outside a press (iOS), and the browser fetches every bed then. "wanted": a
    * bed's element is made when its bed is first wanted and kept for its next time, so a page fetches only the beds it has
@@ -2535,11 +2590,15 @@ export type GameClient<G extends GameShape> = {
   readonly numbers?: NumberLook;
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
+  /** What there is to read in the game beside its rules (a comic, a log), listed in the menu with them. */
+  readonly reads?: () => readonly { readonly title: string; readonly line: string; readonly go: () => void }[];
   /**
-   * The named tuning a new run plays, by the runs this browser remembers and the level it is played on: for a game that asks more after each run won.
-   * Its runs count as the game's own. Absent: the page's or the new-run page's choice. A tuning the page's address names goes before it.
+   * The rules that runs won on Hard add to it, one at a time, in their order (session/harder.ts; the owner, 2026-12-26). The
+   * shell keeps which are open, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),
+   * begins his runs on Hard under the last one's tuning, and says the rules on the title, in the run, as one opens and in the
+   * wiki. Such runs count as the game's own. A tuning the page's address names goes before it.
    */
-  readonly startsUnder?: (past: Past, difficulty: Difficulty) => string;
+  readonly harder?: readonly HardRule[];
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
@@ -2558,12 +2617,17 @@ export type GameClient<G extends GameShape> = {
    */
   readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
-   * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
-   * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the
-   * words); or the title's own scene, for a game that draws one at any shape. Absent, the page is the game's name alone.
-   * `early`: rules alone lay the scene in any window, so the page stands before the script too (app/early.ts `upright`).
+   * The game's own picture for the page of a phone held upright (app/Upright.tsx), in the room its words leave there: by its
+   * art keys, `ground` filling that room and `figure` on it, its feet on the ground picture's row `stands` (a share of its
+   * height; absent, on the room's foot); or one wide `picture` by its address, `wide` times as wide as it is high, of which
+   * the part between the shares `keeps` of its width is always whole on the page; or a scene, laid by `--room-w` and
+   * `--room-h`, the room's width and height. Absent, the page is the game's name alone. The page stands before the script
+   * too (app/early.ts `upright`), with a scene where rules alone lay it (`early`).
    */
-  readonly cover?: { readonly ground: string; readonly figure?: string; readonly stands?: number } | { readonly scene: ComponentType; readonly early?: true };
+  readonly cover?:
+    | { readonly ground: string; readonly figure?: string; readonly stands?: number }
+    | { readonly picture: string; readonly wide: number; readonly keeps: readonly [from: number, to: number] }
+    | { readonly scene: ComponentType; readonly early?: true };
   /**
    * The screens the story has shown on this device since the introduction, in the story's order, by the new-run page's
    * model: THE STORY draws them after the introduction's own (as asked, 2026-12-23). Absent, or none yet: the

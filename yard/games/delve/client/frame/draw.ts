@@ -37,6 +37,30 @@ export const purse = cached(1, (): Raster => {
   return r;
 });
 
+/**
+ * A piece of her coat, `w` by `h` cells, hung behind the cards of a hand that stay (pocket.tsx): its cloth in soft folds, hemmed
+ * along the top with a thick thread. `mouth`: from how high the pocket sewn on it stands open, dark inside.
+ */
+export const coatPiece = cached(6, (key): Raster => {
+  const [w, h, mouth] = key.split(":").map(Number) as [number, number, number], r = new Raster(w, h), wide = w - 2, top = h - 3;
+  r.box(0, 0, 2, wide - 1, top - 1, 2, I.coat, "weave", -2);
+  for (let x = 8, k = 0; x < wide - 8; x += 14 + (noise(k, 5, 2) % 4) * 3, k++) r.box(x, 0, 2, 3 + (k % 2), top - 1, 2, I.coat, "weave", -3, k);
+  r.box(0, top - 6, 0, wide - 1, 6, 4, I.coat, "weave", -1, 3);
+  for (let x = 3; x < wide - 6; x += 6) r.box(x, top - 4, -1, 3, 1, 1, I.hair, "bed");
+  r.fill(4, 0, w - 9, mouth, I.soot);
+  return r;
+});
+
+/** The front of the pocket on it, `w` by `h` cells: the patch of the keepsake Deep Pocket (skin/keepsakes.ts), its cloth, its hem and its thick thread. */
+export const pocketCloth = cached(6, (key): Raster => {
+  const [w, h] = key.split(":").map(Number) as [number, number], r = new Raster(w, h), hem = 4;
+  r.box(4, 0, 1, w - 11, h - 3, 2, I.trouser, "weave", 1);
+  r.box(3, h - hem - 2, 0, w - 9, hem, 3, I.azure, "weave");
+  for (let x = 5; x < w - 8; x += 6) r.box(x, h - hem, -1, 3, 1, 1, I.ash, "bed");
+  for (let y = h - hem - 5; y > -3; y -= 4) for (const x of [5, w - 9]) r.box(x, y, -1, 1, 2, 1, I.ash, "bed");
+  return r;
+});
+
 /** Her tin of ore standing open, a heap in it of every metal she has. */
 export const tin = cached(6, (key): Raster => {
   const inks = key === "" ? [] : key.split(",");

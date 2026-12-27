@@ -170,7 +170,7 @@ function isBackNextTurn(ctx: TrainCtx, uid: number): void {
   if (ctx.port.card(uid).cinder) {
     next.hand = next.hand.filter((c) => c !== uid);
     next.back = next.back.filter((b) => b.card !== uid);
-    return ctx.port.burn(uid);
+    return ctx.port.away(uid);
   }
   if (isBoxcar(ctx, uid) || next.hand.includes(uid) || next.back.some((b) => b.card === uid)) return;
   next.hand.push(uid);

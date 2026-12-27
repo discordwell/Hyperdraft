@@ -5,8 +5,8 @@ import type { HowDone } from "@yard/core";
 import type { Weight } from "../shared/theme/weight.ts";
 import type { Doer, Guard, Heft, Swing } from "./sounds/blows.ts";
 
-/** What each of his attack cards strikes with, where it is not his fists: as its painting has it. A new attack card is named here or in `FISTS` (test/audio/blows.test.ts). */
-export const CARD_BLOWS: Readonly<Record<string, Doer>> = {
+/** What each of his attack cards strikes with, where it is not his fists: as its painting has it. What is not named here is his hands or his feet. */
+const CARD_BLOWS: Readonly<Record<string, Doer>> = {
   blackjack: "club",
   double_cross: "club",
   // A chair, a plank, a cue.
@@ -24,13 +24,6 @@ export const CARD_BLOWS: Readonly<Record<string, Doer>> = {
   // The leg of a table.
   come_on_in: "club",
 };
-
-/** The attack cards that are his hands and feet. */
-export const FISTS: ReadonlySet<string> = new Set([
-  "jab", "rough_up", "gumshoe", "flurry", "haymaker", "spit_on_your_hands", "sucker_punch", "combination", "low_blow", "throw_him_out", "kidney_punch", "the_old_one_two", "stiff_arm", "make_an_example", "pile_on", "one_for_the_road",
-  "shoe_leather", "dragnet", "tail_him", "caught_red_handed", "cheap_shot", "every_angle", "twist_the_knife", "kick_him_when_down", "curtains", "spare_no_expense", "telegraphed", "theory", "knock_heads", "shake_him_down",
-  "brass_tacks", "closing_in", "bender", "roundhouse", "the_hard_way", "knock_down_drag_out", "wade_in",
-]);
 
 export const cardBlow = (card: string | null): Doer => (card === null ? "fist" : (CARD_BLOWS[card] ?? "fist"));
 export const foeBlow = (how: Doer | null): Doer => how ?? "fist";

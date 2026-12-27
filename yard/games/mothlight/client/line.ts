@@ -30,8 +30,8 @@ export type Line = {
   readonly quay: number;
 };
 
-/** The deck, the map, the rules and the settings, in the corner of every page of a run (string.tsx `Quay`). */
-export const QUAY = 4;
+/** The deck, the map, the rules, the sound and the settings, in the corner of every page of a run (string.tsx `Quay`). */
+export const QUAY = 5;
 
 /** A lamp and its thread, as high as it is wide times this. */
 export const LAMP_H = 1.06;

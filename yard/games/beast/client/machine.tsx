@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Alive, dims, type Patch } from "./alive.tsx";
 import { chance } from "./skin/lives.ts";
 import type { Brush, Pen } from "./skin/brush.ts";
-import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
+import { DEEP_CELLS_SEEN, randomSource } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
 import type { Does } from "./vending.tsx";
 import { CoinBack, Working } from "./vending.tsx";
@@ -15,7 +15,7 @@ type Rect = { readonly x: number; readonly y: number; readonly w: number; readon
 
 /** Exact wording (the coordinator, 2026-12-23, ADDENDUM-282). */
 const SIGN = "DISPOSAL";
-const { deep, light, signal } = DEEP_CELLS;
+const { deep, light, signal } = DEEP_CELLS_SEEN;
 
 /** A hatch's lamp: lit over what he can buy, low over what he cannot pay for, out where the tray is sold. */
 export type Lamp = "lit" | "low" | "out";

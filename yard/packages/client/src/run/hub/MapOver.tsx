@@ -8,7 +8,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useFrameNow } from "../../shared/layout/phone.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { useHis } from "../../shared/ui/His.tsx";
-import { signsOf } from "../../shared/ui/Corner.tsx";
+import { roomOf, signsOf } from "../../shared/ui/Corner.tsx";
 import { Sheet } from "../../shared/ui/Drawer.tsx";
 import { offerLay, onOffer } from "../on-offer.ts";
 import { CityMap } from "./CityMap.tsx";
@@ -22,7 +22,7 @@ const SHAPE = 1.6;
 const BESIDE = { gap: 14, edge: 10, least: 0.86 } as const;
 
 /** Where the sheet lies: under the signs on a desk; on a phone, whose height it needs, at their left. `beside`: how wide what lies at its right is (OnOffer.tsx), which it makes room for. */
-export function mapSheet(frame: Frame, signs: { readonly w: number; readonly h: number }, beside = 0): Rect {
+function mapSheet(frame: Frame, signs: { readonly w: number; readonly h: number }, beside = 0): Rect {
   const { w: W, h: H } = frame.size;
   const phone = frame.form === "phone";
   const room = phone ? { x: 8, y: 6, w: W - Math.max(signs.w, beside) - 20, h: H - 12 } : { x: 40, y: signs.h + 10, w: W - 80, h: H - signs.h - 34 };
@@ -52,7 +52,7 @@ export function MapOver() {
   const page = snap.ask === "fence" ? session.lookDayOff("fence") : snap.shown;
   const offered = page === null || snap.seam !== null || snap.cutscene !== null ? [] : onOffer(page, wordsOf(store.game));
   const lay = page === null || offered.length === 0 ? null : offerLay(offered, phone, { w: frame.size.w, h: high });
-  const at = mapSheet(frame, { w: signs > 4 ? his.tabs : his.signs, h: his.head }, lay?.w);
+  const at = mapSheet(frame, { w: roomOf(signs) === "--his-tabs" ? his.tabs : his.signs, h: his.head }, lay?.w);
   return (
     <Sheet title="Map" kind="map" className="map-sheet" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
       <CityMap frame={{ ...frame, size: { w: at.w - 2 * RIM, h: at.h - 2 * RIM } }} over={session.city(closing)} />

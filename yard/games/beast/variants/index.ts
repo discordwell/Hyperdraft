@@ -11,9 +11,6 @@ import { NO_HELD_DOOR_FILE } from "./no-held-door.ts";
 export const AS_DECIDED: NamedTuning = readVariant("as-decided", AS_DECIDED_FILE);
 export const NO_HELD_DOOR: NamedTuning = readVariant("no-held-door", NO_HELD_DOOR_FILE);
 
-/** The files of this folder, by name, the default first: what `beastTunings` lists. */
-export const VARIANT_FILES: readonly string[] = ["as-decided", "no-held-door"];
-
 /** The variants over `base` (the pack's content), as decided first. */
 export function beastTunings(base: Content): Tunings {
   return { base, list: [AS_DECIDED, NO_HELD_DOOR] };

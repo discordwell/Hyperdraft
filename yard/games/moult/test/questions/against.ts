@@ -63,29 +63,24 @@ export const PROOFS: Proofs = {
     }
   }],
   "undo-far": ["fact", async () => {
-    const start = run("regular"), s = await onPage(start), seen = JSON.stringify(s.obs());
-    depths(s, "travel:");
-    let steps = 1;
+    const s = await onPage(run("regular"));
+    expect(depths(s, "travel:")).toEqual([0]);
+    const began = JSON.stringify(s.obs());
+    let steps = 0;
     for (; steps < 200 && s.obs().screen.view === "encounter"; steps++) depths(s, s.legal().some((l) => l.key.startsWith("play:")) ? "play:" : "endTurn");
     expect(s.obs().screen.view).toBe("reward");
-    depths(s, "skipCard", "travel:");
-    expect([back(s), JSON.stringify(s.obs()) === seen]).toEqual([steps + 2, true]);
+    depths(s, "skipCard");
+    expect([back(s), JSON.stringify(s.obs()) === began]).toEqual([steps + 1, true]);
     for (const [hard, reach] of [[false, 1], [true, 0]] as const) {
       const dies = await onPage(fight("a1_antlion", "", { hard, hp: 1 }));
       expect([depths(dies, "endTurn"), dies.obs().screen.view]).toEqual([[reach], "over"]);
     }
-    const boss = holding(first((n) => to(run("regular", n), "last"), (s) => foes(s, "stag").length > 0), "cut cut");
-    foe(boss, "stag").hp = 2 * (foe(boss, "stag").hp - foe(play(boss, "cut"), "stag").hp);
-    // It has thrown her once: before that it does not fall.
-    her(boss).beasts.foes[foe(boss, "stag").uid]!.made = { throws: 1 };
-    const beaten = await onPage(boss);
-    expect([depths(beaten, "play:", "play:"), beaten.obs().screen.view]).toEqual([[1, 0], "reward"]);
   }],
   "undo-hard": ["fact", async () => {
     const at = (hard: boolean): GameState => fight("a1_antlion", "cut comeon", { hard, shell: 5 }), key = (card: string): string => legalActions(game, at(true)).find(({ action: a }) => a.t === "play" && cardOf(at(true), a.card) === card)!.key;
     const after = async (hard: boolean): Promise<number[][]> => [depths(await onPage(at(hard)), key("cut")), depths(await onPage(at(hard)), key("comeon")), depths(await onPage(at(hard)), key("cut"), "endTurn"), depths(await onPage(run(hard ? "hard" : "regular")), "travel:")];
     expect(await after(true)).toEqual([[1], [0], [1, 0], [0]]);
-    expect(await after(false)).toEqual([[1], [1], [1, 2], [1]]);
+    expect(await after(false)).toEqual([[1], [1], [1, 2], [0]]);
   }],
 
   // ---- the wood -------------------------------------------------------------------------------------------------------
@@ -323,7 +318,7 @@ export const PROOFS: Proofs = {
       const s = await onPage(to(run(on), "shop")), had = s.obs().run.gold;
       expect(depths(s, "buyCard", "buyRelic", "leaveFence")).toEqual([1, 2, 3]);
       expect([s.obs().run.gold < had, back(s), s.obs().run.gold]).toEqual([true, 3, had]);
-      expect(depths(s, "buyCard", "leaveFence", "travel:")).toEqual([1, 2, on === "hard" ? 0 : 3]);
+      expect(depths(s, "buyCard", "leaveFence", "travel:")).toEqual([1, 2, 0]);
     }
   }],
 };

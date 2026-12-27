@@ -21,9 +21,10 @@ export type Took = { readonly card: number; readonly by: "foe-thief" | "foe-buri
 export const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
 export const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
-/** What the lantern is left with after a fight that is won. */
-export function leftBy({ lit, last, gave = 0, healed = 0 }: Lantern): WickView["won"] {
-  return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
+/** What the lantern is left with after a fight that is won, and by the events of the step that won it on what energy. */
+export function leftBy({ lit, last, gave = 0, healed = 0 }: Lantern, events: readonly GameEvent[] = []): WickView["won"] {
+  const on = events.flatMap((e) => (e.e === "mech" && e.by === "wick" && e.ev === "after" ? [e.n] : [])).at(-1);
+  return last === null ? null : { lit, last, pays: 0, gave, heals: healed, ...(on === undefined ? {} : { on }) };
 }
 
 /** The turn's end, played out. */
@@ -47,5 +48,5 @@ export function turnEndOf(state: GameState): TurnEnd | null {
   const end = events.findIndex(unseen), sure = end < 0 ? events : events.slice(0, end);
   const wins = sure.some((e) => e.e === "encounterEnded" && e.result === "victory");
   const takes = sure.flatMap((e) => (e.e === "mech" && e.by === "foes" && (e.ev === "steals" || e.ev === "buries") && e.about?.card !== undefined ? [{ card: e.about.card as unknown as number, by: e.ev === "steals" ? "foe-thief" as const : "foe-buries" as const }] : [])).filter(({ card }) => hand.includes(card));
-  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: leftBy(lanternOf(r!.state.run)) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
+  return { lost: plan.lost, falls: plan.falls, hits: plan.afterBlock, bleeds: plan.bleedNext, ...(wins ? { wins: { lantern: leftBy(lanternOf(r!.state.run), events) } } : {}), ...(takes.length === 0 ? {} : { takes }) };
 }

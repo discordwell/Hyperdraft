@@ -1,9 +1,8 @@
 // The skin (SPEC §9): the one source of every colour, face, size, line and
 // motion the client draws. React reads it as CSS custom properties (css.ts);
 // Pixi imports `skin`. Each skin's values live in one file (skin-a.ts, skin-b.ts),
-// so a palette is reset there and in no component. A lint
-// (test/shared/theme.test.ts) fails any colour literal in src/ outside this
-// folder, and any custom property a component reads that no skin defines.
+// so a palette is reset there and in no component: no colour is written in src/
+// outside this folder, and no component reads a custom property that no skin defines.
 
 import type { ActNo } from "@yard/core";
 import { skinA } from "./skin-a.ts";
@@ -266,9 +265,9 @@ export type Skin = {
   };
 };
 
-export const SKINS = { A: skinA, B: skinB } as const satisfies Record<string, Skin>;
+const SKINS = { A: skinA, B: skinB } as const satisfies Record<string, Skin>;
 export type SkinId = "A" | "B";
-export const DEFAULT_SKIN: SkinId = "B";
+const DEFAULT_SKIN: SkinId = "B";
 export const skin: Skin = SKINS[DEFAULT_SKIN];
 
 /** SPEC §9.6 motion.hitStop: 40 ms plus 6 ms per point, at most 100 ms. */

@@ -29,7 +29,7 @@ const other = (kase: string, x: { readonly who: string } | undefined, boss: stri
  * waits. SCP-939 hears whatever is heard, so it is quiet longest of all; SCP-2006 has one listen, and jumps in; SCP-1471
  * is in the pictures already; SCP-3199 is one step off. The four had no quiet and no name over the door (2026-12-24).
  */
-export const QUIETS: Readonly<Record<string, Quiet>> = {
+const QUIETS: Readonly<Record<string, Quiet>> = {
   [cases.director as string]: { name: O5, ...LONG, still: 320, who: is(enemies.director) },
   ...Object.fromEntries(Object.values(cases.gates).map((c) => [c as string, { name: "THE DOORMAN", ...SHORT, still: 750, who: (enemy: string) => enemy === enemies.doorman || isRisen(enemy) }])),
   ...Object.fromEntries([

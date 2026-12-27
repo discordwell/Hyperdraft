@@ -102,7 +102,7 @@ export const nameSize = (m: EncounterModel): number => (m.layout.phone === true 
  * next man's. Regression (2026-12-24, a first player on a phone): Bridget's stood at the detective's feet, she herself
  * was behind his health, and he was taken to be called Bridget.
  */
-export function faceShows(m: Pick<EncounterModel, "layout">, e: Pick<Extra, "box">): boolean {
+function faceShows(m: Pick<EncounterModel, "layout">, e: Pick<Extra, "box">): boolean {
   const { layout: l } = m;
   const face = faceOf(e.box);
   return ![l.runBar, l.leftColumn, l.playerPlate, ...(l.health === undefined ? [] : [l.health])].some((r) => overlaps(face, r));
@@ -131,7 +131,7 @@ const HIS = 0.45;
  * five along a wall are nearer each other there than their names are long. So on a small desk (seen at 1024 by 768,
  * 2026-12-24: in the Midnight Incline three names in a row lay on one another). `size`: how large he has them.
  */
-export function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
+function nameAt(m: EncounterModel, e: Extra, size: number): NameAt {
   const { feet, height } = m.layout.augie;
   if (Math.abs(feet.x - e.feet.x) < height * HIS) {
     const top = Math.max(m.layout.caseBand.y + m.layout.caseBand.h + 4, e.box.y - size * 1.1 - 8);

@@ -12,6 +12,7 @@ import { useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { asText } from "../../../../packages/shell/src/theme/text.ts";
+import { PAN_Y } from "../../../../packages/shell/src/theme/touch.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -63,7 +64,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
         </div>
       )}
       {L.column !== null && (
-        <div data-region="stop-offers" style={{ ...at(L.column), overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: "pan-y" }}>
+        <div data-region="stop-offers" style={{ ...at(L.column), overflowY: "auto", overflowX: "hidden", overscrollBehavior: "contain", touchAction: PAN_Y }}>
           <BerthPick berth={parts.berth} o={o} />
         </div>
       )}

@@ -4,7 +4,7 @@
 // trade. Every event can be left alone, and no event is met twice in a run while another is left.
 
 import type { CallerGift, CardId, Game, HubActs, HubOffer, HubView, Json, MapState, MechFault, RelicId, RewardRoll, RunState, Seed, Sim } from "@yard/core";
-import { cardId, createCard, drawFrom, gainGold, gainPlace, give, giftWorth, giveRelic, healRun, modulesOf, openGifts, relicId, rngKeys, seed, stopAt } from "@yard/core";
+import { article, cardId, createCard, drawFrom, gainGold, gainPlace, give, giftWorth, giveRelic, healRun, heroHealthWord, modulesOf, openGifts, relicId, rngKeys, seed, stopAt, sumSaid, wordsOf } from "@yard/core";
 
 /** What a choice costs: health (never the last of it), gold, a card of the deck, or a junk card the deck then holds. */
 export type EventCost = { readonly health: number } | { readonly gold: number } | { readonly card: string } | { readonly curse: string };
@@ -53,9 +53,11 @@ function standing(all: readonly EventDef[], game: Game, run: RunState, r: Json |
   const met = metOf(r);
   if (met.some((m) => m.act === run.act && m.stop === here.id)) return null;
   const events = all.filter((e) => e.acts === undefined || e.acts.includes(run.act));
-  const fresh = events.filter((e) => !met.some((m) => m.event === e.id));
+  // One that hands out a relic he has does not come: one he was at before comes again instead (the owner, 2026-12-25: "you shouldn't get the rubber duck event if you already have hte rubber duck").
+  const useful = events.filter((e) => !e.choices.some((c) => c.gets.some((g) => "relic" in g && run.relics.includes(relicId(g.relic)))));
+  const fresh = useful.filter((e) => !met.some((m) => m.event === e.id));
   const open = fresh.filter((e) => e.choices.some((c) => canPay(run, c, r, own)));
-  const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, here.id, "pick"), 0, [open, fresh, events].find((p) => p.length > 0) ?? [], (e) => e.id);
+  const def = drawFrom(mapSeed(run.map), rngKeys.event(run.act, here.id, "pick"), 0, [open, fresh, useful, events].find((p) => p.length > 0) ?? [], (e) => e.id);
   return def === undefined ? null : { def, stop: here.id };
 }
 
@@ -117,13 +119,12 @@ function worth(game: Game, run: RunState, c: EventChoice): number {
 
 // ---- words ----------------------------------------------------------------------------------------------------------
 
-const a = (name: string): string => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "nothing") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const cardName = (game: Game, id: string): string => game.content.cards[cardId(id)]?.name ?? id;
 
 /** A cost as its button says it: "8 health", "a Heavy Coat from your deck". */
-export const costWords = (game: Game, p: EventCost): string => ("health" in p ? `${p.health} health` : "gold" in p ? `${p.gold} gold` : "card" in p ? `${a(cardName(game, p.card))} from your deck` : `${a(cardName(game, p.curse))} in your deck`);
-export const gainWords = (game: Game, g: EventGain): string => ("says" in g ? g.says : "health" in g ? `${g.health} health back` : "gold" in g ? `${g.gold} gold` : "card" in g ? a(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
+export const costWords = (game: Game, p: EventCost): string => ("health" in p ? `${p.health} ${heroHealthWord(wordsOf(game))}` : "gold" in p ? sumSaid(wordsOf(game), p.gold) : "card" in p ? `${article(cardName(game, p.card))} from your deck` : `${article(cardName(game, p.curse))} in your deck`);
+export const gainWords = (game: Game, g: EventGain): string => ("says" in g ? g.says : "health" in g ? `${g.health} ${heroHealthWord(wordsOf(game))} back` : "gold" in g ? sumSaid(wordsOf(game), g.gold) : "card" in g ? article(cardName(game, g.card)) : (game.content.relics[relicId(g.relic)]?.name ?? g.relic));
 
 // ---- the hub --------------------------------------------------------------------------------------------------------
 

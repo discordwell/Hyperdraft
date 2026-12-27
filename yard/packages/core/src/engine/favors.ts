@@ -47,6 +47,9 @@ export function favorCard(c: Content, id: FavorId, act: ActNo): CardId {
   return cards[Math.min(act, cards.length) - 1] ?? cards[0]!;
 }
 
+/** What asking a favor does, and what it is worth on a case: at the door, in the office, in a fight and for whoever reads it as text. One that shows no symbol says what it does. */
+export const favorLine = (text: string, symbols: readonly string[]): string => (symbols.length === 0 ? text : `${text} Once, any time on your turn, for nothing. Or in a spend slot: ${symbols.length} ${symbols[0]}.`);
+
 /** The favors the run holds, the oldest first. */
 export const favorsOf = (run: Pick<RunState, "favors">): readonly FavorId[] => run.favors ?? [];
 

@@ -6,7 +6,7 @@ import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { deckCards, legalAction, observe } from "../../../packages/core/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FLAGGED, RATTLED } from "../content/foes.ts";
+import { RATTLED } from "../content/foes.ts";
 import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
@@ -111,9 +111,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
   },
   asbestos_gloves: () => {
     expect(opens("asbestos_gloves", (s) => first(s).piles.hand.map((h) => s.run.deck[h.uid]!.card as string).filter((c) => c === "cinder").length)).toEqual([1, 0]);
-    expect(beside("asbestos_gloves", { hand: ["cinder"], energy: 0 }, (f) => may(f, `play:${f.hand[0]}`) || may(f, `play:${f.hand[0]}:e${enc(f, f.s).enemies[0]!.uid}`))).toEqual([true, false]);
-    const f = fight("asbestos_gloves", { hand: ["cinder"], energy: 0 });
-    expect([foeHp(f, plays(f, 0)), handOf(f, plays(f, 0))]).toEqual([196, []]);
+    expect(beside("asbestos_gloves", { hand: ["cinder"], energy: 1 }, (f) => [foeHp(f, plays(f, 0)), energy(f, plays(f, 0))])).toEqual([[196, 0], [200, 0]]);
+    expect(beside("asbestos_gloves", { hand: ["cinder"], hp: 50 }, (f) => ends(f).run.hp)).toEqual([49, 48]);
   },
   coal_scuttle: () => {
     expect(beside("coal_scuttle", { energy: 2 }, (f) => foeHp(f, ends(f))), "2, and 2 for each energy left").toEqual([194, 200]);
@@ -199,8 +198,8 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("bigger_whistle", o, (f) => [ends(f, ":hb").run.hp, ends(f).run.hp]), "Rattled by the turn's second pass, a foe deals a quarter less").toEqual([[44, 42], [42, 42]]);
   },
   ash_pan: () => {
-    expect(beside("ash_pan", { hand: ["cinder"] }, (f) => train(f, ends(f, `${f.hand[0]}@1`)).heat)).toEqual([2, 0]);
-    expect(opens("ash_pan", (s) => idly(s, 5).map((x) => first(x).enemies.every((e) => e.statuses[FLAGGED] === 1))), "every third turn").toEqual([[false, false, true, false, false, true], Array(6).fill(false)]);
+    expect(beside("ash_pan", { hand: ["cinder"], energy: 0 }, (f) => may(f, `play:${f.hand[0]}`))).toEqual([true, false]);
+    expect(beside("ash_pan", { hand: ["cinder"], hp: 50 }, (f) => ends(f).run.hp)).toEqual([50, 48]);
   },
   calf_bell: () => {
     expect(beside("calf_bell", { cars: ["coal_shovel", "headbutt"] }, (f) => [foeHp(f, ends(f)), train(f, ends(f)).heat])).toEqual([[196, 3], [198, 3]]);

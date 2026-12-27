@@ -149,7 +149,7 @@ const SCALES_SAID = {
  * with its ask: none is in the pack, and the plan's counts leave each out until its ask lands. `scales` names the
  * count each waiting card will read, so the scalers leave out those that read one.
  */
-export const WAITING = {
+const WAITING = {
   cards: {
     instant_replay: { ask: "A3-replay", scales: null },
     montage: { ask: "A3-tier-up", scales: null },

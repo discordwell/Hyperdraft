@@ -141,13 +141,12 @@ export async function page() {
   // It keeps the fight a run was lost in as the page does: for a game that can look back at one (game.ts `lookback`).
   const own = { id: client.id, ns: client.ns, engine: client.engine, lookback: (client as { readonly lookback?: unknown }).lookback }, { fresh } = client.engine.profiles;
   return {
-    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `first`: its first page, `took`: what undo had to take back once the card was taken. */
+    /** A run begun on the page, its first choice taken: the first fight, with nothing laid. */
     begun(difficulty: Difficulty) {
       const store = also!.memoryStore();
       const run = other.Session.newRun(own, { seed: 3, difficulty, variant: null }, { mode: "run", store, profile: fresh });
-      const first = run.obs();
       press(run, run.legal().find((l) => l.key.startsWith("takeCard:"))!.key);
-      return { run, store, first, took: run.undoDepth() };
+      return { run, store };
     },
     /** The run another page opens on what the browser kept. */
     opened(store: object): PageRun {
@@ -670,43 +669,43 @@ export const PROOFS: Proofs = {
   },
   "undo-how-far": {
     says: "fact",
-    shows: "on the page: cards laid go back one by one, eight of them too; past a Work that is pressed Hard goes back no further and Regular to the run's first page; a fight won goes back on Regular, and an act's boss beaten does not",
+    shows: "on the page: cards laid go back one by one, eight of them too, to where the fight began; past a Work that is pressed Hard goes back no further and Regular does; a fight won goes back on Regular to its start, an act's boss too",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
-        const { run, first, took } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
-        expect(took > 0, difficulty).toBe(!hard);
+        const { run } = at.begun(difficulty), before = run.obs(), hard = difficulty === "hard";
+        expect(run.undoDepth(), difficulty).toBe(0);
         for (let i = 0; i < 8; i++) expect(layOne(run)).toBe(true);
-        expect(run.undoDepth(), difficulty).toBe(took + 8);
+        expect(run.undoDepth(), difficulty).toBe(8);
         for (let i = 0; i < 8; i++) expect(run.undo()).toBe(true);
         expect(run.obs()).toEqual(before);
         layOne(run);
         press(run, "work");
         const after = run.obs();
-        expect(run.undoDepth() > 0, difficulty).toBe(!hard);
         while (run.undo());
-        expect(run.obs(), difficulty).toEqual(hard ? after : first);
+        expect(run.obs(), difficulty).toEqual(hard ? after : before);
       }
-      /** How far a run goes back once the fight at this stop is won with one Pick. */
-      const beaten = (kind: "boss" | "fight"): number => {
+      // The fight at this stop is won with one Pick after another.
+      for (const kind of ["boss", "fight"] as const) {
         let s = onMap(1, (stops) => stops.find((x) => x.row === (kind === "boss" ? 5 : 2)), { deck: Array.from({ length: 6 }, () => "pick" as const) })!;
         endDay(quiet(s));
         s = take(s, keysOf(s).find((k) => k.startsWith("travel:"))!);
         if (s.screen.screen !== "encounter") throw new Error("no fight here");
         for (const e of s.screen.enc.enemies) Object.assign(e, { hp: 1, block: 0 });
-        const run = at.at(s);
+        const run = at.at(s), before = run.obs();
         for (let i = 0; i < 9 && run.legal().some((l) => l.action.t === "work"); i++) {
           layOne(run);
           press(run, "work");
         }
-        return run.undoDepth();
-      };
-      expect([beaten("boss"), beaten("fight") > 0]).toEqual([0, true]);
+        expect(run.legal().some((l) => l.action.t === "work"), kind).toBe(false);
+        while (run.undo());
+        expect(run.obs(), kind).toEqual(before);
+      }
     },
   },
   "undo-bought": {
     says: "yes",
-    shows: "on the page, on Regular and on Hard: at a stall a keepsake bought, a card bought and a card traded for go back, all as it stood; once she has set out they stand on Hard, and on Regular go back still; a swing at an Event that tells what lay in a block stands on Hard and goes back on Regular",
+    shows: "on the page, on Regular and on Hard: at a stall a keepsake bought, a card bought and a card traded for go back, all as it stood, until she sets out; a swing at an Event that tells what lay in a block stands on Hard and goes back on Regular",
     play: async () => {
       const at = await page();
       for (const difficulty of ["regular", "hard"] as const) {
@@ -730,7 +729,7 @@ export const PROOFS: Proofs = {
           go("leaveFence");
           expect(run.undoDepth(), kind).toBe(2);
           go("travel:");
-          expect([kind, difficulty, run.undoDepth() > 0]).toEqual([kind, difficulty, difficulty === "regular"]);
+          expect([kind, difficulty, run.undoDepth()]).toEqual([kind, difficulty, 0]);
         }
       }
       const swung = (difficulty: Difficulty): number[] =>

@@ -12,6 +12,7 @@
 //   that wave (their rims lit, stage/actors.ts), else over the way in it comes
 //   by, else at the picture's right edge. No words and no count of turns; its
 //   tooltip and its accessible name say it.
+// - One who comes in because the last man leaves of himself (the Kid climbs out of the ring) has that same tell.
 // - Who comes in as soon as nobody is left standing (rule 180), at the same way in, from the moment one blow can do it:
 //   one man is left, or the card in her hand fells them all. A wave whose tell stands is told already. Regression (a
 //   player on Hard, 2026-12-23: "I beat the last man, felt clever, and three fresh ones stood there at once").
@@ -68,7 +69,8 @@ const drawnRows = (): Rect[] => drawnAt("[data-intent-of]:not([data-arrival-of])
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
 
-const tellOf = (snap: Snapshot, enc: EncounterView): TellView | null => (snap.stage !== null ? snap.stage.tell : enc.scene.tell);
+/** Whose sign stands at the door: the told wave's, or that of whoever comes in because the enemies' own turn leaves nobody standing (core `EndTurnPlan.tell`). */
+const tellOf = (snap: Snapshot, enc: EncounterView, plan: ScreenPlan | null): TellView | null => (snap.stage !== null ? snap.stage.tell : enc.scene.tell) ?? (plan === null || plan.plan.closes ? null : (plan.plan.tell ?? null));
 
 /**
  * Who comes in as soon as nobody is left standing, from the moment one blow can do it: the last one stands alone, or the
@@ -82,7 +84,7 @@ export function fallsNow(m: EncounterModel, snap: Snapshot, plan: ScreenPlan | n
   // The end of the turn fells the last of them too, where the room itself hurts them.
   const none = plan !== null && enemies.length > 0 && enemies.every((e) => (plan.plan.foes[e.uid]?.hp ?? 0) <= 0);
   const then = all ?? (enemies.length === 1 || none ? m.enc.ifCleared : null);
-  if (then === null || (clears.size > 0 && (then.onIn ?? []).length === 0) || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc)?.wave)) return null;
+  if (then === null || (clears.size > 0 && (then.onIn ?? []).length === 0) || then.comes.length === 0 || (then.wave !== undefined && then.wave.i === tellOf(snap, m.enc, plan)?.wave)) return null;
   return plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null)) ? null : then;
 }
 
@@ -160,7 +162,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
   // first shows, so no spend changes it. It is hidden where a staged spend closes the case, and where the end of this turn
   // brings that wave in already: what each of them will do then stands over his figure.
-  const shown = tellOf(snap, enc);
+  const shown = tellOf(snap, enc, plan);
   const comes = arriving(plan), figures = figuresFor(m, comes);
   const goneNow = shown !== null && ((plan?.staged === true && plan.plan.closes) || comes.some((a) => a.arrival.wave === shown.wave) || (props.called !== null && props.called.comes.wave?.i === shown.wave));
   const tell = goneNow ? null : shown;

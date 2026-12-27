@@ -1,0 +1,34 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "rules/**/*.ts",
+    "fight/**/*.ts",
+    "content/**/*.ts",
+    "players/**/*.ts",
+    "test/**/*.ts"
+  ],
+  "exclude": [
+    "test/ship.test.ts",
+    "test/drag.test.ts",
+    "test/plus.test.ts", "test/cranes.test.ts",
+    "test/hold.test.ts",
+    "test/strip.test.ts",
+    "test/calls.test.ts",
+    "test/stage.test.ts", "test/shown.test.ts", "test/told.test.ts", "test/boards.ts", "test/played-phone.test.ts", "test/played.ts", "test/pictures.test.ts", "test/page.ts", "test/played.test.ts",
+    "test/foretell.test.ts",
+    "test/record.test.ts",
+    "test/saves.test.ts",
+    "test/hulls.test.ts", "test/drawn-once.test.ts", "test/freed.test.ts",
+    "test/steps.test.ts",
+    "test/voice.test.ts",
+    "test/pages.test.ts",
+    "test/chart-card.test.ts", "test/city.test.ts",
+    "test/first-turns.test.ts", "test/first-sound.test.ts", "test/lesson.test.ts", "test/appeal.test.ts", "test/cut-once.test.ts", "test/onward.test.ts", "test/waits-not.test.ts",
+    "players/retell.ts", "players/sagas.ts", "test/comic.test.ts"
+  ]
+}

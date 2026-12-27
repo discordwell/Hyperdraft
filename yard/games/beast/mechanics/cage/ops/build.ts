@@ -84,11 +84,11 @@ const stateOf = (s: CageState): BuildState => famOf(s, "build");
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-/** The things shut in this run: every cell's of the fights before, and this fight's, with those a burned cell let back in (`CageState.opened`): each counts once. */
-export const caughtInRun = (s: CageState): number => stateOf(s).caught + thingsIn(s.cells) + (s.opened?.length ?? 0);
+/** The things shut in this run, each by its heads as its cell and the plan count it: every cell's of the fights before, and this fight's, with those a burned cell let back in (`CageState.opened`), who count once each. */
+export const caughtInRun = (s: CageState): number => stateOf(s).caught + headsShut(s.cells) + (s.opened?.length ?? 0);
 /** Tally Marks' bars: one for every `every` of the things shut in this run, and its better face's as many again for each cell shut this fight. */
 const tally = (caught: number, every: number, again: number): number => (every > 0 ? Math.floor(caught / every) * (1 + again) : 0);
-const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): number => cells.reduce((n, c) => n + c.kinds.length, 0);
+const headsShut = (cells: readonly { readonly heads: number }[]): number => cells.reduce((n, c) => n + c.heads, 0);
 
 /** The percent of the push of what is loose that counts as bars this turn (Tug of War), 0 for none. */
 export const tugNow = (s: CageState): number => s.fam?.build?.tug ?? 0;
@@ -202,7 +202,7 @@ function brawl(w: WordAct): void {
 function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number | null {
   if (ev === "barsByCaught" || ev === "barsByCaughtAgain") {
     // In a fight what its play reads, the things let back out of a cell among them.
-    const caught = fight === null ? thingsIn(cells) : caughtInRun(fight.s);
+    const caught = fight === null ? headsShut(cells) : caughtInRun(fight.s);
     return tally(caught, n, ev === "barsByCaught" ? 0 : shut);
   }
   if (fight === null) return null;
@@ -346,7 +346,7 @@ const fits = (s: CageState, bars: number, push: number): boolean => {
 
 const points: Points = {
   init: ({ s, block }) => {
-    stateOf(s).caught = thingsIn(block);
+    stateOf(s).caught = headsShut(block);
   },
   turnStart: ({ s, port, ctx, kit }) => {
     const st = stateOf(s);

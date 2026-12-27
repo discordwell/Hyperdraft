@@ -61,13 +61,14 @@ export function hardBlowOf(act: 2 | 3, p: { readonly key: string; readonly kind:
 
 /**
  * What each hit of the Doorman's second form grows by on Hard, in the ways he comes that have a number of their own; his
- * first form has the room's in all three (`HARD_BLOW`). 2026-12-24: at the chains a strong deck blocked his first hit, his
- * door swung back, and he was shut in before his second. The others took two to five hits, and in nearly every fight the bars
- * held to the end. So it is his hits that grow, and not his nerve or SCP-2317's push: 6 each, where the room's was 3. At 8
- * he ended four more of the same twenty decks. At the fire (2026-12-24) it is the same: he hits once in two turns, small
- * while only small cards have burned, and a strong deck shuts him in after one hit or two.
+ * first form has the room's in all three (`HARD_BLOW`). 2026-12-26: it was 6 in both ways while he had 140 nerve and brought
+ * nobody who could be shut in. With half again as much nerve and somebody of his own (BRIEF 5.69) the strongest test player
+ * lost 9 more health at the chains and twice as many fights. So these came down, the lock with them (15 on Hard till then,
+ * mechanics/cage/foes/scp_2317.ts) and what the fire hits for before it has burned a card (10 till then, `FIRE`). The same
+ * decks at the same gate then lost 3 more health at the chains and 3 less at the fire for the strongest, 4 more at both for
+ * one who plays it for the first time: 12 fights of 76, as before. At 2 and 0 a first player lost no less.
  */
-const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 6, fire: 6 };
+const RISEN_BLOW: Partial<Readonly<Record<GateWay, number>>> = { chains: 4, fire: 3 };
 /** The same for the front gate's own data. */
 export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_BLOW[way] === undefined ? {} : { blow: RISEN_BLOW[way]! });
 
@@ -82,7 +83,7 @@ export const risenBlowOf = (way: GateWay): Pick<DoormanGate, "blow"> => (RISEN_B
  */
 const HARD_NERVE = {
   2: { brass: 50, snake: 50, third_chair: 40, copy: 40, vents: 25, specimen: 50, masked: 50, quiet: 50, white: 50, director: 25, scp_1471: 25, scp_3199: 24 },
-  3: { squid: 20, scrap: 20, corgi: 80, goat: 80, gator: 80, truck: 80, crab: 80, hands: 80, third_chair: 80, captain: 80, fence_walker: 80, extra_dog: 80, runner: 80, kennel_dog: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25 },
+  3: { squid: 20, scrap: 20, corgi: 80, goat: 80, gator: 80, truck: 80, crab: 80, hands: 80, third_chair: 80, captain: 80, fence_walker: 80, extra_dog: 80, runner: 80, kennel_dog: 50, big_moth: 50, storm_arm: 50, gate_guard: 50, scp_079: 20, scp_035: 20, scp_682: 20, gate_one: 25, gate_two: 25, gate_chains: 25, gate_fire: 25, celebrant: 50, scp_457: 50 },
 } as const;
 
 /** The nerve a thing of an act starts with on Hard, for its core record; nothing where it is Regular's. */
@@ -95,7 +96,7 @@ export function hardNerveOf(act: 2 | 3, key: string, nerve: number): Pick<EnemyD
 export const COMES_ON = 3;
 /** Where it stands until then: the far end of the room, a spot no other way in has. */
 const DOOR = { x: 0.95, lift: 0.05 };
-export const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };
+const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: DOOR };
 /** Whether one that comes in from this spot of the picture waited at the door (core `arrived.from`). */
 export const fromTheDoor = (from: Way["at"] | null): boolean => typeof from === "object" && from?.x === DOOR.x && from.lift === DOOR.lift;
 

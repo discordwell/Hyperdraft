@@ -19,25 +19,42 @@ const SETS_OUT = 0.2;
 export type Drawn = { readonly left: number; readonly right: number; readonly up: number };
 const known = new Map<string, Drawn>();
 
-/** How far it is drawn at the most, standing as its art key says. */
-export function drawnOf(art: string): Drawn {
+/** The points of what is drawn, in the world, at most `many` of each part. */
+export function pointsOf(root: THREE.Object3D, many: number): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [], one = new THREE.Matrix4();
+  root.traverseVisible((o) => {
+    const at = o instanceof THREE.Mesh ? (o.geometry as THREE.BufferGeometry).getAttribute("position") : undefined;
+    if (at === undefined || !(o instanceof THREE.Mesh) || o.geometry instanceof THREE.InstancedBufferGeometry) return;
+    const copies = o instanceof THREE.InstancedMesh ? o.count : 1, by = Math.max(1, Math.floor((at.count * copies) / many));
+    for (let k = 0; k < at.count * copies; k += by) {
+      const p = o.getVertexPosition(k % at.count, new THREE.Vector3());
+      if (o instanceof THREE.InstancedMesh) { o.getMatrixAt(Math.floor(k / at.count), one); p.applyMatrix4(one); }
+      out.push(p.applyMatrix4(o.matrixWorld));
+    }
+  });
+  return out;
+}
+
+/** How far it is drawn at the most, standing as its art key says; `fine`: by every point of it and at every time, as the tables are written, and not by some hundreds at three. */
+export function drawnOf(art: string, fine = false): Drawn {
   const was = known.get(art);
-  if (was !== undefined) return was;
+  if (was !== undefined && !fine) return was;
   const { root, animate } = inFight(art);
   // The arm a limb of SCP-3125 hangs on goes up out of the picture to the rest of it (skin/big/limb.ts): that is no part of it where it stands.
   delete root.userData["hangs"];
   const built = { at: root.position.clone(), turn: root.quaternion.clone(), size: root.scale.clone() };
   const all = new THREE.Box3();
-  for (const t of TIMES) {
+  for (const t of fine ? TIMES : [0, 1.3, 3.3]) {
     root.position.copy(built.at);
     root.quaternion.copy(built.turn);
     root.scale.copy(built.size);
     animate(t, 0, 0);
     root.updateMatrixWorld(true);
-    all.union(new THREE.Box3().setFromObject(root, true));
+    if (fine) all.union(new THREE.Box3().setFromObject(root, true));
+    else for (const p of pointsOf(root, 300)) all.expandByPoint(p);
     if (t === 0) animate(SETS_OUT, 0, 0);
   }
   const drawn = { left: -all.min.x * UNIT, right: all.max.x * UNIT, up: MIDDLE + all.max.y * UNIT };
-  known.set(art, drawn);
+  if (!fine) known.set(art, drawn);
   return drawn;
 }

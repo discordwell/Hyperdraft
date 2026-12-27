@@ -246,7 +246,7 @@ function Dialog(props: { readonly x: Timed; readonly ms: number; readonly px: nu
 }
 
 /** A line in its cut: alone, large, beside the face that says it. */
-export function LineIn(props: { readonly line: Rect; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
+function LineIn(props: { readonly line: Rect; readonly x: Timed; readonly ms: number; readonly px: number; readonly onPress: () => void }) {
   const { line } = props;
   return (
     <div className="col" style={{ position: "absolute", left: line.x, top: line.y, width: line.w, height: line.h, justifyContent: "center", alignItems: "flex-start" }}>
@@ -314,7 +314,7 @@ const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneA
 export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean; /** Ruth is on her feet. */ readonly stands?: boolean };
 
 /** Where the lines stand in a fight now; `was`: where the window stood on this turn. */
-export function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {
+function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {
   const { stands, things } = props.l;
   const at = props.things.find((t) => t.enemy === AT_LAPTOP);
   const her = at === undefined ? null : (stands.get(thingFigure(at.uid as number)) ?? null), him = stands.get(HERO)!;
@@ -420,7 +420,7 @@ function Close(props: { readonly rate: number; readonly still: boolean; readonly
 }
 
 /** The close as it stands at `ms`: the dialog, and nothing over her finger. On a stage that cannot be cut (drawn in 2D) the dialog stands till the key is down. */
-export function CloseAt(props: { readonly asks: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
+function CloseAt(props: { readonly asks: Timed; readonly ms: number; readonly still: boolean; readonly cut: Cut | null; readonly px: number }) {
   const { ms, cut, px } = props, part = closePart(ms), shown = ms + (props.still ? 2 * POPS : 0);
   if (part === "still" || part === "down" || (part === "finger" && cut !== null)) return null;
   return (

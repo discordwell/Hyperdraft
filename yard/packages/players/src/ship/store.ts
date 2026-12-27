@@ -11,12 +11,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeF
 import { join } from "node:path";
 import type { GameState } from "@yard/core";
 import { stateHash } from "../hash.ts";
+import type { Knows } from "../hold/store.ts";
 import { keepAway, keptOf } from "../kept.ts";
 import { FILES, StoreError } from "../store.ts";
 import { GAME, stays } from "./game.ts";
 import type { Happening, Hard, Run, Ship } from "./game.ts";
 
-export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: Hard };
+/** `knows`: what look and weigh may go by (../hold/store.ts); a run begun before it had them may go by all. */
+export type Meta = { readonly game: string; readonly seed: number; readonly difficulty: Hard; readonly knows: Knows };
 /** `after`: the hash of the run once it was done. */
 export type Line = { readonly line: number; readonly key: string; readonly words: string; readonly happened: readonly string[]; readonly after: string };
 export type Refusal = { readonly afterLine: number; readonly command: string; readonly reason: string };
@@ -51,12 +53,12 @@ export function create(dir: string, meta: Meta, kept: Kept): void {
   write(join(at, FILES.meta), `${JSON.stringify(meta)}\n`);
   write(join(at, FILES.state), JSON.stringify(kept));
   writeFileSync(join(dir, FILES.log), "");
-  write(join(dir, FILES.meta), `${JSON.stringify({ game: meta.game, difficulty: meta.difficulty, kept: name })}\n`);
+  write(join(dir, FILES.meta), `${JSON.stringify({ game: meta.game, difficulty: meta.difficulty, knows: meta.knows, kept: name })}\n`);
 }
 
 export function metaOf(dir: string): Meta {
   if (!existsSync(join(dir, FILES.meta))) throw new StoreError(`${dir} holds no session (no ${FILES.meta})`);
-  const meta = read(join(hidden(dir), FILES.meta)) as Meta;
+  const meta = { knows: "all", ...read(join(hidden(dir), FILES.meta)) } as Meta;
   if (meta.game !== GAME) throw new StoreError(`${dir} holds a run of ${meta.game}, not of ${GAME}`);
   return meta;
 }

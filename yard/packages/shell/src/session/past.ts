@@ -13,6 +13,9 @@ import type { Difficulty } from "../engine.ts";
 /** A difficulty as a sentence names it. */
 export const DIFFICULTY_NAME: Readonly<Record<Difficulty, string>> = { regular: "Regular", hard: "Hard" };
 
+/** The same with so many rules more, as wins on Hard have added them (harder.ts): "Hard +2". */
+export const levelName = (difficulty: Difficulty, level = 0): string => `${DIFFICULTY_NAME[difficulty]}${difficulty === "hard" && level > 0 ? ` +${level}` : ""}`;
+
 export const DIFFICULTIES: readonly Difficulty[] = ["regular", "hard"];
 
 /** One difficulty's count: wins in a row now, the most ever, the wins and the runs in all. */
@@ -31,7 +34,7 @@ export type Beater = { readonly name: string; readonly foe: string | null; reado
 export type RunSaid = { readonly where: string | null; readonly by: Beater | null; readonly best?: number };
 
 /** A run remembered. `at`: when it ended (ISO), or null; `by`: what beat it, `says` with it as `Beater` has it, `foe` its id, for its picture; `best`: as `RunSaid`; `left`: given up for a new one, which counts as lost; `run`: its name where it is kept (kept/shelf.ts). */
-export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly says?: string; readonly foe?: string; readonly best?: number; readonly left?: true; readonly run?: string };
+export type PastRun = { readonly won: boolean; readonly difficulty: Difficulty; readonly at: string | null; readonly where: string | null; readonly by: string | null; readonly says?: string; readonly foe?: string; readonly best?: number; readonly left?: true; readonly run?: string; /** So many rules harder than Hard (`levelName`). */ readonly level?: number };
 
 export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /** Newest first, at most `PAST_RUNS`. */ readonly last: readonly PastRun[] };
 
@@ -40,7 +43,7 @@ export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /**
  * `best`, the most ever with it in; `wins`, his wins in all; `record`, whether this win makes the longest row yet. `at`: when
  * (`PastRun.at`), by which a lost run gone back into is found and taken out again.
  */
-export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; readonly row: number; readonly best: number; readonly wins: number; readonly record: boolean; readonly at?: string };
+export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; readonly row: number; readonly best: number; readonly wins: number; readonly record: boolean; readonly at?: string; /** The level this win opened (harder.ts). */ readonly opened?: number };
 
 /**
  * What a save keeps of its run for this (game.ts `Envelope.run`): its difficulty, whether its first fight has begun, and
@@ -95,8 +98,8 @@ function runOf(x: unknown): readonly PastRun[] {
   if (!isObj(x) || typeof x["won"] !== "boolean") return [];
   const difficulty = difficultyOf(x["difficulty"]);
   if (difficulty === null) return [];
-  const run = textOf(x["run"]), says = textOf(x["says"]), foe = textOf(x["foe"]), best = countOf(x["best"]);
-  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(says === null ? {} : { says }), ...(foe === null ? {} : { foe }), ...(best === 0 ? {} : { best }), ...(x["left"] === true ? { left: true as const } : {}), ...(run === null ? {} : { run }) }];
+  const run = textOf(x["run"]), says = textOf(x["says"]), foe = textOf(x["foe"]), best = countOf(x["best"]), level = countOf(x["level"]);
+  return [{ won: x["won"], difficulty, at: textOf(x["at"]), where: textOf(x["where"]), by: textOf(x["by"]), ...(says === null ? {} : { says }), ...(foe === null ? {} : { foe }), ...(best === 0 ? {} : { best }), ...(x["left"] === true ? { left: true as const } : {}), ...(run === null ? {} : { run }), ...(level === 0 ? {} : { level }) }];
 }
 
 /** The past as stored; nonsense reads as none. */
@@ -128,7 +131,7 @@ export function runKeptOf(x: unknown): RunKept | null {
   const difficulty = isObj(x) ? difficultyOf(x["difficulty"]) : null;
   if (!isObj(x) || difficulty === null) return null;
   const e = x["end"];
-  const end: RunEnd | null = isObj(e) && typeof e["won"] === "boolean" ? { won: e["won"], difficulty, row: countOf(e["row"]), best: countOf(e["best"]), wins: countOf(e["wins"]), record: e["record"] === true, ...(typeof e["at"] === "string" ? { at: e["at"] } : {}) } : null;
+  const end: RunEnd | null = isObj(e) && typeof e["won"] === "boolean" ? { won: e["won"], difficulty, row: countOf(e["row"]), best: countOf(e["best"]), wins: countOf(e["wins"]), record: e["record"] === true, ...(typeof e["at"] === "string" ? { at: e["at"] } : {}), ...(countOf(e["opened"]) === 0 ? {} : { opened: countOf(e["opened"]) }) } : null;
   return { difficulty, fought: x["fought"] === true, ...(end === null ? {} : { end }) };
 }
 
@@ -167,13 +170,13 @@ export function whenOf(at: string | null, now: Date = new Date()): string | null
 
 /** A run of the last few, as its mark's tooltip says it: when it ended; how and on which difficulty, how far, and what beat it. */
 export function pastRunWords(r: PastRun): { readonly title: string; readonly line: string } {
-  const how = `${r.won ? "Won" : r.left === true ? "Given up" : "Lost"} on ${DIFFICULTY_NAME[r.difficulty]}`, when = whenOf(r.at);
+  const how = `${r.won ? "Won" : r.left === true ? "Given up" : "Lost"} on ${levelName(r.difficulty, r.level)}`, when = whenOf(r.at);
   const rest = r.won ? [] : [r.where === null ? null : `It ended ${r.where}.`, r.says ?? (r.by === null ? null : `${r.by} beat you.`)];
   return { title: when ?? how, line: [when === null ? null : `${how}.`, ...rest].filter((x) => x !== null).join(" ") };
 }
 
 /** A run a new one takes the place of: where it stands, its difficulty, and the wins in a row its loss ends (0: none, or it does not count). */
-export type GivenUp = { readonly where: string | null; readonly difficulty: Difficulty; readonly ends: number };
+export type GivenUp = { readonly where: string | null; readonly difficulty: Difficulty; readonly level?: number; readonly ends: number };
 
 /** What the new-run page says before he presses, of the run a new one gives up. */
 export function givesUpLine(g: GivenUp): string {

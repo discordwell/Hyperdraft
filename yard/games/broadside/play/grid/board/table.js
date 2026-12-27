@@ -76,7 +76,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
     const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []; least = 0
-    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; unrest(0); trails = null; tried = false; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelector('.tb-holds')?.remove()
+    choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = closing = lastly = null; unrest(0); trails = null; tried = false; cardsOf.anew(); line = {}; root.classList.remove('ended', 'alone', 'leads', 'enters'); root.querySelectorAll('.tb-holds,.tb-over').forEach((q) => q.remove())
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     rowOf = null /* another fight has its own places in the hand: the one card of the first lesson stood in the second of five */; lane = null; S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
     if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
@@ -230,7 +230,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const stills = (dead) => sc.voice.plays(dead.includes('me') ? 'lost' : rules.over(S) === 'won' ? 'won' : null, 0, '', dead.length ? 1.6 : 0)
   let closing = null; async function ending() {
     const dead = sunk(); stills(dead); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
-    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), least ? sc.arrived() : new Promise((go) => setTimeout(go, dead.length ? 2000 : 900))]).then(() => (least && closing === on ? together() : null)).then(() => on()); await seen; if (closing !== on) return; closing = null; if (least) void together(true); result()
+    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); const came = road?.ended() ? cameTo() : null; let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), least ? sc.arrived() : new Promise((go) => setTimeout(go, dead.length ? 2000 : 900)), came?.stands(2400)]).then(() => (least && closing === on ? together() : null)).then(() => on()); await seen; if (closing === on) await came?.stands(900, true); if (closing !== on) return; closing = null; if (least) void together(true); result()
   }
   /** Both fell in one turn, and she stands: the best end a match can have. His end first; then her bar comes down to her, what she has lost goes out of it, and her last room is lit alone. It flickers for as long as she creaks (../her/voice.js, stays) and stands when she has settled, and then it is said. now: a press went on, so all of it is there at once.
    *  (The lead, 2026-12-23: "his end first, then her last mark of hull stays lit alone and three words, 'She holds together'". The three words are the lead's.) */
@@ -247,6 +247,17 @@ export function mountTable(root, toy, words = {}, given = {}) {
       last.animate([{ scale: '1' }, { scale: '1.9', filter: 'brightness(1.5)', offset: 0.2 }, { scale: '1.45' }], opt(420, 3000)); e.querySelector('b').animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], opt(240, 3000))
     }
     const all = e.getAnimations({ subtree: true }); if (now) { all.forEach((a) => a.finish()); root.classList.remove('alone'); return null } return Promise.all(all.map((a) => a.finished)).then(() => new Promise((go) => setTimeout(go, 1300)), () => {})
+  }
+  /** What the last match of a run came to, large beside the two ships and before any other page opens: his wreck alone did not say it (2026-12-27). A match in the middle of a run says it on its own page (matched).
+   *  stands(ms, now): it has stood for so long. now: somebody pressed, and it is there at once. */
+  function cameTo() {
+    const won = rules.over(S) === 'won', e = el('div', `tb-over${won ? '' : ' hers'}`, `<b>${won ? `${esc(V.him?.name || 'He')} is beaten.` : 'She is beaten.'}</b>`, root), comes = e.animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' }); let there = 0; const is = comes.finished.then(() => (there = performance.now()))
+    return { stands: async (ms, now = false) => { if (now) comes.finish(); await is; await wait1(ms - (performance.now() - there)) } }
+  }
+  /** The last page of a lost run is headed with the same words (road.js, ends): they stand while the picture changes and go up to there, so they are read once. */
+  function goesUp() {
+    const e = root.querySelector('.tb-over.hers'), h = e && panel.querySelector('.ends h2'); if (!h) return; const a = e.getBoundingClientRect(), b = h.getBoundingClientRect(), [from, to] = [e, h].map((q) => parseFloat(getComputedStyle(q).fontSize)); h.style.visibility = 'hidden'; if (!sc.calm) for (const q of panel.querySelectorAll('.ends>p')) q.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, {}], 650) // the lines under it come when it is past them
+    e.animate([{}, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${to / from})` }], { duration: sc.calm ? 0 : 450, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => { e.remove(); h.style.visibility = '' })
   }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
@@ -359,7 +370,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    root.classList.toggle('fell', fell()); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
+    root.classList.toggle('fell', fell()); root.classList.toggle('his', fell() && !!V.him && his <= 0); beat.stir(); hold(); grounded(); if (!busy) sc.falls(V.falls)
     { const uid = drag?.uid ?? lifted; if (uid !== handles.uid) handles = { uid, all: uid ? signed(uid) : [] } }
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted)); root.classList.toggle('sending', !!ship(drag?.uid ?? lifted))
     if (!drag && !lifted) sc.lift(null); const lay = !busy && peek && !ship(drag?.uid ?? lifted) && legal.some((k) => k.key === peek.key && k.card && !k.key.endsWith(':me') /* that goes on her and lies in no place: a Barrel Roll starts from what her bays hold now */) ? peek.F.seen : null; if (lay || tried) tries(lay)
@@ -646,7 +657,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     let size = sizeNow(); const end = lasts(), stop = (phone ? road?.title()?.replace(/ of \d+/, '') : road?.title()) ?? (trip && !guide ? `Fight ${trip.leg + 1} of ${Voyage.legs(rules)}, turn` : 'Turn'), [, before, turn] = stop.match(/^(.*?)(turn)$/i)
     const cut = (great, q, lines = [], kept = 0) => opened(sc.solid(great), q.hullMax, { size, is: (i) => (i < kept ? 'on kept' : 'on'), lines: [...lines, ...(q.most && q.most < q.hull ? [[q.hull - q.most, 'most']] : [])] })
     const write = () => { top.innerHTML = `<div class="tb-hull" tabindex="0" ${tells('hull', { n: `${V.me.hull}/${V.me.hullMax}`, more: V.me.most ? words.most?.(V.me.most) ?? '' : '' })}>${cut('me', V.me)}<p><b>${V.me.hull}</b><small>/${V.me.hullMax}</small></p></div>${options.legend ? '<button data-do="how" aria-label="What the signs mean">?</button>' : ''}<div class="tb-turn${end?.near ? ' near' : ''}" tabindex="0" ${tells('turn', { n: `${V.turn}${end ? `/${end.of}` : ''}`, says: words.turns?.(V) ?? '', more: before.replace(/,\s*$/, '.').trim() })}>${notches(V.turn, end?.of)}<p>Turn <em>${V.turn}${end ? `/${end.of}` : ''}</em>${ending1(end)}${V.twice ? icon('double', '×2', { cls: 'soon', ...(S.again && { says: 'Theirs and hers go, strike and fire twice this turn.' }) }) : '' /* nothing said that it was this turn (a fresh player, 2026-12-24) */}</p></div>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${V.him ? `<div class="tb-him${end?.near || end?.alone ? ' near' : ''}${V.him.signs.some((q) => q.id === 'alone' && !q.turns) ? ' lone' : ''}" data-do="him"><p><small class="who">${esc(V.him.name ?? '')}</small> <span ${tells('hull', { n: `${V.him.hull}/${V.him.hullMax}`, more: V.him.most ? words.most?.(V.him.most) ?? '' : '' })}><b>${V.him.hull}</b><small>/${V.him.hullMax}</small></span>${V.him.signs.filter((q) => q.id !== 'alone' /* the wall in his hull says it, and his box */).map(({ id, n = null, turns = null, more }) => ` ${icon(id, n, { turns, his: true, more })}`).join('') /* the one rule that only he has: ../shadow/ends/, and that none of his ships is out */}</p>${cut(V.him.half ? `${V.him.great}.${V.him.half}` : V.him.great, V.him, end ? [[end.half, 'half', esc(end.here)]] : [], end?.half)}${V.him.most ? `<q>${esc(words.most?.(V.him.most) ?? '')}</q>` : ''}</div>` : ''}${road?.corner() ?? corner({ deck: { n: owned().length, key: 'C', does: 'data-do="deck"' }, map: null })}` }
-    // a long name, his sign, both numbers of two digits and a jammed card are more than some windows hold: his name goes first, then both hulls are a size smaller, and the turns stay as they are (2026-12-24)
+    // a long name, his sign, both numbers of two digits and a jammed card are more than some windows hold: his name goes over his number first, then both hulls are a size smaller, and the turns stay as they are (2026-12-24)
     const less = () => { if (!roomy() && LESS[size]) { size = LESS[size]; write() } }; top.classList.remove('lean'); write(); if (larger()) less() /* whoever wants larger letters reads his name: there the hulls give way first */; if (!roomy()) { top.classList.add('lean'); less() } gauge()
     first.textContent = options.note?.(api) ?? V.note ?? ''
     const two = phone && standing.some((k) => /^(tugs|ring):/.test(k.key)), list = two ? standing.toSorted((a, b) => PAIRS.indexOf(keyOf(a)) - PAIRS.indexOf(keyOf(b))) : standing
@@ -784,13 +795,15 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const does = {
     menu, close: () => { if (legal.some((k) => k.kind === 'take')) return; panel.hidden = true; if ((rules.over(S) || road?.ended()) && !busy && !guide) result() }, undo, review, on: () => { panel.hidden = true; root.classList.remove('ended'); root.querySelector('.tb-holds')?.remove(); road.landed() }, end: () => { if (!panel.hidden) return; press(legal.find((k) => k.kind === 'end')?.key) },
     new: () => { trip = null; choice.seed = 1 + Math.floor(Math.random() * 1e6); begin(); opening() }, again: () => { trip = null; begin(); opening() },
-    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); options.host?.sound(loud); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles, him: captain, deck: herDeck, map: () => road?.maps(), wiki: () => (options.host?.wiki ? options.host.wiki() : how(false)), // the page alone has no wiki, and tells its signs
+    voyage: () => { embark(Voyage.sail(rules, 1 + Math.floor(Math.random() * 1e6), choice.hard)); opening(true) }, resail: () => { embark(Voyage.sail(rules, trip.seed, trip.hard)); opening(true) }, took, sound: () => { loud = !loud; sc.hear(loud); options.host?.sound(loud); says(); if (!panel.hidden) menu() }, refresher: () => options.refresher(api), how, piles, him: captain, deck: herDeck, map: () => road?.maps(), wiki: () => (options.host?.wiki ? options.host.wiki() : how(false)), // the page alone has no wiki, and tells its signs
   }
   let ended = false // this press ended a turn that played: the click that belongs to it orders nothing, however late it comes
   // Menu opens at any moment, also while she breaks up or the eye is on its way (the lead, 2026-12-23); what else lies on the page answers as soon as it is seen, and every other press is the end of what goes on
   root.addEventListener('pointerdown', (e) => { ended = false; if (e.target.closest(`[data-do=menu]${root.matches('.flies') ? '' : ', .tb-top, .road.flat, .tb-panel:not(:has(.ends)), .tb-panel button'}`) || !skip()) return; ended = true; e.stopPropagation(); e.preventDefault() }, true)
   root.addEventListener('click', (e) => { if (ended && e.detail /* not one of the keyboard */) { ended = false; e.stopPropagation(); e.preventDefault() } }, true)
   /** The first press: from now on she may be heard. A browser that wants a press of its own for it, inside this page, has the next one. */
+  /** The page says whether anything is heard: the corner has its sign by that (corner.js). */
+  const says = () => document.documentElement.toggleAttribute('data-muted', woken ? !loud : options.sound === false || options.host?.loud() === false); says()
   const wakes = () => { if (woken) { if (loud) sc.hear(true); return } woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
   let began = null, rested = null; root.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:enabled'); began = b && { b, x: e.clientX, y: e.clientY }; clearTimeout(rested?.wait); rested = null; const k = e.pointerType === 'touch' && !busy && b?.closest('.tag') && b.dataset.key; if (k) { const r = rested = { wait: setTimeout(() => { r.told = true; focus = k; about() }, 450) } } }, true)
   for (const how of ['pointerup', 'pointercancel']) root.addEventListener(how, () => clearTimeout(rested?.wait), true)
@@ -949,7 +962,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (moved) { for (const e of tags.children) place(e); glass.moved(); if (V.me.sides && !busy) apart() /* with the picture, and not when it has come to rest */; going = true } else if (going) { going = false; options.rests?.(api); aside() } meter?.after()
   }
   /** For the shell this page may stand in: who holds the run, the two pages its drawer opens, its switch for the sound. */
-  const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } },
+  const shell = { host: options.host ?? null, how: () => how(false), lesson: options.refresher ? () => options.refresher(api) : null, hear: (is) => { if (woken && is !== loud) { loud = is; sc.hear(is) } says() },
     /** What whoever plays has set: how loud she is and how loud the room, 0 to 1, and whether a turn plays quicker. */
     tune: (is) => { sc.loud(is.ship, is.room); quick = is.quick; if (letters(is.text)) dispatchEvent(new Event('resize')) /* it is all laid out anew, as for another window */; sc.voice.paces(quick ? QUICK : 1) }, /** Something beside this page was pressed: it answers as every button here. */ pressed: () => { wakes(); sc.voice.pressed() }, /** Or no button was: that makes no sound of its own, but from now on she may be heard. */ wakes, /** Or it was only pointed at: a soft tick, once anything is heard at all. */ pointed: () => { if (woken) sc.voice.tick() } }
   if (options.host?.tuned) shell.tune(options.host.tuned())
@@ -988,7 +1001,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The last page of a run. after: 'won' or 'lost'; stage: what is behind it (after.js), told by `leaves` that somebody else has the stage; opens(): it can be read. */
   let stood = null
   api.ends = (html, { after, stage, opens }) => {
-    const words = () => { root.classList.add('last'); open(html, 'ends'); opens() }; if (stood && !stood.gone) return words()
+    const words = () => { root.classList.add('last'); open(html, 'ends'); opens(); goesUp() }; if (stood && !stood.gone) return words()
     if (sc.flying) words(); else api.passes(words, after !== 'lost')
     stood = sc.lend((has) => stage(has, () => root.classList.remove('last')), { dead: after === 'lost' })
   }

@@ -67,10 +67,11 @@ export function economyValue(game: Game, run: RunState, field: Exclude<EconomyFi
       return adjusted(game, run, field, fightHeal(game.content, run.act)[run.difficulty]);
     case "restHeal":
       return adjusted(game, run, field, restOn(game.content.economy, run.difficulty));
-    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole; a card made better takes every
+    // Rules only a relic makes, above 0 while it is held: a card reward is taken whole, or as much of it as one likes; a card made better takes every
     // copy of it along; a card passed takes one out of the deck, and for so much; a Rest cannot be slept through; a fight pays no gold; the
     // map's next row is open whole; more on the Fence's shelf, and so much off its prices; a Rest goes on to the Study.
     case "wholeOffer":
+    case "anyOffered":
     case "fixCopies":
     case "passRemoves":
     case "passCosts":

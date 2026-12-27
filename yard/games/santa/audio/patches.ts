@@ -161,6 +161,9 @@ export const PATCHES = {
   // Letters through a slot, and its flap.
   "spam.strikes": fx(480, 0, (s) => { iron(s, 0, 520, 0.7, 0.14); iron(s, 0.055, 480, 0.4, 0.1); thump(s, 0, 140, 72, 0.09, 0.7); paper(s, 0.05, 0.28, 18, -3, 4600); }),
   "spam.struck": fx(360, -1, (s) => { iron(s, 0, 430, 0.8, 0.18); thump(s, 0, 138, 70, 0.1, 0.8); paper(s, 0.04, 0.14, 8, -8); }),
+  // A long strip of paper that comes down flat, and the seal on it.
+  "terms.strikes": fx(520, 0, (s) => { paper(s, 0, 0.2, 14, -5, 3600); s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: s.vary(1500, 0.08), q: 0.6, attack: 0.0008, peak: 1 }); thump(s, 0.13, 132, 66, 0.12, 0.9); paper(s, 0.18, 0.2, 9, -10); }),
+  "terms.struck": fx(380, -1, (s) => { thump(s, 0, 126, 66, 0.1, 0.8); paper(s, 0.01, 0.22, 16, -5, 3000); wood(s, 0.02, 420, 0.4, 0.05); }),
   // Eight dry legs.
   "heisenbug.strikes": fx(420, 0, (s) => { for (let i = 0; i < 6; i++) wood(s, i * 0.024 + s.rng() * 0.008, 760 + i * 60, 0.32 + i * 0.05, 0.035); thump(s, 0.15, 150, 66, 0.12, 1); s.burst({ at: 0.15, dur: 0.03, type: "bandpass", freq: 1800, q: 0.7, attack: 0.0008, peak: 0.8 }); }),
   "heisenbug.struck": fx(300, -1, (s) => { wood(s, 0, 610, 0.8, 0.05); wood(s, 0.02, 820, 0.5, 0.04); thump(s, 0, 134, 68, 0.1, 0.8); }),
@@ -215,8 +218,8 @@ export const PATCHES = {
   "globe.strikes": fx(620, 0, (s) => { swung(s, 0, 0.11, 700, 2600, 0.7); snow(s, 0.1, 1); wood(s, 0.1, 170, 0.7, 0.12); thump(s, 0.1, 114, 48, 0.17, 1); rustle(s, 0.18, 0.24, 8, 1800, 4200, -9); }),
   "globe.struck": fx(1500, -1, (s) => { glass(s, 0, 466, 1.1, 0.9); clack(s, 0, 1700, 0.5); thump(s, 0, 128, 62, 0.11, 0.6); rustle(s, 0.05, 0.4, 9, 2600, 6000, -14); }),
   // Water, all of it at once.
-  "cloud.strikes": fx(1500, 1, (s) => { s.burst({ at: 0, dur: 0.03, type: "highpass", freq: 1500, attack: 0.0006, peak: 0.8 }); s.burst({ at: 0, dur: 1.2, type: "lowpass", freq: 620, to: 130, q: 0.7, attack: 0.02, peak: 1.4 }); thump(s, 0.02, 92, 34, 0.4, 0.9); rustle(s, 0.05, 0.7, 60, 1200, 5200, -5); drops(s, 0.2, 0.5, 7, 0.16); }),
-  "cloud.struck": fx(560, -1, (s) => { s.burst({ at: 0, dur: 0.24, type: "bandpass", freq: 1100, to: 360, q: 0.7, attack: 0.006, peak: 1.2 }); thump(s, 0, 112, 60, 0.13, 0.7); drops(s, 0.05, 0.3, 7); }),
+  "cloud.strikes": fx(1500, 1, (s) => { s.burst({ at: 0, dur: 0.03, type: "highpass", freq: 1500, attack: 0.0006, peak: 0.8 }); s.burst({ at: 0, dur: 1.2, type: "lowpass", freq: 620, to: 130, q: 0.7, attack: 0.02, peak: 1.4 }); thump(s, 0.02, 92, 34, 0.4, 0.9); rustle(s, 0.05, 0.7, 60, 1200, 5200, -5); rustle(s, 0.3, 0.9, 40, 2600, 7600, -9); }),
+  "cloud.struck": fx(560, -1, (s) => { s.burst({ at: 0, dur: 0.24, type: "bandpass", freq: 1100, to: 360, q: 0.7, attack: 0.006, peak: 1.2 }); thump(s, 0, 112, 60, 0.13, 0.7); rustle(s, 0.05, 0.4, 24, 1800, 6000, -8); }),
   // The front of a house, three cables and their lamps.
   "lights.strikes": fx(900, 0, (s) => { swung(s, 0, 0.1, 600, 2200, 0.5); wood(s, 0.09, 128, 1, 0.18); thump(s, 0.09, 104, 44, 0.2, 1); for (let i = 0; i < 6; i++) glass(s, 0.1 + i * 0.045 + s.rng() * 0.02, s.between(1700, 2900), 0.12, 0.24); }),
   "lights.struck": fx(480, -1, (s) => { s.burst({ at: 0, dur: 0.02, type: "highpass", freq: 2000, attack: 0.0005, peak: 0.6 }); glass(s, 0, 2100, 0.12, 0.5); wood(s, 0, 210, 0.8, 0.1); thump(s, 0, 134, 66, 0.1, 0.7); rustle(s, 0.04, 0.2, 8, 3000, 6400, -8); }),

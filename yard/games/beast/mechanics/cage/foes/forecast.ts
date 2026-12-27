@@ -61,3 +61,16 @@ export function signsAhead(es: EncSim, payload = "press"): readonly FoeSign[] {
   });
   return out;
 }
+
+const alike = (a: FoeSign): string => JSON.stringify(a);
+
+/**
+ * The signs of pressing on, each that the door he may hold in its place would not bring marked so (`FoeSign.burst`). `held`: the signs of that
+ * door, null where he may not hold it. Regression (a reader, 2026-12-26): they were the burst's alone, and "As your turn ends" stood over a shot
+ * that nobody fires behind a held door.
+ */
+export function burstOnly(pressed: readonly FoeSign[], held: readonly FoeSign[] | null): readonly FoeSign[] {
+  if (held === null) return pressed;
+  const holding = new Set(held.map(alike));
+  return pressed.map((s) => (holding.has(alike(s)) ? s : { ...s, burst: true as const }));
+}

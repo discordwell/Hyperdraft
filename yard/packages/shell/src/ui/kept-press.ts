@@ -37,7 +37,7 @@
 
 import type { PressAt } from "./again.ts";
 import { isAgain } from "./again.ts";
-import { clickFor, swallowReleaseClick } from "./click.ts";
+import { clickFor, isKept, keptClick, swallowReleaseClick } from "./click.ts";
 
 /** The longest after a press that a page still turns by it: a card's flight goes before some (470 ms). */
 const TURNS_MS = 600;
@@ -102,10 +102,6 @@ const BROWSER: PressWorld = { under: (x, y) => document.elementFromPoint(x, y), 
 /** Whether the page that comes is still to stand on the glass. */
 const toCome = ({ turning }: Pages): boolean => turning === "goes" || turning === "comes";
 
-const given = new WeakSet<Event>();
-/** Whether a click is a kept press's: the page swallows the browser's own click of that press, and not this one. */
-export const isKept = (click: Event): boolean => given.has(click);
-
 /** Keeps the presses made while a page turns for the page that comes. Installed once the store's pages turn (`installTurns`). Returns the uninstall. */
 export function keepPresses(store: Pages, win: Window = window, world: PressWorld = BROWSER): () => void {
   let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; /** Only for a sign that opens something over any page. */ readonly sign: boolean; /** How often it was made: more than once on UNDO alone. */ readonly times: number; up: boolean } | null = null;
@@ -120,7 +116,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
       if (undo === null || (store.interceptsInput() && !store.undoesNow())) return;
       if (k.times > 1) kept = { ...k, times: k.times - 1 };
       const { left, right, top, bottom } = undo.getBoundingClientRect();
-      clickFor(undo, { clientX: (left + right) / 2, clientY: (top + bottom) / 2 }, (click) => given.add(click));
+      clickFor(undo, { clientX: (left + right) / 2, clientY: (top + bottom) / 2 }, keptClick);
       // Once the page has drawn what this one took back; where that turns the page, once the next stands (`follow`).
       if (kept !== null) world.next(give);
       return;
@@ -128,7 +124,7 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const el = (store.turning === null ? null : world.sign(k.at.x, k.at.y)) ?? world.under(k.at.x, k.at.y);
     const on = nameOf(el), opens = el?.closest("[data-opens-over]") != null;
     if (el === null || on === null || (k.on !== null && (on === "" || k.on !== on)) || (k.sign && !opens)) return;
-    const press = (it: Element): void => clickFor(it, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
+    const press = (it: Element): void => clickFor(it, { clientX: k.at.x, clientY: k.at.y }, keptClick);
     // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
     if (opens || !store.interceptsInput()) return press(el);
     if (!store.endsOpening()) return;
