@@ -155,7 +155,7 @@ function whichCards(a: Hold, verb: "play" | "couple"): { readonly cards: string;
 /** How many cards of a turn a rule is worth: those of its limit, or `most`. */
 const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? most, most);
 
-export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
+export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "stands" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeCinders" | "freeLays" | "freeBack" | "laidTimes" | "bothLines" | "swingLay" | "moves"> = {
   acts: {
     playLine: {
       does: playLine,
@@ -199,6 +199,13 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       grows: SCALE_COUNTS.cardsPlayed,
     },
     coupled: {
+      says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
+      opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
+      often: 0.8,
+      grows: SCALE_COUNTS.laid,
+    },
+    // As it comes to stand, before it does anything.
+    stands: {
       says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
       opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
       often: 0.8,

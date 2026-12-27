@@ -21,7 +21,7 @@ import type { NextTurn } from "./marks.ts";
 import { AS_EVER, nextTurn } from "./marks.ts";
 import type { Place } from "./rows.ts";
 import { numberWord, times } from "./say.ts";
-import { dataOfCard, goesOn, sideOf, worksAs } from "./side.ts";
+import { dataOfCard, goesOn, sideOf, tunedAsTheyStand, worksAs } from "./side.ts";
 import { soFar } from "./so-far.ts";
 import { coupledFlatcars, loadedCars } from "./who.ts";
 import { aflame, boardedSaid, carWords, noHandSaid, passesSaid, stillWords } from "./words.ts";
@@ -34,7 +34,7 @@ export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
   /** The card laid on it this turn, which couples as the turn ends. `stays`: a card played since has counted it, so it can't be taken back. `paid`: the energy it took, which taking it back returns. */
-  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; /** The hand is full, so it can't come back now. */ readonly noRoom?: true; readonly paid: number } | null;
+  readonly laid: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null; readonly stays: boolean; /** The hand is full, so it can't come back now. */ readonly noRoom?: true; /** It is upgraded as it couples (side.ts `tunedAsTheyStand`). */ readonly better?: true; readonly paid: number } | null;
   readonly boarded: boolean;
   readonly sits: Sits | null;
   /** It sits out with no foe on it, and that stops nothing of what it does: a rule that holds, or what it does as it is destroyed (side.ts `goesOn`). Absent for any other. */
@@ -178,8 +178,9 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     const { name, key } = cardOf(uid);
     return { uid, name, key, paint: data(key)?.paint ?? null };
   };
+  const better = ctx === null ? [] : tunedAsTheyStand(ctx);
   // The train as the laid cards will have coupled on it, for what each does there.
-  const coupledOn: TrainCtx | null = ctx === null || s.laid.length === 0 ? ctx : { ...ctx, s: { ...s, cars: { ...loadedCars(ctx) } } };
+  const coupledOn: TrainCtx | null = ctx === null || s.laid.length === 0 ? ctx : { ...ctx, s: { ...s, cars: { ...loadedCars(ctx) }, fight: { ...s.fight, tuned: [...s.fight.tuned, ...better] } } };
   const works = ctx !== null && holdsNow(ctx, "worksBoarded");
   const alightTimes = ctx === null ? 2 : holding(ctx, "alightTimes", 2);
   /** The cards whose Play lines a carriage does each turn, or none for one that does no card's. */
@@ -203,7 +204,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
       const plays = l === undefined ? null : playsOf(l.card, f);
       const place: Place = { flatcar: f, coupled: loaded, ...blowOf(s, l?.card), ...counts(l?.card, f) };
       const chip = l === undefined ? "empty" : sits !== null ? sitsOutNow(game, coupledOn, l.card, cardOf(l.card), place, sits) : doesNow(game, coupledOn, l.card, cardOf(l.card), place) + (plays === null ? "" : doesAgain(plays));
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded, ...(ctx !== null && ctx.port.room() <= 0 ? { noRoom: true as const } : {}), ...(better.includes(l.card) ? { better: true as const } : {}), paid: l.paid }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0, ...(plays === null ? {} : { plays }), ...(l === undefined ? {} : doesAs(l.card)) });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
