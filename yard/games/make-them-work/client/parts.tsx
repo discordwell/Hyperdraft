@@ -18,6 +18,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, WAY, words } from "../content/words.ts";
+import { dropOn } from "../fight/cards.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks } from "./figure/index.tsx";
 
@@ -31,12 +32,12 @@ export const uidOf = (uid: string): number => Number(uid.slice(1));
 
 /** What a card gives, for a face too narrow for its words. */
 const MARKS: readonly MarkRule[] = [
-  { find: /Hand everybody (\d+) hours/, glyph: "room" }, { find: /Hand over (\d+) hours/, glyph: "hand" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /Draw (\d+)/, glyph: "draw" },
+  { find: /[Hh]ands? (?:over|somebody) (\d+) hours/, glyph: "hours" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /gets? (\d+) cans/, glyph: "can" }, { find: /Draw (\d+)/, glyph: "draw" },
 ];
 
 export function faceOf(id: string, level: number, uid = 0): CardFace {
   const c = words.card(id, level);
-  const kind = c.aims === "foe" ? "hand" : "room";
+  const kind = dropOn(id);
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });

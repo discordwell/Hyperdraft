@@ -131,6 +131,7 @@ export function MapPage(props: Props) {
           <Him {...him} sign={false} h={phone ? 118 : 230} dot={phone ? 1.5 : 2} />
           {m.obs.own.bag.length === 0 ? "Look at yourself" : `Change (${m.obs.own.bag.length} in your bag)`}
         </ActionButton>
+        {m.obs.own.along.length > 0 && <ActionButton actionKey="chairs" control="chairs" reason="Only one comes along so far." style={{ padding: phone ? "2px 4px" : "6px 8px", width: side - (phone ? 10 : 24), minHeight: phone ? 40 : 60, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, textTransform: "none" }}>{m.obs.own.along.map((who, i) => <Face key={i} who={who} h={phone ? 26 : 46} dot={1} />)}</ActionButton>}
         <UndoButton />
       </div>
     </div>
@@ -380,5 +381,5 @@ export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : 
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;
-  return f === undefined ? null : <Pile cards={f.cards.filter((c) => f[which].includes(c.uid))} zone={which} />;
+  return f === undefined ? null : <Pile cards={f.cards.filter((c) => f[which === "gone" ? "used" : which].includes(c.uid))} zone={which} />;
 };
