@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """The opening's pictures: each painting (art-runs/yard-last-train/raw/night-line/opening.*.png, all its signs blank) with
-its words set on it, into final/night-line. Change a word here and run, from the repository's root:
+its words set on it, into final/night-line; and one of the later scenes with a thing taken out. Change a word here and run,
+from the repository's root:
 
   python3 yard/games/last-train/art/opening/make.py [bbq losertown losertown_room ...]
 
 Needs Pillow, numpy, fonttools and brotli. Until 2026-12-27 the first two were built in 3D (art/scenes, whose words these are).
 """
-import math
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lettered import YARD, badge, box, tag, words  # noqa: E402
+from lettered import YARD, badge, box, fob, tag, watch, words  # noqa: E402
 
 RUN = YARD.parent / "art-runs/yard-last-train"
 
@@ -44,7 +44,10 @@ def losertown(im):
     for n, c in enumerate(SIGN):
         for off, color in ((3.5, "#2a1231"), (0, "#8b6f9e" if n == len(SIGN) - 2 else "#ff7fae")):
             words(im, box(x0 + n * each + off, 124 + off, x0 + (n + 1) * each + off, 190 + off), [c], face="words", color=color, fill=1.0, high=0.98, most=88, wide=1.0 if c == "W" else 1.28)
-    tag(im, box(822, 650, 841, 669))
+    tag(im, box(822, 652, 841, 671))
+    # The key he gives her is that of the last door, the only one that is shut.
+    words(im, box(614, 628, 654, 698), ["6"], face="words", color="#fff6ea", fill=0.9, high=0.7)
+    words(im, box(1486, 606, 1526, 660), ["6"], face="words", color="#c9c4e6", fill=0.9, high=0.6)
 
 
 def losertown_room(im):
@@ -53,49 +56,78 @@ def losertown_room(im):
     tag(im, box(1482, 388, 1511, 416))
     # He works there: seen before he says so (a stranger took him for a guest).
     badge(im, 1092, 592, 96, 3, "STAFF", "Clinker")
-
-
-# Round the man who read to him from between him and his words (px of a cut of the painting from 540, 150, three times as large).
-READER = [(20, 960), (-15, 800), (20, 560), (60, 330), (330, 60), (700, 60), (930, 150), (988, 190), (990, 300), (1012, 350), (1050, 384), (1066, 400), (1008, 432), (970, 468), (958, 498), (984, 542), (1036, 574), (1066, 592), (1046, 640), (966, 792), (946, 808), (941, 815), (925, 778), (890, 753), (855, 746), (815, 756), (784, 784), (768, 828), (774, 866), (790, 893), (772, 906), (757, 936), (750, 1019), (690, 1036), (655, 1050), (600, 1092), (545, 1145), (512, 1184), (430, 1213), (392, 1243), (356, 1289), (300, 1279), (230, 1257), (180, 1239), (130, 1200), (110, 1206), (96, 1190), (90, 1130), (66, 1082), (38, 1064), (22, 1010)]
+    # Her key hangs in the lock.
+    fob(im, 1650, 594, 44, "6")
 
 
 def losertown_answer(im):
-    # The wall goes on where he stood.
-    a = np.asarray(im).astype(float)
-    k = 4
-    mask = Image.new("L", (im.width * k, im.height * k), 0)
-    ImageDraw.Draw(mask).polygon([((x / 3 + 540) * k, (y / 3 + 150) * k) for x, y in READER], fill=255)
-    m = np.asarray(mask.resize(im.size, Image.LANCZOS)).astype(float)[..., None] / 255
-    row = a[:, 300:340].mean(1)
-    wall = np.stack([np.convolve(np.pad(row[:, c], 12, mode="edge"), np.ones(25) / 25, "valid") for c in range(3)], 1)[:, None, :]
-    wall = np.repeat(wall, im.width, 1) + np.random.default_rng(3).normal(0, 0.8, a.shape)
-    im.paste(Image.fromarray(np.clip(a * (1 - m) + wall * m, 0, 255).astype("uint8")))
     badge(im, 862, 622, 140, 9, "STAFF", "Clinker")
     tag(im, box(169, 657, 208, 694))
 
 
+def losertown_yes(im):
+    words(im, box(562, 116, 1110, 199), ["bullied for enjoying trains"], fill=0.94, high=0.8, wide=1.3, most=62, drop=0.06, behind=True)
+    tag(im, box(1562, 399, 1586, 422))
+    # What he has taken off, his badge with it.
+    badge(im, 806, 800, 66, -14, "STAFF", "Clinker")
+    watch(im, 221, 207, 60, 17, 2, 5, -12)
+
+
 def engine_shed(im):
-    # A quarter past two, on a watch held at a slant: between 2:14 and 2:16.
-    k, x0, y0, side = 6, 280, 710, 84
-    dial = im.crop((x0, y0, x0 + side, y0 + side)).resize((side * k, side * k), Image.BICUBIC)
-    pen, cx, cy = ImageDraw.Draw(dial), (320 - x0) * k, (752 - y0) * k
-    for deg, long, wide in ((67.5, 14, 4.2), (90, 23, 3)):
-        at = math.radians(deg + 20)
-        pen.line([(cx, cy), (cx + math.sin(at) * long * k, cy - math.cos(at) * long * k)], fill="#3F2955", width=int(wide * k))
-    pen.ellipse([cx - 3 * k, cy - 3 * k, cx + 3 * k, cy + 3 * k], fill="#3F2955")
-    im.paste(dial.resize((side, side), Image.LANCZOS), (x0, y0))
-    tag(im, box(890, 377, 907, 394))
+    # A quarter past two: between 2:14 and 2:16.
+    watch(im, 317.5, 754, 84, 23, 2, 15, 20)
+    tag(im, box(886, 380, 903, 396))
 
 
 def devil_rides_up(im):
     tag(im, box(804, 298, 817, 313))
 
 
-PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, engine_shed, devil_rides_up)}
+def a1_close(im):
+    # Three strangers on a handcar, far off, go: the men ride in her caboose. What is beside them on both sides runs on over
+    # their place, row by row.
+    a = np.asarray(im).astype(float)
+    x0, x1, y0, y1 = 1558, 1670, 472, 557
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]
+    a[y0:y1, x0:x1] = a[y0:y1, x0 - 6 : x0].mean(1)[:, None] * (1 - t) + a[y0:y1, x1 - 1 : x1 + 2].mean(1)[:, None] * t
+    im.paste(Image.fromarray(a.astype("uint8")))
+
+
+def a3_camp(im):
+    # A second mug hung in the air before the engine, on a pipe: what is left of it goes on up to the boiler.
+    a = np.asarray(im).astype(float)
+    for y0, y1, x1 in ((325, 418, 894), (418, 470, 884)):
+        a[y0:y1, 796:x1] = a[y0:y1, 786:796].mean(1)[:, None]
+    im.paste(Image.fromarray(a.astype("uint8")))
+
+
+def a3_mid(im):
+    # Turned about: where CONTINUE stands, at the lower right, stood Buck.
+    im.paste(ImageOps.mirror(im))
+
+
+def a3_end_1(im):
+    # He has his hat on: the other one on the sleepers goes. The line repeats every 81 px.
+    for x0, x1, off in ((1480, 1510, 162), (1510, 1588, 81)):
+        im.paste(im.crop((x0 + off, 530, x1 + off, 594)), (x0, 530))
+
+
+def a3_end_5(im):
+    # What she was called all along.
+    words(im, box(380, 655, 411, 689), ["Daisy"], face="words", color="#4a2a3f", fill=0.92, high=0.9)
+
+
+# Her number on the pictures that have nothing else to be set: where the lower half of her tag is.
+TAGS = {"a1_close": (979, 294, 996, 307), "a2_late": (224, 470, 244, 487), "a2_wages": (348, 447, 364, 462), "a3_late": (869, 414, 887, 430), "a3_camp": (1485, 324, 1502, 340), "a3_wreck": (461, 397, 477, 411), "a3_end_2": (188, 674, 209, 691)}
+
+PICTURES = {f.__name__: f for f in (bbq, losertown, losertown_room, losertown_answer, losertown_yes, engine_shed, devil_rides_up, a1_close, a3_camp, a3_mid, a3_end_1, a3_end_5)}
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or PICTURES:
-        im = Image.open(RUN / f"raw/night-line/opening.{name}.png").convert("RGB")
-        PICTURES[name](im)
+    for name in sys.argv[1:] or [*PICTURES, *(n for n in TAGS if n not in PICTURES)]:
+        im = Image.open(RUN / f"raw/night-line/{'panel' if name[0] == 'a' else 'opening'}.{name}.png").convert("RGB")
+        if name in PICTURES:
+            PICTURES[name](im)
+        if name in TAGS:
+            tag(im, box(*TAGS[name]))
         im.save(RUN / f"final/night-line/panel.{name}.webp", quality=88, method=6)
         print(name)

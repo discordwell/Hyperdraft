@@ -14,6 +14,7 @@ import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { DIFFICULTIES, DIFFICULTY_NAME } from "../../../../packages/shell/src/session/past.ts";
 import { howFar } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
+import { PEOPLE } from "../../content/people.ts";
 import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
 import { INK } from "../skin.tsx";
@@ -116,8 +117,8 @@ function Name(props: { readonly of: string; readonly wide: number; readonly most
 /** What happened: how far along the road, on which turn, and the blow it was. */
 export function lineOf(won: boolean, last: Last | null, far: string): string {
   if (last === null) return won ? "" : `You died ${far}.`;
-  const { by, fight, turn } = last;
-  if (won) return last.went ? `${fight} walked out on turn\u00a0${turn}.` : `${fight} was the last of them, on turn\u00a0${turn}.`;
+  const { by, turn } = last;
+  if (won) return `${PEOPLE.loy.name} ${last.went ? "walked out" : "fell"} on turn\u00a0${turn}.`;
   // Whose blow it was, or whose fight, stands over the line.
   return `You died ${far}, on turn\u00a0${turn}.${by === null || by.move === null ? "" : ` The last blow: ${by.move}${by.blow === null ? "" : `, for\u00a0${by.blow.n}`}.${by.blow === null || by.blow.shell === 0 ? "" : ` Your Shell stopped\u00a0${by.blow.shell}.`}`}`;
 }

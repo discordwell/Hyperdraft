@@ -40,12 +40,13 @@ import { LANDS_HARD, hopAt, thuds } from "./thud.ts";
 import { hasActed } from "./aped.ts";
 import { foesAhead } from "./body/foe-files.ts";
 import { foeOf, type FoeId } from "./body/foes.ts";
+import { isPhotographed } from "./photo-files.ts";
 
 // One module holds all that is drawn in 3D (site.tsx): the stage, the small pictures and the cards' pictures.
 export { shots } from "./stills.ts";
 export { livesOn, trophies } from "./trophies.ts";
-/** Has the bodies of these figures fetched, by their art's keys, the next first. */
-export const foesSoon = (arts: readonly string[]): void => foesAhead([...new Set(arts.map((art) => foeOf(castKind(art) ?? "")).filter((id): id is FoeId => id !== null))]);
+/** Has the bodies of these figures fetched, by their art's keys, the next first; who is photographed has none on the stage (photo-files.ts). */
+export const foesSoon = (arts: readonly string[]): void => foesAhead([...new Set(arts.map((art) => foeOf(castKind(art) ?? "")).filter((id): id is FoeId => id !== null && !isPhotographed(id)))]);
 export { Corridor } from "./corridor.tsx";
 export { TapeGround } from "./tape-ground.tsx";
 

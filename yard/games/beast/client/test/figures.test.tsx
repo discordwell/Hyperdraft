@@ -52,6 +52,7 @@ import { PORTER, SIDE_DOOR } from "../skin/names.ts";
 import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
 import { Painted } from "../skin/painted.tsx";
+import { placeIn, roomPhoto } from "../skin/photo-files.ts";
 import { TALL, placeFor, type Body, type Room } from "../skin/places.ts";
 import { dressedAs } from "../skin/prisoners.ts";
 import { pose } from "../skin/set.ts";
@@ -186,7 +187,7 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
         made = [];
         const world = makeWorld(place, title);
         world.animate(1, {}, { sign: "LOW SECURITY" });
-        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null ? 0 : 4);
+        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null) ? 0 : 4);
         for (const { canvas, done, lose } of made) {
           if (laid.has(canvas)) {
             // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.

@@ -37,7 +37,7 @@ import { Lights, SINKS, Swell } from "./afloat.tsx";
 import { Lured, luredBy } from "./lured.tsx";
 import { Burnt } from "./burnt.tsx";
 import { Faint } from "./faint.tsx";
-import { KeeperNames, NAME_H, isComing, namesOf } from "./keeper.tsx";
+import { FoeNames, NAME_H, isComing } from "./keeper.tsx";
 import { HandFull, handFullAt, OnOne, LostCard, lostToDark, numbers, winSaid } from "./lantern.tsx";
 import { Marked, takenBy } from "./marked.tsx";
 import { Lock, lockOn } from "./locks.tsx";
@@ -128,7 +128,7 @@ function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short:
 /** What ending the turn on this energy does with the wick, on the button (`short`; what 1 energy would give stands over it, lantern.tsx `OnOne`) and in its words. */
 export function wickSaid(rule: WickView | null, { energy, statuses }: Pick<EncounterView, "energy" | "statuses">): { readonly lit: boolean; readonly out: boolean; readonly short: string; readonly line: string } {
   const ones = rule?.ones ?? [1], flame = rule?.spark ?? WICK_TUNING.spark, lit = ones.includes(energy);
-  if (lit) return { lit, out: false, short: `Wick lit • +${flame} Flame`, line: `The wick lights. Gain ${flame} Flame.` };
+  if (lit) return { lit, out: false, short: `+${flame} Flame`, line: `The wick lights. Gain ${flame} Flame.` };
   if (rule?.everyWin === true && (rule.lit > 0 || (statuses["grit"] ?? 0) > 0)) return { lit, out: true, short: "Your light goes out", line: `Your lantern goes out, and all your Flame. End with exactly ${numbers(ones)} energy to keep them.` };
   return { lit, out: false, short: "", line: `End with exactly ${numbers(ones)} energy for ${flame} Flame.` };
 }
@@ -289,11 +289,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <span data-tip-clear="" style={at({ x: sign.x - SIGN.w / 2, y: sign.y - SIGN.h, ...SIGN })} />
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: sign.x, top: sign.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} clear />
-            {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} carried={dragged} {...taken} />}
+            {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={NAME_H.desk} carried={dragged} {...taken} />}
           </div>
         );
       })}
-      <KeeperNames m={m} foes={enemies} plates={(id) => placed(id).plate} />
+      <FoeNames m={m} foes={enemies} plates={(id) => placed(id).plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {dress === null && <div aria-hidden="true" className="glade" style={{ top: lamp.y, "--lamp-x": `${lamp.x}px` } as CSSProperties} />}

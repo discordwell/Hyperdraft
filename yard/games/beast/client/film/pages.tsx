@@ -8,6 +8,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { hasCome } from "../../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { struck } from "../../../../packages/shell/src/ui/struck-out.tsx";
@@ -70,17 +71,16 @@ export function FilmPages(props: {
   const now = useRef({ size, held, lifts, moments: props.moments ?? [] });
   now.current = { size, held, lifts, moments: props.moments ?? [] };
   const lifted = useRef<number | null>(null);
-  /** The page whose film runs, and the one whose painting came too late for its words to wait. */
-  const [runs, setRuns] = useState<string | null>(null), [late, setLate] = useState<string | null>(null);
-  /** No film draws here, and the painting itself stands there; and which of them has come whole. */
-  const [flat, setFlat] = useState(!moves), [whole, setWhole] = useState<string | null>(null);
+  /** The page whose film runs, and the one whose painting came too late for its words to wait. Drawn before the script no film comes, and they are said by the sheet alone; and as the script takes over the page they are on, they stay. */
+  const [runs, setRuns] = useState<string | null>(typeof document === "undefined" ? said : null), [late, setLate] = useState<string | null>(typeof document !== "undefined" && document.querySelector("[data-early]") !== null ? said : null);
+  /** Which painting has come whole: it stands under the film, and where none draws. Regression (a slow line, 2026-12-27): it waited for the film with its painting here, and until the script came, eleven seconds, the opening was a blur without a word. */
+  const [whole, setWhole] = useState<string | null>(() => { const url = paintingOf(page.picture); return url !== null && hasCome(url) ? page.picture : null; });
 
   // Every painting of it is asked for at once, this one first; until one is here its blurred copy stands there.
   useLayoutEffect(() => {
-    if (!moves || canvas.current === null) return setFlat(true);
+    if (!moves || canvas.current === null) return;
     const made = filmOn(canvas.current);
     film.current = made;
-    setFlat(made === null);
     if (made === null) return;
     void (async () => {
       for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) await fetched(made, picture);
@@ -97,7 +97,7 @@ export function FilmPages(props: {
     let waited = false;
     if (was.picture !== page.picture) began.current = { picture: page.picture, at: start, was: was.picture === null ? null : { picture: was.picture, ms: start - was.at } };
     lifted.current = null;
-    if (film.current !== null) void fetched(film.current, page.picture).then((here) => here || !on || setFlat(true));
+    if (film.current !== null) void fetched(film.current, page.picture);
     let on = true, told = 0, stood = !moves;
     const sparks = new SparksOn(shot);
     store.clock.loop(() => {
@@ -163,7 +163,7 @@ export function FilmPages(props: {
           {tiny !== null && <img key={`tiny ${page.picture}`} src={tiny} alt="" aria-hidden="true" draggable={false} style={{ ...laid, filter: `blur(${Math.round(size.w / 90)}px)${held ? " brightness(.35)" : ""}` }} />}
           {/* Always on the page, seen or not: what is fetched ahead stands back for a picture the page itself waits for (the shell's ahead.ts). In a box that is not seen until it is whole, so that the page's turn waits for it neither (coming.ts `forLater`): time stood still for the words too, for seconds. */}
           {url !== null && (
-            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: (flat || held) && whole === page.picture ? 1 : 0 }}>
+            <div key={page.picture} style={{ position: "absolute", inset: 0, opacity: whole === page.picture ? 1 : 0, transition: "opacity 240ms" }}>
               <img ref={(el) => void (el?.complete && el.naturalWidth > 0 && setWhole(page.picture))} onLoad={() => setWhole(page.picture)} src={url} alt="" draggable={false} data-art={page.picture} style={{ ...laid, ...(held ? { filter: "brightness(.35)" } : {}) }} />
             </div>
           )}

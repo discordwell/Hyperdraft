@@ -14,7 +14,7 @@ import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { ARTIFACTS } from "../content/artifacts.ts";
 import { EVENTS } from "../content/events.ts";
 import { BOOK } from "../content/house.ts";
-import { TO_AN_ACT } from "../content/says.ts";
+import { FLOORS, TO_AN_ACT } from "../content/says.ts";
 import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
 import { BOX, BUMP, CLINGS, type Count, MID, OWN, PLACES, PLAYS, TIRE } from "../fight/beam.ts";
 import { KEPT } from "../fight/cards.ts";
@@ -284,7 +284,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "minutes-are-money", q: "What do I pay with at an open door?", a: "With minutes. The clock at the top is all the money you have, and the number on a key or a thing says how many minutes it takes.", also: ["where is my gold", "what is the clock at the top for", "how much money do I have"] },
     { id: "thinking-is-free", q: "Does the clock run while I think?", a: `No. It moves only when you do something: ${BOOK.turn} minutes for every turn of a fight, and at a stop the minutes that stand on what you choose.`, also: ["is there a time limit", "do I have to play fast", "is the clock real time", "do I lose minutes if I take a break", "what uses up my minutes"] },
     { id: "noon-in-a-fight", q: "What happens if it turns noon in the middle of a fight?", a: "Nothing in that fight, and you don't lose by it. From the next fight on there is one more of them on the piano from the start.", also: ["is the run over at noon", "does somebody come in when the clock runs out", "do I lose when the time is up", "what happens when my minutes run out"] },
-    { id: "not-all-forty", q: "Do I have to climb all forty floors?", a: `No. You win the run when you beat the lift, on floor ${TO_AN_ACT}, and it ends there.`, also: ["how long is a run", "when have I won", "does it go on after the lift", "is there a second act", "how do I get to floor 40", "why does my run end on floor 13"] },
+    { id: "not-all-forty", q: "Do I have to climb all forty floors?", a: `No. You win the run when you beat the lift, on floor ${TO_AN_ACT}, and it ends there. The other ${FLOORS - TO_AN_ACT} are not built yet.`, also: ["how long is a run", "when have I won", "does it go on after the lift", "is there a second act", "how do I get to floor 40", "why does my run end on floor 13"] },
     { id: "whole-floor-pays", q: "What do I get for a whole floor that I don't get from a normal fight?", a: "You choose one of two things for the lid, besides the new key you get after every fight. It stands on the piano from then on and helps you in every fight.", also: ["is the hard fight worth it", "what is the reward for the three faces", "do I get a relic for the elite"] },
     { id: "one-open-door", q: `Is there another open door after floor ${BOOK.door}?`, a: `No. The open door on floor ${BOOK.door} is the only one of a run, and you can't go back to it.`, also: ["how many shops are there", "should I save my minutes for the next shop", "can I go back to the shop later"] },
     { id: "stairs-once", q: "Can I meet the same person on the stairs twice?", a: "No. You meet each of them once in a run, even if you just walk on.", also: ["does the dentist come back later", "is he gone if I just walk on", "can I come back to the Echo with more time"] },

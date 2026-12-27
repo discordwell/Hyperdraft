@@ -6,7 +6,7 @@
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { LOOK_MS, askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 
-const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,losertown_room,losertown_answer,engine_shed,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
+const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,losertown_room,losertown_answer,losertown_yes,engine_shed,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
 /** By the painting's art key. */
 export const STILLS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(COPIES).map(([file, still]) => [file.replace(/^.*\/panel\.(\w+)\.webp$/, "panel/$1"), still]));
 

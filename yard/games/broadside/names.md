@@ -41,7 +41,7 @@ Port and starboard stay: they are her sides, whichever way she points.
 | Monitor | **Railgun** | foes |
 | Screen | **Shield Ship** | foes |
 
-As they are: Fighters, Bombers, Drones, Lead Flight, Guard Flight, Corvette, Frigate, Destroyer, Decoy, Minelayer, Torpedo, Slow Torpedo, Mine, Spread, Gun, Long Gun, Close Gun, Grapple, Scramble, Again, Run Again, Ram, Magazine, Repair Crew, Flight, Chaser, Boarder, Breaker, Carrier, the Fort, the Other One, Fight, Hard fight, Signal, Wreck, steel, hull, bay, Jammed.
+As they are: Fighters, Bombers, Drones, Lead Flight, Guard Flight, Corvette, Frigate, Destroyer, Decoy, Minelayer, Torpedo, Slow Torpedo, Mine, Spread, Gun, Long Gun, Close Gun, Grapple, Scramble, Again, Run Again, Ram, Magazine, Repair Crew, Flight, Chaser, Boarder, Breaker, Carrier, the Fort, the Other One, Freighter, Fight, Hard fight, Signal, Wreck, steel, hull, bay, Jammed.
 
 **What is seen.** Between the plates is empty space and not water: stars, or the planet far below. A plate has a thickness and an edge. What breaks off drifts away, turns, and does not fall back. Nothing leaves a wake that closes, nothing floats, nothing has a mast, a funnel, a bowsprit, a row of oars or a deck for people. An engine burns, and one sees which way.
 

@@ -8,6 +8,7 @@ import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { foesNext, pagesNext } from "./engine.tsx";
 import { ruthIsThere } from "./ruth-there.ts";
+import { photosNow } from "./next.ts";
 import { RUTH_ART } from "./table.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
@@ -38,6 +39,7 @@ function cardsNext(m: Pick<Model, "obs" | "shown" | "view">): readonly string[] 
 export function useCardsNext(m: Model): void {
   const { obs } = m;
   useEffect(() => {
+    photosNow(obs);
     const next = cardsNext(m), keys = (cards: readonly string[]) => [...new Set(cards.map(keyOf))];
     const all = keys(Object.keys(game.content.cards));
     drawSoon(keys(next), all);
