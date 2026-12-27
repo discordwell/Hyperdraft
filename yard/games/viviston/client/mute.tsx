@@ -8,6 +8,7 @@ import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Props } from "./parts.tsx";
 import { Mark } from "./marks.tsx";
+import { keeps } from "./sound/mouth.ts";
 import { BAR } from "./words.ts";
 
 export type Heard = Pick<Props, "model" | "send">;
@@ -26,4 +27,5 @@ if (typeof window !== "undefined") window.addEventListener("keydown", (e) => {
   e.preventDefault(); e.stopPropagation(); if (!e.repeat) now();
 }, true);
 export function hearsKey(by: () => Heard): () => void { const mine = (): void => turn(by()); now = mine; return () => { if (now === mine) now = null; }; }
-export function useSoundKey(props: Heard): void { const last = useRef(props); last.current = props; useEffect(() => hearsKey(() => last.current), []); }
+/** Every page of the game: S is heard there, and both players go by the settings. */
+export function useSoundKey(props: Heard): void { keeps(props.model.shell.settings); const last = useRef(props); last.current = props; useEffect(() => hearsKey(() => last.current), []); }

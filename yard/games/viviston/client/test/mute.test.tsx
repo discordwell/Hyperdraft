@@ -21,6 +21,9 @@ vi.mock("../water.tsx", () => ({ Water: () => null }));
 vi.mock("../greets.tsx", () => ({ Greets: () => null }));
 vi.mock("../at-work.tsx", () => ({ AtWork: () => null, Stars: () => null, useLeaves: () => ({ pressed: null, leaves: null, go: () => undefined }) }));
 
+const told: boolean[] = [];
+vi.mock("../sound/mouth.ts", async (own) => ({ ...(await own<object>()), keeps: (s: { readonly sound: boolean }) => void told.push(s.sound) }));
+const { useSoundKey } = await import("../mute.tsx");
 const { Title } = await import("../title.tsx"), { Signs } = await import("../corner.tsx"), { EndPage } = await import("../ending.tsx"), { INTRO, Reader } = await import("../comic/reader.tsx");
 const game = {
   id: "viviston", ns: namespaceOf("viviston"), engine, skin: skins, words: {}, forms: ["desk", "phone"], hooks: null,
@@ -45,6 +48,13 @@ it.each([["a desk", 1440, 900, "desk"], ["a phone", 844, 390, "phone"], ["a smal
   // The last page of a run draws the signs itself.
   store.setSettings({ sound: true }); store.newRun("regular"); const { model } = store.getSnapshot(), page: NonNullable<Model["obs"]>["page"] = { at: "end", won: false, arrived: 0, wounds: [0, 0, 0, 0, 0] };
   expect(signs(store, <EndPage box={box} model={{ ...model, obs: { ...model.obs!, page } }} send={send} />), "the end").toEqual(["Sound is on"]);
+});
+
+// Regression (2026-12-27): what happens inside a turn is said by a second player, and that one heard of the settings only with its next sound: what rang as the sound was turned off rang on.
+it("the player of what happens in a turn is told at once", () => {
+  const Page = (props: Parameters<typeof useSoundKey>[0]): null => { useSoundKey(props); return null; }, store = opened(), shows = (): string => renderToStaticMarkup(<Page model={store.getSnapshot().model} send={() => undefined} />);
+  told.length = 0; for (const sound of [true, false, true]) { store.setSettings({ sound }); shows(); }
+  expect(told).toEqual([true, false, true]);
 });
 
 it("S turns it off and on, and is a letter where one writes", async () => {
