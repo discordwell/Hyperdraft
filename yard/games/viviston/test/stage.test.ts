@@ -250,6 +250,12 @@ test.each(phones)("over another hand three areas come out: take over, hold the s
   hovers("a0"); stage.move({ x: phone ? 700 : 1500, y: phone ? 60 : 140 }); draw(2); expect(stage.pop).toBeNull(); stage.cancel(); const a = spot(stage.p("a0")), b = spot(stage.p("a3")); goes(stage, spot(stage.p("a4")), { x: a.x - 60, y: a.y }); for (const u of [0, 0.35, 0.7, 1]) { stage.move({ x: a.x + u * (b.x + 90 - a.x), y: a.y + u * (b.y - a.y) }); draw(1); expect(stage.pop).toBeNull(); } stage.dispose();
 });
 
+// 2026-12-24: brought back to its ship, a hand took hold of the one beside it, and the ship came loose.
+test.each(phones)("a hand let go of over another on its own ship stays where it was, and what it can do with that one stands beside it, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], on: { a0: "f1", a1: "f1" }, crates: 4, turn: 3 }), { stage, done } = await page(s, { phone }); draw(20); const to = spot(stage.drawn.get("a1")!.palm);
+  goes(stage, spot([stage.belowRing(s.arms[0]!), stage.onWrist(s.arms[0]!)].find((q) => q != null && stage.under(q) === "a0")!), to); expect(stage.grab?.by).toBe("a0"); expect(stage.over()).toBeNull(); draw(20); const on = spot(stage.drawn.get("a1")!.palm); stage.move(on); draw(24); expect(stage.over()).toBeNull(); expect(stage.pop?.choices.map((c) => c.title)).toEqual(["Hold this hand", "Let go"]); stage.up(on); expect(done).toEqual([]); stage.dispose();
+});
+
 // The owner, 2026-12-27: "Maybe some hotkeys + if you hover over something?" Point where, press who.
 test("a number sends that hand where the pointer is, with what it holds, and takes it up where the pointer is on nothing; E brings in what it is on", async () => {
   const s = board({ hand: ["palm", "sling", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat"], things: [{ kind: "wreck", in: "a3" }, { kind: "wreck", of: "boom" }], on: { a0: "f1" }, wounds: { 2: 6 }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, {}), [held, loose] = s.things.filter((q) => q.kind === "wreck").map((q) => q.id) as [string, string]; draw(20);
