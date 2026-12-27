@@ -6665,3 +6665,14 @@ Of HOLD FAST's chains of hands, which he had wanted ("some crazy combo strat tha
 - A strange way of building can go off, and it is a side path. It wins about as often as the usual way and no more, and no boss is made for it: the last fight is as easy without it as it was before its parts came. That is counted, old game against new, with a player who takes none of its parts.
 - New parts that only do something with each other are weak alone, and they take places in every offer: so the game can get harder for whoever ignores them. They come up rarely until one has the first of them, and then more often.
 - What such a way needs (what makes it pay, what keeps it going, what ends it) has to be told by its parts themselves.
+
+### 5.222 What one grabs is a circle, and it holds still (2026-12-27)
+
+Of the choices that come out beside a hand in HOLD FAST (5.218):
+
+> okay I like the hoverable UI elements! It's still finicky and just to fit the style of the game I'd like the to be circular rather than rectangular b/c everything else you grab is a circle
+
+> When you hover the mouse over, it jitters
+
+- One shape for one meaning: in a game where everything one grabs has a ring round it, whatever else is chosen while grabbing has a ring too, drawn by the same hand, its number where a ring's number always stands.
+- Nothing on a page comes and goes, or swings, under a pointer that lies still or trembles as a hand does.

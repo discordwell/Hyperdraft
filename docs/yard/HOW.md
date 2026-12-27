@@ -149,6 +149,10 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
 - **What is dragged falls into large fields, never into small circles** (BRIEF 5.218): each field one meaning, its word and its number seen before letting go; the
   thing itself is the target, and beside everything one simply lets go. Several acts on one thing come out beside it when one is over it. A drop that fails is first
   looked for in the rules, then in the spot.
+- **Dragging is measured with a pointer that lies still** (BRIEF 5.222): at a grid of points round everything that opens or takes, once still and once trembling by 2 px, nothing may come,
+  go or swing. Two causes were found in HOLD FAST: what opened in a larger place than it was kept in, and a border that counted at the first pixel. What has come out stays wherever it
+  would come out again, and what a drop would do is asked anew only when the pointer has moved more than 5 px. A choice of several is made by direction, not by hitting one of them.
+- **And profiled on the fullest board there is:** six foes, a full hand, the moment something is lifted. HOLD FAST stood still for seconds there, and every test was green (12-27).
 - **A finished game can be drawn anew in another hand** (BRIEF 5.215): each finished picture goes in as the first reference, a picture of the wanted
   hand as the last, and the order says that only the way it is drawn changes. Everything stays where it was, so nothing is laid out again; HOLD FAST took
   160 orders and three hours. He decided it on one page with old and new under a line he could drag.
