@@ -149,7 +149,7 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
         // All of them at once, for they are one sentence. Where it ends with the end, the last of them is the first of its two last words.
         const all = [i]; while (scenes[all.at(-1)! + 1]?.s === "beat") all.push(all.at(-1)! + 1); const end = scenes[all.at(-1)! + 1]?.s === "blow" ? all.pop()! : null, kinds = all.map((q) => (scenes[q] as Extract<Scene, { s: "beat" }>).kind);
         if (all.length > 0) { const h = base(i); if (new Set(kinds).size === 1) take(lines(`cuts${Math.min(3, all.length)}`, keysOf(kinds[0]), h), (say) => all.map((q, k) => [q, say[k] === undefined ? [] : [say[k]!]] as const)); else all.forEach((q, k) => take(lines("cuts1", keysOf(kinds[k]), h), here(q))); }
-        if (end !== null) { const b = scenes[end + 1] as Extract<Scene, { s: "blow" }>; take(ends(b.kind, end + 1), (say) => (say.length > 1 ? [[end, [say[0]!]], [end + 1, say.slice(1)]] : [[end + 1, say]])); i = end + 1; } else i = all.at(-1)!; break;
+        if (end !== null) { const b = scenes[end + 1] as Extract<Scene, { s: "blow" }>; take(ends(b.kind, end + 1, true), (say) => (say.length > 1 ? [[end, [say[0]!]], [end + 1, say.slice(1)]] : [[end + 1, say]])); i = end + 1; } else i = all.at(-1)!; break;
       }
       case "blow": take(ends(x.kind, i), here(i)); break;
       case "lowest": {
@@ -207,8 +207,14 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
   }
   return { words: out, said: [...said].filter((id) => !memory.said.has(id)) };
 
-  /** The two last things they knew of it: the ship's own, or such as fit any. */
-  function ends(kind: string, i: number): readonly Said[] { const came = scenes.slice(0, i).findLast((q) => q.s === "meets"), h = base(i, { foe: came !== undefined && keysOf(kind).includes(came.kind) ? theShip(kind) : aShip(kind) }); return nearly([...lines("kills", keysOf(kind).slice(0, -1), h), ...lines("lost", [""], h), ...lines("kills", [""], h)]); }
+  /** The two last things they knew of it: the ship's own, or such as fit any. `before`: the first of them stands in the picture before. */
+  function ends(kind: string, i: number, before = false): readonly Said[] {
+    const came = scenes.slice(0, i).findLast((q) => q.s === "meets"), h = base(i, { foe: came !== undefined && keysOf(kind).includes(came.kind) ? theShip(kind) : aShip(kind) }), { left } = h.fill, any = nearly([...lines("lost", [""], h), ...lines("kills", [""], h)]);
+    // The ship's own last blow, where it was one: what she still had is said before it. As often as a line that fits any ship.
+    if (left === undefined || !holds("struck", h)) return any;
+    const had = [`We had ${left}.`, `We were down to ${left}.`, `That left us with ${left}.`], first = dice() < 0.5 ? -3 : 3, own = lines("kills", keysOf(kind).slice(0, -1), h).flatMap((x): Said[] => { const from = Math.floor(dice() * had.length); return had.flatMap((_, k): Said[] => { const says = had[(from + k) % had.length]!, rank = x.rank - 30 + first + k / 10; return [{ ...x, say: [`${says} ${x.say[0]}`, ...x.say.slice(1)], rank, near: true }, ...(before ? [{ ...x, say: [says, ...x.say], rank: rank + 0.05, near: true }] : [])]; }); });
+    return [...own, ...any].toSorted((a, b) => a.rank - b.rank);
+  }
   /** Somebody, or a hand, at the thing they are told for; after the ship has come, in the picture before or in the first words of this one. */
   function earns(x: Extract<Scene, { s: "earns" }>, i: number): void {
     const h = base(i, { ...who(x.who), foe: theShip(x.kind) }), keys = keysOf(x.kind, factOf(day)?.group), kept = lines("kept", [x.who.slice(2), x.who.startsWith("p:") ? "who" : "part"], h);
