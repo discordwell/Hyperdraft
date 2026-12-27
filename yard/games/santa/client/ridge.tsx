@@ -85,6 +85,8 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   // With a night to go on with the four stand two by two: what Regular and Hard ask before they give it up needs its room. Regular and Hard are as large as each other always, though only Hard has a line.
   const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
   const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
+  // On a small phone the buttons are narrower, and the list has what room is beside them. Regression (2026-12-27): there it lay over the words, over Tutorial and Hard, and over the button that makes Hard harder.
+  const across = hard === null ? 372 : Math.min(372, Math.round(w * 0.46)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
@@ -92,8 +94,8 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36), ...(phone ? { bottom: foot + 8 } : {}) }} ref={fits}><div>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
-        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? 372 : 330) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
-        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? 372 : Math.min(w * 0.36, 520) } : { display: "grid", gridTemplateColumns: phone ? "1fr 1fr" : "1fr 1fr auto", width: phone ? 372 : Math.min(w * 0.36, 540) }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}
+        {words.hook !== null && <p data-words="story" style={{ margin: phone ? "10px 0 0" : "22px 0 0", maxWidth: phone ? (four ? across : Math.min(330, across)) : 500, fontSize: phone ? (four ? "var(--fs-sm)" : "var(--fs-md)") : "var(--fs-xl)", lineHeight: 1.25 }}>{words.hook}</p>}
+        <div data-region="starts" className="r-starts row" style={{ gap: phone ? 8 : 14, marginTop: phone ? 10 : 24, alignItems: "stretch", justifyContent: "flex-start", ...(four ? { display: "grid", gridTemplateColumns: "1fr 1fr", width: phone ? across : Math.min(w * 0.36, 520) } : { display: "grid", gridTemplateColumns: phone ? "1fr 1fr" : "1fr 1fr auto", width: phone ? across : Math.min(w * 0.36, 540) }) }}>{ways.map((way) => <StartButton key={way.id} way={way} {...(phone && four ? { className: "r-low" } : {})} />)}
           {/* Under the button of Hard, how much harder it is; the list at the right says what by. */}
           <HardSteps style={{ gridColumn: 2, marginTop: phone ? -2 : -4 }} each={{ minWidth: 0 }} />
         </div>
@@ -110,7 +112,7 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
         {save.kind === "stale" && <SaveRefused save={save} />}
         <span style={{ maxWidth: phone ? 270 : undefined }}><RecordNotice holds /></span>
       </div>
-      {hard !== null && <List lines={game.content.intro?.lines ?? []} hard={hard} runs={false} phone={phone} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: phone ? 414 : 348 }} />}
+      {hard !== null && <List lines={game.content.intro?.lines ?? []} hard={hard} runs={false} phone={phone} short={short} title style={{ right: w * 0.012, bottom: phone ? 58 : 76, width: short ? room : phone ? 414 : 348 }} />}
     </Page>
   );
 }
@@ -127,20 +129,20 @@ const SIZES = {
  * 2026-12-26: "it needs to be revealed to the player that they're doing ascension runs!", "it can show on the naughty list"): under their own
  * small heading, the numbers going on, each line saying itself what it does.
  */
-function List(props: { readonly lines: readonly string[]; readonly hard?: HardNow | null; readonly runs: boolean; readonly phone: boolean; readonly title?: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
+function List(props: { readonly lines: readonly string[]; readonly hard?: HardNow | null; readonly runs: boolean; readonly phone: boolean; readonly title?: boolean; /** It has no room for the three lines it always has beside what was added: only its name stands over that. */ readonly short?: boolean; readonly children?: ReactNode; readonly style: CSSProperties }) {
   const [head, ...rest] = props.lines, { runs, phone, title = false, hard = null } = props, rules = LINES.slice(0, hard?.at ?? 0), z = SIZES[title ? "title" : "roof"][phone ? "phone" : "desk"];
   // On a phone what was added stands beside the three: one under the other they would hide him whole.
-  const beside = phone && rules.length > 0;
+  const added = rules.length > 0, short = props.short === true && added, beside = phone && added && !short;
   return (
     <div style={{ position: "absolute", transform: "rotate(-1.6deg)", ...props.style, ...(runs ? { animation: `r-list ${THERE - LIST}ms ${LIST}ms cubic-bezier(.3,.1,.3,1) both` } : {}) }}>
       <div className="r-list" data-region="list" style={{ padding: z.pad, ...(beside ? { display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: 14 } : {}) }}>
-        <div>
+        {!short && <div>
           <p className="display" data-words="story" style={{ fontSize: z.head, lineHeight: 0.95, fontFamily: "var(--font-display)", letterSpacing: ".03em" }}>{head}</p>
           {rest.map((l) => <p key={l} data-words="story" style={{ marginTop: z.gap, fontSize: z.line, lineHeight: 1.2, paddingLeft: "1.25em", textIndent: "-1.25em" }}>{l}</p>)}
-        </div>
+        </div>}
         {rules.length > 0 && (
-          <div data-region="added" style={beside ? {} : { marginTop: z.gap * 2, paddingTop: z.gap, borderTop: "2.5px solid var(--k)" }}>
-            <p className="display" style={{ fontSize: z.line * 1.15, lineHeight: 1.1, fontFamily: "var(--font-display)", letterSpacing: ".02em", textTransform: "none" }}>{levelName("hard", rules.length)}</p>
+          <div data-region="added" style={beside || short ? {} : { marginTop: z.gap * 2, paddingTop: z.gap, borderTop: "2.5px solid var(--k)" }}>
+            <p className="display" style={{ ...(short ? { display: "flex", alignItems: "baseline", gap: 12 } : {}), fontSize: z.line * 1.15, lineHeight: 1.1, fontFamily: "var(--font-display)", letterSpacing: ".02em", textTransform: "none" }}>{short && <span data-words="story" style={{ fontSize: z.head, lineHeight: 0.95, letterSpacing: ".03em", textTransform: "uppercase" }}>{head}</span>}{levelName("hard", rules.length)}</p>
             {rules.map((r, i) => <p key={r.name} style={{ marginTop: z.gap, fontSize: z.says, lineHeight: 1.18, paddingLeft: "1.35em", textIndent: "-1.35em" }}><b style={{ fontSize: z.line }}>{r.line}</b> {r.says}{hard!.fresh && i === rules.length - 1 && <b data-region="hard-new" style={{ color: "var(--coat)" }}> New.</b>}</p>)}
           </div>
         )}
