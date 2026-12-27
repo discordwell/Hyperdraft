@@ -1785,9 +1785,9 @@ export class Stage {
   /** What stood where as this was taken up, and what it can be brought to: the fields of `fields.ts`. Null: nothing is up, or it is nothing they know (somebody aboard), or the way before them is asked for (`?drag=old`). */
   private get ground(): { readonly g: Ground; readonly up: Up } | null {
     const { grab } = this, see = this.shown?.see; if (!FIELDS || grab === null || see === undefined || !this.trial || this.busy) return null;
-    const had = this.grounds, moves = this.legalFor(grab.by); if (had !== null && had.since === grab.since && had.by === grab.by && had.see === see && had.w === this.w && had.h === this.h && had.many === moves.length) return had;
+    const had = this.grounds, moves = this.legalFor(grab.by), /* the numbers of two blows at one bay part once a hand is up that can take one of them */ blows = moves.map((m) => { const p = m.to?.[0] === "x" ? this.incoming.get(m.to) : undefined; return p === undefined ? "" : `${m.to} ${Math.round(p.x)} ${Math.round(p.y)}`; }).join(""); if (had !== null && had.since === grab.since && had.by === grab.by && had.see === see && had.w === this.w && had.h === this.h && had.many === moves.length && had.blows === blows) return had;
     const v = this.asSeen, up = this.upAs(v, moves); if (up === null) return null;
-    this.grounds = { g: this.groundOf(v, moves, handOf(v, grab.by) === undefined ? null : grab.hand), up, see, by: grab.by, since: grab.since, w: this.w, h: this.h, many: moves.length, areas: null }; return this.grounds;
+    this.grounds = { g: this.groundOf(v, moves, handOf(v, grab.by) === undefined ? null : grab.hand), up, see, by: grab.by, since: grab.since, w: this.w, h: this.h, many: moves.length, blows, areas: null }; return this.grounds;
   }
   /** What is brought from outside the board, as the Swarmers are out of the bar: the fields of it are there as long as it is `up`, and `at` is where it is. The answer is the field it is over. */
   guest(moves: readonly Move[] | null, at: Spot | null, own: string | null = null): Field | null {
@@ -1801,7 +1801,7 @@ export class Stage {
     const { z } = this, row = rowIn({ w: this.w, h: this.h }), bays = Array.from({ length: RIBS }, (_, i) => this.frontOf(i).x), [from, to] = [Math.min(...bays), Math.max(...bays)], roof = (x: number): number => this.o.her.under(Math.max(from, Math.min(to, x)))?.y ?? this.rib(2).y - 100 * this.k, least = this.phone ? 56 : 90;
     const racks = moves.flatMap((m) => { const p = m.verb === "stow" ? this.o.her.place(`cubicle:${m.to!.slice(1)}`) : null; return p === null ? [] : [{ to: m.to!, at: { x: p.x, y: p.y } }]; }), floor = [0, 1, 2, 3].flatMap((i) => { const p = this.o.her.place(`cubicle:${i}`); return p === null ? [] : [p.y + (p.high ?? 0) / 2 + 26 * this.k]; }), belly = floor.length > 0 ? Math.max(...floor) : this.rib(2).y + 100 * this.k;
     return {
-      w: this.w, h: this.h, least, top: Math.min(row.top, Math.min(...bays.map(roof)) - least), roof, belly, bays, pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
+      w: this.w, h: this.h, least, frames: row.top, top: Math.min(row.top - 0.2 * least, Math.min(...bays.map(roof)) - least), roof, belly, bays, pitch: Math.abs(bays[1]! - bays[0]!), free: racks,
       ships: v.foes.filter((f) => !this.felled.has(f.id)).map((f) => { const p = { ...(this.still.get(f.id) ?? this.p(f.id)) }; return { id: f.id, at: p, off: (at) => this.offPlates(f, at, [p]), bay: moved(f) ? f.rib : null, depth: ROPES[f.kind] !== undefined ? 3 : f.kind === HAS_GATES ? 2 : this.great(f) || this.hulls?.great?.(f.kind) === true ? 1 : 0, bare: DRAWN.has(f.kind) && f.kind !== HAS_GATES }; }),
       arms: v.arms.filter((a) => a.id !== but).map((a) => { const p = { ...this.p(a.id) }, e = a.on === null ? null : (this.arms.ends?.(a.id) ?? null); return { id: a.id, on: a.on, line: e !== null ? [{ ...e.foot }, { ...e.elbow }, { ...e.hand }, p] : a.on === null ? [{ x: p.x, y: belly }, p, { x: p.x, y: p.y + 40 * this.k }] : [{ x: p.x, y: roof(p.x) }, p] }; }),
       things: v.things.filter((q) => q.land == null).map((q) => { const p = { ...this.p(q.id) }, box = q.home === null ? null : this.o.her.place(this.liesAt(q.id) ?? ""), [wide, high] = box !== null ? [box.wide ?? 50 * this.k, box.high ?? 50 * this.k] : q.kind === "crate" ? [this.crate(q.id), this.deep(q.id)] : q.kind === "wreck" ? [78 * z, 64 * z] : isFruit(q) ? [2 * this.fruits.radius(q.id, z), 2 * this.fruits.radius(q.id, z)] : [44 * z, 88 * z]; return { id: q.id, at: box === null ? p : { x: box.x, y: box.y }, wide, high, bay: q.rib, aboard: q.home !== null }; }),
@@ -1811,7 +1811,7 @@ export class Stage {
       }),
     };
   }
-  private grounds: { readonly g: Ground; readonly up: Up; readonly see: Fight; readonly by: string; readonly since: number; readonly w: number; readonly h: number; readonly many: number; areas: readonly Area[] | null } | null = null;
+  private grounds: { readonly g: Ground; readonly up: Up; readonly see: Fight; readonly by: string; readonly since: number; readonly w: number; readonly h: number; readonly many: number; readonly blows: string; areas: readonly Area[] | null } | null = null;
   /** What is up, as the fields know it. */
   private upAs(v: Fight, moves: readonly Move[]): Up | null {
     const { grab } = this; if (grab === null) return null; const a = handOf(v, grab.by), it = foeOf(v, grab.by) ?? thingOf(v, grab.by), beside = grab.beside !== undefined && grab.id !== grab.hand ? grab.beside : { x: 0, y: 0 };
