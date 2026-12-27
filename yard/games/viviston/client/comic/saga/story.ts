@@ -180,11 +180,12 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   // A fight that was a fall as well is told as that first, and then who earned their keep in it.
   if (one !== null && mine === null) tell(one.fight, (f) => { const fell = drama(f) >= 2.2 && !first(one) ? near(f) : [], comes: Scene = first(one) ? blow() : { s: "meets", day: f.day, group: f.group, foes: f.turns[0]?.foes ?? [], kind: kindOf(f), boxes: f.turns[0]?.boxes ?? [] }; return [...(fell.length > 0 ? fell : [comes]), { ...earns(one), ...(f.day < main.day ? { small: true as const } : {}) }]; });
   if (worst !== null) tell(worst.fight, (f) => [blow(), ...out(f)]);
-  const near_ = sparedTurn(fights.filter((f) => !shown.has(f))); if (near_ !== null && near_.rough >= CLOSE && blocks.length < 2) tell(near_.fight, (f) => [held(near_), ...out(f)]);
   // Another fall of the act; and where the run ended, two of them: the fight that broke her may be the one before the last ("41 blood to 4 in eight turns", and the page went on five days later; found 2026-12-27).
   for (const f of fights.filter((f) => !shown.has(f) && f.rank !== "boss" && drama(f) >= 2.2).toSorted((a, b) => drama(b) - drama(a)).slice(0, over ? 2 : 1)) tell(f, near);
   // The act is about a long fall then, and the hardest blow of its other days is told as well, where it was one.
   const other = worst !== null && worst.fight === main ? worstTurn(fights.filter((f) => !shown.has(f))) : null; if (other !== null && other.rough >= CLOSE) tell(other.fight, (f) => [{ s: "worst", day: f.day, by: other.by, n: other.n, only: false, ...(other.box ? { box: true } : {}), turn: other.turn }, ...out(f)]);
+  // And the closest call, in a fight that cost her little.
+  const close = blocks.length < 3 ? sparedTurn(fights.filter((f) => !shown.has(f))) : null; if (close !== null && close.rough >= CLOSE) tell(close.fight, (f) => [held(close), ...out(f)]);
   if (kind !== null) tell(was, (f) => [{ s: "before", day: f.day, kind, n: f.blood - f.left }]);
   tell(boss, (f) => [quick(f)]);
   const helped = helpers([...shown], joined, new Set(one === null ? [] : [one.joined.who]), l.act, main);
@@ -196,7 +197,7 @@ export function storyOf(l: Log, end: Observation, starter: ReadonlySet<string>, 
   const told_ = blocks.flatMap((b) => b.of), left = over ? [] : people.filter((j) => !told_.some((x) => (x.s === "joins" || x.s === "cell" || x.s === "earns") && x.who === j.who)); if (left.length > 0) blocks.push({ day: end.day + 1, of: [{ s: "sum", way: 1, people: end.people.map((p) => p.id), guests: left.map((j) => j.who), by: left.map((j) => j.from), stays: true }] });
   const all = inOrder(blocks); return told(over ? "lost" : mine !== null ? "keep" : how >= THREAD ? "thread" : "fair", all[0]!.day, all.flatMap((b) => b.of));
 }
-/** From here on a close call is told beside a fight that was worse: 20 of a full 70 that never came, or a blow that would have killed. */
+/** From here on (`roughOf`) a blow or a close call is told beside a fight that was worse: 10 blood of a full 70 that it cost, or 40 that never came. */
 const CLOSE = 0.02;
 /** Who of those aboard did most by their own rule, for up to three of these fights: those first who came aboard in this act, and each of them once. In the fight told turn by turn (`main`) only what was done before her lowest. */
 function helpers(fights: readonly Fought[], joined: readonly Joined[], not: ReadonlySet<Who>, act: number, main?: Fought): ReadonlyMap<Fought, Who> {
