@@ -48,3 +48,9 @@ it.each([["achille", "orchard"], ["achille", "ringDoorPolicy"], ["achille", "rin
 it("QUICK still lays a chain of hands where that is worth more", () => {
   expect(turnOne(board({ hand: ["tugOfWar", "tugOfWar", "tugOfWar", "palm", "palm", "palm"], deck: ["palm", "palm"], foes: [{ kind: "post", hull: 200, pull: 40 }] })).linked).toBeGreaterThanOrEqual(3);
 });
+// Hands that held each other had no end of grip to add up, and the count of a run broke off there (found 2026-12-27): the hand of a chain that has thrown what it held is free, with the next one still on it.
+it("QUICK lays no hand on one that already hangs on it", () => {
+  const s = board({ hand: ["oneWithButtons", "palm", "mother+own", "palm"], deck: ["palm", "palm"], foes: [{ kind: "post", hull: 200, pull: 40 }], on: { a1: "a0" } });
+  expect(s.arms.map((a) => a.on)).toEqual([null, "a0", null, null]);
+  expect(() => player(K, PLAYERS.QUICK, 1)(s)).not.toThrow();
+});
