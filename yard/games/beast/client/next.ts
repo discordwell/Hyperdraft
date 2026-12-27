@@ -13,7 +13,7 @@ import type { EndingSlot } from "../../../packages/core/src/index.ts";
 import { BEFORE_LAST } from "../content/act3/index.ts";
 import { AFTER_THE_DOORMAN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
-import { FINAL_URLS, art, deepOf, look } from "./art.tsx";
+import { FINAL_URLS, art, look } from "./art.tsx";
 import { engine, fightsNext, type Meets } from "./engine.tsx";
 import { INTRO } from "./intro.tsx";
 import { ruthComesTo } from "./ruth-there.ts";
@@ -41,8 +41,8 @@ const filesIn = (key: string): readonly string[] => {
   return kept;
 };
 
-/** A story page's files: its painting, and how far away each point of it is, which its film waits for (film/pages.tsx). */
-const pageOf = (key: string): readonly string[] => [...filesIn(key), ...[deepOf(key)].filter((x) => x !== null)];
+/** A story page's files: its painting, which its film waits for (film/pages.tsx). */
+const pageOf = filesIn;
 const pagesOf = (slots: readonly EndingSlot[] | undefined): readonly string[] => (slots ?? []).flatMap((slot) => slot.flatMap((c) => pageOf(c.panel)));
 
 /** The pictures the story shows in an act: its opening's, its rooms' in their order, and what follows its boss. */

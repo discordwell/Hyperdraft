@@ -6747,3 +6747,17 @@ Of the last boss, which kills whoever sees all of it, so that only one burnt-out
 > oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
 
 - Exact wording and place: keep it through the new look.
+
+### 5.230 Ramp up testing and improvement, every game (2026-12-27)
+
+About 21:47 UTC:
+
+> Okay, excellent! We are generally much less loaded; we can ramp up the testing and improvement in games across the board!
+
+### 5.231 You have to earn it (every game, 2026-12-27)
+
+About 21:57 UTC:
+
+> I would like to look into game balancing/harness as well! Please be efficient with your machine usage; use them but utilize individual machines well [...]
+>
+> There is a bit of a dynamic tension where you want to allow players to feel like they're breaking the game, but you don't want to make it too easy or have one trick that's dominant. It's fun to hit big combos and chunk through enemies but you have to earn it. I would look at slay the spire, cobalt core (one player mentioned that once you get the CS guy the game becomes easy because you can pretty much always hit an infinite)
