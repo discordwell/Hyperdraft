@@ -171,6 +171,12 @@ in the game's folder, and whoever builds, writes or paints gets it with the orde
   every chair in town, so that nobody can sit and watch you. He took that one: "I think giving agents creativity for this is a good thing." (12-23)
 - **What he is shown is the telling at its head,** as one tells a friend: first what one does in a turn and what makes it hard. Pages squeezed
   into three clever sentences each came back as "I have no idea what this looks like mechanically". (12-23)
+- **Invisible lore** (his name for it, BRIEF 5.227). Once the fights stand, somebody goes through all of them and asks of each: why do these stand here
+  together? The answer goes into the picture (a collar and a remote, black tears, a net held towards the thing and not towards him), never into a line, a tooltip
+  or a hint; the wiki may tell it. Everybody Back In had 35 fights with staff beside the things they guard, and each found its reason on the thing's
+  own page without one number changing (12-27).
+- **Where a game is about a kind of people, the writer first reads how people really talk about that kind,** for and against, about twenty minutes, before a word is written
+  (his advice, 12-27: "look up internet discourse around this"). It gave Make Them Work! its fight: strivers can't say no, so one doesn't strike them, one hands them work.
 - There may be up to five story pictures: the opening, the end of each act, the ending. Each is painted whole, and clear with the words covered.
 
 ## 6. Finished

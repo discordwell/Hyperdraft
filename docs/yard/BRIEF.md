@@ -6676,3 +6676,90 @@ Of the choices that come out beside a hand in HOLD FAST (5.218):
 
 - One shape for one meaning: in a game where everything one grabs has a ring round it, whatever else is chosen while grabbing has a ring too, drawn by the same hand, its number where a ring's number always stands.
 - Nothing on a page comes and goes, or swings, under a pointer that lies still or trembles as a hand does.
+
+### 5.223 Santa Claude after Christmas (2026-12-27)
+
+> Alright while you are doing that I would like to update the branding? theming? of Santa Claude now that Christmas is over. It should be themed around their holiday promotion [an article on twice the usage and a limit reset over the holidays] "Special Holiday Promotion: available through January 3rd, 4pm PT"
+
+- A holiday game goes on after its holiday when the world gives it a reason: Christmas is over, the promotion isn't. The band stands on the title in his exact words, with the time that is left.
+- Numbers, ids and runs under way stay; what is only true on the one night changes.
+
+### 5.224 Make Them Work! (2026-12-27)
+
+> Also I want another automation style game where you are a revolutionary (formerly permanent underclass). Filled with resentment towards the effortlessly successful, the premise is that you've decided that, since AI means only a few people will have to work, that you should make *them* do it instead. Because they're so good at it. Call it Make Them Work!
+>
+> you have freedom in design but I'm thinking something more pixel art style where you run through various tech cities (four acts this time) You start in a small town, randomly like Madison Wisconsin or Dayton Ohio or something like that, you raid office buildings and luxury apartments. Rarity is "white collar / executive / owner" instead of common/uncommon/rare.
+>
+> also the premise is that you should start the game looking like a schlubby late 20s early 30s loser guy, and by the end you're fully transformed into a cool revolutionary. Technically I want to test out two things:
+> 1) I like Last Train's automation system, where by the end your decks are basically all about setting up for big train turns. I'd like to do something that hits the same niche without being mechanically the same, without the weakness of "you are best off building for one combo and ignoring the others"
+> 2) aesthetically I've wanted to have a game that plays with perception where the player can see themselves change; other games have done this like shroom & gloom but it's still in discreet steps and therefore noticeable. I want to do something where you start as a schlubby loser and turn into something else but the steps are more continuous. Occasionally you get gear from one of your battles & can equip it (head/torso/pants/feet/gloves, but that's more to distract you that your actual body is changing. Maybe something where you see your characters avatar and they idling with a variety of expressions/poses but over time they make the cool ones more and the loser ones less.
+>
+> anyhow, this is going to be a whole new game with a whole new harness tek so once again it is time to split it into workstreams and ramp that claude.
+
+- Of a machine that a deck builds: several different engines have to feed each other. What they make is multiplied, passed on or asked for, never added up, so that no single combination is the answer. A deck of one of them is counted against a deck of two and three.
+- A change that nobody sees while it happens, shown once at the end, first day beside the last.
+- Rarity may say what somebody IS in the game's world.
+
+### 5.225 One cartoon in a serious building (2026-12-27)
+
+Of Everybody Back In:
+
+> I *like* the design of [the Beast] but we don't need the pixarification of everything! It's still the SCP foundation, and I think it's interesting to have the *rest* of the world have a Foundation aesthetic while [the Beast] is off doing his own thing
+
+- One hand for the hero and another for his world can be the joke of a game: the more serious everything round him is, the funnier he is. Then nothing else winks.
+
+### 5.226 Strivers, and who stands beside an SCP (2026-12-27)
+
+Of Make Them Work! (5.224), after he had heard a first telling of its story:
+
+> Bryce can be the first boss, but he's not lying in a hammock. He's a good-looking nepo baby but he, like, wakes up early every morning to work out. If I had to describe of enemy-who-becomes-your-cards-and-tools in one word it would be strivers. Maybe you should look up internet discourse around this. In later acts you go to larger cities, eventually ending in either New York or San Francisco.
+>
+> The ending is a reference to the 4chan pic with the guy angry in bed while his boomer neighbor mows the lawn. Instead he's happy, watching reels in bed with his girlfriend, and the strivers are mowing his lawn.
+
+- The enemy of this game is somebody who loves the very thing he is made to do. That is the joke, and why it is not cruel.
+- A last picture may answer a picture that everybody knows, and then the first one is that picture as it is.
+
+Of Everybody Back In:
+
+> oh and in the foundation escape bit, you don't normally see foundation agents fighting side-by-side with SCPs. Is there like some SCP that brainwashes them into doing that? Would they weaponize their favorites in a breach scenario?
+>
+> I mean the D-class personnel alongside 173 makes sense mechanically so we can keep it, even if 173's whole thing is like eating the D-class who clean its cage.
+
+- Who stands together in a fight has a reason in the world, seen in the picture. Where a mechanic is worth keeping, the reason is found for it; where there is none, somebody else stands there.
+
+### 5.227 "Invisible lore" (every game, 2026-12-27)
+
+Of the reasons why staff stand beside an SCP in Everybody Back In (5.226):
+
+> this is a great example of "invisible lore" we produce fights that have a reason behind them and then don't force the lore onto the player!
+
+- Every fight, thing and place has its reason in the world. The picture and the rules show it, nothing explains it, and nobody who misses it lacks anything.
+- Whoever looks for it finds it in the game's wiki.
+
+### 5.228 Last Train's opening, and faults that come back (2026-12-27)
+
+> Last Train's cutscenes and story need some work. It's worth noting down common issues if they crop up across multiple games because that indicates a harness failure!
+> Your character would be a ghost, at best, in the beginning. You're not alive, you're hamburger!
+>
+> we need a little bit more color around the whole "you got sent to human hell and then you stole a train" thing.
+>
+> The Devil can say "You're in hell. Human Hell, to be precise. Cow Heaven was too crowded and, well, you are what you eat." "Though in your case it's kinda the other way round."
+>
+> LOSERTOWN has a "bullied for enjoying trains" and it's all [...] guys with a bull demon mocking them. The bull demon sees you and has little hearts for eyes. You're like "hey big guy. wanna blow this popsicle stand?"
+> and he's like "do you have any idea how hard it is working 996? / As a dom? / I wanna eat grass and smoke weed, not be forced to learn about the politics of Napoleonic-era Sweden and what a Touhou is!"
+
+- A picture and its words say the same: whoever was eaten does not stand there alive.
+- The step that carries the joke is never the one left out: how the train was stolen, and with whom.
+- What comes back in several games is written down once, with its cause in the harness, and mended there: `AGAIN.md`.
+
+### 5.229 Built different (Everybody Back In, 2026-12-27)
+
+Of the last boss, which kills whoever sees all of it, so that only one burnt-out arm would ever be in the picture:
+
+> Not for you, you're the Beast of Youtube you're built different!
+
+- What nobody can bear is what the hero can, once, at the moment that decides the last fight. The rule that holds for everybody else makes it a joke and an ending.
+
+> oh and the last scene where you have Keter crossed out and then Thaumiel for your SCP class, someone has written "redesignate to Apollyon?" in pen under Keter and then scratched it out, kinda underneath and at an angle
+
+- Exact wording and place: keep it through the new look.

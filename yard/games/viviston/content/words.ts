@@ -52,7 +52,7 @@ const KNOW_WORDS: Readonly<Record<Known, string>> = {
 };
 
 /** Somebody a choice brings only asks, and the choice is paid by then. (Asked for by the lead, 2026-12-22.) */
-const asks = (who: string): string => `${who} asks to come aboard. If you say no, the price stays paid`;
+const asks = (who: string, free = false): string => `${who} asks to come aboard${free ? "" : ". If you say no, the price stays paid"}`;
 const is = (n: number, one: string, more: string): string => (n === 1 ? `one ${one} is` : `${n} ${more} are`);
 /** What is cut loose for it, once she is asked. */
 const goes = (n: number): string => `${n === 1 ? "one container or part is" : `${n} containers or parts are`} cut loose, and you say which`;
@@ -148,13 +148,13 @@ export const RUN_WORDS: RunWords = {
   risk: (to, of) => `1 in ${of}: ${outcome(to)}, and you get nothing`,
   off: (name) => `${name ?? "Whoever came aboard first"} leaves you`,
   parts: (family, rarity, n) => (n === 1 ? `One part${family === null ? "" : family === "taken" ? " off a wreck" : " of your own"}. You see it first, and may say no` : `Take one of three ${rarity === null ? "" : `${rarity} `}parts${family === null ? "" : family === "taken" ? " off wrecks" : " of your own"}`),
-  person: (n, came) => {
+  person: (n, came, free) => {
     const it = now(came);
-    if (n > 1 && (it === null || it.people > 0)) return "Three ask to come aboard, and one can. If you take none, the price stays paid";
-    if (it === null || it.people > 0) return asks("Somebody");
+    if (n > 1 && (it === null || it.people > 0)) return `Three ask to come aboard, and one can${free === true ? "" : ". If you take none, the price stays paid"}`;
+    if (it === null || it.people > 0) return asks("Somebody", free);
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no cubicle is free: nothing";
   },
-  gain: (name) => asks(name),
+  gain: asks,
   fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   // The next fight has the same already: this one is for the fight after it (asked for so, 2026-12-24).
   next: (how, came) => { const nth = now(came)?.begins ?? 1; return nth === 0 ? `${BEGIN_WORDS[how]}, and that was so already` : nth === 1 ? BEGIN_WORDS[how] : BEGIN_WORDS[how].replace("Next fight", `${NTH[nth - 2] ?? `${nth}th`} fight from now`); },

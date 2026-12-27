@@ -1,5 +1,6 @@
 // The fight on the page: the board over her, in the window's own pixels.
 
+import { quieted } from "./crack.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
@@ -19,6 +20,7 @@ import type { Mounted } from "./mount.ts";
 import { wayOf } from "../../look/index.ts";
 import { mount } from "./mount.ts";
 import type { Longer } from "./play.ts";
+import { doersHear } from "./doers.tsx";
 import { gape } from "./gape.ts";
 import { lasts } from "./play.ts";
 import { rules } from "./rules.ts";
@@ -54,7 +56,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      ...(falls === null ? {} : { falls }), rules, calm: calm(), settles, jumps, brief: quick, pace: paced, longer, say: heard.say, city: cityOnBoard(() => now.current.obs), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      ...(falls === null ? {} : { falls }), rules, calm: calm(), settles, jumps, brief: quick, pace: paced, longer, say: (e) => { doersHear(e); heard.say(e); }, city: cityOnBoard(() => now.current.obs), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
         place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, falls: () => her()?.falls() ?? (isOnHerWay() ? 0 : Infinity), arms: body.arms, ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.stacks === true ? { stacks: true, pick: (x: number, y: number) => her()?.pick(x, y) ?? null } : {}), ...(body.loosens === undefined ? {} : { loosens: (won: boolean) => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box), won); } }), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: body.stacks === true ? now.current.containers : Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
@@ -80,7 +82,7 @@ export function Board(p: BoardProps & Rest) {
   useLayoutEffect(() => {
     const { played } = p;
     heard.knows(see);
-    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal, ...(p.since === undefined ? {} : { since: p.since as Since<Fight> }), act: p.obs?.act ?? 1 } satisfies Shown);
+    up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: quieted(played.step.events as readonly Ev[], calm()) }, clock: p.clock, legal: p.legal, ...(p.since === undefined ? {} : { since: p.since as Since<Fight> }), act: p.obs?.act ?? 1 } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
   useEffect(() => { bear({ wounds: { ...see.wounds.map((w) => gape(w.n)) } }); }, [open]);
   useEffect(() => sound.blood(see.blood / see.max), [see.blood]);
@@ -91,4 +93,4 @@ export function Board(p: BoardProps & Rest) {
 }
 export const useLifted = (): readonly [readonly string[], (parts: readonly string[]) => void] => useState<readonly string[]>([]);
 /** `before`: the fight it was done in. */
-export const ms = (step: Fought, before: BoardProps["see"] | null): number => lasts(step.events as readonly Ev[], quick(), before === null ? undefined : longer(before as Fight));
+export const ms = (step: Fought, before: BoardProps["see"] | null): number => lasts(quieted(step.events as readonly Ev[], calm()), quick(), before === null ? undefined : longer(before as Fight));

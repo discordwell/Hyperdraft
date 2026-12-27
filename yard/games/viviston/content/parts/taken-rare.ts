@@ -177,7 +177,7 @@ export const captainsChair = part({
   job: "the worse they are the better to hold",
   on: {
     idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); },
-    // Nothing catches the Absolute, and there it did nothing at all: "which I thought would have them shooting at each other but it clearly didn't" (the owner, 2026-12-27).
+    // Nothing catches the Absolute, and there it did nothing at all, though its words let one expect it (found 2026-12-27).
     foeActs: (c, a, _n, act, f) => { const wall = turns(c, a, f, act); if (wall === undefined) return true; c.memo(a, "turned", `${c.s.turn}:${turnedBy(c, a) + 1}`); c.cross(act.rib ?? 0, [{ by: f.id, at: wall.id, n: act.n ?? 0 }]); return false; },
   },
   now: { text: "Open shutters that strike the Absolute and not you: {shots}.", n: (c, a) => { const wall = wallOf(c, a); return wall === undefined ? null : { shots: Math.min(c.holders(wall.id).length, open(c).length) }; } },
