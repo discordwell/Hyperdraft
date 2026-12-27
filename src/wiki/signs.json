@@ -2,9 +2,9 @@
   "cats": {
     "under": {"Behind a hedge it is their house": "With a hedge: their house", "With an arrow somebody goes there": "With an arrow: somebody goes there"},
     "signs": {
-      "{plate:+2}": ["Blue: points"], "{brass:+2}": ["Brass: how much better a cat is in a trick"], "{gift:+2}": ["With a bow: for the next cat"], "{room:4}": ["How many can eat at the bowl"],
+      "{plate:+2}": ["Blue: points"], "{brass:+2}": ["Brass: how much better a cat is in a round"], "{gift:+2}": ["With a bow: for the next cat"], "{room:4}": ["How many can eat at the bowl"],
       "{plate:2 each}": ["So much for each cat"], "{peek:quilt}": ["They see your hand"], "{low}": ["The smaller number wins, because a Scrappy cat leads"], "{deeds:+2}": ["The points out of what cats do"],
-      "{ticket:+2}": ["What it brings; green is good for you"], "{ticket:-5}": ["Red is bad for you"], "{torn} While you hold a cat over a place": ["If they win the trick"], "{head:? theirs}": ["They choose something then"]
+      "{ticket:+2}": ["What it brings; green is good for you"], "{ticket:-5}": ["Red is bad for you"], "{torn} While you hold a cat over a place": ["If they win the round"], "{head:? theirs}": ["They choose something then"]
     },
     "words": {"lead": "{arrow}", "couch": "{sofa}", "sunbeam": "{sun}", "bowl": "{dish}", "better": "{brass:+2}", "runs-off": "{off}"}
   },
@@ -46,7 +46,7 @@
   },
   "hearthstone": {
     "signs": {
-      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn"],
+      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn, its hand not counted"],
       "{adds:-2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
     },
     "words": {"ember": "{flame}", "armor": "{plate:3}", "melt": "{molten}", "burn": "{kindle}", "freeze": "{snow}"}

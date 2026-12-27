@@ -1,5 +1,5 @@
 /** A painting at the size it is drawn, and a plain card face that a game colours with its own CSS. */
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 
 const WIDTHS = [160, 320, 640, 1280];
 
@@ -48,6 +48,25 @@ export function unpack(art: string, width: number): Promise<void> {
 /** Whether that has happened. */
 export const unpacked = (art: string, width: number): boolean => seen.has(pic(art, width));
 
+/** How long after a refusal it is asked for again, each time from the last one. */
+const AGAIN_MS = [1500, 4000, 10_000, 30_000];
+const askedFor = new Map<string, Promise<boolean>>();
+/** A picture the server refused, asked for again out of sight: it was just being started anew, or the line broke off. False: it is not to be had. */
+function again(art: string, width: number): Promise<boolean> {
+  const own = pic(art, width);
+  const asks = async () => {
+    for (const ms of AGAIN_MS) {
+      await new Promise((then) => setTimeout(then, ms));
+      await unpack(art, width);
+      if (seen.has(own)) return true;
+    }
+    return false;
+  };
+  const going = askedFor.get(own) ?? asks().finally(() => askedFor.delete(own)); // once for all that show it
+  askedFor.set(own, going);
+  return going;
+}
+
 /** The width to ask for: the next larger one where that is what has been seen. A card that goes from being read to the table is the same picture, and no blank sheet while a smaller one is fetched. */
 function at(art: string, width: number): number {
   const larger = WIDTHS[WIDTHS.findIndex((x) => x >= width) + 1];
@@ -57,6 +76,12 @@ function at(art: string, width: number): number {
 export function Painting({ art, width: asked, alt = '', className = '', focus, children }: PaintingProps) {
   const [broken, setBroken] = useState<string | null>(null);
   const width = useMemo(() => (art ? at(art, asked) : asked), [art, asked]); // for as long as it is this picture
+  useEffect(() => {
+    if (!art || broken !== art) return;
+    let on = true;
+    void again(art, width).then((there) => { if (on && there) setBroken(null); });
+    return () => { on = false; };
+  }, [art, broken, width]);
   if (!art || broken === art) return <div className={`t-painting t-blank ${className}`}>{children}</div>;
   const own = pic(art, width);
   return (

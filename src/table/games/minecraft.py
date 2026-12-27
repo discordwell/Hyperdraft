@@ -22,7 +22,7 @@ NAMES = {
     "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn."),
     "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn."),
     "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light."),
-    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, even with a Bed. Destroy their mobs meanwhile."),
+    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, however much health they have. Destroy their mobs meanwhile."),
     "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials."),
 }
 

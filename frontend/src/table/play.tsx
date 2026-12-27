@@ -143,6 +143,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const laidAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // the thing pressed last for a question that is laid out
+  const cameAt = useRef<{ spot: Spot; at: number } | null>(null); // the place that was pressed for somebody to come there, and when
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<Spot | null>(null); // the thing or place under the pointer that what is held cannot go to
@@ -775,6 +776,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const itself = (kept || dataset(target, 'hand') !== null) && id !== null && s.asked.spots.has(thing(id)) ? thing(id) : null;
     const spot = again ?? itself ?? (kept ? null : spotAt(x, y, touch));
     if (spot !== null) {
+      if (s.hold && cameAt.current?.spot === spot && at - cameAt.current.at <= TWICE_MS) return; // the second of two quick ones: what comes of it has not been seen
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
       const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
@@ -796,6 +798,17 @@ export function PlayProvider({ game, table, children, strip, over }: {
     }
     if (s.goal !== null && dataset(target, 'place') === s.goal) {
       make(s.marked!);
+      return;
+    }
+    const on = id === null && !s.hold && s.board !== null ? dataset(target, 'place') : null, comes = on === null ? null : game.comesFor?.(on, s.moves, s.board!) ?? null;
+    if (comes && 'why' in comes) {
+      note(comes.why, place(on!));
+      return;
+    }
+    if (comes) {
+      take(comes.id, null);
+      setAim(place(comes.to));
+      cameAt.current = { spot: place(comes.to), at };
       return;
     }
     const lone = id === null ? null : loneOf(s.moves, { source: id, picked: [] }, nowhere);
@@ -868,11 +881,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const top = el('hand')?.getBoundingClientRect().top;
       return press.touch && press.hand && !(y < press.y && top !== undefined && y < top - SLACK) && Math.abs(x - press.x) > (press.y - y) * UPWARD;
     };
+    /** Out of the hand at its side, onto a place where this card can go: where a phone lies on its side the fire stands beside the hand and not over it. */
+    const beside = (id: string | null, x: number, y: number) => {
+      const at = document.elementFromPoint(x, y), place = dataset(at, 'place');
+      return id !== null && place !== null && dataset(at, 'hand') === null && live.current.moves.some((m) => m.source === id && m.placement === place);
+    };
     /** Read, and then pulled: the sheet closes and the card comes along. Along the hand the next one is read (it aimed with the first, 2026-12-24). */
     const along = (e: PointerEvent) => {
       if (!opened || Math.hypot(e.clientX - opened.press.x, e.clientY - opened.press.y) <= PULLED) return;
       const { press } = opened, { clientX: x, clientY: y } = e;
-      if (sideways(press, x, y)) {
+      if (!beside(press.id, x, y) && sideways(press, x, y)) {
         const id = under(x, y);
         if (id === null || id === press.id || !isCard(id)) return;
         opened = { ...opened, press: { ...press, id, x } };
@@ -965,13 +983,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
       // However it went, once it is out of the hand it has one: the card it came from in a straight line, or else the one it had come to.
       if (press.touch && press.hand) press.way.points.push({ x, y });
       const top = el('hand')?.getBoundingClientRect().top;
-      const out = dy < 0 && top !== undefined && y < top - SLACK;
+      const aside = press.touch && press.hand && !s.hold && beside(press.way.from, x, y);
+      const out = aside || (dy < 0 && top !== undefined && y < top - SLACK);
       if (press.touch && press.hand && out && press.slid && !s.hold) {
-        if (straight(press.way.points)) Object.assign(press, { id: press.way.from, ...press.way.points[0] });
+        if (aside || straight(press.way.points)) Object.assign(press, { id: press.way.from, ...press.way.points[0] });
         press.slid = false;
         setRaised(null);
       }
-      if (sideways(press, x, y)) {
+      if (!aside && sideways(press, x, y)) {
         press.slid = true;
         const over = under(x, y);
         if (over !== null && over !== press.id) {

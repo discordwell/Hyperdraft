@@ -218,11 +218,11 @@ class HearthPort:
             return "End turn"
         if kind == "done":
             n = len(g.tossed)
-            return "Keep this hand" if not n else f"Put back {n} card{'s' if n > 1 else ''}"
+            return "Keep this hand" if not n else f"Swap {n} card{'s' if n > 1 else ''}"
         if kind == "toss":
             if not self.person:
                 return "Looks through its hand"
-            return f"Keep {self._name(g, m.src)}" if m.src in g.tossed else f"Put back {self._name(g, m.src)}"
+            return f"Keep {self._name(g, m.src)}" if m.src in g.tossed else f"Swap {self._name(g, m.src)}"
         if kind == "pick":
             if m.src == 0:
                 return g.ask.skip

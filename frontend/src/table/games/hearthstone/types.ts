@@ -68,6 +68,8 @@ export interface Side {
   damage_this_turn?: number;
   mana: number;
   mana_next_turn: number;
+  /** What the one who did not begin has more in the first turn: in `mana` during it, in `mana_next_turn` before it. */
+  late_fire: number;
   stones: number;
   stones_max: number;
   hearth: string[];

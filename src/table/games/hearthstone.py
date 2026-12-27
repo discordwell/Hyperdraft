@@ -15,7 +15,7 @@ from src.ai.hearthstone.judge import GUIDE, judge
 from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, may_be, redeal, traps_of
 from src.ai.hearthstone.win import Eyes, _twin, _unknown, look, veiled
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, POISON, SHIELD,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -101,6 +101,7 @@ class Hearthstone(TableGame):
     def board(self, game: Hearth, seat: str) -> dict[str, Any]:
         g, me = game.core, SEATS.index(seat)
         cards: dict[str, Any] = {}
+        played, came = _came_to(g)
 
         def show(id: int, d: Def, mine: bool = True, bonus: int = 0, **more: Any) -> str:
             cards[str(id)] = {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "art": picture(d), "tribe": d.tribe,
@@ -152,6 +153,12 @@ class Hearthstone(TableGame):
                     cards[id]["does"] = does
                 return counted(x.card, id)
 
+            def spent(c: Card) -> str:
+                id = card(c)
+                if c.id == played:
+                    cards[id]["now"] = came
+                return id
+
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
                 why = g.ready(i, m)
@@ -180,7 +187,7 @@ class Hearthstone(TableGame):
                 "threat_by_power": _by_power(strikers, i) if strikers else 0,
                 **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
                 "damage_this_turn": s.hurt,
-                "mana": s.mana, "mana_next_turn": g.mana_next(i),
+                "mana": s.mana, "mana_next_turn": g.mana_next(i), "late_fire": LATE_FIRE if i != g.first and g.turn <= 2 else 0,
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], **({"back": _worth_taking(g, i)} if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
                 "tended": not g.may_take(i), "burns_left": g.burns_left(i),
@@ -194,7 +201,7 @@ class Hearthstone(TableGame):
                                                  "across": printed(CARDS[k], across=True)["trap"], "left": n, "may": [str(x.card.id) for x in s.hearth if may_be(x, k)]}
                                                 for k, n in traps_of(s).items()],
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX, "room": BOARD_MAX - len(s.board),
-                "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
+                "graveyard": [spent(c) for c in s.grave], "played_this_turn": s.played,
             }
 
         asked = None
@@ -431,6 +438,7 @@ class Hearthstone(TableGame):
     def at_end(self, game: Hearth, seat: str) -> dict[str, Any]:
         """The traps that never sprang show what they were."""
         end = game.copied()
+        end.core.log = game.core.log  # the card that won still says what it came to
         for side in end.core.sides:
             side.hearth = [x._replace(card=x.card._replace(seen=True)) if x.down else x for x in side.hearth]
         return self.board(end, seat)
@@ -478,7 +486,7 @@ class Hearthstone(TableGame):
             return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size}{counts(c)})")
 
         you, foe, ask = board["you"], board["foe"], board.get("ask")
-        head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
+        head = {"mulligan": "Choose what to swap for other cards.", "over": "The match is over."}.get(
             board.get("phase"), f"{'Your' if board.get('active') == 'you' else 'Their'} turn {say(board['turn'])}.")
         if board.get("phase") == "main" and board.get("active") == "you":
             head += f" Cards you may still burn: {say(you['burns_left'])}." + (" Or take one stone back." if you.get("stones") and not you.get("tended") else "")
@@ -869,6 +877,18 @@ def _comes_to(g: Game, seat: int, card: Card) -> Any:
     if sees == "body":
         return next(((m.atk, m.hp) for m in own.board if m.id == card.id), None)
     return {"hurt": foe.hurt, "armor": own.armor, "board": len(own.board)}[sees] - before[sees]
+
+
+def _came_to(g: Game) -> tuple[Optional[int], Any]:
+    """The spell that was the last move, if its words count something, and what it came to as it was played; (None, None) without one."""
+    e = g.log[0] if g.log else {"what": None}
+    card = next((c for c in g.sides[e["seat"]].grave if c.id == e["card"] and c.key in COUNTS), None) if e["what"] == "play" else None
+    if card is None:
+        return None, None
+    was = e["at"].clone()  # it has left the hand by then, and is counted among the cards played
+    was.sides[e["seat"]].hand.append(card)
+    was.sides[e["seat"]].played -= 1
+    return card.id, _comes_to(was, e["seat"], card)
 
 
 GAME = Hearthstone()

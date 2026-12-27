@@ -173,7 +173,7 @@ class Clankers(TableGame):
                 if again:  # somebody can run it once more: what that costs, and how large what it does is by now
                     cards[p] |= {"cost_again": again.price(s, i, p)} | number(c, i)
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
-            coming = s.turn + 1 if s.active != i else s.turn + 2
+            coming = i + 1 if s.phase == "mulligan" else s.turn + 1 if s.active != i else s.turn + 2
             return {
                 "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_below": min(0, x.life), "workshop_when_whole": C.WORKSHOP,
                 "turns_begun": own_turns, "compute": x.compute if s.active == i else 0,

@@ -24,7 +24,7 @@ import { flies } from '../../kit/flies';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { plateOn } from './scene/crowd';
-import { blowOf, figOf, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
+import { blowOf, figOf, plateFor, rowOf, upOf, viewOf, wornBy, type View } from './scene/view';
 
 const LANES = [0, 1, 2] as const;
 const SIDES = ['you', 'foe'] as const;
@@ -85,11 +85,11 @@ function useScene(board: McBoard): { seen: McBoard; light: McBoard; ghosts: Set<
   return { seen: { ...board, lanes, cards, you: { ...board.you, base: base('you') }, foe: { ...board.foe, base: base('foe') } }, light, ghosts, fails };
 }
 
-/** On what a strike of yours at their base down a lane falls: the first thing in its way; or else the open base there (`foe0..2`),
- * wherever its player stands, and the player too who stands at home before the hills. */
-function landing(board: McBoard, n: number, striker?: McCard): string[] {
+/** On what a strike of yours at their base down a lane falls: the first thing in its way; or else its player, who is meant where they stand if that is
+ * at home before the hills, and elsewhere by the open base there (`foe0..2`). One place for one strike: both were marked, and looked like two (27 December 2026). */
+function landing(board: McBoard, n: number, striker?: McCard): string {
   const id = meets(board, 'you', n, striker);
-  return id !== board.foe.id ? [id] : [`foe${n}`, ...(n === 1 && board.foe.stands === 'home' ? [id] : [])];
+  return id !== board.foe.id || (n === 1 && board.foe.stands === 'home') ? id : `foe${n}`;
 }
 
 /** What a click comes to while somebody is held who can strike: a mob of yours that stands in the world, or you. */
@@ -98,7 +98,7 @@ function useAims() {
   const id = hold?.source ?? '', strikes = id === board.you.id || board.cards[id]?.side === 'you';
   const open = (spot: string) => asked.spots.has(spot);
   /** A strike at their base falls on it. */
-  const met = (what: string) => strikes && LANES.some((n) => open(`place:base${n}`) && landing(board, n, board.cards[id]).includes(what));
+  const met = (what: string) => strikes && LANES.some((n) => open(`place:base${n}`) && landing(board, n, board.cards[id]) === what);
   return {
     met,
     /** It stands on ground that can be gone to, but is meant itself. What is theirs is struck or says why not, and the mob stays where it
@@ -149,9 +149,7 @@ function useSoon(): Play {
 /** The browser draws no world just now: whoever stands in it is there as the picture on their card, so that one can play on. */
 const Away = createContext(false);
 
-/** So wide are a mob's two numbers with their signs (minecraft.css). With less room beside the next mob's they draw closer, and where there is none at all the signs go. */
-const PLATE = { small: { whole: 52, least: 38 }, large: { whole: 78, least: 42 } };
-function Piece({ id, card, at, places, line = null, room = Infinity }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number }) {
+function Piece({ id, card, at, places, line = null, room = Infinity, high: above = false }: { id: string; card: McCard; at: P3; places: Places; line?: number | null; room?: number; high?: boolean }) {
   const { table, preview } = usePlay<McBoard>();
   const { met, meant } = useAims();
   const ghost = id.startsWith(GHOST);
@@ -162,8 +160,8 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
   const box = places.round([at[0], at[1] + up, at[2]], Math.max(mob ? 13 : 15, wide) * size, Math.min(high, mob ? 30 : 20) * (mob ? size : places.phone ? 0.52 : 1));
   const style = useBox(box);
   const foot = box.top + box.height;
-  const { whole, least } = PLATE[places.phone || places.tight ? 'small' : 'large'];
-  const under = line !== null ? line + 4 - foot : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
+  const { whole, least, line: lift } = plateFor(places);
+  const under = line !== null ? line + 4 - foot - (above ? lift : 0) : !places.phone ? 0 : mob ? plateOn(places, at, up).top + 8 - foot : Math.min(0, places.floor - 7 - foot); // from where the styles have it
   const away = useContext(Away);
   return (
     <Thing id={real} ghost={ghost} className="mc-body" data-own-way="" data-kind={mob ? 'mob' : 'thing'} data-side={card.side} data-met={!ghost && met(real) ? '' : undefined} data-meant={!ghost && mob && meant(real, card.side) ? '' : undefined} data-tired={card.tired ? '' : undefined} data-frozen={card.frozen ? '' : undefined} data-over={card.side === 'you' && /foe\.mobs/.test(preview?.fate(real)?.to ?? '') ? '' : undefined} data-crowd={room >= whole ? undefined : room < least ? 'bare' : ''} style={{ ...style, '--under': `${under}px`, '--room': `${room}px`, '--falls': `${mob ? fallsFor(table.pace) : BREAKS}ms` } as CSSProperties}>
@@ -175,9 +173,10 @@ function Piece({ id, card, at, places, line = null, room = Infinity }: { id: str
 }
 
 /** A player in their own world: what their strike deals, and who can reach them where they stand. The red corners under them are the last of these. */
-function standsSo(who: Who, side: Side): string {
-  const [strikes, owned, them] = who === 'you' ? ['You strike', 'yours', 'you'] : ['They strike', 'theirs', 'them'];
-  return `${strikes} for ${side.strike}. ${side.stands === 'home' ? `At home ${who === 'you' ? 'they reach you' : 'you reach them'} only through ${who === 'you' ? 'your' : 'their'} base.`
+function standsSo(who: Who, side: Side, now: boolean): string {
+  const [owned, them] = who === 'you' ? ['yours', 'you'] : ['theirs', 'them'];
+  const does = who === 'foe' ? `They strike for ${side.strike}.` : !now ? `You strike for ${side.strike}.` : side.acted ? `You have acted this turn. You strike for ${side.strike}.` : `You can act once this turn: mine, or strike for ${side.strike}.`;
+  return `${does} ${side.stands === 'home' ? `At home ${who === 'you' ? 'they reach you' : 'you reach them'} only through ${who === 'you' ? 'your' : 'their'} base.`
     : !side.open ? `A mob of ${owned} guards ${them} here.` : `No mob of ${owned} guards this lane: ${who === 'you' ? 'they can strike you here, past your walls' : 'you can strike them here, past their walls'}.`}`;
 }
 
@@ -192,7 +191,7 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   // its number in one line with the others of the lane; seen from behind it lies on the player's own legs, not on who stands before them
   const foot = box.top + box.height, under = line !== null ? line + 4 - foot : side.stands !== 'home' ? plateOn(places, at, 0).top + 8 - foot : 0;
   const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
-  const says = standsSo(who, side);
+  const says = standsSo(who, side, board.active === 'you');
   // what your own blow costs you is said at you too, not only at the heart: also when the armor takes all of it
   const costs = who === 'you' && hold?.source === side.id && !!preview && isBoard(preview.board) && (preview.board.you.health < side.health || armored(board, preview.move, preview.board).you);
   const away = useContext(Away), deck = table.page?.decks[who]?.id;
@@ -220,22 +219,22 @@ function useSought(who: Who, { lanes, you }: McBoard, n: number): Stuff[] {
   return STUFFS.filter((s) => lack[s] && (now.gives[s] || (now.gives_deeper?.[s] && !lanes.some((l) => l.you.gives[s]))));
 }
 
-/** What the pile of a lane gives now, over it. */
+/** The pile of a lane, and over it what it gives now. Yours is a place of its own: pressed, whoever can mine there is taken up (`comesFor` in index.tsx). */
 function Gives({ who, n, board, places }: { who: Who; n: number; board: McBoard; places: Places }) {
   const { gives, gives_deeper, mined, depth } = board.lanes[n][who];
-  const { name } = board.lanes[n];
-  const they = who === 'you' ? 'you' : 'they';
   const at = places.node(who, n);
   const box = places.round(at, 16 * places.size.node, (n ? 11 + depth * 2 : 12) * places.size.node);
   const [x, y] = useContext(Origin), sought = useSought(who, board, n);
+  const says = mined ? `Mined this turn. The next time: ${say(gives)}.`
+    : `${who === 'you' ? 'You or a worker' : 'They or a worker of theirs'} can mine here, once a turn: ${say(gives)}.${gives_deeper ? ` After ${who === 'you' ? 'you have mined it yourself' : 'they have mined it themselves'}: ${say(gives_deeper)}.` : ''}`;
   return (
-    <span
-      className="mc-gives" data-mined={mined ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left: box.left + box.width / 2 - x, top: box.top - y }}
-      data-say={mined ? `Mined this turn. The next time ${they} get ${say(gives)}.`
-        : `${they === 'you' ? 'You' : 'They'} get ${say(gives)} from the ${name}.${gives_deeper ? ` The next time ${they} mine there ${they === 'you' ? 'yourself' : 'themselves'}: ${say(gives_deeper)}.` : ''}`}
-    >
-      <Bits of={{ ...Object.fromEntries(sought.map((s) => [s, 1])), ...gives }} sought={sought} />
-    </span>
+    <>
+      {who === 'you' ? <Spot name={`pile${n}`} box={box} label={`The ${board.lanes[n].name}'s ground`} data-say={says} />
+        : <i className="mc-pile" style={{ left: box.left - x, top: box.top - y, width: box.width, height: box.height }} data-say={says} />}
+      <span className="mc-gives" data-mined={mined ? '' : undefined} data-sought={sought.length ? '' : undefined} style={{ left: box.left + box.width / 2 - x, top: box.top - y }} data-say={says}>
+        <Bits of={{ ...Object.fromEntries(sought.map((s) => [s, 1])), ...gives }} sought={sought} />
+      </span>
+    </>
   );
 }
 
@@ -247,7 +246,7 @@ function Folk({ who, n, board, places }: Standing & { who: Who; n: number }) {
   const figure = player ?? (board[who].stands === 'home' && n === 1 ? places.home(who) : null);
   return (
     <>
-      {mobs.map(({ id, at }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} />)}
+      {mobs.map(({ id, at, high }) => <Piece key={id} id={id} card={board.cards[id]} at={at} places={places} line={places.line(n)} room={room} high={high} />)}
       {figure && <Figure who={who} board={board} places={places} at={figure} />}
     </>
   );
@@ -526,9 +525,9 @@ const turns = (n: number) => `${n} ${n === 1 ? 'turn' : 'turns'}`;
 /** What comes next and in how many turns, and how long the fog still lies: a sign and its number each. */
 function Clock({ board, places }: { board: McBoard; places: Places }) {
   const { clock } = board, n = clock.turns_until_next, day = clock.now === 'day';
-  const sun = places.sun(Math.max(0, 4 - n));
+  const sun = places.sun(Math.max(0, 4 - n)), low = !places.phone && places.tight; // a phone on its side: the land hides the sun there, and under it lies the forest's ground
   return (
-    <div className="mc-hour" style={{ left: sun.x, top: sun.y + sun.r }}>
+    <div className="mc-hour" style={low ? { left: places.w * 0.46, top: 0 } : { left: sun.x, top: sun.y + sun.r }}>
       <span
         className="mc-clock" data-soon={n === 1 ? '' : undefined} role="img" aria-label={`${day ? 'Night' : 'Day'} in ${turns(n)}`}
         data-say={`Your turns and theirs count. ${day ? 'By day all is lit but the cave.' : `By night only torches, and what else glows, give light.${clock.blood_moon ? ' Under a Blood Moon monsters act in the turn they come.' : ''}`}`}
@@ -607,10 +606,10 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       if (at) corners(at, places.phone ? 0.42 : 0.5, places.phone ? 0.42 : 0.44, RED, 0.9);
     }
     if (!hold && board.asked?.seat !== 'you') return out;
-    const lands = (n: number) => landing(board, n, board.cards[hold?.source ?? '']).flatMap((what) => {
-      const at = what === `foe${n}` ? places.square('foe', n) : where(what);
-      return at ? [{ what, at }] : [];
-    });
+    const lands = (n: number) => {
+      const what = landing(board, n, board.cards[hold?.source ?? '']), at = what === `foe${n}` ? places.square('foe', n) : where(what);
+      return at && { what, at };
+    };
     for (const spot of spots.split(',')) {
       const on = spot === aim;
       const grown = on ? 1.14 : 1;
@@ -622,7 +621,10 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         const theirs = board.cards[id]?.side === 'foe' || id === board.foe.id;
         if (at) corners(at, 0.5 * grown, 0.44 * grown, theirs ? RED : SKY, a);
       } else if (/^place:ground/.test(spot)) corners(places.node('you', n), (places.phone ? 0.42 : 0.62) * grown, (places.phone ? 0.5 : 0.46) * grown, GOLD, a);
-      else if (/^place:base/.test(spot)) lands(n).forEach(({ what, at }) => (what === board.foe.id ? corners(at, 0.5 * grown, 0.44 * grown, RED, a) : corners(at, tile * grown, (L.W[n] / 32) * 0.92 * grown, RED, a)));
+      else if (/^place:base/.test(spot)) {
+        const it = lands(n);
+        if (it) corners(it.at, (it.what === board.foe.id ? 0.5 : tile) * grown, (it.what === board.foe.id ? 0.44 : (L.W[n] / 32) * 0.92) * grown, RED, a);
+      }
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
@@ -630,7 +632,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {
       const down = aim.startsWith('place:base') ? Number(aim.slice(-1)) : -1;
-      const to = down >= 0 ? lands(down)[0]?.at : aim.startsWith('thing:') ? where(aim.slice(6)) : null;
+      const to = down >= 0 ? lands(down)?.at : aim.startsWith('thing:') ? where(aim.slice(6)) : null;
       const n = down >= 0 ? down : to ? LANES.reduce((best, k) => (Math.abs(L.spot(k, 0.5, 0.5)[2] - to[2]) < Math.abs(L.spot(best, 0.5, 0.5)[2] - to[2]) ? k : best), 0 as number) : -1;
       if (to) {
         const y = L.spot(n, 0.5)[1] + 0.045;
