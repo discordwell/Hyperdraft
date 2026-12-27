@@ -1,14 +1,14 @@
 {
- "commit": "4bbd2763e16013bb06d754f97b464a87a1ce214d",
+ "commit": "184c9034b5d82a3e97c368f91e88751a65bfe516",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-27T17:25:07Z",
+ "moved": "2026-12-27T17:51:55Z",
  "news": {
-  "said": "Four rooms have a word to say about who stands in them.",
-  "at": "2026-12-27T17:25:07Z"
+  "said": "Somebody has written something under KETER, and somebody else has scratched it out again.",
+  "at": "2026-12-27T17:51:55Z"
  }
 }
