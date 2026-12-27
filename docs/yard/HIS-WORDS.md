@@ -136,6 +136,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.
 - "There's a concept of having an explanation for something and not needing to say it." (12-23) Of a person who only hands out the first
   relic: "What is she doing?" It is "fine if you pick one up from a low-security area". Where there is no reason, the thing changes, not the text.
+- "Invisible lore": "we produce fights that have a reason behind them and then don't force the lore onto the player!" (12-27) Who stands together in a
+  fight has a reason, seen in the picture and told nowhere but in the wiki.
 - "It's something that exists and it informs decisions but it's not thrust upon the player. [...] You can just enjoy it, jump in, start battling." And games
   "become significantly stronger where the story, aesthetics, and gameplay all match". (12-23)
 - Of an agent whose idea went further than he had asked: "giving agents creativity for this is a good thing and I'm going to say yes". (12-23)

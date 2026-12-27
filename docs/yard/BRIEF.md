@@ -6726,3 +6726,12 @@ Of Everybody Back In:
 > I mean the D-class personnel alongside 173 makes sense mechanically so we can keep it, even if 173's whole thing is like eating the D-class who clean its cage.
 
 - Who stands together in a fight has a reason in the world, seen in the picture. Where a mechanic is worth keeping, the reason is found for it; where there is none, somebody else stands there.
+
+### 5.227 "Invisible lore" (every game, 2026-12-27)
+
+Of the reasons why staff stand beside an SCP in Everybody Back In (5.226):
+
+> this is a great example of "invisible lore" we produce fights that have a reason behind them and then don't force the lore onto the player!
+
+- Every fight, thing and place has its reason in the world. The picture and the rules show it, nothing explains it, and nobody who misses it lacks anything.
+- Whoever looks for it finds it in the game's wiki.
