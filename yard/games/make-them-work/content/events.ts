@@ -47,8 +47,8 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   },
   voice: {
     says: "\"Somebody will be with you in two hours,\" says the voice. A courier on the floor says that it said so two hours ago.",
-    named: { sleep: "Sleep on the floor", climb: "Climb out through the roof" },
-    then: { sleep: "Nobody comes. It is a very good hour.", climb: "Up there are cables, and somebody's driving gloves." },
+    named: { sleep: "Buy one of his lunches", climb: "Climb out through the roof" },
+    then: { sleep: "It was for somebody on the ninth floor. It is very good.", climb: "Up there are cables, and somebody's driving gloves." },
     choices: [
       { id: "sleep", price: [{ v: "pay", n: 10 }], gain: [{ v: "heal", n: 14 }] },
       { id: "climb", price: [{ v: "hurt", n: 7 }], gain: [{ v: "piece", id: "driving" }] },

@@ -6,11 +6,15 @@
 import type { PointerEvent as Pointer, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
 /** How far a press may stray and still be a press. */
 const STRAYS = 6;
 /** What is carried, its middle in design pixels, and whether letting go now gives it. */
 export type Held = { readonly id: string; readonly x: number; readonly y: number; readonly over: boolean };
+
+/** No explanation opens over what is carried, and one that is open closes. */
+export const useQuiet = (on: boolean): void => useEffect(() => (tips.quiet(on), () => tips.quiet(false)), [on]);
 
 /** `round`: how far beyond its edge the place still takes it, in px of the window. */
 export function useCarry(to: RefObject<HTMLElement | null>, { can, give, round = 0 }: { readonly can: (id: string) => boolean; readonly give: (id: string) => void; readonly round?: number }) {
@@ -37,6 +41,7 @@ export function useCarry(to: RefObject<HTMLElement | null>, { can, give, round =
     window.addEventListener("pointercancel", away);
     return () => (window.removeEventListener("pointermove", move), window.removeEventListener("pointerup", up), window.removeEventListener("pointercancel", away));
   }, [to, round]);
+  useQuiet(held !== null);
   const takes = (id: string) => ({
     onPointerDownCapture: (e: Pointer) => void (e.button === 0 && can(id) && ((from.current = { id, x: e.clientX, y: e.clientY }), (dragged.current = false))),
     // The press that ends a drag is no press on the thing.

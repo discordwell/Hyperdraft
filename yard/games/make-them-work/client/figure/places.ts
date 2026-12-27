@@ -211,11 +211,13 @@ function terrace(p: Pen, at: Scenery, roof: boolean): void {
   }
   p.rect(ALL.x0, 150, W, 300, G.stone);
   for (let y = 150; y < 330; y += 14) p.rect(ALL.x0, y, W, 1, G.stone2);
-  for (const x of [118, 206]) (p.box(x, 118, 16, 34, G.wood, G.line), p.box(x, 146, 16, 5, G.wood, G.line), p.rect(x + 1, 152, 2, 14, G.line), p.rect(x + 13, 152, 2, 14, G.line));
-  p.box(140, 134, 60, 4, G.white, G.line);
-  p.poly([[140, 139], [200, 139], [196, 156], [144, 156]], G.white);
-  p.rect(168, 156, 3, 12, G.line);
-  for (const x of [148, 184]) (p.disc(x + 3, 133, 4, G.white2, 0.4), p.box(x + 9, 126, 3, 7, G.glass2, G.line));
+  // They stand on the grass, behind whoever sits in the row.
+  const y = 100;
+  for (const x of [118, 206]) (p.box(x, y, 16, 30, G.wood, G.line), p.box(x, y + 26, 16, 5, G.wood, G.line), p.rect(x + 1, y + 32, 2, 13, G.wood), p.rect(x + 13, y + 32, 2, 13, G.wood));
+  p.box(140, y + 14, 60, 4, G.white, G.line);
+  p.poly([[140, y + 19], [200, y + 19], [196, y + 35], [144, y + 35]], G.white);
+  p.rect(168, y + 35, 3, 11, G.wood);
+  for (const x of [148, 184]) (p.disc(x + 3, y + 13, 4, G.white2, 0.4), p.box(x + 9, y + 6, 3, 7, G.glass2, G.line));
   ROOM[at.building ?? ""]?.(p, OWN.x, OWN.y);
 }
 
@@ -251,8 +253,8 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     for (const y of [68, 73, 78, 83]) p.rect(227, y, 18, 1, G.dark);
     p.disc(236, 92, 2, t % 4 < 2.500 ? G.lit : G.dark);
     // The courier lies there, on the bag the lunches were in.
-    p.box(196, 184, 20, 14, G.near, G.line);
-    p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 250, 206);
+    p.box(174, 184, 20, 14, G.near, G.line);
+    p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
 };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
@@ -276,13 +278,14 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   INSIDE[holds]?.(p, t);
   p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), 138, 197);
 }
-/** Where he dresses: a rail, a chair, and the night's things. */
-function closet(p: Pen): void {
+/** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
+function closet(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, -300, W, 480, G.wall);
   for (let x: number = ALL.x0; x < ALL.x1; x += 14) p.rect(x, -300, 6, 480, "#94979b");
   p.rect(ALL.x0, 172, W, 4, G.wall2);
   p.rect(ALL.x0, 176, W, 300, G.floor);
   for (let y = 183; y < 400; y += 9) p.rect(ALL.x0, y, W, 1, G.floor2);
+  if (at.clear === true) return;
   p.rect(-120, 30, 620, 3, G.steel);
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }

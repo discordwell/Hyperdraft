@@ -255,7 +255,7 @@ export const ROOM: Readonly<Record<string, Thing>> = {
   },
   garden: (p, x, y) => {
     for (const [k, a] of [-46, 14].entries()) { p.box(x + a - 14, y - 10, 52, 11, G.wood, G.line); for (let i = 0; i < 9; i++) (p.line(x + a - 10 + i * 5.500, y - 11, x + a - 10 + i * 5.500, y - 20 - lot(i, k) * 14, G.long), p.disc(x + a - 10 + i * 5.500, y - 20 - lot(i, k) * 14, 2, i % 3 ? G.grass2 : G.stone)); }
-    p.rect(x + 60, y - 20, 1, 20, G.line), p.box(x + 54, y - 28, 14, 9, G.white, G.line), says(p, "$90", x + 62, y - 26, G.dark);
+    p.rect(x + 60, y - 20, 1, 20, G.line), p.box(x + 51, y - 30, 21, 11, G.white, G.line), says(p, "$90", x + 62, y - 27, G.dark);
   },
   rooflawn: (p, x, y) => {
     // The largest lawn there is, and what waters it.
