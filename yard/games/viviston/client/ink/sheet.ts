@@ -133,6 +133,7 @@ ${IN} .hb :is(.hb-press, .hb-views button, .hb-sift button, .hb-edit select, .hb
 ${IN} .hb :is(.hb-chance > i > i, .hb-far i) { background: ${blue}; border-radius: 0; } ${IN} .hb-tip { ${framed(FRAME)}; background: ${paper} padding-box; border-radius: 0; box-shadow: none; }
 
 /* At the end the strip has nothing to say and only its buttons: there is no paper, for the words of the end begin where it was. */
+/* Words that stand over a picture lie on paper: they lay on the roofs of the city, and on whatever a sky had there (2026-12-27). */ ${IN} :is(.lk-road, .hf-nobody) > p { ${framed(FRAME)}; background: ${paper} padding-box; color: ${black}; opacity: 1; text-shadow: none; padding: 0 5px 1px; } ${IN} .hf-nobody > p { margin: 0 0 -8px; } /* a phone has no room for that frame: there it is a line */ ${IN} .hf[data-form="phone"] :is(.lk-road, .hf-nobody) > p { border: 0; box-shadow: 0 0 0 1.4px ${black}; margin: 0; padding: 0 6px 1px; line-height: 1.15; }
 ${IN} .hf:has(.lk-end) .hf-bar { background: none; } ${IN} .hf:has(.lk-end) .hf-bar::after { display: none; }
 
 /* No light of the city or of a planet is laid over her. */ ${IN} :is(.lk-shine, .lk-sheds, .lk-shines) { display: none; }

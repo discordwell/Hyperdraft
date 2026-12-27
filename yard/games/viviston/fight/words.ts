@@ -149,7 +149,7 @@ function planOf(k: Known, s: State, f: SeenFoe, x: Act): string {
   const gets = getsIn(new Fight(k, s).blunt(f as Foe, x), softBy(k, s));
   switch (x.t) {
     case "shot": return `Strikes for ${x.n}, ${at}${later}. ${gets}`;
-    case "lob": { const own = k.foes.get(f.kind)?.lobs; return `${own === undefined ? `Lets a missile of ${x.n} go` : `Throws a ${own.toLowerCase()} of ${x.n}`}, ${at}${later}. ${gets}`; }
+    case "lob": { const own = k.foes.get(f.kind)?.lobs; return `${own === undefined ? `Lets a missile of ${x.n} go` : `Throws a lump of ${own.toLowerCase()} of ${x.n}`}, ${at}${later}. ${gets}`; }
     case "blast": return `Goes off for ${x.n}, ${at}${later}. ${gets}`;
     case "load": return x.n === undefined ? "Gets ready." : `Gets ready. ${x.in === undefined ? "Soon" : up(inTurns(Math.max(1, x.in)))} it strikes for ${x.n}.`;
     case "call": {

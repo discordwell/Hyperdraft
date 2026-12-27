@@ -226,7 +226,7 @@ function roomFor(lay: (more: number) => Laid, phone: boolean): Laid & { readonly
   const short = (laid: Laid, brief: boolean): boolean => laid.up.some((t) => lettersFor(t, phone, brief) === 0), found = (brief: boolean): Laid => { let more = 0, laid = lay(0); while (more < 48 && short(laid, brief)) laid = lay((more += 6)); return laid; };
   const whole = found(false); if (!short(whole, false)) return { ...whole, brief: false }; return { ...found(true), brief: true };
 }
-/** Where the words of a row have no room however far their hands give way, none of them says again what the word of its people means: that is underlined, and pressed it is explained. On the smallest phones they lay on the hands (2026-12-27). */
+/** Where the words of a row have no room however far their hands give way, none of them says again what the word of its people means: that is underlined, and explained to whoever holds a finger on it. On the smallest phones they lay on the hands (2026-12-27). */
 function toldOf(card: CardOffer, brief: boolean): PartFace { const face = faceOf(card); if (!brief) return face; const { reminds: _, ...rest } = face; return rest; }
 /** What a part is called, how strong it holds and what it does, over the hand that has it. */
 function Told({ card, size, wide, brief }: { readonly card: CardOffer; readonly size: number; readonly wide: number; readonly brief: boolean }) {

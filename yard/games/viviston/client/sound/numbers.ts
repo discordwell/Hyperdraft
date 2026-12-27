@@ -270,6 +270,20 @@ export const LENGTHS = {
   won: 192,
   lost: 190,
   "chart.1.opens": 43,
+  "chart.1.first": 13,
+  "chart.2.first": 8,
+  "chart.3.first": 15,
+  "fight.1.first": 13.44,
+  "fight.2.first": 13.76,
+  "fight.3.first": 13.28,
+  "hard.first": 16,
+  "boss.1.first": 15.36,
+  "boss.2.first": 16,
+  "boss.3.first": 12,
+  "quiet.first": 11.529411764705882,
+  "port.first": 27,
+  "won.first": 11.28,
+  "lost.first": 9,
 } as const;
 /** Moments within a sound that something seen goes by; each is explained where it is drawn. */
 export const AT = {

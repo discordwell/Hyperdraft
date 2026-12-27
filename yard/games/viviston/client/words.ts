@@ -202,7 +202,7 @@ export const ABOARD = {
 export const ARM = {
   title: "Which arm do you grow?",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
-  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
+  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; const a = nth.startsWith("eighth") ? "An" : "A"; return more ? `${a} ${nth} arm, and a hand more each turn.` : `${a} ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
 /** What the next press does, on the name of what is picked (asked for so, 2026-12-23): alone, and with what it is done to. */
 const low = (name: string): string => name.replace(/^(A|An|The|Your) /, (a) => a.toLowerCase()), pick = (does: string, deed: (name: string) => string) => (name: string): { readonly does: string; readonly deed: string } => ({ does, deed: deed(low(name)) });
@@ -284,6 +284,8 @@ export const BATTLE = {
   wound: "As many as it takes close that wound. The others spread over your other wounds, then over the ships. Each on you gives 1 blood.",
   her: "They spread over all your wounds, then give you the blood you lack, 1 each. The rest go to the ships.",
   you: "You",
+  /** Why nothing comes of it: they go there now, or she has neither a wound nor blood to win back. Two were let go of on her and nothing was said (reported 2026-12-27). */
+  already: "They go there now.", whole: "You have no wound, and all your blood. They can't help you now.",
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   /** Said once each, in the first and in the second turn of the first such battle. */
