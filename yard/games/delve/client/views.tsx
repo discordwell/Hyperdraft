@@ -84,7 +84,7 @@ import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
-import { Climbs, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { Climbs, LampHome, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import type { Reads } from "./reads.ts";
@@ -1263,6 +1263,7 @@ function Ending(props: Props) {
         <Climbs climb={climb} measure={measure}>
           <DigPicture dug={dug} {...measure} />
           {lit && <LitHouse measure={measure} />}
+          {won && <LampHome measure={measure} />}
           <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: sky, display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>
