@@ -210,7 +210,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   bigLoudOne: {
     as: "You name the ship when it throws, and on its way no hand is on it. Every other throw of that turn makes it larger by what that throw could hurt for, before it or after it, of any hand and by the words of a part too. A ship that is thrown adds its hull. A hit is no throw. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
     own: "Its whole number on each of them, also if the ship you named is gone. Nothing is left of it.",
-    metal: "If it lives.",
+    metal: "If it lives. One that strikes though it is caught strikes all the same, and what nothing catches is not caught by this either.",
   },
   longNose: {
     as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. It has thrown all the same: a part that answers a hand that throws answers this one too. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",

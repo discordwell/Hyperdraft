@@ -780,6 +780,8 @@ export interface C {
   still(f: SeenFoe, turns: number): void;
   /** It stays caught though nobody holds it, through this end of turn and `turns - 1` more. */
   keep(f: SeenFoe, turns: number): void;
+  /** It is caught from now to the end of this turn, also where the turn is ending already: what strikes though it is caught strikes all the same. */
+  catches(f: SeenFoe): void;
   /** It is loose: whoever holds it lets go. */
   loose(f: SeenFoe): void;
   setActs(f: SeenFoe, acts: readonly Act[]): void;

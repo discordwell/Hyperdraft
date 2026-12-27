@@ -431,11 +431,13 @@ export class Fight implements C {
     for (const m of this.crew) if (m.d.on.pull !== undefined) for (let i = this.times(m); i > 0; i--) p = m.d.on.pull(this, null, m.d.n, p, f);
     if (p < NEVER) for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.pullMost !== undefined) p = Math.min(p, d.on.pullMost(this, a, d.n, f));
     const k = this.kind(f);
-    if (this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true)) return Math.max(p, GUARDED);
+    if (this.guarded(f)) return Math.max(p, GUARDED);
     return Math.max(0, k.hooks.pull === undefined ? p : k.hooks.pull(this, f, k.n, p));
   }
+  /** Another ship says that nothing catches it. */
+  private guarded(f: SeenFoe): boolean { return this.s.foes.some((g) => g.id !== f.id && this.kind(g).hooks.guards?.(this, g, this.kind(g).n, f) === true); }
   caught(f: SeenFoe, without: readonly string[] = NONE): boolean {
-    let yes = f.kept > 0;
+    let yes = f.kept > 0 && !this.guarded(f);
     if (this.asking.includes(f.id)) return yes;
     this.asking.push(f.id);
     if (!yes) {
@@ -907,6 +909,10 @@ export class Fight implements C {
   keep(f: SeenFoe, turns: number): void {
     (f as Foe).kept = Math.max(f.kept, turns);
     this.ev.push({ t: "keep", id: f.id, n: turns });
+  }
+  catches(f: SeenFoe): void {
+    this.keep(f, 1);
+    if (this.locked !== null && this.caught(f)) this.locked = new Set([...this.locked, f.id]);
   }
   weaken(g: SeenFoe, x: number): void {
     const f = g as Foe;

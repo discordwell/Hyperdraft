@@ -108,7 +108,7 @@ describe("the comic of a run", () => {
   // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).
   it("where the last ship broke before the wounds took her to her lowest, the pages have it in that order", () => {
     const wrong: string[] = []; let met = 0;
-    for (let seed = 518; seed < 560 && met < 2; seed += 2) {
+    for (let seed = 518; seed < 680 && met < 2; seed += 2) {
       const go = pilot(undefined, "PLAIN", seed), alone: number[] = []; let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s);
       for (let i = 0; i < 4000 && s.act === 1 && s.place.at !== "end"; i++) { end = engine.observe(s); const key = go(s), none = s.place.at === "fight" && (s.place.fight as { foes: unknown[] }).foes.length === 0; [l, s] = write(l, s, key); if (key === "f:end" && none) alone.push(s.blood); }
       const { scenes } = storyOf(l, end, STARTER, null), low = scenes.findIndex((x) => (x.s === "lowest" || x.s === "bleeds") && alone.includes(x.turn.blood)); if (low < 0) continue;

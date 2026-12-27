@@ -102,3 +102,10 @@ describe("What six weapons lacked", () => {
     expect([struck(1), struck(0)]).toEqual([4, 8]);
   });
 });
+
+// A ship it landed on did nothing at all, whatever it does though it is caught: the Absolute opened no shutter for as long as a wreck a turn was thrown (found 2026-12-27).
+test("Pins Down catches a ship as the turn ends: it does not strike, but for what it does though it is caught, and nothing else is stopped", () => {
+  const thrown = (kind: string, always = false): ReturnType<typeof board> => { const s = board({ hand: ["bigLoudOne+metal", "palm"], foes: [kind === "post" ? { ...idle, acts: [{ t: "shot", n: 5, rib: 0, ...(always ? { always: true } : {}) }] } : kind], hard: true, crates: 2, blood: 500, on: { a0: "c0" } }); return end(press(s, "throw:c0:f1")); };
+  const lost = (s: ReturnType<typeof board>): number => 500 - s.blood + s.wounds.reduce((n, w) => n + w.n, 0);
+  expect([lost(thrown("post")), lost(thrown("post", true)) > 0, thrown("everythingInItsPlace").foes.length]).toEqual([0, true, 6]);
+});
