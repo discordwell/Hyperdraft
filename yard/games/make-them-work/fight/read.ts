@@ -95,14 +95,14 @@ export function moved(f: Fight, id: number): Fight {
   after.set(f, of.set(key, x));
   return x;
 }
-/** What theirs would hand him if somebody from upstairs were down here already. */
-export function withThem(f: Fight, id: number): number | null {
+/** How END TURN would leave him if somebody from upstairs were down here already. */
+export function withThem(f: Fight, id: number): Fight | null {
   const x = clone(f), i = x.lift.findIndex((m) => m.id === id);
   if (i < 0 || x.room.length >= PLACES) return null;
   const [m] = x.lift.splice(i, 1) as [Man];
   x.room.push(m);
   x.aim.push(m.id);
-  return ahead(x)?.end.theirs ?? null;
+  return ahead(x)?.end.end ?? null;
 }
 
 export type Power = { readonly hours: number; readonly shrug: number };

@@ -150,7 +150,7 @@ export function MapPage(props: Props) {
       <div className="col" style={{ position: "absolute", left: 0, width: side, bottom: phone ? 8 : 20, alignItems: "center", gap: phone ? 4 : 12 }}>
         <ActionButton actionKey="dress" control="dress" style={{ padding: phone ? 4 : 10, width: side - (phone ? 10 : 24), display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 2 : 8, textTransform: "none", fontSize: phone ? 13 : 16 }}>
           <Him {...him} sign={false} h={phone ? 118 : h < 880 ? 190 : 230} dot={phone ? 1.5 : 2} />
-          {m.obs.own.bag.length === 0 ? "Look at yourself" : `Change (${m.obs.own.bag.length} in your bag)`}
+          {m.obs.own.bag.length === 0 ? "Look at yourself" : <>Change<span style={{ whiteSpace: "nowrap", fontSize: phone ? 11.5 : undefined }}>{m.obs.own.bag.length} in your bag</span></>}
         </ActionButton>
         {m.obs.own.along.length > 0 && <ActionButton actionKey="chairs" control="chairs" reason="Only one comes along with you so far." style={{ padding: phone ? "2px 4px" : "6px 8px", width: side - (phone ? 10 : 24), minHeight: phone ? 40 : 60, display: "flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, textTransform: "none" }}>{m.obs.own.along.map((who, i) => <Face key={i} who={who} h={phone ? 26 : 46} dot={1} />)}</ActionButton>}
         <UndoButton />

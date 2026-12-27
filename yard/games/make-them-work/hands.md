@@ -21,7 +21,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F21. Act 3 on Regular: the Biohacker, the Chief Efficiency Officer and the Team Lead in the row end the first fight on day 1 with 1,276 hours, not a patience lost.
 - F46. OVERTIME says "84 H, AND IT IS OVER" and no more, and the night takes 33 of 39 patience: also where it wins, the button gives the price.
 - F40. Stand-Up can be played when nobody in the row outdoes anybody: the energy and the card go, not an hour is handed over, and no word says that it was for nothing. As with F2, it should go back to the hand and say why. The same for every card that counts what is not there. Met by hand since: Everybody, Now+ when all of his sleep, Titles for All+ when nobody is on step 1; the Vending Machine gives sleepers no can and does not say so.
-- F39. Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
+- F39. (Counted again in e464d837ab9, with F61 mended, Regular, 60 runs: 5 and 70.) Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
 - F17. Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.
 
 - F61. ~~Ten in the row: whenever an Intern goes home for somebody who signs during the turn, another one further right is skipped. No number over them, and END TURN counts 3 h less for each (29 in place of 32; two gone home, two skipped). Seen three times on day 2 and 3 of act 1's last fight; the hours that then come are the lower number.~~ mended in the rules: a round goes by who has worked, and no longer by places, of which one falls away. A test stands for it
@@ -92,6 +92,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F76. The Intern whom the Run Club Captain brings along has 8 h free, every other one 14, and neither note says so.
 - F77. "goes home" stands over an Intern, and holding a finger on them tells of 3 hours and 5 cans, not why they go nor for whom.
 - F78. The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.
+- F83. ~~Somebody upstairs "would cost you 11 patience in place of 6", while END TURN shows no loss at all: the note left out what is shrugged off.~~ mended: it says how much more the day would cost, or that he would give in
+- F84. Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.
 - F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
 - F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
@@ -137,6 +139,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P23. ~~The Recycling said "Hand somebody 6 hours." three times, one under the other.~~ mended: "Hand somebody 4 hours, three times."
 - P24. ~~Chairs: the Senior Partner's tag had no number, where everybody else's has one.~~ mended
 - P25. ~~The mirror: his soles stood on the very frame, FOUND: GOLF VISOR and then Golf Visor again, and under it nothing.~~ mended: he stands on a floor, and the page says what comes off for it
+- P26. ~~At a bed and in an elevator he had one staff card at his neck, on the map and in the mirror the whole bunch.~~ mended
+- P27. ~~Phone, under the mirror: "Change (1" and "in your bag)" on the next line.~~ mended
 
 ## Great turns, and what they had cost
 

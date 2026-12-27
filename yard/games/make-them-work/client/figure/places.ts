@@ -15,7 +15,7 @@ export type Scenery = { readonly city: string; readonly act: number; readonly mo
 /** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
 const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
-export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
+export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean; /** Whose staff cards he has. */ readonly lanyards: readonly string[] };
 
 const W = ALL.x1 - ALL.x0;
 /** Grass, long and grey, or short and in stripes. */
@@ -298,7 +298,7 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
   if (holds === "mirror") {
     // In every wall he sees himself, from the side he does not know.
-    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
+    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
     p.rect(-29, 132, 433, 50, G.steel);
   }
   if (holds === "mirror") for (let x = -30; x < 405; x += 62) p.poly([[x + 10, 132], [x + 34, 14], [x + 44, 14], [x + 20, 132]], G.snow);
@@ -310,7 +310,7 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   p.box(155, 0, 42, 15, G.dark, G.line);
   p.text("7-8", 165, 3, G.lit, 2);
   INSIDE[holds]?.(p, t);
-  p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), holds === "pitch" ? 122 : 138, 197);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), holds === "pitch" ? 122 : 138, 197);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
 function closet(p: Pen, at: Scenery): void {
@@ -333,8 +333,8 @@ function crown(p: Pen, x: number, y: number): void {
 }
 /** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
 function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
-  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
-  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
+  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
+  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   if (at.act === 1) {
     street(p, { ...at, clear: true });
     // A hammock in a yard where nobody minds. What the town has on its lawn stands beside the trees, not behind one.

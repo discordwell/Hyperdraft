@@ -71,9 +71,10 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     lines.push(b.hours > a.hours ? `In your row: your turn hands over ${hoursOf(b.hours - a.hours)} more.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row as it is now, no more hours would come of it.");
   }
   if (side === "up") {
-    const n = withThem(f, m.id);
+    const x = withThem(f, m.id), more = x === null || turn === null ? 0 : turn.end.patience - x.patience;
     lines.push(`A week of ${m.week} hours.${f.lift.find((x) => x.top !== true) === m ? " Comes down next." : ""}`);
-    if (n !== null && turn !== null && n !== turn.theirs) lines.push(`If this one were down here today, they would cost you ${n} patience in place of ${turn.theirs}.`);
+    if (turn?.end.over === null && x?.over === "lost") lines.push("If this one were down here today, you would give in.");
+    else if (more > 0) lines.push(`If this one were down here today, they would cost you ${more} patience more.`);
   }
   if (side === 0) {
     const over = f.crew.filter((q) => q.rivals.includes(m.id)).map((q) => PEOPLE[q.who]!.name), by = m.rivals.map((id) => PEOPLE[f.crew.find((q) => q.id === id)?.who ?? ME]!.name);
