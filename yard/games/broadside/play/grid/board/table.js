@@ -251,8 +251,13 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** What the last match of a run came to, large beside the two ships and before any other page opens: his wreck alone did not say it (2026-12-27). A match in the middle of a run says it on its own page (matched).
    *  stands(ms, now): it has stood for so long. now: somebody pressed, and it is there at once. */
   function cameTo() {
-    const e = el('div', 'tb-over', `<b>${rules.over(S) === 'won' ? `${esc(V.him?.name || 'He')} is beaten.` : 'She is beaten.'}</b>`, root), comes = e.animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' }); let there = 0; const is = comes.finished.then(() => (there = performance.now()))
+    const won = rules.over(S) === 'won', e = el('div', `tb-over${won ? '' : ' hers'}`, `<b>${won ? `${esc(V.him?.name || 'He')} is beaten.` : 'She is beaten.'}</b>`, root), comes = e.animate([{ opacity: 0, scale: '1.25' }, { opacity: 1, scale: '1' }], { duration: 240, delay: 300, easing: 'ease-out', fill: 'backwards' }); let there = 0; const is = comes.finished.then(() => (there = performance.now()))
     return { stands: async (ms, now = false) => { if (now) comes.finish(); await is; await wait1(ms - (performance.now() - there)) } }
+  }
+  /** The last page of a lost run is headed with the same words (road.js, ends): they stand while the picture changes and go up to there, so they are read once. */
+  function goesUp() {
+    const e = root.querySelector('.tb-over.hers'), h = e && panel.querySelector('.ends h2'); if (!h) return; const a = e.getBoundingClientRect(), b = h.getBoundingClientRect(), [from, to] = [e, h].map((q) => parseFloat(getComputedStyle(q).fontSize)); h.style.visibility = 'hidden'
+    e.animate([{}, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${to / from})` }], { duration: sc.calm ? 0 : 450, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => { e.remove(); h.style.visibility = '' })
   }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */
@@ -996,7 +1001,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** The last page of a run. after: 'won' or 'lost'; stage: what is behind it (after.js), told by `leaves` that somebody else has the stage; opens(): it can be read. */
   let stood = null
   api.ends = (html, { after, stage, opens }) => {
-    const words = () => { root.classList.add('last'); open(html, 'ends'); opens() }; if (stood && !stood.gone) return words()
+    const words = () => { root.classList.add('last'); open(html, 'ends'); opens(); goesUp() }; if (stood && !stood.gone) return words()
     if (sc.flying) words(); else api.passes(words, after !== 'lost')
     stood = sc.lend((has) => stage(has, () => root.classList.remove('last')), { dead: after === 'lost' })
   }
