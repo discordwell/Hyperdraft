@@ -5,7 +5,7 @@
 
 import type { Chart, Die, MapOf, Stop, StopKind } from "../../../packages/run/src/index.ts";
 import { ahead, pick, rows } from "../../../packages/run/src/index.ts";
-import { GROUPS } from "../fight/people.ts";
+import { BUILDINGS, GROUPS, readWho } from "../fight/people.ts";
 import type { Mine } from "./index.ts";
 import { RIVAL } from "./who.ts";
 
@@ -77,9 +77,11 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
     const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind);
     const soft = all.filter((id) => GROUPS[id]!.soft === true), rest = all.filter((id) => GROUPS[id]!.soft !== true), here = [...who].filter(([id]) => stops.find((x) => x.id === id)?.row === s.row).map(([, g]) => g);
     const fresh = rest.filter((id) => !seen.has(id));
+    // Nor does one meet the same boss again on one way while there is another one.
+    const top = (id: string): string => readWho(BUILDINGS[id]!.top[0])[0], bosses = new Set([...seen].map(top)), anew = (of: readonly string[]): string[] => other(of).filter((id) => !bosses.has(top(id)));
     const other = (of: readonly string[]): string[] => of.filter((id) => !here.includes(id));
     // Two doors beside each other are never the same office while there is another one.
-    who.set(s.id, pick(d, (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [other(fresh), other(all.filter((id) => !seen.has(id))), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all));
+    who.set(s.id, pick(d, (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [anew(fresh), anew(all.filter((id) => !seen.has(id))), other(fresh), other(all.filter((id) => !seen.has(id))), other(rest), other(all), fresh, rest]).find((x) => x.length > 0) ?? all));
   }
   return who;
 }

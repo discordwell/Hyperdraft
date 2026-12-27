@@ -7,6 +7,8 @@ const LIMIT = 8000;
 /** Up to here a long turn runs as it is laid, and from here on ever faster towards the limit. */
 const EASY = 4200;
 /** How long it is looked at when somebody starts again or is taken back, or the boss comes down, the clock and the sum of a night stand, and the quiet after a won fight. */
+/** How long the clock of a night that has won stands, with all its hours, before the lights come on. */
+export const CLOCK_STANDS = 1500;
 const SEEN = 1000, AFTER_NIGHT = 900, AFTER_WON = 4400, AFTER_LOST = 1200;
 
 /** When each event begins, in ms, and when all of it is over. */
@@ -48,7 +50,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "morning": hold += hits > 0 ? 350 : 0; t += 120; break;
     }
   }
-  const last = squeezed(t) + hold + (night ? AFTER_NIGHT : 0) + (over === "won" ? AFTER_WON : over === "lost" ? AFTER_LOST : 120);
+  const last = squeezed(t) + hold + (night ? AFTER_NIGHT : 0) + (over === "won" ? AFTER_WON + (night ? CLOCK_STANDS : 0) : over === "lost" ? AFTER_LOST : 120);
   return { at, ms: Math.round(last) };
 }
 export const msOf = (ev: readonly Ev[], over: "won" | "lost" | null): number => lay(ev, over).ms;

@@ -38,6 +38,7 @@ import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
 import { BOSS_SAYS, ME, PEOPLE, amid, inSentence, readWho, worksOf } from "./people.ts";
 import { find, usePlay } from "./play.tsx";
+import { CLOCK_STANDS } from "./pace.ts";
 import { type Ahead, type Turn, ahead, now as hoursNow, moved, tried } from "./read.ts";
 import { DESKS, DUE, type Ev, type Fight, type Man, LATE, type Missing, NIGHT, buildingOf, cardOf, idle, isLate } from "./rules.ts";
 import type { Sign } from "./says.ts";
@@ -138,7 +139,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     else if (e.t === "tired") fly.count(0, -e.n, spot(0), "var(--game-red)");
   };
   const [horn, setHorn] = useState(0), worker = useRef<number | null>(null);
-  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won), night = now.night !== null, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
+  const now = usePlay(shown, each), won = now.fight.over === "won" && !now.playing, [seated, says] = useWon(won, now.night !== null), night = now.night !== null && !seated, f = seated ? withBoss(now.fight) : now.fight, can = !now.playing && !m.shell.busy && m.legal.size > 0 && f.over === null;
 
   // What would happen: with the card that is held, or with whoever is pointed at next to the others in his row.
   const holds = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null))), up = useHandNow((n) => n !== null && n.by !== "read");
@@ -183,11 +184,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
 
 /** A won fight ends with whoever it was about: he gets up, comes over and sits down (`seated`), and only then the words are there. */
 const GETS_UP = 420, IS_SAID = 1650;
-function useWon(won: boolean): readonly [seated: boolean, said: boolean] {
+function useWon(won: boolean, night: boolean): readonly [seated: boolean, said: boolean] {
   const [at, set] = useState(0);
   useEffect(() => {
     if (!won) return set(0);
-    const waits = [setTimeout(() => set(1), GETS_UP), setTimeout(() => set(2), IS_SAID)];
+    const stands = night ? CLOCK_STANDS : 0, waits = [setTimeout(() => set(1), GETS_UP + stands), setTimeout(() => set(2), IS_SAID + stands)];
     return () => waits.forEach(clearTimeout);
   }, [won]);
   return [at > 0, at > 1];
@@ -222,9 +223,10 @@ function BossSays({ l, f, won, hidden }: { readonly l: Lay; readonly f: Fight; r
   }, [boss?.id, won]);
   const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x.signs : row.filter((m) => m.top === true).length > 1 ? (x.next ?? x.comes) : x.comes))(BOSS_SAYS[boss.who]!);
   if (boss === undefined || words === undefined || hidden) return null;
-  const r = cellOf(l, side, row.indexOf(boss), row.length), mid = r.x + r.w / 2, right = mid > l.his.w * 0.6, off = l.figure * 0.19;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...(right ? { right: l.his.w - mid + off } : { left: mid + off }), top: r.y + l.number + l.figure * (won ? 0.04 : 0.42), maxWidth: phone ? 130 : 230, zIndex: 7, pointerEvents: "none", background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15, opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>{words}</span>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
+      <span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15 }}>{words}</span>
+    </span>
   );
 }
 
@@ -267,11 +269,11 @@ function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; 
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
-      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 7, fontSize: phone ? 21 : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={phone ? 13 : 22} />{shrug}</span>}</span>
+      <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 7, fontSize: phone ? (f.patience > 99 || f.desk[0].shrug > 0 ? 16 : 21) : 36, lineHeight: 1, whiteSpace: "nowrap", height: phone ? 22 : 38, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 30} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.6em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}{shrug > 0 && <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.6em" }}><Glyph name="shrug" size={phone ? 13 : 22} />{shrug}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
-        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6, fontSize: phone ? 11 : 16, whiteSpace: "nowrap" }}>
-          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 28 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? `${PARTNER}: HORN` : "once a fight"}
+        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, maxWidth: "100%", padding: phone ? "0 3px" : "0 10px", display: "inline-flex", alignItems: "center", gap: phone ? 2 : 6, fontSize: phone ? 10 : 16, overflow: "hidden", boxSizing: "border-box", whiteSpace: "nowrap" }}>
+          <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 24 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : f.horn.left ? `${PARTNER}: HORN` : "once a fight"}
         </ActionButton>
       )}
       <span style={{ display: "inline-flex", gap: phone ? 4 : 8 }}>{pile("draw", f.draw.length, "Cards still to draw.")}{pile("gone", f.used.length, "Played and spent. They come back when the pile is empty.")}</span>
@@ -304,14 +306,20 @@ function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; read
   return <span {...useTip({ title: face.title, line: face.text })} style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "var(--ink)", color: "var(--paper)", border: "1px solid var(--focus)", borderRadius: 4, padding: small ? 1 : "1px 8px", fontSize: 14, lineHeight: 1.25, whiteSpace: "nowrap" }}><Glyph name={KINDS_SIGN[CARDS[id]!.build]!} size={small ? 13 : 15} />{!small && face.title}</span>;
 }
 
+/** Where words stand that somebody says: over their own body and under their face, so that nobody takes them for the next one's. */
+function onBody(l: Lay, r: { readonly x: number; readonly y: number; readonly w: number }, page: number) {
+  const wide = Math.max(r.w * 0.98, l.phone ? 104 : 176);
+  return { left: Math.max(4, Math.min(page - wide - 4, r.x + r.w / 2 - wide / 2)), width: wide, top: r.y + l.number + l.figure * 0.52, display: "grid", justifyItems: "center", textAlign: "center" } as const;
+}
+
 /** What he says, over his own head. When, and how long it stands, is his own page's (client/talk.tsx). */
 function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; readonly w: number; readonly model: Model; readonly f: Fight; readonly far: number; readonly hidden: boolean }) {
   const now = heard(f);
   if (obs === null || (l.phone && w < 760)) return null;
-  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + Math.min(l.cell, (w - l.x0) / f.crew.length) * 0.94, top: l.his.y + l.number, maxWidth: 300 };
+  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : onBody(l, cellOf(l, 0, 0, f.crew.length), w);
   return (
     <div style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} />
+      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} />
     </div>
   );
 }

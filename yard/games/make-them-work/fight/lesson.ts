@@ -34,7 +34,7 @@ export const coached: Coached<Shape> = {
   steps: [
     {
       id: "hand",
-      begins: () => room([{ who: "intern", free: 6 }, { who: "morning" }], [], ["lawn"]),
+      begins: () => room([{ who: "intern", free: 6 }, { who: "banker" }], [], ["lawn"]),
       says: () => "Drag The Lawn onto the Intern.",
       at: man("intern", 1),
       done: (s) => has(s, "intern"),
@@ -53,7 +53,7 @@ export const coached: Coached<Shape> = {
       id: "night",
       begins: () => room([{ who: "morning", week: 60 }, { who: "vest", week: 90 }], [{ who: "intern", cans: 2 }, { who: "banker", cans: 4 }, { who: "lawyer", cans: 4 }], []),
       serves: () => false,
-      says: () => "The next evening. Press OVERTIME: a can is one more round.",
+      says: () => "Days later, with three of yours. Press OVERTIME: a can is a round.",
       at: '[data-control="overtime"]',
       done: (s) => fight(s.obs)?.crew.some((m) => m.asleep) === true,
       missed: (s, from) => (fight(s.obs)?.day ?? 0) > (fight(from)?.day ?? 0),
@@ -67,7 +67,7 @@ export const coached: Coached<Shape> = {
     },
     {
       id: "doug",
-      begins: () => room([{ who: "morning", free: 18 }, { who: "partner", free: 9 }], [{ who: "intern", cans: 1 }, { who: "banker", cans: 1 }, { who: "lawyer", cans: 1 }], ["promotion"]),
+      begins: () => room([{ who: "banker" }, { who: "partner", free: 60, week: 80 }], [{ who: "intern", cans: 1 }, { who: "banker", cans: 1 }, { who: "lawyer", cans: 1 }], ["promotion"]),
       serves: () => false,
       says: () => "Another day. Doug's own work costs patience. Press him.",
       at: man(ME, 0),
@@ -76,7 +76,7 @@ export const coached: Coached<Shape> = {
     },
     {
       id: "first",
-      says: () => "Press the Accountability Partner: he goes first.",
+      says: () => "Press the Accountability Partner, so that he goes first.",
       at: man("partner", 1),
       done: (s) => ((f) => f !== null && f.room.find((m) => m.id === f.aim[0])?.who === "partner")(fight(s.obs)),
       missed: elsewhere,

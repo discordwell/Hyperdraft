@@ -19,7 +19,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "calls": return `Makes ${many(n, "call")}.`;
       case "shrug": return `Shrugs off ${n}.`;
       case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
-      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " of theirs" : ""}.`;
+      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " the room writes that evening" : ""}.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
       case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
@@ -60,7 +60,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0): readonly
     case "calls": return [g("call"), t(`+${n}`)];
     case "shrug": return [g("shrug"), t(`+${n}`)];
     case "push": return [g("hours"), t(`+${n}`), o("›")];
-    case "perEmail": return [g("hours"), t(n), o("+"), ...more, g("email"), g("email")];
+    case "perEmail": return [g("hours"), t(n), o("+"), t(k), o("/"), t(EMAILS.every), g("email")];
     case "perCall": return [g("hours"), t(n), o("×"), g("call")];
     case "perShrug": return [g("hours"), t(n), o("+"), ...more, g("shrug")];
     case "perHead": return [g("hours"), t(n), o("×"), g("person")];
