@@ -18,6 +18,8 @@ import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET
 const { ROAD } = fight;
 /** Every card she can come by: those that are offered, and those that only a captain who has one leaves. */
 export const MET: typeof ROAD.cards = { ...ROAD.cards, ...ROAD.theirs };
+/** Who can hold the end of an act. The last act has one villain, who comes in several ways and has one name. (A player by hand, 2026-12-27: "The Other One, The Other One and The Other One, one of them".) */
+const holdsAct = (act: number): string => ((ids, names) => `${listed(names)}${names.length > 1 ? ", one of them," : ids.length > 1 ? `, in one of ${ids.length} ways,` : ""}`)(holders(act), [...new Set(holders(act).map((id) => run.captain(id).name))]);
 const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const tally = (xs: readonly string[]): Map<string, number> => xs.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
@@ -197,7 +199,7 @@ function actOf(act: number): Act {
       ...(A.first === "fight" ? ["Every first stop is a fight."] : []),
       ...(A.captains.from > 1 ? [`No captain before stop ${A.captains.from}.`] : []),
       `Every way meets ${A.captains.least} or ${A.captains.most} captains, and at most ${many(A.fights, "short fight")}.`,
-      `Then ${listed(holders(act).map((id) => run.captain(id).name))}${holders(act).length > 1 ? ", one of them," : ""} at the end.`,
+      `Then ${holdsAct(act)} at the end.`,
     ],
     ways: [{ name: "The usual way", stops: usual }, ...(count(hardest, "captain") > count(usual, "captain") ? [{ name: "Most captains", stops: hardest }] : [])],
     pays: { fight: steel(FIGHT.steel), captain: steel(CAPTAIN.steel), ...(last ? {} : { [END_STOP]: steel(END.steel) }) },
