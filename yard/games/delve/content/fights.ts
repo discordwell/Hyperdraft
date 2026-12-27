@@ -23,7 +23,7 @@ import { ACT_THREE } from "./act3/act.ts";
 export const fightId = (n: number): CaseId => caseId(`delve_fight_${n}`);
 
 /** What each place is called on a fight's scene and as its act's title: the story's three acts (section 7). */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "Down to the King", salt: "Where the Houses Go", hall: "The King's Country" };
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "Down After the Miners", salt: "Where the Houses Go", hall: "The King's Country" };
 
 /** Every act's cases, act by act. */
 export const CASES: readonly CaseDef[] = [...ACT_ONE.cases, ...ACT_TWO.cases, ...ACT_THREE.cases];

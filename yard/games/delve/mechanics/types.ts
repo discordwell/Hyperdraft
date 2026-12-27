@@ -21,7 +21,7 @@ import type { CardUid, EnemyId, EnemyUid, Json, RelicId, Tuning } from "../../..
 // ---- places and tiers (2.1, 2.7) ---------------------------------------------------------------------------------
 
 /**
- * The three places, in act order, by key: `fell` is the meadow (Act 1, *Down to the King*), `salt` the caves (Act 2, *Where
+ * The three places, in act order, by key: `fell` is the meadow (Act 1, *Down After the Miners*), `salt` the caves (Act 2, *Where
  * the Houses Go*), `hall` the King's Country (Act 3). Index a tuning list by `placeIndex`. A player reads the place's name
  * (course/words.ts `PLACE_NAMES`), never its key.
  */

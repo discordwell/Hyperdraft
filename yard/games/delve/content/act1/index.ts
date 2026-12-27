@@ -47,8 +47,8 @@ const PLACE = "fell" as const;
 
 /** The scene of every fight of the act: its place. */
 export const MEADOW = "The Long Meadow";
-/** The act's title, on its map (content/fights.ts `PLACE_NAMES.fell`): she goes down from the meadow, and to whom. */
-export const ACT_ONE_NAME = "Down to the King";
+/** The act's title, on its map (content/fights.ts `PLACE_NAMES.fell`): she goes down from the meadow, and after whom. No king in it: the crown on that map stands at the act's own last fight. */
+export const ACT_ONE_NAME = "Down After the Miners";
 
 /** What the meadow's noise sends: a Starving Wolf (6.2; content/fights.ts `SENDS.fell`). */
 const SENDS: EnemyId = foeId("wolf");
