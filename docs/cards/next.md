@@ -1,0 +1,119 @@
+# The card games: for whoever goes on
+
+One hour of reading for a new lead with a fresh clone. What is true of one game stands on its own page (`docs/cards/<game>.md`), how a table is built in
+`TABLE.md`, how a board is built and touched in `FRAME.md`, a visiting AI in `GUESTS.md`, ideas nobody asked for in `LATER.md`. This page holds what stands in none of them.
+Keep it true as you go and push it every couple of hours: a machine may go at any time, the repository stays.
+
+## Where it stands
+
+Twelve games are live, each with Regular, Hard and a tutorial on its door, a wiki, sounds of its own, and a seat for a person's own AI (build of 25 December 2026, `8a518fc864`).
+Work goes on the branch `cards/main`; `main` is what is deployed. The row on the front page has this order (`ORDER` in `frontend/src/shelf/cards.ts`):
+
+| Game | id in the code | In one line | Weakest today |
+|---|---|---|---|
+| Kindling | `kindling` (page: `kin.md`) | feed small creatures until they are enormous; six candles | one pairing 64 to 36 on Hard |
+| Pokémon | `pokemon` | the real card game, six decks, printed cards | Hard plays a stalled match poorly |
+| Cats | `cats` (rules: `cat_house`) | two houses, ten rounds, the winner takes both cats home | on Regular the Shadow Cats win 38 of 100 |
+| Nine Fires | `hearthstone` | nine heroes; you burn your own cards for mana | Priest 40 and Shaman 42 on Hard |
+| Clankers | `clankers` | robots of welded parts; what falls off anybody may bolt on | Mirth can win in one attack on turn four |
+| SCP: Subvert | `scp` | guards hide monsters, thieves steal them; two sides that differ | on Regular the Corridor 35 against the Red Rite, an old count |
+| Depths | `depths` | submarines; you cannot shoot what you cannot see | small shapes under the numbers on a phone |
+| Finance | `finance` | traders on borrowed money, the bill comes at the end of the turn | Bear Raid 34 and 37 in two pairings on Hard |
+| Yu-Gi-Oh! | `yugioh` | five decks of about 2005; face-down cards ask their owner | Burn against Goat Control, 37 on Hard and 68 on Regular |
+| Minecraft | `minecraft` | two bases, three lanes, night and light | crowded lanes on small phones |
+| Magic | `mtg` | eight tournament decks on the shared engine | 15 of 28 pairings beyond 60 to 40 |
+| Draft | `draft` | four people, packs of a cube, then three matches | Spells beats Ninjas 64 |
+
+Nobody has heard the sounds or seen the games on a graphics card. Two rulings hold for all twelve and stand in no other page: **no kettle and no teapot** anywhere, nor
+anything that looks like one; and **nothing out of a printed Magic, Pokémon or Yu-Gi-Oh! card goes into the repository**, not the painting, not a cut-out, not a photograph of a board that shows it (the server fetches them, the browser paints with them).
+
+## What is open, in this order
+
+The lead keeps this part.
+<!-- hands -->
+Begun on 27 December 2026:
+1. **New players, by hand.** Three a game who have seen nothing of it, two matches each (a desk on Regular, then Hard; one who reads the wiki first, Hard, then Regular; a phone held sideways). What is wrong or cannot be told is mended while they play. Nine Fires and the draft first, then Kindling, SCP, Depths, Minecraft, Cats, Clankers, Yu-Gi-Oh!, Pokémon, Finance, Magic. Their lists come to `docs/cards/hands/<game>.md`.
+2. **A count of whole matches beside it,** by programs: who wins with what, which cards nobody plays, when a match is over before it asks anything, which great turns come too cheaply. No number of any game is changed before its count is there. Hands never judge how hard or how even a game is.
+3. **One large thing** for the whole shelf or for the game that needs it most, chosen when the first lists and counts are in.
+4. Done when two rounds of new players find nothing wrong and nothing they cannot tell. Nothing is begun because there is room for it.
+<!-- /hands -->
+
+## What was tried and did not work
+
+Shares are wins of 100 with their 95% margin.
+
+**The computer's play**
+- Guessing hidden cards better: a Hard that sees every hidden card wins only 47 to 62 against ours in Clankers, Depths, SCP, Yu-Gi-Oh! and Magic. There is little to win.
+- Magic, looking through their whole next turn: 54.8 ± 5.8, for up to 4.4 s a move instead of 0.2 (the slowest tenth). Not taken; the branch `saved/cards-mtg-control` holds it.
+- Nine Fires, the visiting AI's judge (`guide.json`) as Hard's: 56.5 in the first 170 matches, 50.8 in 720.
+- Counting whole matches to prove a small mend of the computer's choices: eight such counts came out between 49 and 52, with margins of 2 to 5. Count how often the choice differs, and play both choices on from those moments.
+
+**The decks**
+- Changing one card at a time, 45 matches a trial: 1,583 matches in Finance and nothing found. What works: every match tries many changes at once, a fit says what each is worth, then the whole new list is proved on fresh deals (branch `saved/cards-labs`, `coordinator/reports/even/`, `fit.py` first).
+- Believing the matches a change was picked by: Pokémon's best swap stood at 56.8 with them and at 55.0 ± 5.7 on fresh deals alone.
+- Magic's lists: three rounds, two dozen changes, ten new cards, some 3,000 matches, and still 15 of 28 pairings beyond 60 to 40; the last rebuilt lists went from 42, 43 and 35 to 39, 32 and 37 on fresh deals. Never tried: Landfall and Red a card or two weaker.
+- One card for a pairing that is uneven in opposite ways on the two strengths (Burn against Goat Control, SCP's Corridor on Regular): what helps one hurts the other.
+- Evening the decks before the computer's play is finished: Nine Fires, Depths and SCP had to be counted anew after Hard got stronger. The decks come last.
+- A pairing counted from one seat: Minecraft's Builder won 71 of 100 against the Dominion so (55 matches), 58 ± 12 from both seats.
+
+**The page**
+- A strip of words over the card one takes up, on a phone: two critics asked for it, the ruling is an icon and its number, explained under a held finger.
+- The held card drawn at 12 pictures a second to save work: it reads as a stutter, and moving it costs next to nothing.
+- Filtering a painting into stained glass: faces are ruined. A pane keeps its figure whole; the lead runs round it and only the ground is cut.
+- Boards laid out as flat dashboards: they lost all seven comparisons.
+
+**The way of working**
+- Many tests: about 16,000 on the server's side became 1,900: most of them said again what the code beside them says. Write one for a real bug, a ruling or a promise of the game, and see it red once (`docs/yard/TESTS.md` on `yard-trunk`).
+- Twelve builders on eight cores: load 25 to 40, page tests time out and pass alone, a measured time says nothing. Six builders, three heavy things at a time, and one browser each is what such a machine carries.
+- One critic's round after another: fourteen of them passed over a fault that lay in all twelve games (a door opened by its address). Three new players at the seat met it within the hour.
+
+## How a game is counted and played by program
+
+From the repository's root. Python 3.12 with `requirements-server.txt`, `pytest`, `pytest-asyncio`, `pytest-xdist`; the client with `npm ci` in `frontend/`; `playwright` for whatever opens a page.
+
+| What | Command |
+|---|---|
+| Which deck wins, who begins, cards never played (a minute; more with `--seconds`) | `python scripts/yardstick.py finance hard` |
+| Is this bot better than that one, same deals, both seats | `python scripts/yardstick.py finance hard:nodes=200 hard` |
+| A visiting AI against Hard, through the door a person's AI uses | `python scripts/table/ai_series.py hearthstone --matches 6 --at http://127.0.0.1:8130` |
+| A new player at a page, press by press | `scripts/table/hands/README.md`: a server, `seat.sh`, an agent with `PAPER.md` |
+| The match a player stood in, at that picture | `python scripts/table/hands/stand.py cats cats-desk 41` |
+| Is every door whole on the page | `SERVER=http://127.0.0.1:8131 node scripts/shelf/doors.mjs` |
+| Did a change leave the rules as they were | `python scripts/engine/same_games.py record before.json`, the change, again, then `compare` |
+
+A server of your own: `cd frontend && npx vite build`, then `uvicorn src.server.main:socket_app --port 8131`. The rules run four times as fast when compiled (`scripts/compile_cores.py`), and Hard
+thinks by the clock: play against a compiled build, or it is weaker than on the site. New players and test programs never go to the live site.
+
+## How a build goes up
+
+1. Join `main` into `cards/main`; run the type check and every page test, every server test, the compiled run (the rules as the image has them, `tests/table` on them, no client files), and one match through the page for each game changed.
+2. If `src/server` changed, somebody who did not write it looks at the change for ways in. If a board was drawn anew, its picture on the front page is taken again (`node scripts/shelf/shoot.mjs --stale`).
+3. Name one full commit of `cards/main`, with what a player will notice in at most seven plain points and what is weak. Nobody pushes `main`: the deploy merges it and puts it up minutes later.
+4. When it is up, look there whether it stands and whether the matches that were open go on.
+
+**The deploy refuses** a build that conflicts with `main`; that has lost more than 30 names in quotes from `src/cards` (cards or not: once it was the few words under each cat); or where one of
+`tests/server/test_client_pages.py`, `test_no_agents_for_visitors.py` and `test_deck_ids.py` fails or is gone (it runs them by name). A card that leaves a deck stays in the code: matches that hold it need it, and only its owner deletes cards.
+
+**Open matches live through it:** the position lies beside the moves (`TABLE.md`, rule 13), the page takes one step, "The game was updated". It fails when the disk has under 2 GB free (no positions are written then), and once failed because the compiled and the plain form wrote the fields in another order; `tests/table/forms.py` writes in one form and reads in the other.
+
+## What surprised us
+
+**The compiled rules** (mypyc, `scripts/compile_cores.py`) break where plain Python does not, in the middle of a match:
+- `x = [None] * n` or `got = ()` without a type: the compiler holds that nothing else is ever in it. Say `got: tuple = ()`. The same for a name used for two kinds of thing, and for a field read again after `= None` in the same function.
+- A list handed to a function that asks for a tuple throws. `vars(x)` and `__slots__` are not there: `names_of(type(x))` in `src/table/keep.py`. A class whose constructor needs arguments needs a `copy()`.
+- A core whose files the `Dockerfile` does not copy into its stage `cores` threw all compiled files away, and nothing said so: Hard was four times slower for an hour and a half. `src.engine.hearthstone_core.__file__` has to end in `.so`.
+
+**The page**
+- The order of the style files hung on the way one came in: opened by its address, a game got the shared styles after its own, and every tie went the wrong way, in all twelve. The build stops now if they leave the first file; look at a door by its address **and** from the front page.
+- A door's picture also stands small in the wiki, without the rest of the door round it: one wiki was an empty page for two hours with every test green.
+- When its drawing process has died twice, Chrome gives no WebGL for two minutes. Ask again later.
+- happy-dom lets go of a `MutationObserver` at the next collection of memory (`frontend/src/test/setup.ts` holds them), and its pages have no layout: what is cut off is seen only in a real browser.
+- A test player that presses before the page has shown the other side's move looks like a fault of the game. Of the faults a script reports first ask whether a slow machine explains them.
+
+**The machine**
+- A Python file changed twice within a second runs from its old bytecode: a planted fault looks green. Give each run a fresh `PYTHONPYCACHEPREFIX`.
+- In a clone made with `--filter`, `git log -S` or `-G` fetches every file there ever was and fills the disk.
+- Two files that differ only in case are one file on a Mac: `node frontend/names.mjs` refuses them.
+- A `timeout` round vitest leaves its helpers running, and four of them grew to 14 GB. End what you started by its number, never by a name everybody uses.
+- A bash script that is running must not be edited in place: write a new file and move it over.
+- A Python test that reads the client's files fails in the image, which has none: `client_source(...)` from `tests/client.py` skips there.
