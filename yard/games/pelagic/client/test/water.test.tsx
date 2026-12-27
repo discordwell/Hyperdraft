@@ -110,6 +110,23 @@ describe("a fish let go", () => {
     expect(met).toBeGreaterThan(0);
   });
 
+  // Regression (the Man o' War, played by finger, 2026-12-27): the shield of a strike lay half under the body before it, and whoever was
+  // let go on the shield went to strike that body, three times out of four.
+  it("guards where it is let go on a shield that lies half under a body, and strikes the body over its middle", () => {
+    const s = stateOf(new Water({ hunt: "boss-1d", floor: Array<string>(6).fill("rockfish") }).end());
+    let half = 0;
+    for (const box of BOTH) for (const { way: { lane: { ref } } } of into(s, box).scene.lanes.values()) for (let there = 0; there < 4; there++) {
+      const { b, u, scene } = into(s, box, (q) => ({ ...q, fish: q.fish.map((x, i) => (i < there ? { ...x, order: { kind: "g", guards: ref } } : x)) })), f = b.fish.at(-1)!;
+      scene.may = () => true;
+      const q = guardSpot(scene.lanes.get(ref)!.way, there, there + 1, u);
+      const bodies = b.kin.filter((k) => k.part).map((k) => ({ k, a: scene.actor(k.fig)! })), at = (p: Pt) => placeAt(scene, p, f, { kind: "s" })?.order;
+      if (bodies.some(({ a }) => Math.abs(q.x - a.x) < a.w / 2 && Math.abs(q.y - a.y) < a.h / 2)) half++;
+      expect(at(q), `${there} before ${ref} on a ${box.form}`).toEqual({ kind: "g", guards: ref });
+      for (const { k, a } of bodies) expect(at(a), `over ${k.name} on a ${box.form}`).toEqual({ kind: "s", at: k.uid });
+    }
+    expect(half).toBeGreaterThan(0);
+  });
+
   // Regressions: a new one led to the hand said nothing there (a stranger, 2026-12-23), nor did one with no Rise (2026-12-24); on a
   // hunt's first turn he led two fry into the strikes of the next, and nothing said a word (a stranger, 2026-12-24).
   it("says why it may not go to the hand, and that a strike comes only next turn", () => {
