@@ -45,7 +45,7 @@ const ROOM = 0.6;
 /** The first page: his room, a Saturday at seven in the morning, and one mower outside. */
 export function TitlePage({ box: { size: { w, h } } }: Props) {
   // On a phone the shell's title is two columns, its name and what can be pressed.
-  const phone = useForm() === "phone", room = w * (phone ? 0.34 : ROOM);
+  const phone = useForm() === "phone", room = phone ? Math.min(w * 0.34, w - 540) : w * ROOM;
   return (
     <>
       <Bedroom w={room} h={h} him={FIRST_DAY} angry photos={false} mows={[]} phone={phone} />
