@@ -17,7 +17,8 @@ export const PEOPLE = {
   pim: { name: "Jane Novak", was: "freighter captain, threw her cargo at pirates", from: "hard" },
   ulla: { name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard" },
   keepDry: { name: "Orrek", was: "carried containers, two at a time", from: "hard" },
-  sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },
+  // Asked for so by the owner, 2026-12-27: that she is a Bitaxi is read at once, and her name is one as they have them (Poy Ty Ruy). She was "The Sixtieth".
+  sixtieth: { name: "Koy Ra Tey", was: "a Bitaxi, told ships when to strike", from: "hard" },
   lunt: { name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere" },
   bashir: { name: "Bashir Noor", was: "carried light into dark quarters", from: "hard" },
   colin: { name: "Colin", was: "grew green skin for burn wards", from: "hard" },

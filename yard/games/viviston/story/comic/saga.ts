@@ -10,6 +10,7 @@ const SHE: Says = { they: "she", their: "her", them: "her" }, HE: Says = { they:
 export const IT: Says = { they: "it", their: "its", them: "it" };
 export const PRONOUN: Readonly<Record<PersonId, Says>> = {
   tam: SHE, pim: SHE, ulla: SHE, keepDry: HE, sixtieth: SHE, lunt: SHE, bashir: HE, colin: HE, esperanza: SHE, bernadette: SHE, obuya: HE, usher: HE, wilf: HE, claire: SHE, maud: SHE, doreen: SHE, szabo: HE, petty: HE, luis: HE, agnieszka: SHE, abernathys: THEY, nasrin: SHE, ngaire: SHE, lucian: HE, ifeoma: SHE, fatoumata: SHE, warden: HE, sunny: SHE, junho: HE, wiebke: SHE, norm: HE,
+  oksana: SHE, achille: HE, dot: SHE, tariq: HE, gwen: SHE, kostas: HE, buzz: HE, haroldIris: THEY, verity: SHE, ambrose: HE, breshka: SHE, moira: SHE,
 };
 
 /** What is seen, for whoever has the page read out. */

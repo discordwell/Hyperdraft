@@ -28,8 +28,8 @@ export const LOOKS = {
     pic: "Orrek, who was born one of a warlike alien people, deserted, asked for a human body and carried containers with it, two at a time; it is brand new, and he is very careful with it: a gigantic, broad, gentle young man with dark bronze skin without a single line or scar, a shaven head, a strong jaw and astonished light eyes. The one change: four arms, two complete pairs of mighty shoulders one below the other, perfectly made, because he did not see why anybody would stop at two. A rough brown jersey that somebody has knitted with four sleeves. On three of his hands he balances a stencilled freight crate without legible text; with the fourth he touches his own new ear.",
   },
   sixtieth: {
-    look: "A Bitaxi, as she was hatched. The other end of the line round her waist is in her own hand.",
-    pic: "The Sixtieth, no human being but one of the Bitaxi, an alien people of nomads who descend from flying creatures, as a bird of prey and a heron might after a hundred million years of thinking: tall, narrow, very upright, hollow-boned and light, a long neck, a narrow head with large, forward-looking, intelligent dark eyes and a short, blunt, ivory beak as part of a mobile face that can show regret; close, fine, slate-blue plumage like short velvet; long thin arms folded like wings, with three long fingers. She wears what a family of travellers has worn for sixty generations: a long, light, dark green wrapped coat with many small pockets, a seedling in one of them, and a loose tether round the waist, whose other end she holds in her own hand and has just untied.",
+    look: "A Bitaxi, alone among humans: a bird's head on a long neck, slate-blue down, a green coat with a seedling in the pocket.",
+    pic: "Koy Ra Tey, no human being but one of the Bitaxi, an alien people of nomads who descend from flying creatures: very tall, very narrow and light, a long feathered neck, a small narrow bird's head with a short blunt ivory beak, large dark forward-looking eyes and a loose crest of dark plumes; close slate-blue plumage like short velvet; two long thin arms with three long feathered fingers each, two long thin bird's legs with three-toed feet. A long dark green wrapped travelling coat with many small pockets, a green seedling growing out of one of them, a yellow cord round the waist. She perches where others sit, and sleeps on one leg. What she does is a sign with one finger: not yet.",
   },
   lunt: {
     look: "Ears like folded sails, which hear an engine being made ready.",
@@ -144,6 +144,56 @@ export const LOOKS = {
   norm: {
     look: "A terrato, and the largest there is.",
     pic: "Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; red-brown, paler where it grips. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
+  },
+
+  // Twelve more, 2026-12-27. Who is a terrato among them is built for one trade as the others are: Oksana a table on four pillars, Dot a ball with a wrecking ball for a hand.
+  oksana: {
+    look: "A terrato as broad and flat as a table for ten. Her partners' footprints are worn into her back.",
+    pic: "Oksana Bilyk, the bottom of a human pyramid of nineteen people: a terrato, a body broad, low and square like a big table for ten, with a perfectly flat back and rounded edges, thick smooth deep teal-green hide like a tyre's, on exactly four short thick pillar-like tentacles, one at each corner, each ending in a broad flat pad. In the middle of the narrow side in front one human face, broad and round, about forty-five, rosy cheeks, short black hair with a fringe, a gold tooth. All over her flat back the soles of many bare feet are worn pale and smooth into the hide, in pairs.",
+  },
+  achille: {
+    look: "His legs are each longer than a grown man is tall, and he puts his feet down as if the floor were asleep.",
+    pic: "Achille Fontenot, who taught ballroom dancing for sixty years, a slender, very upright, dignified Black gentleman of over seventy with short white hair and a thin white moustache, in a short, close, plum-red jacket and narrow cream trousers. The one change: his legs. He has two, as everybody has, but each is longer than a grown man is tall, slim and strong, with one knee and an ordinary foot in a polished black shoe, so that his hips are above the heads of the others.",
+  },
+  dot: {
+    look: "A terrato, round as a ball. One of her four arms ends in a wrecking ball, and she tries to hide it.",
+    pic: "Dot Kowalski, a wrecker who knocked ships down with other ships: a terrato, a big round ball of a body with thick smooth navy-blue hide like a tyre's, and in the front of it one quite small, sweet, pointed human woman's face of about thirty-five with freckles, round spectacles and neat fair hair with a parting. Exactly four thick tentacles, of which the fourth ends in an enormous, hard, scarred ball as big as a barrel, which she would rather nobody noticed.",
+  },
+  tariq: {
+    look: "Six long arms around a short trunk, like the spokes of a wheel, and no legs at all.",
+    pic: "Tariq Benali, a juggler of twenty-eight, a slim, dark-eyed, cheeky North African man with black curls, a small moustache and one gold earring. The one change: he has a head and a short, strong trunk, and round this trunk, like the spokes of a wheel, exactly six long, bare, sinewy brown human arms with a hand each, and no legs: two at the shoulders, two at the middle, two at the hips. A sleeveless, close, mustard-yellow wrestling suit with six openings. Nine things are in the air around him.",
+  },
+  gwen: {
+    look: "Under her chin sits a red pouch. When she speaks up it is as large as a beach ball, and the whole harbor hears her.",
+    pic: "Gwen Pritchard, a union steward who called out whole harbors, a small, square, weathered Welsh woman of sixty with a strong jaw, short iron-grey hair and very blue eyes. The one change: her throat. From the chin to the breastbone she has a pouch of bright red, thin, living skin as a frigate bird has; at rest it hangs in soft folds like a scarf, and when she speaks to more than two people it stands out in front of her, round and tight, as large as a beach ball. A thick dark docker's jacket, sleeves rolled up, a pencil behind the ear, a clipboard.",
+  },
+  kostas: {
+    look: "A pouch of his own skin across his belly, as a kangaroo has. It is always full, and it rattles.",
+    pic: "Kostas Vellis, who smuggled guns into the dark city, a broad, cheerful, sun-browned Greek man of sixty-six with a white stubble beard, a gap between the teeth and innocent eyes. The one change: his belly, which is a pouch: a deep, wide pocket of his own strong skin across the whole front of him from hip to hip, as a kangaroo has, open at the top, and things of all kinds look out of it. A short open jacket and a shirt that ends above the pouch, wide trousers.",
+  },
+  buzz: {
+    look: "Eyes like a chameleon's, in two little turrets. Each looks where it likes.",
+    pic: "Buzz Halloran, a sports announcer, now the voice of Rebel Radio, a lively, long-faced, red-haired man of fifty-two with a big mobile mouth and a great wave of hair. The one change: his eyes, which are a chameleon's: two round turrets of fine-grained, freckled skin that stand out to the sides of his face, with a small bright eye at the tip of each, and each looks somewhere else. A loud checked jacket, a loosened tie, headphones round the neck, a small battered steel microphone in the hand.",
+  },
+  haroldIris: {
+    look: "Two heads on one body. He has the left arm, she has the right one.",
+    pic: "Harold and Iris, married for forty years, who had themselves joined in one body: one sturdy, comfortable, ordinary body with two arms and two legs and a very broad pair of shoulders, and on it, side by side, two heads of people of about seventy: on the left Harold, bald, round, mild, with thick glasses, and on the right Iris, narrow, lively, with a silver bob and a raised eyebrow. One wide knitted cardigan with two collars. His hand and her hand are folded in each other in front of them.",
+  },
+  verity: {
+    look: "A shark's skin, grey on top and pale below, a fin through the back of her jacket, and she never stands still.",
+    pic: "Verity Cole, a lawyer who sued whole fleets, a tall, slim, very elegant Black woman of fifty in a severe, narrow, dark charcoal suit, close-cropped hair. The one change: her skin is a shark's, smooth slate grey on the back of head, neck and hands and pale on face and throat, and out of a neat slit in the back of her jacket rises one curved grey fin. She has to keep walking to breathe, so she is always in the middle of a long stride.",
+  },
+  ambrose: {
+    look: "Mushrooms grow out of his shoulders and his head, in steps, like the ones on an old tree.",
+    pic: "Ambrose Toller, a mushroom farmer who grew them on himself, a tall, stooping, soft-spoken, pale man of sixty-three with a long kind face and pale eyelashes. The one change: mushrooms grow on him, out of his shoulders in broad overlapping shelves, cream, ochre and rust, like epaulettes, and in a thick cluster of round caps on the top of his head in place of hair. A brown, collarless, open-shouldered linen shirt cut to leave them room, a small curved knife at the belt.",
+  },
+  breshka: {
+    look: "A Melk: broad, bent, tusks, and forearms like saws, with a notch in them for every ship.",
+    pic: "Breshka, a Melk, an alien between an ape and a mantis, who boarded ships for Talok and was never paid: very broad in the shoulders and bent forward, taller than a human though she stoops, a broad flat head with a heavy brow and jaw and two small tusks, small deep-set orange eyes far apart, a rust-brown mane tied back over a dark bottle-green hide, and two long forearms edged with black teeth like a saw, many of them filed with small notches. Old boarding armour in three colours of other people's hull paint, and over it somebody's knitted scarf. She is not a monster and not a joke: a tired professional who wants her money.",
+  },
+  moira: {
+    look: "Eight inches tall, in proper work clothes, with a wrench to match.",
+    pic: "Moira Finch, an inspector of pipes from the inside, a brisk, wiry, brown-haired woman of thirty-nine with a smudge on her cheek. The one change: she is eight inches tall, in every proportion like anybody else. Grey overalls with many tiny pockets, a coil of thread for a rope over the shoulder, a wrench as long as a match, a lamp on the forehead that is switched off. She is always seen beside something of ordinary size.",
   },
 } as const satisfies Record<PersonId, Looks>
 

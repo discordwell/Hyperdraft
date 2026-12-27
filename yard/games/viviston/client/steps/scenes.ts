@@ -488,4 +488,29 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "Both hit, unasked", acts: ["end"], during: true, arrow: ["me", "f"], hits: ["f"] , now: { me: "gone", b: "gone" } },
     { says: "New hands come", acts: [], arrow: null, hands: true },
   ] } },
+  qoksana: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "oksana", f: [40, 14], deck: true }, steps: [
+    { says: "Hold a ship", acts: ["grab:b:f"] },
+    { says: "A hand on it", acts: ["grab:c:b", "grab:me:c"], arrow: ["me", "c"] },
+    { says: "All in one place", acts: ["end"], arrow: null, hands: true },
+  ] } },
+  qachille: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "achille", f: [60, 14] }, steps: [
+    { says: "Hold a ship", acts: ["grab:b:f"] },
+    { says: "A hand on it", acts: ["grab:c:b", "grab:me:c"], arrow: ["me", "c"] },
+    { says: "All their grip", acts: ["end"], during: true, arrow: ["b", "f"], hits: ["f"] },
+  ] } },
+  qdot: { as: { cast: { me: "palm", b: "palm", p: "dot", f: [24, 2], g: [60, 14] }, steps: [
+    { says: "Catch a ship", acts: ["grab:me:f", "grab:b:f"], arrow: ["me", "f"], caught: ["f"] },
+    { says: "Throw it", acts: ["end", "throw:f:g"], during: true, hits: ["g"] },
+    { says: "It is whole: again", acts: ["throw:f:g"], during: true, hits: ["g"] },
+  ] } },
+  qtariq: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "tariq", f: [90, 14], box: 8, s: 8, t: 8 }, steps: [
+    { says: "The first: half", acts: ["grab:me:box", "grab:b:s", "grab:c:t", "end", "throw:box:f"], during: true, hits: ["f"], now: { box: "gone" } },
+    { says: "The second: twice", acts: ["throw:s:f"], during: true, hits: ["f"], now: { s: "gone" } },
+    { says: "Then three times", acts: ["throw:t:f"], during: true, hits: ["f"], now: { t: "gone" } },
+  ] } },
+  qharoldIris: { as: { cast: { me: "palm", b: "palm", c: "palm", p: "haroldIris", f: [90, 60] }, steps: [
+    { says: "Two hands on it", acts: ["grab:b:f", "grab:me:f"] },
+    { says: "Each has both grips", acts: ["end"], during: true, arrow: null, hits: ["f"] },
+    { says: "A third spoils it", acts: ["grab:c:f", "end"], during: true, arrow: null, hits: ["f"] },
+  ] } },
 };

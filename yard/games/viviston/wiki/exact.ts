@@ -474,6 +474,18 @@ export const EXACT_PEOPLE: Readonly<Record<string, string>> = {
   wilf: "Half of the number it had before the throw, rounded down. The hand has let go, and holds it again.",
   maud: "Every hand that is empty as the turn ends, also one that threw, hit or let go. One hurt for each, before anything bleeds, and half of an odd grip is rounded up. After that they go among the spent like any empty hand.",
   ifeoma: "They need not follow each other. An act is a grab, a throw, a hit, a hand that takes over from another, or a use. Letting go is none, and neither is standing something in front of another bay. The ships do nothing at all: they do not burn you either.",
+  oksana: "It does so from the moment another hand is on it, and takes its place again once none is. The hand that holds the other one takes a place as always. A hand that is taken over from another is still held, so nothing comes down. If the lowest hand opens, the hands on it open too, as they always do.",
+  achille: "Each hand gives the grip it has itself, without what others lend it. It counts for squeezing and for catching. Alone on a ship means that no other hand holds that ship, and none holds this hand. A hand with 1 grip that is alone there still holds, but neither squeezes nor catches.",
+  dot: "It comes back to where it was, with all hands on it, and only the hand that threw it has had its act: another one can throw it again in the same turn. The other ship is hurt as always. A hand whose grip runs out by it lets go.",
+  tariq: "Containers, wrecks, missiles, ships and hands, whichever hand throws them, and also what a hand throws by its own words. The half is rounded down. Where something is thrown harder anyway, that is multiplied, too.",
+  gwen: "By the lights there are at that moment, rounded down. The dockers squeeze as the turn ends, as hands do, and count for catching, so a small ship can be caught with no hand on it. It takes a hand to throw it. With fewer than 10 lights nobody comes. In the last battle they come beside the Swarmers.",
+  kostas: "One that drifts at that moment. When the last ship leaves its wreck adrift you have one more turn to take it, or to leave it. One that is held, stands before a bay or is in a bay is yours as always. A wreck that pays nothing gives no light.",
+  buzz: "Half of the lights there are at that moment, rounded down, on top of whatever else makes the throw harder. If the city has no light, it adds nothing.",
+  haroldIris: "It counts for squeezing and for catching. Each gets the grip the other hand has itself, without what others lend it. Hands on those hands do not count as a third.",
+  verity: "Its size at its largest, not what was left of it. It does not matter who or what closed the wound. If the ship is caught or out of reach, it is hurt all the same.",
+  ambrose: "Only containers in your bays: not one in a hand, not one before a bay, and no wreck. After the squeeze, before the ships strike. It is for this fight only: a larger container pays no more. With no container in your bays it takes no blood.",
+  breshka: "Hands that come later have it, too. It counts for squeezing and for catching, on wounds and containers as well. It does not make a hand hold for longer. On the first turn a hand cannot take another hand either.",
+  moira: "Rounded down, from the hull it has at that moment. It is the first ship that is caught in the fight, by whatever catches it. A ship whose number is no hull does not count.",
 };
 
 export const EXACT_ARMS: Readonly<Record<string, string>> = {
