@@ -6783,3 +6783,11 @@ Of the opening in its new look, in the same message:
 About 23:27 UTC, of cards that pay for themselves (5.232), and of the staff in Everybody Back In:
 
 > see how often such things exist in other deckbuilder roguelikes. Agreed on staff diversity as well, though by default them being grim old men *does* fit the Foundation!
+
+### 5.235 The beaten captain's ship, in its starter version (PONDEROUS, 2026-12-27)
+
+About 23:40 UTC, of the proposal that whoever beats a captain can set out in his ship from the next run on:
+
+> Yes on ponderous, though if there are like starter & boss varieties can we make it so that if you beat the boss (actboss, maybe miniboss), you get to start in the starter version?
+>
+> b/c if the boss ships are turbo-upgraded we'll need to balance for that
