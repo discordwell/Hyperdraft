@@ -1161,7 +1161,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
     return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
   });
-  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], rides: [...riders].flatMap(([who, { feet }]) => (feet === undefined ? [] : [who])), hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), over: m.obs?.inner.screen.view !== "encounter", hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], rides: [...riders].flatMap(([who, { feet }]) => (feet === undefined ? [] : [who])), hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
@@ -1575,7 +1575,7 @@ const snapWords = (n: number, times: number, w: Called): string =>
 /**
  * What the dark does in each place, in one line, which the dark's sign beside the act's name on its map says in its tooltip:
  * on the meadow it hides a move, in the caves it makes a night thing Ravenous (whose own sign and
- * number stand on its plate), and in the Old Country it hides a move. `more`: how much harder the caves' night things hit.
+ * number stand on its plate), and in the King's Country it hides a move. `more`: how much harder the caves' night things hit.
  */
 export const darkLine = (place: Place, more: number): string =>
   place === "fell" ? "In the dark, foes hide their moves." : place === "salt" ? `In the dark, night things hit ${more} harder.` : "Foes hide their moves until a light stands.";
@@ -1589,7 +1589,7 @@ export const darkLine = (place: Place, more: number): string =>
 const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: (w: Called) => string }>> = {
   fell: { title: "In the dark", line: (w) => `You can't see ${w.his} next move. A light you set down lights ${w.him}.` },
   salt: { title: "In the dark", line: () => "Night things hit harder in the dark. A light you set down ends that." },
-  // The Old Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
+  // The King's Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
   // glare): T7 r9 fight unit, 2026-12-11, ask T4-pack-names.
   hall: { title: "In the dim starlight", line: (w) => `You can't see ${w.his} next move. A light you set down shows it.` },
 };

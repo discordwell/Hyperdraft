@@ -48,8 +48,8 @@ export function tierName(tier: number): string {
   return TIER_NAMES[tier] ?? `${TIER_NAMES[TIER_NAMES.length - 1]} +${tier - (TIER_NAMES.length - 1)}`;
 }
 
-/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the Old Country). */
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the Old Country" };
+/** The place's name as the screen says it, by its key (`fell` is the meadow, `salt` the caves, `hall` the King's Country). */
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { fell: "the meadow", salt: "the caves", hall: "the King's Country" };
 
 export { levels };
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -206,7 +206,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t, null) * sizeAt(t, { m: 1, plus: 0 }, tier);
-      const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
+      const out = [`a card left of a wall heals it ${gives}${op.who === null ? "" : `, one right of it hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
@@ -367,8 +367,8 @@ function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean)
   if (wall.guards === true) out.push(`${wall.byWall === true ? "Beside another wall, what" : "What"} it gains is your Guard too`);
   if (spike) return out;
   // 21 letters with its stop, one line on a phone's card: a letter more and Turf Wall has no room for its picture (2026-12-24).
-  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Broken, it stands up");
-  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Broken, it stands up again unless a card is laid over it");
+  if (wall.fall === "flat" || (wall.fall === undefined && t.wallFlat === "keeps")) out.push("Stands up again if broken");
+  else if (wall.fall !== "leaves" && t.wallFlat !== "leaves") out.push("Stands up again if broken, unless a card is laid over it");
   return out;
 }
 
@@ -460,7 +460,7 @@ const OPENS: readonly { readonly on: RegExp; readonly first: (m: RegExpExecArray
   { on: /^Give (\d+ [A-Z][a-z]+)(?:, | |$)(.*)$/, first: (m) => [m[1]!, m[2]!] },
   { on: /^Give (every[a-z ]*?|the last foe) (\d+ [A-Z][a-z]+)(.*)$/, first: (m) => [m[2]!, `${m[1]}${m[3]}`] },
   { on: /^(The next card|Cards to its right|Tools to its right) gains? (a|\d+) (levels?)(.*)$/, first: (m) => [`+${m[2] === "a" ? 1 : m[2]} ${m[3]}`, `${m[1]!.toLowerCase()}${m[4]}`] },
-  { on: /^(The next card|Cards to its right) activates? twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
+  { on: /^((?:The next card|Cards to its right) activates?) twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
   { on: /^Light (every foe.*)$/, first: (m) => ["Light", m[1]!] },
   // 2026-12-24: the cards that ask where they lie.
   { on: /^Hit for (\S+?)( times| of)? (the health .*)$/, first: (m) => [`Hit ${m[1]}${m[2] === " times" ? "×" : ""}`, `${m[2] === " of" ? "of " : ""}${m[3]}`] },
@@ -1170,7 +1170,7 @@ function blockSpan(from: number, to: number): string {
 }
 
 /**
- * Where an unlit foe stands, by place: the Old Country's foes stand in starlight too dim to read a move by (2.11; the
+ * Where an unlit foe stands, by place: the King's Country's foes stand in starlight too dim to read a move by (2.11; the
  * story's 5.3), not in a dark of their own (T5 r3 looker-screen S21 found a place's light called a dark).
  */
 const UNLIT: Readonly<Record<Place, string>> = { fell: "in the dark", salt: "in the dark", hall: "in the dim starlight" };
