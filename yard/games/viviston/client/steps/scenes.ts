@@ -505,7 +505,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { b: "palm", c: "palm", f: [40, 14], deck: true }, steps: [
       { says: "Put it on a hand", acts: ["grab:b:f", "grab:me:b"], hands: true },
       { says: "A new hand comes", acts: [], arrow: null, hands: true },
-      { says: "Another joins: another comes", acts: ["grab:c:me"], hands: true },
+      { says: "Another joins, another comes", acts: ["grab:c:me"], hands: true },
     ] },
     metal: { cast: { b: "palm", c: "palm", f: [40, 14], deck: true }, steps: [
       { says: "Put it on a hand", acts: ["grab:b:f", "grab:me:b"], hands: true },
