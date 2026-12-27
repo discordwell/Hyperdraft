@@ -69,15 +69,36 @@ export const rucksack = (ribbons) => (f, N, B, ch, person) => {
   f.after.push(() => { const c = f.code('strapD', 2), d = f.code('strapD', 1); for (const s of [-1, 1]) for (const k of r.zoom > 1.4 ? [0, 3, 6, 9] : [0, 7]) r.stroke([[N.shoulderH - 0.6, 56], [N.shoulderH - 3.6, 42], [N.chestH - 1, 40], [N.waistH + 2, 56], [N.waistH - 1, 86]].map(([h, q]) => f.onTop(N, B, G, h, s * (q + k), ch, 0.5)), k === 0 ? d : c, 2.2, G.name) })
 }
 
-// The lanyards of everybody he has signed, slung over his near shoulder, their old staff cards at the end
-export const LANYARDS = { lanyard: '#c8402f', lanCard: '#efe8d6' }
-export const lanyards = (n) => (f, N, B, ch, person) => {
-  if (ch.lie) return
-  const r = f.r, tops = person.wear.top, G = tops[tops.length - 1], sw = ch.sway ?? [0, 0, 0], m = B.chest.m, one = (name, mat, o) => r.addPart(name, { mat: f.mat(mat), group: name, line: 0.3, weak: true, tones: [-0.1, 1.1, 2], ...o })
-  for (let i = 0; i < Math.min(n, 10); i++) { // a third row would lie over his own tag
-    const lane = (i * 2) % 5, row = Math.floor(i / 5), a = -(20 + lane * 7), over = 0.7 + row * 0.7, on = (h, d, l = over) => f.onTop(N, B, G, h, d, ch, l)
-    const hs = N.chestH - 2, L = 13.6 - row * 3.6 + ((i * 3) % 4) * 1.1, lay = (h, k, l = over) => add(on(h, a, l), mul(sw, 0.5 * k)), end = lay(hs - L, 1, over + 0.5)
-    f.tube(one('lanyard ' + i, 'lanyard'), [[on(N.shoulderH - 0.4, a * 1.2 - 8), 0.75, 0.4], [on(N.shoulderH - 4, a * 1.08), 0.75, 0.4], [lay(hs, 0), 0.75, 0.4], [lay(hs - L / 2, 0.4, over + 0.3), 0.75, 0.4], [end, 0.7, 0.4]], m[2], { cols: 6, e: 4 })
-    f.tube(one('card ' + i, 'lanCard', { line: 0.2, weak: false }), [[end, 1.5, 0.35], [lay(hs - L - 3.6, 1.2, over + 0.6), 1.5, 0.35]], m[2], { cols: 6, e: 6 })
-  }
+// The staff cards of whoever he has signed, on their lanyards over his near shoulder, fanned like a hand of cards. They are set
+// pixel by pixel, for six of them have to be told apart on a man of 105 pixels (the fight) and still be colours on one of 56
+// (the map). cards: [{ band, skin, hair, shirt }] as names of colours, the oldest first; the last six are seen.
+export const SEEN = 6
+export const LANYARDS = { lanWhite: '#f1ead9', lanLine: '#8b8378', lanInk: '#1b1315' }
+export const lanyards = (cards) => (f, N, B, ch, person) => {
+  if (ch.lie > 0.3) return
+  const r = f.r, tops = person.wear.top, G = tops[tops.length - 1], sw = ch.sway ?? [0, 0, 0], L = cards.slice(-SEEN), n = L.length, big = r.zoom > 1.4, small = r.zoom < 0.75
+  const on = (h, d, l = 0.8) => f.onTop(N, B, G, h, d, ch, l), mid = -30, hang = -24, low = N.waistH + (big ? 1.6 : small ? -0.5 : -1) + 5 * clamp((ch.seat ?? 0) * 2), o = sub(on(low, hang, 3), on(low, hang, 0)), face = o[2] / (Math.hypot(...o) || 1); if (face < 0.15) return
+  // a card: how wide and high without its edge, and how far the next one lies
+  const [w, h, far] = big ? [6, 8, 5] : small ? (n > 3 ? [1, 3, 2] : [2, 3, 3]) : [3, 6, 4], q = add(on(low, hang, 1.6), mul(sw, 0.5)), X = r.sx(q), Y = r.sy(q), z = Math.max(r.sz(q), r.sz(on(low - 4, hang, 1)), r.sz(on(low - 8, hang, 1))) + 2.2, side = clamp(face * 1.15), wide = side < 0.6 ? Math.max(1, w - (big ? 2 : 1)) : w
+  // they hang before the belly and not in it, and stay on his front, however he is turned: as far as one sees it, and closer together when that is little
+  const seen = []; for (let d = -80; d <= 60; d += 10) { const a = on(low, d, 0.4), b = sub(on(low, d, 2), a); if (b[2] > 0.25 * Math.hypot(...b)) seen.push(r.sx(a)) }
+  const x0 = Math.min(X, ...seen) + wide / 2, x1 = Math.max(X, ...seen) - wide / 2 + 0.5, step = Math.max(side > 0.6 ? (big ? 4 : small ? 2 : 3) : 1, Math.min(Math.round(far * side), n > 1 ? Math.floor((x1 - x0) / (n - 1)) : far)), half = (n - 1) / 2 * step, C = clamp((X - x0 - half) / Math.max(0.01, x1 - x0 - 2 * half)) * Math.max(0, x1 - x0 - 2 * half) + x0 + half
+  const dot = (x, y, name, tone, zz = z) => { if (x < 0 || y < 0 || x >= r.W || y >= r.H) return; const i = y * r.W + x; if (r.part[i] && zz < r.idz[i] - 0.01) return; r.idx[i] = f.code(name, tone); r.idz[i] = zz }
+  const at = L.map((_, i) => { const m = i - (n - 1) / 2; return { x: Math.round(C + m * step - wide / 2), y: Math.round(Y - (big ? 0.55 : small ? 0 : 0.34) * m * m) + (small && i % 2 ? 1 : 0) } })
+  // the bands: together on the shoulder, apart where the cards hang
+  const lines = L.map((c, i) => { const m = i - (n - 1) / 2, k = big ? 1.5 : 0.8, p = [on(N.shoulderH - 0.4, mid * 1.5), on(N.shoulderH - 4, mid * 1.3), on(N.chestH - 1, mid * 1.05, 1.2)].map((v, j) => [r.sx(v) - 0.5 + m * k * (0.7 + j * 0.15) * side, r.sy(v) - 0.5, r.sz(v)]); p.push([at[i].x + wide / 2 - 0.5, at[i].y - 1, z]); return p })
+  const run = (p, put) => { for (let j = 1; j < p.length; j++) { const [ax, ay, az] = p[j - 1], [bx, by, bz] = p[j], k = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay)))); for (let t = 0; t <= k; t++) put(Math.round(ax + (bx - ax) * t / k), Math.round(ay + (by - ay) * t / k), az + (bz - az) * t / k) } }
+  const over = (x, y, zz, name, tone) => { const i = y * r.W + x; if (x < 0 || y < 0 || x >= r.W || y >= r.H || !r.part[i] || zz + 2.4 < r.idz[i]) return; r.idx[i] = f.code(name, tone) }
+  if (!small) lines.forEach((p) => run(p, (x, y, zz) => { over(x - 1, y, zz, 'lanInk', 0); over(x + 1, y, zz, 'lanInk', 0); if (big) over(x + 2, y, zz, 'lanInk', 0) }))
+  lines.forEach((p, i) => run(p, (x, y, zz) => { over(x, y, zz, L[i].band, 2); if (big) over(x + 1, y, zz, L[i].band, 3) }))
+  // the cards, the newest in front
+  at.forEach(({ x, y }, i) => { const c = L[i], zz = z + i * 0.05
+    if (small) { for (let a = 0; a < wide; a++) { dot(x + a, y, c.band, 2, zz); dot(x + a, y + 1, 'lanWhite', 2, zz); dot(x + a, y + 2, 'lanWhite', 2, zz) } return }
+    for (let b = -1; b <= h; b++) for (let a = -1; a <= wide; a++) { const edge = a < 0 || b < 0 || a === wide || b === h; if (edge && (a < 0 || a === wide) && (b < 0 || b === h)) continue
+      const m = wide >> 1, in_ = big && b > 1 && b < 6 && a > 0 && a < wide - 1
+      if (edge) dot(x + a, y + b, 'lanInk', 0, zz)
+      else if (b < 2) dot(x + a, y + b, c.band, 2, zz)
+      else if (in_) dot(x + a, y + b, b === 2 ? c.hair : b === 5 ? c.shirt : c.skin, 2, zz)
+      else if (!big && a === m && b < 5) dot(x + a, y + b, b === 2 ? c.hair : c.skin, 2, zz)
+      else dot(x + a, y + b, 'lanWhite', 2, zz) } })
 }

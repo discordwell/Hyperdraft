@@ -1,26 +1,33 @@
 // The door to the figures of Make Them Work! Everything is worked out from what is asked for: the same question gives the
 // same picture, in a page or in node. Nothing is kept but the last drawing of each canvas, to know whether a new one is due.
 import { Raster } from './raster.js'; import { Figure } from './body.js'; import { hero } from './hero.js'; import { GEAR, FOUND } from './gear.js'
-import { blank, POSES, ACTS, stand, walk } from './pose.js'; import { weight } from './actor.js'; import { First, Last, Tag, Bus, Lost, Pass, inWorkShirt } from './scene.js'; import { drawn, entry, someone } from './who.js'
-import { waits, cheers } from './strivers.js'; import { TESS, tessIdle } from './tess.js'; import { greyed } from './colour.js'; import { hash, clamp, smooth, len, sub } from './math.js'; import { soft } from './soft.js'
+import { blank, POSES, ACTS, stand, walk } from './pose.js'; import { weight } from './actor.js'; import { First, Last, Tag, Bus, Lost, Pass, inWorkShirt } from './scene.js'; import { drawn, entry, someone, cardsOf } from './who.js'
+import { MOW, mowing } from './cast.js'; import { waits, cheers } from './strivers.js'; import { TESS, tessIdle } from './tess.js'; import { greyed } from './colour.js'; import { hash, clamp, smooth, len, sub } from './math.js'; import { soft } from './soft.js'
 
 export const HERO = 'doug'
 export const PLACES = ['head', 'torso', 'pants', 'feet', 'gloves']
 /** the fifteen pieces of the game's own list, and a few it does not have */
 export const GEAR_DRAWN = FOUND.map(([id, g]) => ({ id, place: g.place, name: g.name })), GEAR_SPARE = Object.entries(GEAR).filter(([, g]) => g.spare).map(([id, g]) => ({ id, place: g.place, name: g.name }))
 const said = (l) => Object.entries(l).map(([id, p]) => ({ id, says: p.say, seconds: p.T, kind: p.kind ?? 'act' }))
-export const POSES_DRAWN = [{ id: 'idle', says: 'stands, and does what he does on such a day', seconds: Infinity, kind: 'always' }, { id: 'stand', says: 'only stands', seconds: Infinity, kind: 'always' }, { id: 'walk', says: 'walks', seconds: Infinity, kind: 'always' }, ...said(POSES), ...said(ACTS)]
+export const POSES_DRAWN = [{ id: 'idle', says: 'stands, and does what he does on such a day', seconds: Infinity, kind: 'always' }, { id: 'stand', says: 'only stands', seconds: Infinity, kind: 'always' }, { id: 'walk', says: 'walks', seconds: Infinity, kind: 'always' }, { id: 'mow', says: 'pushes a mower, for everybody', seconds: Infinity, kind: 'always' }, ...said(POSES), ...said(ACTS)]
 export const TESS_POSES = Object.entries(TESS).map(([id, p]) => ({ id, says: p.says, seconds: p.T, kind: 'act' }))
 export const WORK_POSES = [{ id: 'work', says: 'at it', seconds: Infinity, kind: 'always' }, { id: 'wait', says: 'sits and cannot sit still', seconds: Infinity, kind: 'always' }, { id: 'signed', says: 'two thumbs up', seconds: Infinity, kind: 'always' }]
 /** who is drawn for good; anybody else is stood in for */
 export const people = () => [HERO, ...drawn()]
 
-const rasters = new Map(), pen = (zoom) => { const key = zoom.toFixed(3); let k = rasters.get(key); if (!k) { if (rasters.size > 12) rasters.delete(rasters.keys().next().value); const w = Math.round(132 * zoom), h = Math.round(158 * zoom), r = new Raster(w, h, Math.round(148 * zoom), { zoom }); rasters.set(key, (k = { f: new Figure(r), r, w, h })) } return k }
+/** The sheet somebody is drawn on at zoom 1, and where their feet are on it (in its middle). With a mower before them it is wider. */
+export const SHEET = { w: 132, h: 158, feet: 148 }, MOW_SHEET = { ...SHEET, w: 176 }
+/** Behind a mower: a pace of two steps takes so many seconds and has ten drawings, and brings them so far on for one point of their height. */
+export const MOW_PACE = { seconds: 0.72, far: 0.3 }
+const MOWERS = ['#5a86a8', '#d8a63c', '#7a9a4c', '#a8605a', '#4f8f86', '#c0784a', '#8c6a9a'], mows = (o) => o.pose === 'mow', sheetOf = (o) => (mows(o) ? MOW_SHEET : SHEET).w
+
+const rasters = new Map(), pen = (zoom, wide = SHEET.w) => { const key = zoom.toFixed(3) + '/' + wide; let k = rasters.get(key); if (!k) { if (rasters.size > 12) rasters.delete(rasters.keys().next().value); const w = Math.round(wide * zoom), h = Math.round(SHEET.h * zoom), r = new Raster(w, h, Math.round(SHEET.feet * zoom), { zoom }); rasters.set(key, (k = { f: new Figure(r), r, w, h })) } return k }
 // what he does by himself: the time is cut into stretches, and each has its pose, drawn by lot out of what he does on such a day
 const STRETCH = 8.6, lot = (seed, n, day, not) => { const l = Object.keys(POSES).filter((p) => POSES[p].kind !== 'end' && p !== not), w = l.map((p) => weight(p, day)); let k = hash(seed * 7 + 3, n) * w.reduce((a, b) => a + b, 0); return l[w.findIndex((x) => (k -= x) <= 0)] ?? l[0] }
 function channels(who, o) {
   const { pose = 'idle', t = 0, day = 0, seed = 1, wait = 0.5, yaw = 0 } = o, c = blank(), style = who === HERO ? smooth(day) : 0.7, act = POSES[pose] ?? ACTS[pose], him = who === HERO, one = him ? null : entry(who)
   if (o.sign === false) c.noSign = true // some poses use the hand that would hold it
+  if (mows(o)) { walk(c, (Math.floor(t / MOW_PACE.seconds * 10 + seed * 3) % 10) / 10, 0.55); MOW(c); c.yaw += 14 + yaw; c.headYaw -= 26; c.noSign = true; return c } // he puts his sign down for it
   if (who === 'tess' && TESS[pose]) { stand(c, t + 3, 0.55, 0.8); c.hipX = 0; TESS[pose].run(c, Math.min(t, TESS[pose].T - 0.01), TESS[pose].T); c.yaw += yaw; return c }
   if (who === 'tess' && pose === 'idle') { tessIdle(c, t, seed); c.yaw += yaw; return c }
   if (pose === 'walk') walk(c, (t / (0.95 - 0.17 * style)) % 1, style)
@@ -32,14 +39,18 @@ function channels(who, o) {
     else if (him && pose === 'idle') { const n = Math.floor(t / STRETCH), p = lot(seed, n, day, lot(seed, n - 1, day)), at = t - n * STRETCH - 1.1 - hash(seed, n * 3) * 0.9; if (at > 0 && at < POSES[p].T) POSES[p].run(c, at, POSES[p].T, day) } }
   c.yaw += yaw; if (o.sign === false) c.noSign = true; return c
 }
-function made(who, { day = 0, gear = {}, grey = 0, tag = true, slippers, ribbons = null, lanyards = 0 }) {
-  if (who === HERO) { const p = hero(day, gear, grey > 0, slippers, ribbons, lanyards); if (!tag) p.after = null; return p }
+function made(who, o) { // a mower goes grey with whoever pushes it; Bryce brings his own
+  if (!mows(o) || who === 'rival') return dressed(who, o)
+  const colour = MOWERS[Math.abs(Math.floor(o.seed ?? 1)) % MOWERS.length]; return who === HERO ? mowing(() => dressed(who, o), colour) : greyed(mowing(() => someone(who), colour), o.grey ?? 0)
+}
+function dressed(who, { day = 0, gear = {}, grey = 0, tag = true, slippers, ribbons = null, lanyards = 0 }) {
+  if (who === HERO) { const p = hero(day, gear, grey > 0, slippers, ribbons, cardsOf(lanyards)); if (!tag) p.after = null; return p }
   return greyed(someone(who), grey)
 }
 const shot = (person, c, k) => { const data = new Uint8ClampedArray(k.w * k.h * 4); k.r.paint(data, k.f.draw(person, c)); return { w: k.w, h: k.h, data, feet: [Math.round(k.w / 2), k.r.ground] } }
 
 /** Somebody from head to foot. */
-export function person(who, o = {}) { const k = pen(o.zoom ?? 1); return shot(made(who, o), channels(who, o), k) }
+export function person(who, o = {}) { const k = pen(o.zoom ?? 1, sheetOf(o)); return shot(made(who, o), channels(who, o), k) }
 /** Head and shoulders, near. */
 const MOODS = { calm() {}, glad: (c) => { c.face.mouth = { l: 1, r: 1.2, teeth: true, open: 1 }; c.face.brow = 0.5 }, angry: (c) => { c.face.fury = 1; c.face.lid = 1.8; c.face.browA = 1.4; c.face.mouth = { l: -1, r: -1, w: 0.95 } }, grit: (c) => { MOODS.angry(c); c.face.mouth = { open: 1, teeth: true, grit: true, l: -0.5, r: -0.5 } }, asleep: (c) => { c.face.lid = -1; c.headRoll = -12; c.headPitch = 10; c.face.mouth = { open: 0.8, w: 0.5 } }, startled: (c) => { c.face.lid = 1.4; c.face.brow = 1; c.face.mouth = { w: 0.8 } } }
 export const MOODS_DRAWN = Object.keys(MOODS)
@@ -67,7 +78,7 @@ export function paint(canvas, pic, k) { if (canvas.width !== pic.w) canvas.width
 const faceOf = (e, N) => [Math.round(clamp(e.lid * N.lid, 0, 1.3) * 4), e.gx, Math.round(e.brow * 3), Math.round(e.browA * 3), JSON.stringify(e.mouth)].join()
 /** Draws somebody if a new drawing is due (something went by most of a pixel, or the face changed); says whether it did. */
 export function drawPerson(canvas, who, o = {}) {
-  const c = channels(who, { ...o, t: Math.floor((o.t ?? 0) * 12) / 12 }), p = made(who, o), k = pen(o.zoom ?? 1), key = JSON.stringify([who, o.day, o.gear, o.pose, o.grey, o.zoom, o.k, o.yaw, o.sign, o.tag, o.ribbons, o.slippers, o.lanyards]), was = last.get(canvas), pts = k.f.plan(p, c), look = faceOf(c.face, p.N) + !!c.hold + Math.round(c.lie) + (c.coin ? c.coin.y : '')
+  const c = channels(who, { ...o, t: Math.floor((o.t ?? 0) * 12) / 12 }), p = made(who, o), k = pen(o.zoom ?? 1, sheetOf(o)), key = JSON.stringify([who, o.day, o.gear, o.pose, o.grey, o.zoom, o.k, o.yaw, o.sign, o.tag, o.ribbons, o.slippers, o.lanyards, mows(o) ? o.seed : 0]), was = last.get(canvas), pts = k.f.plan(p, c), look = faceOf(c.face, p.N) + !!c.hold + Math.round(c.lie) + (c.coin ? c.coin.y : '')
   const far = !was || was.key !== key || was.pts.some((q, i) => len(sub(q, pts[i])) * k.r.zoom > 0.8); if (!far && was.look === look) return false
   const held = far ? c : { ...was.c, face: c.face, hold: c.hold }; last.set(canvas, { key, pts: far ? pts : was.pts, look, c: held }); paint(canvas, shot(p, held, k), o.k); return true
 }

@@ -112,16 +112,16 @@ const COLOURS = (t) => ({
 export const PACE = [0, 0.072, 0.102, 0.125, 0.144, 0.161, 0.175, 0.188, 0.2, 0.213, 0.226, 0.238, 0.248, 0.258, 0.269, 0.28, 0.292, 0.304, 0.314, 0.324, 0.333, 0.343, 0.352, 0.361, 0.371, 0.382, 0.393, 0.403, 0.412, 0.422, 0.433, 0.444, 0.455, 0.465, 0.474, 0.485, 0.495, 0.506, 0.516, 0.526, 0.537, 0.549, 0.562, 0.575, 0.588, 0.602, 0.615, 0.628, 0.641, 0.655, 0.668, 0.681, 0.696, 0.712, 0.73, 0.751, 0.771, 0.793, 0.825, 0.872, 1]
 export const pace = (t) => { const x = clamp(t) * (PACE.length - 1), i = Math.min(PACE.length - 2, Math.floor(x)); return mix(PACE[i], PACE[i + 1], x - i) }
 // slippers: he left the house in them; from the second city on he has shoes
-export function hero(when, gear = {}, grey = false, slippers = when < 0.245, ribbons = null, loops = 0) {
+export function hero(when, gear = {}, grey = false, slippers = when < 0.245, ribbons = null, cards = []) {
   const t = pace(when)
   const N = {}; for (const k in C) N[k] = at(t, C[k])
   const o = own(t), wear = { top: [o.shirt, o.hoodie], pants: o.pants, shoes: slippers ? o.slippers : o.shoes, extra: [] }, colours = COLOURS(t), hisOwn = Object.keys(colours)
   const person = { N, wear, colours, gut: true, contrast: { skin: 0.85, hoodie: { dark: 0.07, light: 0.075 }, rib: { dark: 0.07, light: 0.065 }, sweats: { dark: 0.075, light: 0.055 }, hair: 1.05 }, hair: hair(t) }
   for (const place of ['feet', 'pants', 'torso', 'gloves', 'head']) if (gear[place] && GEAR[gear[place]]) GEAR[gear[place]].put(person, t)
   // always with him: the tag with the photo of the first day, and the sign
-  person.shoulder = smooth(clamp((when - 0.12) / 0.6)); person.after = badge; person.pack = ribbons == null ? null : rucksack(ribbons); person.loops = loops ? lanyards(loops) : null; person.sign = sign(person.shoulder, when > 0.24)
+  person.shoulder = smooth(clamp((when - 0.12) / 0.6)); person.after = badge; person.pack = ribbons == null ? null : rucksack(ribbons); if (cards.length) { person.loops = lanyards(cards.map((_, i) => ({ band: 'lanBand' + i, skin: 'lanSkin' + i, hair: 'lanHair' + i, shirt: 'lanShirt' + i }))); person.apart = Object.assign(Object.fromEntries(Object.entries(LANYARDS).map(([k, v]) => [k, lab(v)])), ...cards.map((c, i) => ({ ['lanBand' + i]: c.band, ['lanSkin' + i]: c.skin, ['lanHair' + i]: c.hair, ['lanShirt' + i]: c.shirt }))) } person.sign = sign(person.shoulder, when > 0.24)
   // on the first day only the hoodie has colour; the rest of him gets it with the days. What he finds is loud from the start
   if (grey) { const k = 0.8 * (1 - smooth(clamp(when / 0.7))); for (const m of hisOwn) if (!/^(hoodie|rib|string|stain)$/.test(m)) colours[m] = greyLab(colours[m], /^(skin|nosetip|bags|lip|stubble|beard)$/.test(m) ? k * 0.55 : k) }
-  for (const [k, v] of Object.entries({ ...TAG, ...STUFF, ...RIBBONS, ...LANYARDS })) colours[k] ||= lab(v)
+  for (const [k, v] of Object.entries({ ...TAG, ...STUFF, ...RIBBONS })) colours[k] ||= lab(v)
   return person
 }

@@ -7,9 +7,8 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Painted, dotOf, useSharp } from "../client/figure/canvas.tsx";
-import { HERO, POSES_DRAWN, drawPerson } from "../client/figure/drawn/index.js";
+import { HERO, MOW_SHEET, POSES_DRAWN, drawPerson } from "../client/figure/drawn/index.js";
 import type { Looks } from "../client/figure/index.tsx";
-import { MOWS, drawMower } from "../client/figure/mow.js";
 
 /** What somebody 1 dot to the point is high, and the sheet they are drawn on: how wide, how high, where their feet are. */
 const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
@@ -51,7 +50,7 @@ function drawn({ frames, ask, zoom }: Loop, i: number): HTMLCanvasElement {
   const sheet = document.createElement("canvas");
   // Asleep on a chair is the middle of sitting down for good: the chin is on the chest and the eyes are shut.
   if (ask.pose === "sleeps") drawPerson(sheet, ask.who, { pose: "sit", grey: ask.grey, zoom, t: ASLEEP });
-  else if (ask.pose === "mows") drawMower(sheet, ask.who, { seed: 0, t: i / RATE, zoom });
+  else if (ask.pose === "mows") drawPerson(sheet, ask.who, { pose: "mow", grey: ask.grey, seed: 0, zoom, t: i / RATE });
   else drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE, ...(ask.pose === "work" ? { yaw: AWAY } : {}) });
   return (frames[i] = sheet);
 }
@@ -119,8 +118,7 @@ export function One(props: Look & { readonly h: number; readonly dot: number; re
     show(b, drawn(b.loop, b.still ? 0 : b.shift % LOOP));
     return join(b);
   }, []);
-  // Whoever mows is drawn in colour only, and it is taken off them here.
-  return <canvas ref={canvas} aria-hidden="true" style={{ ...sheetAt(zoom, dot, pose === "mows" ? MOWS.w : SHEET.w), imageRendering: "pixelated", pointerEvents: "none", ...(props.shape === true ? { filter: "brightness(0)", opacity: 0.5 } : pose === "mows" ? { filter: `grayscale(${quarter(grey)})` } : {}) }} />;
+  return <canvas ref={canvas} aria-hidden="true" style={{ ...sheetAt(zoom, dot, pose === "mows" ? MOW_SHEET.w : SHEET.w), imageRendering: "pixelated", pointerEvents: "none", ...(props.shape === true ? { filter: "brightness(0)", opacity: 0.5 } : {}) }} />;
 }
 /** Where the sheet lies for the feet to stand at the foot of the box and in its middle. */
 function sheetAt(zoom: number, dot: number, wide: number = SHEET.w): CSSProperties {
@@ -132,12 +130,12 @@ const SECONDS: Readonly<Record<string, number>> = Object.fromEntries(POSES_DRAWN
 /** Him: on his feet, doing what he does on such a day or `pose` once, or on his chair for as long as he sits. */
 export function Me(props: { readonly looks: Looks; readonly h: number; readonly dot: number; readonly sits: boolean; readonly pose: string; readonly act: string; readonly sign: boolean }) {
   const { looks: { far, gear, slippers, signed }, h, dot, sits, pose, act, sign } = props, zoom = h / (dot * MAN), ends = SECONDS[pose] ?? Infinity;
-  const looks = { day: far, gear, grey: 1, zoom, ...(slippers === undefined ? {} : { slippers }) };
+  const looks = { day: far, gear, grey: 1, zoom, ...(slippers === undefined ? {} : { slippers }), ...(signed === undefined ? {} : { lanyards: signed }) };
   return (
     <Painted
       act={sits ? "sits" : act} style={sheetAt(zoom, dot)}
       // Sitting down and getting up are the ends of that pose; he stays in its middle.
-      paint={(c, t) => drawPerson(c, HERO, sits ? { ...looks, pose: "sit", sign: false, t: 1.5 + ((Math.floor(t * 4) / 4) % 4) } : { ...looks, ...(signed === undefined ? {} : { ribbons: signed }), ...(sign ? {} : { sign }), ...(t < ends ? { pose, t } : { pose: "idle", t: t - ends }) })}
+      paint={(c, t) => drawPerson(c, HERO, sits ? { ...looks, pose: "sit", sign: false, t: 1.5 + ((Math.floor(t * 4) / 4) % 4) } : { ...looks, ...(sign ? {} : { sign }), ...(t < ends ? { pose, t } : { pose: "idle", t: t - ends }) })}
     />
   );
 }

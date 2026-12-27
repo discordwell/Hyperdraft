@@ -237,6 +237,8 @@ function girl(p: Pen, x: number, y: number, t: number): void {
   for (let i = 0; i < 4; i++) p.rect(x - 22, y - 35 + i * 3, 6 - (i % 2) * 2, 1, G.wall2);
   p.poly([[x + 7, y - 36], [x + 11, y - 32], [x - 9, y - 24], [x - 11, y - 28]], G.line), p.poly([[x + 7, y - 35], [x + 9, y - 32], [x - 9, y - 25], [x - 10, y - 27]], dress), p.box(x - 13, y - 29, 4, 4, skin, G.line), p.line(x - 13, y - 29, x - 17 + writes, y - 34, G.lit);
 }
+/** One of them at what they are at, as in a fight; those with things of their own bring them along. */
+const busy = (p: Pen, who: string, t: number, x: number, yaw = 0, zoom = 1): void => p.put(person(who, { grey: 1, pose: "work", t, yaw, zoom }), x, 197);
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
 const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
@@ -256,6 +258,23 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(174, 184, 20, 14, G.near, G.line);
     p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
+  pitch: (p, t) => busy(p, "growth", t, 204),
+  leaving(p, t) {
+    // The card stands behind the cake, open, with everybody's name in it.
+    p.poly([[232, 158], [246, 154], [246, 190], [232, 192]], G.line), p.poly([[233, 159], [245, 155], [245, 189], [233, 191]], G.white);
+    p.poly([[246, 154], [260, 158], [260, 192], [246, 190]], G.line), p.poly([[247, 155], [259, 159], [259, 191], [247, 189]], G.snow);
+    for (let i = 0; i < 9; i++) p.rect(235 + (i % 2) * 14, 163 + i * 3, 5 + ((i * 5) % 5), 1, i % 3 ? G.near : G.dark);
+    p.box(190, 191, 48, 4, G.steel, G.line), p.box(194, 175, 40, 17, G.white, G.line), p.rect(195, 176, 38, 4, G.wall2), p.rect(195, 184, 38, 2, G.wall2);
+    for (let i = 0; i < 6; i++) p.rect(197 + i * 6, 180, 2, 2 + (i % 2) * 2, G.wall2);
+    for (const x of [201, 209, 217, 225]) (p.rect(x, 167, 3, 8, G.stone2), p.rect(x + 1, 163 + (Math.floor(t * 4 + x) % 2), 1, 3, G.lit));
+  },
+  alarms(p, t) {
+    p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 214, 197);
+  },
+  retired: (p, t) => busy(p, "retired", t, 216),
+  sleep: (p, t) => busy(p, "rest", t, 216, -40),
+  bet: (p, t) => busy(p, "fund", t, 206),
+  club: (p, t) => busy(p, "club", t, 214),
 };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
 function elevator(p: Pen, t: number, holds: string, him: Today): void {

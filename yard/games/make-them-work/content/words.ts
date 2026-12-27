@@ -50,6 +50,7 @@ export const NAMES: Readonly<Record<string, string>> = {
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
+  pitch: "The Elevator Pitch", leaving: "Somebody's Last Day", alarms: "Six Alarms", retired: "Retired at Forty", sleep: "The Woman Who Sells Sleep", bet: "The Bet", club: "Have You Two Met?",
 };
 /** The places on him, as the pages say them. */
 export const SLOT_NAMES: Readonly<Record<Slot, string>> = { head: "Head", torso: "Torso", pants: "Pants", feet: "Feet", gloves: "Gloves" };
@@ -68,6 +69,8 @@ export const STOPS = {
   unknown: { name: "Elevator", says: "Somebody is in it, and has thirty floors." }, boss: { name: "The last building", says: "Whoever the others get up early for." },
 } as const;
 export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
+/** The bed before the last building of all, where she comes home as he gets up. */
+export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed is still warm.`, rests: { lie: "Get up late" } as Readonly<Record<string, string>> } as const;
 
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
@@ -103,6 +106,8 @@ export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
+/** What a won run came to: how many signed, and in how many days of fights. */
+export const wonBy = (signed: number, days: number): string => `You have won. ${signed} of them signed, in ${days} days.`;
 /** How far a lost run came: which city, and how many had signed. */
 export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */

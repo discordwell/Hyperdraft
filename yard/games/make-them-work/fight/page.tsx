@@ -30,11 +30,11 @@ import { type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { dropOn } from "./cards.ts";
-import type { Shown } from "./door.ts";
+import { type Shown, signedOf } from "./door.ts";
 import { Flying } from "./fx.ts";
 import { GREAT, GREAT_KEYS } from "./great.ts";
 import { type Lay, cellOf, heart, layOf } from "./lay.ts";
-import { PEOPLE, inSentence, readWho } from "./people.ts";
+import { PEOPLE, inSentence, readWho, worksOf } from "./people.ts";
 import { usePlay } from "./play.tsx";
 import { type Ahead, type Turn, ahead, moved, tried } from "./read.ts";
 import { DESKS, type Ev, type Fight, type Man, NIGHT, buildingOf, cardOf, idle } from "./rules.ts";
@@ -142,7 +142,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}
-      <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
+      <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: [...(props.looks.signed ?? []), ...signedOf(f)] }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {m.obs !== null && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night} />}
@@ -333,7 +333,7 @@ function Over({ l, f, w, hours }: { readonly l: Lay; readonly f: Fight; readonly
   const [boss] = readWho(buildingOf(f).top[0]), won = f.over === "won", { phone } = l;
   return (
     <div data-region="fight-over" style={{ position: "absolute", left: 0, width: w, top: l.hand.y, height: l.hand.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 6, background: won ? "var(--game-moss)" : "var(--ink)", color: "var(--paper)", zIndex: 30, textAlign: "center" }}>
-      <b className="display" style={{ fontSize: phone ? 28 : 54, lineHeight: 1 }}>{won ? `${inSentence(boss)} works for you now.` : ENDINGS.lost.title}</b>
+      <b className="display" style={{ fontSize: phone ? 28 : 54, lineHeight: 1 }}>{won ? `${inSentence(boss)} ${worksOf(boss)} for you now.` : ENDINGS.lost.title}</b>
       <span style={{ fontSize: phone ? 14 : 22 }}>{won ? `${hours > 0 ? `${hours.toLocaleString("en-US")} hours of work in the last turn. ` : ""}It is quiet.` : `${f.crew.length - 1} of them were working for you.`}</span>
     </div>
   );

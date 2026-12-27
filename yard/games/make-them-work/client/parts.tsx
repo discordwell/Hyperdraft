@@ -53,7 +53,7 @@ export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN):
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: `${SLOT_NAMES[slotOf(id)]}. ${words.artifactWords(id)}` });
 /** How he looks now, for his picture (figure/index.tsx): the only place a page reads how far he is. */
-export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts), signed: m.obs.own.signed.length, slippers: m.obs.act === 1 });
+export const looksOf = (m: Model): Looks | null => (m.obs === null ? null : { far: m.obs.own.far, gear: wornOf(m.obs.artifacts), signed: m.obs.own.signed, slippers: m.obs.act === 1 });
 
 export const Gold = (props: { readonly n: number | string; readonly size?: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{typeof props.n === "number" ? `$${props.n}` : props.n}</span>
@@ -77,8 +77,9 @@ function useChanged(now: Purse | null, says: boolean): Purse | null {
   }, [now?.health, now?.gold, says]);
   return tag;
 }
+/** Under the number on a desk. On a phone the page begins there, and it stands beside them in the bar, over what he wears. */
 const Changed = ({ n, money = false, phone }: { readonly n: number; readonly money?: boolean; readonly phone: boolean }) =>
-  n === 0 ? null : <span className="display" data-changed="" style={{ position: "absolute", left: 0, top: "100%", marginTop: phone ? 8 : 6, zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
+  n === 0 ? null : <span className="display" data-changed="" style={{ ...(phone ? { position: "relative", display: "inline-flex", alignItems: "center", gap: 4 } : { position: "absolute", left: 0, top: "100%", marginTop: 6 }), zIndex: 30, whiteSpace: "nowrap", pointerEvents: "none", padding: "2px 10px", fontSize: phone ? 18 : 22, background: "var(--paper)", color: n > 0 ? "var(--ink)" : "var(--game-red)", border: "2px solid var(--ink)" }}>{phone && !money && <Glyph name="health" size={14} />}{n > 0 ? "+" : "−"}{money ? "$" : ""}{Math.abs(n)}</span>;
 
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
@@ -90,8 +91,8 @@ export function Bar(props: Props) {
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: barOf(phone) }}
       left={
         <>
-          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && <Changed n={changed.health} phone={phone} />}</span>
-          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && <Changed n={changed.gold} money phone={phone} />}</span>
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && !phone && <Changed n={changed.health} phone={phone} />}</span>
+          <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
           {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }

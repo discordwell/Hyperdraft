@@ -1,6 +1,6 @@
 // A person as numbers: bones first, then the skin and the clothes as lofts round them.
 import { add, sub, mul, dot, cross, norm, len, mix, mixV, mixM, apply, times, forward, turn, tilt, clamp, smooth, curve, hash } from './math.js'
-import { palette } from './colour.js'
+import { palette, ramp } from './colour.js'
 import { drawFace, drawFaceNear, drawFaceFar } from './face.js'
 import { blank } from './pose.js'
 import { gripOf, chair, pile } from './things.js'
@@ -379,16 +379,16 @@ export class Figure {
     if (ch.chair) { B.away = (1 - ch.seat) * 17; chair(this, N, B, ch.chair) }
     if (ch.hold) (typeof ch.hold === 'function' ? ch.hold : pile(ch.hold[1], ch.hold[2]))(this, N, B, ch, person)
     if (person.pack) person.pack(this, N, B, ch, person)
-    if (person.loops) person.loops(this, N, B, ch, person)
     if (person.sign) person.sign(this, N, B, ch, person)
     r.resolve()
     for (const f of this.after) f()
     ;(r.zoom > 1.5 ? drawFaceNear : r.zoom < 0.8 ? drawFaceFar : drawFace)(this, N, B, ch.face, person)
     for (const g of W.top) if (g.detail) g.detail(this, N, B, g, ch)
     for (const e of W.extra || []) if (e.after) e.after(this, N, B, ch, person)
+    if (person.loops) person.loops(this, N, B, ch, person)
     if (person.after) person.after(this, N, B, ch, person)
     ;[r.lie, r.at0] = keep
-    const all = (person.palette ||= palette(person.colours, person.contrast))
+    const all = (person.palette ||= { ...palette(person.colours, person.contrast), ...Object.fromEntries(Object.entries(person.apart || {}).map(([k, v]) => [k, ramp(v)])) }) // apart: colours that are not his and must not change his
     return this.mats.map((m) => { if (!all[m]) throw new Error('no colour for ' + m); return all[m] })
   }
   arms(N, B, ch, person) {
