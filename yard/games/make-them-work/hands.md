@@ -109,7 +109,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F122. ~~LET'S GOOOO of the boss is painted over the desk of the banker beside her and reads as his. (desk4 0042)~~ da81ad5b71
 - F123. ~~Doug says "Could you maybe do mine too? If you're doing yours anyway?" after the first card and again after the second, and again on days 2 and 3. (F42 again; desk3, phone3)~~ da81ad5b71 (what was said is not shown again once a card is held)
 - F140. Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)
-- F132. Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)
+- F132. ~~Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)~~ 55ac9e5b3e
 
 ## The fight: not understood
 
@@ -153,8 +153,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F128. ~~The Lawyer in the row says +14 H, Mine Too on her makes 10: others write emails before her in the evening, and nothing at her says so. (F73 again; phone3 0077) A second time: +30 H at her, Mine Too, and 12 come of it. How much a card will hand over is seen only once it is let go. (phone3 0133, 0134)~~ da81ad5b71
 - F129. ~~Act 1's Morning Person: the sign changes from the shrug +4 to −5 patience as the last one beside them is about to sign. That they turn on Doug once they are alone is said nowhere. (phone3 0035, 0042)~~ da81ad5b71 ("alone" stands over him)
 - F130. ~~The lesson: "The next evening." and no evening was seen, a Lawyer sat there whom nobody had handed anything; Doug says +2 H and END TURN +0 H, and what a shrug is was never told; "Press the Accountability Partner: he goes first." while "goes first" stands at somebody else; "Step 2 does twice as much." and she showed +16 in place of +4, then the room was another one and she stood at +4. (phone3 0007, 0010, 0014, 0017)~~ da81ad5b71
-- F133. How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)
-- F134. Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)
+- F133. ~~How many come down in a morning is said nowhere: after one signature the last one upstairs and the boss, who "comes last", both walked in, and the plan had counted on a day without her. (With F124; desk3 0202)~~ 55ac9e5b3e
+- F134. ~~Bryce stood at −6 and, as the third Intern signed, at −12, in the middle of the turn and on the same step. Nothing said why. (phone3 0125, 0126)~~ 55ac9e5b3e (it says "works 2 times" under the number)
 - F135. The counting number over a boss has no comma from a thousand on ("3977"), the clock and the week beside it have one; and with eight in the row Doug's +4 H runs into the sign he holds. (desk4 0174-film, 0171)
 - F136. "Whoever is highest", "whoever has most cans": which of them it is when two are level, the card does not say. (desk3, 2.4)
 - F137. OVERTIME said "boss 113 H left", and pressing the boss to go first made it WINS, with three others left standing. That one needs the boss alone, and that the win is one press away, nothing says. (desk3 0205)

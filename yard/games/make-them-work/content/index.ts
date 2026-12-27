@@ -39,7 +39,7 @@ export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: O
 export { STARTER };
 
 /** How much patience he has, on Hard; on Regular he has more, and nothing else differs. */
-export const PATIENCE = 45, MORE_ON_REGULAR = 60;
+export const PATIENCE = 45, MORE_ON_REGULAR = 70;
 
 export const book: Book<Mine> = {
   tongue: words, cards: CARDS, groups: GROUPS, door, map,

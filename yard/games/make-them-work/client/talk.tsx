@@ -46,7 +46,7 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
   }, [moment]);
   useEffect(() => void (props.hush === true && setQuiet(true)), [props.hush]);
   return (
-    <div data-region="talk" data-words="story" className={phone ? "row" : "col"} style={{ gap: phone ? 4 : 6, flexWrap: "nowrap", alignItems: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet || (props.asked === true && asks !== null && asking) ? 0 : 1, transition: "opacity .6s" }}>
+    <div data-region="talk" data-words="story" className={phone ? "row" : "col"} style={{ gap: phone ? 4 : 6, flexWrap: "nowrap", alignItems: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet || (props.asked === true && moment === first && asks !== null && asking) ? 0 : 1, transition: "opacity .6s" }}>
       {/* On a phone he speaks from the bar, and is seen there only while he does. */}
       {phone && <span style={{ display: "inline-flex", visibility: asks !== null && asking ? "hidden" : undefined }}><Face h={34} dot={1} far={props.far} gear={props.gear} /></span>}
       {asks !== null && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: phone ? "3px 8px" : "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", position: "relative", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{says}</span>}

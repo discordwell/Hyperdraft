@@ -47,7 +47,7 @@ week is full sits down in his row and does for him, at once, what they did to hi
 - What stays on the table is an owner's card; what makes somebody else work, an executive's.
 - Thirty of the cards count what another kind has made (`reads` of their verbs), so that a deck of several kinds beats one of a single kind.
 - One of those who signed comes along after a fight, on step 1, three at the most. Of the owners only Bryce does.
-- Regular and Hard differ in his patience, 105 and 45, and in nothing else.
+- Regular and Hard differ in his patience, 115 and 45, and in nothing else.
 - Whoever sits at the top of an office comes down by day 2 in acts 3 and 4, so that one meets what he does before he is full.
 
 **Counted, 27 December 2026** (whole runs of two test players, on the numbers of that evening). Regular: whoever sees the game for the first time wins 36 of
