@@ -94,14 +94,30 @@ const safeWords = (f: () => string): string => {
   }
 };
 
-/** The ring round what `at` names, where it stands now; none while it is not drawn. */
+/** What is laid over a page and hides what lies there: a card taken up large, a sheet (a game marks one of its own with `data-over-page`). */
+const OVER = "[data-peek], [data-raised], [role=dialog], [data-over-page]";
+/**
+ * Whether one of those lies over it now.
+ * Regression (a newcomer on a phone, 2026-12-27): the ring of the card he had pressed stood across the words of its large picture, and that of the foe's
+ * hits across the coins of a sheet that lay over them.
+ */
+export function isUnder(box: HTMLElement, el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  return [...box.querySelectorAll<HTMLElement>(OVER)].some((o) => {
+    if (o.contains(el) || el.contains(o)) return false;
+    const c = o.getBoundingClientRect();
+    return Math.min(r.right, c.right) - Math.max(r.left, c.left) > 2 && Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) > 2;
+  });
+}
+
+/** The ring round what `at` names, where it stands now; none while it is not drawn, or lies under something. */
 function Pointer(props: { readonly at: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<Box | null>(null);
   const measure = () => {
     const box = ref.current?.offsetParent as HTMLElement | null | undefined;
     const el = props.at === "" ? null : (box?.querySelector<HTMLElement>(props.at) ?? null);
-    const to = box == null || el === null ? null : placeIn(box, el);
+    const to = box == null || el === null || isUnder(box, el) ? null : placeIn(box, el);
     setPlace((p) => (p === to || (p !== null && to !== null && p.x === to.x && p.y === to.y && p.w === to.w && p.h === to.h) ? p : to));
   };
   useLayoutEffect(measure);

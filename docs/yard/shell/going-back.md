@@ -49,8 +49,9 @@ Most of it needs nothing. Look at these five:
    fight, what that paid and the map after it are one stop (`stopOf` in `src/session/stood.ts`). A run on no map is told by the names `stood` gives; there a page that goes on from
    the one before it says `on: true`. A game that has neither marks nor names goes back to the run's start.
 
-`GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
-name, the stop's name and its kind from the observation. `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line
+`GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` or `packages/run` needs none: the shell reads the turn, the fight's
+name, the stop's name and its kind from the observation. On `packages/run` a fight has the name `runSaid` gives what beat him (`by`), and a stop the `name` it has in the game's map (`map` of
+the layer the page lays out), else its kind's: "the shop". `GameClient.stopGlyphs(act)` gives the glyph of each kind of stop, as on the game's map of that act: a fight's or a stop's line
 stands behind it. Without it a line has the glyph named as the kind is, or none.
 
 `Stood.line` is all that a line of the list says of one fight or stop, where the game has better words than "before turn 3" or "before you bought anything".

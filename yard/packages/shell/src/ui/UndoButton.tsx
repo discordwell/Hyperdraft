@@ -63,6 +63,12 @@ export function useOwnUndo(): void {
   }, []);
 }
 
+/**
+ * Where the small arrow stands on the shell's own button: beside the curved one, over the word and never on it. Regression (two
+ * players by hand, 2026-12-27): in the lower right corner it lay on the foot of the O, and the button read UNDQ. A button
+ * laid flat by its style, the word beside the curved arrow, has room for it in that corner.
+ */
+const BESIDE: CSSProperties = { right: "calc(50% - 19px)", bottom: "calc(50% + 4px)" };
 /** The arrow over the word. */
 const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, padding: "2px 4px", lineHeight: 1 };
 
@@ -188,7 +194,7 @@ function Plain(props: { readonly style?: CSSProperties }) {
         <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }} />
       </svg>
       <span style={grey}>UNDO</span>
-      {arrow()}
+      {arrow(props.style?.flexDirection === "row" ? undefined : BESIDE)}
     </button>
   );
 }

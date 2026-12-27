@@ -105,11 +105,12 @@ function separate(points: readonly { readonly x: number; readonly y: number }[],
  * After `separate`, each pin whose box still meets a fixed box or a pin placed before it, moved to the nearest spot
  * inside `bounds` where it meets none, searched in rings round where it stood. In a crowd `separate` pushes pins back and
  * forth between their neighbours and the signs and ends with rings on rings (unit hermark-phone, verify r1: a pin under
- * another, 19 of 32 facts out of reach). Where no spot is clear of everything (a small phone's crowded map), clear of all
- * but `soft`, the names that are there to be read once; and failing that of the pins at least: a pin under a pin hides
- * its facts (mend r1: at 750 by 340 a lead's pin lay under another's face).
+ * another, 19 of 32 facts out of reach). Where no spot is clear of everything (a small phone's crowded map), clear of the
+ * pins at least: a pin under a pin hides its facts (mend r1: at 750 by 340 a lead's pin lay under another's face).
+ * A district's name moves nobody here: it waits till it is pointed at (`coveredNames`). Regression (2026-12-27): on a
+ * phone the four names, which are up on the first map alone, sent a lead of the Flats across the city to Crown Hill.
  */
-export function untangle(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], wide: Sizes, tall: Sizes, top: number, bounds: Box, soft: readonly Box[] = []): { x: number; y: number }[] {
+export function untangle(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], wide: Sizes, tall: Sizes, top: number, bounds: Box): { x: number; y: number }[] {
   type P = { readonly x: number; readonly y: number };
   const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const boxOf = (p: P, i: number): Box => ({ x: p.x - sizeAt(wide, i) / 2, y: p.y - top, w: sizeAt(wide, i), h: sizeAt(tall, i) });
@@ -133,27 +134,25 @@ export function untangle(points: readonly { readonly x: number; readonly y: numb
     return null;
   };
   // Placed in the board's order; one left with no clear spot by those before it is placed first instead.
-  const all = (order: readonly number[], off: readonly Box[]): { readonly at: { x: number; y: number }[]; readonly stuck: number | null } => {
+  const all = (order: readonly number[]): { readonly at: { x: number; y: number }[]; readonly stuck: number | null } => {
     const at: { x: number; y: number }[] = [];
     const placed: Box[] = [];
     let stuck: number | null = null;
     for (const i of order) {
-      const clear = nearest(i, [...off, ...placed]);
+      const clear = nearest(i, [...fixed, ...placed]);
       if (clear === null) stuck ??= i;
       at[i] = clear ?? nearest(i, placed) ?? inside(points[i]!, i);
       placed.push(boxOf(at[i]!, i));
     }
     return { at, stuck };
   };
-  for (const off of [[...fixed, ...soft], fixed]) {
-    let order: readonly number[] = points.map((_, i) => i);
-    for (let n = 0; n <= points.length; n++) {
-      const { at, stuck } = all(order, off);
-      if (stuck === null) return at;
-      order = [stuck, ...order.filter((i) => i !== stuck)];
-    }
+  let order: readonly number[] = points.map((_, i) => i);
+  for (let n = 0; n <= points.length; n++) {
+    const { at, stuck } = all(order);
+    if (stuck === null) return at;
+    order = [stuck, ...order.filter((i) => i !== stuck)];
   }
-  return all(points.map((_, i) => i), fixed).at;
+  return all(points.map((_, i) => i)).at;
 }
 
 /** A map pin's box for parting (§3.3): its ring and the tag under it, the ring's middle `top` below the box's top; `w` until its tag is measured. */
@@ -175,12 +174,12 @@ export function tagBox(t: Tag): { readonly w: number; readonly h: number } {
   return { w: t.w * Math.cos(LEAN) + 2 * swing, h: t.h + (t.w / 2) * Math.sin(LEAN) };
 }
 
-/** Where the map's pins stand: parted by `separate`, then untangled. `tags`, each one's tag as drawn, once it is; `names`, as `untangle`'s `soft`. */
+/** Where the map's pins stand: parted by `separate`, then untangled. `tags`, each one's tag as drawn, once it is; `names`, the districts' names that are up, which a pin gives way to where it can. */
 export function pinSpots(points: readonly { readonly x: number; readonly y: number }[], fixed: readonly Box[], bounds: Box, tags: readonly Tag[] = [], names: readonly Box[] = []): { x: number; y: number }[] {
   const boxes = points.map((_, i) => (tags[i] === undefined ? null : tagBox(tags[i])));
   const wide = boxes.map((b) => (b === null ? PIN_BOX.w : Math.max(2 * PIN_BOX.top, b.w + TAG_GAP)));
   const tall = boxes.map((b) => (b === null ? PIN_BOX.h : PIN_BOX.top + TAG_DROP + b.h));
-  return untangle(separate(points, [...fixed, ...names], wide, tall, PIN_BOX.top, 60, bounds), fixed, wide, tall, PIN_BOX.top, bounds, names);
+  return untangle(separate(points, [...fixed, ...names], wide, tall, PIN_BOX.top, 60, bounds), fixed, wide, tall, PIN_BOX.top, bounds);
 }
 
 /**

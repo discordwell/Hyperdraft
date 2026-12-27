@@ -344,11 +344,15 @@ const nextTo = (run: RunState, stop: MapStop): boolean => (stopAt(run.map!)?.to 
 function opensWith(game: Game, run: RunState, stop: MapStop): string {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : caseAt(run.map!, stop)!;
   // A day is its row's, and foes grow with the days. Regression (a reader of the text, 2026-12-25): from a cove, before the rest that ends its day, 99 health was told and 110 stood there.
-  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, day: Math.max(run.day, stop.row + 1), map: { ...run.map!, at: stop.id } }, screen: { screen: "board" } });
+  // The beacon's is told from the act's first day on, for a rest or an upgrade is chosen by it (a new player, 2026-12-27); what waits for the fights before it is spent by then.
+  const { wick, ...others } = run.mech ?? {}, road = roadIn(wick), waits = nextTo(run, stop) ? road.omens : road.omens.filter((omen) => omen.fights === "beacon");
+  const state = cloneState({ schema: SCHEMA, contentHash: "", run: { ...run, day: Math.max(run.day, stop.row + 1), map: { ...run.map!, at: stop.id }, ...(wick == null ? {} : { mech: { ...others, wick: { ...(wick as object), road: { ...road, omens: waits } } as unknown as Json } }) }, screen: { screen: "board" } });
   const at = { game, state, log: createLog(false) };
   startEncounter(at, { caseId: id, soured: false, street: null });
   const es = encSim(at), { least, most } = firstBlows(es);
-  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0) + healthToCome(es)} health; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
+  // Told apart, as "220 health" was 160, and 60 for one who gets up again (a new player, 2026-12-27).
+  const then = healthToCome(es);
+  return `${es.enc.enemies.reduce((n, e) => n + e.hp, 0)} health${then === 0 ? "" : `, then ${then}`}; ` + (most === 0 ? "no damage on turn 1" : `${least === most ? most : `${least} to ${most}`} damage on turn 1`);
 }
 
 /** What the card or the relic of a line does: on the chart it has no face to point at. */
@@ -368,7 +372,7 @@ export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, st
   if (choice === null) {
     const foes = waitingAt(game, run, r, stop);
     if (foes === null && stop.kind !== "ambush") return null;
-    return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || !nextTo(run, stop) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
+    return { ...(foes === null ? {} : { name: foes }), says: [stop.kind === "ambush" ? ambushWords(run, r, stop) : "", foes === null || (stop.kind !== LAST_STOP && !nextTo(run, stop)) ? "" : opensWith(game, run, stop)].filter((x) => x !== "").join("; ") };
   }
   const answers = answersAt(game, run, r, stop, choice);
   const lines = answers.map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.${answer.not === null ? "" : ` Not now: ${answer.not}.`}`);

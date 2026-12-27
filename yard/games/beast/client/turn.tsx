@@ -6,7 +6,7 @@
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
 import type { CardFace, CardUid, EncSim, EnemyUid, EnemyView, EventBlock, Game, GameEvent, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, faceNow, forecastTurn, leavesUnplayed, legalActions, listOpen, observe, observeMech, planOf, step } from "../../../packages/core/src/index.ts";
+import { callWave, cloneState, createLog, encSim, faceNow, forecastTurn, leavesUnplayed, legalActions, listOpen, observe, observeMech, planOf, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
@@ -27,7 +27,7 @@ import { endsSaid } from "../mechanics/cage/tells.ts";
 import type { MoveShown } from "../mechanics/cage/turn-end.ts";
 import { turnEnd } from "../mechanics/cage/turn-end.ts";
 import { hornNow } from "../mechanics/cage/words.ts";
-import type { Asked, Blow, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, RunsAfter, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
+import type { Arrival, Asked, Blow, CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, RunsAfter, ThingAfter, TurnOf, WithNone, ByName } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf, namesAll } from "./shape.tsx";
 
 /** Whether a fight waits on the player's turn: in a fight, not over, not waiting on a choice from the hand, his phase. */
@@ -355,6 +355,20 @@ function arrivesIn(was: GameState, then: GameState, cage: CageView): Pick<PlayPr
   const arrives = cage.things.flatMap((x) => (x.letIn !== true || x.inCage || here.has(x.uid) ? [] : [{ uid: x.uid, enemy: now.find((e) => (e.uid as unknown as number) === x.uid)!.enemy as string, name: x.name, x }]));
   return arrives.length === 0 ? {} : { arrives };
 }
+/**
+ * Who comes in next, each as it will stand there (`CageTurn.comes`): the next wave let in on a copy. Regression (a player's
+ * first fight, 2026-12-27): somebody stood in the dark with no plate, and when the last one was behind 24 bars he woke as a
+ * second enemy, and the bars were gone.
+ */
+function comesIn(game: Game, state: GameState): readonly Arrival[] {
+  if (state.screen.screen !== "encounter" || !state.screen.enc.waves.some((w) => w.came === 0)) return [];
+  const es = encSim({ game, state: cloneState(state), log: createLog(false) }), came = new Set<unknown>(callWave(es));
+  const cage = observeMech(es)?.[CAGE] as unknown as CageView | undefined;
+  return es.enc.enemies.flatMap((e) => {
+    const x = came.has(e.uid) ? cage?.things.find((t) => t.uid === (e.uid as unknown as number)) : undefined;
+    return x === undefined ? [] : [{ uid: x.uid, enemy: e.enemy as string, name: x.name, x }];
+  });
+}
 /** Everything shut in so far in a state's fight, by uid. */
 const cagedIn = (state: GameState): readonly number[] => (state.screen.screen === "encounter" ? state.screen.enc.defeated.flatMap((d) => (d.caged ?? []) as readonly unknown[] as readonly number[]) : []);
 /** Whom a card sends on to his next fight, among a play's events: the one it lands on, whoever steps in front (`PlayPreview.moves`). */
@@ -480,6 +494,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation, ahead = t
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
     ...(o.legal.every((l) => l.action.t === "endTurn") ? { stuck: true as const } : {}),
     ends: endsOf(game, state, o, cage, now),
+    comes: comesIn(game, state),
     previews: ahead ? previewsOf(game, state, o.legal, now) : {},
     played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
     asked: askedIn(encSim({ game, state, log: createLog(false) })),
