@@ -14,4 +14,6 @@ export const HEADS: Readonly<Record<string, readonly [x: number, y: number, wide
   bernadette: [0.54, 0.199, 0.36], norm: [0.53, 0.293, 0.28], ulla: [0.465, 0.24, 0.48], warden: [0.5, 0.163, 0.3],
   dot: [0.4, 0.148, 0.32],
   tariq: [0.535, 0.334, 0.36],
+  oksana: [0.43, 0.178, 0.3],
+  achille: [0.335, 0.108, 0.32],
 };
