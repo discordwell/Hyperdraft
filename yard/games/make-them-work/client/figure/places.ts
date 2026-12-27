@@ -278,13 +278,14 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   INSIDE[holds]?.(p, t);
   p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), 138, 197);
 }
-/** Where he dresses: a rail, a chair, and the night's things. */
-function closet(p: Pen): void {
+/** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
+function closet(p: Pen, at: Scenery): void {
   p.rect(ALL.x0, -300, W, 480, G.wall);
   for (let x: number = ALL.x0; x < ALL.x1; x += 14) p.rect(x, -300, 6, 480, "#94979b");
   p.rect(ALL.x0, 172, W, 4, G.wall2);
   p.rect(ALL.x0, 176, W, 300, G.floor);
   for (let y = 183; y < 400; y += 9) p.rect(ALL.x0, y, W, 1, G.floor2);
+  if (at.clear === true) return;
   p.rect(-120, 30, 620, 3, G.steel);
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }

@@ -29,7 +29,7 @@ export function DressPage(props: Props) {
   const small = phone ? 13 : 16, pic = phone ? 42 : 64, col = { position: "absolute", top: glass.y, height: glass.h, overflowY: "auto" } as const;
   return (
     <div data-region="dress" style={{ position: "absolute", inset: 0 }}>
-      <Behind {...props} at="closet" />
+      <Behind {...props} at="closet" clear />
       <Bar {...props} />
       <div ref={mirror} data-drop="him" style={{ position: "absolute", left: glass.x, top: glass.y, width: glass.w, height: glass.h, boxSizing: "border-box", border: `${phone ? 5 : 10}px solid ${held?.over === true ? "var(--hot)" : held === null ? "var(--game-kerb)" : "var(--paper)"}`, background: "var(--game-glass)", display: "grid", placeItems: "end center", overflow: "hidden" }}>
         <Him {...looksOf(m)!} gear={held?.over === true ? { ...worn, [says!]: held.id } : worn} sign={false} h={glass.h * 0.88} dot={phone ? 2 : 4} />

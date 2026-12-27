@@ -82,8 +82,8 @@ const Changed = ({ n, money = false, phone }: { readonly n: number; readonly mon
 
 export function Bar(props: Props) {
   const { obs: o, view: v } = props.model, phone = useForm() === "phone";
-  // A fight shows its own; a run that has just begun has nothing behind it.
-  const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !(o.act === 1 && o.chart.at === null));
+  // A fight shows its own, and so does the board after it; a run that has just begun has nothing behind it.
+  const changed = useChanged(v === null ? null : { health: v.health, gold: Number(v.gold) }, o !== null && o.page !== undefined && !("at" in o.page && o.page.at === "fight") && !("ask" in o.page && o.page.ask === "offer" && o.page.gold + o.page.mended > 0) && !(o.act === 1 && o.chart.at === null));
   if (o === null || v === null) return null;
   return (
     <RunBar

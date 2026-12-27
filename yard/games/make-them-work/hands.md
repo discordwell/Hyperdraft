@@ -31,6 +31,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F33. The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.
 - F32. The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.
 - F34. Phone, Healthy Competition: after the first drop the card stands three times as large over two of the four one may choose now.
+- F38. Phone, a hand of five: the words run out of the card (Healthy Competition ends "outdoes the", Unpaid Internship+ "and work at", Cc Everybody "more for", Employee of the Month "the highest step"). The picture is gone already.
 - F36. The red "−10" of lost patience comes up half behind the edge of the patience box.
 - F4. ~~When the pointer rests on somebody upstairs all of his row slides to make room for the ghost, and back. Nothing moves under a resting pointer. The tag "makes room" on an Intern is not understood, and pointing at him says nothing of it.~~ a3d28401754
 - F5. Desk: "−8 4 OF YOURS SLEEP A DAY" still runs over both edges of OVERTIME (seen in a3d28401754 on the last fight of act 3; the thousands and the other lines are mended).
@@ -43,7 +44,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F11. Ten in the row: a board of the noise covers the end of his own number ("+10 I"); the violet line of Healthy Competition runs through people. When Doug gets up, his sign covers the H of "+2 H".
 - F24. The tags BOSS and the 2 of a step hang far from their people, side by side over empty wall.
 - F25. The dashed yellow frame that shows where a card goes has holes in its upper and lower edge.
-- F14. Day 2 of act 2's first fight cost 72 of 70 patience without anybody seeing it come.
+- F14. Day 2 of act 2's first fight cost 72 of 70 patience without anybody seeing it come; act 4's first fight says YOU GIVE IN on day 1 from 70 of 70, before a card is played (one man on step 3 costs 72). One turn to look round would do.
 - F15. Conference Call's four lines are about 11 px high in the hand; a pale pink cost can hardly be read; "-0" stands on the buttons and beside a heart where nothing is lost.
 - F16. A bubble of two lines sits on the head beside Doug all day; the boss of act 2 opens with the words of act 1's.
 - F18. The tutorial changes the scene between two steps without a word, its bar lies over the numbers, it asks for the end of the turn with a full hand, and it ends without saying how one wins.
@@ -55,6 +56,10 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F27. Doug sits: his note says "Hands over 2 hours, and loses 1 patience every time. Press him and he gets up again." It should say that he does nothing as long as he sits.
 - F28. "Brings 2 Interns along" where there is room for one: one comes, and nothing says why.
 - F29. "Revolution. Is now good?" stands in the top bar on the phone without a name and without a tail.
+
+## The figure (main's drawing, client/figure/drawn/)
+
+- D1. Once many have signed, the staff cards at his neck read as one red rag that ends in a white crumpled lump with a single card on it, "a mop or a wound", large in the mirror. Three or four square cards, fanned, would be read as cards.
 
 ## The pages
 

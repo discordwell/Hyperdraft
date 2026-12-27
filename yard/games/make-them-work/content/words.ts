@@ -101,8 +101,10 @@ export const MENTORS = ["You have to meet my mentor. I'll make an intro.", "My m
  */
 export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.` },
-  lost: { title: "\"Fine. I'll download the app.\"", says: `It is five in the morning. ${HERO} is up.` },
+  lost: { title: "\"Fine. I'll download the app.\"", says: "It is five in the morning, and he is up." },
 } as const;
+/** How far a lost run came: which city, and how many had signed. */
+export const farOf = (act: number, city: string, signed: number): string => `${HERO} ${act === 1 ? `never got out of ${city}` : `got as far as ${city}`}${signed === 0 ? "." : `, and ${signed === 1 ? "one of them" : `${signed} of them`} signed.`}`;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
 export const LIST = "THIS WEEKEND";
 /** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). That it is quiet, the fight has said already. */
