@@ -62,7 +62,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const who = PEOPLE[m.who]!, lines = [jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0)], works = turn?.works.get(m.id);
   const alone = side !== 0 && m.top === true ? aloneOf(m.who, m.step) : null;
   if (alone !== null) lines.push(alone);
-  if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. You have won when every one of them is full on the same day.");
+  if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
   if (works !== undefined && [...works.keys()].some((id) => id > 0)) {
     const name = (id: number): string => ((q) => PEOPLE[q?.who ?? "intern"]!.name)([...f.crew, ...f.room, ...f.lift].find((x) => x.id === id));
@@ -86,7 +86,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
     if (m.asleep) lines.push("Sleeps today: no can was left after the night.");
     if (who.does === "interns" && f.crew.length + m.step > DESKS) lines.push(f.crew.length >= DESKS ? "No desk is free, so nobody comes." : `Only ${DESKS - f.crew.length === 1 ? "one desk is" : `${DESKS - f.crew.length} desks are`} free.`);
     if (m.who === ME) lines.push("Press him and he sits down, and works no more.");
-    else lines.push(m.cans === 0 ? "No can: no more rounds in Overtime." : `${m.cans === 1 ? "1 can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
+    else lines.push(m.cans === 0 ? "No can, so no more rounds in Overtime." : `${m.cans === 1 ? "One can: one more round" : `${m.cans} cans: ${m.cans} more rounds`} in Overtime.`);
   }
   return { title: m.who === ME ? who.name : `${who.name} (${RUNGS[who.rung]}${m.step > 1 ? `, step ${m.step}` : ""})`, line: lines.join("\n") };
 }

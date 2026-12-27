@@ -228,7 +228,7 @@ function Gift({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   const i = f.room.findIndex((m) => PEOPLE[m.who]!.does === "debt" && m.top === true);
   if (i < 0) return null;
   const r = cellOf(l, 1, i, f.room.length);
-  return <span data-region="gift" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + l.number + l.figure * 0.62, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 8, padding: l.phone ? "1px 6px" : "4px 9px", fontSize: l.phone ? 10 : 15, lineHeight: 1.15, textAlign: "center" }}>{f.day === 1 ? "3 energy, 2 cards. My gift. " : ""}Day {DUE}, I want it back.</span></span>;
+  return <span data-region="gift" style={{ position: "absolute", left: r.x, width: r.w, top: r.y + l.number + l.figure * 0.62, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><span style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 8, padding: l.phone ? "1px 6px" : "4px 9px", fontSize: l.phone ? 10 : 15, lineHeight: 1.15, textAlign: "center" }}>{l.phone ? `My gift. Back on day ${DUE}.` : `${f.day === 1 ? "3 energy, 2 cards. My gift. " : ""}Day ${DUE}, I want it back.`}</span></span>;
 }
 
 /** Of which kind a card is, in a sign. */

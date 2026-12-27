@@ -60,7 +60,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   rival: owner(RIVAL, 1, "strike", 2, "Mowing.", "Mows the other lawn too", "rises"),
   founder: owner("Serial Founder", 1, "strike", 3, "Writing his book about failing.", "Proofreads it", "fails"),
   carwash: owner("King of the Car Washes", 1, "strike", 4, "Opening the thirteenth.", "Washes the bus", "opens"),
-  angel: owner("Angel Investor", 1, "debt", 10, "At his second breakfast.", "Makes breakfast", "lends"),
+  angel: owner("Angel Investor", 1, "debt", 7, "At his second breakfast.", "Makes breakfast", "lends"),
   passive: owner("Passive Income Man", 1, "rent", 2, "Explaining it, for the ninth hour.", "Rakes the leaves"),
   philanthropist: owner("Philanthropist", 1, "poach", 7, "Running for a cause. It is printed on the back.", "Does the dishes"),
   father: owner(NY.father, 1, "strike", 4, "Mowing the lawn on the roof of his tower.", "Has the ride-on mower", "rises"),
@@ -151,14 +151,14 @@ export const BUILDINGS: Readonly<Record<string, Building>> = {
   waiting: office4({ who: [["morning*2", "recovery*2", "hand*2"], ["recovery*2", "morning*2", "intern*3"]], top: ["efficiency*3", 0, 1750] }),
   helpline: office4({ who: [["consultant", "consultant", "intern*2"], ["consultant*2", "hustles", "banker*2"]], top: ["chief*2", 0, 1750] }),
   plunge: office4({ who: [["poster", "recovery*2", "morning"], ["growth", "poster*2", "lawyer*2"]], top: ["brand*2", 0, 1750] }),
-  winewall: flat4({ who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night*3", 0, 2250] }),
+  winewall: flat4({ who: [["lawyer*2", "hand*2", "banker*2"], ["partner", "lawyer*2", "intern*3"]], top: ["night*2", 0, 2250] }),
   pool: flat4({ who: [["banker*2", "consultant", "lawyer*2"], ["intern*3", "lawyer*2", "hand*2"]], top: ["passive*2", 0, 2250] }),
   garden: flat4({ who: [["poster", "growth", "runclub*2"], ["vest", "intern*3", "partner"]], top: ["philanthropist", 0, 1800] }),
   rooflawn: last4({ who: [["banker*2", "lawyer*2", "intern*2"], ["lawyer*2", "banker*2", "partner", "poster"], ["vest", "night"]], top: ["father", 2, 4300], again: 1 }),
   plsfix: last4({ who: [["banker", "hand", "consultant"], ["lawyer*2", "banker*2", "intern*3"], ["night", "chief"]], top: ["mail", 2, 5400], again: 1 }),
-  smalltable: last4({ who: [["morning*2", "poster", "intern*2"], ["recovery*2", "morning*2", "intern*3"], ["efficiency", "brand"]], top: ["admissions", 2, 6600], again: 1 }),
-  posted: last4({ who: [["banker*2", "morning*2", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night*2"]], top: ["investor", 1, 12500], again: 1 }),
-  lighthouse: last4({ who: [["consultant", "intern*2", "intern*2"], ["growth", "hustles", "runclub*2"], ["chief", "vest"]], top: ["twelve", 3, 1950] }),
+  smalltable: last4({ who: [["morning*2", "poster", "intern*2"], ["recovery", "morning*2", "intern*2"], ["efficiency", "brand"]], top: ["admissions", 2, 6600], again: 1 }),
+  posted: last4({ who: [["banker*2", "morning*2", "lawyer*2"], ["banker*2", "lawyer*2", "recovery*2", "hand*2"], ["consultant", "night*2"]], top: ["investor", 1, 11500], again: 1 }),
+  lighthouse: last4({ who: [["consultant", "intern*2", "intern*2"], ["growth", "hustles", "runclub*2"], ["chief", "vest"]], top: ["twelve*2", 3, 1950] }),
 };
 
 /** Who is in it, once each, whoever sits at the top first. */
