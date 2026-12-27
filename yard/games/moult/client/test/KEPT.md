@@ -71,6 +71,7 @@ Moult's page, and the test in this folder that shows each thing. The rules' half
 | 24 | Loy was gone from the leaf while his picture was unpacked | built |
 | 23 | Loy's bar ran down from 242 to 54 while he still ran to her old shell, and it read as a great wound | telling |
 | 23 | A shell hung on the nail was shown going to pieces | telling |
+| 27 | Loy on the floor had no health under him, and was taken for spared until he was struck | ahead |
 
 ## Faults put in to see the tests go red
 

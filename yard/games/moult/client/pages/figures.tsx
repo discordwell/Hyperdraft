@@ -71,21 +71,6 @@ export function Upright() {
 
 export type Room = { readonly w: number; readonly h: number };
 
-/** One before the other: `front` low at the side it is of (0 the left, 1 the right), and whoever is behind stands higher, at the other, and is over it. */
-export function Before(props: { readonly front: Stands; readonly behind: Stands; readonly side: 0 | 1; readonly room: Room }) {
-  const { front, behind, side, room } = props, up = 0.13 * room.h;
-  const one = Math.min((room.w * 1.04) / (behind.tall * behind.wide), (room.h - up) / behind.tall, (0.62 * room.w) / (front.tall * front.wide), (0.6 * room.h) / front.tall);
-  const at = (f: Stands, bottom: number, of: 0 | 1) => ({ height: f.tall * one, position: "absolute", bottom, ...(of === 0 ? { left: 0 } : { right: 0 }) }) as const;
-  return (
-    <div className="m-standing" aria-hidden="true" style={{ width: room.w, height: room.h }}>
-      <div style={{ position: "relative", width: room.w, height: room.h }}>
-        <span className="m-figure" style={at(behind, up, side === 0 ? 1 : 0)}><img src={behind.url} alt="" draggable={false} /></span>
-        <span className="m-figure" style={at(front, 0, side)}><img src={front.url} alt="" draggable={false} /></span>
-      </div>
-    </div>
-  );
-}
-
 /** When a chest first rose on this page. Two pages that show her keep one breath: it goes by the clock, not by when a page came. */
 let breathes = 0;
 function Chest({ url }: { readonly url: string }) {

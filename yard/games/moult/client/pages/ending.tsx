@@ -19,11 +19,13 @@ import type { Blow, Tally } from "../../mechanics/tally.ts";
 import { fieldOf } from "../book/Leaf.tsx";
 import { INK } from "../skin.tsx";
 import { Undo } from "./binding.tsx";
+import { tallOf } from "../stage/outline.ts";
 import { groundOf } from "../stage/scene.ts";
+import { Beaten } from "./beaten.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
 import { Fallen } from "./fallen.tsx";
-import { Before, Figures, beast, painted } from "./figures.tsx";
+import { beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
@@ -57,13 +59,13 @@ export function Ending(props: Props & { readonly under: boolean }) {
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = o?.run.deck ?? [], relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
+  const figures = won ? victor(last) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], cards = pilesOf(deck).flatMap(({ card, n }) => Array.from({ length: n }, () => card));
   const edge = (phone ? 8 : 26) * u, side = (phone ? 14 : 56) * u, run = tally === null || (tally.bouts ?? []).length === 0 ? null : runOf(tally, won ? null : { by: last?.by?.foe ?? null, worn: last?.worn === true }, phone, u, box.size.w - (phone ? KEEP_WIDE : 0), side, low);
   const x = (phone ? 424 : 640) * u, high = box.size.h - 2 * edge - (run === null ? 0 : run.high + (phone ? 4 : 14) * u), wide = x - side - (phone ? 12 : 34) * u, name = won ? "Won" : (last?.by?.name ?? last?.fight ?? "Dead");
   const byRun = phone && run !== null, keeps = <KeepRun labels={{ keep: "Keep this run", open: "Look at this run" }} style={KEEP} box={KEEP_BOX} />;
   return (
     <div className="m-page m-end" data-region="ending" data-form={box.form} style={{ ...sized(box), ["--high" as string]: `${edge + high}px`, ["--wide" as string]: `${wide}px` }}>
-      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
+      <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : <Beaten her={of.find((f) => f.of === "her")} loy={of.find((f) => f.of === "loy")} lies={last?.went !== true} room={room} />)} />
       <div className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
         <section className="m-end-how">
           <div className="m-end-top">
@@ -123,8 +125,8 @@ export function lineOf(won: boolean, last: Last | null, far: string): string {
   return `You died ${far}, on turn\u00a0${turn}.${by === null || by.move === null ? "" : ` The last blow: ${by.move}${by.blow === null ? "" : `, for\u00a0${by.blow.n}`}.${by.blow === null || by.blow.shell === 0 ? "" : ` Your Shell stopped\u00a0${by.blow.shell}.`}`}`;
 }
 
-/** She on her feet, and behind her the cast she had last. */
-const victor = (cast: Tally["cast"]): readonly Stands[] => [...painted("her", "hero/idle"), ...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen"))];
+/** She on her feet, and Loy, out of his last shell (beaten.tsx). */
+const victor = (last: Last | null): readonly Stands[] => [...painted("her", "hero/idle"), ...(last === null ? [] : painted("loy", "foe/loy/walks").map((loy) => ({ ...loy, tall: loy.tall * tallOf("loy") })))];
 /** She on the ground, as the fight left her: in what Shell she wore, mostly none. */
 const down = (worn: boolean): readonly Stands[] => painted("her", worn ? "hero/down" : "hero/soft-down");
 
