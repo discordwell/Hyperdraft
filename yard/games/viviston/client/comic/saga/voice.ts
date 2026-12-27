@@ -8,6 +8,7 @@ import EVENTS from "../../../story/comic/event-lines.json" with { type: "json" }
 import LINES from "../../../story/comic/lines.json" with { type: "json" };
 import PEOPLE from "../../../story/comic/people-lines.json" with { type: "json" };
 import { PLAIN } from "../../../story/comic/plain.ts";
+import { filledBy } from "./about.ts";
 import type { Turn, Who } from "./log.ts";
 import { aShip, gang, handOf, leftOf, nameOf, says, spell, theShip, upper, whenOf } from "./names.ts";
 import { type Fact, type Scene, type Told, heldWreck, kindsIn } from "./story.ts";
@@ -222,7 +223,7 @@ export function compose(told: Told, scenes: readonly Scene[], fits: (scene: numb
         else take(with_(all, nearly(lines("bleeds", [""], h)), (y, b) => (y.length > 1 ? [y[0]!, `${run(y.slice(1))} ${b[0]}`, ...b.slice(1)] : [y[0]!, ...b])), (say) => [[i, [say[0]!]], [wounds, say.slice(1)]]);
         if (wounds !== null) i = wounds; brinkSaid = true; fight = null; break;
       }
-      case "event": { const first = since === null; at(x.day); if (first) since = null; const { who: about_, foe, part } = x.about ?? {}; take(lines("event", [x.id], base(i, { ...(about_ === undefined ? {} : { who: nameOf(`p:${about_}`), ...says(`p:${about_}`) }), ...(foe === undefined ? {} : { foe: theShip(whole(foe)) }), ...(part === undefined ? {} : { part: handOf(`c:${part}`), hand: handOf(`c:${part}`) }) })), here(i)); since ??= 0; break; }
+      case "event": { const first = since === null; at(x.day); if (first) since = null; take(lines("event", [x.id], base(i, filledBy(x.about))), here(i)); since ??= 0; break; }
       case "storm": take(lines("storm", keysOf(x.kind), base(i, { foe: x.kind === "appeal" ? "what Appeal had sent" : theShip(whole(x.kind)), n: spell(x.lit), times: x.times === 2 ? "twice" : `${spell(x.times)} times` }, { many: x.times > 1 })), here(i)); break;
       case "shone": case "allLit": take(lines(x.s, keysOf(x.kind), base(i, { foe: theShip(whole(x.kind)) }, { dim: x.from <= 15 })), here(i)); if (x.s === "allLit") fight = null; break;
       case "bleeds": take(nearly(lines("bleeds", [""], base(i))), here(i)); break;

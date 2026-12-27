@@ -4,6 +4,7 @@
 // Nothing here is ever sent anywhere; it lies in the run's save. Pure, and it reads only what the player may see: the
 // game's own players write one just as well (players/sagas.ts).
 
+import { aboutOf } from "./about.ts";
 import type { Observation } from "../../../rules/observe.ts";
 import type { Rank } from "../../../rules/types.ts";
 import type { Door } from "../../../fight/door.ts";
@@ -263,7 +264,7 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
-  for (const x of after.chosen.slice(before.chosen.length)) if (x.choice !== null) { const { about } = x as { readonly about?: Readonly<Record<string, string>> }; notes.push({ n: "event", day: before.day, id: `${x.signal}.${x.choice}`, ...(about === undefined ? {} : { about }) }); }
+  for (const x of after.chosen.slice(before.chosen.length)) if (x.choice !== null) { const about = aboutOf((x as { readonly about?: unknown }).about); notes.push({ n: "event", day: before.day, id: `${x.signal}.${x.choice}`, ...(about === undefined ? {} : { about }) }); }
   if (at === 0 && isNew(before)) notes.push({ n: "day", day: before.day, boxes: before.containers, lights: before.lights });
   if (after.day !== before.day) notes.push({ n: "day", day: after.day, boxes: after.containers, lights: after.lights });
   if ("ask" in before.page && before.page.ask === "wrecks" && key.startsWith("graft:")) { const [, at_ = "", id = ""] = key.split(":"), of = before.page.wrecks[Number(at_)]?.foe; if (of !== undefined) notes.push({ n: "cut", id, of, day: before.day }); }
