@@ -94,7 +94,7 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   useLayoutEffect(() => { if (document.getElementById("hfs-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfs-css", textContent: cloth(SWARM_CSS) })); }, []);
   // The strip says the lights, and the slip of the Swarmers lies in it (`ink/forty.tsx`): over the board both covered the third ship (found 2026-12-26).
   const lit = shown?.lights, line = lit === undefined ? "" : lit.grows > 0 ? BATTLE.grows(lit.grows, lit.by) : lit.grows < 0 ? BATTLE.blackens(-lit.grows) : BATTLE.still;
-  useEffect(() => { tellsLights(lit === undefined ? null : { left: lit.left, line: `${line} ${BATTLE.lights}` }); }, [lit?.left, line]);
+  useEffect(() => { tellsLights(lit === undefined ? null : { left: lit.left, line: `${line} ${BATTLE.lights(fight.foes.some((f) => f.kind === "appeal"))}` }); }, [lit?.left, line]);
   useEffect(() => () => tellsLights(null), []);
   const slot = useSlip();
   if (battle === null || shown === null) return null;
