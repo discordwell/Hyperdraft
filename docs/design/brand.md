@@ -12,6 +12,12 @@ mark or in user-visible copy. Code identifiers and the GitHub repo path
 eight engines; the tagline boxed itself in. Do not reintroduce it. Strip
 it on sight.
 
+## The tagline
+
+**HYPERDRAFT: Infinite Deckbuilding Adventures** (the owner, 2026-12-26, for
+the main site). It stands at the head of the front page, in the browser's tab
+and in what a friend sees who is sent the link.
+
 ## The pitch
 
 Get back to the feeling of rummaging through the game cabinet during a

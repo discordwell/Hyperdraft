@@ -45,6 +45,17 @@ def _app(root: Path, art_root: Path | None = None, runlog: str | None = None) ->
     return TestClient(app)
 
 
+def test_a_live_game_has_a_short_address_and_nothing_else_does(tmp_path):
+    """/four-dollars leads to its page, for a link that is read off a film; every other address stays the site's own."""
+    _game(tmp_path)
+    client = _app(tmp_path)
+    for asked in ("/four-dollars", "/four-dollars/"):
+        r = client.get(f"{asked}?x=1", follow_redirects=False)
+        assert (r.status_code, r.headers["location"]) == (308, "/roguelike/four-dollars/?x=1")
+    for asked in ("/", "/draft", "/four-dollars/wiki", "/nobody-knows-it"):
+        assert client.get(asked, follow_redirects=False).text == "spa"
+
+
 def test_serves_the_build_at_its_folder_url(tmp_path):
     _game(tmp_path)
     client = _app(tmp_path)

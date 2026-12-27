@@ -1,10 +1,14 @@
 {
- "commit": "0c2510e2e5591b3b2d68b1712d0c840e8c88f288",
+ "commit": "a7cbad6292fc381c007bc8cf0fea5f046db2271c",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-25T02:26:10Z"
+ "moved": "2026-12-27T21:57:31Z",
+ "news": {
+  "said": "When you lose, you see where the piano came down.",
+  "at": "2026-12-27T21:57:31Z"
+ }
 }

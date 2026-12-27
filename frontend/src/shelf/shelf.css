@@ -23,6 +23,7 @@
 }
 .shelf-mast h1 { margin: 0; font: 400 clamp(40px, 3.4vw, 58px)/1 var(--font-serif); letter-spacing: -.005em; }
 .shelf-mast h1 a { color: inherit; text-decoration: none; }
+.shelf-mast h1 span { display: inline-block; } /* on a narrow page it goes under the name whole */
 .shelf-mast p { margin: 0; font: 400 19px/1.35 var(--font-sans); color: var(--ink-2); }
 .shelf-mast p a { color: inherit; text-underline-offset: 3px; }
 
@@ -290,6 +291,7 @@
 
 @media (max-width: 700px) {
   .shelf-mast { padding-top: 12px; }
+  .shelf-mast h1 span { font-size: .62em; }
   .shelf-mast p { font-size: 16px; }
   .shelf-head { padding: 8px 0 12px; }
   .shelf-big { gap: 16px; }

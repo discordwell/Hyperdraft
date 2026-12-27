@@ -59,8 +59,9 @@ function Page({ children, back = false }: { children: ReactNode; back?: boolean 
   return (
     <div className="shelf" data-arriving={letters ? undefined : ''}>
       <header className="shelf-mast">
-        <h1><Link to={DOOR}>HYPERDRAFT</Link></h1>
-        <p>{back ? <Link to={DRAFT}>All card games</Link> : 'Card games, each with rules of its own. Pull one off the shelf.'}</p>
+        {/* owner 2026-12-26: "on the main site, we can say HYPERDRAFT: Infinite Deckbuilding Adventures" */}
+        <h1><Link to={DOOR}>HYPERDRAFT{!back && <>: <span>Infinite Deckbuilding Adventures</span></>}</Link></h1>
+        {back && <p><Link to={DRAFT}>All card games</Link></p>}
       </header>
       <main>{children}</main>
     </div>
