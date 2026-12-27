@@ -7,6 +7,7 @@ import { pilotsOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { book, game } from "../content/index.ts";
 import { CHAIRS, type ChairsAct } from "../fight/along.ts";
+import { CARDS } from "../fight/cards.ts";
 import type { Does } from "../fight/people.ts";
 import { PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/rules.ts";
@@ -36,22 +37,50 @@ function seats(s: S): string {
   return acts.some((a) => a.key === key) ? key : "done";
 }
 
-const whole = (player: Player<Mine>, sight: Sight): Player<Mine> => {
+/**
+ * What a card is worth to whoever has played a while: how much more often the decks with it won (players' counts of 27 December, in points
+ * of a hundred), more with others of its kind, and less the more cards there are to draw it from.
+ */
+const POINTS: Readonly<Record<string, number>> = {
+  everybody: 8, copier: 9, archive: 5, conference: 4, readout: 3, ooo: -3, team: 7, carpool: 4, meeting: 4, gossip: 4, openplan: 5, quick: 7, nightshift: 5, everyone: 5, noclocks: 4, alarm: 0,
+  agency: 5, firstday: 6, welcome: 3, offer: 3, allhands: 0, titles: 5, fasttrack: 3, month: 4, sametitle: 2, demotion: 1,
+};
+const LEAST = 4, THIN = 14;
+function points(id: string, level: number, deck: S["deck"]): number {
+  const { build } = CARDS[id]!, kin = deck.filter((c) => CARDS[c.id]!.build === build).length;
+  return (POINTS[id] ?? -5) + 2 * level + Math.min(3, kin) * 0.8 - Math.max(0, deck.length - THIN) * 0.35 - (deck.filter((c) => c.id === id).length > 1 ? 2 : 0);
+}
+/** Takes, buys and leaves cards by that; null where no card is in question. `most`: of how many kinds at the most, for a count of what one kind alone is worth. */
+function cards(s: S, most: number): string | null {
+  const kinds = new Set(s.deck.map((c) => CARDS[c.id]!.build).filter((b) => b !== "starter")), fits = (id: string): boolean => kinds.size < most || kinds.has(CARDS[id]!.build);
+  const acts = game.rules.legal(s), [ask] = s.asks;
+  const best = (of: readonly { readonly key: string; readonly id: string; readonly level: number }[]): string | null => of.filter((c) => fits(c.id)).map((c) => [points(c.id, c.level, s.deck), c.key] as const).filter(([n]) => n >= LEAST).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+  if (ask?.ask === "offer" && ask.cards !== null) return best(ask.cards.map((c) => ({ key: `card:${c.id}`, ...c }))) ?? "pass";
+  if (ask === undefined && s.place.at === "shop") {
+    const { shelf } = s.place, buys = best(shelf.cards.filter((c) => acts.some((a) => a.key === `buy:${c.id}`)).map((c) => ({ key: `buy:${c.id}`, ...c })));
+    return buys ?? (acts.some((a) => a.key === "remove") && s.deck.some((c) => CARDS[c.id]!.rarity === "starter") ? "remove" : "leave");
+  }
+  return null;
+}
+
+const whole = (player: Player<Mine>, sight: Sight, kinds: number | null): Player<Mine> => {
   // The plan of the turn, and the state it goes on from: a card that draws makes it look anew.
   let plan: readonly string[] = [], hand = "";
   return (s: S) => {
     const [ask] = s.asks;
     if (ask?.ask === "gear") return (game.rules.legal(s).find((a: Act<Mine>) => a.do === "wear" && a.id === ask.found) ?? { key: "done" }).key;
     if (ask?.ask === "chairs") return seats(s);
-    if (s.place.at !== "fight" || ask !== undefined) return player(s);
+    if (s.place.at !== "fight" || ask !== undefined) return (kinds === null ? null : cards(s, kinds)) ?? player(s);
     const f = s.place.fight as Fight, now = `${s.path.at(-1)}:${f.day}:${f.hand.join(" ")}`;
     if (plan.length === 0 || now !== hand) plan = think(f, sight);
     const [key, ...rest] = plan;
     plan = rest;
-    hand = key!.startsWith("play:") ? now.split(" ").length === 0 ? "" : `${s.path.at(-1)}:${f.day}:${f.hand.filter((uid) => uid !== key!.split(":")[1]).join(" ")}` : now;
+    hand = key!.startsWith("play:") ? `${s.path.at(-1)}:${f.day}:${f.hand.filter((uid) => uid !== key!.split(":")[1]).join(" ")}` : now;
     return `f:${key}`;
   };
 };
 
-export const pilots: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), NEWCOMER), knows: (seed) => whole(kit.knows(seed), EXPERT) };
+export const pilots: Pilots<Mine> = { looks: (seed) => whole(kit.looks(seed), NEWCOMER, null), knows: (seed) => whole(kit.knows(seed), EXPERT, Infinity) };
+/** The one who knows, with cards of no more than so many kinds. */
+export const keepsTo = (kinds: number) => (seed: number): Player<Mine> => whole(kit.knows(seed), EXPERT, kinds);
 export type { ChairsAct };
