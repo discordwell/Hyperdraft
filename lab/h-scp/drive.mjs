@@ -39,6 +39,7 @@ async function order(p, o, said) {
     case 'go': await page.goto(base + tail, { waitUntil: 'domcontentloaded' }); await wait(2500); await settle(p); break
     case 'wait': await wait(Number(tail)); break
     case 'press': { const [x, y] = await spot(tail); if (phone) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await wait(150); await page.mouse.down(); await page.mouse.up() } await settle(p); break }
+    case 'quick': { const [x, y] = await spot(tail); if (phone) await page.touchscreen.tap(x, y); else { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up() } break }
     case 'point': { const [x, y] = await spot(tail); await page.mouse.move(x, y); await wait(700); break }
     case 'hold': { const [x, y] = await spot(tail); await touch('touchStart', x, y); await wait(900); p.held = true; break }
     case 'lift': await touch('touchEnd'); break
