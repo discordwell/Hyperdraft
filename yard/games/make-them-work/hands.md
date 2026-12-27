@@ -108,6 +108,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F121. ~~The last night: the clock never shows its end. It stood at 5,040 and half a second later it was gone; 8,569, the largest number of the run, came two seconds later in the small print of the green plate. And while it runs the numbers stand on the boss's face. (phone4 0166-film, 0080-film, 0187-film: three nights of three)~~ da81ad5b71
 - F122. ~~LET'S GOOOO of the boss is painted over the desk of the banker beside her and reads as his. (desk4 0042)~~ da81ad5b71
 - F123. ~~Doug says "Could you maybe do mine too? If you're doing yours anyway?" after the first card and again after the second, and again on days 2 and 3. (F42 again; desk3, phone3)~~ da81ad5b71 (what was said is not shown again once a card is held)
+- F140. Desk, three digits in both ("105 TO 100"): the red plate stands on the right edge of the black box. (1440x900, the first fight)
 - F132. Phone, act 1's last building: Bryce's first line lies on the man beside him from the chest down, and at the same time a second talk runs in the bar above, "We'd love to have you on the team." from nobody one can see, and Doug's answer. Two talks at once. (With F116; phone3 0107-film)
 
 ## The fight: not understood
