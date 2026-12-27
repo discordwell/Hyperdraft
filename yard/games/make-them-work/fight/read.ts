@@ -6,6 +6,8 @@ import { DESKS, PLACES, clone, step } from "./rules.ts";
 
 export type Turn = {
   readonly end: Fight;
+  /** What Doug's own work costs him. */
+  readonly tired: number;
   /** Hours that reach them, and hours that go to him, a shrug taken off neither. */
   readonly hours: number; readonly theirs: number;
   /** What each hands over in all, by their id (0: a card). */
@@ -26,7 +28,7 @@ const topOf = (f: Fight): number => [...f.room, ...f.lift].reduce((n, m) => n + 
 function turn(f: Fight, key: "end" | "ot"): Turn {
   const { state: end, events } = step(f, key), by = new Map<number, number>(), free = new Map<number, number>(), works = new Map<number, Map<number, number>>();
   const signs = new Set<number>(), fails = new Set<number>(), goes = new Set<number>(), poached = new Set<number>();
-  let hours = 0, theirs = 0, top = topOf(f);
+  let hours = 0, theirs = 0, tired = 0, top = topOf(f);
   // What the next morning does to a week (longer, half free again) is not yet said at the end of this one.
   let night = false;
   for (const e of events as readonly Ev[]) {
@@ -38,7 +40,8 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
       const of = works.get(e.id) ?? new Map<number, number>();
       add(of, e.why, 1);
       works.set(e.id, of);
-    } else if (e.t === "signs" || e.t === "full") signs.add(e.id);
+    } else if (e.t === "tired") tired += e.n;
+    else if (e.t === "signs" || e.t === "full") signs.add(e.id);
     else if (e.t === "anew") fails.add(e.id);
     else if (e.t === "home") goes.add(e.id);
     else if (e.t === "poach") poached.add(e.man.id);
@@ -47,7 +50,7 @@ function turn(f: Fight, key: "end" | "ot"): Turn {
   if (end.over === "won") top = 0;
   else if (!night) top = topOf(end);
   else top = topAfter(f, events);
-  return { end, hours, theirs, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
+  return { end, hours, theirs, tired, by, free, signs, fails, goes, poached, sleeps: new Set(end.crew.filter((m) => m.asleep).map((m) => m.id)), works, top };
 }
 /** The same sum as his row leaves it, before the morning. */
 function topAfter(f: Fight, events: readonly Ev[]): number {
@@ -78,6 +81,11 @@ export function tried(f: Fight, key: string): Fight {
   const of = after.get(f) ?? new Map<string, Fight>(), had = of.get(key) ?? step(f, key).state;
   after.set(f, of.set(key, had));
   return had;
+}
+
+/** The hours a card hands over at once, by whoever works for it or by itself. */
+export function now(f: Fight, key: string): number {
+  return step(f, key).events.reduce((n, e) => n + (e.t === "strike" && e.side === 0 ? e.n - e.held : 0), 0);
 }
 
 /** The same moment with one of theirs at his next desk. */

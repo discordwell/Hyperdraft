@@ -11,7 +11,7 @@ const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
 export function jobOf(who: string, k: number, side: Side, eased = 0): string {
   const { does, n: one, odd } = PEOPLE[who]!, n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
-  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
+  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time, which no shrug helps` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
     switch (does) {
       case "strike": return `${hand} ${hours(n)}.`;
@@ -19,16 +19,16 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "calls": return `Makes ${many(n, "call")}.`;
       case "shrug": return `Shrugs off ${n}.`;
       case "push": return `Everybody who hands over hours after this one hands over ${n} more.`;
-      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails.`;
+      case "perEmail": return `${hand} ${hours(n)}, and ${k} more for every ${EMAILS.every} emails${side === 1 ? " of theirs" : ""}.`;
       case "perCall": return `Takes all calls. ${hand} ${hours(n)}, and the same again for each call.`;
       case "perShrug": return `${hand} ${hours(n)}, and ${k} more for each shrug.`;
       case "perHead": return `${hand} ${hours(n)} for everybody in ${row}.`;
-      case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email, and the same again for each call.`;
+      case "emailsPerCall": return `Takes all calls. ${hand} ${hours(n)} and ${k} more for each email${side === 1 ? " of theirs" : ""}, and the same again for each call.`;
       case "callsToEmails": return `Takes all calls. Writes ${n} emails for each one, and at least ${n}.`;
       case "again": return `Whoever stands before this one works again${times(k)}.`;
       case "again2": return `The two before this one work again${times(k)}.`;
       case "callsToWork": return `Takes all calls. For each one somebody works again${times(k)}, from the first in ${row} on.`;
-      case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along.`;
+      case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along${side === 1 ? ", with a short week" : ""}.`;
       case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : `Everybody else gets ${k > 1 ? `${k} cans` : "a can"}.`;
       case "lift": return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
@@ -38,8 +38,8 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
     }
   })();
   if (odd === "rises") return `${says} Goes up a step every morning.`;
-  if (side === 1 && odd === "fails") return `${says} Every morning the week gets longer, by nearly a third. When it is full he fails and starts again at once, a step higher and with two new people. Three weeks in all.`;
-  if (side === 1 && odd === "opens") return `${says} Every ${OPENS === 3 ? "third" : `${OPENS}th`} day there is another one. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
+  if (side === 1 && odd === "fails") return `When this week is full he starts again at once, a step higher and with two new people, twice. ${says} Every morning the week gets longer by a third.`;
+  if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
   return says;
 }
 

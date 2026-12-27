@@ -47,7 +47,8 @@ const MARKS: readonly MarkRule[] = [
 const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
 const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", hands: "louder", perEmail: "louder", handCans: "louder", handSteps: "louder", shrug: "thicker", shrugEmails: "thicker", shrugSteps: "thicker", shrugSleep: "thicker" };
 /** The same for the run on the page. */
-export const useAdds = (): Rules => ((obs) => (obs === null ? PLAIN : words.rules(PLAIN, obs.artifacts.map((x) => x.id))))(useSnap().shown as Model["obs"]);
+export const addsOf = (obs: Model["obs"]): Rules => (obs === null ? PLAIN : words.rules(PLAIN, obs.artifacts.map((x) => x.id)));
+export const useAdds = (): Rules => addsOf(useSnap().shown as Model["obs"]);
 
 /** A card as it is played now: it says the number that will count, with whatever he wears in it. */
 export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN): CardFace {

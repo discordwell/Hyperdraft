@@ -32,31 +32,31 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F35. ~~Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.~~ 0d956936ae
 - F30. ~~The Philanthropist takes somebody back in the same half second in which they signed: no flight and no word. The tag "taken back" says nothing when pointed at (by whom, when, how to hinder it), and two others on the same step have none.~~ 0d956936ae
 - F37. ~~With the Track Pants on Doug works for nothing, and his note still says that he loses 1 patience, his label shows the minus and the heart.~~ 0d956936ae
-- F87. The King of the Car Washes, act 2's boss: the board says "Boss, comes on day 3", his note "Every third day there is another one", and on day 3 two come in the same second, 2,000 hours where one had counted on 1,000 for three days. Neither before nor when it happens does a word say so.
+- F87. ~~The King of the Car Washes, act 2's boss: the board says "Boss, comes on day 3", his note "Every third day there is another one", and on day 3 two come in the same second, 2,000 hours where one had counted on 1,000 for three days. Neither before nor when it happens does a word say so.~~ 1846670ef6 (both stand there from day 1, and the tag says when the next one comes)
 
 ## The fight: wince
 
-- F52. The won fight has no last picture: the boss stays standing upstairs with FULL over him, nobody sits down, "2 hours of work in the last turn. It is quiet.", and two seconds later the page is another. He is said to work for him now, and one never sees it. It is what the whole fight was for: he comes down and sits, and then the words.
-- F88. The two Kings of the Car Washes on day 3: both have one face, one pose and one easel's width between them, their two weeks run into each other like one frame with a twin in it, and FWSHHHH lies across both.
-- F89. Six upstairs with the Motivational Speaker at the right: his easel, his 2 and his "+4" lie over the board STILL UPSTAIRS and cover the face of "next". (With F68.)
-- F65. The boss comes down without a word: half a second after END TURN they stand there among the numbers of the day, TAKATAKATAK across them and their sign. And Bryce, to whom the whole first act leads, says nothing, neither as he comes down nor as he signs; "You're welcome? I think?" hung there from the first card of day 1 to the end of day 6. (With F42.)
-- F66. Whoever signs glides down already sitting, a man seated in the air before the upper floor, in a third of a second, while the hours of the next one fly.
-- F67. From seven in the row on Doug has no sign: from one card to the next it is out of his hands, though it is his whole trade.
-- F68. STILL UPSTAIRS: the tag with the 2 lies over the head of whoever comes next and "next" over their feet. They are the one worth seeing.
-- F69. Nine in the row: the ghost of whoever signs next sits in the lap of the last one, "+3 H" over their "+3" letter.
-- F70. Phone: a finger held on a card shows its words three times, the card grown, over it a note with the same lines that covers half of it, and in the note the better card. Together they cover the room.
-- F71. Phone: the slip "Tap where it goes." lies on the feet and cans of the two in the middle.
-- F72. The Thought Leader has his cans as a "5" beside one can, the two beside him five little ones.
+- F52. ~~The won fight has no last picture: the boss stays standing upstairs with FULL over him, nobody sits down, "2 hours of work in the last turn. It is quiet.", and two seconds later the page is another. He is said to work for him now, and one never sees it. It is what the whole fight was for: he comes down and sits, and then the words.~~ ae7e142ad0
+- F88. ~~The two Kings of the Car Washes on day 3: both have one face, one pose and one easel's width between them, their two weeks run into each other like one frame with a twin in it, and FWSHHHH lies across both.~~ 1846670ef6 (the second looks the other way, and they are wash 13 and wash 14)
+- F89. ~~Six upstairs with the Motivational Speaker at the right: his easel, his 2 and his "+4" lie over the board STILL UPSTAIRS and cover the face of "next". (With F68.)~~ 1846670ef6
+- F65. ~~The boss comes down without a word: half a second after END TURN they stand there among the numbers of the day, TAKATAKATAK across them and their sign. And Bryce, to whom the whole first act leads, says nothing, neither as he comes down nor as he signs; "You're welcome? I think?" hung there from the first card of day 1 to the end of day 6. (With F42.)~~ ae7e142ad0
+- F66. ~~Whoever signs glides down already sitting, a man seated in the air before the upper floor, in a third of a second, while the hours of the next one fly.~~ ae7e142ad0
+- F67. ~~From seven in the row on Doug has no sign: from one card to the next it is out of his hands, though it is his whole trade.~~ ae7e142ad0
+- F68. ~~STILL UPSTAIRS: the tag with the 2 lies over the head of whoever comes next and "next" over their feet. They are the one worth seeing.~~ ae7e142ad0
+- F69. ~~Nine in the row: the ghost of whoever signs next sits in the lap of the last one, "+3 H" over their "+3" letter.~~ ae7e142ad0
+- F70. ~~Phone: a finger held on a card shows its words three times, the card grown, over it a note with the same lines that covers half of it, and in the note the better card. Together they cover the room.~~ ae7e142ad0 (only the better card is new in the note, the rest of it is the kit's)
+- F71. ~~Phone: the slip "Tap where it goes." lies on the feet and cans of the two in the middle.~~ ae7e142ad0
+- F72. ~~The Thought Leader has his cans as a "5" beside one can, the two beside him five little ones.~~ ae7e142ad0
 - F5 and F16 again, desk, the very first day of act 1: with one in the row OVERTIME reads "1 OF YOURS SLEEPS A DA" and runs out of the window at the right, its red −7 hangs out of the button at the left, and Doug's bubble lies on the hair of the first one who signs. (39fa4497e7e)
-- F53. Pointing at the first one upstairs opens the note right on Doug's head, his sign and "+2 H", though it speaks of what Doug's row will do. `data-tip-clear="others"` on him and on whoever sits keeps every note but their own off them.
-- F54. Phone: the note of a person has the kind in its headline, "MORNING PERSON (WHITE COLLAR)": four lines beside WIKI and the cross, 240 px of 390 high, over the number of the list in the bar. The kind belongs in the line under it.
-- F55. Phone: the letters of the days under each person are 8 px high and their upper third is cut off by the plate above. Without them it is still a week.
-- F56. What Doug shrugs off stands alone at the very edge of the picture, "6" with half a pillar through it, far from him and from his heart. It was looked for in the box with the patience.
-- F57. Phone: TESS: HORN is 12 px wider than the black box it sits in, nearly on the first card.
+- F53. ~~Pointing at the first one upstairs opens the note right on Doug's head, his sign and "+2 H", though it speaks of what Doug's row will do. `data-tip-clear="others"` on him and on whoever sits keeps every note but their own off them.~~ ae7e142ad0
+- F54. ~~Phone: the note of a person has the kind in its headline, "MORNING PERSON (WHITE COLLAR)": four lines beside WIKI and the cross, 240 px of 390 high, over the number of the list in the bar. The kind belongs in the line under it.~~ ae7e142ad0
+- F55. ~~Phone: the letters of the days under each person are 8 px high and their upper third is cut off by the plate above. Without them it is still a week.~~ ae7e142ad0
+- F56. ~~What Doug shrugs off stands alone at the very edge of the picture, "6" with half a pillar through it, far from him and from his heart. It was looked for in the box with the patience.~~ ae7e142ad0 (it stands beside his patience)
+- F57. ~~Phone: TESS: HORN is 12 px wider than the black box it sits in, nearly on the first card.~~ ae7e142ad0
 - F81. ~~Desk: the note of END TURN lies over all of OVERTIME and a corner of the fifth card, just when one compares the two (F9 was mended for the phone).~~ 0d956936ae
-- F82. Phone, STILL UPSTAIRS: CHIEF EFFICIENCY OFFICER breaks into three lines and pushes "Boss, last" half out of the board.
+- F82. ~~Phone, STILL UPSTAIRS: CHIEF EFFICIENCY OFFICER breaks into three lines and pushes "Boss, last" half out of the board.~~ ae7e142ad0
 - F31. ~~Seven cards or more in the hand (Running Shoes, the Angel Investor's gift): no card shows a word of what it does, names are squeezed to different widths, pictures cut to scraps, though 150 to 200 px beside the hand are free. Conference Call+ and 4,000 Unread+ show a strip of 14 px for a picture. Holding one card cuts its neighbours straight off, and the top bar covers the corner of the large one.~~ 0d956936ae
-- F91. Act 3's Passive Income Man, 1,200 hours: "2 hours for everybody in your row" is all he does, and in a fight won on day 3 it never came. The richest of the act is the least of its bosses.
+- F91. ~~Act 3's Passive Income Man, 1,200 hours: "2 hours for everybody in your row" is all he does, and in a fight won on day 3 it never came. The richest of the act is the least of its bosses.~~ 1846670ef6 (he is there from day 1, so every one in the row costs from the start)
 - F94. What a boss does himself is read and hardly ever met. In act 3 and at the start of act 4 four in a row were full on the day they came down or the day after: the Chief Efficiency Officer who takes two cards from the hand (day 2), the Senior Partner who takes all calls (day 3), the Team Lead who lets the two before him work again (day 3, with nobody before him who does anything), the Passive Income Man (day 3).
 - F33. ~~The Angel Investor is over before his rule comes near: full on day 3 and on day 4, and he wants his hours back from day 7. All three players liked the rule, nobody met it.~~ 0d956936ae (from day 3 on)
 - F32. ~~The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.~~ 0d956936ae
@@ -88,24 +88,24 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 
 ## The fight: not understood
 
-- F58. How many emails there are is seen only while the night runs, at the edge over the shrug, under a letter that flies onto it. By the time one may look it is gone, the note says only "the more there are", and nothing says whether they are still there in the morning.
-- F59. "Whoever has no can left sleeps the next day": the Intern slept, Doug had drunk all of his too and stood there awake. No word says that Doug is another matter.
-- F60. A boss still upstairs ("Boss, last"): his note says "The boss here. Fill this week and you have won", and not when he comes down, and after whom.
-- F73. "+14 H" over the Thought Leader, and Mine Too on him hands over 12, twice: the 14 counts whoever will have signed when his turn comes. True for END TURN and not for a card that says "works now"; while the card is held over him his number should be the card's.
-- F74. Healthy Competition, Doug > Intern > Lawyer: when Doug works the Intern works, and that second work does not set the Lawyer off, though "works whenever that one works" had promised it.
-- F75. Two piles of emails, his and theirs, and one is shown: the Senior Partner hands out 1 more for each, the only count on the page says 3, his heart says −6. (With F58.)
-- F76. The Intern whom the Run Club Captain brings along has 8 h free, every other one 14, and neither note says so.
-- F77. "goes home" stands over an Intern, and holding a finger on them tells of 3 hours and 5 cans, not why they go nor for whom.
-- F78. The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.
+- F58. ~~How many emails there are is seen only while the night runs, at the edge over the shrug, under a letter that flies onto it. By the time one may look it is gone, the note says only "the more there are", and nothing says whether they are still there in the morning.~~ ae7e142ad0 (they stand at the left all day, and their note says that they stay)
+- F59. ~~"Whoever has no can left sleeps the next day": the Intern slept, Doug had drunk all of his too and stood there awake. No word says that Doug is another matter.~~ ae7e142ad0
+- F60. ~~A boss still upstairs ("Boss, last"): his note says "The boss here. Fill this week and you have won", and not when he comes down, and after whom.~~ ae7e142ad0
+- F73. ~~"+14 H" over the Thought Leader, and Mine Too on him hands over 12, twice: the 14 counts whoever will have signed when his turn comes. True for END TURN and not for a card that says "works now"; while the card is held over him his number should be the card's.~~ ae7e142ad0
+- F74. ~~Healthy Competition, Doug > Intern > Lawyer: when Doug works the Intern works, and that second work does not set the Lawyer off, though "works whenever that one works" had promised it.~~ ae7e142ad0 (the words say it now, the rule stays)
+- F75. ~~Two piles of emails, his and theirs, and one is shown: the Senior Partner hands out 1 more for each, the only count on the page says 3, his heart says −6. (With F58.)~~ ae7e142ad0
+- F76. ~~The Intern whom the Run Club Captain brings along has 8 h free, every other one 14, and neither note says so.~~ ae7e142ad0
+- F77. ~~"goes home" stands over an Intern, and holding a finger on them tells of 3 hours and 5 cans, not why they go nor for whom.~~ ae7e142ad0
+- F78. ~~The Brand Coach lifts whoever is on the lowest step every day: the "+1" over her and the change on another man are tied together by nothing that moves.~~ ae7e142ad0
 - F83. ~~Somebody upstairs "would cost you 11 patience in place of 6", while END TURN shows no loss at all: the note left out what is shrugged off.~~ mended: it says how much more the day would cost, or that he would give in
-- F84. Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.
-- F85. The won band: THE CHIEF EFFICIENCY OFFICER WORKS FOR YOU fills it from edge to edge, and "NOW." stands alone on a second line.
-- F86. What Doug loses by his own work is not shrugged off: Shrug (8) played, and OVERTIME still costs 5, END TURN 1, while the 8 stands at the left as if it counted. Neither the card nor the button says so.
+- F84. ~~Phone: the note of the Serial Founder is 375 of 390 px high, eleven lines and four buttons, and the one thing to know (he comes back twice, a step higher) is in the middle of it.~~ ae7e142ad0
+- F85. ~~The won band: THE CHIEF EFFICIENCY OFFICER WORKS FOR YOU fills it from edge to edge, and "NOW." stands alone on a second line.~~ ae7e142ad0
+- F86. ~~What Doug loses by his own work is not shrugged off: Shrug (8) played, and OVERTIME still costs 5, END TURN 1, while the 8 stands at the left as if it counted. Neither the card nor the button says so.~~ ae7e142ad0
 - F92. (With F86.) OVERTIME WINS said −20, and a Shrug of 10 made it −18: the 20 were Doug's own, ten times 2. Told to sit he cost nothing, and it still won. "The best trick I have found, and no page has told me of it."
 - F93. One More Thing on the Chief Efficiency Officer, who drinks one of his 3 cans and gives everybody else 2: OVERTIME falls from +884 to +760, more cans on every desk and a worse night, and nothing says why. (desk, act 3, seen once)
-- F90. The small blue "8 first" at the knees of somebody upstairs was read as "this one goes first". It is what a Morning Person two places on shrugs off before one's hours count. Nothing ties it to them, and the note of the one who wears it says nothing of it.
-- F79. With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.
-- F80. With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.
+- F90. ~~The small blue "8 first" at the knees of somebody upstairs was read as "this one goes first". It is what a Morning Person two places on shrugs off before one's hours count. Nothing ties it to them, and the note of the one who wears it says nothing of it.~~ 1846670ef6 (it says "shrugged off")
+- F79. ~~With OVERTIME pointed at, the numbers over the row and over those upstairs are those of the whole night ("+34 H" over Bryce), with END TURN one round's. Good once one has got it, and nothing says so.~~ ae7e142ad0 (ALL NIGHT stands beside the numbers)
+- F80. ~~With Alarm, 4:55 played the note of OVERTIME still says "Whoever has no can left sleeps the next day", though nobody will.~~ ae7e142ad0
 - F12. ~~"At your next desk: your turn 14 hours, then 14." "Down here today, they would hand you 18 hours in place of 6." The King: "Every third day there is another one. All of them have to be full on the same day" beside "Fill this week and you have won."~~ a3d28401754
 - F49. ~~The Twelve Founders' note has three numbers for one thing ("Hands you 5 hours", "28 hours in place of 17"), and "Fill this week and you have won" stands beside "All of them have to be full on the same day".~~ 3e3166bfec
 - F50. ~~The Twelve Founders were over on their first day: two of 1,100 hours at 5 patience each, 66 of 70 left (Regular, with hints). The first office of act 4 was far harder than the end of the game.~~ 3e3166bfec (they are on step 2, with longer weeks)

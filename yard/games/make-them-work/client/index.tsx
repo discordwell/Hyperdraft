@@ -22,7 +22,7 @@ import { DressPage } from "./dress.tsx";
 import { ChairsPage } from "../fight/chairs.tsx";
 import { coached } from "../fight/lesson.ts";
 import { linesOf } from "./list.tsx";
-import { RunCorner, faceOf, uidOf } from "./parts.tsx";
+import { RunCorner, addsOf, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 import { audio } from "./sound.ts";
 
@@ -79,7 +79,7 @@ export default defineGame<Shape>({
   audio,
   hooks: null,
   coached,
-  upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
+  upgradesOf: ({ id: card, tier }, { obs }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1, 0, addsOf(obs))] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
   runSaid: (obs, end) => ((page) => ({ where: null, by: "at" in page && page.at === "fight" ? { name: GROUP_NAMES[page.group] ?? page.group, foe: null } : null }))((end?.before ?? obs).page),
   slice: {
