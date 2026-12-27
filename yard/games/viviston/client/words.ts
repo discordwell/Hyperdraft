@@ -133,6 +133,7 @@ export const CHART = {
   // The lead, 2026-12-22: "6 lights, and 4 for what we carry".
   relit: (n: number): string => `and ${n} for what you carry`,
   /** Gwen Pritchard calls the dockers out of a district. */ called: (n: number): string => `${n} more goes out in the fight, for the dockers.`,
+  lands: (what: string): string => `As you land: ${what.charAt(0).toLowerCase()}${what.slice(1)}`,
   falls: "Viviston falls before you get there, and the run is lost.",
   dark: "No light is left. Each day one more turns black.",
   harder: (n: number): string => `and each ship's first blow is ${n} larger`,
@@ -293,7 +294,7 @@ export const BATTLE = {
   first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
   city: "Each turn more lights come on, and each loose ship puts some out.",
   none: "No Swarmers. With so few lights nothing grows.",
-  lights: `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes the flagship, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
+  lights: (itsShips: boolean): string => `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes ${itsShips ? "the Appeal's ships" : "the flagship"}, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
   /** Whoever puts lights out by name, for that is whom one catches: he had not seen how quickly they went (the owner, 2026-12-27). */
   grows: (by: number, out: readonly { readonly name: string; readonly n: number }[]): string => `As this turn ends ${lights(by)} ${by === 1 ? "comes" : "come"} on${out.length === 0 ? "." : `, and ${lights(out.reduce((n, x) => n + x.n, 0))} ${out.length === 1 && out[0]!.n === 1 ? "goes" : "go"} out: ${out.map((x) => `${x.name} ${x.n}`).join(", ")}. A ship you catch puts out none.`}`,
   /** Above her blood in the battle over the city. */

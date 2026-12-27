@@ -209,6 +209,37 @@ Ten of the four hundred work an arm and are grown into it; when it is taken off 
 | Bruno (`brunoCooks`, `brunoMoves`) | He was the cook of four hundred and knows no smaller pot. People who are hungry can't fight, so a kitchen is worth as much to a street as a load of weapons. |
 | Mirela (`mirelaHeld`, `mirelaOut`) | The Court wants to know how four hundred can be one, and arrests whoever was. It may not lie, so its law books are exact, and whoever reads them finds what it has forgotten; those she gets out go back to fighting. |
 
+### The twenty-four of 27 December 2026
+
+Each takes up something that this very run has had, by its name. Where lights come on, a district can fight again, and the event says who fights there and why they can.
+
+| Signal | The reason it gets |
+|---|---|
+| The Captain's Head (`theHead`) | The captain's bodies are worked from the ship by radio, and the chip in each says where it belongs. A Melk who boarded us has read it and is poor. The body still works, and the chip goes on recording as long as it has power. |
+| The Plumber (`plumberSpy`, `plumberRises`, `plumberKhan`) | Viviston had one spy made over into a Melk. Melk ships are patched together and leak everywhere, and whoever can mend a pipe is asked for by name and never asked where he comes from. A khan is elected, and everybody knows only one person whom nobody hates. |
+| Somebody Else's Present (`khanMother`, `sonsLetPass`) | The station loaded us in a hurry and at night. The Melk fight everybody but their mothers. |
+| The Strike (`strike`, `unionHelps`) | Crews that work in open space have one union for all peoples, and the siege has cut their pay with their work. The same union loads the ships of the siege. |
+| Love Letters (`loveLetters`, `pilotStays`) | A hand is worked by the ten who are grown into it, and one of them has fallen in love. A pilot without a ship has much time to write. |
+| The Radio Play (`radioOne`, `radioTwo`, `radioThree`) | The siege has ordered Viviston dark and silent, so everybody listens in secret, and what they hear is that somebody gets through. News is what a district needs to go on; weapons come second. |
+| Three Times the Bribe (`bribe`, `bribePaid`) | Nobody at the Court may lie, and it pays its people so well for reporting a bribe that a bribe is the best thing that can happen to them. He said that he would share, so he has to. |
+| The Window (`window`) | Rahul keeps his bar open to everybody, because he collects stories; a window is dear where every pane keeps the air in. |
+| The Man Who Did It (`boaster`) | In a dock one believes whoever was there. Whoever is known to have done it is also the one they come for. |
+| Strawberries (`strawberries`, `harvest`) | Feedstock is what living things are grown from; a farm that was packed beside it helped itself. Whoever fights on an empty stomach stops soon. |
+| An Empty Chair (`leftBehind`) | Everybody whom no ship had room for went the same way in the end, to the one city that takes all, and those who know what it is to be left fight for each other. |
+| A Visit (`motherVisits`, `motherLeads`) | She has brought up her child alone, on a freighter. A district has nobody who tells people what to do next, and she can do nothing else. |
+| The Band Plays On (`shipsBand`) | Every great Melk ship has a band, for boarding is done to music. Theirs was on deck when the ship broke. People who have sat in the dark for weeks come out for music, and stay out. |
+| The Shoulder on the Shelf (`shoulder`) | She was ordered with one shoulder more, and whoever ordered it ran out of money. The yard keeps what is not paid for. It needs an artery of its own, and that is dear. |
+| The Oldest Human Alive (`oldestHuman`) | He has outlived everybody who would play with him, and buys the recordings of every fight there is. |
+| The Model Builder (`models`, `jennifer`) | Jennifer's husband trades in the only thing that no customs law names. The siege holds everybody who wants to go to Viviston. |
+| A Khan Nobody Obeys (`khanCourt`) | He has lost his ship, his people and his arm, so he alone has nothing to gain by a verdict, and all of them take theirs to him. |
+| The Odds on You (`bets`) | A siege is dull for those who only watch it. The bookmaker pays out at the winner's, and in Viviston one spends it on weapons. |
+| The Bill (`theBill`) | At the Court whoever breaks a thing pays for it, and that holds for the Court too, if one sends it a bill. |
+| The Cleaner (`cleaner`) | Somebody has to keep the shutters running, and one does not talk to them at the Court. The outside of the ship is the only place from which one sees the city. |
+| A Drawing (`drawing`) | They have seen us from the roofs, far off, and what one sees first of us are the hands. |
+| A Hand Short (`ballGame`) | Both sides have been in the same trenches for weeks and are bored. Whoever has played with somebody in the evening shoots worse in the morning. |
+| The Harbor and the Hill (`twoDistricts`) | The siege takes the districts one by one, and always at the same hour. |
+| Seven Curtains (`judge`) | A judge has to say what he has found, whatever it is. The Court's people are tall pleated ribbons, and hide best in a room with curtains. |
+
 Whoever comes aboard by "somebody" at a signal is drawn from everybody still to be met. So no signal may describe the one who comes: they are a stowaway, a survivor, a passenger.
 
 ## The people

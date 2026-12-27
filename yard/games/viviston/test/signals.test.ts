@@ -3,6 +3,8 @@
 
 import { describe, expect, test } from "vitest";
 import { book } from "../content/index.ts";
+import { type About, choicesOf, settled } from "../rules/about.ts";
+import { loose } from "../rules/dice.ts";
 import type { Page } from "../rules/observe.ts";
 import { deckBy } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
@@ -10,17 +12,19 @@ import type { RunState, Use } from "../rules/types.ts";
 import { begin, must, press, quick, wander } from "./quick.ts";
 
 const pageOf = (s: RunState): Page => quick.observe(s).page;
-/** An act as it begins, for a ship that has something of everything, a part off a wreck and somebody aboard among it. */
+/** An act as it begins, for a ship that has something of everything, a part off a wreck, somebody aboard, somebody left behind and a ship she broke among it. */
 const opened = new Map<number, RunState>();
 function opens(act: number): RunState {
   let s = opened.get(act) ?? begin(5);
   while (s.act < act) s = press({ ...s, place: { at: "seam" } }, "on");
   opened.set(act, s);
   const taken = Object.keys(book.cards).find((id) => book.cards[id]!.family === "taken")!;
-  return { ...s, lights: 20, blood: 40, containers: 5, people: s.people.length > 0 ? s.people : [{ id: Object.keys(book.people)[0]!, counts: {} }], deck: [...s.deck, { uid: "t1", id: taken, level: 0, way: null, from: "taken" }] } as RunState;
+  const [first, second] = Object.keys(book.people).filter((id) => book.people[id]!.tier === "plain") as [string, string], [broken] = Object.entries(book.groups).find(([, g]) => g.act === 1 && g.rank === "fight")!;
+  const story: RunState["story"] = [{ act: 1, day: 1, what: "won", id: broken, rank: "fight" }, { act: 1, day: 1, what: "refused", id: s.people.some((p) => p.id === first) ? second : first }];
+  return { ...s, story, lights: 20, blood: 40, containers: 5, people: s.people.length > 0 ? s.people : [{ id: Object.keys(book.people).at(-1)!, counts: {} }], deck: [...s.deck, { uid: "t1", id: taken, level: 0, way: null, from: "taken" }] } as RunState;
 }
-/** She stands before it, and whoever it is about is aboard. */
-const meets = (s: RunState, id: string): RunState => { const who = book.signals[id]!.needs; return { ...s, ...(who !== undefined && who in book.people ? { people: [{ id: who, counts: {} }] } : {}), place: { at: "signal", id }, shown: { ...s.shown, signals: [...s.shown.signals, id] } }; };
+/** She stands before it, and whoever it is about is aboard. `bare`: it is about nobody. */
+const meets = (s: RunState, id: string, bare = false): RunState => { const who = book.signals[id]!.needs, about: About | undefined = bare ? undefined : settled(book, s, id, loose(1)); return { ...s, ...(who !== undefined && who in book.people ? { people: [{ id: who, counts: {} }] } : {}), place: { at: "signal", id, ...(about === undefined ? {} : { about }) }, shown: { ...s.shown, signals: [...s.shown.signals, id] } }; };
 /** The first act in which a signal can stand before her. */
 function actOf(id: string): number {
   const { acts, after, inside } = book.signals[id]!;
@@ -40,9 +44,9 @@ function answer(s: RunState): RunState {
 describe("a signal's choice", () => {
   const bare = (s: RunState): string => JSON.stringify({ ...s, place: 0, shown: 0, dice: 0 });
   for (const [id, signal] of Object.entries(book.signals)) for (const choice of signal.choices) test(`${id}, ${choice.id}`, () => {
-    const s = meets(opens(actOf(id)), id), page = pageOf(s);
+    const s = meets(opens(actOf(id)), id, choice.lacks !== undefined), page = pageOf(s);
     if (!("at" in page) || page.at !== "signal") throw new Error("no signal");
-    const offer = page.choices.find((c) => c.id === choice.id)!, uses: readonly Use[] = [...choice.price, ...choice.gain], risks = choice.price.some((u) => u.v === "risk");
+    const offer = page.choices.find((c) => c.id === choice.id)!, { price, gain } = choicesOf(signal, page.about).find((c) => c.id === choice.id)!, uses: readonly Use[] = [...price, ...gain], risks = choice.price.some((u) => u.v === "risk");
     expect(offer.open).toBe(true);
     const pressed = press(s, `choose:${choice.id}`), after = answer(pressed);
     // The numbers beside it are what then stands, wherever nothing more is asked, fought for or risked.

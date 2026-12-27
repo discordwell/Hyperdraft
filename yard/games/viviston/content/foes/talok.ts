@@ -17,13 +17,13 @@ const STORMED = strikes("his ship", "its");
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({
-  act: 3, hull: 380, storms: "itself", pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 11.5, blows: 2, every: 3, calls: 3, first: 2, twice: 2, most: 3, ...MARKS },
+  act: 3, hull: 650, storms: "itself", pull: 20, wreck: 20, parts: [], calls: "As the turn ends, a Raider comes.", n: { hit: 15, blows: 2, every: 3, calls: 3, first: 2, twice: 2, most: 3, ...MARKS },
   text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {calls:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
   // These, and those of the other two on Hard: one last ship and no longer two, and the expert wins about 55 to 60 of 100 (asked for so, counted 2026-12-26).
   // Held in front of a bay with a Lure Magnet on it, his ship took all of his own blows, and the strongest lost no blood to him from the first turn to the last: 27 of 30 won. More hull and more pieces only made that
   // longer. Past his own ship altogether he beat most who go by looks, for they cover one of his blows with it (29 of 100 won, before 60): so it still covers its bay, and nothing draws the others there (counted, 2026-12-27).
   hard: {
-    hull: 1000, aims: true, n: { hit: 32, every: 1, calls: 2 },
+    hull: 1000, aims: true, n: { hit: 34, every: 1, calls: 2 },
     text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and each turn one more. Nothing draws his blows to another bay. Every {calls:nth} turn he calls a Raider, up to {most:word}. " + STORMED,
   },
   plan: (_f, turn, roll, n) => {

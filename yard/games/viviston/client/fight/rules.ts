@@ -180,7 +180,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string, by: { readonly out?: number } | undefined): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); if ((by?.out ?? 0) > 0) return no(`${name} has shut ${hand} in: ${outFor(by as Hand)}.`, [id]); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
   // It is let go of at home, and no cubicle takes it.
-  if (to === "n") { const has = s.arms.find((q) => q.on === who || q.also.includes(who)); return e.thing(who) === undefined ? null : e.stower(who) !== undefined ? no(noRoom(f)) : has === undefined ? null : refusal(f, has.id, has.id); }
+  if (to === "n") { const has = s.arms.find((q) => q.on === who || q.also.includes(who)); return e.thing(who) === undefined ? null : e.stower(who) !== undefined ? no(noRoom(f)) : /* "Bring it to a ship, or to a bay." was all it said (2026-12-27) */ (e.thing(who)?.bag.length ?? 0) > 1 ? no("Several bundled together don't fit into one cubicle.") : has === undefined ? null : refusal(f, has.id, has.id); }
   // A thing or a ship that is pulled at itself and does not come (2026-12-26: a wreck that drifted was pulled, and nothing said why it stayed).
   if (who === to && a === undefined) {
     const has = s.arms.find((q) => q.on === who || q.also.includes(who)); if (has !== undefined) return refusal(f, has.id, has.id) ?? no("Its hand has had its act this turn.");

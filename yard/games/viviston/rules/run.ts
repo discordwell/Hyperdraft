@@ -5,9 +5,10 @@
 // and a queue of asks (wrecks in her hands, somebody who would come aboard, another arm, parts to choose from).
 // While an ask waits, it is the page; when none does, the place is.
 
+import { type About, choicesOf, settled } from "./about.ts";
 import type { Book } from "./book.ts";
 import { bossesOf, drawChart, journeys, stopOf } from "./chart.ts";
-import { die, newDice, pick, some, whole } from "./dice.ts";
+import { die, loose, newDice, pick, some, whole } from "./dice.ts";
 import { type FightAct, type FightResult, TAKE_BACK } from "./fight-door.ts";
 import { dealNo, homeNo, type Observation, observe, quietNo, thingNo } from "./observe.ts";
 import { type Had, NOTHING as NOTHING_BEFORE } from "./fresh.ts";
@@ -107,7 +108,7 @@ export function runOf(book: Book): Run {
           { key: "done", do: "done" },
         ];
       case "signal": {
-        const { choices = [] } = book.signals[place.id] ?? {};
+        const choices = choicesOf(book.signals[place.id], place.about);
         return [...choices.filter((c) => choiceNo(book, s, c) === null).map((c): Act => ({ key: `choose:${c.id}`, do: "choose", id: c.id })), ...(choices.some((c) => c.must === true) ? [] : [leave])];
       }
       case "seam":
@@ -188,6 +189,8 @@ class Work {
   readonly did: Did[] = [];
   /** Which part or person the last use was about, where only the press says so. */
   private about: string | null = null;
+  /** What the event is about whose choice is being made. */
+  private of: About | undefined;
   /** The part that grew further last, as it was before, for whoever answers that. */
   private grown: CardOffer | null = null;
   constructor(book: Book, s: RunState) {
@@ -289,9 +292,10 @@ class Work {
         return;
       }
       case "choose": {
-        const signal = (s.place as PlaceOf<"signal">).id;
-        const choice = book.signals[signal]?.choices.find((c) => c.id === a.id);
-        s.chosen.push({ signal, choice: a.id });
+        const { id: signal, about } = s.place as PlaceOf<"signal">, of = about === undefined ? {} : { about };
+        const choice = choicesOf(book.signals[signal], about).find((c) => c.id === a.id);
+        s.chosen.push({ signal, choice: a.id, ...of, day: s.day });
+        this.of = about;
         this.leave();
         const gain = choice?.gain ?? [];
         this.say(choice?.price ?? []);
@@ -305,7 +309,7 @@ class Work {
         return this.say(gain);
       }
       case "leave":
-        if (s.place.at === "signal") s.chosen.push({ signal: s.place.id, choice: null });
+        if (s.place.at === "signal") s.chosen.push({ signal: s.place.id, choice: null, ...(s.place.about === undefined ? {} : { about: s.place.about }), day: s.day });
         return this.leave();
       case "on": {
         // She has unloaded, and they have seen her.
@@ -388,14 +392,18 @@ class Work {
     const who = s.returns.find((r) => r.stop === id);
     if (isCity(book, s, stop)) this.lands(group as string, before);
     else if (who === undefined) this.enter(stop);
-    else this.meetSignal(who.id);
+    else this.meetSignal(who.id, who.about);
   }
 
   /** She is outside the city, and what she brings is brought: the containers stay aboard, empty. */
   lands(flagship: string, before: number): void {
     const { s } = this;
     s.landed = s.containers;
-    s.place = { at: "arrival", cargo: s.containers, lights: { before, after: s.lights }, flagship };
+    // The lights are among those that came on as she arrived (`relitAt`).
+    const comes = s.landing ?? [];
+    s.landing = [];
+    this.say(comes.flatMap((l) => l.gives).filter((u) => u.v !== "lights"));
+    s.place = { at: "arrival", ...(comes.length === 0 ? {} : { comes }), cargo: s.containers, lights: { before, after: s.lights }, flagship };
   }
 
   /** What a stop is, once she is there. */
@@ -425,9 +433,13 @@ class Work {
     }
   }
 
-  meetSignal(id: string): void {
-    this.s.shown.signals.push(id);
-    this.s.place = { at: "signal", id };
+  /** `had`: what it was about when she chose that it should come. */
+  meetSignal(id: string, had?: About): void {
+    const { s, book } = this;
+    s.shown.signals.push(id);
+    // Its own die, out of the seed and the way she has come: no roll of the run goes for it.
+    const about = settled(book, s, id, loose(s.dice.seed + 7919 * s.day + s.shown.signals.length), had);
+    s.place = { at: "signal", id, ...(about === undefined ? {} : { about }) };
     this.moment("signal");
   }
 
@@ -818,10 +830,18 @@ class Work {
     away: (days, whose) => {
       const { s, book } = this;
       if (whose === "chosen") return void s.asks.push({ ask: "home", back: false, then: [], days });
-      const one = strongest(s.deck, book.tongue);
+      const one = whose === "strongest" ? strongest(s.deck, book.tongue) : s.deck.find((c) => c.uid === whose);
       if (one === undefined) return;
       this.about = one.id;
       this.sendOut(one, days);
+    },
+    arm: () => {
+      this.s.arms.push("plain");
+      this.log.push({ e: "arm", kind: "plain" });
+    },
+    landing: (gives) => {
+      const { s } = this, { signal, choice } = s.chosen.at(-1) as { signal: string; choice: string };
+      (s.landing ??= []).push({ signal, choice, gives });
     },
     brings: (gives) => {
       const last = this.s.out?.at(-1);
@@ -873,7 +893,7 @@ class Work {
   /** Somebody is to come back. */
   promise(id: string): void {
     const { s, book } = this;
-    if (!promised(book, s, id)) return;
+    if (!promised(book, s, id, this.of)) return;
     // Whoever is to come by it is met nowhere else before.
     const brings = book.signals[id]?.choices.flatMap((c) => c.gain.filter((g) => g.v === "gain").map((g) => String(g["id"]))) ?? [];
     s.shown.people = [...new Set([...s.shown.people, ...brings])];

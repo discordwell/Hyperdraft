@@ -24,4 +24,8 @@ Rewritten 2026-12-23, asked for so: the story is what is true, and it is seen in
 6. *The dock master* (`rentedArm`, `armBack`), who hired an arm of ours for a night and wants it again.
 7. *The school ship* (`school`, `register`), whose pupils ran off to Viviston after they had seen us, and whose teacher follows them.
 
+8. *Hassim Duchamp* (`plumberSpy`, `plumberRises`, `plumberKhan`), our spy among the Melk, who mends pipes so well that they make him khan.
+9. *The radio people* (`radioOne`, `radioTwo`, `radioThree`), whose play about us keeps the districts fighting; its last part is our landing.
+10. *The old Melk lady and her four sons*, *the union*, *the pilot in love with one of our hands*, *the honest inspector*, *the strawberries*, *the mother of somebody aboard*, *Walter and Jennifer Holdstal* (`signals-3.ts`).
+
 **How it ends.** Won, she lies at the dock of Viviston, and each container still aboard has lit districts again; if none is lit, it is dark. Lost, she comes apart, and the people in her get out in escape pods, one body each. What a run came to is told in facts: days, lights, containers, who went home.
