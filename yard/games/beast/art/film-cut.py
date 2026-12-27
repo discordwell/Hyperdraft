@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """film-cut.py FROM TABLE.json [FILE...] : puts photographed figures into the game (client/skin/body/film-figure.ts). TABLE: {"shots": {file:
-[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {room: {figure: [whose, stands]}}}.
+[painting under FROM, tall]}, "who": {figure: [high, stands, strikes, frightened]}, "reasons": {room: {figure: [whose, stands]}}, "fallen": {file: painting}}.
 Each is cut out clean, made 640 px high as he stands upright, written to client/skin/figures/film/<file>.webp, and its measures into shots.json there. `tall`: how high he would stand upright in the painting, in its px,
 judged by head, hands and boots; a third number says where across the picture his middle is, for one who has no foot under him.
 With files named, those and the new ones alone are cut."""
@@ -11,7 +11,7 @@ from PIL import Image
 from scipy import ndimage as nd
 D=os.path.join(sys.argv[1],''); T=json.load(open(sys.argv[2])); SHOTS,WHO=T['shots'],T['who']   # high: film-figure.ts `Shots.high`
 O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../client/skin/figures/film/')
-HIGH=640
+HIGH,LONG=640,480
 def clean(im):
     a=np.asarray(im.convert('RGBA'),float); al=a[...,3]/255; rgb=a[...,:3]
     # the painter's leftovers: pure red or yellow patches at the edge
@@ -39,4 +39,8 @@ if __name__=='__main__':
     J={who:{'high':high,**{pose:M[f if there(f) else poses[0]] for pose,f in zip(('stands','strikes','frightened'),poses)}} for who,(high,*poses) in WHO.items()}; write('shots.json',J)
     # The rooms where somebody stands otherwise, for a reason that is seen on him (photo-files.ts `REASONS`).
     write('reasons.json',{room:row for room,all in reasons.items() if (row:={who:{**J[whose],'stands':M[f]} for who,(whose,f) in all.items() if there(f)})})
+    # Those who lie on a room's floor (body/foe-still.ts `LIES`): so long of the picture's width, the lowest of him at its foot.
+    for name,src in T.get('fallen',{}).items():
+        r=clean(Image.open(D+src+'.png')); A=np.asarray(r)[...,3]; ys,xs=np.where(A>128); r=r.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1)); k=.94*LONG/r.width; r=r.resize((round(r.width*k),round(r.height*k)),Image.LANCZOS)
+        p=Image.new('RGBA',(LONG,round(.47*LONG))); p.paste(r,((p.width-r.width)//2,p.height-r.height)); p.save(O+name+'.webp',quality=80,method=6)
     __import__('film-small').small()

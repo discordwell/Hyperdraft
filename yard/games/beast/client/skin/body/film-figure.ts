@@ -17,7 +17,7 @@ export type Shot = { readonly file: string; readonly foot: readonly [x: number, 
 export type Shots = { readonly high: number; readonly stands: Shot; readonly strikes: Shot; readonly frightened: Shot };
 
 /** How much brighter the page's dark room wants him than he was filmed. */
-const EXPOSED = 1.3;
+export const EXPOSED = 1.3;
 
 /** How long one goes over into the next, in seconds: a cut, with nothing of two men in it. */
 const TURNS = 0.025;
