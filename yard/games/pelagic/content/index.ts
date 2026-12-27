@@ -248,7 +248,7 @@ const words: Partial<Words> = {
   fightPassed: "Fight won",
   discardPile: "Spent pile",
   exhaust: "Gone until the fight ends",
-  hardJunk: "Hard's price: it takes a draw. Nothing plays it or cleans it out, but it can go into the ink.",
+  hardJunk: "Hard's price: it takes a draw. You can't play it or clean it out, but it can go into the ink.",
   junkRefused: "nothing plays it",
   unknownHolds: "two to four ways on, each with its price",
 };

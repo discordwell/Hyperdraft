@@ -7,7 +7,7 @@ import { actionId, buildExampleState, cardUid, spendAction } from "@yard/core";
 import { GOON, SEWER_RAT } from "./act1/enemies.ts";
 import { BRIDGET } from "./act1/people.ts";
 import { WINE_CELLAR, wineCellar } from "./act1/wine-cellar.ts";
-import { CASE_FILE, DUCK, JAB, ROUGH_UP, SNOOP, SWEET_TALK, starterCards } from "./cards/starter.ts";
+import { DUCK, GUMSHOE, JAB, ROUGH_UP, SWEET_TALK, starterCards } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
 import { inOrder, step, symbols, wave } from "./dsl.ts";
 
@@ -52,6 +52,7 @@ type Spot = {
   readonly justIn?: true;
   /** Who waits at the door, and comes in as the turn ends. */
   readonly next?: EnemyId;
+  /** All the cards there are: nothing lies in the draw pile, so a card that draws would say "Draw 0 cards" here. */
   readonly hand: readonly CardId[];
 };
 
@@ -105,7 +106,7 @@ const goon = { enemy: GOON };
 const play = (place: number, target: number | null = null): Action => ({ t: "play", card: cardUid(place), target: target as EnemyUid | null });
 const spend = (...places: number[]): Action => spendAction(places.map(cardUid));
 
-const STARE_DOWN = rewardCards.find((c) => c.name === "Stare Down")!.id;
+const SHAKE_HIM_DOWN = rewardCards.find((c) => c.name === "Shake the Truth Out")!.id;
 
 export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
@@ -114,7 +115,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
     taps: `The rat bites when your turn ends. Tap ${name(JAB)}, then PLAY.`,
     answer: "Nobody left standing is one way to end a fight.",
     wrong: `It's still there. ${name(JAB)} is the card that hits.`,
-    start: () => spot(game, { steps: inOrder(calmHer), foes: [rat], hand: [JAB, DUCK, SNOOP] }),
+    start: () => spot(game, { steps: inOrder(calmHer), foes: [rat], hand: [JAB, DUCK] }),
     wants: { closed: "fists", lost: 0 },
     way: [play(1, 1)],
     shows: true,
@@ -135,7 +136,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
     asks: "Too many to fight. Fill the last two steps instead.",
     answer: "The last step closed the case, so nobody got to swing.",
     wrong: "The case was still open, so they all swung.",
-    start: () => spot(game, { steps: inOrder(calmHer, theDoor(1), getHerOut(1)), filled: 1, foes: [goon, rat, rat], hand: [ROUGH_UP, SNOOP, DUCK, JAB] }),
+    start: () => spot(game, { steps: inOrder(calmHer, theDoor(1), getHerOut(1)), filled: 1, foes: [goon, rat, rat], hand: [ROUGH_UP, SWEET_TALK, DUCK, JAB] }),
     wants: { closed: "steps" },
     way: [spend(3, 4)],
   },
@@ -153,7 +154,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
     asks: "You're one {book} short. Spend four different symbols in one turn and you get a wild, which counts as any symbol.",
     answer: "The wild was your second {book}. Two cards that fit nothing would have given you one too.",
     wrong: "It takes four different symbols in the same turn. Count them along the bottom of the cards.",
-    start: () => spot(game, { steps: inOrder(calmHer, theBottle(2)), filled: 1, foes: [goon], hand: [SNOOP, STARE_DOWN, JAB, CASE_FILE] }),
+    start: () => spot(game, { steps: inOrder(calmHer, theBottle(2)), filled: 1, foes: [goon], hand: [SWEET_TALK, GUMSHOE, JAB, SHAKE_HIM_DOWN] }),
     wants: { closed: "steps" },
     way: [spend(2, 4)],
   },

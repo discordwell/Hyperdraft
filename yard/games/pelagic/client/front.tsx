@@ -26,6 +26,7 @@ import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { NAME_BOX } from "../skin/name.ts";
 import { p } from "../skin/palette.ts";
+import { HOVER } from "./hover.ts";
 import { WAYS } from "./ways.made.ts";
 
 type WayId = keyof typeof WAYS;
@@ -58,12 +59,12 @@ export const DRESS = `
 [data-way] { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
 [data-front="phone"] [data-way] { font-size: 17px; }
 [data-way] > span { position: relative; width: 100%; aspect-ratio: 4 / 3; transform-origin: 50% 70%; transition: scale 170ms cubic-bezier(.3, 1.6, .5, 1); }
-[data-way]:is(:hover, :focus-visible, [data-asking]) > span { scale: 1.1; }
+[data-way]:is(${HOVER}, :focus-visible, [data-asking]) > span { scale: 1.1; }
 [data-way]:not(:focus-visible) { outline: none !important; }
 [data-way]:active > span { scale: 1.02; transition-duration: 60ms; }
 [data-way] > span > i { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
 [data-way] > b { box-sizing: border-box; margin-top: 2px; padding: 6px 12px 5px; border: 2.5px solid transparent; border-radius: 999px; font-weight: inherit; white-space: nowrap; ${SHADE} }
-[data-way]:is(:hover, :focus-visible) > b { border-color: currentColor; }
+[data-way]:is(${HOVER}, :focus-visible) > b { border-color: currentColor; }
 [data-way] > small { margin-top: 4px; font-size: ${asText(17)}; line-height: 1.2; text-wrap: balance; text-transform: none; letter-spacing: 0; ${SHADE} }
 [data-front="phone"] [data-way] > small { font-size: ${asText(15)}; line-height: 1.1; margin-top: 0; }
 [data-way]:is([data-lit], [data-asking], [data-kept-press]) > span::before { content: ""; position: absolute; inset: -14%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 82%, transparent) 30%, color-mix(in srgb, var(--hot) 34%, transparent) 66%, transparent); }
@@ -96,7 +97,7 @@ export const DRESS = `
 [data-front][data-moves] [data-way="hard"] [data-layer="lids"] { animation-duration: 6700ms; animation-delay: -2100ms; }
 [data-front][data-moves] [data-layer="pupils"] { transition: transform 130ms ease-out; }
 [data-front][data-moves] [data-layer="swims"] { animation: pg-way-hangs 1500ms ease-in-out infinite alternate; }
-[data-front][data-moves] [data-way]:is(:hover, :focus-visible) [data-layer="swims"] { animation: pg-way-swims 1500ms ease-in-out infinite; }
+[data-front][data-moves] [data-way]:is(${HOVER}, :focus-visible) [data-layer="swims"] { animation: pg-way-swims 1500ms ease-in-out infinite; }
 `;
 
 /** The eyes of the two holes go after the pointer: moved, never painted. */

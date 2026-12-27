@@ -21,7 +21,7 @@ import { actText, howText } from "../mechanics/how.ts";
 import type { Colour, Thing, Way } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { DROP } from "./shape.tsx";
-import type { InkCard } from "./shape.tsx";
+import type { InkCard, StrikeRef } from "./shape.tsx";
 
 const thingAt = (drop: string): Thing => ({ t: drop[0] as Thing["t"], id: Number(/\d+$/.exec(drop)![0]) });
 
@@ -144,6 +144,18 @@ export function withSeats(plays: Plays, view: Pick<HandView, "kind" | "places">,
   if (key === undefined) return { plays, waits: plays.at.size > 0 || plays.any !== undefined ? open : [] };
   return { plays: { ...plays, at: new Map([...plays.at, ...open.map((d) => [d, key] as const)]) }, waits: [] };
 }
+
+/**
+ * The same with the strikes the follower may guard as it joins: let go on one, it joins and guards there, one pull for both
+ * (a player of the genre, 2026-12-27, pulled Bosun's card onto a strike and had to pull him there again).
+ */
+export function withStrikes(plays: Plays, refs: readonly StrikeRef[]): Plays {
+  const key = plays.at.get(DROP.stage);
+  return key === undefined || refs.length === 0 ? plays : { ...plays, at: new Map([...plays.at, ...refs.map((ref) => [strikeDrop(ref), key] as const)]) };
+}
+const strikeDrop = (ref: StrikeRef): string => DROP.place({ kind: "g", guards: ref });
+/** Which of these strikes a drop is, or null for any other. */
+export const strikeAt = (drop: string | null | undefined, refs: readonly StrikeRef[]): StrikeRef | null => refs.find((ref) => strikeDrop(ref) === drop) ?? null;
 
 /** The empty place of her floor a drop is, from 0, or null for any other. */
 export const seatAt = (drop: string | null | undefined): number | null => (drop != null && HOLLOWS.includes(drop) ? HOLLOWS.indexOf(drop) : null);

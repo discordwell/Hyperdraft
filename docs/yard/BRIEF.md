@@ -6777,3 +6777,9 @@ About 22:53 UTC:
 Of the opening in its new look, in the same message:
 
 > okay so, uh, you went a bit *too* far in the other direction and now instead of Ruth being a pixar love interest she's a middle aged seen some shit. She can be young and pretty she just works at the foundatino!
+
+### 5.234 How often others have them, and the staff (2026-12-27)
+
+About 23:27 UTC, of cards that pay for themselves (5.232), and of the staff in Everybody Back In:
+
+> see how often such things exist in other deckbuilder roguelikes. Agreed on staff diversity as well, though by default them being grim old men *does* fit the Foundation!
