@@ -47,8 +47,8 @@ function oneThing(key: string, s: State, had: ReadonlySet<string>): boolean {
   if (x !== undefined && s.arms.some((a) => a.id !== who && (a.on === to || a.also.includes(to)))) return [...had].some((k) => { const [v = "", w, t] = k.split(":"); return w === who && t === to && ["grab", "move", "pass"].includes(v); });
   // A wound has all of its bay: a container is pulled out of there itself.
   if (x?.home != null && ["grab", "move"].includes(verb)) return all.some((k) => /^(grab|move):/.test(k) && k.endsWith(`:w${x.home}`) && k.split(":")[1] === who);
-  // Whoever pulls home what can be stowed stows it.
-  return (verb === "drop" || (verb === "move" && (to[0] === "w" || x?.home != null))) && all.some((k) => k.startsWith("stow:") && s.arms.some((a) => a.id === who && (a.on === k.split(":")[1] || a.also.includes(k.split(":")[1]!))));
+  // On her what a hand holds is brought in; a container behind it is pulled out itself.
+  return verb === "move" && x?.home != null && all.some((k) => k.startsWith("stow:") && s.arms.some((a) => a.id === who && (a.on === k.split(":")[1] || a.also.includes(k.split(":")[1]!))));
 }
 const notYet = (by: "hand" | "key", key: string, s: State): boolean => NOT_YET.some((q) => q.by.includes(by) && q.is(key, s));
 
