@@ -2595,7 +2595,6 @@ export class Stage {
   private clocked: number | null = null; /** Seconds since the picture before this one. */ private passed = 0;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown, undone = false): void {
-    if (undone && this.victory !== null) { this.victory.dispose(); this.victory = null; this.hushed = false; this.back.style.clipPath = this.back.style.visibility = ""; }
     // The page after it is no fight, and what the page still has is the fight before its last turn: for one picture all of its ships stood there again, whole (found 2026-12-24).
     const done = this.playing?.begun === true && !undone && s.next === null;
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
@@ -2605,6 +2604,7 @@ export class Stage {
     this.shaken?.cancel(); this.closer?.cancel(); this.o.her.tell({ struck: null });
     /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); this.sinks.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
     this.playing = null; this.first_ = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); this.gashes.clear(); } this.flights.clear(); this.unspent.clear(); this.whole.clear(); this.poised = null; this.locked.clear();
+    if (/* last: what was left of that act may be what won */ undone && this.victory !== null) { this.victory.dispose(); this.victory = null; this.hushed = false; this.back.style.clipPath = this.back.style.visibility = ""; }
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
   private leaps(s: Shown): void {
@@ -3172,9 +3172,9 @@ export class Stage {
   /** Everybody lets go, what is left of the ships is taken over as it hangs there, and nothing speaks of them any more. */
   private endsIt(why: "lit" | "broken", crown: ConstructorParameters<typeof Freed>[1]["crown"], others: readonly string[]): void {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
-    v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(crown !== null && "im" in crown && this.o.rules.crown(f.kind))); this.fx = []; this.hushed = true;
+    v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
-    this.victory = new Freed(this.host, { why, crown, small, page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE }, this.now, hers);
+    this.victory = new Freed(this.host, { why, crown, small, page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
   }
   /** The flagship breaks as large as it is, and not as any ship does; a house and a wall have a way of their own to go, and go it. Whether it is seen to here. */
   sunders(id: string, free: Ev | null): boolean {

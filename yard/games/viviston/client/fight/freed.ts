@@ -20,6 +20,7 @@ export type Freeing = {
   readonly page: { readonly w: number; readonly h: number; readonly z: number; readonly phone: boolean };
   /** Nothing moves: how it is in the end stands there at once. */ readonly calm: boolean;
   readonly words: readonly string[];
+  /** He was broken in the middle of her turn: the page stays afterwards, and she goes in when she likes. */ readonly stays: boolean;
 };
 
 /** What is said then. */
@@ -87,7 +88,7 @@ export class Freed {
   /** Another moment is looked at, or the page goes: she lies as she did, at once. */
   dispose(): void { this.canvas.remove(); this.lets(); }
   /** She lies again as she did, at once, and the page is the page's. */
-  private lets(): void { for (const by of ["pointerdown", "keydown"] as const) removeEventListener(by, this.rush, true); delete document.body.dataset["freed"]; for (const el of this.hers) { el.style.transition = "none"; el.style.transform = el.style.transformOrigin = ""; void el.offsetWidth; el.style.transition = ""; } }
+  private lets(): void { for (const by of ["pointerdown", "keydown"] as const) removeEventListener(by, this.rush, true); delete document.body.dataset["freed"]; delete document.body.dataset["freedSaid"]; for (const el of this.hers) { el.style.transition = "none"; el.style.transform = el.style.transformOrigin = ""; void el.offsetWidth; el.style.transition = ""; } }
   /** Each sound of it once, as its moment comes. */
   private says(name: string, at: number, t: number, what: () => void): void { if (t < at || this.heard.has(name)) return; this.heard.add(name); if (t - at < 0.4) what(); }
 
@@ -97,7 +98,7 @@ export class Freed {
     if (up > 0) this.viviston(mid, px, up, t);
     this.flagship(t); for (const [i, one] of o.small.entries()) this.leaves(one, t - at.runs - NEXT * (i + (o.why === "lit" ? 1 : 0)), i + 1);
     if (at.guns !== null) this.guns(mid, px, t - at.guns);
-    this.written(t - at.says, w, h, z, phone);
+    this.written(t - at.says, w, h, z, phone); if (o.stays && t > at.says + 0.7) document.body.dataset["freedSaid"] = "";
   }
   private viviston(mid: Spot, px: number, up: number, t: number): void {
     const { g, o, t: at } = this, { w, h } = o.page, sky = g.createLinearGradient(0, 0, 0, h); for (const [y, ink] of SKY) sky.addColorStop(y, ink); g.globalAlpha = up; g.fillStyle = sky; g.fillRect(0, 0.6 * h, w, 0.4 * h); g.globalAlpha = 1;
