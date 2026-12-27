@@ -582,7 +582,7 @@ function temperRule(t: CourseTuning): string {
 const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "With two Ring Walls standing, what each gives adds up, and each rings." : "Two Ring Walls do not add up: the larger counts, and the other is a wall that rings no noise.");
 
 /** What a seam holds, act by act, in rule course.face; a fight's own seam (its `seam`) may hold another count, and its page says so. */
-const seamsRule = (t: CourseTuning): string => `Most seams hold ${t.seamOre[0]} ${tierName(t.seamMetal[0]!)} ore on the meadow, ${t.seamOre[1]} ${tierName(t.seamMetal[1]!)} in the caves and ${t.seamOre[2]} ${tierName(t.seamMetal[2]!)} in the Old Country.`;
+const seamsRule = (t: CourseTuning): string => `Most seams hold ${t.seamOre[0]} ${tierName(t.seamMetal[0]!)} ore on the meadow, ${t.seamOre[1]} ${tierName(t.seamMetal[1]!)} in the caves and ${t.seamOre[2]} ${tierName(t.seamMetal[2]!)} in the King's Country.`;
 
 /** Rule course.count: what each road counts; Temper's edges by where it stands (B1), or its Works (2026-12-23). */
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
@@ -635,9 +635,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.face", text: `${seamsRule(COURSE_TUNING)} While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: ${digNeeds(COURSE_TUNING)}. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "While a thing stands on the last block, nothing digs the seam from there." },
   // 2026-12-23: what a plain fight chosen on the map pays, read off the tuning (`plainOre`).
-  { id: "course.plain-pay", text: `A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves, ${COURSE_TUNING.plainOre[2]} in the Old Country, about one raise at the forge.` },
+  { id: "course.plain-pay", text: `A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves, ${COURSE_TUNING.plainOre[2]} in the King's Country, about one raise at the forge.` },
   // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnHealth`).
-  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.` },
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the King's Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the King's Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.` },
   // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
   { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it stands in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
@@ -645,7 +645,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Heirloom's step and Favour's raises for nothing (forge.ts `raiseOf`).
   { id: "course.forge-more", text: "An Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does." },
-  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the Old Country. Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
+  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the King's Country. Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20). T5 r9 (looker-first-timer F3): no light that lights nothing. 2026-12-23: and no spike first.
@@ -668,7 +668,7 @@ const RULES: readonly MechRule[] = [
   { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once, when a light Wren set first falls on it or as it comes in while one stands: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
   { id: "light.salt", text: `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more. A light settles it, and it is no longer Ravenous.` },
-  { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats." },
+  { id: "light.hall", text: "In the King's Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats." },
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.

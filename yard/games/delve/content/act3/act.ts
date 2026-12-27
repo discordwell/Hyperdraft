@@ -1,4 +1,4 @@
-// Act 3, the Old Country, as the pack's acts and map read it (A4 r1, the integrator, 2026-12-18; from the act-three
+// Act 3, the King's Country, as the pack's acts and map read it (A4 r1, the integrator, 2026-12-18; from the act-three
 // author's compose.ts): its ActDef with three cold opens, the middle fight, two elites, the plain pool and the late
 // fight, and its boss; the leads the chassis asks every act for (a run on the map reads none); and the map's parts.
 

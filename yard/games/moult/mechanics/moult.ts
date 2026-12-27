@@ -12,8 +12,8 @@ import { ASIDE, FALL, PAST, SURE, ordered } from "./beasts/own.ts";
 import { MOULT } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 
-/** What a shell holds, what she walks in wearing, the Shell that makes 1 Might, how much more a shell holds after a moult, what a moult costs. */
-export const TUNING = { holds: 30, wears: 15, per: 5, grows: 5, cost: 1, limbs: 4 };
+/** What a shell holds, what she walks in wearing, the Shell that makes 1 Might, how much more a shell holds after a moult, what a moult costs; how much she has to shed for the Spare Shell. */
+export const TUNING = { holds: 30, wears: 15, per: 5, grows: 5, cost: 1, limbs: 4, spare: 15 };
 
 /** The id of the move a foe makes when it smells her. Every foe with a quiet move has one, and no order names it. */
 export const LUNGE = "lunge" as ActionId;
@@ -335,6 +335,12 @@ function castTaken(s: Fight): number {
 
 /** The Shell she gains straight after a moult of `shed`. */
 const eyesOf = (s: Fight, shed: number): number => s.eyes + s.eyesHalf.reduce((n, least) => n + Math.max(least, Math.floor(shed / 2)), 0);
+
+/** The Shell she has on after a moult by the button: what stays on, what cards give straight after it, and the Spare Shell. */
+function afterMoult(es: EncSim, s: Fight): number {
+  const shed = es.enc.player.block;
+  return Math.min(shed, sum(es, "keeps")) + eyesOf(s, shed) + (shed >= TUNING.spare ? sum(es, "spareShell") : 0);
+}
 
 /** `more`: what counts as shed beside the Shell she wears. `keep`: it counts, and stays on. */
 function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep = false }: { readonly more?: number; readonly keep?: boolean } = {}): void {
@@ -1499,7 +1505,7 @@ const mechanic: Mechanic<Fight & Json> = {
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
-    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
+    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: afterMoult(es, s) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(es, s), cast: s.cast, stand: s.stand, ...(s.stand?.in === undefined ? {} : { inIt: s.stand.in.map((uid) => defOf(es.game, es.run, uid).name) }), ...(asksToLoad(es) ? { goIn: goIn(es) } : {}), barely: barelyNow(es), eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,

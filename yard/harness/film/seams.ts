@@ -10,7 +10,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { seamsSubdir } from "../../loops/cache.ts";
-import { type Step, runsOf } from "../../loops/moments.ts";
+import { type Runs, type Step, runsOf } from "../../loops/moments.ts";
 import { openUp } from "../../loops/page-up.ts";
 import { needClient } from "../../loops/steps.ts";
 import { UP_MS } from "../../loops/touch-state.ts";
@@ -40,29 +40,59 @@ const STEP_MS = 50;
 /** The page's time in every one of its frames, as slow.js gives it: `hold` it, let it go on `to`, `wake` it so far behind. */
 type FilmClock = { hold(at: number): void; to(at: number): Promise<unknown>; wake(behind: number): void };
 
-/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. */
-export type Stretch = { readonly name: string; readonly opens?: number; readonly steps: readonly Step[] };
+/** What a player sees in a row, from the first of these steps of a run to the last. `opens`: from the title, with a run of that seed. `told`: only what the page tells there, and the fight's first and last sight before it. */
+export type Stretch = { readonly name: string; readonly opens?: number; readonly told?: true; readonly steps: readonly Step[] };
 
 const actOf = (x: Step): number => Number(/^act (\d+)/.exec(x.name)?.[1] ?? 0);
 const fights = (x: Step): boolean => / fight( |$)/.test(x.name);
 /** A step's page: a fight is one, however many turns it goes. */
 const pageOf = (x: Step): string => x.name.replace(/ turn \d+$/, "");
 
-/** The stretches round the breaks of the run of `seed`, and of what comes of its first boss with a hero who does nothing (`idle`). */
-export function stretchesOf(seed: number, run: readonly Step[], idle: (from: Step) => readonly Step[]): readonly Stretch[] {
+/** The road of the next act. */
+const onward = (x: Step, act: number): boolean => actOf(x) > act && (fights(x) || / (?:map|chart)$/.test(x.name));
+/** Where in a run each act's last fight ends: its last step. */
+const bossesIn = (run: readonly Step[]): readonly number[] => run.flatMap((x, i) => (fights(x) && !run.slice(i + 1).some((y) => fights(y) && actOf(y) === actOf(x)) ? [i] : []));
+
+/** The stretches round the breaks of the run of `seed`, and the end of a run that is `lost`. */
+export function stretchesOf(seed: number, run: readonly Step[], lost: readonly Step[] | null): readonly Stretch[] {
   const end = (steps: readonly Step[]): readonly Stretch[] => ((how) => (how == null ? [] : [{ name: `the end of a run that is ${how}`, steps: steps.slice(steps.findLastIndex(fights)) }]))(steps.at(-1)?.end);
-  const last = run.findLastIndex(fights);
-  const bosses = run.flatMap((x, i) => (fights(x) && i < last && !run.slice(i + 1).some((y) => fights(y) && actOf(y) === actOf(x)) ? [i] : []));
-  const first = run[bosses[0] ?? last]!, lost = idle(run.find((x) => pageOf(x) === pageOf(first))!);
+  const last = run.findLastIndex(fights), bosses = bossesIn(run).filter((i) => i < last);
   return [
     { name: "the opening", opens: seed, steps: run.slice(0, run.findIndex(fights) + 1) },
-    ...bosses.map((i) => {
-      const after = run.slice(i, i + STEPS), road = after.findIndex((y) => actOf(y) > actOf(run[i]!) && (fights(y) || / (?:map|chart)$/.test(y.name)));
-      return { name: `the end of act ${actOf(run[i]!)}`, steps: road < 0 ? after : after.slice(0, road + 1) };
-    }),
+    ...bosses.map((i) => ({ name: `the end of act ${actOf(run[i]!)}`, steps: pastIt(run, i) })),
     ...end(run),
-    ...(lost.at(-1)?.end === "lost" ? end(lost) : []),
+    ...(lost === null ? [] : end(lost)),
   ];
+}
+
+/** From an act's last fight, which ends at step `i`, to the next road or the run's end. */
+const pastIt = (run: readonly Step[], i: number): readonly Step[] => {
+  const after = run.slice(i, i + STEPS), road = after.findIndex((y) => onward(y, actOf(run[i]!)));
+  return road < 0 ? after : after.slice(0, road + 1);
+};
+
+/**
+ * What a game tells after each of those who may end an act, for a run meets one of them. Two of Pelagic's four first bosses had
+ * another's page behind them, and four of Moult's ten had none (2026-12-27). A game with rules of its own does not say who may
+ * end an act: there it is whoever ends one in the runs of two minutes.
+ */
+export function afterEach(runs: Runs, seed: number, run: readonly Step[]): readonly Stretch[] {
+  const met = new Map<string, Stretch>();
+  const meets = (walk: readonly Step[], i: number): void => void met.set(pageOf(walk[i]!), { name: `after ${pageOf(walk[i]!)}`, told: true, steps: pastIt(walk, i) });
+  for (const end of bossesIn(run))
+    for (const walks of runs.against(run[run.findIndex((x) => pageOf(x) === pageOf(run[end]!)) - 1]!, seed)) {
+      let who = "";
+      const beaten = walks.some((walk) => {
+        const until = performance.now() + IDLE_MS, steps: Step[] = [];
+        for (const x of walk) if (steps.push(x), onward(x, actOf(run[end]!)) || performance.now() > until) break;
+        const fell = steps.findIndex((x, i) => i > 0 && fights(steps[i - 1]!) && !fights(x)) - 1;
+        who = pageOf(steps.find(fights) ?? steps[0]!);
+        return fell >= 0 && steps.at(-1)!.end !== "lost" && (meets(steps, fell), true);
+      });
+      if (!beaten) console.log(`${who}: none of our players beats him, and what is told after him is not among the pictures.`);
+    }
+  if (met.size === 0) for (let [n, until] = [1, performance.now() + 2 * IDLE_MS]; performance.now() < until; n++) ((walk) => bossesIn(walk).forEach((i) => walk[i + 1]?.end !== "lost" && i < walk.length - 1 && meets(walk, i)))(runs.healed(n, until - performance.now()));
+  return [...met.values()].sort((x, y) => actOf(x.steps[0]!) - actOf(y.steps[0]!));
 }
 
 /** The ways on a page draws, and of them those that are no act of the run, skip nothing that is told and do not leave the run. */
@@ -83,7 +113,7 @@ type Camera = {
 };
 
 /** Goes through a stretch on the page, whose clock is held, and has a picture taken of each page of it. */
-async function walk(page: Page, { opens, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
+async function walk(page: Page, { opens, told: brief, steps }: Stretch, { rest, take, blow }: Camera): Promise<void> {
   const yard = <R, A>(f: (y: Win["__yard"], a: A) => R, a: A): Promise<Awaited<R>> => page.evaluate(`(${f.toString()})(window.__yard, ${JSON.stringify(a ?? null)})`) as Promise<Awaited<R>>;
   const seen = (sel: string) => page.locator(sel).filter({ visible: true });
   const any = async (sel: string): Promise<boolean> => (await seen(sel).count()) > 0;
@@ -154,13 +184,13 @@ async function walk(page: Page, { opens, steps }: Stretch, { rest, take, blow }:
       await comes();
       for (const key of keys.slice(0, -1)) await act(key);
       await take(`${pageOf(x)}, before the last move`);
-      for (const [what, picture] of Object.entries(await blow(x.state, keys))) await take(what, { picture });
+      for (const [what, picture] of Object.entries(await blow(x.state, keys)).slice(brief === true ? -1 : 0)) await take(what, { picture });
       await act(keys.at(-1)!);
       continue;
     }
     if (!(await told())) return;
     await comes();
-    if (i === 0 || pageOf(x) !== pageOf(steps[i - 1]!)) await take(pageOf(x));
+    if ((i === 0 || pageOf(x) !== pageOf(steps[i - 1]!)) && (brief !== true || x.end !== null)) await take(pageOf(x));
     const was = await shows();
     for (const key of keys) await act(key);
     if (keys.length > 0) await turned(was);
@@ -190,7 +220,7 @@ const STANDS = 0.02;
 export async function pictures(stretches: readonly Stretch[], url: string, out: string): Promise<readonly string[]> {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const taken: { file: string; what: string; says: readonly string[] | undefined }[] = [];
+  const taken: { file: string; what: string; says: readonly string[] | undefined; holes: readonly string[] }[] = [];
   const browser = await launch();
   try {
     const blank = await browser.newPage(), seed = stretches.find((s) => s.opens !== undefined)?.opens ?? 1;
@@ -249,7 +279,7 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
       // Those on their way now: a game goes on fetching what comes later.
       const now = performance.now(), asked = [...coming].flatMap(([r, since]) => (now - since < PLAYS_MS ? [r] : []));
       for (let t = 0; t < PLAYS_MS && asked.some((r) => coming.has(r)); t += FRAME_MS) await page.waitForTimeout(FRAME_MS);
-      await page.waitForFunction((coming) => ![...document.querySelectorAll(coming)].some((x) => x.checkVisibility()), COMING, { timeout: COMES_MS }).catch(() => undefined);
+      await page.waitForFunction((coming) => ![...document.querySelectorAll(coming)].some((x) => x.checkVisibility()) && [...document.images].every((x) => x.complete || x.loading === "lazy" || !x.checkVisibility()), COMING, { timeout: COMES_MS }).catch(() => undefined);
       // A page turns, and some by a clock of the game's own.
       let was = await page.screenshot();
       for (let t = 0; t < TURNS_MS; t += FRAME_MS) {
@@ -263,12 +293,14 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
     for (const s of stretches) {
       const take: Camera["take"] = async (does, { picture, says } = {}) => {
         if (picture === undefined) await rest();
+        // A picture whose file never came is a hole on the page: said here, or the reader's empty cart is taken for the game's (Moult, 2026-12-27).
+        const holes = picture !== undefined ? [] : await page.evaluate(() => [...document.images].filter((x) => x.complete && x.naturalWidth === 0 && x.src !== "" && x.checkVisibility()).map((x) => x.src.split("/").at(-1)!));
         const png = picture ?? (await page.screenshot()), what = `${s.name}: ${does}`, last = taken.at(-1);
         const other = was === null ? 1 : await apart(blank, [was, png]);
         if (other < SAME) return;
         if (last?.what === what && other < MORE && last.says?.every((line) => says?.includes(line))) taken.pop();
         was = png;
-        taken.push({ file: join(out, `${String(taken.length + 1).padStart(2, "0")}.png`), what, says });
+        taken.push({ file: join(out, `${String(taken.length + 1).padStart(2, "0")}.png`), what, says, holes });
         writeFileSync(taken.at(-1)!.file, png);
       };
       await walk(page, s, { rest, take, blow });
@@ -276,16 +308,18 @@ export async function pictures(stretches: readonly Stretch[], url: string, out: 
   } finally {
     await browser.close();
   }
-  for (const [i, { what }] of taken.entries()) console.log(`${String(i + 1).padStart(3)}  ${what}`);
+  for (const [i, { what, holes }] of taken.entries()) console.log(`${String(i + 1).padStart(3)}  ${what}${holes.length === 0 ? "" : `   A HOLE IN IT, the file did not come: ${[...new Set(holes)].join(", ")}`}`);
   return taken.map((t) => t.file);
 }
 
 /** What the reader is told of the pages: how they hang together, never what they should say. */
+const AFTER_EACH =
+  "They are how one game opens, and then the ends of its big fights, each out of a run of its own, one after the other: the fight before its last move, the last one sees of it, and what is told after it. Of each page answer the third question alone, in one sentence.";
 const ALSO =
-  "They are parts of one game, in its order: how it opens, the end of each big fight with what comes after it, the end of the run, and last the end of another run. Between two parts lies play you do not see. " +
+  "They are parts of one game, in its order: how it opens, the end of each big fight with what comes after it, the end of the run, and last, where there is one, the end of another run. Between two parts lies play you do not see. " +
   "Of a fight's end you see its page up to three times: before the last move, during it, and the last one sees of that fight. Of each page answer the third question alone, in one sentence.";
 
-/** The pictures of a game's seams, in the order of a run, and what the reader says of them. `part`: of those with this in their name alone. */
+/** The pictures of a game's seams, in the order of a run, and what the reader says of them. `part`: of those with this in their name alone; "bosses": what is told after every one of them. */
 export async function filmSeams(game: string, { at, part = "" }: { readonly at?: string | undefined; readonly part?: string } = {}): Promise<number> {
   const m = readManifest(game), out = join(YARD, seamsSubdir(m.id), part.replace(/\W+/g, "-"));
   const no = (why: string): number => (console.error(why), 2);
@@ -293,17 +327,24 @@ export async function filmSeams(game: string, { at, part = "" }: { readonly at?:
   const url = at ?? (await serveGame(m)).url;
   console.log("A run is played by the rules, until one is won.");
   const runs = await runsOf(m), until = performance.now() + RUN_MS;
-  let run: readonly Step[] = [], seed = 0;
+  let run: readonly Step[] = [], seed = 0, lost: readonly Step[] | null = null;
   for (let n = 1; run.at(-1)?.end !== "won" && performance.now() < until; n++) {
     const next = runs.healed(n, until - performance.now());
+    if (next.at(-1)!.end === "lost") lost ??= next;
     if (seed === 0 || next.at(-1)!.end === "won" || actOf(next.at(-1)!) > actOf(run.at(-1)!)) [run, seed] = [next, n];
   }
   if (run.at(-1)!.end !== "won") console.log(`None was in ${RUN_MS / 60_000} minutes: this one goes to act ${actOf(run.at(-1)!)}, and how a won run ends is not among the pictures.`);
-  const all = stretchesOf(seed, run, (from) => runs.idle(from, IDLE_MS)), asked = all.filter((s) => s.name.includes(part));
+  // A hero who does nothing loses to his first boss, where the foes do not go by themselves.
+  const boss = pageOf(run[bossesIn(run)[0]!]!), idle = runs.idle(run.find((x) => pageOf(x) === boss)!, IDLE_MS);
+  if (idle.at(-1)!.end === "lost") lost = idle;
+  if (lost === null) console.log("No run was lost, and how a lost one ends is not among the pictures.");
+  const each = part === "bosses", all = stretchesOf(seed, run, lost);
+  // Without the opening the reader does not know whom he plays, and takes Moult's knight for somebody who buys dead beasts.
+  const asked = each ? [all[0]!, ...afterEach(runs, seed, run)] : all.filter((s) => s.name.includes(part));
   if (asked.length === 0) return no(`nothing is called "${part}": ${all.map((s) => s.name).join(", ")}`);
   const files = await pictures(asked, url, out);
   console.log(`They lie in ${out}. Now somebody looks at them who knows nothing: some minutes.\n`);
-  const read = spawnSync("python3", [join(YARD, "tools/lead/cold.py"), ...files, "--also", ALSO], { encoding: "utf8", maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "inherit"] });
+  const read = spawnSync("python3", [join(YARD, "tools/lead/cold.py"), ...files, "--also", each ? AFTER_EACH : ALSO], { encoding: "utf8", maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "inherit"] });
   writeFileSync(join(out, "reader.md"), read.stdout);
   console.log(read.stdout);
   return read.status ?? 1;

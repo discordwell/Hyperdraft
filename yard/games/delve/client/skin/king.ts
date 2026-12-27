@@ -149,9 +149,9 @@ export class King extends Boss {
     this.up = null;
   }
 
-  override seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean) {
+  override seen(k: BossSeen | null, now: number, playing: boolean, jump: boolean, over: boolean) {
     this.was = this.dark.to;
-    super.seen(k, now, playing, jump);
+    super.seen(k, now, playing, jump, over);
   }
   /** While a replay plays, the lamps go out by his own move alone: his Miners give him Guard too. The blow that fells him breaks his Guard, and lights no lamp: he falls in the dark he stood in. */
   protected override shows(k: BossSeen, now: number, playing: boolean, fresh: boolean) {
