@@ -70,10 +70,11 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - Words cover neither what they are about, the cards beside it, nor what else may be pressed (the Beast, delve, last-train, 2026-12-21 to 24): tip-clear
 - A right click holds an explanation, three deep, and one press outside closes it and does nothing else: explain, gfx/explain
 - A right click on a card shows its upgrade (LN528), on any part of it, and on a phone by a hold: explain, card-part, gfx/explain, gfx/explain.touch
-- A card held on a phone is read once: its note stands beside it and does not say its words again (players by hand, 2026-12-27): gfx/explain.touch
+- A card held on a phone is read once: its note stands beside it and does not say its words again, and the better card in it says that it is what this one becomes (players by hand, 2026-12-27): gfx/explain.touch
 - "Right-click to keep this open" stands until it has been done once (as asked, 2026-12-23): tip-held-once
 - A click on a thing or a word opens its page of the wiki over the fight and back to the same moment (owner, 2026-12-19, LN496): gfx/wiki, gfx/explain.touch
 - The rules are one press away on every page (owner: "I should be able to ask it"): rules-reach
+- The speaker of a page without a corner lies on nothing else one presses there (players by hand, three games, 2026-12-27): gfx/speaker.touch
 - What tells a player what to do says "Tap" to a finger and "Click" to a mouse (as asked, 2026-12-23): hand-words
 - The story marks no term (2026-12-22): story-words
 - Names on names every glyph (T7-shell-words, T7-unread-name): words
