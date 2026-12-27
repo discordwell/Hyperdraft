@@ -256,7 +256,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** The last page of a lost run is headed with the same words (road.js, ends): they stand while the picture changes and go up to there, so they are read once. */
   function goesUp() {
-    const e = root.querySelector('.tb-over.hers'), h = e && panel.querySelector('.ends h2'); if (!h) return; const a = e.getBoundingClientRect(), b = h.getBoundingClientRect(), [from, to] = [e, h].map((q) => parseFloat(getComputedStyle(q).fontSize)); h.style.visibility = 'hidden'
+    const e = root.querySelector('.tb-over.hers'), h = e && panel.querySelector('.ends h2'); if (!h) return; const a = e.getBoundingClientRect(), b = h.getBoundingClientRect(), [from, to] = [e, h].map((q) => parseFloat(getComputedStyle(q).fontSize)); h.style.visibility = 'hidden'; if (!sc.calm) for (const q of panel.querySelectorAll('.ends>p')) q.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, {}], 650) // the lines under it come when it is past them
     e.animate([{}, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${to / from})` }], { duration: sc.calm ? 0 : 450, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}).then(() => { e.remove(); h.style.visibility = '' })
   }
   /** One press shows the end of whatever is happening. */
