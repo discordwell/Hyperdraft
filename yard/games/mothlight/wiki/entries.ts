@@ -192,7 +192,7 @@ const RULES: Readonly<Record<string, string>> = {
   moth_2_boss: "Your last card chooses her move. After an attack it is one heavy blow.",
   moth_2_pane: "Half of the Rose Window. Two of them stand where it broke, each with the health it had left.",
   moth_3_boss: "It isn't over when it falls. What comes then hangs on whether you still hold energy.",
-  moth_3_rib: "One of the three that guard the heart. While any of them stands, the heart takes only half the damage.",
+  moth_3_rib: "One of the three that guard the Eclipse. While any of them stands, the Eclipse takes only half the damage.",
   moth_3_crab: `Each hit does ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.n] : []))[0]} less, until one of ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.cracks] : []))[0]} or more cracks its shell.`,
 };
 /** What each sign looks like, for whoever saw one and does not know its name. */
@@ -352,6 +352,7 @@ export const entries: OwnEntries = {
   fightLines,
   stops,
   once,
+  beside: { "e:moth_3_heart": "in the Whale" },
   questions: [
     { id: "first-lantern", on: "t:relic", q: "Which lantern do I choose at the start?", a: "Any of them can win. [r:moth_flint] helps in every fight, whatever is in your deck. [r:moth_storm] and [r:moth_bullseye] work when you keep 1 energy, and [r:moth_coal] needs cards that burn.", also: ["which starting lantern is best", "best first relic", "what do I pick at the start"] },
     { id: "take-card", on: "t:deck", q: "Should I take a card after every fight?", a: "You may leave all of them. At first nearly any card is better than the ones you set out with. Later, take one only if you would rather draw it than what you have.", also: ["can I skip a card", "how many cards should I have", "is a small deck better"] },

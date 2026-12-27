@@ -37,7 +37,7 @@ export const BOSSES: Readonly<Record<string, { readonly name: string; readonly a
   "mother-of-bells": { name: "Mother of Bells", act: 2, room: "beacon" },
   "drowned-organ": { name: "The Drowned Organ", act: 2, room: "organ" },
   "two-choirs": { name: "The Two Choirs", act: 2, room: "choirs" },
-  "last-eclipse": { name: "The Last Eclipse", act: 3, room: "beacon" },
+  "last-eclipse": { name: "The Eclipse", act: 3, room: "beacon" },
   "walking-eclipse": { name: "The Walking Eclipse", act: 3, room: "light" },
   "eclipses-whale": { name: "The Eclipse's Whale", act: 3, room: "whale" },
 };
