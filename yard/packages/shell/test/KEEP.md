@@ -195,5 +195,6 @@ drawing, sound, saves, art and the build have their own list beside their tests.
 - The page that goes is seen going, whole, over the one that comes, which takes his press at once (2026-12-23): gfx/turn
 - A press made while a page turns is one of the page that comes; the second of two quick ones is not (2026-12-23): gfx/turn
 - A turn is heard, and the next page begins, when that page is on the glass (2026-12-23, twice): turn
+- A page that comes before the browser has its picture is drawn as itself and not as the one that goes (a fight stood in the dark, 2026-12-27): gfx/turn
 - A turn's moves leave the page that goes alone, and do not run twice (2026-12-23): turn, gfx/turn
 - No turn at Instant, with the motion off or in a game that has none; one page takes the place of another in the middle of a turn: turn
