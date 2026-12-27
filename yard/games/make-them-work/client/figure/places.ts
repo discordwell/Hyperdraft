@@ -243,7 +243,7 @@ function girl(p: Pen, x: number, y: number, t: number): void {
 }
 /** One of them at what they are at, as in a fight; those with things of their own bring them along. */
 const busy = (p: Pen, who: string, t: number, x: number, yaw = 0, zoom = 1): void => p.put(person(who, { grey: 1, pose: "work", t, yaw, zoom }), x, 197);
-const many = (p: Pen): void => { for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line); };
+const many = (p: Pen, n = 6): void => { for (let i = 0; i < n; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line); };
 function clock(p: Pen, x: number, y: number, rings: boolean): void {
   for (const s of [-1, 1]) (p.disc(x + s * 4, y - 12, 2, G.line), p.rect(x + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
   p.disc(x, y - 6, 6, G.line), p.disc(x, y - 6, 5, rings ? G.lit : G.white), p.line(x, y - 6, x, y - 9, G.line), p.line(x, y - 6, x + 2, y - 6, G.line);
@@ -306,7 +306,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
 const AFTER: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   "accounts yours": (p, t) => (other(p, "stand-2", t), p.box(228, 150, 22, 4, G.dark, G.line)),
   "mirror bag": (p) => (p.line(236, 134, 236, 140, G.line), p.line(236, 140, 226, 147, G.line), p.line(236, 140, 246, 147, G.line), p.line(226, 147, 246, 147, G.line)),
-  "movers carry": (p, t) => (many(p), other(p, "stand-1", t)),
+  "movers carry": (p, t) => (many(p, 3), other(p, "stand-1", t)),
   "movers sort": (p, t) => (many(p), other(p, "stand-1", t), p.box(192, 126, 32, 26, G.stone, G.line), p.rect(195, 133, 26, 11, G.white), p.text("MISC", 208 - Math.ceil(wide("MISC") / 2), 136, G.dark)),
   "voice climb": (p) => (p.box(202, -8, 44, 12, G.line, G.near), p.poly([[202, 4], [206, 4], [202, 26], [198, 25]], G.line), p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206), p.box(174, 184, 20, 14, G.near, G.line)),
   "pitch what": (p, t) => p.put(person("growth", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60 }), 190, 197),
@@ -318,9 +318,11 @@ const AFTER: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   "bet stay": (p, t) => other(p, "fund", t), "bet plug": (p, t) => other(p, "fund", t),
   "club past": (p, t) => p.put(person("club", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: 150 }), 214, 197), "club know": (p, t) => other(p, "club", t),
 };
-/** What he does himself then: he sleeps, or his legs still hang out of the ceiling. */
-const HE_THEN: Readonly<Record<string, "lies" | "climbs">> = { "voice climb": "climbs", "sleep buy": "lies", "sleep show": "lies" };
+/** What he does himself then: he sleeps, his legs still hang out of the ceiling, or he holds out both arms for a box. */
+const HE_THEN: Readonly<Record<string, "lies" | "climbs" | "carries">> = { "movers carry": "carries", "voice climb": "climbs", "sleep buy": "lies", "sleep show": "lies" };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
+/** Between which floors it hangs: the houses grow from city to city (a player by hand, 2026-12-27: it said 7-8 in every one). */
+const floors = (far: number): string => ((n) => `${n}-${n + 1}`)(2 + Math.round(far * far * 70));
 function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
@@ -336,11 +338,12 @@ function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: 
   p.poly([[-30, 182], [405, 182], [440, 260], [-65, 260]], G.floor2);
   for (const x of [60, 246]) p.box(x, -3, 44, 4, G.lit, G.line);
   // Between two floors.
-  p.box(155, 0, 42, 15, G.dark, G.line);
-  p.text("7-8", 165, 3, G.lit, 2);
+  ((says) => (p.box(173 - Math.ceil(wide(says, 2) / 2), 0, wide(says, 2) + 10, 15, G.dark, G.line), p.text(says, 178 - Math.ceil(wide(says, 2) / 2), 3, G.lit, 2)))(floors(him.far));
   const then = `${holds} ${chosen}`, he = HE_THEN[then];
   (AFTER[then] ?? INSIDE[holds])?.(p, t);
-  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : "stand", t: he === "lies" ? 1.4 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : he === "carries" ? "give" : "stand", t: he === "lies" ? 1.4 : he === "carries" ? 2 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
+  // Some of the forty stand by the door now, and he has one of them in his arms.
+  if (he === "carries") (p.box(152, 121, 28, 23, G.stone, G.line), p.rect(152, 131, 28, 2, G.stone2), p.box(108, 178, 28, 25, G.stone2, G.line));
   if (he === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
