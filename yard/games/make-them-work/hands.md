@@ -19,6 +19,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F19. Pointing at somebody upstairs changes the hearts of the others (-4 and -8 become -3 and -6; the Thought Leader's -2 becomes -7) while END TURN and the black box stay: the hearts show a day on which that one has signed, the buttons the day as it is.
 - F20. The boss's plate is too narrow with six upstairs: "0 > 272 h free +2 week" for "290 > 272 h free +2 weeks", and "> 24 h free +2 wee" at the end. On the phone it cuts "Boss, comes on day 5" on both sides too.
 - F21. Act 3 on Regular: the Biohacker, the Chief Efficiency Officer and the Team Lead in the row end the first fight on day 1 with 1,276 hours, not a patience lost.
+- F40. Stand-Up can be played when nobody in the row outdoes anybody: the energy and the card go, not an hour is handed over, and no word says that it was for nothing. As with F2, it should go back to the hand and say why. The same for every card that counts what is not there.
+- F39. Counted in 400ec2cc315, 60 runs each: Regular is won by the newcomer (looks) 5 times in 100 and by the one who knows 73 times; the aims are 35 to 40 for a first run and about half at most for the strongest. The gap is between acts 3 and 4: of 33 who get past act 3, 5 win. Hard is where it should be (2 and 45).
 - F17. Chairs page: the tag says CHANGES PLACES when chair 1 goes to chair 3 and all three move up.
 
 - F35. Ten in the row, OVERTIME: two more sign and are simply gone. They don't walk over, nobody makes room, and no word says that the row is full, though the green "signs" looked the same as always.
@@ -32,6 +34,8 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - F32. The same boss: six energy and nine cards on day 1, and only his note says why. It should be said as the fight begins.
 - F34. Phone, Healthy Competition: after the first drop the card stands three times as large over two of the four one may choose now.
 - F38. Phone, a hand of five: the words run out of the card (Healthy Competition ends "outdoes the", Unpaid Internship+ "and work at", Cc Everybody "more for", Employee of the Month "the highest step"). The picture is gone already.
+- F41. Once Reply All is played its name hangs as a small white label at the upper edge of the hand, right on the card below: "Reply All" over The Gutters reads as if that card were called so.
+- F42. Doug says "Do mine too." on days 1, 2 and 3 of the same fight, and the bubble does not change with anything one does.
 - F36. The red "−10" of lost patience comes up half behind the edge of the patience box.
 - F4. ~~When the pointer rests on somebody upstairs all of his row slides to make room for the ghost, and back. Nothing moves under a resting pointer. The tag "makes room" on an Intern is not understood, and pointing at him says nothing of it.~~ a3d28401754
 - F5. Desk: "−8 4 OF YOURS SLEEP A DAY" still runs over both edges of OVERTIME (seen in a3d28401754 on the last fight of act 3; the thousands and the other lines are mended).
