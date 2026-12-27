@@ -73,7 +73,10 @@ const cast: Bible["cast"] = [
   { id: "player", name: "Daisy", role: "detective", want: "to stand in a field that nobody owns", fear: "a gate shutting behind her", voice: ["I'm not stopping. I'm catching up."] },
   // Away (LN275): the intro leaves him on foot in the yards, and he rides up beside the train at Act 1's midpoint.
   { id: "villain", name: "the Devil", role: "villain", want: "his engine back, and every head on it back in his book", fear: "being shut in on his own side of his own fence", voice: ["It was never personal, ma'am. You came up for sale, and I bought you."], away: [{ from: "a1-intro", back: "a1-mid" }] },
-  { id: "stoker", name: "Clinker", role: "ally", want: "to see the engine run flat out, just once", fear: "the fire going out", voice: ["We'll have to go across flat out."] },
+  // 2026-12-27: he was a small black imp who helped her for no reason anybody gave. He is the bull demon of the opening now: he
+  // had to bully people in Losertown from nine to nine, six days a week, fell for her at the door, and shovels the coal of the
+  // engine they took. What he wants and what she wants is one picture, and it is the last.
+  { id: "stoker", name: "Clinker", role: "ally", want: "to eat grass and smoke weed, and never have another shift", fear: "being asked to come in", voice: ["Do you have any idea how hard it is working 996?"] },
   // Away (LN275): the hook lifts him off with the back car, and he climbs back over the tender as the boss's fight closes.
   { id: "ox", name: "Buck", role: "recurring", want: "to be yoked beside Bright again", fear: "hoping, since he has watched every runaway hauled back", voice: ["I'm Buck. I laid this track."], away: [{ from: "a1-late", back: "a1-boss" }] },
   // Away: walking a wheel in the Steerworks from before the run, until he is seen in it by the line.
@@ -111,6 +114,8 @@ const cast: Bible["cast"] = [
   { id: "organiser", name: "the steward", role: "minor" },
   { id: "oiler", name: "Nell", role: "minor" },
   { id: "parson", name: "the preacher", role: "minor" },
+  // One of the men the demon had to bully for liking trains. They are happy there; without them nobody gets the engine out.
+  { id: "timekeeper", name: "the man with the watch", role: "minor" },
 ];
 
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
@@ -139,26 +144,39 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, the Low Country -------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8.1: three pictures. She says nothing in any of them: her face does. The pictures hold the rest of the joke, a banner,
-  // a sign and the names on some doors (art/scenes), and no line explains it.
+  // 8.1: six pictures, one after another without a gap: she is eaten, she is told where she is, she meets somebody who hates it
+  // there as well, he says why, they take the engine, its owner comes after it. A line with a `when` opens a picture.
+  // 2026-12-27, the owner: she is "a ghost, at best, in the beginning. You're not alive, you're hamburger!"; and "a little bit
+  // more color around the whole 'you got sent to human hell and then you stole a train' thing".
+  // How they take it is shown: the men of that room know everything about trains, and one of them has the time.
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Human Hell", fight: false,
-    meets: meet(["player", "narrator"], ["villain", "villain"]),
+    meets: meet(["player", "narrator"], ["villain", "villain"], ["stoker", "player"], ["timekeeper", "timekeeper"]),
     objects: ["obj.hook", "obj.book", "obj.coat"], states: ["hook.died", "hook.stole"],
     lines: [
       // 2026-12-23, the owner's wording: keep it.
-      say("narrator", "You are a cow and you were eaten by the worst fucking people in the world.", { when: "the first picture: a company's barbecue" }),
-      say("narrator", "And so you were sent to Human Hell.", { when: "the second picture: the Devil's reception, and she the only one in the line who does not care" }),
+      say("narrator", "You are a cow and you were eaten by the worst fucking people in the world.", { when: "the first picture: a company's barbecue, and her ghost coming out of the hamburger" }),
+      // 2026-12-27, the owner's wording, both lines: keep them.
+      say("villain", "You're in hell. Human Hell, to be precise. Cow Heaven was too crowded and, well, you are what you eat.", { when: "the second picture: the Devil's desk before his motel" }),
+      say("villain", "Though in your case it's kinda the other way round."),
+      // 2026-12-23, the owner: "a shot of the Devil asking what he's going to do with you". The next picture is his answer.
       say("villain", "Now, what am I going to do with you?"),
-      say("narrator", "And then you stole a train.", { when: "the third picture: the Devil riding up beside the engine she has taken" }),
-      say("villain", "That's my engine, ma'am. Step down, and we'll say no more about it."),
+      // 2026-12-27, the owner's wording, hers and his three: keep them.
+      say("player", "Hey big guy. Wanna blow this popsicle stand?", { when: "the third picture: the room for whoever was bullied for enjoying trains, and the demon who has to do it, hearts for eyes" }),
+      say("stoker", "Do you have any idea how hard it is working 996?", { when: "the fourth picture: he pours his heart out, and behind him the men go on telling him things" }),
+      say("stoker", "As a dom?"),
+      say("stoker", "I wanna eat grass and smoke weed, not be forced to learn about the politics of Napoleonic-era Sweden and what a Touhou is!"),
+      // 2026-12-13, the owner's wording: keep it.
+      say("narrator", "And then you stole a train.", { when: "the fifth picture: the engine rolls out of the Devil's shed, and everybody from that room has a hand in it" }),
+      say("timekeeper", "Nobody's in the shed from 2:14 to 2:16. We've timed it."),
+      say("villain", "That's my engine, ma'am. Step down, and we'll say no more about it.", { when: "the sixth picture: he rides up beside it" }),
     ],
   },
   // 7.1: the first rider, picked up at the first switch out of the yards on every run, at a walk. It plays before the
   // first fight, so the card he brings is on the train in it. The first thing said in the cab is the stoker's, to a new driver.
   {
     key: "a1-switch", act: 1, day: 1, slot: "office", title: "The First Switch", fight: false,
-    meets: meet(["stoker", "stoker"], ["ox", "ox"]), states: ["hook.road", "world.guard"],
+    meets: meet(["ox", "ox"]), states: ["hook.road", "world.guard"],
     lines: [
       // LN213 (2026-12-13): the owner's line, exactly as given: keep it.
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
