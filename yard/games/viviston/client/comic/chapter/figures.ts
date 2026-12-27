@@ -36,3 +36,7 @@ export function stands(id: string, foot: Point, high: number, shape = 1.25): { r
   const w = (high * FIGURE.w) / FIGURE.h / shape, broad = BROAD[id] ?? 0.38, f = fitted(id, broad * FIGURE.h, FIGURE.h), [x, y, wide] = HEADS[id] ?? [0.5, 0.25, 0.5];
   return { lay: { put: `person:${id}`, at: [foot[0], foot[1] - high / 2], w }, mouth: [foot[0] + (((f.x + x * f.w) / FIGURE.w) - 0.5) * w, foot[1] - high + ((f.y + (y + 0.24 * wide) * f.w) / FIGURE.h) * high] };
 }
+/** Hardly half as high as the others: in a door their face is where the words of others stand. */
+export const isLow = (id: string): boolean => (TALL[id] ?? 1) < 0.75;
+/** How broad somebody is, by their height. */
+export const broadOf = (id: string): number => (BROAD[id] ?? 0.38) * (TALL[id] ?? 1);
