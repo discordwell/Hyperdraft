@@ -15,7 +15,7 @@ import { type Arm, type Card, type Did, GUARDED, NEVER, onHard, piecesOf, repays
 import { habitOf, mostOf } from "../../fight/habit.ts";
 import { doerOf } from "../../fight/without.ts";
 import { grownTo } from "../face.ts";
-import { comesWith, getsIn, inWords, plans, softBy } from "../../fight/words.ts";
+import { comesWith, getsIn, inTurns, inWords, plans, softBy } from "../../fight/words.ts";
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { plusOf } from "../../rules/plus.ts";
@@ -40,7 +40,7 @@ const asked = new WeakMap<Fight, Asked>();
 const rained = (n: number, bays: number, blunt: boolean, /** They come down a turn later, and are the missiles of this kind of ship. */ flies?: string, /** More of them than bays: some bay is struck again. */ blows = bays, soft: string | null = null, /** Said where a grip stops none of them, so that it is known before a hand is spent on that (asked for so, 2026-12-25). */ stays = false): string => (flies !== undefined ? `${KINDS[flies]?.lobs === undefined ? "Lets" : "Throws"} ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} ${KINDS[flies]?.lobs === undefined ? `missiles of ${n} go` : `${KINDS[flies].lobs.toLowerCase()}s of ${n}`}, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each${blows > bays ? `, ${["six", "seven", "eight", "nine", "ten"][blows - 6] ?? ["three", "four", "five"][blows - 3] ?? blows} blows in all` : ""}${stays ? ", caught or not" : ""}.`) + ` ${getsIn(blunt, soft)}`;
 /** Whether it is said of a blow that it lands though a grip catches its ship: on Hard alone, for Regular keeps its words (asked for so, 2026-12-25). */
 const lands = (f: Fight, foe: Foe, a: Act): boolean => f.hard === true && a.always === true && rules.pull(f, foe) !== null;
-const fallen = (all: readonly Act[], blunt: boolean, soft: string | null): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : wait === 1 ? " next turn" : ` in ${wait} turns`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt, soft)}`; };
+const fallen = (all: readonly Act[], blunt: boolean, soft: string | null): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : ` ${inTurns(wait)}`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt, soft)}`; };
 const readied = new WeakMap<Fight, ReadonlyMap<number, ReturnType<Rules["ready"]>>>();
 const blunts = new WeakMap<Act, boolean>(), bruised = new WeakMap<Fight, Map<string, { readonly n: number; readonly hand: string } | null>>();
 /** Each is five acts tried on the board, and asked for in every picture while something is carried. */
@@ -418,7 +418,7 @@ export const rules: Rules = {
   },
   returns(f, id) {
     const it = (f.comes ?? []).find((q) => q.again === id);
-    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${it.in === 1 ? "next turn" : `in ${it.in} turns`}.` };
+    return it === undefined ? null : { icon: "comes", of: it.kind, dots: it.in, apart: true, says: `It breaks, and is back whole ${inTurns(Math.max(1, it.in))}.` };
   },
   gets: getsIn,
   blunt(f, foe, a) {
@@ -452,7 +452,7 @@ export const rules: Rules = {
       case "hands": return fill("It takes {hands:word} hands at once to haul it away, whatever their grip.", { hands: rules.haulers(foe.kind) ?? 0 });
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
       case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns you for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
-      case "blow": return a === undefined ? "" : /* all of Sentence comes down at once: its number is that of all bays */ foe.acts.some((q) => q.t === "falls") ? fallen(foe.acts.filter((q) => q.t === "shot"), rules.blunt(f, foe, a), softBy(door.known, state(f))) : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a), softBy(door.known, state(f)))}` : ((all, bays = new Set(all).size) => (bays > 1 ? rained(a.n ?? 0, bays, rules.blunt(f, foe, a), a.t === "lob" ? foe.kind : undefined, all.length, softBy(door.known, state(f)), lands(f, foe, a)) : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : [])) : []);
+      case "blow": return a === undefined ? "" : /* all of Sentence comes down at once: its number is that of all bays */ foe.acts.some((q) => q.t === "falls") ? fallen(foe.acts.filter((q) => q.t === "shot"), rules.blunt(f, foe, a), softBy(door.known, state(f))) : a.t === "load" ? `Strikes for ${a.n ?? 0} ${inTurns(Math.max(1, a.in ?? 1))}. ${getsIn(rules.blunt(f, foe, a), softBy(door.known, state(f)))}` : ((all, bays = new Set(all).size) => (bays > 1 ? rained(a.n ?? 0, bays, rules.blunt(f, foe, a), a.t === "lob" ? foe.kind : undefined, all.length, softBy(door.known, state(f)), lands(f, foe, a)) : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : [])) : []);
       default: { const other: never = icon; return other; }
     }
   },
@@ -497,7 +497,7 @@ export const rules: Rules = {
   next(f) { let it = nexts.get(f); if (it === undefined) nexts.set(f, (it = begins(f))); return it; },
   keepsOff(f) {
     const { rib, turns } = PEOPLE.claire.fight.n, left = turns - f.turn + 1;
-    return left > 0 && state(f).people.some((p) => p.id === "claire") ? { who: "claire", rib, turns: left, says: `No blow lands where Claire stands, for ${left === 1 ? "this turn" : `${left} turns`} yet.` } : null;
+    return left > 0 && state(f).people.some((p) => p.id === "claire") ? { who: "claire", rib, turns: left, says: `No blow lands where Claire stands, for ${left === 1 ? "this turn" : left === 2 ? "this turn and the next" : `this turn and ${left - 1} more`}.` } : null;
   },
   // Asked for so by the lead, 2026-12-23: Sunny's bet, and how often Ifeoma still answers, stand where the player decides.
   stands(f) {

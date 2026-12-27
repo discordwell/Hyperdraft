@@ -65,8 +65,8 @@ export function each(g: CanvasRenderingContext2D, times: number, as: "edge" | "b
   }
   g.restore();
 }
-/** When it comes, by the turns that it waits: the turn after this one is the next. It was a dot for each turn, and two of five could not tell whether one of them meant the end of this turn or of the next (2026-12-26). */
-export const wordOf = (waits: number): string => (waits === 1 ? "next" : `in ${waits}`);
+/** When it comes, by the turns that it waits: the turn after this one is the next. It was a dot for each turn, and two of five could not tell whether one of them meant the end of this turn or of the next (2026-12-26). "In 2" was the next one or the one after it to three of three; which turn it is, if it is later than that, says the sentence (`inTurns`). */
+export const wordOf = (waits: number): string => (waits === 1 ? "next" : waits === 2 ? "after next" : "later");
 const small = (px: number): number => Math.max(WHEN.least, WHEN.high * px);
 /** So much room that word takes after a number so high, with the gap before it; none for what comes as this turn ends. */
 export function waitWide(g: CanvasRenderingContext2D, waits: number, px: number): number { if (waits <= 0) return 0; const was = g.font; g.font = font(small(px)); const w = g.measureText(wordOf(waits)).width; g.font = was; return WHEN.gap * px + w; }

@@ -70,7 +70,7 @@ test("no sentence stands on the board, and every icon says what it is when it is
   for (const kind of Object.keys(KINDS)) {
     let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm"], gone: ["palm"], foes: kind === "bumboat" || kind === "tagalong" ? [kind, "picket"] : kind === "properDistance" ? [kind, "cable"] : [kind], on: { a0: "c1", a1: "f1" }, crates: 4, turn: 2, things: [{ kind: "wreck", n: 5, of: "picket" }] });
     for (let turn = 2; turn < 4 && s.over === null; turn++, s = step(K, s, "end").state) {
-      shows(s); draw(10); for (const q of written()) if (/[a-z]{2}/i.test(q.s) && /* four of five took the hands that come for those of this turn (2026-12-26) */ q.s !== "Next turn" && /* one dot was read as this turn and as the next (2026-12-26) */ !/^(next|in \d)$/.test(q.s) && /* nor was either picture of a hand that opens read (2026-12-26) */ q.s !== "lets go" && /* a struck-through hand was read as "no hand can grab it" (2026-12-26) */ q.s !== "can't be caught") words.push(`${kind}, turn ${turn}: "${q.s}"`);
+      shows(s); draw(10); for (const q of written()) if (/[a-z]{2}/i.test(q.s) && /* four of five took the hands that come for those of this turn (2026-12-26) */ q.s !== "Next turn" && /* one dot was read as this turn and as the next, and "in 2" as the next and the one after (2026-12-26) */ !/^(next|after next|later)$/.test(q.s) && /* nor was either picture of a hand that opens read (2026-12-26) */ q.s !== "lets go" && /* a struck-through hand was read as "no hand can grab it" (2026-12-26) */ q.s !== "can't be caught") words.push(`${kind}, turn ${turn}: "${q.s}"`);
       for (const q of [...stage.icons]) { const at = { x: q.x + q.w / 2, y: q.y + q.h / 2 }; stage.move(at); draw(1); said.add(q.says); if (!stage.icons.some((i) => Math.abs(at.x - i.x - i.w / 2) <= i.w / 2 + 8 && Math.abs(at.y - i.y - i.h / 2) <= i.h / 2 + 8 && told().startsWith(i.says))) dumb.push(`${kind}, turn ${turn}: "${q.says}" is answered with "${told()}"`); }
     }
   }
@@ -103,4 +103,12 @@ test("the place that the words of the page keep off has every digit of a ship's 
     const { stage, written } = await page(board({ hand: ["palm:2"], foes: [{ kind: "picket", hull, pull: 9 }] })), at = stage.hullNumbers()[0]!, n = written().find((q) => q.s === String(hull))!;
     expect([at.x <= n.x, at.y <= n.y + 1, at.x + at.w >= n.x + n.w, at.y + at.h >= n.y + n.h - 1], `${hull}: ${JSON.stringify([at, n])}`).toEqual([true, true, true, true]);
   }
+});
+
+// Regression (reported 2026-12-26): "11 in 2" and "In 2 turns it strikes for 11" were the next turn or the one after it, to three of three.
+test("when a blow comes, or what drifts goes, is said of the very turn on which it does", () => {
+  const WHEN = ["as this turn ends", "next turn", "the turn after next", "on the third turn after this one"], says = (s: State, id: string): string => { const it = rules.tell(seen(s), id)!; return `${it.words} ${it.now ?? ""}`.toLowerCase(); };
+  const until = (s: State, t: string): number => { for (let n = 0, at = s; n < 9; n++) { const { state, events } = step(K, at, "end"); if ((events as readonly { t: string }[]).some((e) => e.t === t)) return n; at = state; } return -1; };
+  for (const waits of [0, 1, 2]) { const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 99, acts: [] }], things: [{ kind: "wreck", n: 5 }] }), x = s.things.find((q) => q.kind === "wreck")!; x.left = waits; expect(says(s, x.id)).toContain(WHEN[waits]); expect(until(s, "gone"), `drifts ${waits}`).toBe(waits); }
+  for (const waits of [1, 2, 3]) { const s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 99, acts: [{ t: "blast", n: 9, rib: 2, in: waits, always: true }] }], blood: 900 }); expect(says(s, "f1")).toContain(WHEN[waits]); expect(until(s, "blast"), `goes off ${waits}`).toBe(waits); }
 });

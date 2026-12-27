@@ -567,8 +567,8 @@ export const gullet = part({
       c.fills(it.rib);
     },
   },
-  now: { text: "Digested in {turns|turn|turns}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left }; } },
-  seat: { bays: (c) => c.emptyBays(), text: "Digested in {turns|turn|turns}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left }; } },
+  now: { text: "Digested {turns:when}.", n: (c, a, n) => { const it = swallows(c, a, n); return it === null ? null : { turns: it.left - 1 }; } },
+  seat: { bays: (c) => c.emptyBays(), text: "Digested {turns:when}", n: (c, a, n, id) => { const it = a.on === id ? swallows(c, a, n) : null; return it === null ? null : { turns: it.left - 1 }; } },
   own: { name: "Appetite", grip: 5, text: "After the first ship of a fight, each one needs only {few:word} turn." },
   metal: { name: "Rich Meal", grip: 5, text: "You get as much blood as the grip that catches the ship, too." },
 });
