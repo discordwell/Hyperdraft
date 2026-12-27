@@ -3,8 +3,10 @@
 // far as her Shell goes, as the other painter does it (laid.ts): how much of her is painted is how much of it she has.
 
 import type { Ink, Sink } from "./bits.ts";
-import { lay } from "./bits.ts";
+import { LET_DOWN, lay } from "./bits.ts";
 import type { Look, Seen } from "./company.ts";
+import type { Dye } from "./dye.ts";
+import { dyedPicture, isHers, letDown } from "./dye.ts";
 import type { Ground, Painter } from "./paint.ts";
 import { imageOf } from "./fetched.ts";
 import { layer } from "./laid.ts";
@@ -35,7 +37,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
   const held = new Map<string, Held | null>();
   const laid = layer(() => { if (!dead) again(); });
   const waits = new Set<Promise<void>>();
-  let page = { w: 1, h: 1 }, per = 1, dead = false;
+  let page = { w: 1, h: 1 }, per = 1, dead = false, dye: Dye | null = null;
 
   const both = (img: CanvasImageSource, w: number, h: number): Held => ({ img, dark: inked(img, w, h, "#2b3440"), pale: inked(img, w, h, "#fbf7ec"), over: inked(img, w, h, "#fcdb5c") });
   /** A picture, or the nth of what turns on a pin over it (`<name>#<n>`). */
@@ -53,6 +55,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     }
     const img = imageOf(def.url);
     const wait: Promise<void> = img.decode().then(() => {
+      if (dye !== null && isHers(pic)) { held.set(named, both(dyedPicture(img, def.w, def.h, dye), def.w, def.h)); if (!dead) again(); return; }
       held.set(named, pic.startsWith("ground/") ? { img, dark: canvas, pale: canvas, over: canvas } : both(img, def.w, def.h));
       if (!dead) again();
     }).catch(() => undefined).finally(() => waits.delete(wait));
@@ -68,7 +71,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
     g.closePath();
   }
   const sink: Sink = {
-    poly: (pts, ink) => { outline(pts); g.fillStyle = css(ink); g.fill(); },
+    poly: (pts, ink) => { outline(pts); g.fillStyle = css(ink === LET_DOWN ? letDown(dye) ?? ink : ink); g.fill(); },
     piece: (pic, pts, uvs, shade) => {
       const h = has(pic), def = PICTURES[pic];
       if (h === null || def === undefined || pts.length < 6) return;
@@ -135,7 +138,7 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       }
       // Dead, its colour goes off the leaf.
       g.globalAlpha = (1 - off / 2) * (1 - 0.6 * (l.pale ?? 0));
-      each((h, i) => laid(l.pic, i, l.made) ?? h.img);
+      each((h, i) => laid(l.pic, i, l.made, isHers(l.pic) ? dye : null) ?? h.img);
       if (l.dark > 0) { g.globalAlpha = l.dark; each((h) => h.dark); }
       if (l.flash > 0) { g.globalAlpha = l.flash; each((h) => h.pale); }
       g.restore();
@@ -152,6 +155,11 @@ export function flatPainter(canvas: HTMLCanvasElement, again: () => void): Paint
       canvas.height = Math.round(h * per);
     },
     draw,
+    dye: (to) => {
+      if (to === dye) return;
+      dye = to;
+      for (const named of [...held.keys()]) if (isHers(named)) held.delete(named);
+    },
     want: (pic) => void has(pic),
     has: (pic) => [pic, ...(PICTURES[pic]?.arm ?? []).map((_, i) => `${pic}#${i}`)].map(has).every((h) => h !== null),
     ready: async () => { while (waits.size > 0) await Promise.all(waits); },

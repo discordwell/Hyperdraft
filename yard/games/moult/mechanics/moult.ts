@@ -1099,7 +1099,8 @@ function nextOfSlab(es: EncSim, s: Fight): void {
 
 // ---- the module -----------------------------------------------------------------------------------------------------
 
-export type Hurl = { readonly foe: EnemyUid | null; readonly n: number };
+/** In the Stag's shell: the foe an old shell would hit now, for how much, and how often all that is in it counts. */
+export type Hurl = { readonly foe: EnemyUid | null; readonly n: number; readonly rate: number };
 /** What the fight's page shows of it (client). */
 export type MoultView = {
   /** `old`: how much of her Shell is still on from last turn. `idle`: how much of it gives no Might this turn. */
@@ -1133,6 +1134,8 @@ export type MoultView = {
   readonly bets?: readonly number[];
   /** Cards more she draws for each limb she lacks (One Is Plenty). */
   readonly brings?: number;
+  /** The shell she walked out in, where it is not her own (shells.ts). */
+  readonly inShell?: string;
   /** What is told in health costs her this part of it, in a shell that has so much less (shells.ts `Kind`). */
   readonly part?: number;
 };
@@ -1535,11 +1538,11 @@ const mechanic: Mechanic<Fight & Json> = {
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
     holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), idle: among(es, s.idle ?? 0, es.enc.player.block), soft: soft(es), hung: s.hung ?? 0,
-    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), ...(kindOf(es.game).throws ? { hurls: { foe: foes(es)[0] ?? null, n: hurlsOf(es, s, es.enc.player.block) } satisfies Hurl } : {}), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: afterMoult(es, s) },
+    moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), per: s.wind ?? perOf(s), each: s.wind == null ? eachOf(es, s) : 1, ...(s.wind == null ? {} : { gets: getsOf(es, s)! }), ...(kindOf(es.game).throws ? { hurls: { foe: foes(es)[0] ?? null, n: hurlsOf(es, s, es.enc.player.block), rate: rateOf(es) } satisfies Hurl } : {}), left: ownMoults(es, s), ...(es.run.act === 1 && ownMoults(es, s) === 1 && moultsAgain(es).length === 0 ? { once: true as const } : {}), smells: smellers(es), after: afterMoult(es, s) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(es, s), cast: s.cast, stand: s.stand, ...(s.stand?.in === undefined ? {} : { inIt: s.stand.in.map((uid) => defOf(es.game, es.run, uid).name) }), ...(asksToLoad(es) ? { goIn: goIn(es) } : {}), barely: barelyNow(es), eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,
     decoys: s.decoys.length, most: s.most ?? null, held: s.held.map(({ foe, n, card }) => ({ foe, n: asHeld(es, () => takes(es, foe, n, { src: "card", card, attack: true }, true)) })), next: { happens: 1 + s.again, hits: 1 + moreHits(s) }, roped: s.roped > 0, busy: s.busy,
-    boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}), ...(kindOf(es.game).part === 1 ? {} : { part: kindOf(es.game).part }),
+    boundless: s.boundless, owed: s.owed, due: s.due, shut: s.shut, chin: s.chin, better: s.better, front: s.front?.foe ?? null, turned: s.turned.map((t) => t.foe), tight: s.tight, ...((s.bets?.length ?? 0) > 0 ? { bets: s.bets! } : {}), ...(holdsRule(es, "handless") ? { brings: sum(es, "handless") } : {}), ...(kindOf(es.game).part === 1 ? {} : { part: kindOf(es.game).part }), ...(es.game.content.deal === undefined ? {} : { inShell: es.game.content.deal }),
   } satisfies MoultView) as unknown as Json,
   counts: [
     { id: "holds", name: "Shell", on: "fight", says: RULES[0]!.text, read: (es: EncSim) => es.enc.player.block, set: (es: EncSim, _s: Json, n: number) => void (es.enc.player.block = n), claims: { raisedBy: ["card"], loweredBy: ["turn", "card"], does: [{ move: "guards", when: "foes" }] } },

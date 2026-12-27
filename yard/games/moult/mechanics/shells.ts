@@ -32,7 +32,9 @@ const KINDS: Readonly<Record<ShellId, Kind>> = {
   "forty-legs": { ...OWN, most: 1, part: 4, leastMost: 5 },
 };
 
-export const kindOf = (game: Pick<Game, "content">): Kind => KINDS[game.content.deal as ShellId] ?? OWN;
+export const kindOf = (game: Pick<Game, "content">): Kind => kindBy(game.content.deal);
+/** By the shell's id; her own for none. */
+export const kindBy = (shell: string | undefined): Kind => KINDS[shell as ShellId] ?? OWN;
 
 /** A number of health as it is in this shell: a part of it, and never nothing. */
 export const partOf = (kind: Kind, n: number): number => Math.ceil(n / kind.part);

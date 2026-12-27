@@ -3,6 +3,8 @@
 // she has Shell; what she has put on since last turn is pale; above, she is a pen's drawing on the leaf.
 
 import type { Made } from "./company.ts";
+import type { Dye } from "./dye.ts";
+import { dyed, paled } from "./dye.ts";
 import { imageOf } from "./fetched.ts";
 import { PICTURES } from "./pictures.ts";
 
@@ -16,7 +18,7 @@ const LEAF = [236, 223, 196] as const, INK = [92, 55, 32] as const;
 const ramp = (from: number, to: number, x: number): number => { const k = Math.max(0, Math.min(1, (x - from) / (to - from))); return k * k * (3 - 2 * k); };
 
 /** Her picture (0) or a limb of it as far as it is painted, or null where the picture is drawn as it is. `again`: a picture has come. */
-export function layer(again: () => void): (pic: string, part: number, made: Made | undefined) => HTMLCanvasElement | null {
+export function layer(again: () => void): (pic: string, part: number, made: Made | undefined, dye: Dye | null) => HTMLCanvasElement | null {
   const dots = new Map<string, Uint8ClampedArray | null>(), done = new Map<string, HTMLCanvasElement>();
   /** A picture's own dots, w by h. */
   function read(url: string, w: number, h: number): Uint8ClampedArray | null {
@@ -36,12 +38,12 @@ export function layer(again: () => void): (pic: string, part: number, made: Made
     return null;
   }
 
-  return (pic, part, made) => {
+  return (pic, part, made, dye) => {
     const def = PICTURES[pic];
     if (def?.order === undefined || made === undefined) return null;
     // Plate by plate: a step finer than this is not seen.
     const [laid, blue, gold, would] = [made.done, ...made.hard, made.would].map((n) => Math.round(n * 60) / 60) as [number, number, number, number];
-    const key = [pic, part, laid, blue, gold, would].join("|"), had = done.get(key);
+    const key = [pic, part, laid, blue, gold, would, dye?.light.join() ?? ""].join("|"), had = done.get(key);
     if (had !== undefined) return had;
     const h = HIGH, w = Math.round((HIGH * def.w) / def.h);
     const own = read(part === 0 ? def.url : def.arm![part - 1]!.url, w, h), order = read(def.order, w, h), pen = def.pen === undefined ? undefined : read(def.pen, w, h);
@@ -59,13 +61,13 @@ export function layer(again: () => void): (pic: string, part: number, made: Made
       const has = half ? order[i]! <= 127 : under(laid, plate), asked = !has && would > laid && under(would, plate);
       const line = pen === undefined ? ramp(0.27, 0.18, light) : 1 - pen[i]! / 255;
       let is: readonly [number, number, number];
-      if (has && (half || (under(blue, plate) && under(gold, plate)))) is = [own[i]!, own[i + 1]!, own[i + 2]!];
+      if (has && (half || (under(blue, plate) && under(gold, plate)))) is = dye === null ? [own[i]!, own[i + 1]!, own[i + 2]!] : dyed([own[i]!, own[i + 1]!, own[i + 2]!], dye);
       else if (has || asked) {
         const shell = ramp(-0.03, 0.05, b - r), gilt = ramp(0.4, 0.54, (r - b) / Math.max(r, 0.05)) * ramp(0.42, 0.55, light), lit = ramp(0.12, 0.5, 0.3 * r + 0.5 * gr + 0.2 * b);
-        const thin = [102 + 79 * lit, 140 + 67 * lit, 201 + 34 * lit], on = Math.max(shell, gilt), drawn = 0.85 * Math.max(line, 0.6 * gilt);
+        const thin = dye === null ? [102 + 79 * lit, 140 + 67 * lit, 201 + 34 * lit] : paled(dye, lit), on = Math.max(shell, gilt), drawn = 0.85 * Math.max(line, 0.6 * gilt);
         const pale = [0, 1, 2].map((k) => { const skin = 0.5 * own[i + k]! + 0.5 * LEAF[k]!, blued = (0.75 * thin[k]! + 0.25 * LEAF[k]!) * (1 - drawn) + INK[k]! * drawn; return skin + (blued - skin) * on; }) as [number, number, number];
         // The blue is hard and its edges are not gold yet.
-        is = asked ? (pale.map((v, k) => 0.62 * v + 0.38 * LEAF[k]!) as [number, number, number]) : under(blue, plate) ? [own[i]! + (41 - own[i]!) * gilt, own[i + 1]! + (51 - own[i + 1]!) * gilt, own[i + 2]! + (107 - own[i + 2]!) * gilt] : pale;
+        is = asked ? (pale.map((v, k) => 0.62 * v + 0.38 * LEAF[k]!) as [number, number, number]) : under(blue, plate) ? ((at, to) => [0, 1, 2].map((k) => at[k]! + (to[k]! - at[k]!) * gilt) as [number, number, number])(dye === null ? [own[i]!, own[i + 1]!, own[i + 2]!] : dyed([own[i]!, own[i + 1]!, own[i + 2]!], dye), dye === null ? [41, 51, 107] : dye.dark.map((n) => 255 * n)) : pale;
       } else is = [0, 1, 2].map((k) => LEAF[k]! + (INK[k]! - LEAF[k]!) * line) as [number, number, number];
       out[i] = is[0];
       out[i + 1] = is[1];
