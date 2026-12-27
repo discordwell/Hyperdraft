@@ -29,7 +29,7 @@ export function layOf(w: number, h: number, bar: number, phone: boolean): Lay {
       phone, theirs, his, x0, cell: 118, number, foot, figure: row - number - foot - 4,
       text: { number: 18, foot: 12, tag: 11, tray: 13 },
       building: { x: w - wide - 4, y: theirs.y + 3, w: wide, h: row - 6 },
-      hand: { x: 125, y: h - hand - 1, w: w - 125 - 131, h: hand }, card: { h: hand, w: 118, whole: 92, gap: 4 },
+      hand: { x: 125, y: h - hand - 1, w: w - 125 - 131, h: hand }, card: { h: hand, w: 118, whole: 104, gap: 4 },
       clock: { x: w / 2 - 120, y: h - hand - 1, w: 108, h: 108 },
       buttons: { x: w - 128, y: h - hand - 2, w: 122, h: hand }, side: { x: 6, y: h - hand - 2, w: 116, h: hand },
     };
