@@ -17,7 +17,7 @@ import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import { BOSS_SAYS, ME, PEOPLE, type Rung } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, type Fight, type Man, type Side, buildingOf, isLate } from "./rules.ts";
+import { DESKS, DUE, OPENS, type Fight, type Man, type Side, buildingOf, isLate } from "./rules.ts";
 import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
@@ -181,11 +181,11 @@ function Somebody({ s, l, m, side, i, of, me, pointed, onPoint, ghost = false }:
       {side === 1 && !s.playing && !m.full && f.room.length > 1 && (order === 0 || pointed) && !signs && <span style={{ ...tag(l, order === 0 ? "var(--ink)" : "var(--game-kerb)"), position: "absolute", left: 3, bottom: l.foot + (l.phone ? 3 : 6) + (order === 0 ? 0 : l.text.foot * 1.9), pointerEvents: "none" }}>{order === 0 ? "goes first" : "press: goes first"}</span>}
       {more !== null && (more.hours > 0 || more.shrug > 0) && <span style={{ ...tag(l, "var(--game-moss)"), position: "absolute", right: 2, top: l.number, pointerEvents: "none" }}>{more.hours > 0 && <><Glyph name="hours" size={t.tag} />+{more.hours}</>}{more.shrug > 0 && <><Glyph name="shrug" size={t.tag} />+{more.shrug}</>}</span>}
       {side === 1 && m.step > 1 && !signs && <span style={{ ...tag(l, "var(--ink)", "var(--focus)"), position: "absolute", ...(m.who === "growth" && m.top !== true ? { right: beside } : { left: beside }), top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}><Glyph name="step" size={t.tag} />{m.step}</span>}
-      {side === 1 && order === 0 && (s.then ?? f).desk[1].shrug > 0 && !m.full && <span style={{ ...tag(l, "var(--game-slate)"), position: "absolute", right: 3, bottom: l.foot + (l.phone ? 3 : 8), pointerEvents: "none" }}><Glyph name="shrug" size={t.tag} />{(s.then ?? f).desk[1].shrug} first</span>}
+      {side === 1 && order === 0 && (s.then ?? f).desk[1].shrug > 0 && !m.full && <span style={{ ...tag(l, "var(--game-slate)"), position: "absolute", right: 3, bottom: l.foot + (l.phone ? 3 : 8), pointerEvents: "none" }}><Glyph name="shrug" size={t.tag} />{(s.then ?? f).desk[1].shrug} shrugged off</span>}
       {s.now?.id === m.id && s.now.n > 0 && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", zIndex: 8, pointerEvents: "none" }}>now +{count(s.now.n)} h</span>}
       {s.first === m.id && <span className="display" style={{ ...tag(l, "var(--focus)", "var(--ink)"), position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", zIndex: 2, pointerEvents: "none" }}>outdoes whom?</span>}
       {signs && <span style={{ ...tag(l, "var(--game-week)", "var(--ink)"), zIndex: 2, fontSize: l.phone ? 12 : t.tag * 1.35, position: "absolute", left: "50%", top: l.number * 0.12, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn!.fails.has(m.id) && !turn!.signs.has(m.id) ? "fails" : m.top === true && turn!.end.over !== "won" ? "full" : turn!.goes.has(m.id) ? "signs, no desk" : "signs"}</span>}
-      {side === 1 && m.top === true && !s.goes && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: beside, top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}>BOSS{nthOf(f, m) !== null && <span>{nthOf(f, m)}</span>}{m.more > 0 && <span style={{ fontWeight: 400 }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}</span>}
+      {side === 1 && m.top === true && !s.goes && <span style={{ ...tag(l, "var(--focus)", "var(--ink)"), flexDirection: "column", alignItems: "flex-end", position: "absolute", right: beside, top: l.number + l.figure * 0.12, zIndex: 2, pointerEvents: "none" }}>BOSS{nthOf(f, m) !== null && <span>{nthOf(f, m)}</span>}{PEOPLE[m.who]!.odd === "opens" && f.room.findLast((x) => x.top === true) === m && <span style={{ fontWeight: 400 }}>next: day {f.came + OPENS * (Math.floor((f.day - f.came) / OPENS) + 1)}</span>}{m.more > 0 && <span style={{ fontWeight: 400 }}>+{m.more} {m.more === 1 ? "week" : "weeks"}</span>}</span>}
       {side === 0 && (turn?.poached.has(m.id) === true || turn?.goes.has(m.id) === true) && <span style={{ ...tag(l, turn.poached.has(m.id) ? THEIRS : "var(--game-kerb)"), position: "absolute", left: "50%", top: l.number, transform: "translateX(-50%)", pointerEvents: "none" }}>{turn.poached.has(m.id) ? "taken back" : "goes home"}</span>}
     </div>
   );
@@ -243,7 +243,7 @@ function Building({ s, l, windows }: { readonly s: Scene; readonly l: Lay; reado
   const { f } = s, top = f.lift.find((m) => m.top === true) ?? null, rest = f.lift.filter((m) => m.top !== true), [, day] = buildingOf(f).top, b = l.building, { phone } = l, gap = phone ? 4 : 9, sign = phone ? 13 : 24 * (b.h / 260);
   const door = top === null ? 0 : b.h * 0.72, room = { w: b.w - door - gap * (top === null ? 2 : 3), h: b.h - sign - gap * 2 }, cols = Math.max(2, Math.ceil(Math.sqrt((windows * room.w * 1.35) / room.h))), rows = Math.max(1, Math.ceil(windows / cols)), cell = (room.h - gap * (rows - 1)) / rows;
   return (
-    <div data-region="building" style={at(b, { background: "var(--game-house)", border: `${phone ? 2 : 3}px solid var(--game-kerb)`, boxSizing: "border-box", zIndex: 1 })}>
+    <div data-region="building" style={at(b, { background: "var(--game-house)", border: `${phone ? 2 : 3}px solid var(--game-kerb)`, boxSizing: "border-box", zIndex: 4 })}>
       <span className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: sign, display: "flex", alignItems: "center", padding: `0 ${gap}px`, background: "var(--game-kerb)", color: "var(--paper)", fontSize: phone ? 10 : 16, letterSpacing: 1 }}>STILL UPSTAIRS</span>
       <div style={{ position: "absolute", left: gap, top: sign + gap, width: room.w - 4, height: room.h, display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: `${cell}px`, gap }}>
         {Array.from({ length: windows }, (_, i) => <Glass key={i} m={rest[i] ?? null} s={s} l={l} h={cell} word={i === 0 && rest.length > 0 ? "next" : null} />)}
@@ -278,7 +278,7 @@ function Glass({ m, s, l, h, word, door = false }: { readonly m: Man | null; rea
 
 /** The noise of this fight, where it comes from: beside whoever makes it, or over his door. It never lies on what is upstairs. */
 function Noise({ s, l }: { readonly s: Scene; readonly l: Lay }) {
-  const { f } = s, word = noiseOf(f.group), i = f.room.findIndex((m) => m.top === true && !m.full), up = i < 0 && f.lift.some((m) => m.top === true);
+  const { f } = s, word = noiseOf(f.group), i = f.room.findLastIndex((m) => m.top === true && !m.full), up = i < 0 && f.lift.some((m) => m.top === true);
   if (word === null || f.over !== null || (i < 0 && !up)) return null;
   const b = l.building, size = up ? (l.phone ? 11 : 20) : l.phone ? 12 : 27, r = up ? null : cellOf(l, 1, i, f.room.length), end = (f.lift.length > 0 ? b.x : l.theirs.w) - 8;
   // Beside whoever makes it, as large as the room to the next one is.

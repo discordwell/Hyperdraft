@@ -39,7 +39,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
   })();
   if (odd === "rises") return `${says} Goes up a step every morning.`;
   if (side === 1 && odd === "fails") return `When this week is full he starts again at once, a step higher and with two new people, twice. ${says} Every morning the week gets longer by a third.`;
-  if (side === 1 && odd === "opens") return `${says} Every ${OPENS === 3 ? "third" : `${OPENS}th`} day there is another one. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
+  if (side === 1 && odd === "opens") return `${says} There are two of them, and another one every ${OPENS === 3 ? "third" : `${OPENS}th`} day. All of them have to be full on the same day, or in the morning the full ones are half free again.`;
   return says;
 }
 

@@ -205,7 +205,7 @@ function BossSays({ l, f, won, hidden }: { readonly l: Lay; readonly f: Fight; r
   if (boss === undefined || words === undefined || hidden) return null;
   const r = cellOf(l, side, row.indexOf(boss), row.length), mid = r.x + r.w / 2, right = mid > l.his.w * 0.6, off = l.figure * 0.19;
   return (
-    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...(right ? { right: l.his.w - mid + off } : { left: mid + off }), top: r.y + l.number + l.figure * (won ? 0.04 : 0.3), maxWidth: phone ? 130 : 230, zIndex: 7, pointerEvents: "none", background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15, opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>{words}</span>
+    <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...(right ? { right: l.his.w - mid + off } : { left: mid + off }), top: r.y + l.number + l.figure * (won ? 0.04 : 0.42), maxWidth: phone ? 130 : 230, zIndex: 7, pointerEvents: "none", background: "var(--paper)", color: "var(--ink)", borderRadius: 10, padding: phone ? "2px 7px" : "6px 10px", fontSize: phone ? 11 : 16, lineHeight: 1.15, opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>{words}</span>
   );
 }
 
