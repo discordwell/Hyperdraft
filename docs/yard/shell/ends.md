@@ -65,7 +65,8 @@ And three things for its replay:
 - **`stays: true` on the pose in which somebody goes down for good.** A pose runs out, and whoever was down in it gets up again while the
   words stand. The Beast did, laughing (12-27).
 - **`last: true` on the mark `fought`** of a fight that wins the run though its story goes on for a page or two, as the Beast's does at
-  his gate. The core's games have it from where they say that a run is won.
+  his gate. In a game on the core that is the won fight after which one is asked whether to go on to one more (`asks`), and it has the
+  mark by itself.
 
 ## A game that draws its fight itself
 
