@@ -2,6 +2,7 @@
 // and by Skip or Close over every page of the comic. S does the same everywhere (D is her and M the map: the owner, 2026-12-24).
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { typing } from "../../../packages/shell/src/app/keys.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -13,8 +14,8 @@ export type Heard = Pick<Props, "model" | "send">;
 const turn = ({ model, send }: Heard): void => send({ kind: "settings", patch: { sound: !model.shell.settings.sound } });
 
 export function SoundSign({ size = 20, className = "hf-open", ...props }: Heard & { readonly size?: number; readonly className?: string }): ReactNode {
-  const { sound } = props.model.shell.settings, words = sound ? BAR.sound.on : BAR.sound.off;
-  return <UiButton tip={useTip({ ...words, key: "S" })} label={words.title} control="sound" attrs={{ className }} onClick={() => turn(props)}><Mark name={sound ? "sound" : "mute"} size={size} /></UiButton>;
+  const { sound } = props.model.shell.settings, title = BAR.sound.title(sound);
+  return <UiButton tip={useTip({ title, line: BAR.sound.line(sound, useForm() === "phone") })} label={title} control="sound" attrs={{ className }} onClick={() => turn(props)}><Mark name={sound ? "sound" : "mute"} size={size} /></UiButton>;
 }
 
 /** What the key does now: whatever page of the game stands there says so. */
