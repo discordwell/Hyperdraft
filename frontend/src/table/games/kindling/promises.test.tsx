@@ -70,10 +70,10 @@ const holding = () => $('.t-play')!.hasAttribute('data-holding');
 type Row = [string, string, string | null, string[], number[], string | null];
 const hands = recorded as unknown as Record<string, Record<string, { card: { kind: string }; moves: Row[] }>>;
 /** What the rules say of these cards, as recorded, somebody on the bench. */
-async function deal(fed: boolean, hand: string[]) {
+async function deal(fed: boolean, hand: string[], front = 'grown') {
   const held = hands[`some, ${fed ? 'fed' : 'not fed'}`], bench = ['y00', 'y01'];
   const cards = Object.fromEntries(hand.map((id) => [id, { name: id, form: 'twiglet', art: '', text: '', ...held[id].card }]));
-  await open(position({ x0: creature('x0', 'grown'), y01: creature('y01'), y11: creature('y11'), g0: { ...creature('g0'), kind: 'ghost', gives: ['ember'], haunt: { name: 'Glow', text: '' } }, ...cards }, { foe: side('x1', ['y10', 'y11']) }, { bench, ghosts: ['g0'], hand, hand_size: hand.length }),
+  await open(position({ x0: creature('x0', front), y01: creature('y01'), y11: creature('y11'), g0: { ...creature('g0'), kind: 'ghost', gives: ['ember'], haunt: { name: 'Glow', text: '' } }, ...cards }, { foe: side('x1', ['y10', 'y11']) }, { bench, ghosts: ['g0'], hand, hand_size: hand.length }),
     hand.flatMap((source) => held[source].moves.map(([id, kind, placement, targets, modes, why_not]) => moveOf(id, kind, { source, placement, targets, modes, why_not }))));
   await waitFor(() => expect($('.t-hand-card')).toBeTruthy());
 }
@@ -104,19 +104,25 @@ async function drop(card: string, there: () => Element) {
 }
 
 // Hold Fast, let go on the creature in front, was burnt as food while one might still feed, and played once one had; Bellows, let go on a wing of the vast
-// one, was burnt (2026-12-24). So: on a body a card is played, on the cups it is fed, the same before and after feeding, and the word beside it says which.
+// one, was burnt (2026-12-24). And Hold Fast, let go on one of the bench to feed it, was played on the one in front (2026-12-27). So: on a body a card is
+// played where it does something to that one, or where a vast one is as good as the wall; on any other body and on all cups it is fed; the same before and
+// after feeding, and the word beside it says which.
 it('the same drop is never two different acts, and the word at it says what it does', async () => {
   const cards = ['holdfast', 'bellows', 'workshop'];
   for (const fed of [false, true]) {
     await deal(fed, [...cards, 'firecracker', 'twiglet']);
     for (const card of cards) {
-      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, { says: 'play', made: 'play' }]);
-      expect([card, await drop(card, () => under('y00', 'cups'))]).toEqual([card, fed ? { says: null, made: null } : { says: 'feed', made: 'feed' }]);
+      const eaten = fed ? { says: null, made: null } : { says: 'feed', made: 'feed' };
+      for (const id of ['x0', 'y00']) expect([card, id, await drop(card, () => under(id, 'body'))]).toEqual([card, id, card === 'holdfast' && id === 'x0' ? { says: 'play', made: 'play' } : eaten]);
+      expect([card, await drop(card, () => under('y00', 'cups'))]).toEqual([card, eaten]);
       expect([card, await drop(card, () => $('.kin-frame')!)]).toEqual([card, { says: 'play', made: 'play' }]);
     }
     expect(await drop('firecracker', () => under('x1', 'body'))).toEqual({ says: 'play', made: 'play' });
     expect(await drop('twiglet', () => $('.kin-over-bench')!)).toEqual({ says: 'lay', made: 'lay' });
     expect((await drop('twiglet', () => under('y00', 'body'))).made).toBe(fed ? null : 'feed');
+    cleanup();
+    await deal(fed, ['workshop'], 'vast');
+    expect(await drop('workshop', () => under('x0', 'body'))).toEqual({ says: 'play', made: 'play' });
     cleanup();
   }
 });
