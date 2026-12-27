@@ -14,6 +14,7 @@ import { Acted } from "./acted.tsx";
 import { usePace } from "./goes.tsx";
 import { SHAPES } from "./pictures.ts";
 import { PASSES } from "./times.ts";
+import { Trumpet } from "./trumpet.tsx";
 
 /** How long the opening has been up before a press goes on from it, in ms: a stranger's second press on Start took its first picture away before it was read; a key held down went through all four. From one picture to the next, and in a run, a press is only kept from counting twice. */
 const STANDS_MS = 450, AGAIN_MS = 180;
@@ -68,7 +69,7 @@ function Told(props: { /** The window. */ readonly box: Props["box"]; /** It lie
         {said.length > 0 && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
           <p key={i} data-words="story" data-by={l.by === null ? "her" : "them"} style={under(l.by === null ? "her" : "them")}>{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
         ))}</div>}
-        <nav>{props.children}</nav>
+        <nav><Trumpet />{props.children}</nav>
       </div>
       </div>
     </div>

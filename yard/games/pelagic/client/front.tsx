@@ -21,6 +21,7 @@ import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SETTINGS_TIP, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SoundButton } from "../../../packages/shell/src/ui/Sound.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { NAME_BOX } from "../skin/name.ts";
@@ -157,6 +158,7 @@ export function Front(props: { readonly phone: boolean; readonly size: { readonl
           THE STORY
         </TipButton>
       )}
+      <SoundButton row />
       <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>

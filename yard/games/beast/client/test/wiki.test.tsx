@@ -135,7 +135,8 @@ describe("the signs the answers name", () => {
   });
 
   it("views: the eye and the thumb count what he has shut in cells, more for each, and wait while he fights", () => {
-    const top = (s: GameState) => drawn(s).map(([, page]) => ["Watching", "Likes"].map((x) => tagged(page, "data-tip").some((t) => t.v === x)));
+    // Where a phone is short of room the eye alone stands there, and its words say all of them (phone/views.tsx `channelOf`).
+    const top = (s: GameState) => drawn(s).map(([, page]) => ["Watching", "Likes"].map((x) => tagged(page, "data-tip").some((t) => t.v === x || t.v === "Your channel")));
     expect([top(between()), top(foeFight(["moth"]).s)]).toEqual([[[true, true], [true, true]], [[false, false], [false, false]]]);
     for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
   });

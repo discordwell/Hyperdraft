@@ -83,7 +83,9 @@ export const ICONS = {
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
   map: { name: 'Map', says: 'Where she has been, and where she can still go.' },
   wiki: { name: 'Wiki', says: 'Every card, every ship and every rule.' },
-  menu: { name: 'Menu', says: 'Sound, how quick a turn plays, and the way out.' },
+  sound: { name: 'Sound is on', says: 'Press it to turn it off.' },
+  mute: { name: 'Sound is off', says: 'Press it to turn it on.' },
+  menu: { name: 'Menu', says: 'How loud she is, how quick a turn plays, and the way out.' },
   pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
 }

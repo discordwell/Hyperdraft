@@ -637,7 +637,8 @@ const signs: readonly SignEntry[] = [
     { sign: "tab-deck", name: "Your deck", line: "Every card you own.", to: "t:deck" },
     { sign: "tab-map", name: "The map", line: "The city, and the leads that are open. You can look at it at any time.", to: "t:lead" },
     { sign: "tab-rules", name: "The wiki", line: "What you are reading." },
-    { sign: "tab-settings", name: "The menu", line: "Sound, speed, how large the words are, and the way out." },
+    { sign: "tab-sound", name: "The sound", line: "Off, and on again." },
+    { sign: "tab-settings", name: "The menu", line: "How loud it is, speed, how large the words are, and the way out." },
   ]),
 ];
 
@@ -663,8 +664,8 @@ const IN_CASES: Readonly<Record<string, readonly string[]>> = Object.values(cont
 export const entries: OwnEntries = {
   signLooks: SIGN_LOOKS,
   looks: LOOKS,
-  // The corner's four and the one a foe's trait wears are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
-  drawn: ["glyph:gets_up", "glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-settings"],
+  // The corner's five and the one a foe's trait wears are drawn by the client's frame (shared/wiki/Frame.tsx), not by its table of signs.
+  drawn: ["glyph:gets_up", "glyph:tab-deck", "glyph:tab-map", "glyph:tab-rules", "glyph:tab-sound", "glyph:tab-settings"],
   say: {
     relic: ["relic", "relics"], upgraded: "Upgraded", money: "dollars",
     acts: content.acts.map((a) => ({ name: a.name, ground: `bg/act/${a.act}` })),

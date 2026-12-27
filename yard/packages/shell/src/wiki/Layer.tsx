@@ -22,6 +22,7 @@ import { asText } from "../theme/text.ts";
 import { PAN_Y } from "../theme/touch.ts";
 import { closes } from "../ui/click.ts";
 import type { DesignBox } from "../layout/screens.ts";
+import { SoundButton } from "../ui/Sound.tsx";
 import { FramedLayer } from "./Framed.tsx";
 import { usePlanText } from "./plan-text.ts";
 import { pagesNow, stoodNow, subscribePages } from "./pages.ts";
@@ -93,7 +94,7 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
     return (
       <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
         <div data-wiki-scrim="" aria-hidden="true" onClick={closes(() => wiki.close())} style={{ position: "absolute", inset: 0 }} />
-        <Own box={props.box} title={name} planning={planning} dialog={{ ref: root, tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": name }} back={stack.length > 1 ? () => wiki.back() : null} plan={planned && !planning ? () => wiki.open(PLAN_PAGE) : null} close={closes(() => wiki.close())} ask={setHead}>
+        <Own box={props.box} title={name} planning={planning} dialog={{ ref: root, tabIndex: -1, role: "dialog", "aria-modal": true, "aria-label": name }} back={stack.length > 1 ? () => wiki.back() : null} plan={planned && !planning ? () => wiki.open(PLAN_PAGE) : null} close={closes(() => wiki.close())} sound={<SoundButton row />} ask={setHead}>
           {planning && <PlanFrame />}
           {read}
         </Own>
@@ -132,6 +133,7 @@ function WikiPanel(props: { readonly state: WikiState; readonly box: DesignBox }
               {LAYER_WORDS.plan.toUpperCase()}
             </button>
           )}
+          <SoundButton style={{ minWidth: tap, minHeight: tap, padding: 0 }} />
           <button type="button" data-wiki-close="" aria-label="Close" onClick={closes(() => wiki.close())} style={{ minWidth: tap, minHeight: tap, padding: 0 }}>
             ✕
           </button>

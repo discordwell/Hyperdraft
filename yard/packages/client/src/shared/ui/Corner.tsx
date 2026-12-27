@@ -1,5 +1,5 @@
-// The corner of every page of a run: his deck, the city's map, the wiki and the menu, four paper tabs at the page's top
-// right, in that order and always at the same place. App.tsx draws them once, over whatever page he is on, so they never
+// The corner of every page of a run: his deck, the city's map, the wiki, the sound and the menu, five paper tabs at the page's
+// top right, in that order and always at the same place. App.tsx draws them once, over whatever page he is on, so they never
 // move as one page goes and the next comes. The owner, 2026-12-24: "You should always have a map button that you can pull
 // up because sometimes when you're taking a card, you have to decide on the map." Their order is the same in every
 // game of ours. The casebook hangs left of them where a page has no other way to it.
@@ -9,18 +9,21 @@ import { useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Snapshot } from "../app/store.ts";
 import { useFrameNow } from "../layout/phone.ts";
+import { useInputKind } from "../app/input.ts";
 import { openWiki, wiki } from "../wiki/store.ts";
+import { SpeakerSign, soundTip } from "./Speaker.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 
 /** What hangs in the corner, from left to right. */
-const SIGNS = ["casebook", "deck", "map", "rules", "settings"] as const;
+const SIGNS = ["casebook", "deck", "map", "rules", "sound", "settings"] as const;
 export type Sign = (typeof SIGNS)[number];
 
-/** Those of them that a page has. The last page has no city any more, and a lesson never had one. */
+/** Those of them that a page has. The last page has no city any more, and a lesson never had one. The run's opening is all picture, and has the sound's alone. */
 export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue" | "seam" | "cutscene" | "hub">, phone: boolean): readonly Sign[] {
-  if (s.screen === "title" || s.obs === null || s.prologue !== null) return [];
+  if (s.screen === "title" || s.obs === null) return [];
+  if (s.prologue !== null) return ["sound"];
   const over = s.screen === "over";
   const scene = s.cutscene !== null || (s.seam !== null && s.seam.phase !== "close");
   const has: Readonly<Record<Sign, boolean>> = {
@@ -29,6 +32,7 @@ export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue"
     deck: !over,
     map: !over && s.mode !== "guided",
     rules: true,
+    sound: true,
     settings: true,
   };
   return SIGNS.filter((sign) => has[sign]);
@@ -37,8 +41,10 @@ export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue"
 /** What the corner takes of the page's top, for what lies open there: a length for the stylesheets, or null on a page without it. */
 export function useCornerRoom(): string | null {
   const n = signsOf(useSnap(), useFrameNow()?.form === "phone").length;
-  return n === 0 ? null : `var(${n > 4 ? "--his-tabs" : "--his-signs"})`;
+  return n === 0 ? null : `var(${roomOf(n)})`;
 }
+/** The room they take, by how many they are (layout/his.ts). */
+export const roomOf = (n: number): "--his-tabs" | "--his-signs" => (n > 5 ? "--his-tabs" : "--his-signs");
 
 /** The sign a key presses, on any page that has it: M the map, D the deck; in a fight D is the draw pile's, and K his deck's. */
 export function signOf(key: string, screen: Snapshot["screen"]): "deck" | "map" | undefined {
@@ -95,6 +101,7 @@ export const TAB_SIGNS: Readonly<Record<string, () => ReactNode>> = {
       </text>
     </svg>
   ),
+  "tab-sound": () => <SpeakerSign sound />,
   "tab-settings": MenuSign,
 };
 
@@ -106,7 +113,7 @@ export function Corner(props: { readonly over: string | null }) {
   const { over } = props;
   const store = useStore();
   const snap = useSnap();
-  const phone = useFrameNow()?.form === "phone";
+  const phone = useFrameNow()?.form === "phone", input = useInputKind();
   // What a turn finds out is counted once it has been told.
   const now = store.unread().size;
   const [told, setTold] = useState(now);
@@ -137,6 +144,11 @@ export function Corner(props: { readonly over: string | null }) {
         ?
       </Tab>
     ),
+    sound: () => (
+      <Tab key="sound" sign="sound" tip={soundTip(snap.settings.sound, input === "touch")} onClick={() => store.setSettings({ sound: !snap.settings.sound })}>
+        <SpeakerSign sound={snap.settings.sound} />
+      </Tab>
+    ),
     settings: () => (
       <Tab key="settings" sign="settings" tip={{ title: "Menu", line: "" }} open={drawer === "settings"} onClick={() => store.openDrawer("settings")}>
         <MenuSign />
@@ -153,7 +165,7 @@ export function Corner(props: { readonly over: string | null }) {
       data-on-paper={over !== null || (drawer !== null && drawer !== "map" && drawer !== "settings") ? "true" : undefined}
       style={{ zIndex: over ?? (drawer === null ? "calc(var(--z-flight) + 2)" : "calc(var(--z-dialog) + 1)") }}
       onClickCapture={(e) => {
-        const sign = e.target instanceof Element ? e.target.closest('[data-control]:not([data-control="rules"])') : null;
+        const sign = e.target instanceof Element ? e.target.closest('[data-control]:not([data-control="rules"], [data-control="sound"])') : null;
         if (over === null || sign === null) return;
         wiki.close();
         // What it opens stands under the wiki already.
