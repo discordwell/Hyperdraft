@@ -74,7 +74,7 @@ function thinned(scenes: readonly Scene[], most = 1.16): readonly Scene[] { let 
 export function sheetsOf(given: Told): readonly Sheet[] {
   if (given.crown !== undefined) { const [first, then] = given.landed === true ? [null, given] : atLanding(given, given.crown); return [...(first === null ? [] : sheetsOf(first)), crowned(then)]; }
   const waits = given.scenes.at(-1)?.s === "waits" ? given.scenes.at(-1)! : null, told: Told = { ...given, scenes: waits === null ? given.scenes : given.scenes.slice(0, -1) };
-  if (given.shape === "stroll" && given.scenes[0]?.s === "opens") return strolled(told, waits);
+  if (given.shape === "stroll" && told.scenes.length > 0) return strolled(told, waits);
   const pages = laidOut(told, waits); return [...pages.slice(0, -1), cutIn(pages.at(-1)!, waits)];
 }
 /** The last battle of a run that was won has a page to itself: its pictures in pairs, and how it ended is the largest of them. */
@@ -107,7 +107,7 @@ export function pagesOf(given: Told, memory: Memory = NOTHING): readonly Page[] 
 const WEIGHS: Partial<Readonly<Record<Scene["s"], readonly [weight: number, least: number]>>> = { easy: [1, 0.25], cell: [1.2, 0.28], event: [1.8, 0.44], joins: [1.4, 0.3], spared: [2.6, 0.5], earns: [2.4, 0.5], boss: [2, 0.45], worst: [3.6, 0.56], sum: [2.2, 0.62], waits: [1.3, 0.38] };
 /** The one that is to be the largest: the hardest blow, or the turn on which most was to come, whichever was the rougher. */
 const chief = (x: Scene): boolean => ("main" in x && x.main !== undefined ? x.main : x.s === "worst" || (x.s === "earns" && x.took !== undefined));
-const weighs = (x: Scene): readonly [number, number] => (chief(x) ? (x.s === "earns" ? [3.4, 0.5] : x.s === "spared" ? [3.6, 0.52] : [3.6, 0.56]) : x.s === "worst" ? [2.2, 0.42] : (WEIGHS[x.s] ?? [1.4, 0.3]));
+const weighs = (x: Scene): readonly [number, number] => (chief(x) ? (x.s === "earns" ? [3.4, 0.5] : x.s === "spared" ? [3.6, 0.52] : [3.6, 0.56]) : x.s === "earns" && x.small === true ? [1.5, 0.36] : x.s === "worst" ? [2.2, 0.42] : (WEIGHS[x.s] ?? [1.4, 0.3]));
 /** Lower than this a row has no room for its captions; one of small pictures alone can be lower. */
 const leastOf = (row: readonly Scene[]): number => (row.every((x) => x.s === "easy") ? 260 : row[0]!.s === "sum" ? 330 : 300);
 type Tried = { readonly rows: readonly Row[]; readonly cost: number };
@@ -133,11 +133,11 @@ function broken(scenes: readonly Scene[], high: number): Tried | null {
 const OPENS = 190;
 /** One page while no row of it gets low, else two. */
 function strolled(told: Told, waits: Scene | null): readonly Sheet[] {
-  const [opens, ...rest] = told.scenes, all = waits === null ? rest : [...rest, waits], id = `act${told.act}`, first: Row = { scenes: [opens!], high: OPENS }, lay = (rows: readonly Row[], page: string, from: number): Sheet => laid(rows, told, page, from);
-  const one = broken(all, H - OPENS - GAP); if (one !== null && one.rows.every((r) => r.high >= leastOf(r.scenes))) return [lay([first, ...one.rows], id, 0)];
+  const opens = told.scenes[0]!.s === "opens" ? told.scenes[0] : undefined, rest = opens === undefined ? told.scenes : told.scenes.slice(1), all = waits === null ? rest : [...rest, waits], id = `act${told.act}`, first: readonly Row[] = opens === undefined ? [] : [{ scenes: [opens], high: OPENS }], top = opens === undefined ? 0 : OPENS + GAP, lay = (rows: readonly Row[], page: string, from: number): Sheet => laid(rows, told, page, from);
+  const one = broken(all, H - top); if (one !== null && one.rows.every((r) => r.high >= leastOf(r.scenes))) return [lay([...first, ...one.rows], id, 0)];
   let best: readonly [Tried, Tried, number] | null = null;
-  for (let i = 1; i < all.length; i++) { const a = broken(all.slice(0, i), H - OPENS - GAP), b = broken(all.slice(i), H); if (a !== null && b !== null && (best === null || a.cost + b.cost < best[0].cost + best[1].cost)) best = [a, b, i]; }
-  return best === null ? [lay([first, ...(one?.rows ?? rowsOf(all))], id, 0)] : [lay([first, ...best[0].rows], id, 0), lay(best[1].rows, `${id}b`, best[2] + 1)];
+  for (let i = 1; i < all.length; i++) { const a = broken(all.slice(0, i), H - top), b = broken(all.slice(i), H); if (a !== null && b !== null && (best === null || a.cost + b.cost < best[0].cost + best[1].cost)) best = [a, b, i]; }
+  return best === null ? [lay([...first, ...(one?.rows ?? rowsOf(all))], id, 0)] : [lay([...first, ...best[0].rows], id, 0), lay(best[1].rows, `${id}b`, best[2] + first.length)];
 }
 /** Where little came after the worst of it, that is told small, and all of it is one page. */
 const SHORT = 900, small = (rows: readonly Scene[]): readonly Row[] => rowsOf(rows).flatMap((r): Row[] => (r.scenes.length === 1 && ["breaks", "earns"].includes(r.scenes[0]!.s) ? [{ ...r, high: 330 }] : [r]));

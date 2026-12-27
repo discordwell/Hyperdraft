@@ -10,7 +10,7 @@ import { type Log, foughtIn } from "../saga/log.ts";
 import { inTurn, narrated, pagesOf } from "../saga/pages.ts";
 import { doneBy } from "../saga/reckon.ts";
 import { type Told, atLanding, storyOf, waitsFor } from "../saga/story.ts";
-import { gotOut } from "../saga/voice.ts";
+import { gotOut, metIn } from "../saga/voice.ts";
 import { heardBefore, hears } from "./heard.ts";
 import { type Act, tells } from "./keep.ts";
 
@@ -18,7 +18,7 @@ import { type Act, tells } from "./keep.ts";
 const STARTER: ReadonlySet<string> = new Set(book.starter);
 /** The pages of the act that has just ended; what they tell is remembered with the run. */
 export function actEnds({ log, end }: Act): readonly Page[] {
-  const said = new Set(inTurn(log.told).flatMap((t) => t.lines ?? [])), told = narrated(storyOf(log, end, STARTER, waitsFor(end)), { said, heard: heardBefore(end.city) });
+  const said = new Set(inTurn(log.told).flatMap((t) => t.lines ?? [])), heard = heardBefore(end.city), told = narrated(storyOf(log, end, STARTER, waitsFor(end), metIn(heard)), { said, heard });
   tells(told); hears(end.city, told.lines ?? []);
   return pagesOf(told);
 }
@@ -35,7 +35,7 @@ function endOf(obs: Observation, said: ReadonlySet<string>, log: Log): Page | nu
 /** All pages of a run, in the order it had them: the landing in the city stands at its day, before the last battle. Where the run is over, also how its last act went, and the last page. `fresh`: those that were not seen yet. */
 export function runPages(log: Log, obs: Observation | null): { readonly pages: readonly Page[]; readonly fresh: readonly Page[] } {
   const over = obs !== null && "at" in obs.page && obs.page.at === "end", fights = foughtIn(log.steps, log.act), end = fights.at(-1), landing = log.came === undefined ? [] : arrival(log.came);
-  const act = over && end !== undefined ? storyOf(log, obs, STARTER, null) : null, [first, then] = act === null ? [null, null] : log.came !== undefined && end?.rank === "boss" ? atLanding(act, end.day) : [act, null];
+  const act = over && end !== undefined ? storyOf(log, obs, STARTER, null, metIn(heardBefore(obs.city))) : null, [first, then] = act === null ? [null, null] : log.came !== undefined && end?.rank === "boss" ? atLanding(act, end.day) : [act, null];
   // An act that an older build told has no words yet, and the last one is told here: found in the order they are read in, they are the same each time.
   const told = inTurn([...log.told, ...(first === null ? [] : [first]), ...(then === null ? [] : [then])], obs === null ? undefined : heardBefore(obs.city)), said = new Set(told.flatMap((t) => t.lines ?? [])), last = obs === null ? null : endOf(obs, said, log); if (over) hears(obs.city, [...said]);
   const pages = (t: Told | undefined): readonly Page[] => (t === undefined ? [] : pagesOf(t)), n = log.told.length, before = told.slice(0, n).flatMap((t) => pagesOf(t)), one = first === null ? [] : pages(told[n]), two = then === null ? [] : pages(told.at(-1)), ends = last === null ? [] : [last];
