@@ -1,7 +1,7 @@
 // What somebody does, as a sentence and as signs, by the step they are on. Both are made from the numbers the rules read
 // (people.ts). A sign is a glyph's name, a number or a small mark between two of them.
 
-import { DUE, OPENS, type Side } from "./rules.ts";
+import { ALONE_HANDS, DUE, OPENS, type Side } from "./rules.ts";
 import { EMAILS, ME, PEOPLE } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -29,7 +29,7 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
       case "again2": return `The two before this one work again${times(k)}.`;
       case "callsToWork": return `Takes all calls. For each one somebody works again${times(k)}, from the first in ${row} on.`;
       case "interns": return `Brings ${k > 1 ? `${k} Interns` : "an Intern"} along.`;
-      case "cans": return `Everybody else gets ${k > 1 ? `${k} cans` : "a can"}.`;
+      case "cans": return side === 1 ? `Tomorrow you draw ${k > 1 ? "two cards" : "a card"} less.` : `Everybody else gets ${k > 1 ? `${k} cans` : "a can"}.`;
       case "lift": return `Whoever is on the lowest step goes up ${k > 1 ? `${k} steps, one by one` : "a step"}.`;
       case "rent": return `${hand} ${hours(n)} for everybody in your row.`;
       case "debt": return `On day 1 he gave you 3 energy and 2 cards. On day ${DUE} he wants ${n} hours back, and every day after that ${n} more.`;
@@ -43,8 +43,11 @@ export function jobOf(who: string, k: number, side: Side, eased = 0): string {
   return says;
 }
 
+/** What a boss with such a job hands over for each step when nobody else is left in the room; null for one who hands over anyway. */
+export const aloneOf = (who: string, k: number): string | null => (["emails", "calls", "shrug", "push", "callsToEmails", "again", "again2", "callsToWork", "interns", "cans", "lift"].includes(PEOPLE[who]!.does) ? `Alone in the room, hands you ${hours(ALONE_HANDS * k)}.` : null);
+
 /** The glyphs of the fight (client/glyphs.tsx), and what stands between them. */
-export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person" | "can" | "step" | "before" | "health";
+export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person" | "can" | "step" | "before" | "health" | "draw";
 export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n: string } | { readonly mark: string };
 const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** The same in signs, for the plate under somebody. */
@@ -67,7 +70,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0): readonly
     case "again2": return [g("before"), g("before"), g("work-again"), ...more];
     case "callsToWork": return [g("call"), o("›"), g("work-again"), ...more];
     case "interns": return [g("person"), t(`+${k}`)];
-    case "cans": return [g("can"), t(`+${k}`)];
+    case "cans": return side === 1 ? [g("draw"), t(`−${Math.min(2, k)}`)] : [g("can"), t(`+${k}`)];
     case "lift": return [g("step"), t(`+${k}`)];
     case "rent": return [g("hours"), t(n), o("×"), g("person")];
     case "debt": return side === 1 ? [o(`day ${DUE}`), g("hours"), t(n)] : [g("hours"), t(n)];

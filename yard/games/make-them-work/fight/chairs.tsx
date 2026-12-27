@@ -84,7 +84,7 @@ export function ChairsPage(props: Props) {
           </div>
           {Array.from({ length: CHAIRS }, (_, i) => {
             const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
-            const says = busy === null || !can ? null : busy.chair !== null ? "Changes places" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
@@ -129,7 +129,7 @@ function Chair(props: { readonly nth: number; readonly who: string | null; reado
   return (
     <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint || props.dim ? 0.35 : 1 }}>
       {act !== null && !props.picked ? <ActionButton actionKey={act} tip={tip} onPressed={props.onSeated} style={look}>{inside}</ActionButton> : <UiButton control={`chair:${nth}`} tip={tip} label={who === null ? `Chair ${nth + 1}, empty` : PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
-      {says !== null && <span className="display" style={{ position: "absolute", left: 6, right: 6, top: 6, background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
+      {says !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
     </span>
   );
 }
