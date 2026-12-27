@@ -28,7 +28,6 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import { DEVELOPERS } from "../content/developers.ts";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Told, Tried } from "./engine.tsx";
 import { AwayBeside, wideOnPhone } from "./away.tsx";
@@ -52,11 +51,12 @@ import { moves } from "./ink.tsx";
 import { lastIn } from "./last.ts";
 import { LastClock, LastParts, Tokens, useComing } from "./last.tsx";
 import { Sack, TakenUp, useTaken } from "./presents.tsx";
+import { outside } from "./rooms.ts";
 import { NIGHT } from "./skin.tsx";
 import { type Placed, sleeperAt } from "./stand.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, outOfReach, layoutOf, presentedHand, standsNow } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -219,7 +219,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const v = m.view?.encounter ?? null;
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = standsNow(enc, v);
   // They come in before the first turn begins, and their signs and names with it.
   const dealt = v !== null && v.turn > 0;
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
@@ -279,7 +279,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   useEffect(() => setAsked(null), [enc.turn]);
   // One press sends one card up; the dog is fed until it has enough.
   useEffect(() => setAsked((a) => (a === "up" ? null : a)), [held.hand.length]);
-  const sleeper = (o as Tried).lives?.[o.run.map?.at ?? ""] ?? null;
+  const sleeper = outside(`${enc.case.id}`) ? null : ((o as Tried).lives?.[o.run.map?.at ?? ""] ?? null);
   useLayoutEffect(() => setNight({ night: hp / o.run.maxHp, sleeper, held: l.held }));
   useLayoutEffect(() => setTall(new Map(l.figures.map((f) => [f.id, f.height]))));
   const thenOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid], also = t.also[uid], is = laterOf(i + 1, does, also); return { when: is.title, intent: intentOf(does ?? null, false, also), says: is.line }; });
@@ -308,7 +308,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16 + (phone ? wideOnPhone(away) : 0), top: l.stage.y + (phone && away.length > 0 ? 4 : last !== null && !phone ? 68 : 16), maxWidth: phone ? l.stage.w / 2 : l.limit.x - LIGHTS_W / 2 - l.stage.x - 24 }} />
       {last !== null && <LastParts o={o} l={l} enemies={enemies} phone={phone} />}
       <PlateAt plate={((p) => ({ ...p, statuses: [...p.statuses, ...deedChips(deeds)] }))(heroPlate(o, enc, v, hp, choice === null && end !== null))} name="Santa Claude" rect={hero.plate} phone={phone} />
-      {sleeper !== null && <FigureTip name={DEVELOPERS.find((d) => d.id === sleeper)?.name ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
+      {sleeper !== null && <FigureTip name={(o as Tried).called?.[o.run.map?.at ?? ""] ?? ""} line={ASLEEP} page={`u:${sleeper}`} rect={((r) => ({ ...r, x: r.x + l.stage.x, y: r.y + l.stage.y }))(sleeperAt(l.stage.w, hero.feet.y - l.stage.y, hero.height / 340))} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, (o as Tried).ahead?.[0]?.also[e.uid], barsOf(e)), bar = barOf(v?.enemies.find((x) => x.uid === e.uid)?.hp ?? e.hp, e.maxHp, barsOf(e)), only = enc.intentsHidden || e.enemy === "fork" || cramped(f, plate.intent === null || (plate.intent.chips.length === 0 && !plate.intent.unread));

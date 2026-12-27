@@ -20,6 +20,8 @@ const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.
 // tower answers": the tower grew under the pointer about its middle, and its name went out from under it by 20 px.
 export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
+.road-photo{position:absolute;inset:0;background:left center/auto 100% no-repeat;animation:road-photo 380ms ease-out 700ms both}
+@keyframes road-photo{from{opacity:0}}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
 .road-stop:disabled{opacity:1}
@@ -54,6 +56,8 @@ export const roadStyle = `${noStyle}
 .road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
 .pick-list{scrollbar-width:thin;scrollbar-color:#9fb2d066 transparent;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 @media (prefers-reduced-motion: no-preference){
+.road-found{position:absolute;inset:-6px;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;pointer-events:none;animation:road-found 900ms ease-out both}
+@keyframes road-found{from{scale:.3;opacity:1;background:rgba(255,214,140,.7)}40%{background:rgba(255,214,140,.25)}to{scale:1.9;opacity:0;background:transparent}}
 .road-arrives{position:absolute;box-sizing:border-box;border:3px solid var(--warm);border-radius:50%;opacity:0;pointer-events:none}
 .road-moving .road-ring:not([data-relief]){animation:road-ring 2.6s ease-in-out infinite}
 .road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}

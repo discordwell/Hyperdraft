@@ -4,7 +4,7 @@
 import type { CallerGift } from "../../../packages/core/src/index.ts";
 import type { EventChoice, EventDef, EventGain, EventOwn } from "../../../packages/mechanics/src/index.ts";
 import { giveRelic, relicId } from "../../../packages/core/src/index.ts";
-import { DEVELOPERS, type Developer } from "./developers.ts";
+import { type Developer, devOf } from "./developers.ts";
 import { lightsUp } from "./desk.ts";
 import type { Night } from "./night.ts";
 import { DEERS, saysOf } from "./relics.ts";
@@ -98,7 +98,7 @@ export const EVENTS: readonly EventDef[] = [
 ];
 
 /** The last one whose desk he stood at and left nothing on. */
-const inBasket = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.been.filter((id) => !r.gave.includes(id)).at(-1));
+const inBasket = (r: Night): Developer | undefined => devOf(r.been.filter((id) => !r.gave.includes(id)).at(-1), r.names) ?? undefined;
 export const OWN: EventOwn = {
   // A pass is no use to one that pulls already.
   can: (run, r, own) => (own.startsWith("guest:") ? !has(run, own.slice(6)) : own !== "light" || (r !== null && inBasket(r as never) !== undefined)),

@@ -560,7 +560,8 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
   const toGo = (t: Of<"flinches" | "wing">, n: number): Mark[] => mark(t, n, n === t.n ? says(t) : `${says(t)} ${n} more to go.`);
   const pattern = enemyDef(es.game.content, e.enemy).pattern;
   let acts: EncSim | null = null;
-  const move = (id: ActionId): string => moveAt((acts ??= asItActs(es, e)), e, id);
+  // As the sign over the foe has it: two hits of 4 are 2×4. Regression (a new player, 2026-12-27): here they were "4x2".
+  const move = (id: ActionId): string => moveAt((acts ??= asItActs(es, e)), e, id).replace(/(\d+)x(\d+)/g, "$2×$1");
   const marks = traitsOf(es, e.enemy).flatMap((t): Mark[] => {
     switch (t.is) {
       case "guard":

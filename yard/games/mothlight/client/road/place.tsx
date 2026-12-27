@@ -10,6 +10,7 @@ import { ownStage, useOwnStage } from "../../../../packages/shell/src/cinema/ava
 import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { photoOf } from "../art.tsx";
 import { paceOf } from "../pace.ts";
 import { carries } from "../passages.ts";
 import { useTurning } from "../turning.ts";
@@ -150,7 +151,9 @@ export function Painted({ of, goes, over }: { readonly of: Picture; readonly goe
     thins.current = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
     void thins.current.finished.then(goes, () => {});
   }, [goes != null]);
-  return <div ref={all} style={{ position: "absolute", inset: 0, ...(dark ? { background: "var(--chart-sea)" } : {}) }}>{!dark && <><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</>}</div>;
+  // A slow machine builds the place for seconds: its photograph then, and nothing where it is there at once. Regression (a new player, 2026-12-27): half the page stayed empty long after the choices could be read.
+  const photo = dark ? photoOf(of.key.slice(0, of.key.lastIndexOf("-"))) : undefined;
+  return <div ref={all} style={{ position: "absolute", inset: 0, ...(dark ? { background: "var(--chart-sea)" } : {}) }}>{photo !== undefined && <div className="road-photo" aria-hidden="true" style={{ backgroundImage: `url("${photo}")` }} />}{!dark && <><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</>}</div>;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;

@@ -107,8 +107,11 @@ function attackOf(who: FigureId, hits: readonly FigureId[], at: At): Beat | null
   return { beat: "attack", who, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight, raises: RAISES[who === HERO ? "him" : weight], ...(BUILT_IN.test(foeAt(who, at)) ? { stays: true } : {}) };
 }
 
+/** Whether this step ends the fight, and so. */
+const over = (at: At, result: "victory" | "loss"): boolean => (at.log ?? []).flatMap(flat).some((x) => x.e === "encounterEnded" && x.result === result);
+
 /** With 0 tokens he stands as one who has none, until he moves, is hit, or has some of it again (`lit`). */
-const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
+const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 && !over(at, "victory") ? [{ beat: "pose", who: HERO, pose: "dry", quick: true, stays: true }] : []);
 
 /** What went behind its picture at the first blow looks out again. */
 const looks = (at: At): Beat[] => (at.obs?.screen.view === "encounter" ? at.obs.screen.enemies : []).flatMap((x) => (x.enemy === "heisenbug" ? [{ beat: "pose", who: enemyId(x.uid), pose: "idle", quick: true }] : []));
@@ -136,7 +139,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       // Regression (a reader of the breaks, 2026-12-27): with no health left he stood there and smiled, until the page of the dawn came.
-      if (e.unit.unit === "player" && e.after <= 0 && (at.log ?? []).flatMap(flat).some((x) => x.e === "encounterEnded" && x.result === "loss")) return DOWN;
+      if (e.unit.unit === "player" && e.after <= 0 && over(at, "loss")) return DOWN;
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];
@@ -150,8 +153,10 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "turnStarted":
       // Hit in the dark he stood up out of it, so a turn that brings no light says it again.
       return [{ beat: "turn", who: HERO }, ...looks(at), ...((at.log ?? []).flatMap(flat).some((x) => x.e === "energy" && x.after > 0) ? [] : dry(at))];
-    case "encounterStarted":
     case "encounterEnded":
+      // Regression (a reader, 2026-12-27): the last fight of an act was won with no token left, and he stood there with his arms down as if he had lost it.
+      return [...(e.result === "victory" ? lit : []), { beat: "cut" }];
+    case "encounterStarted":
     case "day":
     case "runEnded":
       return [{ beat: "cut" }];

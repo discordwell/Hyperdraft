@@ -144,7 +144,7 @@ export const PAINTED_LOW: Readonly<Record<string, number>> = {
   "panel/a3_end_5": 0.1,
 };
 /** The same on a phone, where so much less of its height is seen that another part of it has to be kept. */
-export const PHONE_LOW: Readonly<Record<string, number>> = { "panel/a3_end_5": 0.75 };
+export const PHONE_LOW: Readonly<Record<string, number>> = { "panel/a3_end_5": 0.3 };
 /** Whether a painting is shown on a phone. */
 export const OnPhone = createContext(false);
 const LOW = 0.5;
