@@ -243,9 +243,10 @@ function crowning(f: Fought, l: Log, end: Observation, joined: readonly Joined[]
   const fell = low !== null && low.after !== true && (f.low <= f.max / 6 || (f.low <= 0.3 * f.max && f.blood - f.low >= 0.25 * f.max));
   const landed = hit === null || hit.n < 3 ? null : { at: hit.turn.n, rough: hit.rough, scene: { s: "worst", day: f.day, by: hit.by, n: hit.n, only: act !== null && act.turn === hit.turn && act.all === hit.n, ...(act !== null && act.turn === hit.turn && act.most ? { most: true } : {}), ...(hit.box ? { box: true } : {}), turn: hit.turn } as Scene };
   const near = call === null || call.by === null ? null : { at: call.turn.n, rough: call.rough, scene: { s: "spared", day: f.day, group: f.group, foes: call.foes, kind: call.foes[0] ?? f.group, due: call.due, by: call.by, ...(call.by === "broke" ? brokenIn(call.turn, call.down, call.foes[0]) : {}), turn: call.turn } as Scene };
-  const all = [landed, near].flatMap((x) => (x === null ? [] : [x])).toSorted((a, b) => b.rough - a.rough), worst = (fell ? all.filter((x) => x === landed && hit!.turn !== low) : all.slice(0, force && bleeds(f).length === 0 ? 2 : 1)).toSorted((a, b) => a.at - b.at).map((x) => x.scene);
+  const all = [landed, near].flatMap((x) => (x === null ? [] : [x])).toSorted((a, b) => b.rough - a.rough), worst = (fell ? all.filter((x) => x === landed && hit!.turn !== low) : all.slice(0, force ? 2 : 1)).toSorted((a, b) => a.at - b.at).map((x) => x.scene);
   // Five pictures at the most.
-  const told = force || !fell ? worst : [];
+  // Where her wounds took her to her lowest after the ship had broken, that is the worst of it.
+  const told = bleeds(f).length > 0 && force ? [] : force || !fell ? worst : [];
   const spoken = told.flatMap((x) => (x.s === "spared" ? [x.by, x.broke?.[0]] : [])).flatMap((x) => (x === null || x === undefined ? [] : [x]));
   // Who had the last hold of it: of Appeal it is whoever broke the last ship that it let out.
   const ends = [...(turn?.ends ?? [])], at = ends.findLastIndex(([k]) => k === f.group), by = (f.group === "appeal" ? ends[at - 1]?.[1] : undefined) ?? ends[at]?.[1] ?? f.last?.who ?? null, top = mostIn(f, end.deck, spoken) ?? mostIn(f, end.deck), /* whoever ends it has that picture; this one is somebody else's, where anybody did nearly as much */ next = force && top?.who === by ? mostIn(f, end.deck, [...spoken, by]) : null, most = next !== null && next.how >= 0.5 * top!.how ? next : top;
