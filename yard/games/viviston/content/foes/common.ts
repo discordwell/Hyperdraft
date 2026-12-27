@@ -1,6 +1,7 @@
 // What several foes do in the same way.
 
 import type { Act, C, Hand, SeenFoe, SeenThing } from "../../fight/types.ts";
+import { PER, WHOLE } from "../../rules/siege.ts";
 
 export type Roll = (n: number) => number;
 /** One swing along her side: bays next to each other, and in each a blow that one container stops (asked for so, 2026-12-23). */
@@ -21,6 +22,11 @@ export const asItComes = (f: SeenFoe, turn: number, roll: Roll, n: { readonly ba
 /** Wording asked for so, 2026-12-25. */
 export const AS_IT_COMES = "As it comes it strikes {bays:word} bays side by side, caught or not. After that it strikes one.";
 /** For a ship with `pieces`. "It breaks in five pieces" was read as something that falls off it (found 2026-12-25). */
+/** What the city does in the battle, said on each of the three flagships: the owner had won by the lights and did not know it (these words asked for so by the lead, 2026-12-27). */
+export const strikes = (whom: string, of: string): string => `For every {ten} lights the city strikes ${whom} once: a quarter of ${of} hull. At {forty} the city is free, and you have won.`;
+/** The numbers in it. */
+export const MARKS = { ten: PER, forty: WHOLE } as const;
+export type Marks = { readonly [K in keyof typeof MARKS]: number };
 export const IN_PIECES = "Its hull is {pieces:word} pieces, and a turn breaks one at most.";
 
 /** An act that goes on though the ship is caught where `goes` is 1: on Hard (asked for so, 2026-12-24). */

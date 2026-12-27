@@ -25,7 +25,7 @@ So people met the hardest place there is, and changed themselves for it. That is
    - **No enemy has hands**, or arms, claws, talons, or anything that grabs like one. What takes from us does it with a hook on a chain, a magnet, a scoop, a net, a loop of cable. Hands are ours.
    - The words: a ship **strikes**, what it does is a **blow**, and what creeps is a **missile**, which a hand can catch. A container thrown back at walking pace goes through a hull.
    - Two shields rubbing burn, and ours has skin behind it. A ship built for that lies close and **burns** us, caught or not, until it is broken. There are few of them (the Oxpecker, the Eider); no other ship does it.
-   - Light goes through a shield, or everybody would be blind. That is why the mirrors of Viviston are weapons, and why the siege takes them first.
+   - Light goes through a shield, or everybody would be blind. That is why one can be blinded, and why Viviston has searchlights.
    - It shows. Something fast hits a shield, flashes and stops dead. A hand laid on it slowly: the shield dints round the fingers, holds, and lets it in.
 2. **Thrust costs mass.** Everything here falls, and distance is days. The stops of an act go round Corrigan at about the same height, so a ship can cross between them, and back; what she has
    not the mass for is to climb out again, to the act before. To take a ship, or to stop one, you match its fall and come alongside. (Corrected 2026-12-23: it said that nobody turns back, and on the chart one can.)
@@ -87,15 +87,13 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show; the one exception is somebody's plain machine arm at the edge of a picture (above). Not a costume, not an animal, not a monster, no joke.
 
 **Freeport Viviston** is where all shapes go, and some of the Melk, of the Bitaxi and even of the Court have gone there too. It hangs in the long night behind
-Corrigan, a ringed giant, sixty kilometres of grown city that lives on borrowed light: forty mirrors in high orbit, a quarter of the city to each. The siege lets nothing
-through, and every day one more quarter goes dark. It lives, but it is cold and can do nothing. A lit quarter can turn its mirror on a ship.
+Corrigan, a ringed giant: sixty kilometres of grown city in forty districts, each with a searchlight on a mast. The siege lets nothing through, has its own guards in the streets, and has ordered the city dark.
 
-**The mirrors are grown** (the lead's, 2026-12-23). A mirror is a flat round disc of living membrane, silvered on one side, in a ring of bone. Muscle round the ring holds it
-taut and aims it, and that muscle has to be fed, and looked after by a crew. The city has run short of both, so each day one more mirror goes slack: that is a light gone out on the chart. Food or people sent to the city open some again. The mirrors shine on us on the way and keep us warm, they
-heat the ships of the siege from afar, and up close they burn the last one.
+**A light is a district that still fights** (the owner, 2026-12-27: the lights "essentially represent the strength of the human resistance, like when you land you're basically delivering them a bunch of weapons and being like, 'All right go throw off your oppressors now, we'll prevent you from being orbital bombarded'"). It keeps its lights on for the others to see. Every day the siege puts one out. A dark district hides; a black one works for the siege.
+Weapons, or somebody who knows how to fight, light some again. With all forty lit the city has thrown the siege off. **Whatever has to do with the lights belongs to this uprising** and to no drawing room: radios, rifles, searchlights, maps of guard posts, keys, barricades. No mirrors.
 
-**Feedstock** (the lead's, 2026-12-23) is what is in every container: sugar, fat and iron, from which bodies are grown and on which they live. So it is food, money and building material at once, every
-dock wants it, and one container fed to a mirror opens it. The game does not explain this. A signal says the word only where a choice cannot be understood without it, and the wiki says it once.
+**What is in the containers** (the owner, 2026-12-27; it was feedstock before): weapons, one gun for everybody in Viviston. The papers call it feedstock. There is a war on, so every dock, surgeon and donor out here takes them as pay. She can eat one for its iron, as she eats a wreck. The steel box stops a ram, full or empty.
+One among them has the crew's rations in it, and one spare limbs for the wounded. The game says it at the landing, on the first page and in the wiki, and nowhere twice.
 
 The reason for everything else a player meets: `story/REASONS.md`.
 
@@ -123,7 +121,7 @@ What rams, saws, crushes and takes from us is theirs.
 **The Bitaxi** hold the Cordon, few of them, and pay Melk to stand in front. They have no world: what they have, they carry. They build as light as bird's bone: long thin hollow spars of pale
 ivory-coloured ceramic. The small ones are birds of prey in the moment of the stoop: a long lance of a bow and one small clean blue-white flame.
 They strike in turns and are gone. The large ones are long keels with galleries of glass, wet and green and lit inside, and the corvettes perch
-along them. **A garden needs light, and out here there is little.** The Court has promised them the mirrors of Viviston, and has already let them have some:
+along them. **A garden needs light, and out here there is little.** The Court has promised them the power of Viviston, and has already let them have some:
 the light in their gardens is the city's. It is the only warm thing among the enemy, and what they are defending. Breaking the glass is never
 nothing. (No feathers stuck on, no face on a bow, no talons.) Their look waits for the style.
 
@@ -133,13 +131,15 @@ fortress, that has come to where you live. Heavy, square, windowless, much too l
 exactly, straight down, and then the same again. ("lishanist court no", the owner, 2026-12-23, of the slender staves that stood here
 first: no needles, no chrome, no elegance. Its form waits for the one he picks.) What forbids, judges, counts and measures is theirs. One of them sits in the Cordon and counts what the Bitaxi do. The last ship is theirs, or a Melk khan's in their pay.
 
-**Its people** (the lead's, 2026-12-23) are no humans: tall upright ribbons of silver-grey translucent tissue, exactly pleated, without a face or limbs, and all alike. Whoever wants another body has to leave. Low Fever
-had a human one made for himself. A **Melk** is only ever seen in closed armour, very broad, with a blank faceplate. A **Bitaxi** looks like The Sixtieth (`story/people-looks.ts`).
+**Its people** (the lead's, 2026-12-23) are no humans: very tall and narrow, silver-grey, a long smooth bare head with a calm face and large, half-shut eyes, long thin hands, and a mantle in a thousand exact pleats down to the ground, so that nobody can say where cloth ends and skin begins; and all alike (as Claire and the Provost are painted; first they had no face and no limbs). Whoever wants another body has to leave. Low Fever
+had a human one made for himself. A **Melk** is known at first sight, in every hand he is drawn in (2026-12-27): half as broad again as a human and bent forward, the head in front of the shoulders and not above them;
+dark bare hide, grey to grey-green; a thick mane like a cape, silver, white, sandy or rust, from the brow over the neck and both shoulders, and no fur on face, chest or forearms; a straight heavy brow, two small tusks standing up from the lower jaw;
+bare forearms with a row of black saw teeth along the edge, two arms, two legs, bare feet. Whatever armour he wears leaves the forearms and the feet bare. Only Talok stands upright like a human. A **Bitaxi** looks like The Sixtieth (`story/people-looks.ts`).
 
 **The last word of it: Absolute.** A wall over Viviston, forty kilometres long, by far the largest ship there is: its own warships are specks before it. Ninety shutters, a square ram behind each, built for nine hundred.
 All but one of them have gone down to the city, a few at a time, because they could see the lights. The one who stayed is the Provost. He runs from shutter to shutter:
 where he is, one opens and the ram comes out. He can be in two places at once. When half of her is gone he makes it three, and it is tearing him.
-He put out the lights so that no more would leave. (That is why the shutters can be left alone and the ship has to break,
+He puts out the lights so that no more will leave. (That is why the shutters can be left alone and the ship has to break,
 and why the light goes past the one we hold: he goes round our hand.)
 
 ## The ships
@@ -160,7 +160,7 @@ Which there are, by act and by people, with what each does and how it looks: `st
 | shoots, fires, a shot | strikes, a blow |
 | a slug in the air, comes down | a missile on its way, lands |
 | loads | gets ready |
-| the city fires | the city's light burns the last ship |
+| the city fires | the city rises: its people come up as Swarmers |
 | hit, of anybody | only what a hand of ours does. A ship strikes, and what it does is a blow |
 | a window, lit | a shutter, open |
 | overboard | cut loose |

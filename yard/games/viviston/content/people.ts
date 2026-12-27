@@ -6,6 +6,7 @@ import { rule } from "../fight/types.ts";
 import type { C, Hand, SeenFoe, SeenThing } from "../fight/types.ts";
 import type { Person } from "../rules/types.ts";
 import { NUMBERS } from "./numbers.ts";
+import { MORE_PEOPLE } from "./people-2.ts";
 import type { RunUse } from "./verbs.ts";
 
 /** Who has had a person's "first" (the first foe, the first hand, ...) since `when`: a turn, or 0 for the whole fight. */
@@ -449,4 +450,5 @@ export const PEOPLE = {
       },
     }),
   },
+  ...MORE_PEOPLE,
 } as const satisfies Record<string, Person<RunUse>>;

@@ -29,6 +29,7 @@ import type { Will } from "./point.ts";
 import { Asks, shortOf } from "./short.tsx";
 import { Signed } from "./signed.tsx";
 import { ABOARD, ARM, ARRIVAL, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days, goesWords } from "./words.ts";
+import { volleysAt } from "../rules/siege.ts";
 import { Said } from "./steps/said.tsx";
 import { ArmPic, isDrawn } from "../look/arm-pic.tsx";
 import { newBody } from "../look/dress.ts";
@@ -311,7 +312,7 @@ export function SignalPage(props: Props) {
   const page = placeOf(props, "signal");
   const { send, model: { obs } } = props;
   if (page === null || obs === null) return null;
-  const words = signalWords(page.id);
+  const words = signalWords(page.id, page.about);
   return (
     <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.none}</Go> : undefined}>
       <header><h1>{words.name}</h1>{words.says.map((line) => <p key={line}>{line}</p>)}</header>
@@ -358,7 +359,7 @@ export function ArrivalPage(props: Props) {
       <header><h1>{ARRIVAL.title}</h1>
         {again === true && <p>{ARRIVAL.again}</p>}
         <p>{ARRIVAL.unloads(cargo, lights.before, lights.after)} {ARRIVAL.keeps(cargo)}</p>
-        <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))}</p></header>
+        <p>{ARRIVAL.comes(groupName(flagship, obs.difficulty))} {ARRIVAL.first(volleysAt(lights.after))}</p></header>
     </StoryPage>
   );
 }

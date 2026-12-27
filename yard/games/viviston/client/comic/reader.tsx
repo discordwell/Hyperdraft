@@ -107,14 +107,19 @@ export function Reader({ open, motion = 1, heard }: { readonly open: Open; reado
   useEffect(() => { const out = leavesOut(page), lays = (): void => { if (el.current !== null) laysIn(el.current, motion); if (out && !leavesOut(page)) draws((n) => n + 1); }; lays(); return onComing(lays); }, [art, page, motion]);
 
   // A balloon that reaches over from the panel beside it would lie in the lit one as a scrap of white. A panel that is set into the lit one keeps its words.
+  /** Where the sign that goes back lies on a phone held across: at the middle of the left edge, or where no words are. On a caption of four lines it lay on a letter (2026-12-27). */
+  const [turnAt, turns] = useState<number | null>(null);
   useLayoutEffect(() => {
     const set = (id: string | null): boolean => page.panels.find((p) => p.id === id)?.inset !== undefined;
     const lit = look === null ? [] : page.panels.filter((p) => look.on.includes(p.id)).map((p) => p.box);
+    const words: Box[] = [];
     el.current?.querySelectorAll<SVGGElement>("g[data-panel] > [data-balloon]").forEach((g) => {
       const { x: a, y: b, width: c, height: d } = g.getBBox(), of = g.parentElement!.getAttribute("data-panel"), mine = look === null || set(of) || look.on.includes(of!);
-      g.style.visibility = !mine && lit.some(([x, y, w, h]) => a < x + w && a + c > x && b < y + h && b + d > y) ? "hidden" : "";
+      g.style.visibility = !mine && lit.some(([x, y, w, h]) => a < x + w && a + c > x && b < y + h && b + d > y) ? "hidden" : ""; if (mine) words.push([a, b, c, d]);
     });
-  }, [art, page, look]);
+    const free = (top: number): boolean => words.every(([a, b, c, d]) => x + a * s > 56 || x + (a + c) * s < 4 || y + b * s > top + 48 || y + (b + d) * s < top - 4);
+    turns(mode !== "across" ? null : ([h / 2 - 22, h - 52, 8, ...Array.from({ length: Math.max(0, Math.floor((h - 60) / 8)) }, (_, i) => 8 + 8 * i)].find(free) ?? null));
+  }, [art, page, look, x, y, s, h, mode]);
 
   /** Goes there as soon as all of that page is here, or can stand softly. */
   const go = useCallback((to: At, how: "on" | "back"): void => {
@@ -202,7 +207,7 @@ export function Reader({ open, motion = 1, heard }: { readonly open: Open; reado
         </div>
       </section>
       {leaves ? <p className="hf-album-late" role="status">{WORDS.late}</p> : <>
-      {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : {}} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
+      {!first && <button type="button" className="hf-album-turn" style={mode === "desk" ? { left: x - 68 } : turnAt === null ? {} : { top: turnAt }} aria-label={WORDS.back} onClick={back}><Way to="back" /></button>}
       {mode === "desk" && !last && <button type="button" className="hf-album-turn" style={{ left: x + PAGE.w * s + 8 }} aria-label={WORDS.next} onClick={next}><Way to="next" /></button>}
       {last && <button type="button" className="hf-album-on" onClick={() => closeAlbum(true)}>{goesOn}</button>}
       {!last && mode !== "desk" && <button type="button" className="hf-unseen" onClick={next}>{WORDS.next}</button>}

@@ -28,6 +28,7 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { type Fitted, fitted, LAID, type Somebody } from './calls/call.ts';
 import { footAt } from './calls/foot.ts';
 import { CALLS } from './calls/index.ts';
+import { inked } from './dress.ts';
 import { whale } from './index.ts';
 import { shotOf } from './people.ts';
 import { Scene } from './scene.tsx';
@@ -97,8 +98,12 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
 
 /** Where the words begin, from the page's left, from under its bar, and from the edge of a painting. */
 const HEAD = { desk: [54, 26, 40], phone: [14, 4, 14] } as const;
+/** What color the panel is that somebody stands in. */
+const PANEL: Readonly<Record<string, string>> = { 'whole-dock-master': '#efc9a6', 'whole-surgeon': '#c3dcd4' };
 /** Who has come (`Somebody`): cut free under her hands, and a painting behind her, so that an arm reaches over it and not only its hand. `foot`: how high the page is under its bar. */
 function Comes({ who, box, scene: { x, y, k }, rest, foot, phone, first }: { readonly who: Somebody; /** Whoever came aboard first. */ readonly first: string | null; readonly box: DesignBox; readonly scene: Fitted; readonly rest: number; readonly foot: number; readonly phone: boolean }) {
+  // Whoever is painted only down to the hips stands in a panel of the comic, and its lower edge cuts them: faded out they hung in the air (the owner, 2026-12-27: "janky").
+  if ('cut' in who && inked && who.whole === undefined) { const [left, top, high] = who.at; return <span className="lk-call-who" data-cut="panel" style={{ left: x + k * left, top: y - rest + k * top, height: k * high, '--panel': PANEL[who.cut] ?? '#f3d9b4' } as CSSProperties}><img src={url(who.cut)} alt="" draggable={false} decoding="sync" style={who.turned === undefined ? {} : { transform: 'scaleX(-1)' }} /></span>; }
   if ('cut' in who) { const [left, top, high] = who.at; return <img className="lk-call-who" src={url(who.cut)} alt="" draggable={false} decoding="sync" data-cut={who.whole === undefined ? 'fades' : 'whole'} style={{ left: x + k * left, top: y - rest + k * top, height: k * high, ...(who.turned === undefined ? {} : { transform: 'scaleX(-1)' }) }} />; }
   const id = 'aboard' in who ? first : who.id, shot = id === null ? null : shotOf(id); if (id === null || shot === null) return null; const [sw, sh] = shot.size;
   const lies = (): readonly [left: number, top: number, w: number, h: number] => {
@@ -130,7 +135,7 @@ function useApart(page: RefObject<HTMLElement | null>, from: number, to: number)
 function Called(props: Props) {
   const { box, send, model: { obs, legal } } = props, page = placeOf(props, 'signal'), root = useRef<HTMLElement>(null), call = page === null ? undefined : CALLS[page.id], lay = call?.[isPhone(box) ? 'phone' : 'desk'], scene = lay === undefined ? null : fitted(box, lay);
   const { layer, out } = useCalling(root, props, page === null || obs === null ? null : { page, obs }, scene); useApart(root, scene === null ? 0 : (barOf(box) + 4 - scene.y) / scene.k, scene === null ? Infinity : (box.size.h - (isPhone(box) ? 48 : 66) - scene.y) / scene.k); if (page === null || obs === null || lay === undefined || scene === null) return null;
-  const words = signalWords(page.id), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0], aside = footAt(box, lay, scene) - box.size.w / 2;
+  const words = signalWords(page.id, page.about), phone = isPhone(box), rest = barOf(box), last = obs.containers - 1, { k } = scene, { who } = lay, /* beside a painting the words begin where it ends */ from = who !== undefined && 'to' in who ? k * who.to + HEAD[phone ? 'phone' : 'desk'][2] : HEAD[phone ? 'phone' : 'desk'][0], aside = footAt(box, lay, scene) - box.size.w / 2;
   return (
     <Page {...props} at="signal" made="call" bare rest={rest} stand={scene.stand} preview={false} hidden={[...(call?.box === true && last >= 0 ? [boxPart(last)] : []), ...out.map(boxPart)]} foot={legal.has('leave') ? <span style={{ translate: `${aside}px` }}><Go k="leave" quiet>{SIGNAL.none}</Go></span> : undefined}>
       {[who, lay.too].map((one) => one !== undefined && <Comes key={'cut' in one ? one.cut : 'aboard' in one ? 'aboard' : one.id} who={one} box={box} first={obs.people[0]?.id ?? null} scene={scene} rest={rest} foot={box.size.h - rest} phone={phone} />)}

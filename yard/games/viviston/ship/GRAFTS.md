@@ -324,7 +324,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 
 Nothing a player reads was changed.
 
-- **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Broadside, Breaker's Saw.
+- **Two take two places** in a fight and are twice as wide as the others: Broadside, Breaker's Saw.
 - **Not to be seen in any picture:** which ship has the least hull, "once a fight" before it has happened, and that a grip counts differently for catching.
 
 ## The first ten

@@ -67,14 +67,14 @@ const HELPS: Readonly<Record<string, string>> = {
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
   everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and send your Swarmers to an open shutter.",
   station: "Put a hand on one while it's shut, and it stays shut. You don't have to break any.",
-  appeal: "Have it caught first, for only then can the others be caught, and they hit less hard. Then break the one that is out before the next one comes: each gives you blood back.",
+  appeal: "Every hand on it takes its grip off their blows at once, and with it caught the others can be caught, too. Break the one that is out before the next one comes: each gives you blood back.",
   talok: "Look at the sign over his ship first, and do something else that turn: that hurts it twice as much. A few small throws are enough to make him ready for throwing, and then every hand can take hold of him.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
 };
 
 export const hints: Hints = {
   play: [
-    "You are a living freighter on the way to Viviston, a city under siege. Ships bar the way, and you fight them with your hands.",
+    "You are a living freighter, bringing weapons to Viviston, a city under siege. Ships bar the way, and you fight them with your hands.",
     "Your cards are those hands. Each turn your free arms get new ones from the deck, and each acts once: it grabs, throws, hits or moves to something else.",
     "Hands on a ship squeeze hull off it as the turn ends. When their grip fills the ring around its number, it's caught, and doesn't strike unless its text says it does.",
     "When a ship is about to strike, the page shows which bay it will hit. Hold a container in front of that bay, and it stops {crate}.",
@@ -84,7 +84,7 @@ export const hints: Hints = {
     "Hold or stow the wrecks until the fight ends. Each one then gives you a part, blood or a container.",
     "What makes it hard: more blows come than you have hands for. Each turn you choose what to catch, what to stop and what to let through.",
     "Between fights you choose the way from stop to stop. Each day puts out one of Viviston's {lights} lights, and the darker it gets, the harder the ships strike.",
-    "There are three acts, each with a great ship at its end. The last battle is for the city's lights: they send you Swarmers, and with all {lights} lit you win. Each container you bring lights {relights}.",
+    "There are three acts, each with a great ship at its end. The last battle is for the city's lights: they send you Swarmers, and with all {lights} lit you win. Each container of weapons you bring lights {relights}.",
   ].map(say),
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [

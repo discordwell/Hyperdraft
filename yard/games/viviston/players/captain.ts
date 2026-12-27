@@ -4,6 +4,7 @@
 import { book, tongue } from "../content/index.ts";
 import { type Maker, makerOf } from "../content/parts/peoples.ts";
 import { looks, saves } from "../content/worths.ts";
+import { choicesOf } from "../rules/about.ts";
 import { asked, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, pickable, rulesOf } from "../rules/reckon.ts";
 import { strongest } from "../rules/run-verbs.ts";
 import { shownAt } from "../rules/stock.ts";
@@ -196,7 +197,7 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
     }
     case "signal": {
       const at = lookOf(book, s);
-      const best = (book.signals[place.id]?.choices ?? []).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
+      const best = choicesOf(book.signals[place.id], place.about).map((c) => ({ key: `choose:${c.id}`, worth: tongue.worth([...c.price, ...c.gain], at) })).filter((c) => has(legal, c.key)).sort((a, b) => b.worth - a.worth)[0];
       return best && (best.worth > 0 || !has(legal, "leave")) ? best.key : "leave";
     }
     case "seam":

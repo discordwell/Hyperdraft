@@ -60,8 +60,8 @@ async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise
 /** All pages of this run, to be read again, from the first; with the last one, and to be saved, where it is over. */
 export const readsRun = (obs: Observation | null = null): void => void teller().then((came) => { if (came) void opens(TELLER.now().it!.runPages(kept(), obs).pages, { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
 /** She has come to the city. */
-export function hasLanded({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
-  const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }) };
+export function hasLanded({ cargo, lights, flagship, comes }: Pick<Arrival, "cargo" | "lights" | "flagship" | "comes">, { chart }: Observation): void {
+  const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }), ...(comes === undefined ? {} : { comes }) };
   comesTo(came); landed = came;
 }
 /** The two pages before the last battle. Read to their end they go on to it; whoever puts them away has the few words of the page under them. */

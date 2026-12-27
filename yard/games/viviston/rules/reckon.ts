@@ -54,8 +54,10 @@ export const broughtBy = (s: RunState, day: number): number =>
 
 /** Whether a stop is the last of the run: the city. */
 export const isCity = (book: Book, s: Pick<RunState, "act">, stop: Pick<Stop, "kind">): boolean => stop.kind === "boss" && s.act === book.numbers.acts;
-/** The lights that come on as she reaches a stop with so many left: at the city, for the containers she unloads. */
-export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number => (isCity(book, s, stop) ? Math.max(0, Math.min(s.containers * book.numbers.relights, WHOLE - lights)) : 0);
+/** The lights that were promised her for the day she lands. */
+export const landsWith = (s: RunState): number => (s.landing ?? []).flatMap((l) => l.gives).reduce((n, u) => (u.v === "lights" ? n + Number(u["n"]) : n), 0);
+/** The lights that come on as she reaches a stop with so many left: at the city, for the containers she unloads, and those that were promised her for this day. */
+export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number => (isCity(book, s, stop) ? Math.max(0, Math.min(s.containers * book.numbers.relights + landsWith(s), WHOLE - lights)) : 0);
 
 /** A group as it stands on that difficulty (`Group.hard`). */
 export function groupOn(group: Group, difficulty: Difficulty): Group {
@@ -109,7 +111,7 @@ export function fedBy(book: Book, s: RunState): number {
 /** What a choice may cost if it goes wrong: what stands on the page it risks. */
 const risked = (book: Book, c: Choice): readonly Use[] => c.price.flatMap((u) => (u.v !== "risk" ? [] : (book.signals[String(u["to"])]?.choices ?? []).flatMap((x) => (x.must === true ? x.price : []))));
 /** Whether an event asks for something that she has. */
-export const comesTo = (book: Book, s: RunState, { needs, day = 0 }: Signal): boolean => s.day >= day && (needs === undefined || (needs === "taken" ? lastTaken(s.deck, book.tongue) !== undefined : needs === "person" ? s.people.length > 0 : s.people.some((p) => p.id === needs)));
+export const comesTo = (book: Book, s: RunState, { needs, day = 0, last }: Signal): boolean => s.day >= day && (last === undefined || last.includes(s.bosses.at(-1) ?? "")) && (needs === undefined || (needs === "taken" ? lastTaken(s.deck, book.tongue) !== undefined : needs === "person" ? s.people.length > 0 : s.people.some((p) => p.id === needs)));
 
 /** Why a signal's choice cannot be made now: its price cannot be paid, or it would gain nothing. */
 export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing" | null {
