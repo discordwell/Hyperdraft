@@ -599,7 +599,7 @@ export const terms: GameTerms = {
         "When no block is free, a card may be laid over a thing that stands, which goes to the discard pile as the Work starts.",
         "A frozen block takes no card.",
         "Salt the Ice sands its own block and the blocks you leave empty: next turn the card laid on one gains levels.",
-        "Keld's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
+        "Smith's Mark, Drill the Line and Look for Flaws leave something on a block for the card you lay there: a tool's marks, a drilled hole, the flaw of this turn. A wide card over several gains by the best of each, once.",
       ],
       rules: ["course.width", "course.stands", "course.full", "course.draw", "course.sand", "course.on-thing", "course.on-block", "course.stone", "course.frozen"],
     }),
@@ -650,7 +650,7 @@ export const terms: GameTerms = {
       page: [
         DIG_LEVELS,
         "To dig a seam too hard for your cards, lay Deep Drill on the last block or Strip the Seam on any block: both dig any ore at any level.",
-        `${upFirst(oreRaises(COURSE_TUNING))}. With Keld's Old Apron a raise can go past that, at twice the price.`,
+        `${upFirst(oreRaises(COURSE_TUNING))}. With the Old Apron a raise can go past that, at twice the price.`,
       ],
       rules: ["course.face", "course.forge"],
     }),
@@ -701,7 +701,7 @@ export const terms: GameTerms = {
       forms: ["beside the blocks"],
       short: "Some things leave their block after the Work they are laid in, and stand beside the blocks for the rest of the fight. They take up no block and activate every turn. A light there stays lit.",
       page: [
-        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Keld's Mark, Look for Flaws and Freeze and Thaw.",
+        "Those that do are Lampstone, Light the Room, Glowworm Jar, Prospector's Lamp, Fault Line, Smith's Mark, Look for Flaws and Freeze and Thaw.",
         "They activate there as each later Work starts, before the cards on the blocks.",
       ],
       rules: ["course.stands"],
@@ -1086,9 +1086,9 @@ export const terms: GameTerms = {
       short: "After each fight won, the forge raises cards one level at a time while the ore lasts.",
       page: [
         `A level costs 3 bluesilver, 4 lake-iron or 6 roots-metal ore. ${upFirst(oreRaises(COURSE_TUNING))}.`,
-        "Keld's Old Apron, carried, lets a raise go past that, at twice the price. Keld's Favour, laid in a fight, makes the next raise cost no ore.",
+        "Old Apron, carried, lets a raise go past that, at twice the price. Favour, laid in a fight, makes the next raise cost no ore.",
         `A night at a Rest can raise one card for no ore, ${REST_RAISES}.`,
-        "Keld's Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
+        "An Heirloom rises two levels a raise, for one raise's price, past the level that ore stops at.",
         "A card that has the same numbers at every level can't be raised, at the forge or at a Rest.",
       ],
       rules: ["course.forge", "course.forge-more"],

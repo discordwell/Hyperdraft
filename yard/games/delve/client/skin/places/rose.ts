@@ -24,12 +24,11 @@ export function leaning(r: Raster, [px, py]: readonly [number, number], degrees:
   } };
 }
 
-/** The round window, its lowest left corner at `x`, `y`: a white ring, a cross of white in it, and what is behind the glass. */
+/** The round window, its lowest left corner at `x`, `y`: a white ring, and what is behind the glass. No bars cross it: in cells
+ * this large they made dark hooks on a white disc on red, which a fresh reader took at a glance for a Nazi flag (2026-12-27). */
 export function round(r: Boxes, [x, y, z]: At, light = 0, pane: string = ROSE.dark, glows = 0) {
   for (const [a, b, w, h] of [[3, 0, 5, 11], [1, 1, 9, 9], [0, 3, 11, 5]] as const) r.box(x+a, y+b, z, w, h, 2, ROSE.frame, "bed", light, 1);
   for (const [a, b, w, h] of [[4, 2, 3, 7], [3, 3, 5, 5], [2, 4, 7, 3]] as const) r.box(x+a, y+b, z-.5, w, h, 1, pane, "glass", glows);
-  r.box(x+5, y+2, z-1, 1, 7, 1, ROSE.frame, "bed", light);
-  r.box(x+2, y+5, z-1, 7, 1, 1, ROSE.frame, "bed", light);
 }
 
 /** Its front wall with the gable, `from` to `to` across it and up to `top`, for a place that has no more of it: `d` deep, without what is in it. */

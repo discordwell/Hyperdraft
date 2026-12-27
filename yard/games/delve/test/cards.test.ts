@@ -151,7 +151,7 @@ describe("every card of the pack, by itself", () => {
 
 describe("a card does what its words say", () => {
   // 2026-12-24: it hits or digs like any tool, and climbs for each.
-  it("Keld's Heirloom climbs when it digs, and digs more for it", () => {
+  it("Heirloom climbs when it digs, and digs more for it", () => {
     const f = fight(["heirloom"], { seam: RICH, alone: true });
     const dug = [1, 2, 3].map(() => -f.course.dug + f.work("heirloom@4").course.dug);
     expect(dug[2]).toBeGreaterThan(dug[0]!);
