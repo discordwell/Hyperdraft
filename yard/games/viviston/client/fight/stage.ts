@@ -2667,6 +2667,7 @@ export class Stage {
   /** As each of her hands was drawn last; those that draw back, since when; and when each new one comes. */
   private readonly drawn = new Map<string, Reach>(); private readonly spent = new Map<string, { readonly last: Reach; readonly from: number }>(); /** Those whose hand a ship has taken off. */ private readonly shorn = new Set<string>(); private readonly due = new Map<string, number>();
   /** How far a new hand has come out of her, 0 to 1. */
+  /** Whether a hand is out of her, and not still to come. */ isOut(id: string): boolean { return this.drawn.has(id) && this.come(id) >= 1; }
   private come(id: string): number { const from = this.due.get(id); if (from === undefined) return 1; const how = (this.now - from) / (this.trial ? SLIDES.comes : COMES); if (how >= 1) this.due.delete(id); const at = Math.max(0, Math.min(1, how)); return this.trial ? 1 - (1 - at) ** 3 : at; }
   /** The free hand that rests nearest over this `x` sets something down there, on her own sheets (`look/brings.ts`), and is not seen here until it is given back. Null: her hands are not there yet, or none is free. */
   lends(x: number): { readonly arm: readonly [seat: number, among: number]; readonly rests: Spot; readonly palm: number; readonly back: () => void } | null {
@@ -4812,7 +4813,8 @@ export class Stage {
     /* all that hold something are counted before the first of them is placed on her turrets */ if (newBody) for (const a of v.arms) if (a.on !== null) this.wanted.set(a.id, this.home.get(a.id)?.x ?? this.p(a.id).x);
     this.swaps(v); const drawn = list.filter((a) => this.come(a.id) > 0).map(reach); this.drawn.clear(); for (const q of drawn) this.drawn.set(q.id, q);
     this.arms.draw(away ? [] : [...this.goes(), ...drawn, ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now - this.lag, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
-    /* which of them she grew on the way (2026-12-27) */ if (this.trial && !away) for (const a of v.arms) { const its = rules.arm(v, a), foot = its === null ? null : this.footOn("under", this.roomOf(a.id), this.among); /* a phone's arms are too short for it beside their number: there it hangs under the hand */ const under = this.home.get(`slot${a.id}`)?.y ?? 0; if (its !== null && foot !== null) armTag(t, its.name, this.phone ? { x: foot.x, y: under + 1.9 * this.palm(a.id) } : foot, this.phone ? 9.5 : Math.max(11, 14 * z), this.pitch(this.seats.among).name); }
+    /* which of them she grew on the way (2026-12-27): on her lid over the place where it leaves her, for nothing lies on a hand or its number. A phone has no room for letters that can be read: there its name is among the words of the hand that is pointed at */
+    if (this.trial && !away && !this.phone) for (const a of v.arms) { const its = rules.arm(v, a), seat = this.roomOf(a.id), foot = its === null ? null : this.footOn("under", seat, this.among), next = this.footOn("under", seat + 1, this.among); if (its !== null && foot !== null) armTag(t, its.name, foot, 14 * z, next === null ? 90 * z : Math.abs(next.x - foot.x) - 4 * z); }
     /* the wrists asked for earlier in this picture were those of the last one (2026-12-24: the numbers stood on her back as the Harrow opened its mouth) */ this.wrists = { at: NaN, of: new Map() };
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {

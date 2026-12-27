@@ -55,7 +55,7 @@ export function Doers({ fight, played, stage, phone }: { readonly fight: Fight; 
   if (played !== null && played.n > before.current.n) {
     const all = rules.doings(before.current.fight, played.key, played.events); waits = all;
     // By whose leave it can be thrown now is seen at once; and whatever the board has not told by the time it is still again is seen then.
-    if (all.length > 0) queueMicrotask(() => { for (const d of all) if (d.by === "flies") shows(d); const rest = (): void => { if (waits !== all && !all.some((d) => waits.includes(d))) return; if (stage()?.busy === true) return void setTimeout(rest, 120); for (const d of [...waits]) shows(d); }; setTimeout(rest, 120); });
+    if (all.length > 0) queueMicrotask(() => { for (const d of all) if (d.by === "flies") shows(d); const out = (d: Doing): boolean => d.at[0]?.[0] !== "a" || d.at.every((at) => stage()?.isOut(at) !== false), rest = (n: number): void => { if (!all.some((d) => waits.includes(d))) return; if (stage()?.busy !== true) for (const d of waits.filter((q) => n > 60 || out(q))) shows(d); if (waits.length > 0) setTimeout(rest, 120, n + 1); }; setTimeout(rest, 120, 0); });
   }
   before.current = { fight, n: played?.n ?? -1 };
   useLayoutEffect(() => { if (document.getElementById("hfd-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hfd-css", textContent: CSS })); }, []);
