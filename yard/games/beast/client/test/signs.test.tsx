@@ -553,6 +553,11 @@ const ON_A_DESK: typeof RULES = {
     const g = playIn(foeFight(["gold", "monitor"], ["surprise", "duck"], { bars: 14, hard: true }), 1), hits = (f: FoeFight) => turnOf(f.game, f.s)!.ends[0]!.hits.total;
     return [[g, null, { "data-harder-n": [] }], [g, 1, { "data-harder-on": [will(g.things[0]!)], "data-harder-n": [will(hits(playIn(g, 1)) - hits(g))] }]];
   },
+  // Regression (2026-12-27): with one that would drive SCP-738 in, neither of two cards alike said which of them it had handed back.
+  "the card SCP-738 handed back, though a play of it would drive it in": () => {
+    const f = foeFight([{ key: "gold", fright: enemyDef(game.content, thingId("gold")).hp - 5 }, "monitor"], ["surprise", "surprise", "duck"], { bars: 14 }), g = playIn(f, 0, 1);
+    return [[f, null, { "data-harder": [] }], [g, null, { "data-harder": [will(1)] }]];
+  },
   "SCP-079's memory, full for the card held": () => {
     const f = foeFight(["scp_079"], ["duck", "duck", "duck", "surprise"], { bars: 14 }), full = [0, 1, 2].reduce<FoeFight>((g, i) => playIn(g, i), f);
     return [[f, 3, { "data-too-many-on": [] }], [full, null, { "data-too-many-on": [] }], [full, 3, { "data-too-many-on": [will(f.things[0]!)] }]];

@@ -2708,7 +2708,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // While the card held would put away whoever minds; once it is in the cage nothing is minded, and no card has a mark (2026-12-25: a pale 0 stood on every card till the fight was over).
             const spared = cut === null && card !== null && clerksCaught && !clerksIn(cage) && card !== h.uid;
             const wasCut = m.cuts?.find((x) => x.card === h.uid);
-            const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
+            const wish = wishOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const rot = rots.get(h.uid);
             const would = plays.map((k) => nowTurn?.previews[k.key] ?? null);
             const again = overAgain(would);
