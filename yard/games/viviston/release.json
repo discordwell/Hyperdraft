@@ -1,14 +1,14 @@
 {
- "commit": "212f41e4ad3a391e7d63b28b344707c839adc06f",
+ "commit": "50b846be24942fdfa1aee7116c392313a1f6bdac",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T06:04:58Z",
+ "moved": "2026-12-27T06:28:47Z",
  "news": {
-  "said": "HOLD FAST: no more tiny circles. Drag to the big areas: up is them, down is you. Wrecks go in wherever you drop them on your ship.",
-  "at": "2026-12-27T06:04:58Z"
+  "said": "HOLD FAST: no more tiny circles. Up is them, your ship is you, and anywhere else you just drop it. Wrecks go in wherever you let go on your ship.",
+  "at": "2026-12-27T06:28:47Z"
  }
 }
