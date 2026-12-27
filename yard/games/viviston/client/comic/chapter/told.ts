@@ -29,7 +29,8 @@ function endOf(obs: Observation, said: ReadonlySet<string>, log: Log): Page | nu
   const all = [...log.past, ...foughtIn(log.steps, log.act)], did = (id: string): number => all.reduce((n, f) => n + doneBy(f.did, `p:${id}`), 0);
   const group = obs.tally.lostTo, stop = obs.chart.stops.find((s) => s.group === group), first = stop?.foes[0]?.id;
   // Of a gang it is one that is named, of a ship with a name of its own that.
-  const by = group === null ? null : { kind: first ?? group, name: tongue.name(stop?.kind === "fight" && first !== undefined ? first : group) };
+  // Whatever broke in that fight does not fly off from it.
+  const broke = foughtIn(log.steps, log.act).at(-1)?.broke ?? [], by = group === null || broke.includes(first ?? group) ? null : { kind: first ?? group, name: tongue.name(stop?.kind === "fight" && first !== undefined ? first : group) };
   return lastPage({ how: obs.lights <= -obs.lightsMax ? "taken" : "lost", lights: obs.lights, form: obs.city + obs.day, out: gotOut(obs.city, { said, heard: heardBefore(obs.city) }).say[0]!, /* whoever did most in this run is at the nearest window, with their name (asked for so, 2026-12-27) */ aboard: obs.people.map((p) => ({ id: p.id, name: tongue.name(p.id), did: did(p.id) })).toSorted((a, b) => b.did - a.did).map(({ id, name }) => ({ id, name })), ...(by === null ? {} : { by }) });
 }
 /** All pages of a run, in the order it had them: the landing in the city stands at its day, before the last battle. Where the run is over, also how its last act went, and the last page. `fresh`: those that were not seen yet. */

@@ -1037,6 +1037,7 @@ export function Fight(props: Props) {
     <div
       ref={underStory}
       data-region="fight"
+      {...(still ? {} : { "data-ends": "own" })}
       {...{ [TIP_STANDS]: `foot ${overIron(l)}` }}
       {...(m.landed == null ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}
@@ -1115,7 +1116,7 @@ export function Fight(props: Props) {
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Asked onAsk={setAsksFeed}><Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} mark={mark(DROP.chipper)} picked={dragged === null && aim !== null ? aimName : null} over={feeding} meal={mealOf(held.hand, heldUid)} /></Asked>}
       </div>
-      <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, false, looseEnd(trick, l.stage), styled)} />
+      {(m.ends ?? null) === null && <PartPops pops={m.pops ?? []} relics={o.run.relics} at={popsAt(l.hero, false, looseEnd(trick, l.stage), styled)} />}
       <BossName comes={m.comes ?? null} name={boss} his={boss.uid === null ? 0 : figureRect(placeOf(l, boss.uid).feet, placeOf(l, boss.uid).height, l.kerb.y).x} y={l.stage.y + l.stage.h * 0.49} size={96} />
       <FourLit {...counted} />
       <LandingCount {...counted} />

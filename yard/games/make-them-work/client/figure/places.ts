@@ -15,7 +15,7 @@ export type Scenery = { readonly city: string; readonly act: number; readonly mo
 /** Where a building's own thing stands (rooms.ts): its middle, and what is left out for it from where on. */
 const OWN = { x: 350, y: 158, from: 262 } as const;
 /** He, for a picture he is in. */
-export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean };
+export type Today = { readonly far: number; readonly gear: Readonly<Partial<Record<string, string>>>; readonly slippers: boolean; /** Whose staff cards he has. */ readonly lanyards: readonly string[] };
 
 const W = ALL.x1 - ALL.x0;
 /** Grass, long and grey, or short and in stripes. */
@@ -239,12 +239,17 @@ function girl(p: Pen, x: number, y: number, t: number): void {
 }
 /** One of them at what they are at, as in a fight; those with things of their own bring them along. */
 const busy = (p: Pen, who: string, t: number, x: number, yaw = 0, zoom = 1): void => p.put(person(who, { grey: 1, pose: "work", t, yaw, zoom }), x, 197);
+const many = (p: Pen): void => { for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line); };
+function clock(p: Pen, x: number, y: number, rings: boolean): void {
+  for (const s of [-1, 1]) (p.disc(x + s * 4, y - 12, 2, G.line), p.rect(x + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
+  p.disc(x, y - 6, 6, G.line), p.disc(x, y - 6, 5, rings ? G.lit : G.white), p.line(x, y - 6, x, y - 9, G.line), p.line(x, y - 6, x + 2, y - 6, G.line);
+}
 /** Whoever is in the elevator, by the event's name in content/events.ts, beside him and turned to him, with their things. */
 const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   accounts: (p, t) => (other(p, "stand-2", t), p.box(196, 128, 22, 28, G.white, G.line), Array.from({ length: 12 }, (_, i) => p.rect(198 + (i % 3) * 7, 131 + Math.floor(i / 3) * 6, 5, 2, (i * 5) % 7 < 3 ? G.dark : G.near))),
   mirror: (p) => (p.line(236, 134, 236, 142, G.line), p.poly([[222, 144], [250, 144], [254, 196], [218, 196]], G.line), p.poly([[223, 145], [249, 145], [253, 195], [219, 195]], G.dark), p.rect(236, 146, 1, 48, G.steel)),
   movers(p, t) {
-    for (let i = 0; i < 6; i++) p.box(236 + (i % 2) * 31 + (i > 3 ? 6 : 0), 170 - Math.floor(i / 2) * 27, 28, 25, i % 2 ? G.stone : G.stone2, G.line);
+    many(p);
     other(p, "stand-1", t);
     p.box(192, 126, 32, 26, G.stone, G.line);
     p.rect(192, 137, 32, 3, G.stone2);
@@ -258,7 +263,7 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.box(174, 184, 20, 14, G.near, G.line);
     p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206);
   },
-  pitch: (p, t) => busy(p, "growth", t, 204),
+  pitch: (p, t) => busy(p, "growth", t, 172),
   leaving(p) {
     // The card stands behind the cake, open, with everybody's name in it.
     p.poly([[232, 158], [246, 154], [246, 190], [232, 192]], G.line), p.poly([[233, 159], [245, 155], [245, 189], [233, 191]], G.white);
@@ -273,9 +278,8 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
     p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197);
     // Six of them round the chair, and in turn one goes off.
     [[176, 203], [190, 208], [206, 206], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0], i) => {
-      const rings = Math.floor(t / 1.5) % 6 === i, dx = rings ? (Math.floor(t * 4) % 2) * 2 - 1 : 0;
-      for (const s of [-1, 1]) (p.disc(x + dx + s * 4, y - 12, 2, G.line), p.rect(x + dx + s * 4 - (s < 0 ? 1 : 0), y - 1, 2, 2, G.line));
-      p.disc(x + dx, y - 6, 6, G.line), p.disc(x + dx, y - 6, 5, rings ? G.lit : G.white), p.line(x + dx, y - 6, x + dx, y - 9, G.line), p.line(x + dx, y - 6, x + dx + 2, y - 6, G.line);
+      const rings = Math.floor(t / 1.5) % 6 === i;
+      clock(p, x + (rings ? (Math.floor(t * 4) % 2) * 2 - 1 : 0), y, rings);
     });
   },
   retired: (p, t) => busy(p, "retired", t, 216),
@@ -291,14 +295,35 @@ const INSIDE: Readonly<Record<string, (p: Pen, t: number) => void>> = {
   },
   club: (p, t) => busy(p, "club", t, 214),
 };
+/**
+ * The same elevator once he has chosen, by the event and the choice, where what is then said can be seen (a player by hand,
+ * 2026-12-27: "The one joke of the page is told and not shown"). Where nothing stands here all stays as it was.
+ */
+const AFTER: Readonly<Record<string, (p: Pen, t: number) => void>> = {
+  "accounts yours": (p, t) => (other(p, "stand-2", t), p.box(228, 150, 22, 4, G.dark, G.line)),
+  "mirror bag": (p) => (p.line(236, 134, 236, 140, G.line), p.line(236, 140, 226, 147, G.line), p.line(236, 140, 246, 147, G.line), p.line(226, 147, 246, 147, G.line)),
+  "movers carry": (p, t) => (many(p), other(p, "stand-1", t)),
+  "movers sort": (p, t) => (many(p), other(p, "stand-1", t), p.box(192, 126, 32, 26, G.stone, G.line), p.rect(195, 133, 26, 11, G.white), p.text("MISC", 208 - Math.ceil(wide("MISC") / 2), 136, G.dark)),
+  "voice climb": (p) => (p.box(202, -8, 44, 12, G.line, G.near), p.poly([[202, 4], [206, 4], [202, 26], [198, 25]], G.line), p.put(person("stand-2", { grey: 1, pose: "lie", t: 1.4, zoom: 0.95 }), 226, 206), p.box(174, 184, 20, 14, G.near, G.line)),
+  "pitch what": (p, t) => p.put(person("growth", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60 }), 190, 197),
+  "leaving slice": (p) => (INSIDE["leaving"]!(p, 0), p.poly([[206, 168], [222, 168], [216, 192], [210, 192]], G.steel), p.line(206, 170, 211, 191, G.line), p.line(222, 170, 216, 191, G.line)),
+  "alarms off": (p) => (p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197), [[176, 203], [190, 208], [206, 206], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0]) => clock(p, x, y, false))),
+  "alarms take": (p) => (p.put(person("doctor", { grey: 1, pose: "sit", t: 3 }), 208, 197), [[176, 203], [190, 208], [222, 209], [238, 205], [252, 201]].forEach(([x = 0, y = 0]) => clock(p, x, y, false))),
+  "retired after": (p) => p.put(person("retired", { grey: 1, pose: "lie", t: 1.4 }), 226, 206),
+  "sleep buy": (p, t) => other(p, "rest", t), "sleep show": (p, t) => other(p, "rest", t),
+  "bet stay": (p, t) => other(p, "fund", t), "bet plug": (p, t) => other(p, "fund", t),
+  "club past": (p, t) => p.put(person("club", { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: 150 }), 214, 197), "club know": (p, t) => other(p, "club", t),
+};
+/** What he does himself then: he sleeps, or his legs still hang out of the ceiling. */
+const HE_THEN: Readonly<Record<string, "lies" | "climbs">> = { "voice climb": "climbs", "sleep buy": "lies", "sleep show": "lies" };
 const other = (p: Pen, who: string, t: number, zoom = 1): void => p.put(person(who, { grey: 1, pose: "stand", t: 1 + (t % 6), yaw: -60, zoom }), 220, 197);
-function elevator(p: Pen, t: number, holds: string, him: Today): void {
+function elevator(p: Pen, t: number, holds: string, chosen: string | null, him: Today): void {
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
   if (holds === "mirror") {
     // In every wall he sees himself, from the side he does not know.
-    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
+    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
     p.rect(-29, 132, 433, 50, G.steel);
   }
   if (holds === "mirror") for (let x = -30; x < 405; x += 62) p.poly([[x + 10, 132], [x + 34, 14], [x + 44, 14], [x + 20, 132]], G.snow);
@@ -309,8 +334,10 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   // Between two floors.
   p.box(155, 0, 42, 15, G.dark, G.line);
   p.text("7-8", 165, 3, G.lit, 2);
-  INSIDE[holds]?.(p, t);
-  p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false }), 138, 197);
+  const then = `${holds} ${chosen}`, he = HE_THEN[then];
+  (AFTER[then] ?? INSIDE[holds])?.(p, t);
+  p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, slippers: him.slippers, grey: 1, pose: he === "lies" ? "lie" : "stand", t: he === "lies" ? 1.4 : 1 + (t % 6), sign: false }), he === "climbs" ? 224 : he === "lies" ? 146 : holds === "pitch" ? 122 : 138, he === "climbs" ? 34 + (Math.floor(t * 2) % 2) : he === "lies" ? 206 : 197);
+  if (he === "climbs") p.rect(ALL.x0, -300, W, 292, G.dark), p.rect(ALL.x0, -9, W, 1, G.line);
 }
 /** Where he dresses: a wall, and a rail of hangers where nothing stands before it. */
 function closet(p: Pen, at: Scenery): void {
@@ -323,16 +350,25 @@ function closet(p: Pen, at: Scenery): void {
   p.rect(-120, 30, 620, 3, G.steel);
   for (let x = -104; x < 490; x += 26) (p.line(x, 33, x - 8, 42, G.line), p.line(x, 33, x + 8, 42, G.line), p.line(x - 8, 42, x + 8, 42, G.line));
 }
+/** A tree's head: round lumps of leaves in one line, the light on its upper left. */
+function crown(p: Pen, x: number, y: number): void {
+  const lumps = [[0, -8, 20], [-19, 3, 15], [19, 2, 15], [-8, 12, 14], [9, 13, 13]] as const;
+  for (const [a, b, r] of lumps) p.disc(x + a, y + b, r + 1, G.line);
+  for (const [a, b, r] of lumps) p.disc(x + a, y + b, r, G.long);
+  for (const [a, b, r] of lumps) p.disc(x + a - 2, y + b - 2, r - 3, G.grass2);
+  for (let i = 0; i < 46; i++) ((a, b) => a * a + b * b < 1 && p.rect(x + a * 30, y + 2 + b * 22, 3, 1, i % 3 ? G.long : G.grass))(lot(i, x) * 2 - 1, lot(i, x + 1) * 2 - 1);
+}
 /** Something to lie on, in each city's own way, with the town outside. Tess's note is on the pillow: the bed was still warm. */
 function bed(p: Pen, at: Scenery, t: number, him: Today, lying: boolean): void {
-  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
-  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
+  const lies = (x: number, y: number): void => void (lying && p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, zoom: 1.15, pose: "lie", t: 1.4 + (t % 5), sign: false, slippers: him.slippers }), x, y));
+  const stands = (): void => void (lying || p.put(person("doug", { day: him.far, gear: him.gear, lanyards: him.lanyards, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, slippers: him.slippers }), 222, 205));
   if (at.act === 1) {
-    street(p, at);
-    // A hammock in a yard where nobody minds.
+    street(p, { ...at, clear: true });
+    // A hammock in a yard where nobody minds. What the town has on its lawn stands beside the trees, not behind one.
+    THING[at.city]?.(p, 352, FOOT + 24);
     p.rect(ALL.x0, 158, W, 300, G.grass);
     for (let x: number = ALL.x0; x < ALL.x1; x += 2) p.rect(x, 158 - lot(x, 1) * 6, 1, 8, G.long);
-    for (const x of [92, 292]) (p.box(x, 40, 9, 134, G.wood2, G.line), p.disc(x + 4, 34, 30, G.line, 0.8), p.disc(x + 4, 34, 29, G.grass2, 0.8));
+    for (const x of [92, 292]) (p.box(x, 74, 9, 100, G.wood2, G.line), p.rect(x + 1, 75, 3, 98, G.wood), crown(p, x + 4, 72));
     lies(194, 160);
     const from = 101, to = 292;
     for (let x = from; x < to; x++) ((sag) => (p.rect(x, 118 + sag, 1, 2, G.line), Math.abs(x - 196) < 66 && p.rect(x, 119 + sag, 1, 13 - Math.abs(x - 196) * 0.1, x % 8 < 4 ? G.white : G.white2)))(36 * (1 - ((2 * (x - from)) / (to - from) - 1) ** 2));
@@ -399,6 +435,6 @@ export function paintPlace(canvas: HTMLCanvasElement, w: number, h: number, name
 export function paintBed(canvas: HTMLCanvasElement, t: number, w: number, h: number, at: Scenery, him: Today, lies: boolean): void {
   if (stale(canvas, w, h, at, him, lies, Math.floor(t * 4))) bed(sheet(canvas, w, h, PLACE), at, t, him, lies);
 }
-export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, him: Today): void {
-  if (stale(canvas, w, h, holds, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, him);
+export function paintElevator(canvas: HTMLCanvasElement, t: number, w: number, h: number, holds: string, chosen: string | null, him: Today): void {
+  if (stale(canvas, w, h, holds, chosen, him, Math.floor(t * 4))) elevator(sheet(canvas, w, h, PLACE), t, holds, chosen, him);
 }

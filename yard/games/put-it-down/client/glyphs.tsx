@@ -4,10 +4,10 @@
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
-const line = (d: string): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+const line = (d: string, wide = 2.2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${wide}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 export const glyphs: GlyphSet = {
-  health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Rungs" },
+  health: { svg: line("M6 2v20M18 2v20M6 7h12M6 12h12M6 17h12", 3.2), title: "Rungs" },
   gold: { svg: line("M12 3.5a8.5 8.5 0 1 0 0.01 0ZM12 7.5V12l3.5 2.5"), title: "Minutes" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   energy: { svg: fill("M13 2L4 14h7l-1 8 9-12h-7Z"), title: "Strength" },
@@ -99,7 +99,7 @@ export const glyphs: GlyphSet = {
   rest: { svg: line("M3 18h18M5 18v-5h14v5M7 13v-2h4v2M15 8h4l-4 4h4"), title: "Rest" },
   upgrade: { svg: line("M7 2v8q0 4.5 5 4.5t5-4.5V2M12 14.5V22"), title: "Tune" },
   remove: { svg: line("M5 3h11v18H5zM18 12h5M8 3v7h5V3"), title: "Take a key out" },
-  ladder: { svg: line("M6 2v20M18 2v20M6 7h12M6 12h12M6 17h12"), title: "A rung for good" },
+  ladder: { svg: line("M6 2v11M18 2v11M6 5h12M6 10h12M8.5 16.5l7 5.5M15.5 16.5l-7 5.5"), title: "A rung for good" },
   fire: { svg: line("M12 3C13 7 18 9 18 14A6 6 0 0 1 6 14C6 11.5 7.5 10 8.5 9C9 11 10 11.5 10.5 11.5C11.5 9 10.5 6 12 3Z"), title: "Take out" },
   boss: { svg: fill("M3 8l5 4 4-7 4 7 5-4-2 11H5Z"), title: "The last fight" },
   unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },

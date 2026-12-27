@@ -5,7 +5,7 @@ import { ALONE_HANDS, DUE, OPENS, type Side } from "./rules.ts";
 import { EMAILS, ME, PEOPLE } from "./people.ts";
 
 const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
-const hours = (n: number): string => many(n, "hour");
+export const hours = (n: number): string => many(n, "hour");
 const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
 
 /** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
@@ -64,7 +64,7 @@ export function signsOf(who: string, k: number, side: Side, eased = 0): readonly
     case "perCall": return [g("hours"), t(n), o("×"), g("call")];
     case "perShrug": return [g("hours"), t(n), o("+"), ...more, g("shrug")];
     case "perHead": return [g("hours"), t(n), o("×"), g("person")];
-    case "emailsPerCall": return [g("hours"), ...more, g("email"), o("×"), g("call")];
+    case "emailsPerCall": return [g("hours"), t(n), o("+"), ...more, g("email"), o("×"), g("call")];
     case "callsToEmails": return [g("call"), o("›"), g("email"), t(n)];
     case "again": return [g("before"), g("work-again"), ...more];
     case "again2": return [g("before"), g("before"), g("work-again"), ...more];

@@ -50,6 +50,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   words: {
     // The run's introduction (L109), in intro.ts: the game's story stage writes it; the intro question reads it.
     intro: INTRO,
+    // What stands large on the fight's own page once the run is won or lost: what has come of it, in this game's voice, five words at the most
+    // (docs/yard/shell/ends.md).
+    over: { won: "You won.", lost: "You lost." },
     title: env["VITE_YARD_TITLE"] ?? "Scaffold",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map", draw: "Draw pile", discard: "Discard pile" },

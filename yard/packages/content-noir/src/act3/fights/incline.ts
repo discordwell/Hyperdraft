@@ -80,7 +80,7 @@ export const incline: Fight = {
     },
     beats: [
       together(first!, ...rest),
-      together(step("his_own_name", "Read him his own name", [symbols(4, "lips", "book"), defeat(ASHWORTH)], { at: 0.34, pose: "book" })),
+      together(step("his_own_name", "Defeat Corwin Ashworth", [symbols(4, "lips", "book"), defeat(ASHWORTH)], { at: 0.34, pose: "book" })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
   },

@@ -82,7 +82,7 @@ function inWave(e: GameEvent, at: At): Pick<Extract<Beat, { beat: "hit" }>, "nex
 /** How long each draws back before a blow, ms at Normal: a foe's is seen coming, his own follows the card at once. */
 const RAISES = { him: 70, small: 120, medium: 170, heavy: 220, boss: 280 } as const;
 /** Those that strike from where they stand: a fireplace, a window, a cupboard and a front door do not cross the room, nor does a locomotive leave its train. */
-const BUILT_IN = /^(firewall|captcha|legacy|spam|krampus|basket|creep|stairs|loop|globe|cloud|lights|printer|turnstile|balancer|update|deadline|debt|bottleneck|consensus)/;
+const BUILT_IN = /^(firewall|captcha|legacy|spam|terms|krampus|basket|creep|stairs|loop|globe|cloud|lights|printer|turnstile|balancer|update|deadline|debt|bottleneck|consensus)/;
 /** Those whose picture of a blow is what they do besides: he throws snow on the fire, the letters fly. */
 const DOES = /^(daemon|spam)$/;
 /** From this much on a blow is one that was built up to: the stage stops and shakes for it, wholly at so much more. */
@@ -113,6 +113,9 @@ const dry = (at: At): Beat[] => (at.view.encounter?.energy === 0 ? [{ beat: "pos
 /** What went behind its picture at the first blow looks out again. */
 const looks = (at: At): Beat[] => (at.obs?.screen.view === "encounter" ? at.obs.screen.enemies : []).flatMap((x) => (x.enemy === "heisenbug" ? [{ beat: "pose", who: enemyId(x.uid), pose: "idle", quick: true }] : []));
 
+/** His health is gone: he is thrown on his back, and lies there for a moment before the page goes. */
+const DOWN: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "down", quick: true, stays: true }, { beat: "hold", ms: 1100 }];
+
 const lit: readonly Beat[] = [{ beat: "pose", who: HERO, pose: "idle", quick: true }];
 
 function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] {
@@ -132,6 +135,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
+      // Regression (a reader of the breaks, 2026-12-27): with no health left he stood there and smiled, until the page of the dawn came.
+      if (e.unit.unit === "player" && e.after <= 0 && (at.log ?? []).flatMap(flat).some((x) => x.e === "encounterEnded" && x.result === "loss")) return DOWN;
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return [{ beat: "arrive", who: enemyId(e.enemy), from: "right" }];

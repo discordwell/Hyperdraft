@@ -20,6 +20,10 @@ export const FIGHTS: readonly CaseDef[] = [
   fight("cellar", "The Cellar Stairs", "normal", "zombie", "zombie"),
   fight("pantry", "The Goose in the Pantry", "normal", "merge", "merge2"),
   fight("door", "The Front Door", "normal", "spam"),
+  // The promotion's own (the owner, 2026-12-27): alone; behind the banner one has to accept first; and signing up brings letters.
+  fight("offer", "The Offer on the Table", "normal", "terms"),
+  fight("consent", "The Consent Form", "normal", "cookie", ["terms", 62]),
+  fight("newsletter", "The Newsletter", "normal", ["spam", 34], ["terms", 50]),
   // A drop that grows while something else has to be guarded against every other turn.
   fight("both", "The Night Kitchen", "normal", ["flaky", 34], ["leak", 50]),
   // It grows behind the tablecloth, where nobody can get at the tap.

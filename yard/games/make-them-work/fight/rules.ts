@@ -19,10 +19,13 @@ const TIRED = 1;
 /** The day a gift is wanted back, and what it is made of. */
 export const DUE = 3;
 const GIFT = { energy: 3, cards: 2 } as const;
-/** From this day on it takes too long, and every evening costs him patience, one more each time, whatever he shrugs off. */
+/**
+ * From this day on everybody in the room goes up a step each morning, past the highest too, and whoever has only helped the others
+ * hands him an hour a step besides. Taking one's time is never charged for (the owner); they grow. Without it a player's row and
+ * a room that could only shrug stood there for good (day 2,910; 2026-12-27).
+ */
 export const LATE = 10;
-/** What this evening costs him for how long it takes. A player's row and room that could only shrug stood there for good (day 2,910; 2026-12-27). */
-export const lateBy = (f: Pick<Fight, "day" | "rules">): number => Math.max(0, f.day - (f.rules["late"] ?? Infinity) + 1);
+export const isLate = (f: Pick<Fight, "day" | "rules">): boolean => f.day >= (f.rules["late"] ?? Infinity);
 /** How many weeks whoever fails has in all, how much longer each is every morning, and whom he starts again with. */
 const WEEKS = 3, GROWS = 1.3, TEAM = ["intern", "banker", "lawyer", "poster", "hustles", "consultant", "growth"] as const;
 /** Every so many days another one opens. */
@@ -208,6 +211,7 @@ function sit(f: Fight, m: Man, ev: Log, from: "room" | "street"): boolean {
     leave(f, weak);
     ev?.push({ t: "home", id: weak.id });
   }
+  m.step = Math.min(TOP, m.step);
   m.free = m.week;
   m.asleep = false;
   m.cans = f.stands.firstday + (from === "room" && f.today.length === 0 ? (f.rules["welcome"] ?? 0) : 0);
@@ -342,7 +346,7 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
 
 /** Somebody does their job once. */
 function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
-  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS) return;
+  if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS || (side === 0 && !f.crew.includes(m))) return;
   const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[m.who]!, k = m.step;
   if (side === 0) f.works++;
   ev?.push({ t: "work", side, id: m.id, why });
@@ -444,6 +448,7 @@ function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): v
   }
   // A boss whose job is to set others off, or to put something there for them, does something himself once nobody else is left.
   if (side === 1 && m.top === true && f.rules["on"] !== undefined && !HANDS.has(does) && f.room.every((q) => q === m || q.full)) hand(ALONE_HANDS * k);
+  else if (side === 1 && isLate(f) && !HANDS.has(does)) hand(k);
   if (!by.rival && m.rivals.length > 0 && f.over === null)
     for (const id of m.rivals.slice()) {
       const q = row.find((x) => x.id === id);
@@ -457,11 +462,12 @@ function make(f: Fight, by: number, what: keyof Table, n: number, ev: Log): void
   f.desk[0][what] += n;
   ev?.push({ t: "make", side: 0, by, what, n });
 }
-/** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along. */
+/** Everybody in his row works once, from left to right; `paid`: for a can. Whoever signs meanwhile sits down at its end and works along, and an Intern may leave the row for it, so nobody is counted by their place. */
 function round(f: Fight, ev: Log, paid: boolean): boolean {
   let any = false;
-  for (let i = 0; i < f.crew.length && f.over === null; i++) {
-    const m = f.crew[i]!;
+  const had = new Set<number>();
+  for (let m = f.crew[0]; m !== undefined && f.over === null; m = f.crew.find((x) => !had.has(x.id))) {
+    had.add(m.id);
     if (m.asleep || (m.who === ME && f.sits)) continue;
     if (paid) {
       if (m.cans < 1) continue;
@@ -513,6 +519,11 @@ function morning(f: Fight, ev: Log): void {
     if (m !== null) up(f, m, 1, ev);
   }
   if (f.day > 1) for (const m of [...f.crew, ...f.room]) if (oddOf(m) === "rises") up(f, m, 1, ev);
+  if (isLate(f))
+    for (const m of f.room) {
+      m.step++;
+      ev?.push({ t: "step", id: m.id, step: m.step });
+    }
   for (const m of f.room.slice()) {
     if (m.top === true && oddOf(m) === "fails" && f.day > f.came) {
       const week = Math.round(m.week * GROWS);
@@ -563,11 +574,6 @@ function finish(f: Fight, night: boolean, ev: Log): void {
   f.desk[1] = table();
   ev?.push({ t: "theirs" });
   if (f.horn?.now !== true) for (const m of f.room.slice()) if (f.over === null && f.room.includes(m)) work(f, 1, m, ev);
-  if (f.over === null && lateBy(f) > 0) {
-    f.patience = Math.max(0, f.patience - lateBy(f));
-    ev?.push({ t: "tired", n: lateBy(f), left: f.patience });
-    if (f.patience <= 0) f.over = "lost";
-  }
   if (f.over !== null) return;
   for (const m of f.room) m.asleep = false;
   const [, theirs] = f.desk;
@@ -640,7 +646,7 @@ function handsOf(f: Fight, a: number | null, b: number | null, ev: Log): Work {
       again(m, times);
     },
     titles() {
-      for (const m of f.crew) if (m.step === 1) up(f, m, 1, ev);
+      for (const m of f.crew.slice()) if (m.step === 1) up(f, m, 1, ev);
     },
     rival: () => pair(f, mine(b), mine(a), ev),
     rivalsWork(times) {
@@ -742,15 +748,13 @@ export type Begins = {
   /** Who comes along, in their order; on the first step, all of them. */
   readonly along?: readonly string[];
   readonly horn?: boolean;
-  /** Doug begins on his chair. */
-  readonly sits?: boolean;
 };
 
-export function start({ seed, group, deck, rules, patience, most, along = [], horn = false, sits = false }: Begins): Fight {
+export function start({ seed, group, deck, rules, patience, most, along = [], horn = false }: Begins): Fight {
   const B = BUILDINGS[group]!;
   const f: Fight = {
     rng: (seed * 7919 + 13) | 0, group, rules, cards: deck, day: 0, patience, most, energy: 0, over: null, ids: 0, along: along.length, works: 0, crew: [], room: [], lift: [], aim: [], desk: [table(), table()],
-    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
+    hand: [], draw: [], used: [], stays: [], stands: { ...NOTHING }, alarm: false, fewer: 0, sits: false, came: 0, today: [], horn: horn ? { left: true, now: false } : null,
   };
   f.crew.push(man(f, ME, 1, 0));
   for (const who of along) f.crew.push(man(f, who, 1, 1));
@@ -783,7 +787,7 @@ export function fits(f: Fight, uid: string, m: Man): boolean {
 export function takes(f: Fight, uid: string, m: Man): boolean {
   const use = useOf(f, uid) as { readonly v: string; readonly each?: number };
   if (use.v === "sleepIn" && m.asleep) return false;
-  return !m.full && (use.v !== "offer" || (!isOwner(m.who) && m.top !== true && m.free <= offerLimit(f, use.each!) && f.crew.length < DESKS));
+  return !m.full && (use.v !== "offer" || (!isOwner(m.who) && m.top !== true && m.free <= offerLimit(f, use.each!)));
 }
 /** Whether `a` can be made to outdo `b`. */
 export const outdoes = (a: Man, b: Man): boolean => a.who !== b.who && !b.rivals.includes(a.id);

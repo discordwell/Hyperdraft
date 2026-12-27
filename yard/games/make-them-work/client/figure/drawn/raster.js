@@ -21,7 +21,7 @@ export class Raster {
     this.begin()
   }
   begin() { this.x0 = this.y0 = 1e9; this.x1 = this.y1 = -1e9; this.zb.fill(-1e9); this.pb.fill(0); this.parts = [null]; this.byName = {} }
-  // o: mat, group (parts of one group have no line between them unless far apart), line (depth step that makes a line), thick (weight of thin things), paint, bias, inside
+  // o: mat, group (parts of one group have no line between them unless far apart), line (depth step that makes a line), thick (weight of thin things), paint, bias, inside, lit (1: the light comes from the right as on everything, -1: from the left)
   addPart(name, o) { this.parts.push({ name, group: name, line: 1.3, thick: 1, bias: 0, ...o }); return (this.byName[name] = this.parts.length - 1) }
   turned(p) { const m = this.lie; if (!m) return p; const o = this.at0 || [0, 0, 0]; return [o[0] + m[0][0] * p[0] + m[1][0] * p[1] + m[2][0] * p[2], o[1] + m[0][1] * p[0] + m[1][1] * p[1] + m[2][1] * p[2], o[2] + m[0][2] * p[0] + m[1][2] * p[1] + m[2][2] * p[2]] }
   sx(p) { return this.X + this.turned(p)[0] * this.zoom }
@@ -140,10 +140,10 @@ export class Raster {
     for (let y = this.Y0; y < this.Y1; y++) for (let x = this.X0; x < this.X1; x++) {
       const i = y * W + x, p = part[i]; if (!p) continue
       const o = parts[p]; let fixed = 0
-      let l = n[i * 3] * LX + n[i * 3 + 1] * LY + n[i * 3 + 2] * LZ + o.bias
+      let l = n[i * 3] * LX * (o.lit ?? 1) + n[i * 3 + 1] * LY + n[i * 3 + 2] * LZ + o.bias
       // what lies nearer, up towards the light, throws a shadow of a few pixels
       if (!o.noShadow) for (let k = 1; k <= reach; k++) {
-        const xx = x + (k > 2 ? k >> 2 || 1 : 0), yy = y - k; if (yy < 0 || xx >= W) break
+        const xx = x + (k > 2 ? k >> 2 || 1 : 0) * ((o.lit ?? 1) < 0 ? -1 : 1), yy = y - k; if (yy < 0 || xx >= W || xx < 0) break
         const q = part[yy * W + xx]; if (!q) continue
         const dz = z[yy * W + xx] - z[i]
         if (parts[q].group !== o.group && dz > 0.6 + k * 0.45 && dz < deep) { l -= 0.42; break }

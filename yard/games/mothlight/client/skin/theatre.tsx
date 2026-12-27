@@ -576,10 +576,9 @@ export function Crossing(props: StageProps) {
     const barOf = (who: string) => {
       const plate = document.querySelector(`[data-plate-of="${who}"]`), { x, y } = latest.current.scene.rect;
       if (plate === null) return null;
-      const r = designRect(plate);
-      // One with a name has that over its plate, and the number beside it (from film, 2026-12-24: −7 stood in the last letters of "The Buoy King").
-      if (document.querySelector(`[data-keeper-name="${who}"]`) !== null) return { x: r.x - x + r.w + 34, y: r.y - y + r.h / 2 + 13, w: 0, h: 0 };
-      return { x: r.x - x + r.w / 2, y: r.y - y, w: r.w / 2, h: r.h };
+      // A foe's name stands over its plate, and the number over that (from film, 2026-12-24: −7 stood in the last letters of "The Buoy King").
+      const r = designRect(plate), name = document.querySelector(`[data-foe-name="${who}"]`), top = name === null ? r.y : designRect(name).y;
+      return { x: r.x - x + r.w / 2, y: top - y, w: r.w / 2, h: r.h };
     };
     /** The numbers a cue brings, over whom they happen to. */
     const says = (kind: Kind, who: string, n: number, after = 0) => {

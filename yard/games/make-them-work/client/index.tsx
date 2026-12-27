@@ -66,6 +66,8 @@ export default defineGame<Shape>({
     kinds: KINDS,
     hard: `You have ${PATIENCE} patience, and ${PATIENCE + MORE_ON_REGULAR} on Regular.`,
     starts: { regular: `You have ${PATIENCE + MORE_ON_REGULAR} patience`, hard: `You have ${PATIENCE} patience` },
+    // The fight's own band says how it ended (fight/page.tsx).
+    over: { won: null, lost: null },
   },
   engine,
   fillsWindow: true,

@@ -33,6 +33,8 @@ export default defineGame<Shape>({
   cover: { picture, wide: 1728 / 934, keeps: [0.53, 0.97] },
   words: {
     title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {}, terms,
+    // Its own page says who is beaten (play/grid/board/table.js `cameTo`).
+    over: { won: null, lost: null },
     // Hard's is the lead's words, 2026-12-23; it is true of play/grid/shadow/page.js `thinks`. Regular has none.
     starts: { hard: "He looks as far ahead as you do.", tutorial: "Seven lessons, five minutes." },
   },

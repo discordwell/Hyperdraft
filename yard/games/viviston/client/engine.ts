@@ -32,11 +32,12 @@ export type Purse = { readonly blood: number; readonly bloodMax: number; readonl
 
 /** An act of the fight, with what the fight said it did: what the board plays. */
 export type Fought = { readonly e: "fought"; readonly key: string; readonly kind: string; readonly events: readonly unknown[]; readonly over: boolean; readonly near: Near | null };
-/** What the biggest ship still had, and what it began with, when a boss's fight was lost. `ships`: it is several of one kind, and these are counted. */
+/** What the ship that the battle is called after still had, and what it began with, when a boss's fight was lost; of one that is many ships, the largest. `ships`: it is several of one kind, and these are counted. */
 export type Near = { readonly left: number; readonly of: number; readonly ships?: true };
 /** `kinds`: every ship of its group; `comes`: those that are not there yet. */
-export function nearOf(foes: readonly { readonly id: string; readonly kind?: string; readonly hull: number; readonly max: number }[], events: readonly unknown[], kinds: readonly string[] = [], comes: readonly { readonly kind: string }[] = []): Near | null {
-  const big = [...foes].sort((a, b) => b.max - a.max)[0];
+export function nearOf(foes: readonly { readonly id: string; readonly kind?: string; readonly hull: number; readonly max: number }[], events: readonly unknown[], kinds: readonly string[] = [], comes: readonly { readonly kind: string }[] = [], group = ""): Near | null {
+  // "Against Infernal Course. It had 161 of 161 left": that was the Maul beside it, which is the larger one (a player, 2026-12-27).
+  const big = kinds.includes(group) ? foes.find((f) => f.kind === group) : [...foes].sort((a, b) => b.max - a.max)[0];
   if (big === undefined) return null;
   const hullOf = (f: { readonly id: string; readonly hull: number }): number => (events as readonly { readonly t: string; readonly id?: string; readonly left?: number }[]).findLast((e) => e.t === "hurt" && e.id === f.id)?.left ?? f.hull;
   const of = kinds.filter((k) => k === big.kind).length;
@@ -277,7 +278,7 @@ export const engine: Engine<Shape> = {
     const over = r.state.place.at !== "fight" || r.state.asks.length > 0 || (s.place.at === "fight" && r.state.place.group !== s.place.group);
     // "It should also let you undo shopping decisions and choices when you haven't moved on yet" (asked for so, 2026-12-24): on Regular that holds also for a choice that showed something, until she sets out; and where a fight comes after it at the same stop, into that fight.
     const chosen = s.difficulty === "regular" && (s.place.at !== "fight" || s.place.fight === null) && action.do !== "go" && action.do !== "on";
-    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, meetingOf(book, s, s.place.rank, s.place.group).foes, (s.place.fight as Fight | null)?.comes) : null;
+    const near = run.ended(r.state) !== null && s.place.at === "fight" && s.place.rank === "boss" ? nearOf((s.place.fight as Fight | null)?.foes ?? [], events, meetingOf(book, s, s.place.rank, s.place.group).foes, (s.place.fight as Fight | null)?.comes, s.place.group) : null;
     const fought: readonly Fought[] = action.do === "fight" ? [{ e: "fought", key: key.slice(FIGHT.length), kind: (action.fight as FightAct).kind, events, over, near }] : [];
     return { ok: true, state: r.state, action, log: [...fought, ...rest, { e: "now", purse: purseOf(r.state), reveals: r.reveals && !chosen }] };
   },

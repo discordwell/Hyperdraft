@@ -1,6 +1,10 @@
 // Talok, the last ship that waits for what she always does (asked for so, 2026-12-26).
 
 import { expect, it } from "vitest";
+import { effect } from "../client/fight/drag.ts";
+import { rules } from "../client/fight/rules.ts";
+import { type Fight, moveOf } from "../client/fight/seam.ts";
+import { BATTLE } from "../client/words.ts";
 import type { State } from "../fight/types.ts";
 import { KINDS } from "../content/foes.ts";
 import { fullHull } from "../fight/types.ts";
@@ -71,4 +75,14 @@ it("on Hard a Lure Magnet on his own ship does not draw his blows to it, and on 
     return then.wounds.reduce((n, w) => n + w.n, 0) + s.blood - then.blood;
   };
   expect([blood(true) > 0, blood(false)]).toEqual([true, 0]);
+});
+
+// Three hands were laid on him for nothing, before a finger on the sign said why (a player, 2026-12-27).
+it("what is lost because he is ready for it is said at the hand before it is let go of, and nothing is said of any other act", () => {
+  const says = (s: State, key: string): readonly string[] => { const f = s as unknown as Fight, it = rules.tries(f, key); const text = effect(moveOf(key)!, f, it, rules.ends(it.state), rules, { brief: true }); return Object.entries(BATTLE.lost).flatMap(([what, q]) => (text.includes(q) ? [what] : [])); };
+  const all = (habit: NonNullable<Board["habit"]>): readonly (readonly string[])[] => {
+    const s = at({ habit, foes: ["talok", "lighter"], on: { a0: "c0" } }), rib = his(s).acts.find((a) => a.t === "shot")!.rib!;
+    return [says(s, "throw:c0:f2"), says(s, "grab:a1:f1"), says(s, `put:c0:${rib}`)];
+  };
+  expect([THREW, HELD, KEPT].map(all)).toEqual([[["threw"], [], []], [[], ["held"], []], [[], [], ["kept"]]]);
 });

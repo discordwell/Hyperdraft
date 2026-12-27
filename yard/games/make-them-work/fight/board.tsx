@@ -16,8 +16,8 @@ import { type Lay, cellOf, isTight } from "./lay.ts";
 import { noiseOf } from "./noise.ts";
 import { ME, PEOPLE, type Rung } from "./people.ts";
 import { type Turn, gain, moved, power, withThem } from "./read.ts";
-import { DESKS, DUE, type Fight, type Man, type Side, buildingOf } from "./rules.ts";
-import { type Bit, aloneOf, jobOf, signsOf } from "./says.ts";
+import { DESKS, DUE, type Fight, type Man, type Side, buildingOf, isLate } from "./rules.ts";
+import { type Bit, aloneOf, hours as hoursOf, jobOf, signsOf } from "./says.ts";
 
 const RUNGS: Readonly<Record<Rung, string>> = { white: RARITIES["common"]!, executive: RARITIES["uncommon"]!, owner: RARITIES["rare"]! };
 /** Somebody as a place a card is let go on. */
@@ -62,6 +62,7 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   const who = PEOPLE[m.who]!, lines = [jobOf(m.who, m.step, side === 0 ? 0 : 1, f.rules["comfy"] ?? 0)], works = turn?.works.get(m.id);
   const alone = side !== 0 && m.top === true ? aloneOf(m.who, m.step) : null;
   if (alone !== null) lines.push(alone);
+  if (side === 1 && isLate(f) && aloneOf(m.who, 1) !== null) lines.push("It is late: hands you an hour a step besides.");
   if (m.top === true && PEOPLE[m.who]!.odd === "opens") lines.push("The boss here. All of them full, and you have won.");
   else if (m.top === true) lines.push(m.more > 0 ? `The boss here. ${m.more} more ${m.more === 1 ? "week" : "weeks"} after this one, and you have won.` : "The boss here. Fill this week and you have won.");
   if (works !== undefined && [...works.keys()].some((id) => id > 0)) {
@@ -70,12 +71,13 @@ function tipOf(s: Scene, m: Man, side: Side | "up"): TipWords {
   }
   if (side === 1 && m.top !== true && !m.full && turn !== null) {
     const x = moved(f, m.id), a = power(f), b = power(x);
-    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${b.hours} hours in place of ${a.hours}.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row as it is now, no more hours would come of it.");
+    lines.push(b.hours > a.hours ? `In your row: your turn hands over ${hoursOf(b.hours - a.hours)} more.` : b.shrug > a.shrug ? `In your row: your turn shrugs off ${b.shrug - a.shrug} more.` : "In your row as it is now, no more hours would come of it.");
   }
   if (side === "up") {
-    const n = withThem(f, m.id);
+    const x = withThem(f, m.id), more = x === null || turn === null ? 0 : turn.end.patience - x.patience;
     lines.push(`A week of ${m.week} hours.${f.lift.find((x) => x.top !== true) === m ? " Comes down next." : ""}`);
-    if (n !== null && turn !== null && n !== turn.theirs) lines.push(`If this one were down here today, they would cost you ${n} patience in place of ${turn.theirs}.`);
+    if (turn?.end.over === null && x?.over === "lost") lines.push("If this one were down here today, you would give in.");
+    else if (more > 0) lines.push(`If this one were down here today, they would cost you ${more} patience more.`);
   }
   if (side === 0) {
     const over = f.crew.filter((q) => q.rivals.includes(m.id)).map((q) => PEOPLE[q.who]!.name), by = m.rivals.map((id) => PEOPLE[f.crew.find((q) => q.id === id)?.who ?? ME]!.name);

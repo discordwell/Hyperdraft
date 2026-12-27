@@ -47,7 +47,7 @@ describe("Comes back", () => {
 });
 
 describe("The Absolute", () => {
-  // "the command chair hand, which I thought would have them shooting at each other but it clearly didn't" (the owner, 2026-12-27).
+  // The Override on a last ship did nothing, and no word said so (2026-12-27).
   test("with an Override on it an open shutter strikes it, and not her, for each hand that is on it", () => {
     const struck = (...hand: string[]): readonly number[] => { const s = board({ hand, foes: ["everythingInItsPlace", ...Array.from({ length: 5 }, () => "station")], hard: true, blood: 900, on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])) }), all = events(end(s), "end") as { t: string; by?: string; to?: string }[]; return [all.filter((e) => e.t === "gun" && e.to === "f1").length, all.filter((e) => e.t === "aim").length]; };
     const [none, one, three] = [struck("palm:9"), struck("captainsChair:9"), struck("captainsChair:9", "palm:9", "palm:9")];

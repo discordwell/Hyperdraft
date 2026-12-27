@@ -17,7 +17,8 @@ import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { drawMower } from "./mow.ts";
-import { wornOn } from "./worn.js";
+import { CARD, lowest, onCard } from "./cards.ts";
+import { gloves, wornOn } from "./worn.js";
 import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -155,10 +156,21 @@ const once = (key: string, made: () => string): string => {
   return had;
 };
 const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
+/**
+ * The picture of a card. It has no size and no shape of its own, so that the shell, which crops what it shows to the box a
+ * card leaves for it, crops nothing: the ground fills any box, and in it stands the thing, each dot of it the same whole
+ * number of points. `w`: how wide the box is. A box higher than a hand's shows more above it than under it.
+ */
+export function cardPicture(id: string, w: number, ground: string): string | null {
+  const ink = onCard(id);
+  if (ink === null) return null;
+  const sharp = Math.max(1, Math.round(globalThis.devicePixelRatio ?? 1)), k = Math.max(1, Math.floor((w / 44) * sharp) / sharp);
+  return `<svg ${crisp}><rect width="100%" height="100%" fill="${ground}"/><svg x="50%" y="62%" overflow="visible"><g transform="translate(0 -7) scale(${k}) translate(${-CARD.x} ${8 - lowest(id) - CARD.y})">${once(`card ${id}`, () => paths(CARD.w, CARD.h, (x, y) => ink[y * CARD.w + x]!))}</g></svg></svg>`;
+}
 /** A piece by itself, on its hook. */
 export function hung(id: string, high: number | string = "100%"): string {
   return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {
-    const { w: all, h, data } = piece(id, { zoom: 1 });
+    const { w: all, h, data } = gloves(id) ?? piece(id, { zoom: 1 });
     // Two of a pair are drawn as far apart as his hands are; on the hook they hang side by side.
     const full = (x: number): boolean => Array.from({ length: h }, (_, y) => data[(y * all + x) * 4 + 3]!).some((a) => a >= 128);
     const columns = Array.from({ length: all }, (_, x) => x).filter((x) => [x, x - 1, x - 2].some((c) => c >= 0 && full(c))), w = columns.length, side = Math.max(w, h) + 4;
@@ -220,7 +232,7 @@ export type { GroundFacts, PlaceName, Scenery };
 export const Place = ({ at, town, ...box }: { readonly at: PlaceName; readonly town: Scenery; readonly w: number; readonly h: number; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name={at} size={PLACE} painted={PAINTED[`${town.city}/${at}`] ?? PAINTED[at]} says="" paint={(canvas, _, wide, high) => paintPlace(canvas, wide, high, at, town)} />
 );
-const today = ({ far, gear, slippers = false }: Looks): Today => ({ far, gear, slippers });
+const today = ({ far, gear, slippers = false, signed = [] }: Looks): Today => ({ far, gear, slippers, lanyards: signed });
 /** What each city has for him to lie on, and he on it: a hammock, a motel's bed, and better ones. She has gone to her bus, and her note is on the pillow. */
 export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /** Or he stands before it still. */ readonly lies: boolean; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
@@ -238,9 +250,9 @@ export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: n
 );
 /** The clock in that room, where drawn/ has it: its hands stand still there, and here they say the hour of the stop. */
 const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
-/** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name. */
-export const Elevator = ({ holds, him, ...box }: { readonly holds: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, today(him))} />
+/** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name; `chosen`: what he has just chosen in it. */
+export const Elevator = ({ holds, chosen, him, ...box }: { readonly holds: string; readonly chosen: string | null; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, chosen, today(him))} />
 );
 /** The ground under the map, `w` by `h`: one cell of it is `cell` of the page's points wide. */
 export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; readonly cell: number; readonly w: number; readonly h: number }) {
@@ -254,9 +266,10 @@ export function Ground({ ground, cell, w, h }: { readonly ground: GroundFacts; r
   return <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}><Painted paint={draw} style={{ width: ground.wide * cell, height: ground.high * cell }} /></div>;
 }
 /** The window of the night bus and he behind it, and she at the wheel. */
-const BUS = { windows: [14, -88, -190], w: 92, h: 74, y: 36 } as const;
+/** `on`: so far on is the bus that the third window behind his is in the picture too (a player by hand, 2026-12-27: three came along, and two were in it). */
+const BUS = { windows: [14, -88, -190], w: 92, h: 74, y: 36, on: 90 } as const;
 export const BusWindow = ({ him, along, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** Whoever comes along: they sit behind him, asleep. */ readonly along: readonly string[]; readonly part?: Partial<Part> | undefined }) => (
-  <Frame {...box} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says="The night bus" paint={(canvas, t, w, h) => {
+  <Frame {...box} part={{ ...box.part, x0: -2 * BUS.on }} name="bus" size={SCENE_SIZE} painted={PAINTED.bus} says="The night bus" paint={(canvas, t, w, h) => {
     drawScene(canvas, "bus", { ...worn(him), t, w, h });
     const to = canvas.getContext("2d")!, x = Math.round((w - SCENE_SIZE.w) / 2), y = Math.round((h - SCENE_SIZE.h) / 2) + BUS.y + (t % 5.3 < 0.17 ? 1 : 0);
     along.slice(0, BUS.windows.length).forEach((who, i) => {

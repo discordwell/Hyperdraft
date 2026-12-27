@@ -8,7 +8,7 @@
 // one still plays it (client/facts.tsx and the first-minute tests read fights 1, 2, 3, 5
 // and 7). Each takes the story's name where the story names it: fight 2, one of the act's three middles, is An Old
 // Tunnel, where the rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
-// open Under the Floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
+// open under Wren's floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
 // after the wild sheep.
 //
 // Staging. A fight has no steps here: the cleared room wins it (rule 181), so its stages are its waves, in order. Wren

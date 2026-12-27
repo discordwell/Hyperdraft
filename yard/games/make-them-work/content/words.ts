@@ -25,10 +25,12 @@ const GEAR_VERBS = {
   thicker: bends("thicker", (n) => `Your cards shrug off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
-  cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
+  cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "one more can" : `${n} more cans`}`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
+/** What is said over a closing-down sale, by its act. Somebody else holds the sign there, as he did until yesterday. */
+export const SALES = ["Somebody else holds the sign today. Doug knows how heavy it is.", "Everything has to go by five. Nobody says where.", "It opened yesterday and has been closing ever since.", "The shop is closing to focus on closing."] as const;
 /** A name for two verbs is one verb lost: the gloves' cans took the crate's, and whoever played the crate had a page that threw (2026-12-27). */
 type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS);
 export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS };
@@ -75,7 +77,7 @@ export const LAST_NIGHT = { says: `${PARTNER} comes home from her shift. The bed
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
 /** What the bus means at a stop. */
-export const BUS = `It is parked outside this fight, and ${PARTNER} fights it beside you.`;
+export const BUS = `${PARTNER} from next door drives it. It is parked outside this fight, and she fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
 /** What somebody posts who has just signed (the first seven are the story's own lines, letter 692). */
 const POSTS = [
@@ -122,7 +124,11 @@ export const farOf = (act: number, city: string, signed: number): string => `${H
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
 export const LIST = "THIS WEEKEND";
 /** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). That it is quiet, the fight has said already. */
-export const QUIET = { title: "Another list", says: "Somebody holds it out of the window. One line of it goes on yours.", short: "One line of it goes on yours." } as const;
+const ONE_LINE = "One line of it goes on yours.";
+export const QUIET = { title: "Another list", short: ONE_LINE } as const;
+/** What is to say about the list after a fight: the first says what happens, and none comes twice in an act. */
+const LISTS = ["Somebody holds it out of the window.", "This one hung on their fridge too.", "It begins with SLEEP, underlined twice.", "The pen still hangs from it.", "Nobody up there has had a weekend since March.", "Somebody says: take all of it.", "There is jam on it, and it is not theirs.", "It was meant for last weekend.", "Every line has a number, and every number is 1.", "It smells of coffee.", "Half of it is written on the back."];
+export const listSays = ({ act, nth, run }: Turn): string => `${act === 1 && nth === 0 ? LISTS[0]! : LISTS[1 + ((run + act * 7 + nth * 3) % (LISTS.length - 1))]!} ${ONE_LINE}`;
 /** A line picked off the list: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },

@@ -6,7 +6,7 @@ const lab = (h) => toLab(hexRgb(h)), all = (o) => Object.fromEntries(Object.entr
 export const line = (f, g, name, tone, pts, N, B, ch, near = 1.6) => f.r.stroke(pts.map(([h, d]) => f.onTop(N, B, g, h, d, ch)), f.code(name, tone), near, g.name)
 
 // ---- bodies
-export const M = (o) => ({ ...CAST.bryce.make().N, ...o }), W = (o) => ({ ...CAST.tess.make().N, thigh: 20.6, shin: 19.6, waistW: 6.9, hipsW: 9, chestW: 8.9, chestD: 1.6, shW: 9.7, neckR: 3.0, cheek: 0.15, nose: 0.55, jawW: 0, belly: 0, bendUp: 4, neckF: 12, armR: 2.9, lid: 1.05, bags: 0, smile: 0.9, browY: 0.9, browA: -0.1, headPitch: -3, lipShade: 1, jowl: 0, ...o })
+export const M = (o) => ({ ...CAST.bryce.make().N, ...o }), W = (o) => ({ ...CAST.tess.make().N, faceLit: 0, thigh: 20.6, shin: 19.6, waistW: 6.9, hipsW: 9, chestW: 8.9, chestD: 1.6, shW: 9.7, neckR: 3.0, cheek: 0.15, nose: 0.55, jawW: 0, belly: 0, bendUp: 4, neckF: 12, armR: 2.9, lid: 1.05, bags: 0, smile: 0.9, browY: 0.9, browA: -0.1, headPitch: -3, lipShade: 1, jowl: 0, ...o })
 // ---- hair
 export const H = {
   part: () => ({ ext: [50, 56, 82, 104, 116], thick: [1.6, 1.4, 0.6, 0.7, 0.9], top: 1.6, strand: 0.06, back: 0.4, locks: [lock([[-3.4, 16.6, 4.6], [-1.6, 19.6, 6.0], [1.8, 19.6, 4.6], [4.6, 17.2, 1.8]], [1.0, 1.7, 0.7]), lock([[-3.6, 16.8, 2.4], [-1.6, 20.0, 2.8], [2.2, 20.0, 1.0], [5.0, 17.0, -2.4]], [1.1, 1.7, 0.7])] }),

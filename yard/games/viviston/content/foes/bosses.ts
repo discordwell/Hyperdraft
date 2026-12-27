@@ -120,7 +120,7 @@ function fills(c: C, f: SeenFoe, n: { readonly most: number }): void {
   const missing = Math.max(0, n.most - windows(c).length);
   if (f.acts.filter((a) => a.t === "call").length !== missing) c.setActs(f, [...Array.from({ length: missing }, () => round(n)), ...f.acts.filter((a) => a.t !== "call")]);
 }
-const STORMED = strikes("it", "its");
+const STORMED = strikes("it", "its", "it");
 type Wall = { readonly lit: number; readonly every: number; readonly most: number; readonly shuts: number; readonly turns: number };
 /** So many shutters are open in a turn, more of them the longer it takes. He was at two of them from the first turn to the last, and after the third nothing new happened (2026-12-26). */
 const opens = (n: Wall, turn: number): number => Math.min(n.most, n.lit + Math.floor((turn - 1) / n.every));

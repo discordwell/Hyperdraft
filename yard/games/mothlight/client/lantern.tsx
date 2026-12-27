@@ -137,7 +137,7 @@ export function HandFull({ hand, crowded, x, y, pace, small = false }: { readonl
   const tip = useTip({ title: "Your hand is full", line: `It holds ${cap} cards. No more are drawn or made.` });
   if (hand < cap) return null;
   return (
-    <div {...tip} ref={ref} data-region="hand-full" data-crowded={crowded > 0 ? crowded : undefined} className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
+    <div {...tip} ref={ref} data-table="" data-region="hand-full" data-crowded={crowded > 0 ? crowded : undefined} className="display" style={{ position: "absolute", left: x, top: y, transform: "translate(-50%, -100%)", padding: small ? "1px 9px" : "2px 14px", borderRadius: 999, background: "var(--ink)", color: "var(--focus)", fontSize: small ? 12 : 17, lineHeight: 1.3, whiteSpace: "nowrap" }}>
       <Glyph name="deck" size={small ? 14 : 20} /> {cap}/{cap}
     </div>
   );

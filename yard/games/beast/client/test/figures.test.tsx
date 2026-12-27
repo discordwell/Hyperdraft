@@ -35,7 +35,8 @@ import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { DROP, HERO, fallenFigure, thingFigure, type Fallen, type FallenRole, type Model } from "../shape.tsx";
 import { ACTS, DOZES, FALLS, REARS, SITS_THERE, THUMB, WON, actNamed, goesTo, keyOf as cardKey } from "../skin/acts.ts";
 import { BONES as HIS_BONES } from "../skin/body/bones.ts";
-import { FOES, foeIs, type FoeId } from "../skin/body/foes.ts";
+import { shotsOf } from "../skin/body/film-files.ts";
+import { FOES, foeIs, foeOf, type FoeId } from "../skin/body/foes.ts";
 import { MOUTHS } from "../skin/body/faces.ts";
 import { bodyIs } from "../skin/body/man.ts";
 import { makeOne, type One } from "../skin/body/one.ts";
@@ -51,6 +52,7 @@ import { PORTER, SIDE_DOOR } from "../skin/names.ts";
 import { pictureOr } from "../skin/outline.ts";
 import { OUTLINES } from "../skin/outlines.ts";
 import { Painted } from "../skin/painted.tsx";
+import { placeIn, roomPhoto } from "../skin/photo-files.ts";
 import { TALL, placeFor, type Body, type Room } from "../skin/places.ts";
 import { dressedAs } from "../skin/prisoners.ts";
 import { pose } from "../skin/set.ts";
@@ -185,7 +187,7 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
         made = [];
         const world = makeWorld(place, title);
         world.animate(1, {}, { sign: "LOW SECURITY" });
-        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null ? 0 : 4);
+        expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null || (!title && roomPhoto(placeIn(place)) !== null) ? 0 : 4);
         for (const { canvas, done, lose } of made) {
           if (laid.has(canvas)) {
             // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
@@ -248,10 +250,11 @@ describe.skipIf(WRITES)("a canvas the browser took and gave back empty", () => {
 });
 
 describe.skipIf(WRITES)("a fight's own room", () => {
+  /** What its wall is painted with; nothing for one that is a photograph (skin/film-room.ts). */
   const wallOf = (place: string): string => {
     made = [];
     makeWorld(place, false);
-    return made.find(({ canvas }) => canvas.width > 2000)!.done.join("\n");
+    return made.find(({ canvas }) => canvas.width > 2000)?.done.join("\n") ?? "";
   };
   // Regression (2026-12-23): the Old Wing's bricks were filled one by one and its roots as thousands of rounds, which kept its
   // first picture back twice as long as the hall does: 3957 fills and 10643 rounds, where no other room had over 3200 and 500.
@@ -277,7 +280,9 @@ describe.skipIf(WRITES)("the outlines", () => {
   it("are the figures as they stand today, in the square a still fills", () => {
     const worn_ = new Set(WORN.values()), same = (key: string, f: Cast): number => alike(maskOf(f), covered(OUTLINES[key]!), 1 / FINE);
     // One that has moved once may not stand as it did: that one is made anew.
-    const off = HAVE.filter((key) => (worn_.has(key) || same(key, atRest(key)) < 0.84) && same(key, makeCast(key)) < 0.84);
+    // One who is photographed has no shape of his own to measure, and keeps the outline he had in his picture's place.
+    const drawn = HAVE.filter((key) => shotsOf(foeOf(figureOf(key) ?? "") ?? figureOf(key) ?? "", 0) === null);
+    const off = drawn.filter((key) => (worn_.has(key) || same(key, atRest(key)) < 0.84) && same(key, makeCast(key)) < 0.84);
     expect([HAVE.length > 80, off], `these figures have changed: in yard/, ${COMMAND}`).toEqual([true, []]);
   });
 
@@ -691,7 +696,8 @@ describe.skipIf(WRITES)("a full cage", () => {
 
 // The last of all: once he has had a body out of a file he is not drawn in code again.
 describe.skipIf(WRITES)("the bodies out of files", () => {
-  const IDS = Object.keys(FOES) as FoeId[], DIR = join(import.meta.dirname, "../skin/figures/foes");
+  // Not those who stand in their photographs: nobody sees them in their file.
+  const IDS = (Object.keys(FOES) as FoeId[]).filter((id) => shotsOf(id, 0) === null), DIR = join(import.meta.dirname, "../skin/figures/foes");
   afterEach(() => { IDS.forEach((id) => foeIs(id, null)); bodyIs(null); });
 
   /** A body's joints as its file has them and what it says of itself, with a shape on them that is not looked at: its own is packed, and its pictures nothing here can read. */

@@ -12,10 +12,8 @@ import { KeepRun } from "../kept/Keep.tsx";
 import { WhyLost } from "../lookback/WhyLost.tsx";
 import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
+import { OVER } from "./fight-over.ts";
 import { sendOf } from "./store.ts";
-
-/** How the run ended, where the game does not say: a frame's page never saw its last step, so it says only that it is over. */
-const OVER = { won: "You won.", lost: "You lost.", over: "The run is over." } as const;
 
 /** What stands on the ending, in a column: a game's page places it where it likes. */
 export function EndingParts(props: { readonly title?: string; readonly again?: string }) {

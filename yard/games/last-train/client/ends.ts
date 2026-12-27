@@ -31,8 +31,8 @@ export type InGrass = { readonly art: string; readonly x: number; readonly feet:
 const FIELD = { desk: { rail: 0.5565, keeps: [0.5, 0.4] }, phone: { rail: 0.5796, keeps: [0.5, 0.88] } } as const;
 /** Who stands where, in the drawing's px: whoever rode with her behind and before Buck, then he, Daisy and Clinker. `h`: for riders, of one as tall as Mabel. */
 const GRASS = {
-  desk: { rail: 548, back: [{ x: 1395, feet: 755, h: 264 }, { x: 1640, feet: 716, h: 200 }, { x: 640, feet: 706, h: 190 }], ox: { x: 1095, feet: 866, h: 343 }, fore: { x: 845, feet: 888, h: 246 }, daisy: { x: 446, feet: 893, h: 369 }, stoker: { x: 1271, feet: 874, h: 172 } },
-  phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 743, feet: 333, h: 82 } },
+  desk: { rail: 548, back: [{ x: 1395, feet: 755, h: 264 }, { x: 1640, feet: 716, h: 200 }, { x: 640, feet: 706, h: 190 }], ox: { x: 1095, feet: 866, h: 343 }, fore: { x: 845, feet: 888, h: 246 }, daisy: { x: 446, feet: 893, h: 369 }, stoker: { x: 1330, feet: 880, h: 330 } },
+  phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 745, feet: 340, h: 140 } },
 } as const;
 
 type Seat = { readonly on: RidesOn; /** How far back from its front end, and how tall she is there. */ readonly at: number; readonly h: number };
@@ -40,8 +40,8 @@ const COW = 128;
 const DAISY: Seat = { on: "cab", at: 713, h: 118 };
 /** Where each rode in, in the px of a train as large as the desk's: about half as tall as in the grass, and over the grass she comes down on, so that nobody leaps across the page. */
 const SEATS = {
-  desk: { back: [{ on: 2, at: 118, h: COW }, { on: 2, at: 331, h: COW }, { on: "coal", at: 1036, h: COW }], ox: { on: 1, at: 338, h: 172 }, fore: { on: 1, at: 112, h: COW }, daisy: DAISY, stoker: { on: "coal", at: 916, h: 88 } },
-  phone: { back: [{ on: 2, at: 331, h: COW }], ox: { on: 1, at: 290, h: 172 }, fore: { on: "coal", at: 1036, h: COW }, daisy: DAISY, stoker: { on: 2, at: 100, h: 88 } },
+  desk: { back: [{ on: 2, at: 118, h: COW }, { on: 2, at: 331, h: COW }, { on: "coal", at: 1036, h: COW }], ox: { on: 1, at: 338, h: 172 }, fore: { on: 1, at: 112, h: COW }, daisy: DAISY, stoker: { on: "coal", at: 916, h: 165 } },
+  phone: { back: [{ on: 2, at: 331, h: COW }], ox: { on: 1, at: 290, h: 172 }, fore: { on: "coal", at: 1036, h: COW }, daisy: DAISY, stoker: { on: 2, at: 100, h: 165 } },
 } as const satisfies Readonly<Record<Form, { readonly back: readonly Seat[] } & Readonly<Record<"ox" | "fore" | "daisy" | "stoker", Seat>>>>;
 /** How high over the rail she stands in the cab, and in the coal: her hooves are in it. */
 const UP = { cab: 139, coal: 188 } as const;

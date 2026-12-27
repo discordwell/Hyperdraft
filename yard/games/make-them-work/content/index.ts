@@ -22,16 +22,16 @@ import { words } from "./words.ts";
  * story, 2026-12-27 (letter 699): on his fridge hangs a yellowed list, THIS WEEKEND; he takes it along on the first
  * morning, and that list is the deck.
  */
-export const OPENING = ["Saturday, seven in the morning. The machines do nearly everything now, and only a few people still have to work. One of them is mowing already.", "If only a few people have to work, make it them. They are so good at it."];
+export const OPENING = ["Saturday, seven in the morning. Until yesterday, Doug was paid to hold that sign. The machines do nearly everything now, and only a few people still have to work. One of them, Bryce next door, is mowing already.", "If only a few people have to work, make it them. They are so good at it."];
 export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yellow.", "None of it is done. He takes it along: somebody out there will do it for him."];
 
 /**
  * What the run keeps for itself. `far`: how far he is (far.ts), for his picture and for nothing a page says. `bag`: the
  * pieces he has and does not wear. `signed`: everybody who has signed, in order, by who they are (fight/people.ts).
  * `crossed`: the cards he got rid of, which stay on his list crossed out (letter 699). `along`: who sits on his chairs, in
- * their order (fight/along.ts). `sits`: Doug sat as the last fight ended, and begins the next one so.
+ * their order (fight/along.ts).
  */
-export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[]; sits: boolean };
+export type Own = { far: number; bag: string[]; signed: string[]; crossed: CardInDeck[]; along: string[] };
 /** `bus`: the fight that begins now has the night bus outside. */
 export type Mine = { readonly gold: true; readonly begin: "bus"; readonly own: Own; readonly ask: GearAsk | ChairsAsk; readonly page: GearAsk | ChairsAsk; readonly act: GearAct | ChairsAct; readonly hands: GearHands };
 
@@ -59,7 +59,7 @@ export const book: Book<Mine> = {
   artifacts: GEAR, prizes: { opening: 3 },
   rest: [{ id: "lie", does: [{ v: "mend", share: 0.35 }] }, { id: "feedback", does: [{ v: "upgrade", n: 1 }] }],
   events: EVENTS, unknown: { event: 1 },
-  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [], sits: false }),
+  own: () => ({ far: 0, bag: [], signed: [], crossed: [], along: [] }),
   begin: (w) => void (w.s.difficulty === "regular" && w.hands.healthMax(MORE_ON_REGULAR)),
   came(w) {
     further(w);
@@ -68,9 +68,8 @@ export const book: Book<Mine> = {
   },
   parted: (w, card) => void w.s.own.crossed.push(card),
   won(w, { rank, result }) {
-    const { signed, sits } = result.own as Signed, from = mayCome(signed);
+    const { signed } = result.own as Signed, from = mayCome(signed);
     w.s.own.signed.push(...signed);
-    w.s.own.sits = sits;
     if (from.length > 0) w.ask({ ask: "chairs", from, came: null });
     if (rank === "hard" || (rank === "fight" && w.die("gear")() < 0.3)) findAny(w);
   },

@@ -100,7 +100,7 @@ export function paintKitchen(canvas: HTMLCanvasElement, t: number, w: number, h:
   const p = sheet(canvas, w, h, KITCHEN), gone = Math.max(0, t - HANGS), end = (WAY.to - WAY.from) / WAY.pace, walks = gone > 0 && gone < end;
   const x = WAY.from + Math.min(gone, end) * WAY.pace, pose = walks ? { pose: "walk", t: gone } : { pose: "stand", t };
   kitchen(p, gone === 0);
-  p.put(person("doug", { ...pose, day: 0, grey: 1, zoom: 1.2, slippers: true }), x, WAY.floor);
+  p.put(person("doug", { ...pose, day: 0, zoom: 1.2, slippers: true }), x, WAY.floor);
   if (gone > 0) (p.box(x + 15, WAY.floor - 68, 10, 13, LIST.paper, LINE), [0, 1, 2].forEach((i) => p.rect(x + 17, WAY.floor - 65 + i * 3, 6, 1, LIST.ink)));
 }
 
@@ -117,6 +117,20 @@ function sleeper(nth: number): Picture {
   asleep.set(n, had);
   return had;
 }
+/** What stands on the sill, its foot at x, y: something else at every window. */
+const ON_SILL: readonly ((p: Pen, x: number, y: number, t: number) => void)[] = [
+  () => undefined,
+  // A cat, awake, for it is not its deadline.
+  (p, x, y, t) => (p.box(x - 8, y - 9, 15, 9, "#5a5550", LINE), p.box(x - 12, y - 14, 9, 9, "#5a5550", LINE), p.rect(x - 12, y - 16, 2, 3, LINE), p.rect(x - 5, y - 16, 2, 3, LINE), p.rect(x - 10, y - 11, 1, t % 4 < 0.3 ? 1 : 2, "#d9d56a"), p.rect(x - 6, y - 11, 1, t % 4 < 0.3 ? 1 : 2, "#d9d56a"), p.rect(x + 6, y - 3 + (Math.floor(t * 2) % 2), 7, 2, LINE)),
+  // Three alarms, a quarter of an hour apart.
+  (p, x, y) => [0, 1, 2].forEach((i) => (p.box(x - 14 + i * 9, y - 7, 8, 7, "#2c2e36", LINE), p.rect(x - 12 + i * 9, y - 5, 1, 3, "#c06a55"), p.rect(x - 10 + i * 9, y - 5, 2, 1, "#c06a55"), p.rect(x - 10 + i * 9, y - 3, 2, 1, "#c06a55"))),
+  // A plant nobody has had time for.
+  (p, x, y) => (p.box(x - 6, y - 8, 11, 8, "#8a7d78", LINE), p.line(x, y - 9, x - 2, y - 18, "#6d7060"), p.line(x - 2, y - 18, x - 8, y - 12, "#6d7060"), p.line(x, y - 14, x + 7, y - 9, "#6d7060"), p.rect(x - 9, y - 13, 3, 4, "#7c7f6c"), p.rect(x + 6, y - 10, 3, 4, "#7c7f6c")),
+  // Books on how to sleep, and a mug.
+  (p, x, y) => (p.box(x - 12, y - 4, 20, 4, "#8b929e", LINE), p.box(x - 11, y - 8, 18, 4, "#a59d90", LINE), p.box(x - 5, y - 15, 8, 7, "#d5d3cb", LINE), p.rect(x + 3, y - 13, 2, 3, LINE)),
+  // A dumbbell.
+  (p, x, y) => (p.box(x - 11, y - 9, 5, 9, "#4d5260", LINE), p.box(x + 4, y - 9, 5, 9, "#4d5260", LINE), p.rect(x - 6, y - 6, 10, 3, LINE)),
+];
 /** `nth` says who it is: one fight's window is not the last one's. `floor`: how high up, so that a town's houses are not a tower's. */
 export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, tall: boolean): void {
   const p = sheet(canvas, w, h, WINDOW), [hair, light, dark] = HAIR[nth % 4]!, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
@@ -141,6 +155,7 @@ export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: 
   p.rect(x + half, y, 1, 74, LINE);
   p.rect(x + 85 - half, y, 1, 74, LINE);
   p.box(x - 8, y + 79, 102, 5, "#e2e0d8", LINE);
+  ON_SILL[nth % ON_SILL.length]!(p, x + 80, y + 79, t);
   // The arm out of the window, and the list: afterwards it hangs from the sill.
   const [lx, ly] = out ? [x + 58, y + 92 + sways] : [x + 58, y + 80];
   p.box(lx, ly, 24, 32, LIST.paper, LINE);

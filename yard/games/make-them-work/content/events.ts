@@ -85,7 +85,7 @@ export const EVENTS: Readonly<Record<string, Story>> = {
   retired: {
     says: "He retired at forty, and he has a schedule for it. Now is when he stretches.",
     named: { join: "Stretch with him", after: "Ask what comes after this" },
-    then: { join: "He writes down eleven minutes for you. You are ahead of the plan.", after: "He looks at the schedule for a long time. Then he sits down on the floor." },
+    then: { join: "He writes down eleven minutes for you. You are ahead of the plan.", after: "He looks at the schedule for a long time. Then he lies down on the floor." },
     choices: [
       { id: "join", price: [{ v: "hurt", n: 5 }], gain: [{ v: "upgrade", n: 1 }] },
       { id: "after", price: [], gain: [{ v: "heal", n: 9 }] },

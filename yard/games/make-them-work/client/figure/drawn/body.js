@@ -259,25 +259,25 @@ export class Figure {
 
   // ---- hands ----------------------------------------------------------------
   hands(N, B, ch, glove) {
-    const r = this.r, K = N.handS, both = glove
+    const r = this.r, K = N.handS, both = glove, fx = r.turned(B.base[2])[0] - r.turned([0, 0, 0])[0], lit = N.faceLit ? 1 - 2 * smooth(clamp(-fx / 0.6)) : 1, bias = 0.04 + (1 - lit) * 0.1 // as on the face, and a little more: so few pixels are soon all dark
     B.arm.forEach((a, i) => {
       glove = both && both.only != null && both.only !== i ? null : both
       const h = a.hand, D = h.d, Nn = h.n, S = mul(cross(D, Nn), i === 0 ? 1 : -1), m = this.mat(glove ? glove.mat : 'skin')
       const at = (x, y, z) => add(a.wrist, add(mul(D, x * K), add(mul(S, y * K), mul(Nn, z * K))))
-      const c = h.curl, part = r.addPart('hand' + i, { mat: m, group: 'hand' + i, line: 0.7, bias: 0.04 })
+      const c = h.curl, part = r.addPart('hand' + i, { mat: m, lit, group: 'hand' + i, line: 0.7, bias })
       const c1 = c * PI / 180 * 0.8, c2 = c * PI / 180 * 1.7, base = 3.5, f1 = 1.9, f2 = 1.7
       const p1 = [base + Math.cos(c1) * f1, Math.sin(c1) * f1], p2 = [p1[0] + Math.cos(c2) * f2, p1[1] + Math.sin(c2) * f2]
       this.tube(part, [[at(-0.6, 0, 0), 1.3 * K, 1.1 * K], [at(1.4, 0.1, 0), 1.8 * K, 1.15 * K], [at(base, 0, 0), 1.9 * K, 1.1 * K]], Nn, { cols: 8 })
       const fm = glove && glove.fingerless ? this.mat('skin') : m
-      const fp = r.addPart('fingers' + i, { mat: fm, group: 'hand' + i, line: 2, bias: 0.04 })
+      const fp = r.addPart('fingers' + i, { mat: fm, lit, group: 'hand' + i, line: 2, bias })
       const off = h.point ? -0.45 : 0, wd = h.point ? 1.3 : 1.75
       if (r.zoom > 1.5) for (let q = h.point ? 1 : 0; q < 4; q++) { // near by one sees four fingers
-        const y = 1.35 - q * 0.9, w = 0.62 - (q === 3 ? 0.08 : 0), s = q === 0 || q === 3 ? 0.9 : 1, k = r.addPart('finger' + i + q, { mat: fm, group: 'finger' + i + q, line: 0.35, weak: true, bias: 0.04 })
+        const y = 1.35 - q * 0.9, w = 0.62 - (q === 3 ? 0.08 : 0), s = q === 0 || q === 3 ? 0.9 : 1, k = r.addPart('finger' + i + q, { mat: fm, lit, group: 'finger' + i + q, line: 0.35, weak: true, bias })
         this.tube(k, [[at(base - 0.4, y, 0), w * K], [at(base + (p1[0] - base) * s, y, p1[1] * s), w * K], [at(base + (p2[0] - base) * s, y, p2[1] * s), w * 0.85 * K]], Nn, { cols: 7 })
       } else this.tube(fp, [[at(base - 0.3, off, 0), wd * K, 0.95 * K], [at(p1[0], off, p1[1]), wd * K, 0.9 * K], [at(p2[0], off, p2[1]), wd * 0.8 * K, 0.75 * K]], Nn, { cols: 8 })
-      if (h.point) this.tube(r.addPart('index' + i, { mat: fm, group: 'hand' + i, line: 2, thick: 1.5 }), [[at(base - 0.4, 1.2, 0), 0.8 * K], [at(base + 2, 1.2, 0.1), 0.75 * K], [at(base + 3.8, 1.2, 0.3), 0.7 * K]], Nn, { cols: 6 })
+      if (h.point) this.tube(r.addPart('index' + i, { mat: fm, lit, group: 'hand' + i, line: 2, thick: 1.5 }), [[at(base - 0.4, 1.2, 0), 0.8 * K], [at(base + 2, 1.2, 0.1), 0.75 * K], [at(base + 3.8, 1.2, 0.3), 0.7 * K]], Nn, { cols: 6 })
       const th = h.thumb ?? 0.6
-      this.tube(r.addPart('thumb' + i, { mat: fm, group: 'thumb' + i, line: 0.5, weak: true, thick: 1.25 }), [[at(0.9, 1.3, 0.4), 0.9 * K], [at(2.4, 1.9 + th * 0.7, 0.8 + (1 - th) * 0.6), 0.85 * K], [at(3.9, 1.7 + th * 1.4, 1.0 + (1 - th) * 1.1), 0.7 * K]], Nn, { cols: 6 })
+      this.tube(r.addPart('thumb' + i, { mat: fm, lit, group: 'thumb' + i, line: 0.5, weak: true, thick: 1.25 }), [[at(0.9, 1.3, 0.4), 0.9 * K], [at(2.4, 1.9 + th * 0.7, 0.8 + (1 - th) * 0.6), 0.85 * K], [at(3.9, 1.7 + th * 1.4, 1.0 + (1 - th) * 1.1), 0.7 * K]], Nn, { cols: 6 })
       if (glove && glove.cuff) { const d = norm(sub(a.wrist, a.elbow)); this.tube(r.addPart('glovecuff' + i, { mat: this.mat(glove.cuffMat || glove.mat), group: 'glovecuff' + i, line: 0.5, bias: 0.05 }), [[sub(a.wrist, mul(d, glove.cuff)), N.foreR + glove.wide], [add(a.wrist, mul(d, 0.5)), N.foreR + glove.wide * 0.6]], B.base[2], { cols: 10 }) }
       if (h.prop) this.prop(h.prop, a, at, i)
     })
@@ -301,7 +301,10 @@ export class Figure {
   head(N, B, person, ch) {
     const r = this.r, H = B.head, sh = this.headShape(N), scale = N.headS
     const beard = N.beard, rows = sh.length, m = this.mat('skin')
-    const part = r.addPart('head', { mat: m, group: 'head', line: 1.4, tones: N.heavy ? [0.02, 0.86, 2] : [0.24, 0.74, 2], paint: (u, v) => this.beard(N, u, v * 18.9 - 0.7) })
+    // The light stands at the right, and whoever walks to the left had their whole face in the dark, as if it were another skin.
+    // With N.faceLit it goes with the head: nothing changes as long as they look to the right (hands.md D3)
+    const o0 = r.turned([0, 0, 0]), fx = r.turned(H.m[2])[0] - o0[0], lit = N.faceLit ? 1 - 2 * smooth(clamp(-fx / 0.6)) : 1
+    const part = r.addPart('head', { mat: m, lit, group: 'head', line: 1.4, tones: N.heavy ? [0.02, 0.86, 2] : [0.24, 0.74, 2], paint: (u, v) => this.beard(N, u, v * 18.9 - 0.7) })
     // rings at even heights, so that v tells the height
     const S = [], n = 15
     for (let i = 0; i < n; i++) {
@@ -311,14 +314,14 @@ export class Figure {
     }
     this.loft(part, S, 20)
     const at = (x, y, z) => H.at([x * scale, y * scale, z * scale])
-    const nose = r.addPart('nose', { mat: m, group: N.noseL ? 'nose' : 'head', line: N.noseL ? 0.9 : 9, weak: true, noInner: true, noShadow: !!N.noseL, tones: N.heavy ? [0.02, 0.9, 2] : undefined, paint: N.noseL ? (u, v) => (v > 0.52 ? { mat: this.mat('nosetip') } : null) : null })
+    const nose = r.addPart('nose', { mat: m, lit, group: N.noseL ? 'nose' : 'head', line: N.noseL ? 0.9 : 9, weak: true, noInner: true, noShadow: !!N.noseL, tones: N.heavy ? [0.02, 0.9, 2] : undefined, paint: N.noseL ? (u, v) => (v > 0.52 ? { mat: this.mat('nosetip') } : null) : null })
     if (N.noseL) this.tube(nose, [[at(0, 11.2, 5.6), 0.7, 0.6], [at(0, 9.6, 5.9 + N.noseL * 0.16), 0.9 + N.noseL * 0.16, 0.8], [at(0, 7.6, 6.0 + N.noseL * 0.4), 0.9 + N.noseL * 0.42, 0.95], [at(0, 6.1, 6.1 + N.noseL * 0.5), 1.0 + N.noseL * 0.52, 1.25], [at(0, 5.4, 6.0 + N.noseL * 0.42), 0.8 + N.noseL * 0.42, 1.05]], H.m[0], { cols: 9 })
     else this.tube(nose, [[at(0, 9.6, 6.0), 0.6], [at(0, 8, 6.9 + N.nose * 0.5), 0.8], [at(0, 6.6 - N.noseDrop, 7.6 + N.nose), 1.15]], H.m[2], { cols: 8 })
-    const E = N.ear ?? 1, ears = N.oneEar ? [N.oneEar] : [-1, 1]; for (const s of ears) this.tube(r.addPart('ear' + s, { mat: m, group: 'ear' + s, line: E > 1.1 ? 0.2 : 0.8, bias: E > 1.1 ? 0.12 : -0.05 }), [[at(s * (6.4 + (E - 1) * 1.2), 8.4 - 1.8 * E, -1.0), 0.7 * E, (E > 1.1 ? 1.1 : 0.9) * E], [at(s * (6.9 + (E - 1) * 2.4), 8.4, -1.2), 0.8 * E, (E > 1.1 ? 1.75 : 1.35) * E], [at(s * (6.8 + (E - 1) * 2.4), 8.4 + 1.6 * E, -1.5), 0.6 * E, (E > 1.1 ? 1.5 : 1.1) * E]], H.m[2], { cols: 8 })
+    const E = N.ear ?? 1, ears = N.oneEar ? [N.oneEar] : [-1, 1]; for (const s of ears) this.tube(r.addPart('ear' + s, { mat: m, lit, group: 'ear' + s, line: E > 1.1 ? 0.2 : 0.8, bias: E > 1.1 ? 0.12 : -0.05 }), [[at(s * (6.4 + (E - 1) * 1.2), 8.4 - 1.8 * E, -1.0), 0.7 * E, (E > 1.1 ? 1.1 : 0.9) * E], [at(s * (6.9 + (E - 1) * 2.4), 8.4, -1.2), 0.8 * E, (E > 1.1 ? 1.75 : 1.35) * E], [at(s * (6.8 + (E - 1) * 2.4), 8.4 + 1.6 * E, -1.5), 0.6 * E, (E > 1.1 ? 1.5 : 1.1) * E]], H.m[2], { cols: 8 })
     if (E > 1.1) this.after.push(() => { for (const s of ears) if (r.zoom > 1.4) r.stroke([at(s * 8.7, 10.6, -0.4), at(s * 8.9, 10.2, -1.9), at(s * 8.9, 8.8, -2.1), at(s * 8.7, 7.6, -1.2)], this.code('skin', 1), 6, 'ear' + s); else r.stroke([at(s * 8.6, 9.4, -1.2), at(s * 8.4, 8.0, -1.1)], this.code('skin', 1), 6, 'ear' + s) })
     // neck
     const [a, b] = B.neck, nr = N.neckR
-    this.tube(r.addPart('neck', { mat: m, group: 'neck', line: 1, bias: -0.1, paint: (u, v) => (N.neckBeard > 0.02 && u > 0.3 && u < 0.8 && v > 0.45 && hash(Math.floor(u * 26), Math.floor(v * 9)) < N.neckBeard ? { mat: this.mat('stubble') } : null) }), [[sub(a, mul(norm(sub(b, a)), 1.5)), nr * 1.15], [mixV(a, b, 0.35), nr], [b, nr * 0.98, nr * 1.0], [H.at([0, 4.5, -2.4]), nr * 0.95]], B.base[2], { cols: 12 })
+    this.tube(r.addPart('neck', { mat: m, lit, group: 'neck', line: 1, bias: -0.1, paint: (u, v) => (N.neckBeard > 0.02 && u > 0.3 && u < 0.8 && v > 0.45 && hash(Math.floor(u * 26), Math.floor(v * 9)) < N.neckBeard ? { mat: this.mat('stubble') } : null) }), [[sub(a, mul(norm(sub(b, a)), 1.5)), nr * 1.15], [mixV(a, b, 0.35), nr], [b, nr * 0.98, nr * 1.0], [H.at([0, 4.5, -2.4]), nr * 0.95]], B.base[2], { cols: 12 })
   }
   // beard on the head: u round (0.5 is the front), y height over the chin
   beard(N, u, y) {

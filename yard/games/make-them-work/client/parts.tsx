@@ -7,6 +7,7 @@ import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Rules } from "../../../packages/run/src/index.ts";
@@ -16,16 +17,20 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { GOES, SHUT, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
+import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
 import { Board, Place } from "./figure/index.tsx";
 import { townOf } from "./town.ts";
 
 export type Props = ViewProps<Shape>;
+/** Where UNDO stands on every page between two fights: whoever goes for it as the page turns under the finger finds nothing else there (a player by hand, 2026-12-27). */
+export const CORNER = { desk: { right: 20, bottom: 20 }, phone: { right: 10, bottom: 8 } } as const;
 /** How high the bar over every page of a run is: as high as a finger is wide on a phone. */
 export const barOf = (phone: boolean): number => (phone ? 48 : 36);
 export const key = (k: string): ActionKey => k as ActionKey;
@@ -93,7 +98,8 @@ export function Bar(props: Props) {
         <>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Patience ${v.health} of ${v.healthMax}`} tip={{ title: `Patience ${v.health} of ${v.healthMax}`, line: "At 0 you give in, and the run is over." }} />{changed !== null && !phone && <Changed n={changed.health} phone={phone} />}</span>
           <span style={{ position: "relative", display: "inline-flex" }}><BarItem glyph="gold" n={`$${v.gold}`} valueOf="gold" label={`Petty cash: $${v.gold}`} tip={{ title: `Petty cash: $${v.gold}`, line: "Spent at closing-down sales." }} />{changed !== null && (phone ? <span style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 8, zIndex: 30, display: "flex", gap: 6 }}><Changed n={changed.health} phone /><Changed n={changed.gold} money phone /></span> : <Changed n={changed.gold} money phone={phone} />)}</span>
-          {[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
+          {/* On a phone what has changed takes the place of his clothes for as long as it stands. */}
+          <span className="row" style={{ gap: "inherit", flexWrap: "nowrap", alignItems: "center", visibility: phone && changed !== null ? "hidden" : undefined }}>{[...o.artifacts].sort((a, b) => SLOTS.indexOf(slotOf(a.id)) - SLOTS.indexOf(slotOf(b.id))).map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}</span>
         </>
       }
     />
@@ -126,7 +132,7 @@ export function Page(props: Props & Before & { readonly region: string; readonly
       {props.title !== undefined && (
         <div style={{ position: "absolute", left: (w - wide) / 2, top: under - high }}>
           <Board words={props.title} w={wide} h={high} posts={out} over={out ? (h - under) * 0.7 : b.over}>
-            {props.says !== undefined && <p data-words="story" style={{ margin: 0, fontSize: phone ? 17 : 20, lineHeight: 1.2, whiteSpace: "nowrap" }}>{props.says}</p>}
+            {props.says !== undefined && <p data-words="story" style={{ margin: 0, display: "flex", alignItems: "center", justifyContent: "center", height: phone ? 22 : 26, fontSize: phone ? 17 : 20, lineHeight: 1, whiteSpace: "nowrap" }}>{props.says}</p>}
           </Board>
         </div>
       )}
@@ -135,7 +141,7 @@ export function Page(props: Props & Before & { readonly region: string; readonly
       <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: under, bottom: foot, alignItems: "center", justifyContent: "center" }}>
         <Fitted room={h - under - foot - (phone ? 12 : 32)} gap={phone ? 10 : 24}>{props.children}</Fitted>
       </div>
-      {props.bare !== true && <UndoButton style={{ position: "absolute", right: 20, bottom: 20 }} />}
+      {props.bare !== true && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}
     </>
   );
 }
@@ -151,12 +157,16 @@ export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over
 /** A button that is only what it holds: a card, a picture. */
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
 
-const CARD = { w: 210, h: 292 } as const;
+/** On a phone they are laid out about as small as they are seen, and so their words are not shrunk with them. `few`: three beside a list. */
+const CARD = { desk: { w: 210, h: 292 }, phone: { w: 156, h: 213 }, few: { w: 180, h: 246 } } as const;
+/** What the marked words of a card mean, a line for each: said as one points at the card, and not at the word alone (a player by hand, 2026-12-27). */
+const meaning = (text: string): string => terms.terms.filter((t) => (t.forms ?? []).some((form) => new RegExp(`\\b(?:${form})\\b`).test(text))).map((t) => `${t.name}: ${t.short}`).join("\n");
 /** `short`: he can't pay for it, and it says so when it is pressed. */
 export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string; readonly short?: boolean }) {
+  const face = faceOf(props.id, props.level, props.uid, useAdds()), tip = useTip({ title: titleOf(face), line: meaning(face.text) || face.text }, { page: `c:${props.id}` }), size = CARD[useForm() !== "phone" ? "desk" : props.zone === "reward" ? "few" : "phone"];
   return (
-    <ActionButton actionKey={props.at} {...(props.short === true ? { reason: SHUT["pay"], short: "Too dear" } : {})} style={{ ...BARE, ...(props.short === true ? { filter: "brightness(.55) saturate(.6)" } : {}) }}>
-      <Card face={faceOf(props.id, props.level, props.uid, useAdds())} {...CARD} zone={props.zone} tips pick kindWord={false} />
+    <ActionButton actionKey={props.at} tip={tip} {...(props.short === true ? { reason: SHUT["pay"], short: "Too dear" } : {})} style={{ ...BARE, ...(props.short === true ? { filter: "brightness(.55) saturate(.6)" } : {}) }}>
+      <Card face={face} {...size} zone={props.zone} tips pick kindWord={false} />
     </ActionButton>
   );
 }

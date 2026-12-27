@@ -188,6 +188,10 @@ it("he wears the shells of the bosses she broke and of no others, and the story 
     return her(state).beasts.loy!.shells;
   };
   expect([wore(""), wore("loy_hornet")]).toEqual([["loy_king", "loy_robber", "loy_hornet", "loy_her"], ["loy_king", "loy_robber", "loy_her"]]);
-  const shown = (boss: string) => panelsOf(game, broke(boss).run, game.content.map!.scenes!.find((s) => s.id === "to-hasp")!.panels).map((p) => p.panel).filter((p) => Object.keys(game.content.enemies).some((id) => p.endsWith(`-${id}`)));
+  const told = (boss: string, way: string) => panelsOf(game, broke(boss).run, game.content.map!.scenes!.find((s) => s.id === way)!.panels).map((p) => p.panel);
+  const shown = (boss: string) => told(boss, "to-hasp").filter((p) => Object.keys(game.content.enemies).some((id) => p.endsWith(`-${id}`)));
   expect([shown("hornet").every((p) => p.endsWith("-hornet")), shown("hornet").length > 0, shown("somebody_new")]).toEqual([true, true, []]);
+  // 27: after four of the ten bosses nothing told that he has its shell, and a stranger never learned it.
+  const silent = ([[1, "to-hasp"], [2, "to-king"]] as const).flatMap(([act, way]) => Object.values(game.content.cases).filter((c) => c.act === act && c.tier === "boss" && told(c.enemies[0]!.enemy, way).length === told("somebody_new", way).length));
+  expect(silent.map((c) => c.name)).toEqual([]);
 });

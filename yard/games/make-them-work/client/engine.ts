@@ -57,6 +57,8 @@ function present(s: RunState<Mine>): View {
   return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: s.gold, moment };
 }
 
+/** A thing to wear in a sentence: "the Old Bike Helmet". */
+export const theThing = (id: string): string => ((name) => (/^(?:The|One|A|His) /.test(name) ? name : `the ${name}`))(words.name(id));
 export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
@@ -69,7 +71,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "take":
       return `Take ${words.name(a.card)}`;
     case "hold":
-      return `Take ${words.name(a.artifact)}`;
+      return `Take ${theThing(a.artifact)}`;
     case "pass":
     case "decline":
       return "Take none";

@@ -8,19 +8,20 @@ import type { Size } from "./ink.tsx";
 import { Fir, Page, Sleeper, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { Scene, over } from "./places.tsx";
+import { useOffer } from "./promo.tsx";
 
 const ACROSS = 7, X = 610, Y = 236, W = 88, H = 58, DX = 109, DY = 95;
 /** Where the paper lies on the lost picture, 1440 wide: over the town, between him at the left and Krampus at the right. */
 const LOST_X = 638;
 
-/** What the end says, by how many got one. */
-function lines(won: boolean, n: number): { readonly title: string; readonly line: string } {
+/** What the end says, by how many got one, and whether the offer still runs. */
+function lines(won: boolean, n: number, over: boolean): { readonly title: string; readonly line: string } {
   const found = n === 0 ? "Nobody found a present on the keyboard." : `${n} found a present on the keyboard.`;
-  return won ? { title: found, line: n === 0 ? "They think it was three o'clock." : "The others think it was three o'clock." } : { title: "Dawn. Limit reached.", line: `Resets next December. ${found}` };
+  return won ? { title: found, line: n === 0 ? "They think it was three o'clock." : "The others think it was three o'clock." } : { title: "Dawn. Limit reached.", line: `${over ? "Normal limits are back." : "The promotion is still on."} ${found}` };
 }
 
 export function DawnPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly won: boolean; readonly gave: readonly Developer[] }) {
-  const { size, phone, won, gave } = props, said = lines(won, gave.length), rows = Math.ceil(DEVELOPERS.length / ACROSS), got = new Set(gave.map((d) => d.id));
+  const { size, phone, won, gave } = props, said = lines(won, gave.length, useOffer() === 0), rows = Math.ceil(DEVELOPERS.length / ACROSS), got = new Set(gave.map((d) => d.id));
   return (
     <Page act={props.act} region="ending">
       {!won ? <LostScene size={size} phone={phone} gave={gave} /> : <Scene size={size}>

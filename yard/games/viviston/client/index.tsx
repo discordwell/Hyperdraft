@@ -45,7 +45,7 @@ import { Title } from "./title.tsx";
 import { hear, lies as learns } from "./lesson/when.ts";
 import { goesOnWith, needs } from "./needs.ts";
 import { routeOf } from "./route.ts";
-import { settled } from "./settled.ts";
+import { idle, settled } from "./settled.ts";
 import { stoodOf } from "./way-words.ts";
 import { putOn } from "./sheets.ts";
 import { STOP_GLYPHS, WAY_SIZE } from "./way.ts";
@@ -57,7 +57,6 @@ const fitted = (Of: View<Shape>): View<Shape> => (props) => {
 };
 /** A little of it whenever the page has nothing else to do; and none while something is still on its way to it, or a press waits for the next page (measured 2026-12-24: a second of this lay before a fight that was asked for). */
 function spare(work: Iterator<unknown>): void {
-  const idle = window.requestIdleCallback ?? ((go: () => void) => setTimeout(go, 60));
   const go = (): void => { if (awaited().length > 0 || "waits" in document.documentElement.dataset) setTimeout(() => idle(go), 400); else if (work.next().done !== true) idle(go); };
   idle(go);
 }
@@ -130,7 +129,7 @@ export default defineGame<Shape>({
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
-  words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
+  words: { title: TITLE, hook: TITLE_WORDS.hook, over: { won: null, lost: null }, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING, ...(SMALL === null ? {} : { small: SMALL }) },
   // The fight is a page of ours, and no scene stands on the shell's canvas.
   stage: { pages: [], poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },

@@ -144,6 +144,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "grab": case "pass": return holds(id, e);
       // Each hand by itself; where there are several each is a step higher than the one before.
       case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), nears: nears(e), ...meets(e), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
+      // A blow runs up a chain of hands: each a step higher.
+      case "passes": return sound.squeeze(Math.min(20, n), { step: Number(e.at ?? 0) });
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();

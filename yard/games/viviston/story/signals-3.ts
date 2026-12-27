@@ -1,4 +1,4 @@
-// The events of 27 December 2026 (asked for so by the owner: "We need some more variety in events. I feel like every time I've played I've gotten that Will event chain, it's not bad. We just need more.").
+// The events of 27 December 2026 (asked for so by the owner: "We need some more variety in events.").
 // What stands at the head of `signals.ts` holds here as well. The reasons: story/REASONS.md.
 //
 // The first of the crew to go home writes, and it is one of six: Wilf (`signals.ts`), or one of these five, each with a story and choices of their own. Which of them it is: `leaver` in rules/returns.ts.
@@ -17,8 +17,8 @@ export const MORE_TALES = {
     picture: "People on a heap of ship's plates in a street, handing long crates up from one to the next. A small woman at the top takes them.",
     says: ["Nadia, the first of your crew to go home, went to Viviston instead.", "She is fighting the Court there, street by street, and her people have run out of weapons."],
     choices: [
-      { id: "arms", label: "Send her a container of weapons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "promise", id: "nadiaBack" }] },
-      { id: "own", label: "Send her the last weapon you took", price: [{ v: "giveBack" }], gain: [{ v: "lights", n: 6 }, { v: "next", how: "unseen" }] },
+      { id: "arms", label: "Send her a container of weapons", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 2 }, { v: "next", how: "unseen" }, { v: "promise", id: "nadiaBack" }] },
+      { id: "own", label: "Send her the last weapon you took", price: [{ v: "giveBack" }], gain: [{ v: "lights", n: 7 }] },
     ],
   },
   nadiaBack: {

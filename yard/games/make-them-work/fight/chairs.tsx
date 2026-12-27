@@ -16,12 +16,12 @@ import { canCome } from "./door.ts";
 import { useQuiet } from "../client/carry.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
-import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
+import { Bar, Behind, CORNER, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
 import { CHAIRS } from "./along.ts";
 import { Bits } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
 import { PEOPLE, inSentence } from "./people.ts";
-import { jobOf, signsOf } from "./says.ts";
+import { type Bit, jobOf, signsOf } from "./says.ts";
 
 /** Who is held: one who signed, or one of the chairs. */
 type Held = { readonly who: string; readonly chair: number | null };
@@ -88,13 +88,13 @@ export function ChairsPage(props: Props) {
           </div>
           {Array.from({ length: CHAIRS }, (_, i) => {
             const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
-            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Moves here" : along.length < CHAIRS ? (who === null ? "Sits down here" : phone ? "Before this one" : `Before ${inSentence(who).replace("The ", "the ")}`) : ((goes) => (phone ? goes : `${inSentence(who!)} ${goes}`))(over ? "goes home" : "would go home");
             return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
         <span style={{ ...PLATE, marginRight: aside, fontSize: phone ? 12 : 17 }}>{phone && stays ? `${PEOPLE[top_]!.name}: “${OWNER_STAYS}”` : along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
-      <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
+      <div className="row" style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"], gap: 10, flexWrap: "nowrap", alignItems: "flex-end" }}><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /><UndoButton /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
     </div>
   );
@@ -107,13 +107,15 @@ const plate = (phone: boolean) => ({ display: "inline-flex", alignItems: "center
 const wordsOf = (who: string) => ({ title: PEOPLE[who]!.name, line: jobOf(who, 1, 0) });
 
 type Takes = { readonly onPointerDownCapture?: (e: Press) => void; readonly onClickCapture?: (e: { stopPropagation(): void; preventDefault(): void }) => void };
+/** What somebody does, in signs; and that they go up a step every morning, which is the whole reason to take them. */
+const bitsOf = (who: string): readonly Bit[] => [...signsOf(who, 1, 0), ...(PEOPLE[who]!.odd === "rises" ? [{ mark: "+" }, { sign: "step" } as const] : [])];
 function Signed(props: { readonly who: string; readonly w: number; readonly h: number; readonly phone: boolean; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly takes: Takes }) {
   const { who, w, h, phone } = props;
   return (
     <span data-comes={who} {...props.takes} style={{ display: "block", width: w, touchAction: "none", opacity: props.faint ? 0.3 : 1 }}>
       <UiButton control={`comes:${who}`} selected={props.picked} tip={useTip(wordsOf(who))} label={PEOPLE[who]!.name} onClick={props.onPick} style={{ width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", cursor: "grab", minWidth: 0, outline: props.picked ? "4px solid var(--focus)" : undefined }}>
         <Standing who={who} h={h} pose="signed" phone={phone} />
-        <span style={plate(phone)}><Bits of={signsOf(who, 1, 0)} size={phone ? 11 : 17} /></span>
+        <span style={plate(phone)}><Bits of={bitsOf(who)} size={phone ? 11 : 17} /></span>
         <b style={{ fontSize: phone ? 11 : 15, lineHeight: 1.05, height: phone ? 23 : 32, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{PEOPLE[who]!.name}</b>
       </UiButton>
     </span>
@@ -125,15 +127,16 @@ function Chair(props: { readonly nth: number; readonly who: string | null; reado
   const inside = (
     <>
       {who === null ? <span style={{ position: "relative", display: "block", width: "100%", height: h }}><Empty h={h} /></span> : <Standing who={who} h={h} pose="wait" phone={phone} />}
-      <span style={{ ...plate(phone), visibility: who === null ? "hidden" : undefined }}><Bits of={who === null ? [{ n: "0" }] : signsOf(who, 1, 0)} size={phone ? 11 : 17} /></span>
-      <b style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, height: phone ? 24 : 34, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{who === null ? "" : PEOPLE[who]!.name}</b>
+      <span style={{ ...plate(phone), visibility: who === null ? "hidden" : undefined }}><Bits of={who === null ? [{ n: "0" }] : bitsOf(who)} size={phone ? 11 : 17} /></span>
+      <b style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, height: phone ? 24 : 34, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{who !== null && <span style={{ background: "var(--ink)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}>{PEOPLE[who]!.name}</span>}</b>
     </>
   );
   const look = { width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", minWidth: 0, background: "color-mix(in srgb, var(--game-week) 22%, transparent)", color: "var(--paper)", border: `3px ${act !== null ? "dashed var(--focus)" : "solid var(--game-kerb)"}`, ...(props.over && act !== null ? { borderStyle: "solid", background: "color-mix(in srgb, var(--focus) 34%, transparent)" } : {}), ...(props.picked ? { outline: "4px solid var(--focus)" } : {}) } as const;
   return (
     <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint || props.dim ? 0.35 : 1 }}>
       {act !== null && !props.picked ? <ActionButton actionKey={act} tip={tip} onPressed={props.onSeated} style={look}>{inside}</ActionButton> : <UiButton control={`chair:${nth}`} tip={tip} label={who === null ? `Chair ${nth + 1}, empty` : PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
-      {says !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, bottom: "100%", background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
+      {/* On a phone it stands in the chair: above it is the row one chooses from. */}
+      {says !== null && <span className="display" style={{ position: "absolute", left: 0, right: 0, ...(phone ? { top: 0 } : { bottom: "100%" }), background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
     </span>
   );
 }

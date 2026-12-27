@@ -40,6 +40,7 @@ import { deedChips, OnTheSack, PartsIn } from "./kept.tsx";
 import type { PaidFace } from "./light.tsx";
 import { WHOLE } from "../content/deeds.ts";
 import { LIMIT } from "../content/limit.ts";
+import { isDeer } from "../content/things.ts";
 import { tokens } from "../content/deeds.ts";
 import { ASLEEP, PIN, laterOf, wholeIn, wholeThen, whySays } from "../content/signs.ts";
 import { setNight, setTall } from "./told.ts";
@@ -284,7 +285,7 @@ function Table(props: Props & { readonly dress?: Dress | null; readonly o: Obser
   const thenOf = (uid: number): readonly Later[] => ((o as Tried).ahead ?? []).slice(1).map((t, i) => { const does = t.foes[uid], also = t.also[uid], is = laterOf(i + 1, does, also); return { when: is.title, intent: intentOf(does ?? null, false, also), says: is.line }; });
   // Whoever is away stands beside the hand: it gives up that much of its row where its cards would lie there. Seven or more need all of it to show their text, and then they stand over the piles.
   // With Fable the row gives up its right end for the card that stays, beside END TURN.
-  const fable = dealt && o.run.relics.some((r) => `${r.relic}` === "fable"), inRow = cards.length + (fable && keptIn(m) === null ? 1 : 0);
+  const fable = dealt && o.run.relics.some((r) => isDeer(r.relic, "fable")), inRow = cards.length + (fable && keptIn(m) === null ? 1 : 0);
   const away = (o as Tried).away ?? [], over = !phone && inRow > 6, gives0 = !phone && !over && away.length > 0 && inRow > 5 ? BESIDE.from + BESIDE.w + 10 - (l.hand.x - l.window.x) : 0, whole = { ...l.hand, x: l.hand.x + gives0, w: l.hand.w - gives0 };
   const keeps = fable ? rowBeside(whole, phone) : null, row = keeps?.row ?? whole;
   const side = keeps === null ? undefined : sideOf(m, send, { place: keeps.place, lay: (n) => layHand(n, row.w, l.cards), phone });

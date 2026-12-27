@@ -1,4 +1,4 @@
-// Who has come: a boss's name, said once in the largest letters of the game on the bare wall beside him, as he comes to a
+// Who has come: a boss's name, or whom a hard fight is against, said once in the largest letters of the game on the bare wall beside him, as he comes to a
 // stop or is lit (beats.tsx `BOSS_COMES`), while her cards are dealt under it. It grinds out from behind him at one speed and
 // stops dead.
 
@@ -9,16 +9,16 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { BOSS_COMES } from "./beats.tsx";
 import { wayOf } from "../content/keys.ts";
 import type { BossIn } from "./shape.tsx";
-import { weightOf } from "./table.tsx";
+import { kindOfFoe, weightOf } from "./table.tsx";
 import { paceOf } from "./pace.ts";
 import { INK_EDGE, clamp01, useSince } from "./sum.tsx";
 
 /**
- * The boss among the foes a page lays out (table.tsx `laidFoes`), by his name, and the way he fights, where he has more than one; "" for a fight with none. The page's
+ * The boss, or whoever a hard fight is against, among the foes a page lays out (table.tsx `laidFoes`), by his name, and the way he fights, where he has more than one; "" for a fight with none. The page's
  * own observation still has the one who fell while the next one stands in his place, and the layout has none for him.
  */
 export const bossName = (enc: EncounterView): { readonly uid: number | null; readonly name: string; readonly way: string | null } => {
-  const boss = enc.enemies.find((e) => weightOf(e.enemy) === "boss");
+  const boss = enc.enemies.find((e) => weightOf(e.enemy) === "boss") ?? enc.enemies.find((e) => kindOfFoe(e.enemy) === "hard");
   return { uid: (boss?.uid as number | undefined) ?? null, name: boss?.name ?? "", way: boss === undefined ? null : wayOf(String(enc.case.id)) };
 };
 /** The way's name, under his: of his letters' size, and how far under, of its own. */

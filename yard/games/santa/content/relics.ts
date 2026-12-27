@@ -3,6 +3,7 @@
 
 import type { Condition, Effect, Passives, RelicDef, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
 import { nextFights, relicId } from "../../../packages/core/src/index.ts";
+import { GUESTS } from "./things.ts";
 import { limit } from "./words.ts";
 import type { Turn } from "./night.ts";
 
@@ -23,6 +24,19 @@ const kept = (rarity: RelicDef["rarity"], id: string, name: string, worth: numbe
 const theirs = (id: string, name: string, worth: number, says: string | null, passives: Passives = none, more: Partial<RelicDef> = {}): Kept => kept("uncommon", id, name, worth, says, passives, { place: { at: "caller" }, ...more });
 
 const RARE = ["candle", "bell", "timer", "plant"].map(relicId);
+
+/** The four that pull the sleigh, each by what it does. */
+const DEER = {
+  haiku: ["Haiku", "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."],
+  sonnet: ["Sonnet", "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."],
+  // (the owner, 2026-12-25) The second time is whole, not at half strength.
+  opus: ["Opus", "After each clock reset, the first card you pay 3 or more tokens for works a second time."],
+  fable: ["Fable", "Put a card in Fable's place to keep it. It costs 1 less next turn."],
+} as const;
+export type Deer = keyof typeof DEER;
+export const DEERS = Object.keys(DEER) as readonly Deer[];
+/** The same one for a few fights (events.ts `guest`). */
+const GUEST_DEER = DEERS.map((id) => theirs(`${GUESTS}${id}`, `Guest Pass: ${DEER[id][0]}`, 7, `${DEER[id][0]} pulls for {next}. ${DEER[id][1]}`, none, { fights: 3 }));
 
 const ALL: readonly Kept[] = [
   theirs("tomasz", "Open Umbrella", 5, "You start each fight with 10 Block.", each("encounterStart", block(10))),
@@ -57,12 +71,12 @@ const ALL: readonly Kept[] = [
   theirs("wifi", "Somebody Else's Wireless", 5, "In {next}, each reset gives you 2 more tokens.", none, { fights: 3 }),
   theirs("dark", "Pulled Plug", 6, "In your next fight, no foe does anything on turn 1.", none, { fights: 1 }),
 
+  // Of the promotion (after.ts): one more to open, and it runs out tonight; and one of the four on trial.
+  theirs("tonight", "A Reset That Expires", 5, "In {next}, you have 1 more present to open. If you don't open it there, it is gone.", none, { fights: 1 }),
+  ...GUEST_DEER,
+
   // Who goes in front: one from the first step of the night, one more after each boss.
-  kept("boss", "haiku", "Haiku", 9, "Each turn, the first 2 cards you play with a normal cost of 1 cost 0."),
-  kept("boss", "sonnet", "Sonnet", 9, "If you have tokens left at a reset, you keep them as well as the new ones, and gain 3 more."),
-  // (the owner, 2026-12-25) The second time is whole, not at half strength.
-  kept("boss", "opus", "Opus", 9, "After each clock reset, the first card you pay 3 or more tokens for works a second time."),
-  kept("boss", "fable", "Fable", 9, "Put a card in Fable's place to keep it. It costs 1 less next turn."),
+  ...DEERS.map((id) => kept("boss", id, DEER[id][0], 9, DEER[id][1])),
 
   kept("common", "mug", "Cold Coffee", 3, "You start each fight with 2 more cards."),
   kept("common", "lanyard", "Old Lanyard", 3, "Your maximum health goes up by 8, and you get 8 health back.", none, { maxHp: 8 }),
@@ -73,6 +87,8 @@ const ALL: readonly Kept[] = [
   kept("common", "walkie", "Walkie-Talkie", 4, "At each reset, send a subagent. Next turn it deals 10 damage to the weakest foe.", when([{ op: "delay", effect: [limit("home", 1), limit("weakest", 10)], fixed: "now" }], "reset", "opened")),
   kept("common", "blanket", "Grey Blanket", 4, "Each time you give a present away, you get 8 health back."),
   kept("common", "string", "Cookie on a String", 2, "At each vending machine, the first thing you buy is half price.", run("fenceFirst", { delta: 50 })),
+  // While supplies last.
+  kept("common", "stickers", "Sticker Pack", 4, "Every card you are offered or can buy is improved. The stickers last for {next}.", none, { fights: 4 }),
   kept("uncommon", "cracker", "Party Cracker", 4, "Each time you open a present, deal 14 damage to every foe.", when(everybody(14), "opened")),
   kept("uncommon", "cardindex", "Card Index", 5, "At each reset, draw 2 more cards."),
   kept("uncommon", "moth", "Moth in the Logbook", 5, "Every foe starts the fight with 3 Faults.", each("encounterStart", [{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }])),
@@ -89,6 +105,8 @@ const ALL: readonly Kept[] = [
   kept("uncommon", "stapler", "Stapler", 5, "At the start of each middle turn, deal 7 damage to every foe.", on("middle", everybody(7))),
   kept("rare", "candle", "Candle End", 7, "On each dry turn, the first card you play costs 0."),
   kept("rare", "bell", "Sleigh Bell", 6, "Each reset gives you 3 more tokens. Each hit on you deals 2 more damage."),
+  // New activity fills it at half speed.
+  kept("rare", "meter", "Half-Speed Meter", 7, "On each full turn, your cards cost half, rounded up."),
   kept("rare", "timer", "Wind-Up Timer", 7, "In each fight, the first clock reset comes after 2 turns instead of 3, without a middle turn."),
   kept("rare", "plant", "Plant Nobody Waters", 6, "At the start of each dry turn, gain 1 token and 5 Block.", on("dry", [limit("gain", 1), ...block(5)])),
 ];

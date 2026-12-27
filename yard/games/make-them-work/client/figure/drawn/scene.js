@@ -289,19 +289,21 @@ export class Lost {
 
 // A motel, ten past six in the evening: he gets up, she comes off her shift. For one moment they are in the same room.
 const PASS = { meet: 3.9, stop: 1.15, end: 11 }
+// where each stops: between them there is room for two hands and air before his nose, and his neck hangs far out on the first days (tools/meet.mjs)
+const STOPS = (style) => { const more = mix(18, 13, style); return { his: 157.4 - more / 2, hers: 215.5 + more / 2 } }
 export class Pass {
   constructor({ day = 0.4, gear = {} } = {}) {
     this.t = 0; const Z = 1.5; this.day = day; this.p = hero(day, gear); this.q = CAST.tess.make(); this.a = new Cut(150, 190, 172, { zoom: Z, pitch: 5, x: 75 }); this.b = new Cut(190, 190, 172, { zoom: Z, pitch: 5, x: 95 }); this.p.colours = { ...this.p.colours, ...all({ cup: '#ece4d2', lid: '#8a5f4a' }) }
   }
   tick(dt) {
-    this.t += dt; const t = Math.min(this.t, PASS.end), { meet, stop } = PASS, style = smooth(this.day), he = blank(), she = blank(), on = t > meet && t < meet + stop, k = smooth((t - meet) / 0.25) * smooth((meet + stop - t) / 0.3)
+    this.t += dt; const t = Math.min(this.t, PASS.end), { meet, stop } = PASS, style = smooth(this.day), { his, hers } = STOPS(style), he = blank(), she = blank(), on = t > meet && t < meet + stop, k = smooth((t - meet) / 0.25) * smooth((meet + stop - t) / 0.3)
     // he: sits up on the bed's edge, yawns, gets up, and goes out of the door
-    const up = smooth((t - 1.3) / 0.7), gone = Math.max(0, t - meet - stop), goes = t > 2 && !on; let x = 108; if (t > 2) x += (Math.min(t, meet) - 2) * 26; x += gone * 34; this.hx = x
+    const up = smooth((t - 1.3) / 0.7), gone = Math.max(0, t - meet - stop), goes = t > 2 && !on; let x = 108; if (t > 2) x += (Math.min(t, meet) - 2) * (his - 108) / (meet - 2); x += gone * (359.7 - his) / (PASS.end - meet - stop); this.hx = x
     if (goes) walk(he, (t * 1.05) % 1, style, Math.min(1, smooth((t - 2) / 0.3), t < meet ? smooth((meet - t) / 0.25) : smooth(gone / 0.3))); if (up < 1) { SITS(he, 1 - up); he.chair = null; he.foot[0].z += 8 * (1 - up); he.foot[1].z += 9 * (1 - up) } he.noSign = true
     if (t < 1.4) { he.face.mouth = { open: 3, w: 0.8, teeth: true }; he.face.lid = -1; he.headPitch -= 12 } else he.face.lid = 0.75
-    he.arm[0] = { w: k, at: (B) => ({ p: add(B.sh[0], add(mul(B.base[2], 20), [0, 6, 0])), d: add([0, 1, 0], mul(B.base[2], 0.25)), n: B.base[2], pole: [-0.4, -1, 0], curl: 6, thumb: 0.8 }) }; if (on) { he.yaw = 26; he.headYaw = 12; he.face.mouth = { l: 0.7, r: 0.9 } }
+    he.arm[0] = { w: k, at: (B) => ({ p: add(B.sh[0], add(mul(B.base[2], 24.5), [0, 7, 0])), d: add([0, 1, 0], mul(B.base[2], 0.25)), n: B.base[2], pole: [-0.4, -1, 0], curl: 6, thumb: 0.8 }) }; he.neckF -= 34 * (1 - style) * k; if (on) { he.yaw = 42; he.headYaw = 0; he.face.mouth = { l: 0.7, r: 0.9 } }
     // she: in through the door, slowly, past him, and onto the bed as she is
-    const lies = smooth((t - 8.2) / 0.55), sx = 338 - Math.min(t, meet) * 31.4 - gone * 27; this.sx2 = Math.max(sx, 126); const steps = !on && sx > 126; if (steps) walk(she, (t * 0.92 + 0.3) % 1, 0.25, t < meet ? smooth((meet - t) / 0.25) : smooth(gone / 0.3)); she.yaw = -108; she.bend += 5; she.headPitch += 6; she.face.lid = 0.6
+    const lies = smooth((t - 8.2) / 0.55), sx = 338 - Math.min(t, meet) * (338 - hers) / meet - gone * (hers - 130) / (8.2 - meet - stop); this.sx2 = Math.max(sx, 126); const steps = !on && sx > 126; if (steps) walk(she, (t * 0.92 + 0.3) % 1, 0.25, t < meet ? smooth((meet - t) / 0.25) : smooth(gone / 0.3)); she.yaw = -108; she.bend += 5; she.headPitch += 6; she.face.lid = 0.6
     she.arm[1] = { w: k, at: (B) => ({ p: add(B.sh[1], add(mul(B.base[2], 20), [0, 9, 0])), d: add([0, 1, 0], mul(B.base[2], 0.25)), n: B.base[2], pole: [0.4, -1, 0], curl: 6, thumb: 0.8 }) }; if (on) { she.yaw = -96; she.headYaw = 14; she.headPitch = 0; she.face.mouth = { l: 0.9, r: 0.7 } }
     if (lies > 0) { she.yaw = -108 - 12 * lies; she.lie = 90 * lies; she.face.lid = -1; she.headYaw = 30 * lies; for (const i of [0, 1]) { she.foot[i].z -= i * 5; she.arm[i] = { w: lies, at: (B) => ({ p: add(B.sh[i], add(mul(B.base[2], 9), [0, 16, 0])), d: [0, 1, 0.1], n: B.base[2], pole: [i ? 1 : -1, 0, 0], curl: 20 }) } } }
     this.lies = lies; this.a.draw(this.p, he); this.b.draw(this.q, she); this.late = t

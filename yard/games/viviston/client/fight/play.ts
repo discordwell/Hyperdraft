@@ -1,11 +1,12 @@
 // A turn played out: each thing that happened gets its moment, and changes the numbers on the board as it happens. How
 // long a turn takes is known beforehand (`lasts`), because the page waits for it.
 
+import { lasts as cracks, passes } from "./crack-time.ts";
 import type { Spot } from "./arms-types.ts";
 import type { Leaves } from "./ends.ts";
 import { CROSSES } from "./clasps.ts";
 import { gape } from "./gape.ts";
-import { DEATH, STILL, homes } from "./ends.ts";
+import { DEATH, STILL, homes, FREED } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
 import { lateAs } from "./late.ts";
@@ -160,11 +161,11 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), row = rows(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
   const home = fetched(events, brief), isBack = (e: Ev): boolean => home.of.has(e.id ?? "") && (e.t === "returns" || (e.t === "stow" && events.findLastIndex((q) => q.t === "returns" && q.id === e.id) < events.indexOf(e)));
-  const lastly = !brief && events.some((e) => e.t === "won"), runs = (e: Ev): boolean => e.t === "bleed" && e.rib != null;
-  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return isBack(e) ? 0 : falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? REVOLTS : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
-  if (events.every((e) => QUIET.has(e.t) || (e.t === "stow" && e.arm === undefined) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
+  const free = freeing(events), /** With that the page belongs to who draws the end of it, and what is told after it takes no time. */ past = free === null ? Infinity : events.indexOf(free), lastly = !brief && free === null && events.some((e) => e.t === "won"), runs = (e: Ev): boolean => e.t === "bleed" && e.rib != null;
+  const takes = (e: Ev): number => { if (e === free) return brief ? FREED.still : FREED[e.why === "lit" ? "lit" : "broken"]; if (events.indexOf(e) > past) return 0; const far = flies.get(e), hands = row.get(e); if (hands !== undefined && !along.has(e)) return hands.takes - hands.soon; return isBack(e) ? 0 : falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : lastly && runs(e) ? RUNS_OUT : called(events, e) ? REVOLTS : e.t === "crack" ? cracks(e.hands?.length ?? 0) * (brief ? 0.4 : 1) : crosses(e) && crosses(events[events.indexOf(e) + 1]) ? 0 : ofItself(e); };
+  if (events.every((e) => QUIET.has(e.t) || (e.t === "stow" && e.arm === undefined) || (TAKES[e.t] === undefined && e.t !== "won" && e !== free && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
-  const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || falling(e) > 0 || ((dies || lastly) && runs(e));
+  const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => e === free || LAST.has(e.t) || e.t === "crack" || falling(e) > 0 || ((dies || lastly) && runs(e));
   const own = (e: Ev): number => (slow(e) ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
   // The first blow needs its time to come in. What burns her runs meanwhile, and the rest makes good what it can: a turn is hardly longer for it (asked for by the lead, 2026-12-23).
   const first = events.findIndex((e, i) => HITS.has(e.t) || crosses(e) || e.t === "land" || e.t === "blast" || cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, waits = first < 0 || events.some((e) => falling(e) > 0) ? 0 : Math.max(0, (events[first]!.t === "land" ? DIVES : COMES) - before), all = sum(events) * k + TAIL, early = new Map<Ev, number>(); let meanwhile = before;
@@ -188,8 +189,10 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (i > broke && e.t === "change" && fell.has(e.id) && events[i - 1]?.t === "break") at += LOOSE;
     // A great one has its own end, and only then what was won goes home, and with that what fell off it.
     const goes = i > broke && e.t === "stow" && fell.has(e.id); if (goes && over) at += AFTER;
-    if ((e.t === "won" || goes) && !brief && !over && !follows) { over = true; at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : []))); }
+    if ((e.t === "won" || goes) && !brief && !over && !follows && free === null) { over = true; at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : []))); }
     if (e.act === FALLS_ON && e.t === "act") more.push({ at: at + falling(e) - 1, e: { t: "falls", id: e.by ?? "", n: events.reduce((n, q) => n + (HITS.has(q.t) && q.by === e.by ? (q.n ?? 0) : 0), 0) }, takes: 0 });
+    // From hand to hand up the chain, each with its number, and then the last one over to the ship (crack.ts).
+    if (e.t === "crack") { const all = e.hands ?? [], k_ = brief ? 0.4 : 1; passes(all.length).forEach((ms, j) => more.push({ at: at + ms * k_, e: { t: "passes", arm: all[j]![0] ?? "", n: all[j]![1], at: j, from: all[j + 1]?.[0] ?? all[j - 1]?.[0] ?? "" }, takes: 0 })); more.push({ at: at + (passes(all.length).at(-1) ?? 0) * k_, e: { t: "flung", arm: all.at(-1)?.[0] ?? "", to: e.to ?? "" }, takes: 0 }); }
     if (e.t === "lost") more.push(...DEATH.beats.map((ms, n): Beat => ({ at: at + ms, e: { t: "heart", n }, takes: 0 })), { at: at + DEATH.goes, e: { t: "goes" }, takes: 0 });
     if (e.t === "grab" && !brief && changes(events, e)) at += BREATH;
     if (far !== undefined) thrown.set(e, { at, pace });
@@ -210,7 +213,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
       more.push({ at: from + then * pace, e: { ...one, t: "grips", in: CLENCH * pace, ...left, ...(step === null ? {} : { at: step }) }, takes: CLENCH * pace });
       if (stays > 0) more.push({ at: from + (then + CLENCH) * pace, e: { ...one, t: "gives" }, takes: stays * pace });
     }
-    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e: e.t === "stow" && !brief && events.some((q, j) => j > i && q.arm === e.arm && changes(events, q)) ? { ...e, in: BREATH } : e, takes: (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
+    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at: from, e: e.t === "stow" && !brief && events.some((q, j) => j > i && q.arm === e.arm && changes(events, q)) ? { ...e, in: BREATH } : e, takes: e.t === "crack" ? takes(e) : (far ?? hands?.takes ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
     if (HITS.has(e.t) || e.t === "blast") struck = from; if (e.t === "hurt" && e.by === "ram" && e.id !== undefined) ran.set(e.id, from);
     at += own(e) * pace + (slow(e) ? takes(e) : 0) + (tears_?.takes ?? 0);
     // The last of those that answer a throw may close after it has hit.
@@ -243,6 +246,10 @@ function evening(list: readonly Beat[], ms: number, s: Stage, v: Fight): Beat[] 
   return [...list.map((b) => ({ ...b, at: moved.get(b) ?? b.at })), ...holds.map((b, i): Beat => ({ ...b, at: from + step * i, takes: 0 }))].toSorted((a, b) => a.at - b.at);
 }
 
+/** The battle over the city is won with this: whoever is left turns and runs (`flees` in fight/engine.ts). */
+export const freeing = (events: readonly Ev[]): Ev | null => events.find((e) => e.t === "flees") ?? null;
+/** Whoever is left then. */
+export const runningIn = (e: Ev): readonly string[] => (e.to as unknown as readonly string[] | null | undefined) ?? [];
 /** After these there is no fight. */
 const LAST: ReadonlySet<string> = new Set(["won", "lost"]);
 /** Where a hit is seen before what was told ahead of it, a hull goes down in the order it is seen: what it has left after each hurt. It had gone up again (asked for so, 2026-12-24). */
@@ -258,7 +265,7 @@ function sinks(told: readonly Beat[]): ReadonlyMap<Ev, number> {
 /** What is only a moment to wait: a turn that is cut short has none of it. */
 /** So many ms before a hand has it there the page says `down`: a sound has a beginning, also in a turn that plays twice as fast; and a press before that puts it there at once, and the sound with it (asked for so, 2026-12-24). */
 const AHEAD = 240;
-const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives", "looms", "tears"]);
+const WAITS: ReadonlySet<string> = new Set(["lull", "heart", "grips", "gives", "looms", "tears", "crack", "passes", "flung"]);
 export type Playing = { readonly ms: number; readonly last: boolean; begun: boolean; /** Whether anything happened. */ to(t: number, stage: Stage, view: Fight): boolean; /** Whatever is left, at once. */ rest(stage: Stage, view: Fight): void };
 /** `leaves`: with these events the last ship is gone, and whose it was. */
 export function play(told_: readonly Ev[], leaves: Leaves | null, brief = false, longer = NOBODY): Playing {
@@ -364,6 +371,8 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         if (e.by === "hands") { s.yields(id); break; }
         if (e.by === "ram") { s.runDown(id, n); break; }
         if (e.by === "storm") s.jolt(1);
+        // What a whole chain has thrown lands: she feels it in every hand.
+        if (events.some((q) => q.t === "crack" && q.who === e.by)) s.jolt(Math.min(1, n / 240));
         s.shake(id, 1); if (!s.flies(id) && !s.flies(e.by ?? "")) { bits(s.body(id), "#8da0b3", 7); /* whose words it is: that hand shuts on the ship it holds, or goes for the other (asked for so, 2026-12-24) */ const by = handOf(v, e.by ?? ""); if (by !== undefined) { if (holds(by, id)) s.nips(by.id, id); else lunge(by.id, at(id), 9); } }
       }
       break;
@@ -372,6 +381,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     // She does not breathe any more.
     case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
+      if (s.sunders(id, freeing(events))) break;
       const p = at(id), /* nothing is left of Sentence, and its stone does not burst */ slab = foe?.kind === HANGS, wreck = slab ? null : (e.wreck ?? null); if (!slab) { bits(s.body(id), "#aebccb", 30); s.jolt(0.7); } const tears = s.breaks(id, wreck, last ?? null, e.arm ?? null); /* it is heard to tear when it is seen to */ s.voice(tears === undefined ? told : { ...told, in: tears });
       v.foes = v.foes.filter((f) => f.id !== id);
       // It will be back: its outline stands there as it falls apart, and goes again if another breaks in the same turn (asked for so, 2026-12-24).
@@ -434,14 +444,16 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "act": if (e.act === FALLS_ON) { s.letsFall(e.by ?? ""); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === UP) s.lifts(); else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "falls": s.liesOn(id, n); break;
     case "won": s.homeward(takes / 1000); break;
+    case "flees": s.frees(e); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
-    case "dark": case "lights": if (e.left !== undefined) v.lights = e.left; break;
+    case "lights": s.lights_(e); if (e.left !== undefined) v.lights = e.left; break;
+    case "dark": if (e.left !== undefined) v.lights = e.left; break;
     // She goes for the ship that is held out before her brow, and the hurt that comes next is the blow itself (Dead Ahead: asked for so, 2026-12-24).
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
     case "city": if (called(events, e)) s.revolts(e.to ?? "", events.find((q) => q.t === "use")?.who ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
     case "blast": { s.goesOff(id); s.jolt(1); const hit = later.find((q) => HITS.has(q.e.t) && q.e.by === id); if (hit !== undefined) seen.add(hit.e); /* its blow needs no mark */ break; }
-    case "storm": s.storms((e.to ?? []) as unknown as readonly string[], takes / 1000); break;
+    case "storm": s.storms((e.to ?? []) as unknown as readonly string[], takes / 1000, e.at); break;
     case "block": case "blank": case "wound": case "batter": {
       if (ribAt !== null) s.fallen(e.by ?? "", ribAt);
       if (rib === null || ribAt === null) break;
@@ -489,6 +501,10 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "tears": s.tears(id); break;
     case "letgo": setHand(v, e.arm, { on: null, limp: true }); if (e.why === "made") { const by = foeOf(v, e.from ?? ""); if (by !== undefined) { if (!v.arms.some((a) => a.on === by.id)) by.rib = null; s.throwsOff(by.id, e.arm ?? ""); } } if (e.why === "throw") s.opens(e.arm ?? ""); break;
     case "person": for (const g of gifts([e, ...later.slice(0, 2).map((b) => b.e)]).slice(0, 1)) s.gives(g); break;
+    case "linked": s.lengthens(e.arm ?? "", n); break;
+    case "crack": s.cracks((e.hands ?? []).flatMap(([arm, x]) => (arm === null ? [] : [[arm, x] as const])), e.to ?? "", takes / 1000); break;
+    case "passes": s.jerks(e.arm ?? "", e.from ?? "", Number(e.at ?? 0)); break;
+    case "flung": { const p = s.pos.has(e.to ?? "") ? at(e.to ?? "") : null; setHand(v, e.arm, { on: e.to ?? null }); if (p !== null) lunge(e.arm, p, 11); break; }
     case "give": { const a = v.arms.find((q) => q.id === e.arm); if (a !== undefined && e.to != null && !holds(a, e.to)) setHand(v, a.id, { on: e.to }); break; }
     case "put": if (thing !== undefined) thing.rib = ribAt; else if (foe !== undefined) foe.rib = ribAt; if (ribAt !== null) s.gains(id, ribAt); break;
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).

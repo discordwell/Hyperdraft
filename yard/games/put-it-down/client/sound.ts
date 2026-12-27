@@ -417,9 +417,11 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   const pedal: SoundAsk[] = (shown.nth ?? 0) === 0 && ((ev.t === "act" && ev.now !== true) || ev.t === "weigh") ? [{ sound: "pedal" }] : [];
   const page = before?.page, was = page !== undefined && "at" in page && page.at === "fight" ? (page.fight as Fight) : null;
   const asks = [...playedIn(shown, before), ...pedal, ...heardIn(ev, shown, was)];
-  if (level !== "off") return [{ beat: "hold", ms: shown.ms }, ...said(asks)];
+  // The last of them gone home, or the piano on the floor for good.
+  const ends: Beat[] = ((ev.t === "go" || ev.t === "lift") && ev.last === true) || (ev.t === "tip" && ev.sink === true) ? [{ beat: "decided", after: level === "off" ? 0 : when(ev).at }] : [];
+  if (level !== "off") return [{ beat: "hold", ms: shown.ms }, ...ends, ...said(asks)];
   const once = asks.filter((a, i) => !isOnTheWay(a.sound) && asks.findIndex((b) => b.sound === a.sound) === i).map(({ after: _, ...a }) => a);
-  return [{ beat: "hold", ms: ev.t === "tip" && ev.sink === true ? 1400 : Math.min(460, shown.ms) }, ...said(once)];
+  return [{ beat: "hold", ms: ev.t === "tip" && ev.sink === true ? 1400 : Math.min(460, shown.ms) }, ...ends, ...said(once)];
 }
 
 /** What plays a sound that no moment and no touch asks for, once the page may be heard (game.ts `byItself`). */
