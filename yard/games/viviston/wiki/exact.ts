@@ -147,7 +147,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each by its number, also at the bay where the ship is let go of. It is no squeeze.",
   },
   dogLead: {
-    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed. Its own blow at that bay goes past it, whole, and reaches you. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
+    as: "You choose the bay, as with a caught ship. If it is not caught, it still does what it showed, and its own blow at that bay goes past it, whole, and reaches you. One that strikes even caught meets its own blow there. The blows of the others land on it. The last ship loses to its own shutters what they strike for, not twice that.",
     own: "If something else stands at one of those bays, that is struck.",
     metal: "Blows, throws and missiles, not squeezes. For as long as this hand holds it.",
   },
