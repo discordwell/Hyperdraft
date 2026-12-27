@@ -11,7 +11,7 @@ const LONG = 400, RAD = Math.PI / 180
 /** Far behind her lies the last gap of the run: whoever is beaten sees the other ship shut it, and whoever is through sees it open, with the freighters going through. Where its middle is in the window, on a phone too, and how large it is, in pixels a unit at 934 high. (The lead, 2026-12-24.) */
 const GATE = { at: [0.775, 0.135], phone: [0.85, 0.2], px: 0.33 }, NEAR = 1900
 
-/** wounds: what the run kept (../shadow/wounds.mjs), missing: how much of her hull is not mended. lost: she is broken. tells(spot, sees): the eye has come to her, or the window has another size: spot(i) => [x, y] of a hole in it, and where she lies in it, sees(x0, x1) => [her upper edge, her lower one] between two places across it. */
+/** wounds: what the run kept (../shadow/wounds.mjs), missing: how much of her hull is not mended. lost: she is broken. tells(spot, sees, names): the eye has come to her, or the window has another size: spot(i) => [x, y] of a hole in it, and where she lies in it, sees(x0, x1) => [her upper edge, her lower one] between two places across it; names: where that of the freighters and his stand, far off at the last gap. */
 export function after({ R, cam, space, ship, flies = () => false, her, him }, { wounds, missing, lost, other = OTHER, tells = () => {}, leaves = () => {}, heard = () => {}, calm = false }) {
   const lay = him && { x: him.at0.x, z: him.at0.z, turn: him.at0.turn }, at = her.at0; ship.pose(her, { turn: 0, ...(lost && !her.end ? { sunk: true } : {}) }); const holes = ship.scars(her, wounds, { missing, burns: lost })
   const sky = space.scene.children.find((o) => o.name === 'sky'), rim = sky?.children[2], stays = new Set([her, ...(ship.stays?.() ?? [])]), away = space.scene.children.filter((o) => o.visible && !o.isLight && !stays.has(o) && o !== sky && o.type !== 'Object3D'), was = { fov: cam.fov, near: cam.near, far: cam.far }; let size = '', told = '', made = false
@@ -40,10 +40,12 @@ export function after({ R, cam, space, ship, flies = () => false, her, him }, { 
     })
     return (x0, x1) => { let a = 1e9, b = -1e9; for (let i = Math.max(0, Math.floor(x0 / STEP)); i <= Math.min(n - 1, Math.floor(x1 / STEP)); i++) { a = Math.min(a, top[i]); b = Math.max(b, low[i]) } return [a, b] }
   }
+  /** Where the names of those at the last gap stand in the window. */
+  const names = () => Object.fromEntries(Object.entries(last.names).map(([of, [x, z]]) => { v.set(x, 0, z).applyMatrix4(last.g.matrixWorld).project(cam); return [of, [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]] }))
   const self = {
     gone: false, get still() { return true },
     apart(f) { put(true); try { return f() } finally { put(false) } },
-    frame(dt, clock) { if (!made) return; if (her.end) her.end.near = 1; stand(); last.frame(dt, clock); ship.frame(cam, clock); space.render(cam); if (told !== size && !flies()) { told = size; tells(spots(), edges()) } } /* the words come when the eye is there */,
+    frame(dt, clock) { if (!made) return; if (her.end) her.end.near = 1; stand(); last.frame(dt, clock); ship.frame(cam, clock); space.render(cam); if (told !== size && !flies()) { told = size; tells(spots(), edges(), names()) } } /* the words come when the eye is there */,
     leave() { self.gone = true; put(true); last.g.removeFromParent(); last.g.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); ship.scars(her, []); cam.clearViewOffset(); Object.assign(cam, was); if (him) ship.pose(him, lay); leaves() },
   }
   return self
@@ -52,9 +54,10 @@ export function after({ R, cam, space, ship, flies = () => false, her, him }, { 
 const cross = ([a, b], [c, d]) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b) }
 /** The words beside her: box holds a <p> for each hole that may have one, the one that counts most first, data-hole its number; data-most: so many of them are shown. They stand in two rows, one over her and one under her, each in the order in which the holes lie. None lies on another one, on her, or nearer than `air` to a button; no line crosses another line or a word; and of all ways to do that it is the one with the shortest lines.
  *  On a phone a row begins beside what is written there or beside the buttons, so that she can be as large; what finds no room has no word. */
-export function lays(box, spot, sees, phone) {
+export function lays(box, spot, sees, names, phone) {
   const k = box.currentCSSZoom ?? 1, o = box.getBoundingClientRect(), edge = phone ? 14 : 40, gap = phone ? 14 : 26, air = phone ? 11 : 16, off = phone ? 5 : 9, end = innerWidth - edge, rect = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() }, all1 = (q) => [...box.parentElement.querySelectorAll(q)]
   const said = all1(':scope>h2,:scope>p').map(rect), keys = all1(':scope>.row>*').map((e) => e.getBoundingClientRect()), right = (list) => Math.max(edge, ...list.map((r) => r.right + 22)), first = Math.min(...keys.map((r) => r.top)), under = +box.dataset.under * innerHeight
+  const afar = [...box.querySelectorAll('[data-afar]')].map((e) => { const [x, y] = names[e.dataset.afar]; e.style.left = `${(x - o.left) / k}px`; e.style.top = `${(y - o.top) / k}px`; return e.getBoundingClientRect() }), written = afar.flatMap(({ left: a, right: b, top: c, bottom: d }) => [[[a - 8, c], [b + 8, d]], [[a - 8, d], [b + 8, c]]])
   const ps = [...box.querySelectorAll('[data-hole]')], all = ps.map((e) => { e.hidden = false; const [x, y] = spot(+e.dataset.hole); return { e, x, y, w: e.offsetWidth * k, h: e.offsetHeight * k } }), rows = [{ over: true, y: +box.dataset.over * innerHeight, from: phone ? right(said) : edge }, { over: false, y: under, from: phone && under > first - 20 ? right(keys) : edge }]
   /** a row of them, none on another: whoever would lie on its neighbor is moved together with it */
   const set = (list, { from }) => {
@@ -63,11 +66,11 @@ export function lays(box, spot, sees, phone) {
   }
   /** where one of them stands, off her, or null where there is no room between her and what is written or can be pressed */
   const stands = (r, { q, l }) => {
-    const [high, low] = sees(l - 4, l + q.w + 4), y = r.over ? Math.min(r.y, high - off) - q.h : Math.max(r.y, low + off), on = (b, by) => l < b.right + 8 && l + q.w > b.left - 8 && y < b.bottom + by && y + q.h > b.top - by; if (y < 6 || y + q.h > innerHeight - 6 || said.some((b) => on(b, 3)) || keys.some((b) => on(b, air))) return null
+    const [high, low] = sees(l - 4, l + q.w + 4), y = r.over ? Math.min(r.y, high - off) - q.h : Math.max(r.y, low + off), on = (b, by) => l < b.right + 8 && l + q.w > b.left - 8 && y < b.bottom + by && y + q.h > b.top - by; if (y < 6 || y + q.h > innerHeight - 6 || [...said, ...afar].some((b) => on(b, 3)) || keys.some((b) => on(b, air))) return null
     const x = Math.min(l + q.w - 8, Math.max(l + 8, q.x)), [top, foot] = sees(Math.min(x, q.x), Math.max(x, q.x)); return { q, l, y, over: Math.max(0, r.over ? q.y - top : foot - q.y), way: [[q.x, q.y], [x, r.over ? y + q.h + 5 : y - 5]], is: [[[l, y], [l + q.w, y + q.h]], [[l, y + q.h], [l + q.w, y]]] }
   }
   /** all ways to have these: which stand over her, which under her, and whether its hole is over the middle of a word or nearer to one of its ends */
-  const SIDES = [0.5, 0.12, 0.88], ways = (some) => { let best = null; for (let a = 0; a < (phone ? 3 ** some.length : 3); a++) { some.forEach((q, j) => (q.side = SIDES[phone ? Math.floor(a / 3 ** j) % 3 : a])); for (let m = 0; m < 1 << some.length; m++) { const at = []; let far = 0; for (const [i, r] of rows.entries()) { const row = set(some.filter((_, j) => (m >> j & 1) === i), r); if (!row) { far = 1e9; break } for (const one of row) { const s = stands(r, one); if (!s) { far = 1e9; break } at.push(s); far += Math.hypot(s.way[1][0] - s.way[0][0], s.way[1][1] - s.way[0][1]) + 0.5 * Math.abs(s.way[1][0] - s.way[0][0]) + 1.5 * s.over /* so much of her lies under its line */ } } if (far < (best?.far ?? 1e9) && !at.some((a, i) => at.some((b, j) => i !== j && (i < j && cross(a.way, b.way) || b.is.some((d) => cross(a.way, d)))))) best = { far, at } } } return best }
+  const SIDES = [0.5, 0.12, 0.88], ways = (some) => { let best = null; for (let a = 0; a < (phone ? 3 ** some.length : 3); a++) { some.forEach((q, j) => (q.side = SIDES[phone ? Math.floor(a / 3 ** j) % 3 : a])); for (let m = 0; m < 1 << some.length; m++) { const at = []; let far = 0; for (const [i, r] of rows.entries()) { const row = set(some.filter((_, j) => (m >> j & 1) === i), r); if (!row) { far = 1e9; break } for (const one of row) { const s = stands(r, one); if (!s) { far = 1e9; break } at.push(s); far += Math.hypot(s.way[1][0] - s.way[0][0], s.way[1][1] - s.way[0][1]) + 0.5 * Math.abs(s.way[1][0] - s.way[0][0]) + 1.5 * s.over /* so much of her lies under its line */ } } if (far < (best?.far ?? 1e9) && !at.some((a, i) => written.some((d) => cross(a.way, d)) || at.some((b, j) => i !== j && (i < j && cross(a.way, b.way) || b.is.some((d) => cross(a.way, d)))))) best = { far, at } } } return best }
   const some = (n, from = 1) => (n === 0 ? [[]] : all.slice(from).flatMap((q, i) => some(n - 1, from + i + 1).map((rest) => [q, ...rest]))); let best = null
   for (let n = Math.min(all.length, +box.dataset.most); n > 0 && !best; n--) for (const rest of some(n - 1)) { const now = ways([all[0], ...rest]); if (now) now.far += rest.reduce((n, q) => n + all.indexOf(q), 0) * innerHeight / 30 /* a hard one may have a longer line */; if (now && now.far < (best?.far ?? 1e9)) best = now }
   let lines = ''; for (const e of ps) e.hidden = true

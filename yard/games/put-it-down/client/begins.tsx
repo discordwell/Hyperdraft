@@ -43,6 +43,9 @@ const shaft = (y: number): number => ((left, right) => left + 0.172 * (right - l
 /** What the rest of the house wanted taken up, beside the lift: each by its foot. */
 const WAITS = [{ is: "foe.crate.sits", x: 404, y: 853, h: 36 }, { is: "relic.cage", x: 404, y: 820, h: 52 }, { is: "relic.rice", x: 420, y: 864, h: 25 }] as const;
 
+/** His note, on the wall beside the lift: the one that hangs at the red door of every floor (../fight/doors.tsx). */
+const NOTE = { is: "note.house", x: 470, y: 672, h: 64 } as const;
+
 const STYLE = `
 @keyframes pid-swings { ${SWINGS.map(([at, d]) => `${at}% { rotate: ${d}deg }`).join(" ")} }
 @keyframes pid-stands-back { from { transform: var(--near) } to { transform: var(--far) } }
@@ -131,6 +134,7 @@ function Street({ size, long, pace, over }: { readonly size: Size; readonly long
         <img src={whole("bg.house") ?? undefined} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: STREET.w, height: STREET.h, maxWidth: "none" }} />
         <div style={{ position: "absolute", left: 376, top: 846, width: 78, height: 14, borderRadius: "50%", background: INK.shade, opacity: 0.6, filter: "blur(4px)", mixBlendMode: "multiply" }} />
         {WAITS.map((w) => <Stands key={w.is} {...w} />)}
+        <Stands {...NOTE} style={{ rotate: "-3deg" }} />
         {long && <Rides ms={ms} />}
         <OutOfOrder w={SIGN} style={{ left: nail[0] - SIGN * NAIL[0], top: nail[1] - SIGN * NAIL[1], ...(long ? { animation: `pid-sign-up ${ms(HE.hangs[1])} ease-out both, pid-swings ${ms(2600)} ease-in-out ${ms(HE.goes[0] - 60)} forwards` } : {}) }} />
       </div>

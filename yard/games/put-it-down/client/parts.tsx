@@ -18,9 +18,9 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { UndoButton, undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES, book } from "../content/index.ts";
-import { LIP, UNDO, floorOf, leftOn, minutes, tillNoon } from "../content/says.ts";
+import { LIP, UNDO, floorOf, leftOn, minutes, thenNoon, tillNoon } from "../content/says.ts";
 import { WAY, rungs, words } from "../content/words.ts";
-import { type End, type Ev, isThing } from "../fight/beam.ts";
+import { type End, type Ev, type Fight, isThing } from "../fight/beam.ts";
 import { GROUPS, KINDS } from "../fight/foes.ts";
 import { PRESS } from "../fight/times.ts";
 import { Grand } from "./building.tsx";
@@ -67,9 +67,10 @@ export function useLeft(): readonly Left[] {
   return stays.map((s) => ({ floor: s.floor, run: s.run, says: leftOn(s.floor, whose(s.group), runs + 1 - s.run) }));
 }
 
-/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is; `pressed`: it stands on a key, whose tap is the key's, and a finger held on it says what it is. */
+/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is, and what noon does; `pressed`: it stands on a key, whose tap is the key's, and a finger held on it says what it is. */
 export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: true; readonly pressed?: true }) {
   const tip = useTip(props.left === true ? { title: tillNoon(props.n), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After noon people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "Back on the morning." : "Off the morning. After noon each floor has one more of them."  }, props.pressed === true ? { acts: true } : {});
+  if (props.left === true) return <span {...tip} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="gold" size={20} style={{ flex: "none" }} />{thenNoon(props.n)}</span>;
   return <span {...tip} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={Math.max(20, Number(props.size ?? 0))} />{props.plus === true ? "+" : ""}{props.n}</span>;
 }
 /** The time by the clock when so many minutes of the morning are left. */
@@ -115,8 +116,8 @@ export function useMorning(left: number): number {
   return seen;
 }
 
-/** What the page has seen of the last fight and the run no longer knows when it is over: who was in it, and which end came down under how much weight. */
-export type Seen = { readonly run: unknown; readonly at: string; readonly who: ReadonlyMap<string, string>; readonly weighed: Extract<Ev, { t: "weigh" }> | null; readonly down: End | null };
+/** What the page has seen of the last fight and the run no longer knows when it is over: who was in it, who was left at the last, and which end came down under how much weight. */
+export type Seen = { readonly run: unknown; readonly at: string; readonly who: ReadonlyMap<string, string>; readonly left: Pick<Fight, "who" | "lift">; readonly weighed: Extract<Ev, { t: "weigh" }> | null; readonly down: End | null };
 let lastFight: Seen | null = null;
 /** That fight, if it was in this run and on the stop the two stand at. */
 export const useLastFight = (at: string | null | undefined): Seen | null => ((run) => (lastFight !== null && lastFight.run === run && lastFight.at === at ? lastFight : null))(useStore().currentSession());
@@ -127,6 +128,7 @@ function useWatch({ model: { obs, view } }: Pick<Props, "model">): void {
     const old = lastFight?.run === run && lastFight.at === at ? lastFight : null, { ev, fight } = moment;
     lastFight = {
       run, at, who: new Map([...(old?.who ?? []), ...fight.who.filter((w) => !isThing(w)).map((w) => [w.uid, w.id] as const)]),
+      left: fight,
       weighed: ev?.t === "weigh" ? ev : (old?.weighed ?? null), down: fight.down,
     };
   }, [run, at, moment]);

@@ -13,14 +13,14 @@ import { type Fit, TAP } from "../client/phone.ts";
 import { type Ev, type Fight, type Lift, START, comesOut, heavierBy, lit, people, risesOf, signOf, stopAt } from "./beam.ts";
 import { CAGE, KINDS, TRIPS, everySo } from "./foes.ts";
 import { setsDown } from "./times.ts";
-import { CABIN, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
+import { CABIN, type Hangs, type Lay, LEGS, cabinIn, cabinOf, hisIn, isStuck } from "./moves.ts";
 
 const FRAME = 12;
 /** Only what is over the landing's floor is seen of it: what goes down goes behind that. `under`: and only what is under the bar. */
 const shaft = (l: Lay, under = 0) => ((c) => ({ position: "absolute", left: c.x - FRAME, top: 0, width: c.w + 2 * FRAME, height: l.floor, overflow: "hidden", pointerEvents: "none", ...(under === 0 ? {} : { clipPath: `inset(${under}px 0 0 0)` }) }) as const)(cabinIn(l));
-const place = (l: Lay, f: Fight) => {
+const place = (l: Lay, hangs: Hangs) => {
   const { w } = cabinIn(l);
-  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, cabinOf(l, f)), transformOrigin: "50% 40%" } as const;
+  return { position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign, transform: cabinAt(l, hangs), transformOrigin: "50% 40%" } as const;
 };
 
 /** A part of it as it is painted (../art/lift.py). */
@@ -37,6 +37,18 @@ const useCageTip = (f: Fight) => ((left, now) => useTip({ title: KINDS["cage"]!.
 /** The cabin's whole front as a place to point at, behind whoever stands in it: the sign has the same to say. */
 const Front = ({ l, tip }: { readonly l: Lay; readonly tip: ReturnType<typeof useTip> }) => ((c) => <div {...tip} data-lift-front="" style={{ position: "absolute", left: c.x, top: l.floor - CABIN.h, width: c.w, height: CABIN.h, pointerEvents: "auto" }} />)(cabinIn(l));
 
+/** What the cabin hangs by, what it hung by, and the inside of it. */
+const Inside = ({ w }: { readonly w: number }) => (
+  <>
+    <svg width={w} height={1} style={{ position: "absolute", left: 0, bottom: CABIN.h + CABIN.sign + ROOF - 14, overflow: "visible" }}>
+      <path d={`M${w / 2 - 3} 0V-900M${w / 2 + 4} 0V-900`} stroke={INK.lacquer} strokeWidth={4} />
+      <path d={`M${w / 2 - 4} 0V-900M${w / 2 + 3} 0V-900`} stroke={INK.slate} strokeWidth={1.6} />
+      <path d={`M${w / 2 + 34} 8q26 -10 22 -34q-5 -22 14 -26M${w / 2 + 70} -52l9 -7M${w / 2 + 70} -52l11 1M${w / 2 + 70} -52l5 -11`} fill="none" stroke={INK.lacquer} strokeWidth={3.4} strokeLinecap="round" />
+    </svg>
+    <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
+  </>
+);
+
 /** The tower it runs in, and the inside of the cabin: behind the people. `still`: the tower alone, as it is painted behind a phone's bar, which would else be hidden by it. */
 export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean }) {
   const { x, w } = cabinIn(l), wide = w + 2 * FRAME, tip = useLiftTip(f, f);
@@ -44,15 +56,7 @@ export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; rea
     <>
       <div aria-hidden="true" style={shaft(l, under)}>
         <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
-        <div {...(still ? {} : { "data-cabin": "" })} style={place(l, f)}>
-          {/* What it hangs by, and what it hung by. */}
-          <svg width={w} height={1} style={{ position: "absolute", left: 0, bottom: CABIN.h + CABIN.sign + ROOF - 14, overflow: "visible" }}>
-            <path d={`M${w / 2 - 3} 0V-900M${w / 2 + 4} 0V-900`} stroke={INK.lacquer} strokeWidth={4} />
-            <path d={`M${w / 2 - 4} 0V-900M${w / 2 + 3} 0V-900`} stroke={INK.slate} strokeWidth={1.6} />
-            <path d={`M${w / 2 + 34} 8q26 -10 22 -34q-5 -22 14 -26M${w / 2 + 70} -52l9 -7M${w / 2 + 70} -52l11 1M${w / 2 + 70} -52l5 -11`} fill="none" stroke={INK.lacquer} strokeWidth={3.4} strokeLinecap="round" />
-          </svg>
-          <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
-        </div>
+        <div {...(still ? {} : { "data-cabin": "" })} style={place(l, cabinOf(l, f))}><Inside w={w} /></div>
       </div>
       {!still && f.lift?.here === true && <Front l={l} tip={tip} />}
       {/* Its light falls out over the landing. */}
@@ -92,6 +96,30 @@ function Him({ l }: { readonly l: Lay }) {
   );
 }
 
+/** The page after the run shows the landing lower than the fight did, and the tower goes on up to its top. */
+const HIGHER = 400;
+/** The lift as the page after the run finds it (../client/pages.tsx `Ends`), where there is no fight any more: `stuck` with his sign on it, `shut` behind the piano that went in, or going on as ever. */
+export function After({ l, is }: { readonly l: Lay; readonly is: "stuck" | "shut" | "goes" }) {
+  const { w } = cabinIn(l), hangs: Hangs = is === "stuck" ? cabinOf(l, { lift: { here: false, gone: TRIPS.length, since: 0 } }) : { down: 0, lean: 0, shut: is === "shut" ? 1 : 0, dark: is === "shut" ? 1 : 0 };
+  return (
+    <div data-lift-after={is}>
+      <div aria-hidden="true" style={{ ...shaft(l), top: -HIGHER, height: l.floor + HIGHER }}>
+        <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${w + 2 * FRAME}px auto repeat-y` }} />
+        <div style={{ position: "absolute", left: 0, top: HIGHER }}>
+          <div style={place(l, hangs)}>
+            <Inside w={w} />
+            <Gates w={w} shut={hangs.shut} />
+            <div style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
+            <Dark w={w} is={hangs.dark} />
+            {is !== "goes" && <OutOfOrder w={SIGN} style={{ left: hisIn(l).nail - SIGN * NAIL[0], top: 14 }} />}
+          </div>
+        </div>
+      </div>
+      {is !== "goes" && <Him l={l} />}
+    </div>
+  );
+}
+
 /** Any press ends the scene that closes the act. The shell hurries only what follows on a turn's end, and the last one may go down at a throw of one's own. */
 function EndsAtAPress() {
   const store = useStore();
@@ -125,7 +153,7 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
       {opens && <style>{`@keyframes pid-square { 0%, 45%, 100% { box-shadow: none; } 12%, 30% { background: ${INK.lamp}; border-color: ${INK.ivory}; box-shadow: 0 0 14px 3px ${INK.lamp}; transform: scale(1.22); } }
 .${IDLE.on} .pid-square { animation: pid-square 1.3s ease-out 3 backwards; }`}</style>}
       <div style={{ ...shaft(l, under), zIndex: 3 }}>
-        <div data-cabin="" style={place(l, f)}>
+        <div data-cabin="" style={place(l, cabinOf(l, f))}>
           <Gates w={w} shut={cabinOf(l, f).shut} />
           <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
           <div {...tip} data-lift={`${on}/${n}`} data-tip-clear="" role="img" aria-label={`The lift: ${on} of ${n} squares lit, ${over ? "too full, and it does not go, " : ""}${trips(shows.lift!)}`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: full || then ? INK.lacquer : INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 7, pointerEvents: "auto" }}>

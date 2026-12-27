@@ -221,14 +221,14 @@
    "tall": 640
   },
   "frightened": {
-   "file": "shield-1",
+   "file": "shield-3",
    "size": [
-    432,
-    607
+    415,
+    514
    ],
    "foot": [
-    210,
-    604
+    203,
+    511
    ],
    "tall": 640
   }
