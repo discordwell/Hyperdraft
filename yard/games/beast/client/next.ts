@@ -62,7 +62,7 @@ function closeOf(act: number): readonly string[] {
 const atItsBoss = (o: BeastObs | null): boolean => o !== null && (o.run.onward !== undefined || (o.screen.view === "encounter" && game.content.cases[o.screen.case.id]?.tier === "boss"));
 
 /** What a fight is drawn with on the 3D stage, Ruth with it where she comes along. */
-const photosIn = (o: BeastObs, { fight, stand }: Meets): ReturnType<typeof photosOf> => photosOf(look.backdrop(fight), [...stand.map(look.figureArt), ...(ruthComesTo(fight, o) ? [RUTH_ART] : [])]);
+const photosIn = (o: BeastObs, { fight, stand }: Meets): ReturnType<typeof photosOf> => photosOf(look.backdrop(fight), fight, [...stand.map(look.figureArt), ...(ruthComesTo(fight, o) ? [RUTH_ART] : [])]);
 
 /** Has what the fight he comes into is drawn with come at once, the Beast before all others. */
 export function photosNow(o: BeastObs | null): void {

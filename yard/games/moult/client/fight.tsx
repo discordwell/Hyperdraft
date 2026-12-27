@@ -215,7 +215,7 @@ function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; reado
     </span>
   );
 }
-/** The man himself, sitting on the floor: nothing is under him, and over him what he means to do: nothing, then to go. */
+/** The man himself, sitting on the floor, and over him what he means to do: nothing, then to go. His health stands at his feet as everybody's does: without it he was taken for spared, and then he was struck (a stranger, 2026-12-27). */
 const MAN = "loy";
 /** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
 const BY_CARDS: ReadonlySet<string> = new Set(["follows", "offers"]);
@@ -458,7 +458,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hp = m.view?.hp ?? o.run.hp;
   const framed = framedOf(dress, box, o), as = layoutOf(box, enc, enemies, framed), to = later === null ? null : layoutOf(box, later, later.enemies, framed);
   const plain = to === null ? as : { ...as, figures: as.figures.map((f) => (signed.into.includes(f.id) ? to.figures.find((x) => x.id === f.id) : undefined) ?? f) };
-  const l = withSigns(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, woken?.enc ?? then ?? enc, woken === null && then === null ? v : null, woken?.hp ?? hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e) && (e.enemy as string) !== MAN).map((x) => ((now) => [enemyId(x.uid), { plate: enemyPlate(now.e, v, enc.intentsHidden, (o as Tried).counts, now.enc), name: now.e.name, foe: true }] as const)(nowIn(x)))]), letters, phone);
+  const l = withSigns(plain, new Map<FigureId, Told>([[HERO, { plate: { ...heroPlate(o, woken?.enc ?? then ?? enc, woken === null && then === null ? v : null, woken?.hp ?? hp), ...(shell === null ? {} : { block: 0 }) }, name: "Dame Gunnora Tull" }], ...enemies.filter((e) => !climbs(e)).map((x) => ((now) => [enemyId(x.uid), { plate: enemyPlate(now.e, v, enc.intentsHidden, (o as Tried).counts, now.enc), name: now.e.name, foe: true }] as const)(nowIn(x)))]), letters, phone);
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
@@ -622,12 +622,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
         if ((e.enemy as string) === MAN) {
-          const means = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
-          return o !== m.obs ? null : (
+          const { tip: _, ...means } = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts, enc);
+          return (
             <div key={e.uid}>
-              <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />
+              {o === m.obs && <Says words={LOY.floor} f={f} her={hero} clear={l.window} phone={phone} />}
+              {/* Its note says his health and no more: that she can let him go is told by the sign over him alone. */}
+              <AtFeet plate={means} name={e.name} rect={f.plate} written={l.written!.get(f.id)!} />
               {/* On the phone his words are over his head, and what he means to do stands behind him. */}
-              <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={means.figure} intent={means.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>
+              {o === m.obs && <div data-tip-clear="" style={{ position: "absolute", ...(phone ? { left: f.feet.x + f.height * 0.64, top: f.feet.y - f.height * 0.98 } : { left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)" }), zIndex: "var(--z-live)" }}><IntentRow figure={means.figure} intent={means.intent} u={1} style={{ transformOrigin: "50% 100%" }} /></div>}
             </div>
           );
         }

@@ -10,7 +10,6 @@ const MID_TAILS: readonly { readonly of: readonly P[]; readonly root: P; readonl
   { of: [[1572, 103], [1556, 103], [1556, 98], [1557, 92], [1569, 76], [1581, 46], [1592, 39], [1596, 38], [1603, 31], [1610, 30], [1615, 34], [1617, 38], [1617, 54], [1618, 60], [1617, 66], [1605, 82], [1582, 92]], root: [1564, 100], tip: [1610, 34], every: 790 },
 ];
 const MID_HORSE_TAIL: readonly P[] = [[1406, 758], [1390, 758], [1378, 756], [1353, 747], [1336, 744], [1317, 733], [1293, 711], [1263, 704], [1262, 702], [1262, 651], [1275, 650], [1300, 635], [1320, 627], [1341, 624], [1366, 625], [1378, 627], [1400, 635], [1433, 657], [1451, 665], [1462, 666], [1480, 662], [1481, 665], [1479, 674], [1468, 684], [1463, 687], [1464, 688], [1470, 689], [1485, 687], [1500, 680], [1514, 669], [1516, 670], [1521, 675], [1522, 682], [1520, 690], [1511, 704], [1498, 720], [1486, 730], [1462, 741], [1442, 746], [1433, 752]];
-const CLOSE_TAIL: readonly P[] = [[902, 355], [893, 353], [884, 346], [881, 339], [883, 332], [882, 328], [867, 316], [862, 308], [858, 292], [858, 282], [854, 279], [857, 270], [857, 262], [896, 262], [894, 287], [899, 294], [906, 299], [912, 314], [912, 323], [910, 328], [899, 343], [899, 348], [903, 353]];
 
 /** Smoke that stands before chimneys and roofs: it boils where it is. */
 const boils = (at: readonly P[], soft: number, by: number, size: number, speed: number): Part => ({ kind: "lick", in: { at, soft }, by, size, speed });
@@ -30,11 +29,15 @@ const bare = (x: number, wide: number, y: number): readonly Part[] => [
 ];
 
 /** The windows of the town that goes dark, in the order in which they do. */
-const DARK: readonly (readonly [x: number, y: number, wide: number, high: number])[] = [
-  [581, 346, 14, 10], [348, 331, 26, 12], [979, 355, 20, 11], [110, 334, 8, 13], [497, 339, 13, 12], [393, 326, 17, 20], [931, 343, 27, 11], [122, 335, 20, 12], [162, 318, 26, 11], [1005, 355, 17, 11], [224, 338, 13, 11], [258, 297, 29, 11], [189, 318, 22, 11],
-];
 
 export const ACT_2: Readonly<Record<string, Shot>> = {
+  // It is over with the Town. MOVES: the smoke of the works behind it, the fires far off, the torn cable. STANDS: the wreck, who walks out of it, the horn that still speaks, he on his ridge.
+  "panel/a2_close": [
+    { kind: "lick", in: { at: [[10, 190], [30, 90], [90, -10], [560, -20], [420, 70], [230, 110], [140, 200], [60, 210]], soft: 10 }, by: 9, size: 80, speed: 32 },
+    { kind: "lick", in: { at: [[1210, 230], [1260, 130], [1440, 20], [1672, -20], [1672, 60], [1480, 120], [1300, 170], [1230, 236]], soft: 10 }, by: 9, size: 80, speed: 32 },
+    { kind: "light", in: { at: [[30, 280], [400, 270], [410, 326], [30, 330]], soft: 8 }, more: 0.16, less: 0.3, like: "fire" },
+  ],
+
   // Into the Steerworks, the Town rolling beside them. MOVES: every smoke, her wheels, the fires far off. STANDS: she, Clinker with his shovel, Buck, the Town and who walks in it.
   "panel/a2_open": [
     { kind: "lick", in: { at: [[0, 250], [60, 60], [260, -20], [620, -20], [560, 90], [320, 200], [200, 180], [90, 280]], soft: 12 }, by: 10, size: 100, speed: 34 },
@@ -68,19 +71,6 @@ export const ACT_2: Readonly<Record<string, Shot>> = {
     ...MID_TAILS.map(({ of, every, root, tip }, i): Part => ({ kind: "cut", of: { at: of, soft: 1.5 }, behind: "round", goes: { how: "bend", root, tip, by: [8, 4], beat: { every, phase: i * 0.37 }, lag: 0.3 } })),
     { kind: "sway", in: { at: [[722, 612], [726, 584], [750, 566], [806, 552], [850, 566], [874, 574], [910, 590], [938, 606], [920, 646], [880, 668], [830, 660], [780, 632]], soft: 18 }, root: [722, 616], tip: [926, 606], by: [-1, 6], beat: { every: 560 }, lag: 0.45 },
     { kind: "cut", of: { at: MID_HORSE_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [1268, 682], tip: [1512, 690], by: [0, 13], beat: { every: 840 }, lag: 0.45 } },
-  ],
-
-  // The town goes out, window by window, and he has come to see it. MOVES: the windows, one after the other, the furnaces that still burn, all the smoke, his horse's tail. STANDS: he and the horse, his shadow, the moon, the train and the two oxen.
-  "panel/a2_close": [
-    boils([[-20, -20], [700, -20], [694, 60], [640, 150], [606, 205], [560, 225], [500, 245], [468, 256], [462, 195], [442, 215], [428, 215], [416, 150], [330, 138], [232, 150], [205, 180], [160, 217], [146, 217], [128, 210], [80, 240], [64, 240], [58, 200], [34, 189], [14, 189], [-20, 180]], 8, 12, 80, 32),
-    boils([[905, -20], [1692, -20], [1692, 215], [1652, 218], [1626, 250], [1612, 250], [1600, 174], [1575, 175], [1520, 175], [1512, 142], [1482, 137], [1430, 137], [1412, 152], [1390, 196], [1360, 196], [1345, 160], [1310, 146], [1300, 164], [1262, 164], [1246, 134], [1214, 122], [1160, 122], [1148, 165], [1115, 216], [1096, 216], [1080, 176], [1020, 180], [985, 200], [956, 237], [940, 237], [928, 190]], 5, 11, 70, 36),
-    boils([[124, 499], [122, 490], [130, 462], [160, 450], [180, 420], [212, 400], [240, 375], [300, 366], [400, 374], [440, 400], [500, 400], [556, 420], [590, 428], [562, 448], [540, 466], [480, 464], [440, 474], [350, 480], [290, 474], [250, 480], [205, 492], [185, 499]], 5, 10, 54, 40),
-    ...burns([[20, 360], [28, 345], [54, 330], [78, 345], [86, 360]], 0.8),
-    ...burns([[260, 351], [268, 338], [295, 314], [318, 336], [326, 351]], 1),
-    ...burns([[416, 350], [424, 338], [450, 316], [470, 336], [478, 350]], 1.2),
-    ...burns([[518, 356], [526, 346], [543, 332], [560, 344], [570, 356]], 0.9),
-    ...DARK.map(([x, y, wide, high], i): Part => ({ kind: "light", in: { at: box(x, y, wide, high), soft: 1.5 }, more: 0, less: 0.86, like: { out: 1500 + i * 620 } })),
-    { kind: "cut", of: { at: CLOSE_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [876, 262], tip: [900, 354], by: [8, 0], beat: { every: 2100, calm: 0.3, spell: 4000 }, lag: 0.25 } },
   ],
 
   // A bar for milk, where they stop. MOVES: the milk that slops over, the cloth on his arm, the smoke of the works, three furnaces, a little in the lamps. STANDS: she and her tongue, he and his smile, the bottles.

@@ -40,7 +40,14 @@ const PANES: readonly (readonly string[])[] = [
 /** When each goes out, and when the list comes, in ms from the page's coming. */
 const OUT = [700, 1400, 2100] as const, LIST = 2700, THERE = 3800;
 
+/** The tokens that go with each window: from its middle, up the chimney his arm is in, and into his basket, where they lie, in the picture's pixels. */
+const CHIMNEY = [1334, 338] as const, MOUTH = { x: 1066, y: 130 } as const;
+const HEAP: readonly (readonly [from: readonly [number, number], in_: number, x: number, y: number])[] = [
+  [[1580, 652], 0, -42, 6], [[1580, 652], 0, 4, 11], [[1440, 658], 1, 40, 7], [[1392, 842], 1, -20, 0], [[1392, 842], 1, 22, -1], [[1261, 665], 2, -4, -10], [[1261, 665], 2, 34, -9],
+];
+
 const CSS = `
+@keyframes r-taken { 0% { translate: var(--a); opacity: 0; } 6% { opacity: 1; } 55% { translate: var(--b); opacity: 1; } 58% { translate: var(--b); opacity: 0; } 62% { translate: var(--b); opacity: 1; } 88% { translate: var(--c); } 100% { translate: 0 0; } }
 @keyframes r-out { 0% { opacity: 1; } 30% { opacity: .15; } 45% { opacity: .9; } 70%, 100% { opacity: 0; } }
 @keyframes r-list { from { clip-path: inset(0 -30px 100% -30px); } to { clip-path: inset(0 -30px -40px -30px); } }
 @keyframes r-roll { from { top: 0; } to { top: 100%; } }
@@ -71,6 +78,12 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
       {url !== null && <img src={url} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
       <svg viewBox={`0 0 ${PICTURE.w} ${PICTURE.h}`} width={at.width} height={at.height} style={{ position: "absolute", inset: 0 }}>
         {PANES.map((panes, i) => props.lit[i] !== "off" && <path key={i} d={panes.map((p) => `M${p}`).join("")} fill="var(--glow)" style={{ animation: `r-out 420ms ${OUT[i]}ms linear both` }} />)}
+        {/* What he takes is seen once, and where it goes (a reader of the opening, 2026-12-27). */}
+        {HEAP.map(([[fx, fy], i, dx, dy], n) => { const x = MOUTH.x + dx, y = MOUTH.y + dy; return (
+          <g key={n} style={props.lit[i] === "off" ? undefined : ({ "--a": `${fx - x}px ${fy - y}px`, "--b": `${CHIMNEY[0] - x}px ${CHIMNEY[1] - y}px`, "--c": `${20 + dx * 0.3}px -92px`, animation: `r-taken 1150ms ${OUT[i]! + 120 + (n % 3) * 130}ms cubic-bezier(.4,.1,.5,1) both` } as CSSProperties)}>
+            <ellipse cx={x} cy={y} rx="17" ry="13" fill="var(--glow)" stroke="var(--k)" strokeWidth="4" /><ellipse cx={x} cy={y} rx="9" ry="6.5" fill="none" stroke="var(--glow-2)" strokeWidth="3" />
+          </g>
+        ); })}
       </svg>
     </div>
   );
