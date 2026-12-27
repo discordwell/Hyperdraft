@@ -12,6 +12,9 @@ export const SCENES: Readonly<Record<string, { readonly work?: Shot; /** One, or
   sixtieth: { work: scene('who-koy-table', 1536, 1024, [0.515, 0.083, 0.165]), home: [scene('who-koy-sleep', 1086, 1448, [0.39, 0.085, 0.24]), scene('who-koy-table', 1536, 1024, [0.515, 0.083, 0.165]), SHOTS.sixtieth] },
   // Everyday life aboard, as good as the cards and the shower (asked for so by the owner, 2026-12-27: "They're good scenes but we need more").
   oksana: { home: scene('who-oksana-supper', 1536, 1024, [0.394, 0.459, 0.17]) },
+  achille: { home: scene('who-achille-line', 1024, 1536, [0.31, 0.1, 0.195]) },
+  tariq: { home: scene('who-tariq-salt', 1254, 1254, [0.478, 0.175, 0.2]) },
+  breshka: { home: scene('who-breshka-cards', 1536, 1024, [0.565, 0.19, 0.23]) },
   dot: { home: scene('who-dot-glasses', 1536, 1024, [0.545, 0.232, 0.13]) },
   bernadette: { work: scene('who-bernadette-work', 941, 1672, [0.5, 0.98, 0.32]), home: scene('who-bernadette-home', 1672, 941, [0.49, 0.19, 0.16]) },
 };

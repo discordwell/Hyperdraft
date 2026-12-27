@@ -152,7 +152,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
 export const HELPS: Readonly<Record<string, number>> = {
   // The people of people-2.ts, 27 December: from 570 fights of the player QUICK, brought to this scale by Bernadette and Samira. It does not play for them, so half of each is a guess at what they give to somebody who does.
   // With QUICK alone Tariq and Ambrose cost more than they give (1.9 and 2.4 blood a fight): it throws once a turn, and does not wait for a container to grow.
-  oksana: 1.9, achille: 1, dot: 1.2, tariq: 0.7, gwen: 1.6, kostas: 1.2, buzz: 1.7, haroldIris: 1.4, verity: 1.3, ambrose: 0.7, breshka: 1.5, moira: 1.3,
+  oksana: 1.9, achille: 1, dot: 1.2, tariq: 0.7, gwen: 1.6, kostas: 1.2, buzz: 1.7, haroldIris: 1.7, verity: 1.3, ambrose: 0.7, breshka: 1.5, moira: 1.3,
   lunt: 1.3, bernadette: 3.1, fatoumata: 3.0, maud: 1.8, agnieszka: 2.6, sixtieth: 1.7, ifeoma: 2.3, norm: 2.5, bashir: 2.2, colin: 2.2, lucian: 2.2, tam: 1.8, ngaire: 1.4, sunny: 1.2, warden: 1.2, claire: 1.5, abernathys: 0.9, wilf: 0.9, luis: 0.8, petty: 0.8, junho: 0.7, wiebke: 0.6, keepDry: 0.5, ulla: 0.4, pim: 0.3, usher: 0.3,
 };
 const AVERAGE = 0.3;
