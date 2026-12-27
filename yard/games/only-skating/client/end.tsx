@@ -174,7 +174,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
+    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : props.as === "won" ? 12 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
       {props.children}
     </div>
   );
