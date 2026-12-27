@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest";
 import { Fight } from "../fight/engine.ts";
-import { board, end, K, press } from "./board.ts";
+import { board, end, events, K, press } from "./board.ts";
 
 const idle = { kind: "post", hull: 200, pull: 99, acts: [] };
 const grips = (s: ReturnType<typeof board>): readonly number[] => s.arms.map((a) => a.grip);
@@ -46,6 +46,20 @@ describe("Comes back", () => {
   });
 });
 
+describe("The Absolute", () => {
+  // "the command chair hand, which I thought would have them shooting at each other but it clearly didn't" (the owner, 2026-12-27).
+  test("with an Override on it an open shutter strikes it, and not her, for each hand that is on it", () => {
+    const struck = (...hand: string[]): readonly number[] => { const s = board({ hand, foes: ["everythingInItsPlace", ...Array.from({ length: 5 }, () => "station")], hard: true, blood: 900, on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])) }), all = events(end(s), "end") as { t: string; by?: string; to?: string }[]; return [all.filter((e) => e.t === "gun" && e.to === "f1").length, all.filter((e) => e.t === "aim").length]; };
+    const [none, one, three] = [struck("palm:9"), struck("captainsChair:9"), struck("captainsChair:9", "palm:9", "palm:9")];
+    expect([none[0], one[0], three[0]]).toEqual([0, 1, 3]); expect([one[1]! - none[1]!, three[1]! - none[1]!]).toEqual([-1, -3]);
+  });
+  // It lay free the next turn and three new hands beside it, though it had been shut in (found 2026-12-27).
+  test("what it shuts in stays there for its turns, whoever made it", () => {
+    const now = end(board({ hand: ["looseOne:6", "palm"], foes: ["everythingInItsPlace", "station"], on: { a0: "f1" }, blood: 500 })).arms.find((a) => a.id === "a0");
+    expect([now?.on, now?.stuck]).toEqual(["f1", "f1"]);
+  });
+});
+
 describe("Gives orders", () => {
   test("put on a hand that has acted, that hand gets 3 stronger and can act again, each once a turn, and two of them end", () => {
     const start = board({ hand: ["kettleLid", "palm", "oneWithButtons", "kettleLid"], foes: [idle, idle] }), acted = press(start, "grab:a1:f1");
@@ -69,6 +83,11 @@ describe("What six weapons lacked", () => {
     const lance = thrown("longNose", "grab");
     expect(lance.arms.find((a) => a.id === "a0")?.acted ?? true).toBe(true);
   });
+  test("the Returning Blade is there next turn beside as many new hands as without it", () => {
+    const hand = ["palm", "palm", "palm", "palm", "palm"], s = end(board({ hand, deck: [...deck, "paperweight"], foes: [idle], on: { a0: "f1" } })), blade = s.things.find((x) => x.card?.card === "paperweight")!.id, before = s.arms.length, held = s.arms.find((a) => a.on === null)!.id;
+    const then = end(press(press(s, `grab:${held}:${blade}`), `throw:${blade}:f1`));
+    expect([then.things.filter((x) => x.card?.card === "paperweight").map((x) => x.n), then.arms.length]).toEqual([[14], before + 1]);
+  });
   test("Rebel Radio can hurt a ship in the turn it grabs it, once a fight", () => {
     const s = press(board({ hand: ["burningGlass"], foes: [idle], lights: 12 }), "grab:a0:f1"), after = press(s, "use:a0:f1");
     expect([after.foes[0]!.hull, after.lights]).toEqual([188, 9]);
@@ -88,4 +107,11 @@ describe("What six weapons lacked", () => {
     const struck = (rib: number): number => 200 - end(board({ hand: ["dinnerGong", "palm:4", "palm"], things: [{ kind: "crate", n: 7, in: "a2", rib }], foes: [idle, { kind: "post", hull: 200, pull: 99, acts: [{ t: "shot", n: 2, rib: 0 }] }], on: { a1: "f1" } })).foes[0]!.hull;
     expect([struck(1), struck(0)]).toEqual([4, 8]);
   });
+});
+
+// A ship it landed on did nothing at all, whatever it does though it is caught: the Absolute opened no shutter for as long as a wreck a turn was thrown (found 2026-12-27).
+test("Pins Down catches a ship as the turn ends: it does not strike, but for what it does though it is caught, and nothing else is stopped", () => {
+  const thrown = (kind: string, always = false): ReturnType<typeof board> => { const s = board({ hand: ["bigLoudOne+metal", "palm"], foes: [kind === "post" ? { ...idle, acts: [{ t: "shot", n: 5, rib: 0, ...(always ? { always: true } : {}) }] } : kind], hard: true, crates: 2, blood: 500, on: { a0: "c0" } }); return end(press(s, "throw:c0:f1")); };
+  const lost = (s: ReturnType<typeof board>): number => 500 - s.blood + s.wounds.reduce((n, w) => n + w.n, 0);
+  expect([lost(thrown("post")), lost(thrown("post", true)) > 0, thrown("everythingInItsPlace").foes.length]).toEqual([0, true, 6]);
 });

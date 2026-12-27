@@ -170,7 +170,7 @@ test.each(phones)("a caught ship goes to the bay its middle is over, wherever it
 test.each(phones)("a hand that drags ships along her does so when the ship is drawn from the sky along the bays, on %s", async (_, phone) => {
   const s = tamed({ hand: ["palm:6", "keelhaul:5", "palm:4"], foes: [{ kind: "muster", hull: 90, acts: [] }], crates: 4, turn: 3, on: { a0: "f1", a1: "f1", a2: "f1" } }), { stage, done, shows } = await page(s, { phone });
   const front = (n: number): { x: number; y: number } => { const q = stage.frontOf(n); return { x: q.x, y: q.y - (phone ? 12 : 24) }; }; stage.down(bare(stage, "f1")); for (const n of [4, 3, 2]) { stage.move(front(n)); draw(2); } stage.up(front(2)); expect(done.splice(0)).toEqual(["put:f1:4"]);
-  const at = step(K, s, "put:f1:4").state; shows(at); draw(4); expect(done.splice(0)).toEqual(["put:f1:2"]); const moved = step(K, at, "put:f1:2"); expect(moved.events.filter((e) => e.t === "haul").length).toBe(2);
+  const at = step(K, s, "put:f1:4").state; shows(at); draw(4); expect(done.splice(0)).toEqual(["put:f1:2"]); const moved = step(K, at, "put:f1:2"); expect((moved.events as readonly Ev[]).filter((e) => e.t === "haul").length).toBe(2);
   // Set down at one bay and no further, nothing more comes of it.
   shows(s); draw(20); stage.down(bare(stage, "f1")); stage.move(front(3)); draw(2); stage.up(front(3)); expect(done.splice(0)).toEqual(["put:f1:3"]); stage.dispose();
 });

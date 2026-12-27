@@ -63,3 +63,12 @@ it("he can be broken while the others stand, says one thing once at half his hul
   const comes = (lights: number): number => { const x = at({ lights, hits: 0 }), n = HE.n as { first: number }; return end(x, n.first).foes.filter((f) => f.kind === "picket").length; };
   expect([-12, 1, 12, 34].map(comes)).toEqual([1, 1, 1, 1]);
 });
+
+// Held in front of a bay with a Lure Magnet on it, he shot at nobody but himself: the strongest decks lost no blood to him from the first turn to the last (found 2026-12-27).
+it("on Hard a Lure Magnet on his own ship does not draw his blows to it, and on Regular it does", () => {
+  const blood = (hard: boolean): number => {
+    const s = at({ hard, blood: 900, hand: ["readingLamp:99", "palm:99"], crates: 0, on: { a0: "f1", a1: "f1" } }), then = end({ ...s, foes: s.foes.map((f) => (f.id === "f1" ? { ...f, rib: 2, tame: true } : f)) });
+    return then.wounds.reduce((n, w) => n + w.n, 0) + s.blood - then.blood;
+  };
+  expect([blood(true) > 0, blood(false)]).toEqual([true, 0]);
+});

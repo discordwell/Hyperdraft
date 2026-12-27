@@ -455,7 +455,8 @@ export const bigLoudOne = part({
   },
   metal: {
     name: "Pins Down", grip: 4, text: "The ship it lands on is caught for that turn.",
-    on: { lands: (c, _x, _n, f) => { if (f) { c.keep(f, 1); c.still(f, 1); } } },
+    // It said caught and kept the ship still as well: one such hand and a wreck a turn, and the Absolute opened no shutter for the rest of the fight. A third of the strongest decks had it (found 2026-12-27).
+    on: { lands: (c, _x, _n, f) => { if (f) c.catches(f); } },
   },
 });
 

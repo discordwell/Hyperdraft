@@ -67,7 +67,7 @@ const HELPS: Readonly<Record<string, string>> = {
   weDontDoThatHere: "Put many hands on it in the first turn, for in the second you can't. Throw in the second and the third. Then it begins again.",
   everythingInItsPlace: "Put your hands on shutters that are shut, not on the ship itself. Throw at the ship, and send your Swarmers to an open shutter.",
   station: "Put a hand on one while it's shut, and it stays shut. You don't have to break any.",
-  appeal: "Have it caught first, for only then can the others be caught, and they hit less hard. Then break the one that is out before the next one comes: each gives you blood back.",
+  appeal: "Every hand on it takes its grip off their blows at once, and with it caught the others can be caught, too. Break the one that is out before the next one comes: each gives you blood back.",
   talok: "Look at the sign over his ship first, and do something else that turn: that hurts it twice as much. A few small throws are enough to make him ready for throwing, and then every hand can take hold of him.",
   sentence: "Take hull off it from the first turn, for each time it falls with a share of what it has left. Throw the blocks that come loose back at it.",
 };
