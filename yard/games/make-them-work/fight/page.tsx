@@ -99,7 +99,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
     if (fly === null || quiet || late) return;
     const spot = (id: number): readonly [number, number] => spotOf(v, l, id), hand = [l.hand.x + l.hand.w / 2, l.hand.y] as const, ms = night ? 120 : 260;
     const tray = (side: 0 | 1): readonly [number, number] => ((r) => [l.x0 * 0.4, r.y + r.h / 2] as const)(side === 1 ? l.theirs : l.his);
-    if (e.t === "work") fly.move(e.id, "works");
+    if (e.t === "horn") {
+      fly.shake(24);
+      fly.word("HOOOONK", [l.theirs.x + l.x0 + l.cell * 0.9, l.his.y - 6], phone ? 34 : 92);
+      for (const x of v.room) fly.move(x.id, "anew");
+    } else if (e.t === "work") fly.move(e.id, "works");
     else if (e.t === "strike") {
       fly.fly("hours", e.by === 0 ? hand : spot(e.by), spot(e.at), ms);
       if (e.n > e.held) fly.count(e.at, e.side === 1 ? -(e.n - e.held) : e.n - e.held, spot(e.at), e.side === 1 ? "var(--game-red)" : "var(--paper)");
@@ -120,7 +124,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const at_ = can && !up && pointed !== null ? f.room.find((x) => x.id === pointed && x.top !== true && !x.full) : undefined;
   const ghost: Man | null = at_ !== undefined && f.crew.length < DESKS && PEOPLE[at_.who]!.rung !== "owner" ? { ...at_, id: GHOST, rivals: [] } : null;
   const plain = of(sums), turn = over !== null ? of(over) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, at_!.id) : plain;
-  const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can };
+  const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null };
 
   useShown(can, send);
 
@@ -134,7 +138,7 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Bar {...bar} />
       {!phone && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}
       <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
-      <Side l={l} f={f} then={over !== null ? with_ : null} turn={turn} send={send} />
+      <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {m.obs !== null && m.shell.coached === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
@@ -171,13 +175,14 @@ function useShown(can: boolean, send: Props["send"]): void {
 function Side({ l, f, then, turn, send }: { readonly l: Lay; readonly f: Fight; readonly then: Fight | null; readonly turn: Turn | null; readonly send: Props["send"] }) {
   const { phone } = l, left = turn?.end.patience ?? f.patience, energy = then?.energy ?? f.energy, all = Math.max(f.rules["energy"]!, f.energy);
   const patience = useTip({ title: `Patience ${f.patience} of ${f.most}`, line: "At 0 he gives in, and the run is over." }), bolts = useTip({ title: `Energy: ${f.energy}`, line: "Pays for the cards you play this turn." });
+  const horn = useTip({ title: `${PARTNER} leans on the horn`, line: "Everybody up there forgets what they were about to do: nobody costs you any patience today. Once in this fight." });
   const pile = (name: string, n: number, says: string) => <PileButton key={name} glyph={name === "draw" ? "draw" : "discard"} n={n} says={says} small={phone} open={() => send({ kind: "drawer", open: name })} control={name} />;
   return (
     <div className="col" data-region="side" style={at(l.side, { justifyContent: "space-between", alignItems: "flex-start", gap: 2, zIndex: 9, boxSizing: "border-box", padding: phone ? "4px 6px" : "10px 12px", background: "color-mix(in srgb, var(--ink) 78%, transparent)", borderRadius: 8 })}>
       <span {...patience} className="display" data-region="patience" style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 8, fontSize: phone ? 21 : 40, lineHeight: 1, color: "var(--paper)" }}><Glyph name="health" size={phone ? 20 : 34} />{f.patience}{left < f.patience && <span style={{ fontSize: "0.62em", color: "var(--game-red)", background: "var(--paper)", padding: "2px 5px", borderRadius: 4 }}>to {left}</span>}</span>
       <span {...bolts} role="img" aria-label={`Energy ${f.energy}`} style={{ display: "inline-flex", gap: 1, color: "var(--focus)" }}>{Array.from({ length: all }, (_, i) => <span key={i} style={{ opacity: i < energy ? 1 : i < f.energy ? 0.55 : 0.22, display: "inline-flex" }}><Glyph name="energy" size={phone ? 17 : 27} /></span>)}</span>
       {f.horn !== null && (
-        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it." : "She has done it once."} tip={null} style={{ minHeight: phone ? 34 : 50, padding: phone ? "0 6px" : "0 10px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: phone ? 12 : 16, whiteSpace: "nowrap" }}>
+        <ActionButton actionKey={`${FIGHT}horn`} control="horn" reason={f.horn.now ? "She is leaning on it: they have forgotten what they were about to do." : "She has done it once in this fight."} tip={horn} style={{ minHeight: phone ? 34 : 50, padding: phone ? "0 6px" : "0 10px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: phone ? 12 : 16, whiteSpace: "nowrap" }}>
           <span style={{ background: "var(--game-glass)", display: "inline-flex" }}><Face who="tess" mood={f.horn.now ? "glad" : "calm"} h={phone ? 28 : 40} dot={1} /></span>{f.horn.now ? "HOOONK" : `${PARTNER}: HORN`}
         </ActionButton>
       )}
@@ -212,7 +217,8 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   if (obs === null || (l.phone && w < 760)) return null;
   const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + Math.min(l.cell, (w - l.x0) / f.crew.length) * 0.94, top: l.his.y + l.number, maxWidth: 300 };
   return (
-    <div style={{ position: "absolute", ...where, opacity: quiet || hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
+    <div style={{ position: "absolute", ...where, ...(l.phone ? { gridTemplateColumns: "34px 1fr", gap: 4 } : {}), opacity: quiet || hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
+      {l.phone && <Face h={34} dot={1} far={far} />}
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />
     </div>
   );
@@ -240,12 +246,11 @@ function Night({ l, r, total }: { readonly l: Lay; readonly r: number; readonly 
 
 /** What a turn comes to, on its button: the hours it hands over and what is then left of the boss's week; and under them what it costs, his patience and who sleeps the day after. */
 function Comes({ t, f, phone }: { readonly t: Turn; readonly f: Fight; readonly phone: boolean }) {
-  const size = phone ? 11 : 15.5, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
+  const size = phone ? 11 : 14.5, line = { display: "inline-flex", alignItems: "center", gap: phone ? 5 : 9, fontSize: size, lineHeight: 1.1, whiteSpace: "nowrap" } as const, bit = { display: "inline-flex", alignItems: "center", gap: 2 } as const;
   const won = t.end.over === "won", lost = t.end.over === "lost", less = f.patience - t.end.patience, asleep = t.end.crew.filter((m) => m.asleep && f.crew.find((x) => x.id === m.id)?.asleep !== true).length;
-  if (won) return <span style={{ ...line, color: "var(--game-week)" }}>{t.hours.toLocaleString("en-US")} h, and it is over</span>;
-  const gives = <><span style={bit}>+{t.hours.toLocaleString("en-US")} h</span><span>boss {t.top.toLocaleString("en-US")} h free</span></>;
-  const costs = <><span style={{ ...bit, color: less > 0 ? "color-mix(in srgb, var(--game-red) 45%, var(--paper))" : undefined }}><Glyph name="health" size={size} />{lost ? "you give in" : less > 0 ? `−${less}` : "−0"}</span>{asleep > 0 && <span style={{ color: "var(--focus)" }}>{asleep} {asleep === 1 ? "sleeps" : "sleep"}{phone ? "" : " a day"}</span>}</>;
-  return phone ? <span style={line}><span style={bit}>+{t.hours.toLocaleString("en-US")} h</span>{costs}</span> : <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
+  const gives = <><span style={bit}>+{t.hours.toLocaleString("en-US")} h</span><span style={won ? { color: "var(--game-week)" } : undefined}>{won ? "wins" : `boss ${t.top.toLocaleString("en-US")} h`}</span></>;
+  const costs = <><span style={{ ...bit, color: less > 0 ? "color-mix(in srgb, var(--game-red) 45%, var(--paper))" : undefined }}><Glyph name="health" size={size} />{lost ? "you give in" : `−${less}`}</span>{asleep > 0 && !won && <span style={{ color: "var(--focus)" }}>{phone ? `z${asleep}` : `${asleep} of yours ${asleep === 1 ? "sleeps" : "sleep"} a day`}</span>}</>;
+  return phone ? <span style={line}>{won ? <><span style={{ color: "var(--game-week)" }}>wins</span></> : <span style={bit}>+{t.hours.toLocaleString("en-US")} h</span>}{costs}</span> : <><span style={line}>{gives}</span><span style={line}>{costs}</span></>;
 }
 
 /** The two ways a turn ends, each with the hours it hands over, what is then left of the boss's week, and of his patience. */
@@ -309,6 +314,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
       table={{ rect: table, says: "your row" }}
       places={placesOf(f, l)}
       kindWord={() => false}
+      {...(l.phone ? { least: 11.5, wordsFirst: true } : {})}
     />
   );
 }

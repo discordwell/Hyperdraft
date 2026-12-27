@@ -80,7 +80,7 @@ export const FIGHT_VERBS = {
   everybody: verb<{}, Work>({ run: (c) => c.everybody(), words: () => "Everybody works now", worth: () => 16, reads: ["people", "steps"] }),
   highest: verb<{ readonly times: number }, Work>({ run: (c, p) => c.highest(p.times), words: (p) => `Whoever is highest goes up one more step and works now${times(p.times)}`, worth: (p) => 8 + 6 * p.times, makes: ["steps"] }),
   titles: verb<{}, Work>({ run: (c) => c.titles(), words: () => "Everybody on the first step goes up a step", worth: () => 16, makes: ["steps"], reads: ["people"] }),
-  rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Drop it on one of yours, then on another. The first now outdoes the second", worth: () => 11, makes: ["rivals"] }),
+  rival: verb<{}, Work>({ ...on("mine"), run: (c) => c.rival(), words: () => "Two of yours: the first now outdoes the second", worth: () => 11, makes: ["rivals"] }),
   rivalsWork: verb<{ readonly times: number }, Work>({ run: (c, p) => c.rivalsWork(p.times), words: (p) => `Everybody who outdoes somebody, or is outdone, works now${times(p.times)}`, worth: (p) => 10 * p.times, reads: ["rivals"] }),
   drawRivals: verb<{ readonly more: number }, Work>({ run: (c, p) => c.drawRivals(p.more), words: (p) => `Draw a card for each one who outdoes somebody, and at least ${p.more === 0 ? "one" : p.more + 1}`, worth: (p) => 5 + 3 * p.more, reads: ["rivals"] }),
   call: verb<N, Work>({ ...on("mine"), run: (c, p) => c.call(p.n), words: (p) => `Make ${one(p.n, "call")}. Then one of yours takes all calls: he works now, and once more for each one`, worth: (p) => 8 + 6 * p.n, reads: ["calls"] }),

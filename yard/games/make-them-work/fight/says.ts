@@ -8,10 +8,10 @@ const many = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s
 const hours = (n: number): string => many(n, "hour");
 const times = (k: number): string => (k > 1 ? `, ${k} times` : "");
 
-/** What somebody does each time they work. `side`: 0 for him, 1 to him. */
-export function jobOf(who: string, k: number, side: Side): string {
+/** What somebody does each time they work. `side`: 0 for him, 1 to him. `eased`: how much less Doug's own work costs him for each step, by what he wears. */
+export function jobOf(who: string, k: number, side: Side, eased = 0): string {
   const { does, n: one, odd } = PEOPLE[who]!, n = one * k, row = side === 1 ? "the room" : "your row", hand = side === 1 ? "Hands you" : "Hands over";
-  if (who === ME) return `${hand} ${hours(n)}, and loses ${k} patience every time.`;
+  if (who === ME) return ((costs) => `${hand} ${hours(n)}${costs > 0 ? `, and loses ${costs} patience every time` : ". It costs him no patience"}.`)(Math.max(0, 1 - eased) * k);
   const says = ((): string => {
     switch (does) {
       case "strike": return `${hand} ${hours(n)}.`;
@@ -48,9 +48,9 @@ export type Sign = "hours" | "email" | "call" | "shrug" | "work-again" | "person
 export type Bit = { readonly sign: Sign; readonly small?: true } | { readonly n: string } | { readonly mark: string };
 const g = (sign: Sign): Bit => ({ sign }), t = (n: number | string): Bit => ({ n: String(n) }), o = (mark: string): Bit => ({ mark });
 /** The same in signs, for the plate under somebody. */
-export function signsOf(who: string, k: number, side: Side): readonly Bit[] {
+export function signsOf(who: string, k: number, side: Side, eased = 0): readonly Bit[] {
   const { does, n: one } = PEOPLE[who]!, n = one * k, more = k > 1 ? [t(k)] : [];
-  if (who === ME) return [g("hours"), t(n), o("−"), ...more, g("health")];
+  if (who === ME) return eased >= 1 ? [g("hours"), t(n)] : [g("hours"), t(n), o("−"), ...more, g("health")];
   switch (does) {
     case "strike": return [g("hours"), t(n)];
     case "emails": return [g("email"), t(`+${n}`)];

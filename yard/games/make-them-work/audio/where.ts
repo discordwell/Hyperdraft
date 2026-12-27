@@ -6,7 +6,7 @@ import type { NoiseName } from "./noises/index.ts";
 
 export const FIGHTS: Readonly<Record<string, NoiseName>> = {
   // Saturday. It is his noise from first to last: the boss of the act is the man with the mower.
-  lawn: "mower", recoveryroom: "massage", slides: "typing", kitchen: "blender", study: "speakercall", errands: "runclub", golfhouse: "golf", homeoffice: "speakercall", sauna: "icebath", lunch: "mower",
+  lawn: "mower", recoveryroom: "massage", smoothie: "blender", slides: "typing", kitchen: "blender", study: "speakercall", errands: "runclub", golfhouse: "golf", homeoffice: "speakercall", sauna: "icebath", lunch: "mower",
   lawoffice: "typing", nightdesk: "robotvac", garage: "blower", longtable: "peptalk", thesis: "icemachine", penthouse: "speakercall", triplex: "treadmill", retreat: "typing", thirteenth: "carwash", villa: "pickleball",
   studio: "icebath", glassfloor: "peptalk", corridor: "speakercall", boathouse: "megaphone", places: "violin", members: "espresso", heights: "blender", breakfast: "espresso", screens: "treadmill", sleeplab: "sleepapp",
   quiet: "robotvac", tower: "blender", gala: "runclub", summit: "blower", waiting: "violin", pool: "pickleball", garden: "blower", rooflawn: "rideon", plsfix: "phones", smalltable: "violin", calmvoice: "calmvoice", posted: "holdmusic", lighthouse: "lighthouse",
