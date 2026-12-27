@@ -6,7 +6,8 @@
 // Environment: GAME; SEED (the run's seed; without it chance decides); KEPT (a save to begin with). It closes by itself after 90 minutes without an order.
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpus, tmpdir } from "node:os";
 import { launch } from "../../packages/client/gfx/browser.ts";
 
 const [port, url, size, dir] = process.argv.slice(2) as [string, string, string, string];
@@ -25,12 +26,25 @@ const drawing = (): number[] => {
   const under = (pid: number): typeof all => all.filter((p) => p.of === pid).flatMap((p) => [p, ...under(p.pid)]);
   return under(process.pid).filter((p) => p.command.includes("--type=renderer")).map((p) => p.pid);
 };
-const sleep = (): void => { asleep = drawing(); signal(asleep, "SIGSTOP"); };
+const sleep = (): void => { asleep = drawing(); signal(asleep, "SIGSTOP"); leave(); };
 const wake = (): void => { signal(asleep, "SIGCONT"); asleep = []; };
+/** So many pages of this machine draw at once (HANDS_AWAKE; a quarter of its cores): more slow one another down, and a slow page shows a player what nobody else sees. The others wait their turn. */
+const SLOTS = `${tmpdir()}/yard-hands`, many = Math.max(1, Number(process.env["HANDS_AWAKE"] ?? Math.floor(cpus().length / 4)));
+let slot: string | null = null;
+const gone = (pid: number): boolean => { try { process.kill(pid, 0); return false; } catch { return pid > 0; } };
+const turn = async (): Promise<void> => {
+  mkdirSync(SLOTS, { recursive: true });
+  while (slot === null) {
+    for (let i = 0; i < many && slot === null; i++) try { writeFileSync(`${SLOTS}/${i}`, String(process.pid), { flag: "wx" }); slot = `${SLOTS}/${i}`; } catch { try { if (gone(Number(readFileSync(`${SLOTS}/${i}`, "utf8")))) rmSync(`${SLOTS}/${i}`, { force: true }); } catch { /* let go of just now */ } }
+    if (slot === null) await new Promise((r) => setTimeout(r, 120));
+  }
+};
+const leave = (): void => { if (slot !== null) rmSync(slot, { force: true }); slot = null; };
 // A renderer left stopped would outlive its browser.
-process.on("exit", wake);
+process.on("exit", () => { wake(); leave(); });
 for (const s of ["SIGHUP", "SIGTERM", "SIGINT"] as const) process.on(s, () => process.exit(0));
 
+await turn();
 const browser = await launch();
 const context = await browser.newContext(phone === null ? { viewport: { width: Number(desk![1]), height: Number(desk![2]) } } : { viewport: { width: Number(phone[1]), height: Number(phone[2]) }, deviceScaleFactor: dots, isMobile: true, hasTouch: true });
 await context.route("**/*", (r) => (["GET", "HEAD"].includes(r.request().method()) ? r.continue() : r.fulfill({ status: 204, body: "" })));
@@ -73,7 +87,9 @@ let held: Spot | null = null, resting = false;
 const lift = async (): Promise<void> => { if (resting) { resting = false; await finger("touchEnd"); await page.waitForTimeout(400); } };
 /** From where it is to there, in steps, as a hand does it. */
 const glide = async (to: Spot, steps: number): Promise<void> => { const from = held!; for (let i = 1; i <= steps; i++) { const at: Spot = [from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps]; if (phone !== null) await finger("touchMove", at); else await page.mouse.move(...at); await page.waitForTimeout(16); } held = to; };
-const grab = async (at: Spot): Promise<void> => { held = at; if (phone !== null) { await finger("touchStart", at); await page.waitForTimeout(60); } else { await page.mouse.move(...at, { steps: 3 }); await page.mouse.down(); } };
+/** The mouse comes to a place and rests there a moment before it presses, as a hand does: what it presses is then what the page shows. */
+const arrive = async (at: Spot): Promise<void> => { await page.mouse.move(...at, { steps: 3 }); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))).catch(() => undefined); await page.waitForTimeout(120); };
+const grab = async (at: Spot): Promise<void> => { held = at; if (phone !== null) { await finger("touchStart", at); await page.waitForTimeout(60); } else { await arrive(at); await page.mouse.down(); } };
 const drop = async (): Promise<void> => { held = null; if (phone !== null) await finger("touchEnd"); else await page.mouse.up(); await still(900, 15000); };
 
 async function order(line: string): Promise<void> {
@@ -86,7 +102,7 @@ async function order(line: string): Promise<void> {
   await lift();
   if (verb === "take") { const at = spot(a); await grab(at); await glide([at[0], at[1] - 8], 4); return page.waitForTimeout(700); }
   if (verb === "drag") { const [from, to] = [spot(a), spot(b)]; await grab(from); await glide(to, 14); await page.waitForTimeout(350); await passing(); return drop(); }
-  if (verb === "press") { if (phone !== null) await page.touchscreen.tap(...spot(a)); else { await page.mouse.move(...spot(a), { steps: 3 }); await page.mouse.click(...spot(a)); } return still(900, 15000); }
+  if (verb === "press") { if (phone !== null) await page.touchscreen.tap(...spot(a)); else { await arrive(spot(a)); await page.mouse.click(...spot(a)); } return still(900, 15000); }
   if (verb === "point" && phone === null) { await page.mouse.move(...spot(a), { steps: 5 }); return page.waitForTimeout(900); }
   if (verb === "key" && phone === null) { await page.keyboard.press(a ?? ""); return still(900, 15000); }
   if (verb === "wheel" && phone === null) { await page.mouse.move(...spot(a)); await page.mouse.wheel(0, Number(b)); return page.waitForTimeout(800); }
@@ -120,10 +136,11 @@ createServer((req, res) => {
   req.on("data", (x) => (body += x));
   req.on("end", () => void (async () => {
     last = Date.now(); busy++;
+    await turn();
     if (asleep.length > 0) { wake(); await page.waitForTimeout(500); }
     const said = await answer(body).catch((e: Error) => `not done: ${e.message.split("\n")[0]}\n`);
     if (--busy === 0 && body.trim() !== "close") sleep();
     res.end(said);
   })());
-}).listen(Number(port), "127.0.0.1", () => { console.log(`open on ${port}`); if (existsSync(dir)) sleep(); });
+}).listen(Number(port), "127.0.0.1", () => { console.log(`open on ${port}`); sleep(); });
 setInterval(() => { if (Date.now() - last > 90 * 60_000) void end(); }, 30_000);

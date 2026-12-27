@@ -1,5 +1,5 @@
-// The stills of the opening's two scenes, rendered again: change a word in bbq.ts or losertown.ts, run this from yard/,
-// look at the picture. They are built in three and drawn in a browser nobody sees, which closes itself.
+// The opening's first two scenes as they were until 2026-12-27; its pictures come from art/opening/make.py since. Kept, for
+// the scenes can still be rendered: change a word in bbq.ts or losertown.ts, run this from yard/, look at the picture. They are built in three and drawn in a browser nobody sees, which closes itself.
 //
 //   node games/last-train/art/scenes/render.ts [bbq|losertown] [--out <folder>] [--moves]
 //

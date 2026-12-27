@@ -4,6 +4,7 @@
 import { useMemo } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { HOVER } from "./hover.ts";
 import { DRAWINGS } from "./later.tsx";
 import type { Model } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
@@ -13,7 +14,7 @@ export const toldIn = (press: string): string => `
 [data-told] { position: relative; color: var(--ink); text-shadow: none; }
 [data-told] > :not(img) { position: relative; }
 [data-told] > img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: filter 120ms; }
-${press}:is(:hover, :focus-visible):enabled [data-told] > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
+${press}:is(${HOVER}, :focus-visible):enabled [data-told] > img { filter: drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 10px var(--focus)); }
 `;
 
 /** `w` by `h`, as large as the box about is; `seed`: which of them, by its thing's name. */

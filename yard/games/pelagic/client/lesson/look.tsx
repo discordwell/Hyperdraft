@@ -13,6 +13,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { HOMING } from "../../audio/touch.ts";
 import { live } from "../board/live.ts";
 import { useHeld } from "../board/water.tsx";
+import { cornerRoom } from "../frame.ts";
 import { useCardHeld } from "../hand.tsx";
 import type { Model } from "../shape.tsx";
 import { DROP, FIG } from "../shape.tsx";
@@ -26,12 +27,18 @@ type At = { readonly x: number; readonly y: number };
 /** What the water on the page is like, by its picture's name; "" where the page shows none. */
 const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === null ? "" : backdropOf(o, encounterOf(o)!.enemies));
 
+/** What the speaker takes of the page's right corner (triton.tsx `TritonAlone`): it lay on SKIP (2026-12-27). */
+const soundRoom = (phone: boolean): number => {
+  const { each, right } = cornerRoom(phone);
+  return each + right;
+};
+
 /** The box in the run bar's place, which is empty while it stands: a sentence on paper, and at the page's corners how far it is and what can be pressed. */
 const bar = (phone: boolean): string => `
 [data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
 [data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
 [data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
-[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
+[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; margin-right: ${soundRoom(phone)}px; }
 [data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }`;
 
 /**

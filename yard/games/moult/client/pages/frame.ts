@@ -25,7 +25,7 @@ function phoneTabs(h: number): Frame["tabs"] {
   const gap = Math.max(1, Math.min(5, Math.floor((h - UNDO_PHONE.h - 6 - 5 * TAP) / 6)));
   const spare = Math.max(0, Math.min(66, h - THUMB - 5 * (TAP + gap))), deck = Math.round(TAP + spare * 0.52), map = Math.round(TAP + spare * 0.36), rules = Math.round(TAP + spare * 0.08);
   const at = [deck, map, rules, TAP, TAP].reduce<number[]>((tops, high) => [...tops, tops.at(-1)! + high + gap], [gap]) as [number, number, number, number, number, number];
-  return { deck: { top: at[0], w: 45, h: deck }, map: { top: at[1], w: 43, h: map }, rules: { top: at[2], w: 41, h: rules }, sound: { top: at[3], w: 42, h: TAP }, settings: { top: at[4], w: 43, h: TAP }, undo: { ...UNDO_PHONE, top: Math.max(h - UNDO_PHONE.up, at[5]) } };
+  return { deck: { top: at[0], w: 45, h: deck }, map: { top: at[1], w: 48, h: map }, rules: { top: at[2], w: 41, h: rules }, sound: { top: at[3], w: 42, h: TAP }, settings: { top: at[4], w: 43, h: TAP }, undo: { ...UNDO_PHONE, top: Math.max(h - UNDO_PHONE.up, at[5]) } };
 }
 
 /** A phone with its browser's bars over the page is not much more than 300 px high (712 by 300, 740 by 310): what is hers there stands closer. */

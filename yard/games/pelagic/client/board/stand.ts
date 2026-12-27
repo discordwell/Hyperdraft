@@ -515,6 +515,8 @@ export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly r
 const liesIn = (h: Pick<Hunter, "art">): { readonly by: number; readonly rot: number } => (levels(h) ? { by: LEVELLED.back, rot: LEVELLED.rot } : { by: trails(h) ? AHEAD : (IN_BY[animal(h.art)] ?? 0), rot: RESTS });
 /** Those that hold their head up have no eye that their drawing knows of: all of the head is their face. */
 const HEADS_UP: readonly string[] = ["sea_lion", "hooded_seal"];
+/** How high one may come on a phone before it is behind the signs in the corner; the Thresher's tail is its rule, and all of it is seen (by hand, 2026-12-27). */
+const PHONE_TALL = { most: 80, boss: 92, tail: 122 } as const;
 /** How high whoever hunts here comes over where it lies, for the signs over it (measure.ts): with what it carries on its back. */
 export function tallOf(h: Pick<Hunter, "art" | "boss"> | null | undefined): Tall | undefined {
   if (h === null || h === undefined) return undefined;
@@ -524,7 +526,7 @@ export function tallOf(h: Pick<Hunter, "art" | "boss"> | null | undefined): Tall
   const eye = eyeAt(h.art);
   const face = HEADS_UP.includes(animal(h.art)) ? highOf(h.art, size.h, rot) : eye === null ? 0 : eye.x * size.w * Math.sin(rot) + (2.2 * eye.r - eye.y * Math.cos(rot)) * size.h;
   const low = levels(h) ? LEVELLED.low : 0;
-  return { top: (from) => Math.max(highOf(h.art, size.h, rot, from + by), back) - low, face: face - low, phone: h.boss ? 92 : 80 };
+  return { top: (from) => Math.max(highOf(h.art, size.h, rot, from + by), back) - low, face: face - low, phone: h.boss ? PHONE_TALL.boss : animal(h.art) === "thresher" ? PHONE_TALL.tail : PHONE_TALL.most };
 }
 
 /** Where the hunter is this turn. */
