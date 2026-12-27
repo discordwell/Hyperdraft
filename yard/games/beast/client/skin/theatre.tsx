@@ -28,6 +28,8 @@ import { LastLights } from "./last-lights.tsx";
 import { inItsTime } from "./own-time.ts";
 import { GIVES, withPrize } from "./prize-box.ts";
 import { makeWorld } from "./world.ts";
+import { onFilm } from "./film.ts";
+import { STOCK } from "./stock.ts";
 import { lampsOf } from "./brush.ts";
 import { DUSK_OVER, duskBehind, floorUnder } from "./ground.ts";
 import { wantBody } from "./body/files.ts";
@@ -51,6 +53,7 @@ export { TapeGround } from "./tape-ground.tsx";
 export const cast = (key: string, small = false) => {
   const figure = figureOf(key);
   const built = figure === "fallen" ? makeFallen(key) : makeCast(key, false, false, false, small);
+  if (castKind(key) !== "hero") onFilm(built.root, STOCK.figure);
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
   // It stands before whoever waits behind it.
   if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
@@ -71,7 +74,7 @@ const show = {
   // The floor goes on under the hand by itself (fight.tsx `FloorOn`), and white sneakers stay white down to their soles.
   dusk: DUSK_OVER,
   // He goes about behind the row (places.ts), where his own red glow lay over him: his hoodie went pale in every blow (2026-12-24).
-  glows: 1.7 - BACK,
+  glows: 1.7 - BACK, plain: true as const,
   titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };

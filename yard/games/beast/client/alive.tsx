@@ -10,7 +10,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { lived } from "../../../packages/shell/src/app/held.ts";
 import { useMoves } from "./door.tsx";
 import { PLACES, placeInks } from "./skin/brush.ts";
-import { PASSER, chance, lampAt, openingOf, passerAt, passerPath } from "./skin/lives.ts";
+import { PASSER, lampAt, openingOf, passerAt, passerPath } from "./skin/lives.ts";
 
 /** How a patch is now: how much of it is seen, and how far it is from its place, in px. */
 type Now = { readonly seen: number; readonly x?: number; readonly y?: number };
@@ -73,19 +73,6 @@ export const dims = (key: string, style: CSSProperties, seed: number, bad: boole
   key, style, at: (t) => ({ seen: Math.max(0, 1 - lampAt(seed, t, bad)) * deep }),
 });
 
-/** A bit of dust in the light: it drifts up and across its own small way, comes and goes. */
-export function mote(key: string, seed: number, x: number, y: number, far: number, size: number, color: string): Patch {
-  const takes = 9 + chance(seed, 1) * 8, late = chance(seed, 2) * takes, side = chance(seed, 3) - 0.5;
-  return {
-    key,
-    style: { left: x, top: y, width: size, height: size, background: round(color) },
-    at: (t) => {
-      const u = ((t + late) % takes) / takes;
-      return { seen: Math.sin(Math.PI * u) * 0.8, x: far * (side * u + 0.12 * Math.sin(u * 9 + seed)), y: -far * u };
-    },
-  };
-}
-
 /** How far down the picture the floor begins (skin/corridor.tsx), where the wall is seen again. */
 const FLOOR = 0.65;
 /** The cells of the wall, from its middle out: the first two on each side are all a window shows. */
@@ -94,11 +81,11 @@ const CELLS = [[-1, 0], [1, 0], [-1, 1], [1, 1]] as const;
 /** An opening's sides, as soft as the wall is under the page's shade. */
 const SIDES = "linear-gradient(90deg, transparent, #000 14px calc(100% - 14px), transparent)";
 
-/** The corridor behind a page `w` by `h`, which `Corridor` paints from its middle as wide as it must be: its lamps, who goes by, and the dust. */
+/** The corridor behind a page `w` by `h`, which `Corridor` paints from its middle as wide as it must be: its lamps, and who goes by. */
 export function CorridorAlive(props: { readonly place: string; readonly w: number; readonly h: number }) {
   const { place, w, h } = props;
   const k = Math.max(w / 3840, h / 1080), x = (at: number): number => w / 2 + at * k, y = (at: number): number => h / 2 + (at - 540) * k;
-  const { light } = placeInks(place), offices = placeInks(place) === PLACES[1];
+  const offices = placeInks(place) === PLACES[1];
   const floor = 1080 * FLOOR;
   const holes = CELLS.map(([side, bay]) => openingOf(place, side, bay));
   const patches: Patch[] = [];
@@ -109,7 +96,6 @@ export function CorridorAlive(props: { readonly place: string; readonly w: numbe
     patches.push(dims(`lamp ${i}`, { ...about(middle, y(top), wide * k, high * k), background: round("#02060ef0 35%, #02060e90 68%") }, i + 11, bad));
     patches.push(dims(`floor ${i}`, { ...about(middle, y(2 * floor - top), wide * k, high * k * 0.8), background: round("#02060ed0 30%") }, i + 11, bad, 0.8));
   });
-  for (let i = 0; i < 9; i++) patches.push(mote(`mote ${i}`, i + 3, w * chance(i, 7), h * (0.35 + 0.5 * chance(i, 8)), h * 0.16, 4 + 4 * chance(i, 9), `${light}66`));
   // Whoever goes by is as high in each, out of focus as the wall is, and seen only in the opening of the cell he is in.
   const high = holes[0]!.h * PASSER.h * k, broad = holes[0]!.h * PASSER.w * k;
   return (
