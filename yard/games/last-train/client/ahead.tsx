@@ -72,13 +72,15 @@ export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
 export type MovesAgain = ReturnType<typeof movesAgain>;
 /** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
 export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
+/** The energy there is once a card is let go where it is, with all its line gives, and the notches open now that this is too little for; null for the energy where the fight ends by it. */
+export type Paid = { readonly energy: number | null; readonly shuts: readonly Pull[] };
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the energy a card played or laid leaves and the notches that is too little for, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly paid: (key: ActionKey) => Paid; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly again: (act: ActionKey | null) => MovesAgain; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly pays: Map<ActionKey, Paid>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly agained: Map<ActionKey | null, MovesAgain>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), pays: new Map(), marked: new Map(), idles: new Map(), agained: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -109,12 +111,14 @@ export function leverWith(fight: FightObs, held: Held | null): LeverThen {
 export function shutBy(fight: FightObs, keys: readonly ActionKey[]): readonly Pull[] {
   const r = READERS.get(fight);
   if (r === undefined || keys.length === 0) return [];
-  const by = keys.map((k) => {
-    let shut = r.shut.get(k);
-    if (shut === undefined) r.shut.set(k, (shut = r.shuts(k)));
-    return shut;
-  });
+  const by = keys.map((k) => once(r.pays, k, () => r.paid(k)).shuts);
   return (["highball", "wide"] as const).filter((n) => fight[n] !== null && by.every((shut) => shut.includes(n)));
+}
+
+/** The energy a card let go by this key leaves, with all its line gives; null where the fight ends by it. */
+export function energyWith(fight: FightObs | null, key: ActionKey): number | null {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? null : once(r.pays, key, () => r.paid(key)).energy;
 }
 
 /** What of `had` a reader is asked for once. */

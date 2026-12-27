@@ -82,7 +82,7 @@ import { backCarGoesAt, berthCards } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import type { Lever, TrainCtx, TrainRun, TrainState } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
-import type { End, Held, LeverThen, PlaysIn } from "./ahead.tsx";
+import type { End, Held, LeverThen, Paid, PlaysIn } from "./ahead.tsx";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext, withCopies } from "./rail/parts.ts";
@@ -221,15 +221,15 @@ function linesAfter(g: Game, s: GameState, held: Held | null): readonly LineNow[
   return linesNow(g, s, { key, play: a?.t === "play" ? { card: a.card, target: a.target } : null });
 }
 
-/** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
-function shutAfter(g: Game, s: GameState, key: ActionKey): readonly Pull[] {
+/** The energy a card played or laid leaves, and the notches that is too little for: none where it wins the fight. */
+function paidAfter(g: Game, s: GameState, key: ActionKey): Paid {
   const k = readKey(key);
   const next = actAhead(g, s, k?.t === "lay" ? `${MECH}${layPayload(k)}` : key);
-  if (next?.screen.screen !== "encounter" || next.screen.enc.outcome !== null) return [];
+  if (next?.screen.screen !== "encounter" || next.screen.enc.outcome !== null) return { energy: null, shuts: [] };
   const es = quiet(g, next);
   const ts = trainIn(es);
   const { energy } = next.screen.enc.player;
-  return ts === null ? [] : PULLS.filter((n) => leverCost(ctxOf(es, ts), n) > energy);
+  return { energy, shuts: ts === null ? [] : PULLS.filter((n) => leverCost(ctxOf(es, ts), n) > energy) };
 }
 
 /** The sight set on a foe, as the pack's own act. */
@@ -360,7 +360,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     plays: () => playsOf(g, s.inner),
     read: (w) => readEnd(g, s.inner, w),
     lever: (held) => leverAfter(g, s.inner, held),
-    shuts: (key) => shutAfter(g, s.inner, key),
+    paid: (key) => paidAfter(g, s.inner, key),
     marks: ({ card, on, foe }) => (on === null && !inHand(card) ? NO_MARKS : marksAt(g, s.inner, card as CardUid, on, foe as EnemyUid | null)),
     idle: (card) => (inHand(card) ? idleNow(g, s.inner, card as CardUid) : null),
     again: (act) => movesAgain(g, s.inner, act),
