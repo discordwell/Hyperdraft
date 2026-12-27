@@ -105,8 +105,12 @@ function plays(moves: readonly Animation[], clock: Clock, pace: number): () => v
   };
 }
 
+/** Where a piece's box begins, and where what it draws begins: what a cage pays stands over its plate, and the fan of cards over its number. */
+const boxFrom = (el: Element): number => el.getBoundingClientRect().top;
+const drawnFrom = (el: Element): number => Math.min(boxFrom(el), ...[...el.querySelectorAll("*")].filter((e) => e.getBoundingClientRect().height > 0).map(boxFrom));
+
 /** What `page` has of these pieces, from the left, none of them in another; each with how far it is from there out of the picture. */
-function piecesOf(page: HTMLElement, pieces: string): readonly Pick<Drop, "el" | "far">[] {
+function piecesOf(page: HTMLElement, pieces: string, from = boxFrom): readonly Pick<Drop, "el" | "far">[] {
   const app = page.closest<HTMLElement>('[data-region="app"]');
   if (app === null) return [];
   const foot = app.getBoundingClientRect(), scale = foot.width / app.offsetWidth;
@@ -114,7 +118,7 @@ function piecesOf(page: HTMLElement, pieces: string): readonly Pick<Drop, "el" |
     .filter((el) => el.parentElement?.closest(pieces) == null)
     .map((el) => ({ el, at: el.getBoundingClientRect() }))
     .sort((a, b) => a.at.left - b.at.left)
-    .map(({ el, at }) => ({ el, far: (foot.bottom - at.top) / scale + 10 }));
+    .map(({ el }) => ({ el, far: (foot.bottom - from(el)) / scale + 10 }));
 }
 
 /** The rail and all that hangs on it or lies under it, and what stands on the picture for the fight alone: each thing's plate and sign, and his counts. */
@@ -128,7 +132,7 @@ function comesDown(page: HTMLElement, clock: Clock, pace: number): () => void {
   const from = FLOOR_AFTER + DESK.after, desk = piecesOf(page, DESK_PIECES);
   // The rail falls with what hangs on it, so they go one way in one time.
   const far = Math.max(0, ...desk.map((d) => d.far));
-  const plates = piecesOf(page, PLATES).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
+  const plates = piecesOf(page, PLATES, drawnFrom).filter((d) => d.el.closest(`${DESK_PIECES}, ${STAYS}`) === null);
   return plays([...desk.map((d) => drops({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => drops({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
 }
 
