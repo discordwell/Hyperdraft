@@ -17,12 +17,41 @@ export const OPENING: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[570, 860], [690, 840], [700, 960], [560, 960]], soft: 20 }, root: [628, 950], tip: [636, 860], by: [9, 1], beat: { every: 2500, calm: 0.25 }, lag: 0.15 },
   ],
 
-  // The Devil's desk, under his sign. MOVES: the lamps round the sign, the W that will not come on, her tail, the stars. STANDS: she, he and the three who wait, every word on every board.
+  // The Devil's desk, under his sign. MOVES: the lamps round the sign, the W that will not come on, her tail, the stars. STANDS: she, he and the key, the three who wait, every word on every board.
   "panel/losertown": [
     { kind: "light", in: { at: [[-10, 10], [820, 10], [820, 90], [500, 90], [200, 240], [-10, 300]], soft: 20 }, more: 0.5, less: 0.7, like: { twinkle: 34 } },
     { kind: "light", in: { at: [[826, 100], [1630, 100], [1630, 120], [848, 120], [848, 192], [1606, 192], [1606, 120], [1630, 120], [1630, 212], [826, 212]], soft: 3 }, more: 0, less: 0.5, like: { wave: 260, every: 1500 } },
     { kind: "light", in: { at: box(1430, 124, 86, 68), soft: 4 }, more: 0.75, less: 0, like: "tries" },
     { kind: "sway", in: { at: [[1096, 690], [1130, 700], [1150, 770], [1200, 790], [1206, 840], [1150, 836], [1110, 760]], soft: 12 }, root: [1092, 690], tip: [1190, 820], by: [8, 6], beat: { every: 1700, calm: 0.4, spell: 3800 }, lag: 0.25 },
+  ],
+
+  // The room, as she comes to its door. MOVES: the hearts, his tail, her jaw. STANDS: the men, who talk with their whole faces already, the little train, every word.
+  "panel/losertown_room": [
+    { kind: "sway", in: { at: round([1075, 328], 50, 36), soft: 10 }, root: [1078, 366], tip: [1074, 296], by: [0, 4], beat: { every: 640 }, lag: 0 },
+    { kind: "sway", in: { at: [[826, 860], [838, 780], [890, 752], [892, 790], [870, 840], [880, 900], [846, 906]], soft: 8 }, root: [888, 764], tip: [856, 890], by: [6, 2], beat: { every: 1500, calm: 0.35, spell: 3400 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[1306, 436], [1376, 426], [1392, 466], [1330, 478]], soft: 8 }, root: [1398, 446], tip: [1326, 466], by: [2, 3], beat: { every: 1050, calm: 0.35, spell: 2600 }, lag: 0 },
+  ],
+
+  // He tells her. MOVES: the crop on its loop, her jaw. STANDS: he, his hand, his badge, the two behind him and what they hold up.
+  "panel/losertown_answer": [
+    { kind: "sway", in: { at: [[506, 668], [546, 668], [544, 780], [534, 924], [470, 924], [486, 830], [512, 740]], soft: 8 }, root: [526, 664], tip: [506, 910], by: [9, 0], beat: { every: 1900, calm: 0.15 }, lag: 0.12 },
+    { kind: "sway", in: { at: [[268, 706], [360, 676], [392, 700], [366, 764], [286, 764]], soft: 10 }, root: [262, 690], tip: [350, 750], by: [3, 3], beat: { every: 1050, calm: 0.3, spell: 2600 }, lag: 0 },
+  ],
+
+  // They are off. MOVES: the keys, the lantern, his tail and hers. STANDS: every face, every arm that is up, what he has thrown off.
+  "panel/losertown_yes": [
+    { kind: "sway", in: { at: [[458, 226], [540, 226], [552, 320], [456, 326]], soft: 8 }, root: [498, 206], tip: [504, 322], by: [7, 0], beat: { every: 760 }, lag: 0.15 },
+    { kind: "sway", in: { at: [[846, 226], [926, 226], [926, 338], [846, 338]], soft: 8 }, root: [872, 190], tip: [886, 334], by: [6, 0], beat: { every: 1100 }, lag: 0.08 },
+    { kind: "sway", in: { at: [[862, 760], [880, 690], [922, 650], [924, 676], [896, 724], [914, 800], [900, 822], [872, 796]], soft: 8 }, root: [922, 658], tip: [896, 806], by: [8, 2], beat: { every: 820 }, lag: 0.25 },
+    { kind: "sway", in: { at: [[1410, 590], [1438, 560], [1450, 600], [1436, 716], [1410, 712]], soft: 7 }, root: [1444, 560], tip: [1422, 706], by: [5, 0], beat: { every: 1500, calm: 0.3 }, lag: 0.2 },
+  ],
+
+  // Out of the shed on tiptoe. MOVES: the lantern that beckons her on, the rag on the wheel, the grass, the fire behind him. STANDS: every face, the finger on the lips, the watch, the engine, which has only just begun to roll.
+  "panel/engine_shed": [
+    { kind: "sway", in: { at: [[1316, 530], [1372, 530], [1376, 612], [1312, 612]], soft: 8 }, root: [1342, 510], tip: [1344, 606], by: [6, 0], beat: { every: 900 }, lag: 0.08 },
+    { kind: "sway", in: { at: [[816, 616], [862, 604], [884, 640], [866, 694], [824, 690]], soft: 10 }, root: [900, 650], tip: [836, 660], by: [5, 5], beat: { every: 620 }, lag: 0.1 },
+    { kind: "sway", in: { at: [[1470, 960], [1490, 850], [1580, 812], [1690, 850], [1700, 960]], soft: 20 }, root: [1590, 980], tip: [1590, 830], by: [7, 1], beat: { every: 2300, calm: 0.2 }, lag: 0.2 },
+    { kind: "sway", in: { at: [[1330, 960], [1340, 830], [1400, 800], [1470, 830], [1470, 960]], soft: 20 }, root: [1400, 980], tip: [1400, 815], by: [6, 1], beat: { every: 2000, phase: 0.4, calm: 0.2 }, lag: 0.2 },
   ],
 
   // Out on the plain, at speed, and he rides up beside her. MOVES: her smoke and its sparks, every wheel and the rod, the grass going by, the dust that rolls and rises, his horse's tail and mane, the bell. STANDS: she, he and his salute, the horse, the moon.
