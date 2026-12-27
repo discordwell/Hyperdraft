@@ -30,7 +30,7 @@ const PLAIN: Readonly<Record<string, string>> = {
   [T.more]: "Your row gets one place longer, and you get one card more every turn, for the whole fight.",
   [T.width]: "How much room a card takes in the row. Cards cost nothing else.",
   [T.tier]: "How strong a card is. The higher it is, the bigger the numbers on the card.",
-  [T.metal]: "There are three sorts of ore, one for each act. The later ones need a stronger card to dig, and make your cards stronger too.",
+  [T.metal]: "There are three sorts of ore, one for each act. Act 1's raises a card to level 2, Act 2's to level 3, Act 3's to level 4. The later ones need a stronger card to dig.",
   [T.next]: "The card just right of this one. If nothing lies there, nothing happens.",
   [T.right]: "Every card that lies right of this one, up to the end of the row.",
   [T.fire]: "Its turn has come in the row, and the card does what is written on it.",

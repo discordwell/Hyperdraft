@@ -6761,3 +6761,19 @@ About 21:57 UTC:
 > I would like to look into game balancing/harness as well! Please be efficient with your machine usage; use them but utilize individual machines well [...]
 >
 > There is a bit of a dynamic tension where you want to allow players to feel like they're breaking the game, but you don't want to make it too easy or have one trick that's dominant. It's fun to hit big combos and chunk through enemies but you have to earn it. I would look at slay the spire, cobalt core (one player mentioned that once you get the CS guy the game becomes easy because you can pretty much always hit an infinite)
+
+### 5.232 Automatic takes, and what each game's turn is short of (every game, the Beast first, 2026-12-27)
+
+About 22:53 UTC:
+
+> game balance can be tricky to get right; every game that you're generating has its own design principles as well! Spirebench is a real AI eval for a reason, and that's just playing a game!
+>
+> with Beast, sometimes loud is a cost and sometimes it's a perk! IMO something like the "draw everything you played this turn but Loud 2" is the strongest card in the game r/n. Because there's no mana, card draw is than it normally is, and card draw is *generally* strong.
+>
+> but "automatic takes" (e.g. cards that give you something with no cost or that pay for themselves should be more limited). Pot of Greed is the best card in the world for a reason.
+
+### 5.233 Ruth is young and pretty (Everybody Back In, 2026-12-27)
+
+Of the opening in its new look, in the same message:
+
+> okay so, uh, you went a bit *too* far in the other direction and now instead of Ruth being a pixar love interest she's a middle aged seen some shit. She can be young and pretty she just works at the foundatino!

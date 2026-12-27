@@ -93,7 +93,7 @@ export const hangs = (enemy: string | undefined): boolean => SIZE[enemy ?? ""]?.
 export const sleeperAt = (w: number, feet: number, u: number): Rect => ({ x: w - 300 * u, y: feet - 14 - 200 * u, w: 300 * u, h: 200 * u });
 
 /** `u`: how large all is drawn, against a desk. `from`, `to`: the part of the floor that is the foes', and `edge`: how far they may go where they would get too small on it. `room`: how high a figure may be. `ceiling`: where what hangs hangs from. `plateY`: the row of the plates. */
-export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly edge: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; readonly u: number }): readonly Placed[] {
+export function standing(bodies: readonly Body[], on: { readonly from: number; readonly to: number; readonly edge: number; readonly floor: number; readonly room: number; readonly ceiling: number; readonly plateY: number; readonly plateH: number; /** Where his own plate ends: none of theirs begins before it. */ readonly past: number; readonly u: number }): readonly Placed[] {
   const base = Math.min(COMMON * on.u, on.room / 1.14), PLATE = on.u < 1 ? 128 : 216, PLATE_LEAST = on.u < 1 ? 92 : 148, low = on.u < 1 ? 16 : 26;
   type Slot = { readonly of: readonly Body[]; readonly whole: string | null; readonly h: number; readonly w: number; readonly stands: number; readonly lap: number; readonly lane: number; readonly foot: number; readonly room: number; readonly many: readonly { readonly x: number; readonly up: number; readonly h: number; readonly w: number; readonly foot: number }[] };
   const slots: Slot[] = [];
@@ -112,6 +112,8 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
   const wide = slots.reduce((n, s) => n + s.room, slots.at(-1)?.lap ?? 0), gaps0 = GAP * (slots.length - 1), to = Math.min(on.edge, Math.max(on.to, on.from + LEAST * wide + gaps0)), free = to - on.from - gaps0, k = Math.min(1, free / Math.max(1, wide));
   const gap = GAP + Math.min(70, Math.max(0, free - wide) / Math.max(1, slots.length - 1));
   const joined = (s: Slot | undefined): boolean => s?.of[0]!.enemy === JOINED, gaps = slots.map((s, i) => (i === slots.length - 1 ? 0 : joined(s) && joined(slots[i + 1]) ? GAP * k : gap));
+  /** Regression (a newcomer on a phone, 2026-12-27): with four foes there the first one's plate lay on the end of his, where one sees what he is about to lose. */
+  const clear = (px: number, w: number): { readonly x: number; readonly w: number } => { const left = Math.max(px, on.past); return { x: Math.round(left), w: Math.round(w - (left - px)) }; };
   let x = (on.from + to - wide * k - gaps.reduce((n, g) => n + g, 0)) / 2;
   return slots.flatMap((s, nth): Placed[] => {
     const h = s.h * k, w = s.w * k, room = s.room * k, mid = x + (s.many.length > 0 ? Math.max(w, PLATE_LEAST) / 2 : room / 2), left = mid + (s.stands / 2 + s.lap) * k - w;
@@ -121,13 +123,13 @@ export function standing(bodies: readonly Body[], on: { readonly from: number; r
       // The furthest first: whoever is nearer is drawn over them.
       const others = s.many.map((o, i): Placed => ({ id: `e${b.uid}-${i}`, of: `e${b.uid}`, art: `enemy/${MANY[b.enemy]!.is}`, feet: { x: left + (o.x + o.w * o.foot) * k, y: on.floor - o.up * k }, height: o.h * k, width: o.w * k, left: left + o.x * k, plate: { x: 0, y: 0, w: 0, h: 0 }, intent: { x: 0, y: 0 } })).reverse();
       // A step back from those who stand in front of it: the stage draws by the feet.
-      return [...others, { id: `e${b.uid}`, art: artOf(b), feet: { x: left + w * s.foot, y: on.floor - (s.lane > 0 ? 8 * on.u : 0) }, ...(s.lane > 0 ? { from: mid - room / 2 } : {}), height: h, width: w, left, plate: { x: Math.round(mid - plate / 2), y: on.plateY, w: Math.round(plate), h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
+      return [...others, { id: `e${b.uid}`, art: artOf(b), feet: { x: left + w * s.foot, y: on.floor - (s.lane > 0 ? 8 * on.u : 0) }, ...(s.lane > 0 ? { from: mid - room / 2 } : {}), height: h, width: w, left, plate: { ...clear(mid - plate / 2, plate), y: on.plateY, h: on.plateH }, intent: { x: mid, y: on.floor - over - h - 12 }, ...(over > 0 ? { lift: over / h } : {}) }];
     }
     const def = WHOLES[s.whole]!;
     return s.of.map((b, i): Placed => {
       const n = def.part(b, i), at = def.at[n]!, cx = mid + at.x * h, y = on.floor - at.up * h, part = { id: `e${b.uid}`, art: `enemy/${s.whole}~${n}`, feet: { x: cx, y: at.side === undefined ? on.floor : y + h * 0.2 }, height: at.side === undefined ? h * at.up : h * 0.25, width: h * 0.3, left: cx - h * 0.15, whole: mid };
       const one = (room - GAP * (s.of.length - 1)) / s.of.length, row = mid - room / 2 + i * (one + GAP);
-      if (at.side === undefined || on.u < 1) return { ...part, plate: { x: Math.round(row), y: on.plateY, w: Math.round(one), h: on.plateH }, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
+      if (at.side === undefined || on.u < 1) return { ...part, plate: { ...clear(row, one), y: on.plateY, h: on.plateH }, intent: at.side === undefined ? { x: cx, y: y - 10 } : { x: mid, y: on.floor - h - 8 } };
       const px = at.side < 0 ? left - GAP - PLATE * k : left + w + GAP;
       return { ...part, plate: { x: Math.round(px), y: Math.round(y + low), w: Math.round(PLATE * k), h: on.plateH }, intent: { x: px + (PLATE * k) / 2, y: y + low - 26 } };
     });
