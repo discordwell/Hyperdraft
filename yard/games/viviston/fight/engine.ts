@@ -1412,15 +1412,17 @@ export class Fight implements C {
     return y > 0 ? this.hurt(f, y, a, y, true) : 0;
   }
   /** Whether it has a grip on this: it holds it, or its chain does and somebody's words have every hand in it pull there. */
-  grips(a: Hand, id: string): boolean { return holds(a, id) || (a.on?.charCodeAt(0) === 97 && this.tugged(a).includes(id)); }
+  grips(a: Hand, id: string): boolean { return holds(a, id) || ((a.on?.charCodeAt(0) === 97 || a.also.length > 0) && this.atFoot(a).includes(id) && this.pullsAlong(a)); }
   /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
-  private tugged(a: Hand): readonly string[] {
+  private tugged(a: Hand): readonly string[] { const all = this.atFoot(a); return all.length > 0 && this.pullsAlong(a) ? all : NONE; }
+  /** What is no hand and is held by the hands below this one: found first, for it is asked of every hand and every ship many times a picture. */
+  private atFoot(a: Hand): readonly string[] {
     if (a.on === null || (a.on.charCodeAt(0) !== 97 && a.also.length === 0)) return NONE;
-    const on = heldBy(a).flatMap((id) => (id.charCodeAt(0) === 97 ? (this.hand(id) ?? []) : []));
-    if (on.length === 0 || !this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true))) return NONE;
-    for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
-    return [...new Set(on.flatMap((b) => heldBy(b).filter((id) => id.charCodeAt(0) !== 97)))];
+    const on: Arm[] = [], out: string[] = [], more = (ids: readonly string[], own: boolean): void => { for (const id of ids) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); } else if (!own && !out.includes(id)) out.push(id); };
+    more(heldBy(a), true); for (let i = 0; i < on.length && i < 60; i++) more(heldBy(on[i] as Arm), false);
+    return out;
   }
+  private pullsAlong(a: Hand): boolean { return this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true)); }
   /** Whose hands they are, as the page tells it: those of a chain that pulls as one from the hand on the ship up. */
   private fromFoot(id: string, hands: Given): { readonly hands: Given; readonly chained?: true } {
     const far = (a: Arm | undefined, deep = 0): number => (a === undefined || deep > 60 || holds(a, id) ? deep : far(this.hand(heldBy(a).find((q) => q.charCodeAt(0) === 97) ?? null), deep + 1));

@@ -5,7 +5,7 @@
 import { part } from "../../fight/types.ts";
 import type { C, Hand } from "../../fight/types.ts";
 import { has } from "./lid.ts";
-import { chainOf, foot, holdsOf, isHand } from "./links.ts";
+import { chainOf, foot, holdsOf, isHand, together } from "./links.ts";
 
 
 /** Fingers, one after the other, each on the one before; the first on this hand. */
@@ -63,7 +63,7 @@ export const tugOfWar = part({
   text: "Every hand in its chain grips what the chain holds, too: the second with {more} more, the third with {then}, and so on.",
   job: "a chain that pulls with every hand in it, and harder with each",
   on: {
-    tugs: (c, a, _n, b) => chainOf(c, a).includes(b),
+    tugs: (c, a, _n, b) => together(c, a, b),
     lend: (c, a, n, g, b, on) => harder(c, a, n, g, b, on),
     power: (c, a, n, g, on) => harder(c, a, n, g, a, on),
   },
