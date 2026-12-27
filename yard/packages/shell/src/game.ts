@@ -597,6 +597,8 @@ export type RulesPage = {
   /** To the page a run is planned from; null on it, and in a build that has none. */
   readonly plan: (() => void) | null;
   readonly close: (e: MouseEvent) => void;
+  /** The speaker, for the head beside what closes it: the page lies over the corner, and the music goes on under it. */
+  readonly sound: ReactNode;
   /** The place in the head the box to ask in comes to; laid on an element that stays while the panel is open. */
   readonly ask: Ref<HTMLDivElement>;
   readonly children: ReactNode;
