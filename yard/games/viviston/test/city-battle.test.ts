@@ -1,6 +1,8 @@
 // The battle over the city, by the owner's rules of 2026-12-26 (rules/siege.ts): how the lights grow, who has Swarmers and where they go, what the black brings, and how it ends.
 
 import { describe, expect, test } from "vitest";
+import { rules } from "../client/fight/rules.ts";
+import type { Fight } from "../client/fight/seam.ts";
 import { heldBy, start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { EACH, growsAt, harderAt, putsOutAt } from "../rules/siege.ts";
@@ -48,6 +50,13 @@ describe("for every 10 lights the city strikes the flagship once", () => {
   test("what is lit as she lands strikes before her first turn, and in the dark nobody strikes", () => {
     const lands = (kind: string, lights: number): readonly number[] => { const s = start(K, { ...lay0, foes: [kind, ...(kind === "appeal" ? [] : ["picket"])], ...(kind === "appeal" ? { back: ["picket", "cutter", "monitor"].map((k) => ({ kind: k, blood: 0 })) } : {}), lights } as unknown as Parameters<typeof start>[1]); return s.foes.filter((f) => f.kind === kind || f.memo["blood"] !== undefined).filter((f) => f.kind !== "appeal").map((f) => 5 * Math.round((20 * f.hull) / f.max)); };
     expect(["talok", "everythingInItsPlace", "appeal"].map((kind) => [-12, 9, 14, 23, 31].map((lights) => lands(kind, lights)[0]))).toEqual(Array.from({ length: 3 }, () => [100, 100, 75, 50, 25]));
+  });
+  test("the board tells those strikes from the whole hull down to what is left of it, one after another", () => {
+    for (const kind of ["talok", "everythingInItsPlace", "appeal"]) for (const [lights, many] of [[9, 0], [14, 1], [31, 3]] as const) {
+      const s = start(K, { ...lay0, foes: [kind, ...(kind === "appeal" ? [] : ["picket"])], ...(kind === "appeal" ? { back: ["picket", "cutter", "monitor"].map((k) => ({ kind: k, blood: 0 })) } : {}), lights } as unknown as Parameters<typeof start>[1]), told = rules.strikesFirst!(s as unknown as Fight), hurts = told.filter((e) => e.t === "hurt");
+      expect([kind, lights, told.filter((e) => e.t === "storm").length]).toEqual([kind, lights, many]); if (many === 0) continue;
+      const struck = s.foes.find((f) => f.id === hurts[0]!.id)!; expect([hurts[0]!.left! + hurts[0]!.n!, hurts.at(-1)!.left]).toEqual([struck.max, struck.hull]);
+    }
   });
   test("it can break it, and then the battle is won", () => {
     const s = over("talok", 19), then = end({ ...s, foes: s.foes.filter((f) => f.kind === "talok").map((f) => ({ ...f, hull: 9, kept: 9, still: 9 })) });
