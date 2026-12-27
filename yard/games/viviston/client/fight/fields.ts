@@ -51,6 +51,8 @@ export type Up = {
   readonly over: ReadonlySet<string>;
   /** Its gift is to take over: wherever something is in the hand of another, it takes that over from the nearest that has it (a player had a Handover Reflex and could not, 2026-12-27). */
   readonly relieves: boolean;
+  /** What can be done besides comes out beside the thing itself (`popout.ts`), and takes no part of its field. */
+  readonly pops: boolean;
   /** It drags along her bays what it has hold of, once that is caught: until then it is told so there. */
   readonly hauls: boolean;
   /** What letting go of it at home comes to. */
@@ -100,7 +102,7 @@ const ship: Rule = (q) => {
   if (it === null) return null;
   // Pulled off its ship, and nowhere nearer to another, a hand lets go, as the lesson says it: a stranger "found no way" to (2026-12-24).
   if (it.own && it.off > STAYS * g.least && up.home !== null) return home(q);
-  const { s, can, own } = it, does: readonly (Move | null)[] = own ? [null, ...can.filter((m) => !TAKES.includes(m.verb))] : can, n = Math.max(1, does.length), half = Math.max(g.least / 2, 0.6 * g.pitch), i = n === 1 ? 0 : between(Math.floor(((at.x - s.at.x) / (2 * half) + 0.5) * n), 0, n - 1);
+  const { s, can, own } = it, /* where they come out as areas of their own, the ship is one field, and what is usual is done there */ does: readonly (Move | null)[] = own ? [null, ...(up.pops ? [] : can.filter((m) => !TAKES.includes(m.verb)))] : up.pops ? can.slice(0, 1) : can, n = Math.max(1, does.length), half = Math.max(g.least / 2, 0.6 * g.pitch), i = n === 1 ? 0 : between(Math.floor(((at.x - s.at.x) / (2 * half) + 0.5) * n), 0, n - 1);
   return { key: `${s.id}/${i}`, on: s.id, move: does[i] ?? null, ...(n === 1 ? {} : { of: [i, n] as const }) };
 };
 /** Where a thing or a ship was that is itself up: there it is only put back. */

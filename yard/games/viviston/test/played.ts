@@ -14,7 +14,10 @@ const round = (at: Spot, r: number): Spot[] => Array.from({ length: 8 }, (_, i) 
 /** A place where the board says that letting go of what is up does `m`, once it is looked for there. */
 function placeOf(stage: Board, s: State, m: Move): Spot | undefined {
   const to = stage.spot(m), all = to === null ? [] : [to, ...round(to, 0.6 * to.r), ...by(stage, s, m.to), /* a finger has what it carries over itself */ ...[30, 42, 60, 90].map((far) => ({ x: to.x, y: to.y + far }))];
-  return all.find((q) => { stage.move(q); return stage.over()?.key === m.key; });
+  const at = all.find((q) => { stage.move(q); return stage.over()?.key === m.key; }); if (at !== undefined) return at;
+  // Where several things can be done at one, they come out beside it once the pointer is there.
+  for (const id of [m.to, ...(m.to === null ? [] : s.arms.filter((a) => a.on === m.to).map((a) => a.id))]) { if (id === null || /^[nr]\d/.test(id)) continue; const p = stage.p(id); stage.move({ x: p.x, y: p.y }); draw(24); const { pop } = stage, i = pop?.choices.findIndex((c) => c.move.key === m.key) ?? -1; if (i >= 0) { const { x, y } = pop!.boxes[i]!; stage.move({ x, y }); if (stage.over()?.key === m.key) return { x, y }; } }
+  return undefined;
 }
 /** Which of these acts have such a place, once this is taken up; what is not found at once is looked for again when all is at rest. There is a picture before a player takes hold of anything, and one before it is anywhere else. */
 function reached(stage: Board, s: State, id: string, moves: readonly Move[]): readonly Move[] {
