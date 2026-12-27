@@ -499,7 +499,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   bumboat: ["A ship that is thrown flies past it. Caught or broken, it drops what it has."],
   cable: ["Its hull is the lengths that are still out. A hand hauls in as much with a grip of 1 as with more, and nothing else moves it: no throw and no hit.", "A card that says \"ship\" means a Tether, too."],
   station: ["A card that says \"ship\" means a Shutter, too."],
-  capstan: ["No hand can grab it. A throw or a hit hurts it like any other ship.", "Five lengths are out as it comes, and as many again after its press has shut.", "The press comes on the turn that begins with one length out, and only if the chain is loose as that turn ends."],
+  capstan: ["No hand can grab it, and the hands on its chain do not have its wreck when it breaks: you have a turn more to take that. A throw or a hit hurts it like any other ship.", "Five lengths are out as it comes, and as many again after its press has shut.", "The press comes on the turn that begins with one length out, and only if the chain is loose as that turn ends."],
   chain: ["What tears at The Winch is the grip of all hands on the chain, whether they catch it or not.", "It can be neither hit nor thrown at, and it can't be thrown."],
   cutter: ["The strongest hand is the one with the most grip, and of equals the one further left. It keeps its place and its grip while it is no use."],
   duellist: ["Taking over from another hand is one, and so is a hit. Letting go is not. Hands that are on it already stay, and go on squeezing.", "It shows that it leaves on the first turn that begins with no other ship there, and is gone as that turn ends, with no wreck. A Barrier that is still there keeps it, too."],

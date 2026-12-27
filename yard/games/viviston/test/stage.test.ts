@@ -109,10 +109,13 @@ test.each(phones)("and so do two hands that hold one wreck, on %s", async (_, ph
 
 /** A place in the ring of this ship where no hand lies on it. */
 const bare = (stage: Awaited<ReturnType<typeof page>>["stage"], id: string): { x: number; y: number } => { const p = stage.p(id), r = 0.8 * stage.radius(id); return Array.from({ length: 16 }, (_, i) => ({ x: p.x + r * Math.cos((i * Math.PI) / 8), y: p.y + r * Math.sin((i * Math.PI) / 8) })).find((q) => stage.under(q) === id)!; };
-// Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand." And 2026-12-26: "Pull this hand" was done at its palm, and the ship came.
-test.each(phones)("what is pulled is what goes: a caught ship is thrown, and the hand on it, pulled by its arm or by its palm, goes alone, on %s", async (_, phone) => {
+// Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand." And 2026-12-26, on a phone: five times in three fights the finger had the hand that lay on a caught ship, and not the ship.
+test.each(phones)("what is pulled is what goes: a caught ship is thrown, also by the hand that lies on it, and that goes alone by its arm; on a ship that is loose it goes by its palm, on %s", async (_, phone) => {
   const s = tamed({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", "muster", "muster"], crates: 4, on: { a0: "f1" }, turn: 2 }), { stage, done, shows } = await page(s, { phone });
-  for (const [from, key] of [[stage.belowRing(s.arms[0]!)!, "move:a0:f2"], [stage.drawn.get("a0")!.palm, "move:a0:f2"], [bare(stage, "f1"), "throw:f1:f2"]] as const) { const to = spot(stage.p("f2")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0)).toEqual([key]); shows(s); draw(20); }
+  for (const [from, key] of [[stage.belowRing(s.arms[0]!)!, "move:a0:f2"], [stage.drawn.get("a0")!.palm, "throw:f1:f2"], [bare(stage, "f1"), "throw:f1:f2"]] as const) { const to = spot(stage.p("f2")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0)).toEqual([key]); shows(s); draw(20); }
+  // One whose palm lies out over the ring, and one on a ship that is not caught.
+  const loose = tamed({ hand: ["palm:3", "palm:4"], deck: ["palm"], foes: ["muster", { kind: "muster", acts: [] }], crates: 4, on: { a0: "f1" }, turn: 2 }); loose.foes[0]!.tame = false; loose.foes[0]!.pull = 9; shows(loose); draw(30);
+  const to = spot(stage.p("f2")); goes(stage, spot(stage.drawn.get("a0")!.palm), to); stage.up(to); expect(done.splice(0)).toEqual(["move:a0:f2"]);
   stage.dispose();
 });
 

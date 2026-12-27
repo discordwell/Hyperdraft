@@ -208,6 +208,8 @@ export class Fight implements C {
   private ending = false;
   /** The hands that have a wreck in them since this turn's end began. */
   private readonly broke = new Set<string>();
+  /** The wrecks of ships that broke in this turn's end with no hand on them. */
+  private readonly fell: string[] = [];
   /** The foes that were caught before hands tired. */
   private were: ReadonlySet<string> | null = null;
   /** The foes that were caught as the turn's end began. */
@@ -843,6 +845,7 @@ export class Fight implements C {
     if (w) w.plan = f.acts;
     const [first, ...rest] = hs;
     this.ev.push({ t: "break", id: f.id, wreck: w?.id ?? null, n: worth, ...(first && w ? { arm: first.id } : {}) });
+    if (this.ending && w && first === undefined) this.fell.push(w.id);
     if (first) {
       if (w) w.rib = f.rib;
       for (const a of rest) this.release(a, [f.id], "gone");
@@ -1849,6 +1852,16 @@ export class Fight implements C {
     this.ev.push({ t: "returns", id: x.id, n: x.n, from: at, ...(off === x.id ? {} : { off }), ...(hand ? { arm: hand.id } : {}) });
     return x.home !== null || this.isHeld(x.id) || this.stow(x, undefined, hand);
   }
+  /**
+   * It is won as this turn ends. But two who broke The Winch by its chain saw a wreck of 16 float beside them, and the fight was over before a hand could
+   * reach it (2026-12-26): then it lies there for one turn more, with new hands, and that one ends the fight and does nothing else.
+   */
+  private wins(): void {
+    const { s } = this, lies = s.follows === undefined && s.battle === undefined && !(s.act === 3 && s.rank === "boss") && this.fell.some((id) => { const x = this.thing(id); return x !== undefined && x.home === null && !this.isHeld(id) && x.memo["pays"] !== 0; });
+    if (!lies) return this.won();
+    this.getsBack();
+    s.remains = true;
+  }
   private won(): void {
     if (this.s.over !== null) return;
     this.getsBack();
@@ -2341,6 +2354,7 @@ export class Fight implements C {
   /** Steps 1 to 4: what happens before they act. false: the fight is over by it. */
   untilBlows(): boolean {
     const { s } = this;
+    if (s.remains === true) { this.won(); return false; }
     this.ending = true;
     if (s.battle !== undefined) this.sent = this.swarm();
     this.locked = this.caughtNow();
@@ -2364,7 +2378,7 @@ export class Fight implements C {
     if (this.lost()) return false;
     // 4. Is it won?
     if (!this.isWon()) return true;
-    this.won();
+    this.wins();
     return false;
   }
   /** What Swarmers do on her: each closes 1 of the wound it lies on, and each gives 1 blood. */
@@ -2407,13 +2421,13 @@ export class Fight implements C {
   /** Steps 1 to 7. */
   night(): void {
     const { s } = this;
-    if (!this.untilBlows()) return;
+    if (!this.untilBlows()) return s.remains === true && s.over === null ? this.turns() : undefined;
     // 5. What was in the air lands; then the foes that are not caught act.
     this.foesAct();
     this.boarded();
     if (s.over !== null || this.lost()) return;
     // The last of them has left: there is no turn after that with nobody in it.
-    if (this.isWon()) return this.won();
+    if (this.isWon()) { this.wins(); return s.remains === true ? this.turns() : undefined; }
     this.workAll("late");
     this.together(() => this.all("foesDone"));
     if (s.over !== null) return;
@@ -2441,8 +2455,14 @@ export class Fight implements C {
       f.whole = f.lost > 0 ? 0 : f.whole + 1;
       f.lost = 0;
     }
+    this.turns();
+  }
+  /** The empty hands go, the lights too, and what is counted by the turn begins anew. */
+  private turns(): void {
+    const { s } = this;
     this.spend();
-    if (s.battle !== undefined) { if (!this.cityTurns()) return; }
+    if (s.remains === true) { /* the ships are gone, and it costs nothing */ }
+    else if (s.battle !== undefined) { if (!this.cityTurns()) return; }
     else if (s.turn >= RULES.dark) this.darken(1);
     s.rest = false;
     const { flew: _, ...last } = s.now;
