@@ -953,12 +953,6 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(p, s.filter("bandpass", 1240, 2), s.swell(0.03, 0.004, 0.36, 0.05, 0.4));
   }, 1),
   // A torn cable throws sparks: a crack, a sputter that dies, and drops of metal on a wet floor.
-  "cable.sparks": fx(820, -9, (s) => {
-    s.burst({ at: 0, dur: 0.05, type: "highpass", freq: 2200, q: 0.7, attack: 0.0003, peak: 1 });
-    s.grains({ at: 0, span: 0.24, count: 46, dur: [0.001, 0.005], freq: [2400, 9000], q: 1.5, db: [-14, -2] });
-    s.chain(s.osc("sawtooth", 100, 0, 0.18, 96), s.filter("highpass", 900, 0.7), s.swell(0, 0.002, 0.1, 0.08, 0.4));
-    s.grains({ at: 0.34, span: 0.42, count: 14, dur: [0.004, 0.012], freq: [2600, 6200], q: 7, db: [-26, -15] });
-  }),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {
     thump(s, 0, 62, 0.16);
