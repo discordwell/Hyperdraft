@@ -89,7 +89,7 @@ export function cardSays(card: Card): { line: string; text: string } {
     line: [card.stage, isMon ? card.type : card.kind, isMon && life].filter(Boolean).join(' · '),
     text: [
       card.ability && `${card.ability.name}: ${card.ability.text}`,
-      ...(card.attacks ?? []).map((a) => `${a.name}${a.printed ? ` ${a.printed}` : ''}${a.text ? `: ${a.text}` : '.'}`),
+      ...(card.attacks ?? []).map((a) => [a, a.printed ?? a.damage] as const).map(([a, n]) => `${a.name}${n ? ` ${n}` : ''}${a.text ? `: ${a.text}` : '.'}`), // only one in play has both: `damage` is then what it does now
       !isMon && card.text,
       prizes > 1 && worthSays(prizes),
       [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, isMon && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),
