@@ -216,3 +216,10 @@ test.each(phones)("a hand whose gift is to take over does so wherever over a shi
   expect(does("a2", on)).toEqual(["pass:a2:f1:a0", "pass:a2:f1:a1"]); expect(does("a4", on)).toEqual(["grab:a4:f1"]);
   const w = spot(stage.p("w2")), at = [{ x: w.x, y: w.y }, { x: w.x + 20 * (phone ? 0.5 : 1), y: w.y + 20 * (phone ? 0.5 : 1) }]; expect(does("a2", at)).toEqual(["pass:a2:w2:a3"]); expect(does("a4", at).every((key) => /^grab:a4:(w2|a3)$/.test(key))).toBe(true); stage.dispose();
 });
+
+// "Pull it off the ship, and it lets go" (the lesson): the sky round its own ship kept the hand, and said nothing (found 2026-12-27; a stranger "found no way" to let go on the 24th).
+test.each(phones)("a hand pulled off its ship to any side lets go, and near it it stays, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm"], foes: ["picket"], on: { a0: "f1" }, crates: 4, turn: 3 }), { stage } = await page(s, { phone }), p = spot(stage.p("f1")), k = phone ? 0.49 : 1; draw(20); const from = spot(stage.onWrist(s.arms[0]!)!);
+  for (const [x, y] of [[-420, 0], [420, 0], [360, 60], [0, 420]] as const) { goes(stage, from, { x: p.x + x * k, y: p.y + y * k }); expect(stage.over()?.key, `${x},${y}`).toBe("drop:a0"); stage.cancel(); draw(3); }
+  goes(stage, from, { x: p.x, y: p.y }); expect(stage.over()).toBeNull(); stage.dispose();
+});

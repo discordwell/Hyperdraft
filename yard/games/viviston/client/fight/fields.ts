@@ -65,6 +65,8 @@ type Rule = (q: Q) => Field | null;
 const TAKES: readonly string[] = ["grab", "move"], THROWN: readonly string[] = ["throw"];
 /** How far from an arm it is still that arm, and how far a hand that is for a hand looks for one: in parts of the least a field is wide. */
 const SLEEVE = 1 / 3, SEEKS = 2.2;
+/** So far off its ship a hand still stays on it, in the same parts. */
+const STAYS = 0.3;
 /** So much of the strip, over her roof, is the arms' in any case, in the same parts, whatever hangs down into it. */
 const SILL = 0.45;
 const between = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
@@ -94,6 +96,8 @@ const ship: Rule = (q) => {
   // The front one of those that are seen here, in the order they are drawn in.
   const on = all.filter((x) => x.off <= 0).toReversed().toSorted((a, b) => a.s.depth - b.s.depth), sky = all.filter((x) => use(x) && !x.s.bare), it = on.find(use) ?? on[0] ?? least(sky.filter((x) => x.s.depth === 0), (x) => x.off) ?? least(sky, (x) => x.off) ?? least(all.filter(use), (x) => x.off) ?? least(all, (x) => x.off, g.least);
   if (it === null) return null;
+  // Pulled off its ship, and nowhere nearer to another, a hand lets go, as the lesson says it: a stranger "found no way" to (2026-12-24).
+  if (it.own && it.off > STAYS * g.least && up.home !== null) return home(q);
   const { s, can, own } = it, does: readonly (Move | null)[] = own ? [null, ...can.filter((m) => !TAKES.includes(m.verb))] : can, n = Math.max(1, does.length), half = Math.max(g.least / 2, 0.6 * g.pitch), i = n === 1 ? 0 : between(Math.floor(((at.x - s.at.x) / (2 * half) + 0.5) * n), 0, n - 1);
   return { key: `${s.id}/${i}`, on: s.id, move: does[i] ?? null, ...(n === 1 ? {} : { of: [i, n] as const }) };
 };
