@@ -34,7 +34,7 @@ export const FIRST_DAY: Looks = { far: 0, gear: {} };
 // Somebody from head to foot.
 
 /** What somebody 1 dot to the point is high in drawn/, and the sheet they are drawn on: how wide, how high, and where their feet are. */
-const MAN = 98, SHEET = { w: 132, h: 142, feet: 132 } as const;
+const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
 const SECONDS: Readonly<Record<string, number>> = Object.fromEntries([...POSES_DRAWN, ...TESS_POSES].map((x) => [x.id, x.seconds]));
 
 type Stands = {

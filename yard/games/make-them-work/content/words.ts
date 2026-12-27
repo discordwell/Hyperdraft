@@ -19,16 +19,19 @@ const RUN_VERBS = runVerbs({
 /** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
 const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
 
-export const VERBS = {
-  ...RUN_VERBS, ...FIGHT_VERBS, piece: gearVerb,
+const GEAR_VERBS = {
+  piece: gearVerb,
   louder: bends("louder", (n) => `A card that hands somebody hours hands over ${n} more`, 6),
   thicker: bends("thicker", (n) => `A card that shrugs shrugs off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
-  cans: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
+  cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
+/** A name for two verbs is one verb lost: the gloves' cans took the crate's, and whoever played the crate had a page that threw (2026-12-27). */
+type Twice = (keyof typeof RUN_VERBS & keyof typeof FIGHT_VERBS) | ((keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS) & keyof typeof GEAR_VERBS);
+export const VERBS: [Twice] extends [never] ? typeof RUN_VERBS & typeof FIGHT_VERBS & typeof GEAR_VERBS : Twice = { ...RUN_VERBS, ...FIGHT_VERBS, ...GEAR_VERBS };
 
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
@@ -92,7 +95,9 @@ export const PICKS = {
   copy: { ask: "Which line do you write twice?", gone: "One more like it on your list.", take: "Write it again" },
 };
 /** How each kind of card is played. */
-export const KINDS = { foe: "Let go on one of them.", mine: "Let go on one of yours.", two: "Let go on one of yours, then on another.", none: "Let go on your row." };
+/** Where a card is let go, in words, by what the rules call it (fight/cards.ts `dropOn`); and what each says of itself. */
+export const GOES = { foe: "one of them", mine: "one of yours", two: "two of yours", none: "your row" } as const;
+export const KINDS: Readonly<Record<(typeof GOES)[keyof typeof GOES], string>> = { "one of them": "Let go on one of them.", "one of yours": "Let go on one of yours.", "two of yours": "Let go on one of yours, then on another.", "your row": "Let go on your row." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "You don't have the money.", hurt: "You don't have the patience for it.", heal: "You have all your patience.", mend: "You have all your patience.",

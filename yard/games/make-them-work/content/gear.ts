@@ -28,7 +28,7 @@ export const GEAR: Readonly<Record<string, Piece>> = {
   boots: { slot: "feet", tier: "opening", always: [{ v: "thicker", n: 2 }] },
   golf: { slot: "gloves", tier: "event", always: [{ v: "louder", n: 2 }] },
   driving: { slot: "gloves", tier: "event", always: [{ v: "rests", by: 0.2 }] },
-  dish: { slot: "gloves", tier: "opening", always: [{ v: "cans", n: 1 }] },
+  dish: { slot: "gloves", tier: "opening", always: [{ v: "cooler", n: 1 }] },
 };
 export const slotOf = (id: string): Slot => GEAR[id]!.slot;
 /** What he wears, by its place. */
