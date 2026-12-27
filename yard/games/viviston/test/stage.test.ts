@@ -233,6 +233,46 @@ test.each(phones)("a hand pulled off its ship to any side lets go, and near it i
   goes(stage, from, { x: p.x, y: p.y }); expect(stage.over()).toBeNull(); stage.dispose();
 });
 
+// The owner, 2026-12-27: "pop out like I hover over another hand and then 3 little areas appear, one to take it over one to grab onto the main ship one to hold it".
+test.each(phones)("over another hand three areas come out: take over, hold the ship, hold this hand; each does that, and the hand itself holds the ship, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "sling", "palm", "greatArm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat"], on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1" }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, { phone }); draw(20); const got: string[] = [];
+  const hovers = (id: string): void => { const p = stage.drawn.get(id)?.palm ?? stage.p(id); goes(stage, spot(stage.p("a4")), { x: p.x, y: p.y }); draw(12); };
+  for (const id of ["a0", "a1", "a2", "a3"]) for (const i of [0, 1, 2]) {
+    hovers(id); const out = stage.pop; expect([out?.of, ...(out?.choices.map((c) => c.title) ?? [])]).toEqual([id, "Hold the ship", "Take over", "Hold this hand"]); expect(stage.over()?.key).toBe("grab:a4:f1");
+    const [from, box] = [spot(stage.p(id)), out!.boxes[i]!]; for (const b of out!.boxes) { expect(b.x - b.w / 2 >= 0 && b.x + b.w / 2 <= (phone ? 844 : 1728) && b.y - b.h / 2 >= (phone ? 34 : 54) && b.y + b.h / 2 <= (phone ? 390 : 934)).toBe(true); expect(Math.abs(from.x - b.x) < b.w / 2 && Math.abs(from.y - b.y) < b.h / 2).toBe(false); }
+    // Always at the right, wherever the page has room for them (2026-12-27: "nobody's hand can learn it").
+    expect(out!.boxes.every((b) => b.x > from.x)).toBe(true);
+    // On the way there it crosses what lies between, and loses none of them.
+    for (const u of [0.25, 0.5, 0.75, 1]) { stage.move({ x: from.x + u * (box.x - from.x), y: from.y + u * (box.y - from.y) }); draw(2); } expect(stage.pop?.of).toBe(id); stage.up({ x: box.x, y: box.y }); got.push(done.splice(0).join()); shows(s); draw(6);
+  }
+  expect(got).toEqual(["a0", "a1", "a2", "a3"].flatMap((id) => ["grab:a4:f1", `pass:a4:f1:${id}`, `grab:a4:${id}`]));
+  // Elsewhere they are gone, and pulled quickly past a hand none come.
+  hovers("a0"); stage.move({ x: phone ? 700 : 1500, y: phone ? 60 : 140 }); draw(2); expect(stage.pop).toBeNull(); stage.cancel(); const a = spot(stage.p("a0")), b = spot(stage.p("a3")); goes(stage, spot(stage.p("a4")), { x: a.x - 60, y: a.y }); for (const u of [0, 0.35, 0.7, 1]) { stage.move({ x: a.x + u * (b.x + 90 - a.x), y: a.y + u * (b.y - a.y) }); draw(1); expect(stage.pop).toBeNull(); } stage.dispose();
+});
+
+// 2026-12-24: brought back to its ship, a hand took hold of the one beside it, and the ship came loose.
+test.each(phones)("a hand let go of over another on its own ship stays where it was, and what it can do with that one stands beside it, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], on: { a0: "f1", a1: "f1" }, crates: 4, turn: 3 }), { stage, done } = await page(s, { phone }); draw(20); const to = spot(stage.drawn.get("a1")!.palm);
+  goes(stage, spot([stage.belowRing(s.arms[0]!), stage.onWrist(s.arms[0]!)].find((q) => q != null && stage.under(q) === "a0")!), to); expect(stage.grab?.by).toBe("a0"); expect(stage.over()).toBeNull(); draw(20); const on = spot(stage.drawn.get("a1")!.palm); stage.move(on); draw(24); expect(stage.over()).toBeNull(); expect(stage.pop?.choices.map((c) => c.title)).toEqual(["Hold this hand", "Let go"]); stage.up(on); expect(done).toEqual([]); stage.dispose();
+});
+
+// The owner, 2026-12-27: "Maybe some hotkeys + if you hover over something?" Point where, press who.
+test("a number sends that hand where the pointer is, with what it holds, and takes it up where the pointer is on nothing; E brings in what it is on", async () => {
+  const s = board({ hand: ["palm", "sling", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat"], things: [{ kind: "wreck", in: "a3" }, { kind: "wreck", of: "boom" }], on: { a0: "f1" }, wounds: { 2: 6 }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, {}), [held, loose] = s.things.filter((q) => q.kind === "wreck").map((q) => q.id) as [string, string]; draw(20);
+  const sent = (at: { readonly x: number; readonly y: number }, does: () => void): string => { stage.move(spot(at)); draw(); does(); const did = done.splice(0).join() || (stage.grab === null ? "nothing" : `up ${stage.grab.by}`); stage.cancel(); shows(s); draw(4); return did; }, her = { x: stage.frontOf(4).x, y: stage.p("w2").y + 40 };
+  expect([sent(stage.p("f2"), () => stage.point(2)), sent(stage.p("f2"), () => stage.point(4)), sent(stage.p("f2"), () => stage.point(1)), sent(stage.frontOf(1), () => stage.point(4)), sent(stage.p("w2"), () => stage.point(3)), sent(her, () => stage.point(4)).replace(/\d+$/, "n")]).toEqual(["grab:a1:f2", `throw:${held}:f2`, "move:a0:f2", `put:${held}:1`, "grab:a2:w2", `stow:${held}:n`]);
+  expect([sent({ x: 1640, y: 140 }, () => stage.point(2)), sent({ x: 200, y: 800 }, () => stage.point(3)), sent(stage.p("f1"), () => stage.point(1))]).toEqual(["up a1", "up a2", "up a0"]);
+  expect(sent(stage.p(held), () => stage.bringsIn())).toMatch(new RegExp(`^stow:${held}:`)); expect(sent(stage.p(loose), () => stage.bringsIn())).toMatch(new RegExp(`^grab:a\\d:${loose}$`)); expect(sent(stage.p("f2"), () => stage.bringsIn())).toBe("nothing"); stage.dispose();
+});
+
+// Nobody found that the City Mirror can do anything (the owner's coordinator, 2026-12-27). It says so on a sign; and once a fight is not spent by a slip.
+test.each(phones)("the act a hand has with what it holds stands beside it on a sign: a press does it, and sliding off it or letting the hand go on its own ship does nothing, on %s", async (_, phone) => {
+  const s = board({ hand: ["burningGlass", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], crates: 4, lights: 32, turn: 3, on: { a0: "f1" } }), { stage, done, written } = await page(s, { phone }); draw(20);
+  const sign = [...(stage as unknown as { readonly actSigns: ReadonlyMap<string, { readonly x: number; readonly y: number }> }).actSigns.values()][0]!; expect(written().map((q) => q.s)).toEqual(expect.arrayContaining(["Use it", "−32"]));
+  stage.down(sign); stage.up({ x: sign.x + 150, y: sign.y + 60 }); expect(done.splice(0)).toEqual([]); stage.down(sign); stage.up(sign); expect(done.splice(0)).toEqual(["use:a0:f1"]); stage.cancel(); draw(3);
+  const p = spot(stage.p("f1")), wrist = spot(stage.onWrist(s.arms[0]!)!); goes(stage, wrist, { x: p.x, y: p.y }); draw(20); expect(stage.pop?.choices.map((c) => c.title)).toEqual(["Use it", "Let go"]); stage.up({ x: p.x, y: p.y }); expect(done.splice(0)).toEqual([]); stage.dispose();
+});
+
 // A wreck drifted beside her nose while a container stood before the front bay: on the upper half of it a hand took over that container, with "Holds the wreck" before it (a player, 2026-12-27).
 test.each(phones)("a thing that drifts is had wherever it is seen, also beside the strip of the front bay, on %s", async (_, phone) => {
   const s = board({ hand: ["palm", "palm"], foes: ["picket"], things: [{ kind: "crate", in: "a1", rib: 0 }, { kind: "wreck", of: "boom" }], crates: 4, turn: 3 }), { stage } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id; draw(20); const p = spot(stage.p(k)), z = phone ? 0.59 : 1, had = new Set<string>();
