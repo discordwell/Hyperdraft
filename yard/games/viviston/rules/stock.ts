@@ -1,7 +1,7 @@
 // What the run lays before the player: the parts a wreck shows, a port's deals, a graveyard's things, who asks to come
 // aboard. Every roll is made as the thing is shown, so nothing that is still to come lies in the state for anyone to read.
 
-import type { Book, Range } from "./book.ts";
+import type { Book, Has, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
 import { freshest } from "./fresh.ts";
 import { aboutHere } from "./about.ts";
@@ -25,10 +25,14 @@ export const shownAt = (book: Book, at: Parameters<Book["mayShow"]>[1], family: 
 /**
  * What goes with what she has begun: it is shown `leans` times as often, at docks, on wrecks, in quiet water and among those who ask to come aboard. (The lead, 2026-12-27, after the owner: "you just
  * need to be able to actually make it happen!" Of 96 runs that wanted a chain of hands 62 ended without one part for it.) Somebody aboard counts twice, for they are in every fight, and so does a part that
- * has grown further: on that she builds. Of several that are shown together the last one does not lean, so that something else can always come.
+ * has grown further: on that she builds. What she took last is answered at once, however little of it she has yet, and what she takes next takes its place: among eight other parts the first one for a
+ * chain had changed nothing. Of several that are shown together the last one does not lean, so that something else can always come. And parts that do nothing without others of their kind come rarely until
+ * she has one: whoever wants none of it meets no other game for it. (The owner, 2026-12-27: "I definitely don't want it to be something that if you don't use then the final boss is just a huge PITA".)
  */
-export const withHers = (book: Book, s: RunState): ReturnType<Book["goesWith"]> =>
-  book.goesWith({ parts: joinedParts(s).flatMap((c) => (c.way === null ? [c.id] : [c.id, c.id])), people: s.people.flatMap((p) => [p.id, p.id]) });
+export const withHers = (book: Book, s: RunState): ReturnType<Book["goesWith"]> => {
+  const parts = joinedParts(s), lately = s.story.toReversed().flatMap((l): NonNullable<Has["lately"]> => (l.what === "joined" && parts.some((c) => c.id === l.id) ? [{ part: l.id }] : l.what === "aboard" && s.people.some((p) => p.id === l.id) ? [{ person: l.id }] : []));
+  return book.goesWith({ parts: parts.flatMap((c) => (c.way === null ? [c.id] : [c.id, c.id])), people: s.people.flatMap((p) => [p.id, p.id]), lately });
+};
 
 /** `n` different parts of a list, each as likely as its rarity makes it against the others still there. `grown`: the share that has grown further already. */
 export function show(book: Book, s: RunState, d: Die, from: readonly string[], n: number, grown = book.numbers.furthered[s.act - 1] ?? 0): CardOffer[] {
@@ -41,10 +45,10 @@ export function show(book: Book, s: RunState, d: Die, from: readonly string[], n
 export const layGrown = (book: Book, s: RunState): CardOffer[] => show(book, s, die(s.dice, "quiet"), shownAt(book, "quiet", "grown", null), rulesOf(book, s).grown, 1).map((c) => (c.level === 1 ? { ...c, way: "own" } : c));
 /** Takes one out of `left`, each as likely as its rarity makes it, more if it goes with what she set out with or has begun, unless it is to be `free` of that, and less with each one of it that is in `deck` already. */
 function draw(book: Book, s: RunState, d: Die, left: string[], deck: RunState["deck"] = [], free = false): string {
-  const goWith = [...(s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? [])), ...(free ? [] : withHers(book, s).parts)];
+  const hers = withHers(book, s), goWith = [...(s.start === undefined ? [] : (book.starts[s.start]?.goWith ?? [])), ...(free ? [] : hers.parts)];
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
-    return isShown(r) ? book.numbers.weight[r] * (goWith.includes(id) ? book.numbers.leans : 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
+    return isShown(r) ? book.numbers.weight[r] * (goWith.includes(id) ? book.numbers.leans : 1) * (hers.waits[id] ?? 1) * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
   };
   let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
   const i = left.findIndex((id) => (at -= weight(id)) < 0);

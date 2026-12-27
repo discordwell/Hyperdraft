@@ -4,9 +4,7 @@ import { book } from "../content/index.ts";
 import { hang, type Laid } from "../client/fight/chain-lay.ts";
 import { lasts } from "../client/fight/crack-time.ts";
 import { rests } from "../content/parts/found.ts";
-import { layGrown } from "../rules/stock.ts";
 import { allowed, ask, board, end, events, press } from "./board.ts";
-import { quick } from "./quick.ts";
 
 const POST = { hull: 400, pull: 99 }, CHAIN = ["fingerLadder", "graspReflex", "tugOfWar", "trapeze", "armInArm", "crackTheWhip", "mother", "hatStand", "somebodysAnchor"];
 // Both could act for as long as the chain lasted: five times in one turn, seen in a last battle (2026-12-27).
@@ -16,12 +14,13 @@ test("Trapeze and Crack the Whip act once a turn, also when an order has them ac
     expect([allowed(s, "use:a1:f1"), allowed(again, "use:a1:f1"), s.arms.filter((a) => a.on !== null).length, ask(s).holders("f2").length, allowed(end(s), "use:a1:f1")], card).toEqual([false, false, 4, 1, true]);
   }
 });
-// Of 96 runs that wanted such a deck 62 ended without one part for it: two of the four there were lay nowhere, and nothing brought the others (2026-12-27).
-test("whoever has begun a chain meets the rest of it about twice as often, and it can all be found", () => {
-  expect([CHAIN.filter((id) => !book.goesWith({ parts: [], people: ["achille", "achille"] }).parts.includes(id)), CHAIN.filter(rests)]).toEqual([[], []]);
-  const met = (people: readonly string[]): number => { let n = 0; for (let seed = 1; seed <= 400; seed++) { const s = { ...quick.newRun({ seed, difficulty: "hard" }), people: people.map((id) => ({ id, counts: {} })) }; n += layGrown(book, s).filter((c) => CHAIN.includes(c.id)).length; } return n; };
-  const more = met(["achille"]) / met([]);
-  expect(more).toBeGreaterThan(1.4); expect(more).toBeLessThan(2.2);
+// Of 96 runs that wanted such a deck 62 ended without one part for it: two of the four there were lay nowhere, and nothing brought the others. And whoever wants none of it meets the game as it was: "I definitely
+// don't want it to be something that if you don't use then the final boss is just a huge PITA" (the owner, 2026-12-27).
+test("parts that do nothing without others of their kind come together as often as one other part until she has one; what she took last is answered at once, and all of a chain can be found", () => {
+  const others = ["coldHands", "nip", "fatLip", "bagOfBolts", "goodSilver", "pouch", "dogLead", "boa"], none = book.goesWith({ parts: others, people: [] }), one = book.goesWith({ parts: [...others, "tugOfWar"], people: [], lately: [{ part: "tugOfWar" }] });
+  const rare = Object.keys(none.waits), all = (waits: Readonly<Record<string, number>>): number => rare.reduce((sum, id) => sum + (waits[id] ?? 1), 0);
+  expect([rare.filter((id) => !CHAIN.includes(id)), ["graspReflex", "tugOfWar", "trapeze", "armInArm", "crackTheWhip"].filter((id) => !rare.includes(id)), all(none.waits).toFixed(2), all(one.waits).toFixed(2)]).toEqual([[], [], "1.00", "3.00"]);
+  expect([CHAIN.filter((id) => !one.parts.includes(id)), CHAIN.filter(rests)]).toEqual([[], []]);
 });
 // "About a second and a half for ten hands, never more than two for twenty" (the lead, 2026-12-27), and what is counted up on the way is what hits.
 test("a crack runs up the chain in its time, from the hand on the ship to the last one, and its sum is the hit", () => {
