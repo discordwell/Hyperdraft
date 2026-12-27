@@ -37,6 +37,10 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
 - 15. (A, Act 1, The White Horse) Rip Tide says 9 to each foe; the horse lost 5. The wave over it halves what hits it, and the number
   stands only on the card held over it.
 - 18. (B, Act 1, day 9, an upgrade) The second swipe down the cards opened the paper of the one under the finger. Once, on a slow machine.
+- ~~20. (A, Act 2, The Drowned Choir) 45 Bleeding put on a Wax Acolyte in the turn it came in took nothing at the end of that turn. "Just in"
+  said only that it makes no move.~~ `19e7e02c2d`: it says that it does not bleed yet either.
+- ~~19. (A, the same fight) End turn said "No attack gets past your Block." with no Block at all, and 17 stood over the foe, who was just in.~~
+  `19e7e02c2d`: "No attack comes this turn."
 - ~~10. (M) "Beat each beacon's keeper to relight it." had to be read twice.~~ `a16ce1d9cf`
 
 ## What looks unfinished
