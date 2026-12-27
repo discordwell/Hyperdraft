@@ -20,7 +20,7 @@ const within = (c: C, share: number, id: string): void => {
 };
 
 /** Whoever has no painting, no small face or no figure for the comic yet: nobody meets them, for they would be a letter in a ring. Take an id out as soon as somebody is whole. */
-export const NOT_YET: readonly string[] = ["gwen", "kostas", "buzz", "haroldIris", "verity", "ambrose", "breshka", "moira"];
+export const NOT_YET: readonly string[] = ["gwen", "buzz", "verity", "breshka", "moira"];
 
 export const MORE_PEOPLE = {
   // Hands that hold hands (the owner, 2026-12-27: "some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!").
