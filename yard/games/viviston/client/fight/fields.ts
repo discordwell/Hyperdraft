@@ -34,8 +34,8 @@ export type Ground = {
   /** The cubicles that are free, by the name a move has for them. */
   readonly free: readonly { readonly to: string; readonly at: Spot }[];
 };
-/** `load`: a wreck, a container, a missile, a ship. `aboard`: a container out of its cubicle, that a hand has to take. `hand`: a hand. `gift`: one whose gift is for a hand. `swarm`: the Swarmers. */
-export type What = "load" | "aboard" | "hand" | "gift" | "swarm";
+/** `load`: a wreck, a container, a missile, a ship. `aboard`: a container out of its cubicle, that a hand has to take. `loose`: the same with what drifts. `hand`: a hand. `gift`: one whose gift is for a hand. `swarm`: the Swarmers. */
+export type What = "load" | "aboard" | "loose" | "hand" | "gift" | "swarm";
 export type Up = {
   readonly what: What; readonly id: string;
   /** What this hand has hold of, or what else stays where it is while this is up. */
@@ -92,7 +92,7 @@ const ship: Rule = (q) => {
 /** Where a thing or a ship was that is itself up: there it is only put back. */
 const back: Rule = ({ g, up, at }) => { const s = g.ships.find((x) => x.id === up.id), x = s === undefined ? g.things.find((q) => q.id === up.id && !q.aboard) : undefined; return (s !== undefined && s.off(at) <= 0) || (x !== undefined && offBox(x, at) <= 0) ? { key: "back", on: null, move: null } : null; };
 /** What is seen of a ship where it hangs down into the strip. A container brought right on to one is meant for it: on a phone it went to the bay under it (2026-12-26). */
-const hangsLow: Rule = (q) => (q.at.y < q.g.frames && q.g.ships.some((s) => s.id !== q.up.id && s.bay === null && s.depth === 0 && s.off(q.at) <= /* and the number of a hand on it, just under it: let go of there nothing came of it (2026-12-24) */ 0.16 * q.g.least) ? ship(q) : null);
+const hangsLow: Rule = (q) => (q.at.y < q.g.frames && q.g.ships.some((s) => s.id !== q.up.id && s.bay === null && s.depth === 0 && doable(q, s.id).length > 0 && s.off(q.at) <= /* and the number of a hand on it, just under it: let go of there nothing came of it (2026-12-24) */ 0.16 * q.g.least) ? ship(q) : null);
 /** What this hand has hold of is large, or hangs low: on all of it, it stays there. */
 const stays: Rule = ({ g, up, at }) => (up.own !== null && (g.ships.find((s) => s.id === up.own)?.off(at) ?? 1) <= 0 ? { key: `${up.own}/0`, on: up.own, move: null } : null);
 /** The ship that stands before this bay: what is brought there is brought to it. A container brought on to it changed places with it, and nothing was thrown (2026-12-26). */
@@ -159,6 +159,7 @@ type Zone = "them" | "cover" | "us";
 const TABLE: Readonly<Record<What, Readonly<Record<Zone, readonly Rule[]>>>> = {
   load: { them: [back, ship], cover: [guards, hangsLow, cover], us: [wound(THROWN), sign, stow] },
   aboard: { them: [ship], cover: [guards, hangsLow, cover], us: [hanging, home] },
+  loose: { them: [back, ship], cover: [guards, hangsLow, cover], us: [hanging, stow] },
   hand: { them: [ordered, mark, thing(false), ship], cover: [stays, ordered, mark, shoulder, guards, thing(true), sleeve, blow, thing(false), along, itself, ship], us: [stays, ordered, mark, thing(false), hanging, sign, stowed, shut, wound(TAKES), container, itself, home] },
   gift: { them: [anyHand, mark, thing(false), ship], cover: [anyHand, mark, guards, thing(true), blow, thing(false), ship], us: [anyHand, mark, thing(false), sign, wound(TAKES), container, itself, home] },
   swarm: { them: [ship], cover: [guards, ship], us: [wound(["swarm"]), herself] },

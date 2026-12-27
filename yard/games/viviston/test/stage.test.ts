@@ -173,7 +173,7 @@ test.each(phones)("a hand that can hold a bare rib takes it wherever over that b
 test.each(["picket", "bumboat", "boom", "kettle", "usualChannels", "glasshouse", "orchard"])("a container let go of anywhere over the hull of %s is thrown at it", async (kind) => {
   const s = board({ hand: ["sling", "palm"], foes: [kind, "picket"], crates: 4, on: { a0: "c0", a1: "f1" }, turn: 3 }), { stage } = await page(s), p = stage.p("f1"), f = stage.view!.foes[0]!, r = 1.6 * stage.radius("f1"), wrist = stage.onWrist(s.arms[1]!); expect(acts(s)).toContain("throw:c0:f1");
   const all = Array.from({ length: 225 }, (_, i) => ({ x: p.x + ((i % 15) / 7 - 1) * r, y: p.y + (Math.floor(i / 15) / 7 - 1) * r })).filter((q) => q.y > 0 && stage.offPlates(f, q, [p]) <= 0 && /* there a bay is meant (asked for so, 2026-12-24) */ [0, 1, 2, 3, 4].every((rib) => { const b = stage.bayAt(rib); return Math.abs(q.x - b.x) > b.wide / 2 || Math.abs(q.y - b.y) > b.high / 2; })), wrong = new Set<string>(); expect(all.length).toBeGreaterThan(5);
-  stage.down(spot(stage.p("c0"))); draw(); const { g } = stage.ground!, /* from the upper edge of the open bays down it is the bay's (the owner's fields, 2026-12-27) */ up = all.filter((q) => q.y < g.frames); for (const to of [...up, ...(wrist === null || /* there it is only put back where it was taken up */ far(wrist, stage.p("c0")) < 60 ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
+  stage.down(spot(stage.p("c0"))); draw(); const { g } = stage.ground!, /* from the upper edge of the open bays down it is the bay's (the owner's fields, 2026-12-27) */ up = all.filter((q) => q.y < g.frames); for (const to of [...up, ...(wrist === null || /* there it is only put back where it was taken up */ far(wrist, stage.p("c0")) < 60 || wrist.y >= g.frames ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
   expect([...wrong]).toEqual([]); stage.dispose();
 });
 
@@ -195,4 +195,15 @@ test("at instant speed a fight begins with every ship in its place, and a hand c
     expect([at.x, at.y].every(Number.isFinite)).toBe(true);
     const grab = plays(first, acts(first).find((k) => k.startsWith("grab:"))!); draw(3); shows(grab.state, { played: grab.played }); draw(3); expect(stage.busy).toBe(false); stage.dispose();
   } finally { vi.stubGlobal("window", undefined); vi.stubGlobal("localStorage", undefined); }
+});
+
+// The owner, 2026-12-27: "I still seem to be able to stow wrecks like maybe a quarter of the time at best". Let go of anywhere below the line of her back it goes in, into her hold with a hand on it or drifting, on a desk and under a finger; or it is said why not, and it never stands before a bay instead.
+test.each(phones)("a wreck let go of anywhere below her roof is stowed, on %s", async (_, phone) => {
+  for (const [how, more] of [["in a hand", { things: [{ kind: "wreck", in: "a0" }] }], ["drifting", { things: [{ kind: "wreck" }] }]] as const) for (const crates of [3, 20]) {
+    const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates, turn: 3, ...more } as Parameters<typeof board>[0]), { stage, done, shows } = await page(s, { phone }), k = s.things.find((q) => q.kind === "wreck")!.id, wrong: string[] = []; draw(20);
+    for (const x of [0.06, 0.22, 0.34, 0.46, 0.58, 0.74, 0.95]) for (const y of [0.53, 0.64, 0.76, 0.97]) {
+      const to = { x: x * stage.w, y: y * stage.h }, from = spot(stage.p(k)); if (far(from, to) < 60) continue; goes(stage, from, to); stage.up(to); const did = done.splice(0).join(); if (!(how === "drifting" ? did.startsWith("grab:") && did.endsWith(`:${k}`) : did.startsWith(`stow:${k}:`))) wrong.push(`${how}, ${crates} containers, at ${x},${y}: ${did || "nothing"}`); shows(s); draw(3);
+    }
+    expect(wrong).toEqual([]); stage.dispose();
+  }
 });

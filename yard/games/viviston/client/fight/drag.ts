@@ -17,6 +17,8 @@ export function itsOwn(f: Fight, id: string, m: Move): boolean {
   // Her hand still goes from a ship to what is no ship.
   return m.verb !== "strike" && thingOf(f, id) === undefined && foeOf(f, m.to) === undefined;
 }
+/** Whether this drifts, a container or a wreck that no hand has. */
+export const loose = (f: Fight, id: string): boolean => { const q = thingOf(f, id); return q !== undefined && (q.kind === "wreck" || q.kind === "crate") && q.home === null && q.rib === null && q.land == null && q.by == null && handsOn(f, id).length === 0; };
 /** What is taken up by a press on this, and all that can be done with it. `keyed`: by the key of a hand. No key takes up a ship, so there the hand can throw it, and set it before a bay, as well. */
 /** `alone`: this hand could hold something else, so that pulled at itself it leaves behind what it has: a newcomer wanted the Great Arm on another ship, and five times it threw its wreck there (2026-12-26). To a bay and into a cubicle, where no hand has anything to hold, it still takes that along; so with a ship that it has. */
 export function taken(f: Fight, all: readonly Move[], id: string, keyed = false, alone = false): Taken {
@@ -31,7 +33,8 @@ export function taken(f: Fight, all: readonly Move[], id: string, keyed = false,
   // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
   const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   // A container is gripped where it stands and brought out of its place: the hand it is brought to takes it (asked for so, 2026-12-23).
-  const out = thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
+  // So is one that drifts, in nobody's hand: pulled on to her it is brought in by the hand that takes it (asked for so by the owner's coordinator, 2026-12-27).
+  const out = !loose(f, id) && thingOf(f, id)?.home == null ? [] : all.flatMap((m): Move[] => (m.to === id && (m.verb === "grab" || m.verb === "move") ? [{ ...m, who: id, to: m.who }] : []));
   const moves: Move[] = [];
   for (const m of [...theirs, ...own, ...takes, ...out]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
   // A ship stays where it is while a hand on it is pulled.
