@@ -47,6 +47,8 @@ export type Up = {
   readonly seat: Spot | null;
   /** The things in the hand of another that this one takes over. All others that it can have it holds as well: where two hands on one are worth something by the rules. */
   readonly over: ReadonlySet<string>;
+  /** Its gift is to take over: wherever something is in the hand of another, it takes that over from the nearest that has it (a player had a Handover Reflex and could not, 2026-12-27). */
+  readonly relieves: boolean;
   /** It drags along her bays what it has hold of, once that is caught: until then it is told so there. */
   readonly hauls: boolean;
   /** What letting go of it at home comes to. */
@@ -72,9 +74,15 @@ const least = <T>(all: readonly T[], by: (it: T) => number, within = Infinity): 
 const offBox = (q: Lying, at: Spot): number => Math.hypot(Math.max(0, Math.abs(at.x - q.at.x) - q.wide / 2), Math.max(0, Math.abs(at.y - q.at.y) - q.high / 2));
 const to = (q: Q, id: string, verbs: readonly string[]): Move | undefined => q.up.moves.find((m) => m.to === id && verbs.includes(m.verb));
 
+/** Taking this over from the nearest of the hands that have it, for one whose gift that is. */
+const relief = (q: Q, id: string): Move | undefined => (!q.up.relieves ? undefined : least(q.up.moves.flatMap((m) => { const a = m.verb !== "pass" || m.key.split(":")[2] !== id ? undefined : q.g.arms.find((b) => b.id === m.to); return a === undefined ? [] : [{ m, a }]; }), ({ a }) => offArm(a, q.at))?.m);
+/** The same field by the hand it is taken from: that one lights up. */
+const from = (f: Field, q: Q): Field => (q.up.relieves && f.move?.verb === "pass" && f.move.to !== null ? { ...f, key: `${f.key}<${f.move.to}`, on: f.move.to } : f);
+/** What is done with a hand itself: it is held, or, by one whose gift that is, taken over from. */
+const onHand = (q: Q, id: string): Move | undefined => (q.up.relieves ? to(q, id, ["pass"]) : undefined) ?? to(q, id, TAKES);
 /** All that can be done to this, one of each kind: to hold it comes first. Taking over from the hand that has it is no choice beside holding it: the rules say which of the two there is. */
 function doable(q: Q, id: string): readonly Move[] {
-  const all = q.up.moves.filter((m) => m.to === id), hold = (q.up.over.has(id) ? overFrom(q, id) : undefined) ?? all.find((m) => TAKES.includes(m.verb)) ?? all.find((m) => m.verb === "pass");
+  const all = q.up.moves.filter((m) => m.to === id), hold = relief(q, id) ?? (q.up.over.has(id) ? overFrom(q, id) : undefined) ?? all.find((m) => TAKES.includes(m.verb)) ?? all.find((m) => m.verb === "pass");
   return [...(hold === undefined ? [] : [hold]), ...all.filter((m) => m !== hold && m.verb !== "pass" && !TAKES.includes(m.verb))];
 }
 /** What a hand comes to that holds the same: a thing in the hand of another is taken over from that hand, by the name of either. */
@@ -108,7 +116,7 @@ const stow: Rule = (q) => {
 };
 const stowed: Rule = (q) => { const f = stow(q); return f?.move == null ? null : f; };
 /** A wound of hers has all of its bay. */
-const wound = (verbs: readonly string[]): Rule => (q) => { const on = `w${q.bay}`; if (q.up.own === on && q.at.y <= q.g.belly) return { key: "back", on, move: null }; const m = q.at.y > q.g.belly || q.at.x < q.g.bays.reduce((a, b) => Math.min(a, b)) - q.g.pitch || q.at.x > q.g.bays.reduce((a, b) => Math.max(a, b)) + q.g.pitch ? undefined : to(q, on, verbs); return m === undefined ? null : { key: on, on, move: m }; };
+const wound = (verbs: readonly string[]): Rule => (q) => { const on = `w${q.bay}`; if (q.up.own === on && q.at.y <= q.g.belly) return { key: "back", on, move: null }; const over = q.at.y > q.g.belly || Math.abs(q.at.x - q.g.bays[q.bay]!) > q.g.pitch ? undefined : relief(q, on); if (over !== undefined) return { key: on, on, move: over }; const m = q.at.y > q.g.belly || q.at.x < q.g.bays.reduce((a, b) => Math.min(a, b)) - q.g.pitch || q.at.x > q.g.bays.reduce((a, b) => Math.max(a, b)) + q.g.pitch ? undefined : to(q, on, verbs); return m === undefined ? null : { key: on, on, move: m }; };
 /** A container in its cubicle: the nearest in its bay that a hand can take out. */
 const container: Rule = (q) => {
   if (q.at.y > q.g.belly) return null;
@@ -132,22 +140,24 @@ const sign: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.bay === n
 const sleeve: Rule = (q) => {
   if (q.g.ships.some((s) => s.id !== q.up.id && s.off(q.at) <= 0)) return null;
   /* what it has comes along to a bay, with every hand on it */ const comes = q.up.moves.some((m) => m.verb === "put");
-  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && !(comes && a.on === q.up.own) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! };
+  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && !(comes && a.on === q.up.own) && onHand(q, a.id) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: onHand(q, it.id)! };
 };
 /** The same just over her roof, where an arm is an arm whatever hangs down there: on a phone it had no other place under a low hull. */
 const shoulder: Rule = (q) => {
   if (q.at.y < q.g.roof(q.at.x) - SILL * q.g.least) return null; const comes = q.up.moves.some((m) => m.verb === "put");
-  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && !(comes && a.on === q.up.own) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), 0.22 * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! };
+  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && !(comes && a.on === q.up.own) && onHand(q, a.id) !== undefined), (a) => offArm(a, q.at), 0.22 * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: onHand(q, it.id)! };
 };
 /** A hand that lies on her herself: at a wound only its arm, for the bay is the wound's; the fingers of one at work over her lie before her cubicles, and on them it is that hand (2026-12-26). */
-const shut: Rule = (q) => { const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && to(q, a.id, TAKES) !== undefined), (a) => (a.on![0] === "w" ? 2 * offArm(a, q.at) : Math.hypot(a.line.at(-1)!.x - q.at.x, a.line.at(-1)!.y - q.at.y) / 1.4), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
+const shut: Rule = (q) => { const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && onHand(q, a.id) !== undefined), (a) => (a.on![0] === "w" ? 2 * offArm(a, q.at) : Math.hypot(a.line.at(-1)!.x - q.at.x, a.line.at(-1)!.y - q.at.y) / 1.4), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: onHand(q, it.id)! }; };
 /** A hand that hangs under her: it and all round it, to the middle between it and the next. */
 const hanging: Rule = (q) => {
   if (q.at.y <= q.g.belly) return null;
   const own = q.up.seat === null ? Infinity : Math.abs(q.up.seat.x - q.at.x), it = least(q.g.arms.filter((a) => a.on === null && a.id !== q.up.id && to(q, a.id, [...TAKES, "pass"]) !== undefined), (a) => offArm(a, q.at), Math.min(own, q.g.least / 2)); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, [...TAKES, "pass"])! };
 };
-/** For one whose gift is for a hand: every hand that may have it, from its shoulder to its fingers, and all round it. */
-const anyHand: Rule = (q) => { const it = least(q.g.arms.filter((a) => a.id !== q.up.id && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SEEKS * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
+/** For one whose gift is for a hand: every hand that may have it, from its shoulder to its fingers, and all round it. Of a chain it is the last hand that reaches furthest, for there the next one goes. */
+const anyHand: Rule = (q) => {
+  const last = (a: Arm): boolean => q.g.arms.some((b) => b.id === a.on) && !q.g.arms.some((b) => b.on === a.id), low = zoneAt(q.g, q.at) === "us";
+  const it = least(q.g.arms.filter((a) => a.id !== q.up.id && (!low || a.on === null || a.on[0] === "w") && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at) * (last(a) ? 0.6 : 1), (low ? 0.6 : SEEKS) * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
 /** The same for the hands that this one orders about, though it holds ships as well: only on them. */
 const ordered: Rule = (q) => { const it = q.up.orders.size === 0 ? null : least(q.g.arms.filter((a) => q.up.orders.has(a.id) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
 /** All of her that is not a wound, and all that is under her: two of 70 blood were left when the Swarmers were let go of on her bow and on the number of her blood, and nothing came of it (reported 2026-12-27). */
@@ -170,7 +180,7 @@ export const zoneAt = (g: Ground, at: Spot): Zone => (at.y < g.top ? "them" : at
 /** The field this point is in; null: there is nothing. */
 export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
   const x = at.x - up.beside.x, bay = g.bays.reduce((best, b, i) => (Math.abs(b - x) < Math.abs(g.bays[best]! - x) ? i : best), 0), q: Q = { g, up, at, bay };
-  for (const rule of TABLE[up.what][zoneAt(g, at)]) { const f = rule(q); if (f !== null) return f; }
+  for (const rule of TABLE[up.what][zoneAt(g, at)]) { const f = rule(q); if (f !== null) return from(f, q); }
   return null;
 }
 

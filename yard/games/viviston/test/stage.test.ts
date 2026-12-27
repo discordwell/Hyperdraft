@@ -207,3 +207,12 @@ test.each(phones)("a wreck let go of anywhere below her roof is stowed, on %s", 
     expect(wrong).toEqual([]); stage.dispose();
   }
 });
+
+// The owner, 2026-12-27: "I'm having a lot of trouble getting a hand to take over from another". A part whose gift that is takes over wherever it is let go of on something that a hand holds, from the nearest that has it; every other hand joins.
+test.each(phones)("a hand whose gift is to take over does so wherever over a ship or a wound it is let go of, and any other joins, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "sling", "handMeDown", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }], on: { a0: "f1", a1: "f1", a3: "w2" }, wounds: { 2: 6 }, crates: 4, turn: 3 }), { stage } = await page(s, { phone }), f = stage.view!.foes[0]!, r = stage.radius("f1"), p = spot(stage.p("f1")); draw(20);
+  const on = Array.from({ length: 49 }, (_, i) => ({ x: p.x + (i % 7 - 3) * 0.4 * r, y: p.y + (Math.floor(i / 7) - 3) * 0.3 * r })).filter((q) => q.y > 60 * (phone ? 0.7 : 1) && stage.offPlates(f, q, [p]) <= 0); expect(on.length).toBeGreaterThan(8);
+  const does = (id: string, all: readonly Spot[]): string[] => { stage.down(spot(stage.p(id))); const had = new Set(all.map((q) => { stage.move(q); draw(); return stage.over()?.key ?? "nothing"; })); stage.cancel(); draw(3); return [...had].sort(); };
+  expect(does("a2", on)).toEqual(["pass:a2:f1:a0", "pass:a2:f1:a1"]); expect(does("a4", on)).toEqual(["grab:a4:f1"]);
+  const w = spot(stage.p("w2")), at = [{ x: w.x, y: w.y }, { x: w.x + 20 * (phone ? 0.5 : 1), y: w.y + 20 * (phone ? 0.5 : 1) }]; expect(does("a2", at)).toEqual(["pass:a2:w2:a3"]); expect(does("a4", at).every((key) => /^grab:a4:(w2|a3)$/.test(key))).toBe(true); stage.dispose();
+});

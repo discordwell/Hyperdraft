@@ -281,6 +281,8 @@ export class Fight implements C {
     return kindIn(this.k, this.s, f.kind, f.memo["blood"]) as Kind;
   }
   /** The records whose words a hand has: its part's, what it has learned, its place's. */
+  /** Whether something comes of it that this hand takes over what another has: by its own words, or by somebody's aboard. */
+  relieves(a: Hand): boolean { return this.defs(a).some((d) => d.on.passed !== undefined) || this.crew.some((m) => m.d.on.passed !== undefined); }
   private defs(a: Hand): readonly Def[] {
     const d = this.def(a);
     const place = this.odd === null || a.at < 0 ? undefined : this.odd[a.at];
