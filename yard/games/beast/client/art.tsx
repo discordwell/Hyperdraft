@@ -93,9 +93,8 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The story's pages painted whole (whole.ts). */
 const WHOLES = wholesIn(FINALS);
 
-/** A page's painting as a file, and how far away each point of it is (film/shots.ts), for a page that draws it itself; null where it is not there. */
+/** A page's painting as a file, for a page that draws it itself (film/shots.ts); null where it is not there. */
 export const paintingOf = (key: string): string | null => WHOLES[key] ?? null;
-export const deepOf = (key: string): string | null => FINALS[`deep.${key.replaceAll("/", ".")}`] ?? null;
 
 /** Each page's painting 48 points wide, in the code itself (cwebp -resize 48 0 -q 70 -sharp_yuv, from its file of the same name): what stands there, blurred, until the painting is whole. */
 const TINY: Readonly<Record<string, string>> = import.meta.glob("../../../../art-runs/yard-beast/final/gloss/tiny/*.webp", { eager: true, query: "?inline", import: "default" });
