@@ -32,8 +32,8 @@ function staysOn(c: C, a: Hand): void {
   c.more(c.placesOf(a), a.id);
 }
 
-/** Whether another hand holds a ship with it. */
-const besides = (c: C, a: Hand): boolean => c.held(a).some((id) => c.foe(id) !== undefined && c.holders(id).length > 1);
+/** Whether another hand holds a ship with it, or the chain it is in does and all of it pulls there (Tug of War). */
+const besides = (c: C, a: Hand): boolean => c.held(a).some((id) => c.foe(id) !== undefined && c.holders(id).length > 1) || (c.hand(a.on) !== undefined && c.s.foes.some((f) => c.grips(a, f.id)));
 /** The hand it would send again, if it is put on this one. */
 export const orders = (c: Pick<C, "hand" | "s">, a: Pick<Hand, "id">, id: string): Hand | undefined => { const b = c.hand(id); return b !== undefined && b.id !== a.id && b.acted && b.out <= 0 && b.stuck === null && b.memo["ordered"] !== c.s.turn ? b : undefined; };
 export const TRAITS: Readonly<Record<Maker, Trait>> = {
