@@ -149,6 +149,16 @@ describe("the comic of a run", () => {
     expect(wrong).toEqual([]); expect([...ways].sort()).toEqual(["force", "lights"]);
   }, 300_000);
 
+  // The City Mirror strikes "by the city", and a thrown container was praised for it: whatever began with a "c" was taken for one (found 2026-12-27). What a shutter took its wall took too, and was counted twice; what the districts fire is nobody's aboard.
+  it("who broke a ship is who did it: a container only where one was thrown, and the city where the city fired", () => {
+    const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY;
+    for (let key = go(s); key !== "f:end"; key = go(s)) [l, s] = write(l, s, key);
+    const obs = engine.observe(s), page = obs.page as unknown as { readonly fight: { readonly foes: readonly { readonly id: string; readonly kind: string }[]; readonly arms: readonly { readonly id: string; readonly card: string }[] } }, [foe] = page.fight.foes, [arm] = page.fight.arms;
+    const by = (...events: readonly object[]) => foughtIn(noted(l, { key: "f:x", before: obs, after: obs, events: [{ e: "fought", events }] as never }).steps, 1).at(-1)!, hurt = (who: string, n: number): object => ({ t: "hurt", id: foe!.id, n, by: who }), broke = { t: "break", id: foe!.id }, hull = (f: ReturnType<typeof by>): number => f.did.reduce((n, [, deed, x]) => n + (deed === "hull" ? x : 0), 0), before = hull(by());
+    expect(by(hurt("city", 9), broke).last?.who).not.toBe("box"); expect(by({ t: "storm", id: foe!.id, at: 10, to: [foe!.id], n: 9 }, hurt("storm", 9), broke).last?.who).toBe("storm");
+    const twice = by(hurt(arm!.id, 9), hurt("shutter", 9), broke); expect(hull(twice) - before).toBe(9); expect(twice.last?.who).toBe(`c:${arm!.card}`);
+  });
+
   // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).
   it("where the last ship broke before the wounds took her to her lowest, the pages have it in that order", () => {
     const { scenes } = actOf([5, "handsToYourself", "hard", { was: 70, blood: 48, loom: 22, foe: "handsToYourself", hits: [["handsToYourself", 1, 31, 0]] }, { was: 48, blood: 17, foe: "handsToYourself", broke: ["handsToYourself"], did: [["c:palm", "broke", 1]], after: true }]), at = (s: string): number => scenes.findIndex((x) => x.s === s);

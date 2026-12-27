@@ -35,6 +35,8 @@ export type Scene =
   | { readonly s: "breaks"; readonly kind: string; readonly by: Who | null; readonly boxes: number; readonly many: boolean; readonly act: number; readonly wreck?: true; /** With it the run was won: so many quarters of the city were lit then. */ readonly crown?: { readonly lights: number; readonly boxes: readonly number[] } }
   /** The last battle can be won without breaking the ship: while hands hold what would put them out the lights of the city come on, `lit` of them by then; and when all are lit it is over, and the ship is still there. */
   | { readonly s: "shone"; readonly lit: number; /** So many when it began. */ readonly from: number; readonly kind: string; readonly turn: Turn | null }
+  /** The districts that have risen, so many by then, fire together at the ship over them; `times`: so often in all. */
+  | { readonly s: "storm"; readonly lit: number; readonly times: number; readonly kind: string; readonly turn: Turn | null }
   | { readonly s: "allLit"; readonly from: number; readonly kind: string; readonly turn: Turn | null }
   | { readonly s: "cabin"; readonly how: "tossed" | "calm" }
   | { readonly s: "cell"; readonly who: Who; /** The ship, where the picture before is not of it. */ readonly in?: string }
@@ -238,12 +240,12 @@ function helpsIn(of: readonly Scene[], who: Who | undefined): readonly Scene[] {
  */
 function crowning(f: Fought, l: Log, end: Observation, joined: readonly Joined[], every: readonly Fought[]): readonly Scene[] {
   const first = f.turns[0], turn = last(f.turns) ?? null, force = f.broke.includes(f.group), low = lowestOf(f), hit = worstTurn([f]), call = sparedTurn([f]), act = worstTurn(every);
-  const comes: Scene = { s: "meets", day: f.day, group: f.group, foes: first?.foes ?? [], kind: f.group, boxes: first?.boxes ?? [], crown: true };
+  const comes: Scene = { s: "meets", day: f.day, group: f.group, foes: first?.foes ?? [], kind: f.group, boxes: first?.boxes ?? [], crown: true }, storms = f.turns.filter((t) => t.storm !== undefined);
   // She fell far, or was nearly gone: then that is told, and how low she was.
   const fell = low !== null && low.after !== true && (f.low <= f.max / 6 || (f.low <= 0.3 * f.max && f.blood - f.low >= 0.25 * f.max));
   const landed = hit === null || hit.n < 3 ? null : { at: hit.turn.n, rough: hit.rough, scene: { s: "worst", day: f.day, by: hit.by, n: hit.n, only: act !== null && act.turn === hit.turn && act.all === hit.n, ...(act !== null && act.turn === hit.turn && act.most ? { most: true } : {}), ...(hit.box ? { box: true } : {}), turn: hit.turn } as Scene };
   const near = call === null || call.by === null ? null : { at: call.turn.n, rough: call.rough, scene: { s: "spared", day: f.day, group: f.group, foes: call.foes, kind: call.foes[0] ?? f.group, due: call.due, by: call.by, ...(call.by === "broke" ? brokenIn(call.turn, call.down, call.foes[0]) : {}), turn: call.turn } as Scene };
-  const all = [landed, near].flatMap((x) => (x === null ? [] : [x])).toSorted((a, b) => b.rough - a.rough), worst = (fell ? all.filter((x) => x === landed && hit!.turn !== low) : all.slice(0, force ? 2 : 1)).toSorted((a, b) => a.at - b.at).map((x) => x.scene);
+  const all = [landed, near].flatMap((x) => (x === null ? [] : [x])).toSorted((a, b) => b.rough - a.rough), worst = (fell ? all.filter((x) => x === landed && hit!.turn !== low) : all.slice(0, force && storms.length === 0 ? 2 : 1)).toSorted((a, b) => a.at - b.at).map((x) => x.scene);
   // Five pictures at the most.
   // Where her wounds took her to her lowest after the ship had broken, that is the worst of it.
   const told = bleeds(f).length > 0 && force ? [] : force || !fell ? worst : [];
@@ -252,9 +254,12 @@ function crowning(f: Fought, l: Log, end: Observation, joined: readonly Joined[]
   const ends = [...(turn?.ends ?? [])], at = ends.findLastIndex(([k]) => k === f.group), by = (f.group === "appeal" ? ends[at - 1]?.[1] : undefined) ?? ends[at]?.[1] ?? f.last?.who ?? null, top = mostIn(f, end.deck, spoken) ?? mostIn(f, end.deck), /* whoever ends it has that picture; this one is somebody else's, where anybody did nearly as much */ next = force && top?.who === by ? mostIn(f, end.deck, [...spoken, by]) : null, most = next !== null && next.how >= 0.5 * top!.how ? next : top;
   const did: readonly Scene[] = most === null ? [] : [{ s: "earns", day: f.day, who: most.who, kind: f.group, turn: f.turns.findLast((t) => t.foes.length > 0) ?? null, act: f.act, ...(f.last?.who === most.who ? { last: true } : {}), ...(heldWreck(f.turns, most.who) ? { wreck: true as const } : {}) }];
   const lit = f.turns.map((t) => t.lights).filter((n) => n !== undefined), mid = lit[Math.floor((lit.length - 1) * 0.65)] ?? 30, from = l.came?.lights.after ?? lit[0] ?? 20;
-  const over: readonly Scene[] = force ? [{ s: "breaks", kind: f.group, by, boxes: threwBoxes(f), many: f.broke.length > 1, act: f.act, ...(heldWreck(f.turns, by) ? { wreck: true as const } : {}), crown: { lights: end.lights, boxes: turn?.boxes ?? [] } }, ...bleeds(f)] : [{ s: "shone", lit: Math.max(8, Math.min(36, mid)), from, kind: f.group, turn }, { s: "allLit", from, kind: f.group, turn }];
-  const helped = helpers([f], joined, new Set([...(most === null ? [] : [most.who]), ...spoken]), l.act).get(f);
-  return [comes, ...told, ...(fell ? [{ s: "lowest", turn: low, kind: struckBy(low, f.group) } as const] : []), ...helpsIn(did, helped), ...over];
+  const fires: Scene | null = storms.length === 0 ? null : { s: "storm", lit: storms.at(-1)!.storm!, times: storms.length, kind: f.group, turn: storms.at(-1)! };
+  const over: readonly Scene[] = force ? [/* where the city ended it, the picture of that end has it firing */ ...(fires === null || by === "storm" ? [] : [fires]), { s: "breaks", kind: f.group, by, boxes: threwBoxes(f), many: f.broke.length > 1, act: f.act, ...(heldWreck(f.turns, by) ? { wreck: true as const } : {}), crown: { lights: end.lights, boxes: turn?.boxes ?? [] } }, ...bleeds(f)] : [fires ?? { s: "shone", lit: Math.max(8, Math.min(36, mid)), from, kind: f.group, turn }, { s: "allLit", from, kind: f.group, turn }];
+  const all_: readonly Scene[] = [comes, ...told, ...(fell ? [{ s: "lowest", turn: low, kind: struckBy(low, f.group) } as const] : []), ...did, ...over];
+  // Whoever else did something by their own rule has a picture of their own, where there is room for one: two thoughts in one picture take from each other.
+  const helped = helpers([f], joined, new Set([...(most === null ? [] : [most.who]), ...spoken]), l.act).get(f), at_ = all_.findIndex((x) => x.s === "earns") + 1;
+  return helped === undefined || at_ === 0 || all_.length > 4 ? all_ : [...all_.slice(0, at_), { s: "earns", day: f.day, who: helped, kind: f.group, turn: turn, act: f.act }, ...all_.slice(at_)];
 }
 /** An act as it is read with the landing in the city between its pages: what came before that day, and the last battle. */
 export function atLanding(told: Told, day: number): readonly [Told | null, Told] {
@@ -272,7 +277,7 @@ function breaksIn(f: Fought): Extract<Scene, { s: "breaks" }> {
 }
 /** Whose hand broke the ship that this is told of, or at which ship it was thrown, and how many broke of those that would have struck. In a run that an older build wrote down, whoever broke most. */
 function brokenIn(t: Turn, down: number, kind?: string): { readonly broke?: readonly [Who, number] } {
-  const who = t.ends !== undefined ? (t.ends.findLast(([k]) => k === kind) ?? t.ends.at(-1))?.[1] : (t.did ?? []).filter(([, deed]) => deed === "broke").toSorted((x, y) => y[2] - x[2])[0]?.[0]; return who == null || who === "box" || who === "ship" ? {} : { broke: [who, down] };
+  const who = t.ends !== undefined ? (t.ends.findLast(([k]) => k === kind) ?? t.ends.at(-1))?.[1] : (t.did ?? []).filter(([, deed]) => deed === "broke").toSorted((x, y) => y[2] - x[2])[0]?.[0]; return who == null || who === "box" || who === "ship" || who === "storm" ? {} : { broke: [who, down] };
 }
 
 /** Whom the next act ends with, and what she is known by there: to one of them those ships come back that cost her most, and not every ship does (rules/reckon.ts `comesBack`). */
