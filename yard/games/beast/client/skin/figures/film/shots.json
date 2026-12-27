@@ -1,5 +1,6 @@
 {
  "guard": {
+  "high": 0.855,
   "stands": {
    "file": "guard-1",
    "size": [
@@ -33,6 +34,201 @@
    "foot": [
     469,
     770
+   ],
+   "tall": 800
+  }
+ },
+ "ruth": {
+  "high": 1.15,
+  "stands": {
+   "file": "ruth-1",
+   "size": [
+    201,
+    806
+   ],
+   "foot": [
+    94,
+    803
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "ruth-2",
+   "size": [
+    202,
+    805
+   ],
+   "foot": [
+    94,
+    802
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "ruth-3",
+   "size": [
+    217,
+    807
+   ],
+   "foot": [
+    88,
+    804
+   ],
+   "tall": 800
+  }
+ },
+ "moth-1": {
+  "high": 1.05,
+  "stands": {
+   "file": "dclass-4417-1",
+   "size": [
+    371,
+    766
+   ],
+   "foot": [
+    197,
+    763
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "dclass-4417-2",
+   "size": [
+    649,
+    646
+   ],
+   "foot": [
+    222,
+    643
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "dclass-4417-1",
+   "size": [
+    371,
+    766
+   ],
+   "foot": [
+    197,
+    763
+   ],
+   "tall": 800
+  }
+ },
+ "moth-2": {
+  "high": 1.05,
+  "stands": {
+   "file": "dclass-8260-1",
+   "size": [
+    262,
+    806
+   ],
+   "foot": [
+    111,
+    803
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "dclass-8260-2",
+   "size": [
+    632,
+    622
+   ],
+   "foot": [
+    210,
+    619
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "dclass-8260-1",
+   "size": [
+    262,
+    806
+   ],
+   "foot": [
+    111,
+    803
+   ],
+   "tall": 800
+  }
+ },
+ "moth-3": {
+  "high": 1.05,
+  "stands": {
+   "file": "dclass-1093-1",
+   "size": [
+    451,
+    844
+   ],
+   "foot": [
+    300,
+    841
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "dclass-1093-2",
+   "size": [
+    672,
+    666
+   ],
+   "foot": [
+    283,
+    663
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "dclass-1093-1",
+   "size": [
+    451,
+    844
+   ],
+   "foot": [
+    300,
+    841
+   ],
+   "tall": 800
+  }
+ },
+ "hands": {
+  "high": 1.0,
+  "stands": {
+   "file": "shield-1",
+   "size": [
+    538,
+    757
+   ],
+   "foot": [
+    261,
+    754
+   ],
+   "tall": 800
+  },
+  "strikes": {
+   "file": "shield-1",
+   "size": [
+    538,
+    757
+   ],
+   "foot": [
+    261,
+    754
+   ],
+   "tall": 800
+  },
+  "frightened": {
+   "file": "shield-1",
+   "size": [
+    538,
+    757
+   ],
+   "foot": [
+    261,
+    754
    ],
    "tall": 800
   }

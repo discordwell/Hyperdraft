@@ -15,7 +15,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Alive } from "./alive.tsx";
 import { art as pictures, aspectOf } from "./art.tsx";
 import { Late } from "./iris.tsx";
-import { CAR, COUPLING, DECK } from "./layout.tsx";
+import { AT_THE_COAL, CAR, COUPLING, DECK } from "./layout.tsx";
 import type { Model } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
@@ -194,10 +194,12 @@ export function Front(props: { readonly s: Staging }) {
 export const RAIL = 0.39;
 /** A train's wheels on that rail: every train in a scene stands on it (a player's run, 2026-12-22: they stood in the grass, the only track behind them). */
 export const ON_RAIL = RAIL + 0.004;
-/** Daisy on the engine's footplate, as the fights stand her (layout.tsx `DECK`, `COW`), for an engine `h` tall with its front at `x`. */
+/** Daisy on the engine's footplate and Clinker in the coal, as the fights stand them (layout.tsx `DECK`, `COW`, `AT_THE_COAL`), for an engine `h` tall with its front at `x`. */
 function engineWith(x: number, feet: number, h: number): readonly Stood[] {
   const w = (h * aspectOf(ART.engine)) / PLACE;
   return [
+    // Behind the coal's edge, so drawn before it.
+    { art: ART.stoker, x: x + AT_THE_COAL.at * w, feet: feet - AT_THE_COAL.up * h, h: AT_THE_COAL.tall * h },
     { art: ART.engine, x: x + w / 2, feet, h },
     { art: ART.hero, x: x + DECK.at * w, feet: feet - h + DECK.floor * h, h: 0.31 * h },
   ];

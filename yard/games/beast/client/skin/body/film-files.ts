@@ -3,13 +3,28 @@
 // by ../../../art/film-cut.py). Whose are not here yet stands there in what he had before.
 
 import * as THREE from "three";
-import type { Shots } from "./film-figure.ts";
+import type { Shot, Shots } from "./film-figure.ts";
 
 const FILES = import.meta.glob<string>("../figures/film/*.webp", { query: "?url", import: "default", eager: true });
 const ALL = Object.values(import.meta.glob<Readonly<Record<string, Shots>>>("../figures/film/shots.json", { eager: true, import: "default" }))[0] ?? {};
 
+/**
+ * Why somebody of the Foundation stands in a room beside one of its things is seen on him (2026-12-27, the owner: "invisible lore",
+ * fights that "have a reason behind them", and nothing that says it): there he stands in a photograph of his own, by the room's name in
+ * its backdrop's key, his figure's, and for one of several his number. As he strikes and as he is frightened he is as anywhere.
+ */
+const REASONS = Object.values(import.meta.glob<Readonly<Record<string, Readonly<Record<string, Shot>>>>>("../figures/film/reasons.json", { eager: true, import: "default" }))[0] ?? {};
+let room = "";
+/** The place on the stage from here on, by its backdrop's key: told before whoever stands there is built (../world.ts). */
+export function filmedIn(backdrop: string): void {
+  room = backdrop.replace(/^.*\//, "");
+}
+
 /** His photographs, by the kind of figure he is and which of several he is (../prisoners.ts); null for one who has none. */
-export const shotsOf = (kind: string, who: number): Shots | null => ALL[`${kind}-${who + 1}`] ?? ALL[kind] ?? null;
+export function shotsOf(kind: string, who: number): Shots | null {
+  const own = ALL[`${kind}-${who + 1}`] ?? ALL[kind], here = REASONS[room]?.[`${kind}-${who + 1}`] ?? REASONS[room]?.[kind];
+  return own === undefined ? null : here === undefined ? own : { ...own, stands: here };
+}
 
 type Picture = { readonly texture: THREE.Texture; readonly came: Promise<void> };
 const pictures = new Map<string, Picture>();

@@ -7,6 +7,7 @@ import { greatDoor } from "./great-door.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
 import { onFilm } from "./film.ts";
 import { filmRoom } from "./film-room.ts";
+import { filmedIn } from "./body/film-files.ts";
 import { makeRoom, standingWall, vertex } from "./room.ts";
 import { ROOMS } from "./rooms/index.ts";
 import { steelBehind } from "./steel-behind.ts";
@@ -352,6 +353,7 @@ type World = { root: THREE.Group; animate(time: number, mood?: Readonly<Record<s
 
 /** A fight's place, with the open cage's bars that stand behind whoever is in it. */
 export function makeWorld(backdrop: string, title: boolean): World {
+  filmedIn(backdrop);
   const place = placeAt(backdrop, title);
   onFilm(place.root, STOCK.room);
   if (title) return place;

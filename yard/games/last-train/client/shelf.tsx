@@ -215,8 +215,8 @@ const SHELF: Readonly<Record<string, Vehicle>> = {
   words: { load: [GOODS, { id: "letters", drawn: <Letters size={29} /> }], small: [GOODS, { id: "letters", drawn: <Letters size={38} /> }] },
   // What he tells is a light: his lantern stands in his words.
   hints: {
-    load: [{ id: "glow", drawn: Glow }, FLAT, { of: CLINKER, x: 0, w: 32, foot: 38 }, { id: "says", drawn: <Says x={39} y={-5} w={34} h={32} /> }, { of: LANTERN, x: 49.4, w: 13.2, foot: 24.6 }],
-    small: [{ id: "glow", drawn: Glow }, FLAT, { of: CLINKER, x: -6, w: 36, foot: 39 }, { id: "says", drawn: <Says x={37} y={-4} w={41} h={36} /> }, { of: LANTERN, x: 49.6, w: 15.8, foot: 30.2 }],
+    load: [{ id: "glow", drawn: Glow }, FLAT, { of: CLINKER, x: 1, w: 33, foot: 38, top: 0.6 }, { id: "says", drawn: <Says x={39} y={-5} w={34} h={32} /> }, { of: LANTERN, x: 49.4, w: 13.2, foot: 24.6 }],
+    small: [{ id: "glow", drawn: Glow }, FLAT, { of: CLINKER, x: -5, w: 38, foot: 39, top: 0.56 }, { id: "says", drawn: <Says x={37} y={-4} w={41} h={36} /> }, { of: LANTERN, x: 49.6, w: 15.8, foot: 30.2 }],
   },
   plan: { load: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(0 0)" /> }], small: [CABOOSE, { id: "sheet", drawn: <RunSheet at="translate(-7.6 -6.1) scale(1.2)" /> }], coupled: { to: 0 } },
 };
