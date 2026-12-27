@@ -572,7 +572,7 @@ export function makeCast(key: string, close = false, once = false, prints = fals
     // Both who speak stand at the left of everybody; Ruth, who is in no fight, speaks in her second and is afraid with him in her third.
     const ruth = foe === 'ruth';
     const pictures = [photograph(shots.stands.file, true), photograph(shots.strikes.file, false), photograph(shots.frightened.file, false)] as const;
-    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? fights(mood, leans) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
+    wearing = filmFigure(him, carried, shots, pictures, leans => (!ruth ? (ways.get('sleeps')?.on === true ? 2 : fights(mood, leans)) : speaker() === 'her' ? 1 : afraid() ? 2 : 0), () => (speaker() === null || (ruth && speaker() === 'her') ? 0 : -1), foe === null || (FOES[foe] as Fits).shown === undefined);
     waits = { comes: pictures[0].came };
   } else if (trained !== null && foe !== null && hasFoe(foe)) {
     const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
