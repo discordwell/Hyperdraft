@@ -6622,3 +6622,19 @@ the private copy of his words and in no file of this repository.)
 - Of two captions, "A Fuse was going to take 17 blood off us. The Great Arm broke it first. That turn cost us nothing.": "Good but "That turn cost us nothing" sounds like slop. It also reads like a log; it's supposed to be a comic and narrative. "We were one step away from death, but our Great Arm grabbed the enemy Fuse and..."".
 - So a page that tells a run is one text that runs over its pictures: what was at stake in words, then "but", then an "and…" that the next picture finishes. No day stamps, no word of a rule or a ledger (turn, damage, cost us), a number only where the number is the drama ("one drop"). Every ship, hand and person is met as somebody one knows.
 - On hearing that the big fight was to have plain lines only, with the jokes before and after it (2026-12-27): "it's a game; I'd like to see the mix of tension and jokes but since it's fictional you can be funny all the time". So there is no place where a joke is forbidden, the worst moment included: the danger is real, is said, and is funny. The page still says once how close it was ("one drop of blood").
+
+### 5.218 One place, one meaning: how things are dragged (2026-12-27)
+
+- Of HOLD FAST, where everything is dragged: "we need to rethink the interface; I like the drag-and-drop system but there are too many things you can do that all have their own circles nearby. hold a hand! take over from a hand! And I still seem to be able to stow wrecks like maybe a quarter of the time at best. Maybe some hotkeys + if you hover over something? Maybe simplify the possible interactions? IDK with the hatbox one I like the idea of some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!"
+- Of the first answer (no circles; while something is up, the screen is a few large fields, and each says what it does): "okay good."
+- After playing with it: "so I do still need to be able to drop items! make it so if you're trying to put it in the ship & there aren't any wounds to throw at that it'll put it in, but not take up everything".
+- "in general if there are multiple interactibles super close together there should be like, IDK, a pop-out radial showing the options so you can further pick which one precisely you want to do!" And how it is to be: "pop out like I hover over another hand and then 3 little areas appear, one to take it over one to grab onto the main ship one to hold it".
+- For all games in which something is dragged:
+  - While a thing is up, the places that take it are large, touch each other, and each has one meaning; its word stands in it, and what will happen (with the number) stands there before he lets go. No small round targets side by side.
+  - The thing itself is the target (the ship stows, the foe is held), and beside everything lies plain letting go. No act may eat the empty room.
+  - Where several acts lie on one spot, they come out beside it as soon as he is over that thing, as a few areas to slide onto; letting go on the thing itself does the commonest one. With one act nothing comes out.
+  - A drop that does not work is first looked for in the rules. Stowing failed three times of four because a rule forbade it, without a word, and not because the spot was small.
+
+### 5.219 Sound has a mute button (2026-12-27)
+
+- "if you're adding sound, it needs to have a mute button". On every page of every game, the title, the story and the last page too, a speaker stands in the corner before the menu; one press and nothing is heard, S does the same.

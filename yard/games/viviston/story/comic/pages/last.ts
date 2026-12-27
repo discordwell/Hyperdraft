@@ -26,11 +26,21 @@ const WON: Readonly<Record<string, Panel>> = {
 /** The painting of the pods, and the round windows in it, the nearest first: their middle and their radius. */
 const SEA = [1394, 1111] as const, WINDOWS = { bald: [1025, 892, 114], bob: [695, 661, 87], gray: [417, 461, 81], broad: [370, 963, 77], reads: [107, 804, 74], knits: [1285, 565, 67], green: [680, 969, 50], scarf: [134, 373, 44], bearded: [247, 605, 40], cap: [890, 472, 38], mustache: [496, 744, 35] } as const satisfies Record<string, readonly [number, number, number]>;
 type Window = keyof typeof WINDOWS;
-/** This panel of pods with those who were aboard at these windows, and their names under them where there is room. */
+/** This panel of pods with those who were aboard at these windows, and every one of them with their name: under the window, or where there is room beside it, on nobody's face and on no other words (six of eight had one, and the other two were looked for; a player, 2026-12-27). */
 function manned(panel: Panel, at: readonly Window[], aboard: NonNullable<Last["aboard"]>, small = 0.66): Panel {
   const [x, y, w, h]: Box = panel.box, [sx, sy, sw, sh] = panel.picture.shows ?? [0, 0, 1, 1], k = Math.max(w / (sw * SEA[0]), h / (sh * SEA[1])), left = x + w / 2 - (sx + sw / 2) * SEA[0] * k, top = y + h / 2 - (sy + sh / 2) * SEA[1] * k;
   const all = aboard.slice(0, at.length).map((who, i) => ({ who, window: WINDOWS[at[i]!] })), lays: Lay[] = all.map(({ who, window: [cx, cy, r] }) => ({ put: `window:${who.id}`, at: [cx / SEA[0], cy / SEA[1]], w: (2 * r) / SEA[0] }));
-  const says = all.flatMap(({ who, window: [cx, cy, r] }): Balloon[] => { const at_ = [left + cx * k, top + (cy + r * 1.36) * k] as const; return r * k < 48 || at_[0] < x + 70 || at_[0] > x + w - 70 || at_[1] > y + h - 22 || at_[1] < y + 20 ? [] : [{ who: "", kind: "tell", text: who.name, at: at_, wide: 300, size: small }]; });
+  const faces = all.map(({ window: [cx, cy, r] }): Box => [left + (cx - r) * k, top + (cy - r) * k, 2 * r * k, 2 * r * k]), taken: Box[] = (panel.says ?? []).map((b) => boxOf(lay(b)));
+  const over = (a: Box, b: Box): number => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+  const says = all.flatMap(({ who, window: [cx, cy, r] }): Balloon[] => {
+    const [px, py] = [left + cx * k, top + cy * k]; if (px + r * k < x || px - r * k > x + w || py + r * k < y || py - r * k > y + h) return [];
+    let best: readonly [Balloon, Box, number] | null = null;
+    for (const size of [small, 0.58]) for (const [dx, dy] of [[0, 1.36], [0, 1.7], [0, -1.3], [0.5, 1.5], [-0.5, 1.5], [1, 1.2], [-1, 1.2], [1.2, -1], [-1.2, -1], [0, 2.1]] as const) {
+      const first: Balloon = { who: "", kind: "tell", text: who.name, at: [0, 0], wide: 300, size }, [, , bw, bh] = boxOf(lay(first)), mx = Math.max(x + 8 + bw / 2, Math.min(x + w - 8 - bw / 2, px + dx * (dy > -1.2 && dy < 1.4 && dx !== 0 ? r * k + bw / 2 : r * k))), my = Math.max(y + 8 + bh / 2, Math.min(y + h - 8 - bh / 2, py + dy * r * k + (Math.sign(dy) * bh) / 4)), it: Balloon = { ...first, at: [mx, my] }, box = boxOf(lay(it));
+      const cost = [...faces, ...taken].reduce((n, b) => n + over(box, b), 0) / (box[2] * box[3]); if (best === null || cost < best[2] - 0.001) best = [it, box, cost]; if (cost === 0) break;
+    }
+    if (best === null) return []; taken.push(best[1]); return [best[0]];
+  });
   return { ...panel, picture: { ...panel.picture, lays: [...lays, ...(panel.picture.lays ?? [])] }, says: [...(panel.says ?? []), ...says] };
 }
 export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = [], out: said = "Everybody got out." }: Last): Page {
@@ -50,7 +60,7 @@ export function lastPage({ how, by, flagship = "", lights, form = 0, aboard = []
     [{ id: "Z1", box: [48, 48, 1104, 880], picture: { of: "last-pods", shows: [0.02, 0.24, 0.62, 0.62], lays: going([0.52, 0.31], 0.1) }, near: [[48, 60, 1104, 440], [48, 420, 1104, 440]], sees: `Pods from close by, each with one person in it and a light on.${off}`, says: [out] }],
   ];
   // From nearby one sees only a few: with many aboard it is one of the two that show them all.
-  const which = form % (aboard.length > 4 ? 2 : PODS.length), pods = which === 0 ? [manned(PODS[0]![0]!, ["bald", "bob", "gray", "broad", "knits", "reads", "green", "scarf", "bearded", "cap", "mustache"], aboard)]
+  const which = aboard.length > 8 ? 0 : form % (aboard.length > 4 ? 2 : PODS.length), pods = which === 0 ? [manned(PODS[0]![0]!, ["bald", "bob", "gray", "broad", "knits", "reads", "green", "scarf", "bearded", "cap", "mustache"], aboard)]
     : which === 1 ? [manned(PODS[1]![0]!, ["gray", "bob", "knits", "scarf", "bearded", "cap"], aboard.slice(2)), manned(PODS[1]![1]!, ["bald"], aboard, 0.8), manned(PODS[1]![2]!, ["broad"], aboard.slice(1), 0.8)].map((p, i) => (i === 0 || aboard[i - 1] === undefined ? p : { ...p, sees: `${aboard[i - 1]!.name} looks out of one.` }))
     : [manned(PODS[2]![0]!, ["bob", "gray", "bearded", "cap"], aboard)];
   return { id: "Z", comes: "settles", panels: [

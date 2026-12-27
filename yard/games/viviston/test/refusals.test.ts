@@ -5,7 +5,8 @@ import { expect, test } from "vitest";
 import { rules } from "../client/fight/rules.ts";
 import type { Fight } from "../client/fight/seam.ts";
 import { step } from "../fight/engine.ts";
-import { K } from "./board.ts";
+import type { State } from "../fight/types.ts";
+import { board, press, K } from "./board.ts";
 import { FIGHTS, keysOf, on } from "./boards.ts";
 
 test("whatever a hand is brought to and cannot do, it says why", () => {
@@ -20,4 +21,17 @@ test("whatever a hand is brought to and cannot do, it says why", () => {
     }
   }
   expect(asked).toBeGreaterThan(1500); expect([...silent]).toEqual([]);
+});
+
+// 2026-12-27: a Shutter Trap that had had its blow was brought to another, and was told "There is nothing to hold here."
+test("a part that has done what it does once says so, and one that asks something of a bay or a hand says what", () => {
+  const no = (s: State, who: string, to: string): string | undefined => rules.refuses(s as unknown as Fight, who, to)?.text, foes = [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 6, rib: 1 }] }];
+  const trap = (posted: object): State => { const s = board({ hand: ["letterbox:5", "palm"], foes }); return { ...s, arms: s.arms.map((a, i) => (i === 0 ? { ...a, ever: posted } : a)) } as State; };
+  expect(no(trap({ posted: 1 }), "a0", "xf1.0")).toBe("Not again in this fight.");
+  expect(no(trap({}), "a1", "xf1.0")).toBe("There is nothing to hold here.");
+  expect(no(press(board({ hand: ["burningGlass:5"], foes, on: { a0: "f1" }, lights: 20 }), "use:a0:f1"), "a0", "f1")).toBe("Not again in this fight.");
+  const told = press(board({ hand: ["bilgePump", "palm", "bilgePump"], foes }), "grab:a1:f1", "grab:a0:a1", "drop:a1");
+  expect(no(told, "a2", "a1")).toBe("Not again this turn: that hand has had its order.");
+  const gland = board({ hand: ["thickSkin", "palm"], foes, things: [{ kind: "crate", n: 7, in: "a1", rib: 1 }] });
+  expect([no(gland, "a0", "r1"), no(gland, "a0", "r2")]).toEqual(["Something stands in front of this bay already.", "No blow comes to this bay."]);
 });
