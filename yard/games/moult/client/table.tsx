@@ -542,7 +542,7 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
   const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
   // It goes to another than her, by a rule of hers or since the way is shut.
-  const passes = she === null || elsewhere(she, e.uid), halved = "the Bit of Fence halves it this once, as long as you stay Soft";
+  const passes = she === null || elsewhere(she, e.uid), halved = "the Bit of Fence halves it this once, as long as you stay Soft", half = she?.halved === true && she.soft;
   // The Headsman's cut has its own number, beside the blow's, and the hurdle halves that too: 14 stood there for 7.
   const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = cut === undefined || she === null ? 0 : (cutOnHer(she) ?? 0);
   const { n, times } = hit, swings = blowOf(n, times), name = hit.tip.slice(0, hit.tip.indexOf(": ") + 2), rest = hit.tip.slice(name.length + swings.length + 1).trim();
@@ -550,25 +550,36 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
     const tip = `${name}${[begins, ...why, ...(now.n === null ? [] : makers(e, enc, now.times, i.chips)), ...(rest === "" ? [] : [rest])].join(" ")}`;
     return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, ...now, tip } : c === cut && cutsHer !== deep ? { ...cut, n: cutsHer, tip: `${name}${cutsHer} damage, past Shell. It would be ${deep}: ${halved}.` } : c)) };
   };
-  const whole = as({ n, times }, `${swings}.`);
-  if (hits.length > 1) return i;
+  const whole = as({ n, times }, `${swings}.`), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cutsHer);
+  // Two blows in one move, the King's Tongue's: what misses is of the first, and then of the next. Where that is not what comes to her they stand as they are.
+  if (hits.length > 1) {
+    if (enc.incoming.unknown.length > 0 || passes) return i;
+    let away = she.slip + she.decoys;
+    const told = new Map(hits.map((c) => {
+      const m = Math.min(away, c.times), per = half ? Math.floor(c.n! / 2) : c.n!, lands = c.times - m, why = `It would be ${blowOf(c.n!, c.times)}${half ? `: ${halved}` : ""}.`;
+      away -= m;
+      const now = lands === 0 ? { glyph: "slip", n: null, times: 1 } : { n: per, times: lands };
+      return [c, { sum: per * lands, chip: per === c.n && m === 0 ? c : { ...c, ...now, tip: `${c.tip.slice(0, c.tip.indexOf(": ") + 2)}${lands === 0 ? "It will miss." : `${blowOf(per, lands)}.`} ${why}` } }] as const;
+    }));
+    return [...told.values()].reduce((n, x) => n + x.sum, 0) === total ? { ...i, chips: i.chips.map((c) => told.get(c)?.chip ?? c) } : i;
+  }
   if (enc.incoming.unknown.length > 0) return whole;
-  const total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cutsHer);
   if (total === n * times || passes) return whole;
   // Behind the Hinge none of it reaches her as long as she keeps the energy: the blow stands as it is, for it is what she decides on.
   if ((she as Partial<ThingView>).door === "shuts") return as({ n, times }, `${swings}.`, "It does not reach you if you end your turn now.");
-  // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole.
-  const away = Math.min(times, she.slip + she.decoys), each = [n, Math.floor(n / 2)];
+  // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole. What a hit comes to is known and not read off
+  // the sum: one of 6 was told as two of 3, halved by a fence that had been used up (a player, 2026-12-27).
+  const away = Math.min(times, she.slip + she.decoys), per = half ? Math.floor(n / 2) : n;
   for (let m = 1; m <= away; m++) {
-    const lands = times - m, per = each.find((n) => n * lands === total);
-    if (per === undefined) continue;
+    const lands = times - m;
+    if (per * lands !== total) continue;
     // One that finds nobody has the sign of a miss, as she has it for the hits that will.
     if (lands === 0) return as({ glyph: "slip", n: null, times: 1 }, "It will miss.", `It would be ${swings}.`);
     return as({ n: per, times: lands }, `${blowOf(per, lands)}.`, `${m === 1 ? "One more" : `${m} more`} will miss.`, ...(per === n ? [] : [`It would be ${n}: ${halved}.`]));
   }
   // What her Might stops goes hit by hit, until it is gone: no two of them need be alike.
   const even = total === 0 || (she.barely === 0 && total % times === 0), lands = even ? { n: total / times, times } : { n: total, times: 1 };
-  return as(lands, `${blowOf(lands.n, lands.times)}${even ? "" : " in all"}.`, she.barely > 0 ? `It would be ${swings}: each Might of yours stops ${she.barely} of it and is then gone.` : `It would be ${even ? n : swings}: ${she.halved ? halved : "the rest does not reach you"}.`);
+  return as(lands, `${blowOf(lands.n, lands.times)}${even ? "" : " in all"}.`, she.barely > 0 ? `It would be ${swings}: each Might of yours stops ${she.barely} of it and is then gone.` : `It would be ${even ? n : swings}: ${half ? halved : "the rest does not reach you"}.`);
 }
 
 /** What every part of a move does, with the move's name once, before the first. */

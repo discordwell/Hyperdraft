@@ -126,3 +126,25 @@ it.each([1, 2, 3])("in every room of act %i", (act) => {
   // It looked at something of each.
   expect(Object.values(met).filter((n) => n === 0)).toEqual([]);
 });
+
+// 27 December: with two of three darts of 6 sure to miss, the sign said two of 3 and its note gave a fence for it that had been used up.
+it("hits that miss leave the others as they were", () => {
+  const wrong: string[] = [];
+  let met = 0;
+  // Loy knows where to hit you.
+  for (const room of ROOMS.filter((r) => !r.startsWith("a3_loy"))) {
+    const hits = (slip: number): readonly string[][] => {
+      const state = fight(room, { cards: "cut", hp: 900 });
+      (encOf(state).mech as unknown as { moult: { slip: number } }).moult.slip = slip;
+      const enc = encounterOf(open(state).getSnapshot().obs)!;
+      return enc.enemies.map((e) => over(e, enc).filter((c) => c.glyph === "hit").map((c) => `${c.n} x${c.times} ${/Fence/.exec(c.tip)?.[0] ?? ""}`));
+    };
+    const [[one] = []] = hits(0), [, n, times] = /^(\d+) x(\d+)/.exec(one ?? "") ?? [];
+    if (times === undefined || Number(times) < 2) continue;
+    met++;
+    const [[then] = []] = hits(Number(times) - 1);
+    if (then !== `${n} x1 `) wrong.push(`${room}: ${one}, and with all but one missing ${then}`);
+  }
+  expect(wrong).toEqual([]);
+  expect(met).toBeGreaterThan(2);
+});
