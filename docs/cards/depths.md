@@ -75,3 +75,20 @@ The wiki is `src/wiki/depths.py`; `tests/table/test_depths_rules.py` plays what 
 - When a torpedo comes at you: who can guard, what the guard takes and what it gives back, and what happens if you let it through.
 - Which boats still have their torpedo and their move.
 - Hull of both Flagships, Torpedoes and Sonar of both sides, cards in both hands.
+
+## For whoever builds on
+
+- **Do not write over `src/ai/depths/judge.json` with what `scripts/table/learn.py` gives alone.** A second step came after it, which the repository does not hold: the weights shaken at random in 4,248 quick matches, and who won fitted on the shake. That took the hoarding out, and the result won 55 of 100 on Hard against the weights before it (292 matches). The scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/depths/` (`es2.py`, `esfit.py`).
+- **Charge Pattern cannot be aimed at the Surface,** where all boats of the Carrier fleet live: the Carrier won 32 of 100 when it could, 43 since. It costs 1 Torpedo and 1 Sonar on purpose, to be payable beside a boat: it is Deep Strike's answer to the one big turn of the Wolfpack (33 of 100 at a dearer price, 43 at this one).
+- **The Flagship hides, and starts at Mid.** From the Surface 72 of 100 shots went at it and hiding had no point; from Mid it is 53.
+- **Income is a flat 3 Torpedoes a turn.** With 2 the hands clogged and cards of 5 and more were never launched; with one more for each depth of light the hands ran empty.
+- **A Listening Post takes a torpedo only from a boat launched at its depth,** not from one that moves there: when it took from both, Silent won 71 to 79 of 100 against the Wolfpack.
+- **Do not take cards from the old set as they are** (`src/cards/depths/submarine_fleet`): it has names of real officers, and paintings with eagles and iron crosses. That is why many cards wear a painting made for another card.
+
+**Tried, and did not work**
+
+- Keeping the Flagship down or in the dark: a price on every rise into sight 42 and 44 of 100 on Hard, a ban on Regular 41 (512 matches). Only a rise for a shot of 1 has a price, and only on Hard.
+- A small net as the judge: it foretells the winner better and wins 49 (100 matches). A Hard that sees everything wins 52, a search for the enemy's win 46 and took half as much time again.
+- Counting pairings without play-outs: Carrier against Wolfpack 46 of 100, with the real Hard 66. The fast table tells which way a card pushes, not where a pairing stands.
+- Weakening Wolf Admiral to hold the Wolfpack: 61 of 100 after 64. Answers in the other fleets work; but a third Bathyscaphe in Deep Strike took the Carrier from 37 to 15 against it.
+- Choosing cards by "won with this card in the opening hand": off by 13 to 20 points by chance alone.

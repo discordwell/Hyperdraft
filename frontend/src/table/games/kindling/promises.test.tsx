@@ -11,6 +11,8 @@ import recorded from '../../recorded/kindling.json';
 import grown from '../../recorded/kindling-grows.json';
 import type { Move, Step, Who } from '../../types';
 import { flight } from './beat';
+import { measure } from './figures';
+import { DESK } from './layout';
 import type { KinBoard } from './types';
 import { tell } from './words';
 
@@ -30,6 +32,7 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); Reflect.deleteProperty(document, 'elementsFromPoint'); });
 
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector<E>(sel);
+const $$ = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)];
 const moveOf = (id: string, kind: string, more: Partial<Move> = {}): Move => ({ id, label: id, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more });
 const creature = (name: string, size = 'small', more: object = {}) => ({ name, form: 'twiglet', kind: 'creature', size, art: '', text: '', health: 6, full_health: 8, lights: [] as string[], attacks: [] as object[], powers: [], haunts: [], can_become: [] as object[], ...more });
 const side = (front: string, bench: string[]) => ({ candles: 4, deck: 9, used: [], ghosts: [], hand_size: 3, front, bench });
@@ -118,6 +121,33 @@ it('the same drop is never two different acts, and the word at it says what it d
   }
 });
 
+/** Whether an element whose box is so large is pressed at a point of that box: read off the path it is clipped by. */
+function takesAt(e: HTMLElement, [w, h]: readonly [number, number], [x, y]: readonly [number, number]): boolean {
+  const size = (said: string, whole: number) => Function(`return ${said.replace(/var\(--u\)/g, '1').replace(/calc/g, '').replace(/([\d.]+)%/g, `($1 * ${whole / 100})`)}`)() as number;
+  const path = /^polygon\((.*)\)$/.exec(e.style.clipPath)?.[1].split(/,\s*/).map((at) => { const [, l, t] = /^(calc\(.*?\)+|[\d.]+%?) (.*)$/.exec(at)!; return [size(l, w), size(t, h)]; });
+  if (!path) return x >= 0 && x <= w && y >= 0 && y <= h;
+  return path.reduce((is, [ax, ay], i) => { const [bx, by] = path[(i || path.length) - 1]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is; }, false);
+}
+
+// Three Halberds, let go on the one free place of the bench, was fed to Highsun: her box reached over it (2026-12-27).
+it.each(['highsun', 'threesister', 'grandroot'])('the last place of the bench is free also beside a vast one in front (%s)', async (form) => {
+  await open(position({ x0: creature('Vast', 'vast', { form }), halberds: creature('Three Halberds') }, {}, { hand: ['halberds'] }), [moveOf('lay', 'lay', { source: 'halberds', placement: 'bench' }), moveOf('feed', 'feed', { source: 'halberds', placement: 'mouth_x0' })]);
+  tap($('.t-hand-card[data-thing=halberds]')!, 'mouse', HAND);
+  await waitFor(() => expect($('.kin-mouth')).toBeTruthy());
+  const { front, edge, bench, tall } = DESK.half.you, wide = tall.vast * measure(form).r, [x, y] = [bench(3)[0] - front[0], bench(3)[1] - front[1]];
+  const being = $('[data-thing=x0]')!, part = being.closest('.kin-spot')!.querySelector<HTMLElement>('.kin-mouth .kin-part')!, up = tall.vast * 0.9 + front[1] - edge;
+  for (const over of [20, 60, 100]) {
+    const at = [x + wide / 2, y + up - over] as const;
+    expect([over, takesAt(being.querySelector('.kin-hit')!, [wide, up], at), takesAt(part, [wide, up + DESK.part.front[1]], at)]).toEqual([over, false, false]);
+  }
+});
+
+// Downy, held over the front, had a glass of light at his feet: the one his card gives when it is burnt (2026-12-27).
+it('a card that is seen on the table holds no light there for the one it gives', async () => {
+  await open(position({ x0: creature('Downy', 'small', { lights: undefined, gives: ['sun'] }) }), []);
+  expect($$('[data-thing=x0] .kin-cup')).toEqual([]);
+});
+
 // "Play" stood on a card one had tapped, and a touch on that word put the card back (2026-12-24). The rest of the card puts it back: a tap on a card
 // never spends it (the owner).
 it.each([['bellows', null, 'play:bellows'], ['bellows', '.kin-spot:has([data-thing=y00]) .kin-mouth .kin-part', 'feed:bellows:y00'], ['twiglet', '.kin-over-bench', 'lay:twiglet']])('%s, tapped, aimed at %s: a finger on the word does it, and one on the card puts it back', async (card, aim, made) => {
@@ -139,19 +169,21 @@ it.each([['bellows', null, 'play:bellows'], ['bellows', '.kin-spot:has([data-thi
 
 // --- Growing -----------------------------------------------------------------------------------------------------------------------------
 
-// A full shadow did nothing when it was clicked: its button took no pointer (2026-12-23), so the page has its styles here.
-it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose cups are full is stepped into by a second press on it, or by its creature (%s, the creature first: %s)', async (by, first) => {
+// A full shadow did nothing when it was clicked: its button took no pointer (2026-12-23), so the page has its styles here. A press on its wing went to the box
+// round a shadow of theirs, and a mouse that saw "Grow" there pressed once and went on to attack with who had not grown (2026-12-27).
+it.each([['mouse', false], ['touch', false], ['touch', true]])('a shadow whose cups are full is stepped into by a press on it once one has seen what comes of it, or by its creature (%s, the creature first: %s)', async (by, first) => {
   const styles = document.head.appendChild(document.createElement('style'));
   styles.textContent = process.getBuiltinModule('fs').readFileSync('src/table/games/kindling/kindling.css', 'utf8');
   const x0 = creature('Twiglet', 'small', { lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] });
   await open(position({ x0, twinbough: creature('Twinbough', 'grown', { form: 'twinbough', needs: ['leaf', 'sun'] }) }), [moveOf('grow', 'grow', { source: 'x0', placement: 'form_twinbough' })]);
   await waitFor(() => expect($('.kin-form[data-open]')).toBeTruthy());
   const takes = (e: Element): string => getComputedStyle(e).pointerEvents || (e.parentElement ? takes(e.parentElement) : 'auto');
-  const reached = (el: Element): Element => (takes(el) === 'none' ? reached(el.parentElement!) : el);
-  if (first) tap($('[data-thing=x0]')!, by, HAND); else tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  const reached = () => $$('.kin-form[data-open] .kin-hit').reverse().find((e) => takes(e) !== 'none')!;
+  expect($$('.kin-form').map(takes)).toEqual(['none']); // the box round it takes nothing
+  if (first) tap($('[data-thing=x0]')!, by, HAND); else if (by === 'mouse') point('pointermove', reached(), THERE, by); else tap(reached(), by);
   await waitFor(() => expect(first ? holding() : !!screen.queryByText('Grow')).toBe(true));
   expect(sent).toEqual([]);
-  tap(reached($('.kin-form[data-open] .kin-shade')!), by);
+  tap(reached(), by);
   await waitFor(() => expect(sent).toEqual(['grow']));
   styles.remove();
 });

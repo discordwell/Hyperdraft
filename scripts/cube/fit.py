@@ -1,6 +1,6 @@
 """Learn from matches the bots played (``play.py``) what cards are worth, in play and in a draft.
 
-    python scripts/cube/fit.py ratings LINES...     how much more often a side wins that drew the card -> ratings.json
+    python scripts/cube/fit.py ratings LINES...     how much more often a side wins whose deck had the card on top -> ratings.json
     python scripts/cube/fit.py value LINES...       what a permanent and a held card are worth in a position
                                                     (needs --positions) -> weights.json
 
@@ -61,9 +61,11 @@ def ratings(paths: list[str]) -> None:
     for m in lines(paths):
         if m["won"] not in (0, 1):
             continue
-        features = {"first": 1.0, "cards": float(len(m["drew"][0]) - len(m["drew"][1]))}
+        # The first hand and a card for each turn, as the deck lay. Not ``drew``: whoever won drew last, and that would count for his cards.
+        top = [order[:len(order) - 20 + m["turns"] // 2] for order in m["order"]]
+        features = {"first": 1.0, "cards": float(len(top[0]) - len(top[1]))}
         for s, sign in ((0, 1.0), (1, -1.0)):
-            for n in m["drew"][s]:
+            for n in top[s]:
                 if n in seen:
                     seen[n] += 1
                     features[n] = features.get(n, 0.0) + sign

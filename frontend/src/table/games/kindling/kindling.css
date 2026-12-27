@@ -67,8 +67,11 @@
 /* What it may become next is not cast before who has just grown has left the wall. */
 .kin:has(.kin-rises[data-who=you]) .kin-wall[data-who=you], .kin:has(.kin-rises[data-who=foe]) .kin-wall[data-who=foe] { opacity: 0; transition: none; }
 .t-place.kin-form { position: absolute; transform: translate(-50%, -100%); animation: kin-comes .5s both; pointer-events: none; }
-.kin-form > :not(.kin-step-in), .kin-step-in > *, .t-play[data-holding] .kin-step-in { pointer-events: none; } /* what is held is let go on the shadow itself */
-.kin-form[data-can=spot], .kin-form[data-look] { pointer-events: auto; }
+/* A shadow is where it is dark, not the box round it, and one that can be stepped into lies over the other side's: their wing took the press (2026-12-27). */
+.kin-form > *, .kin-step-in > * { pointer-events: none; }
+.kin-form .kin-hit { pointer-events: auto; }
+.t-play[data-holding] .kin-step-in > .kin-hit { pointer-events: none; } /* what is held is let go on the shadow itself */
+.kin-form[data-open][data-who=you] { z-index: 1; }
 .kin-step-in.t-button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: none; cursor: pointer; transform: none !important; filter: none !important; }
 @keyframes kin-comes { from { opacity: 0; } }
 .kin-shade { position: absolute; inset: 0; background: var(--tint); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; opacity: calc(.44 + .4 * var(--share)); filter: blur(calc((1 - var(--share)) * 4 * var(--u))); transition: opacity .5s, filter .5s, background .5s; transform-origin: 50% 100%; }
