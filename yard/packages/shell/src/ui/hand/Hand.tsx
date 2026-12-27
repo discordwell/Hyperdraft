@@ -596,6 +596,18 @@ export function Hand(props: HandProps) {
   // An empty place is no card's: beside one a card answers no farther than it is seen.
   const seen = (i: number): Strip => (solid && i === raisedAt && raised !== null ? raised.rect : { x: stand[i]!.x + (solid ? aside(i) : -(kept.row.off ?? 0)), w: stand[i]!.w });
   const hits = seats === undefined || !beside ? answer : answer.map((strip, i) => within(strip, seen(i)));
+  /**
+   * Where a card is besides, past the ends of the row as it answers: as it is seen, gone aside for the one the pointer reads, and
+   * where it goes once the pointer has left the row, which is kept for as long as that is on it. A press there is this card's, for
+   * the pointer may come and press before the page has been drawn again.
+   * Regression (a newcomer, 2026-12-27): a card was given to a foe by a press, and the hand did not close up under the pointer
+   * as it does for a card pulled out of it. The next pull began where the last card was going to be, found nobody and said nothing.
+   */
+  const alsoAt = (i: number): readonly Strip[] => {
+    if (drag !== null || seats !== undefined || !beside || spotAt(i) === beyond) return [];
+    const own = stand[i], next = kept.next.spots[i];
+    return own === undefined || next === undefined ? [] : [{ x: next.x, w: next.w }, { x: own.x + aside(i), w: own.w }].filter((s) => s.x !== own.x);
+  };
   const hitAt = (i: number): Strip | undefined => (spotAt(i) === beyond ? (beyond ?? undefined) : hits[i]);
 
   /** What is in sight of a card where it is seen now, on the page. */
@@ -686,13 +698,13 @@ export function Hand(props: HandProps) {
   };
   /** What the mouse last came down on, told before the page does anything with that press, which hurries on what still moves: the card, and where it was held. */
   const came = useRef<{ readonly uid: number; readonly x: number; readonly y: number; readonly hold: Rect } | null>(null);
-  const cameOn = useRef<(uid: number, e: PointerEvent) => typeof came.current>(() => null);
+  const cameOn = useRef<(uid: number, e: PointerEvent, also: Rect | null) => typeof came.current>(() => null);
   const pressedOn = (e: { readonly clientX: number; readonly clientY: number }): typeof came.current => (came.current !== null && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) <= STILL ? came.current : null);
   useLayoutEffect(() => {
     const down = (e: PointerEvent): void => {
-      const on = e.pointerType === "mouse" && e.target instanceof Element && zone.current?.contains(e.target) === true ? e.target.closest<HTMLElement>("[data-hand-card], [data-place-of]") : null;
+      const on = e.pointerType === "mouse" && e.target instanceof Element && zone.current?.contains(e.target) === true ? e.target.closest<HTMLElement>("[data-hand-card], [data-place-of], [data-also-of]") : null;
       came.current = null;
-      if (on !== null) came.current = cameOn.current(Number(on.dataset["handCard"] ?? on.dataset["placeOf"]), e);
+      if (on !== null) came.current = cameOn.current(Number(on.dataset["handCard"] ?? on.dataset["placeOf"] ?? on.dataset["alsoOf"]), e, on.dataset["alsoOf"] === undefined ? null : designRect(on));
     };
     window.addEventListener("pointerdown", down, { capture: true, passive: true });
     return () => window.removeEventListener("pointerdown", down, { capture: true });
@@ -1098,11 +1110,12 @@ export function Hand(props: HandProps) {
   /** The cards that are in their places. */
   const landed = (): readonly HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].filter((c) => !inFlight(Number(c.dataset["handCard"])));
   useLayoutEffect(() => {
-    cameOn.current = (uid, e) => {
+    cameOn.current = (uid, e, also) => {
       const on = cardAt(uid);
       if (on === null) return null;
       const card = placed(on, e);
-      return { uid: card.uid, x: e.clientX, y: e.clientY, hold: holdOf(card, e, raisedEl(card.uid)) };
+      // Where its face is not yet, or no more, it is held as if it lay there.
+      return { uid: card.uid, x: e.clientX, y: e.clientY, hold: also ?? holdOf(card, e, raisedEl(card.uid)) };
     };
   });
   const press = (pressed: HandCard, bare = false) => (e: Press<HTMLDivElement>) => {
@@ -1379,6 +1392,7 @@ export function Hand(props: HandProps) {
         {/* Under the cards the place each will have: while they glide there it answers between them, as the card it is of. At rest
             the card covers it, but for what it takes over its top edge (`HandProps.reach`). Regression (2026-12-24): for the 130 ms
             the row closed up a press there met nothing. */}
+        {inTurn.flatMap(([c, i]) => alsoAt(i).map((s, n) => <div key={`also:${c.uid}:${n}`} data-also-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onPointerMove={leave} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: s.x, top: stand[i]!.y + pad, width: s.w, height: stand[i]!.h, pointerEvents: inFlight(c.uid) ? "none" : "auto", touchAction: "none" }} />))}
         {inTurn.map(([c, i]) => {
           const [s, hit] = [spotAt(i), hitAt(i)];
           return s === undefined || hit === undefined ? null : <div key={`place:${c.uid}`} data-place-of={c.uid} aria-hidden="true" onPointerDown={press(c, true)} onClick={(e) => ((on) => on !== null && clickFor(on, e))(control(c.uid))} style={{ position: "absolute", left: hit.x, top: s.y + pad - above, width: hit.w, height: s.h + above, pointerEvents: inFlight(c.uid) ? "none" : "auto", touchAction: scrolls && c.answer !== undefined ? PAN_X : "none" }} />;
