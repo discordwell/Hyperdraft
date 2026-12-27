@@ -154,7 +154,7 @@ function PartForSale(props: { readonly part: ShelfPartFor; readonly slip: number
         <Price n={part.price} on={part.key} />
       </span>
       <Slip name={part.name} w={slip} f={t.name} words={t.words} style={{ flex: "none", marginTop: u(phone ? 0 : 4) }}>
-        <span data-words="rules">
+        <span data-words="rules" data-tip-clear="">
           <RulesText text={part.text} size={t.words * k} tips={!phone} />
         </span>
         <FitStrip fit={part.fit} phone={phone} left />
