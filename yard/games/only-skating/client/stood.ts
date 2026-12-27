@@ -82,6 +82,8 @@ export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, endi
 /** How far across the fight he takes room, with what is left free beside him. */
 export const roomTo = (him: NonNullable<Laid["him"]>): number => him.feet.x + (reachOf(him.enemy).right + BY_HIM) * him.height;
 const reachOf = (enemy: string): ReturnType<typeof spanOf> => spanOf(look.figureArt(enemy));
+/** Where on the page what stands clear of her can begin where she lies, a share of the page across. */
+export const pastHer = ({ her, part }: Laid): number => (her.feet.x + (TAKES.lies[1] + BY_HIM) * her.height - part.x) / part.w;
 
 /**
  * Where he stands who felled her: over her, where he has come to or has set out for, or where nothing of that is known;

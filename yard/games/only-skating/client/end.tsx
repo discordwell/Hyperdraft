@@ -40,7 +40,7 @@ import type { Shape, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, pageObs } from "./shape.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
-import { COMES_NEARER, endingAs, laidEnd, roomTo } from "./stood.ts";
+import { COMES_NEARER, endingAs, laidEnd, pastHer, roomTo } from "./stood.ts";
 import { NextUp, nextRoom } from "./next-up.tsx";
 import { whole } from "./sum.tsx";
 import { TakeBack, undoRoom } from "./take-back.tsx";
@@ -82,7 +82,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} now={m.ends != null} words={words} />
-      <Words as={at.beside ? "beside" : as} box={box} at={words} waits={m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined}>
+      <Words as={at.beside ? "beside" : as} box={box} at={words} past={at.beside ? pastHer(at) : 0} waits={m.ends != null && at.last !== null && at.him !== null && !at.beside && store.stageApi?.drawn !== undefined}>
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} best={m.best ?? null} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
@@ -169,8 +169,8 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
 
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
-function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly at: RefObject<HTMLDivElement | null>; /** Until whoever walks before them is past them (`Dark`). */ readonly waits: boolean; readonly children: ReactNode }) {
-  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals", [waits] = useState(props.waits);
+function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly at: RefObject<HTMLDivElement | null>; /** They begin no further left than this, a share of the page across. */ readonly past: number; /** Until whoever walks before them is past them (`Dark`). */ readonly waits: boolean; readonly children: ReactNode }) {
+  const { w, h } = props.box.size, phone = props.box.form === "phone", { to } = WORDS[props.as], from = Math.max(WORDS[props.as].from, props.past), deals = props.as === "deals", [waits] = useState(props.waits);
   useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
