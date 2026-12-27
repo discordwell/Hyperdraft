@@ -211,6 +211,19 @@ def test_an_attack_says_with_what_each_robot_hits_when_they_meet():
     assert next(e for e in s.log if e["what"] == "workshop" and e["by"] == armed.id)["amount"] == before[armed.id]
 
 
+def test_before_the_first_turn_the_dial_says_what_the_first_turn_brings():
+    """It promised whoever begins 3 compute, and the turn began with 2 (a player, 2026-12-27)."""
+    s = C.new_game(1, "forge", "bulwark")
+    promised = []
+    while s.phase == "mulligan":
+        promised.append({seat: told(s, seat)["you"]["compute_next_turn"] for seat in ("p1", "p2")})
+        C.do(s, ("keep",))
+    first = {"p1": s.seats[0].compute}
+    C.do(s, ("end",))
+    first["p2"] = s.seats[1].compute
+    assert promised and all(one == first for one in promised)
+
+
 def test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now():
     """Forge's third part read its full price on the robot and on the card held up (22); three parts in the yard said 1 each beside a
     Salvager-7, and cost nothing (24). Every card in the hand and the yard, against each way to pay for it."""

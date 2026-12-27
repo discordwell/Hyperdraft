@@ -39,9 +39,14 @@ export const meantOf = (card: HTMLElement, x: number): HTMLElement => {
 export const OWN = 'button, a, input, select, [data-own-touch]';
 /** Held as long as one likes, by its nature. */
 const FIELD = 'input, select, textarea';
-/** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. */
-export const besideRead = (e: PointerEvent): Element | null =>
-  (e.pointerType !== 'mouse' && (e.target as Element).matches?.('.t-read-shade') ? document.elementsFromPoint(e.clientX, e.clientY).find((el) => !el.closest('.t-read-shade, .t-read')) ?? null : null);
+/** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. The card of the hand
+ * that is read is not seen, and keeps a mouse on it as wide as its sheet: where another of the hand is seen under it, that one is meant (Depths, 2026-12-27). */
+export const besideRead = (e: PointerEvent): Element | null => {
+  if (e.pointerType === 'mouse' || !(e.target as Element).matches?.('.t-read-shade')) return null;
+  const [first, ...rest] = document.elementsFromPoint(e.clientX, e.clientY).filter((el) => !el.closest('.t-read-shade, .t-read'));
+  if (!first?.matches('.t-hand-card[data-read]')) return first ?? null;
+  return rest.find((el) => el.closest('.t-hand-card') && !first.contains(el)) ?? (within(first.getBoundingClientRect(), e.clientX, e.clientY, 0) ? first : rest[0] ?? null);
+};
 /** What is read of what was found at a point. */
 export const lookOf = (it: Asked, pinned: boolean): Look => ('sign' in it ? { id: '', at: it.sign, pinned } : { id: it.id, at: it.at, on: signOn(it), pinned });
 export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
