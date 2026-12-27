@@ -1,0 +1,63 @@
+[
+ {
+  "out": "../book/scene/door-squire.png",
+  "size": "2172x724",
+  "transparent": true,
+  "refs": [
+   "../book/manner-bestiary.png",
+   "../book/scene/door.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "The FIRST reference picture is a page of the book this belongs to. Make it in exactly that manner: the weight of its dark contour, its flat opaque colour, its few folds, its thin line of ochre along edges. Copy nobody and nothing out of it. It is a story picture of a game, alone on the page in a frame 1624 px wide and 590 high, with one line of words under it or none; cut out, on full transparency; gold, deep blue or near black is laid behind it. A very wide strip, 3 to 1, composed for that width from the start: a story told in one look from left to right, as on a painted chest. Everything stands on one narrow level strip of floor and is seen straight from the side. Every person, beast and thing is WHOLE, from the top of the head to the feet, about three quarters as high as the picture, with bare space between one and the next; no head is cut off, nobody stands half behind somebody else, nothing that matters lies in the outer sixteenth on any side. A house or a room is shown cut open like a box: a thin floor, a thin roof, a thin wall, nothing in perspective. As few things as the story needs and no others. The SECOND reference picture is this same place a moment before: the same door, the same bars, the same woman, the same floor, at the same scale and in the same order, and they are to be drawn again as they are. What it shows: Inside the palace: one round-arched door, oak and iron, as high as the picture, at the right. Its three great bars have been taken down and lie side by side on the floor, and the door stands a hand's breadth open; nothing can be seen in the gap, it is plain dark. In the middle of the bare floor, where there was a stool with an apron, stands now an EMPTY suit of blue shell by itself, upright on its own feet, as high as the woman without her head: there is nobody in it, the open collar is dark, both arms hang down; it is the shell of the man in the middle of the THIRD reference picture, ultramarine with ochre edges, one huge blunt-toothed claw and one slender claw, and round its empty neck and over its breast hangs his broad ochre-gold chain of office, one row of round gold plates. Close beside it stands the small three-legged stool, bare: no apron on it and none anywhere. At the left Dame Gunnora Tull, exactly as in the SECOND picture, stands still and looks at the empty shell. Colours: ultramarine, green earth, verdigris, ochre, umber, slate, bone; brown stays umber and never turns red. Beasts keep their true anatomy and number of legs; an insect's or a crab's eye is one plain dark bead. Shells are smooth. People are grown, tired and plain. No shadow, no gloss, no lettering, no border."
+ },
+ {
+  "out": "../book/foe/loy-you/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/foe/loy-you/rest.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, the same pose, the same outline, every plate and every line where it is, with the same flat colours and the same clean transparent background. ONE thing is new. Round the neck of the shell and over the breastplate lies a broad flat chain of office, exactly the one the man in the middle of the SECOND reference picture wears over the same blue shell: a wide ochre-gold band of one row of round gold plates, each with a small star cut in it, closed by the same dark brown-black contour as everything else, about as wide as his hand. It goes from the one shoulder down across the breast to the other shoulder. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red. He stands as he stands, turned to the left; his neck and his face stay free."
+ },
+ {
+  "out": "../book/foe/loy-you/cut.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/foe/loy-you/cut.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, the same pose, the same outline, every plate and every line where it is, with the same flat colours and the same clean transparent background. ONE thing is new. Round the neck of the shell and over the breastplate lies a broad flat chain of office, exactly the one the man in the middle of the SECOND reference picture wears over the same blue shell: a wide ochre-gold band of one row of round gold plates, each with a small star cut in it, closed by the same dark brown-black contour as everything else, about as wide as his hand. It goes from the one shoulder down across the breast to the other shoulder. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red. He lunges to the left as he does; the chain has swung a little with him and still lies on the breast."
+ },
+ {
+  "out": "../book/foe/loy-you/plate.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/foe/loy-you/plate.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, the same pose, the same outline, every plate and every line where it is, with the same flat colours and the same clean transparent background. ONE thing is new. Round the neck of the shell and over the breastplate lies a broad flat chain of office, exactly the one the man in the middle of the SECOND reference picture wears over the same blue shell: a wide ochre-gold band of one row of round gold plates, each with a small star cut in it, closed by the same dark brown-black contour as everything else, about as wide as his hand. It goes from the one shoulder down across the breast to the other shoulder. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red. He hides behind his two claws as he does: of the chain only the two ends at the shoulders and what the claws leave free of it can be seen."
+ },
+ {
+  "out": "../book/foe/loy-you/moult.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "refs": [
+   "../book/foe/loy-you/moult.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, the same pose, the same outline, every plate and every line where it is, with the same flat colours and the same clean transparent background. ONE thing is new. Round the neck of the shell and over the breastplate lies a broad flat chain of office, exactly the one the man in the middle of the SECOND reference picture wears over the same blue shell: a wide ochre-gold band of one row of round gold plates, each with a small star cut in it, closed by the same dark brown-black contour as everything else, about as wide as his hand. It goes from the one shoulder down across the breast to the other shoulder. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red. The chain hangs on the EMPTY shell at the left, round its open collar; the man climbing out of its back has none on him."
+ },
+ {
+  "out": "../book/foe/loy-her/rest.png",
+  "size": "1024x1536",
+  "transparent": true,
+  "refs": [
+   "../book/foe/loy-her/rest.png",
+   "../book/scene/open-3.png"
+  ],
+  "prompt": "This is an EDIT of the FIRST reference picture, for the same place in the same game: give back the same picture, the same size, the same pose, the same outline, every plate and every line where it is, with the same flat colours and the same clean transparent background. ONE thing is new. Round the neck of the shell and over the breastplate lies a broad flat chain of office, exactly the one the man in the middle of the SECOND reference picture wears over the same blue shell: a wide ochre-gold band of one row of round gold plates, each with a small star cut in it, closed by the same dark brown-black contour as everything else, about as wide as his hand. It goes from the one shoulder down across the breast to the other shoulder. Nothing else is changed, nothing is added, no lettering, no shadow, no gloss, nothing red. The helmet and the face in it stay as they are; the chain lies on the breast below them."
+ }
+]
