@@ -91,10 +91,13 @@ const act1: Scene[] = [
     ],
   },
   {
-    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with (that picture: art-runs/yard-beast/asks/2026-12-26-no-broken-camera.json).
+    // The Doorman holds his cell door, everybody runs, and a boot comes down on the chalk he counts his days with. How all the doors came
+    // open is seen and not said (2026-12-27): on the page before this one his arm, much too long, pulls the one lever for all of them down
+    // behind Ruth's back, and on this one she hangs on it. No keys (BRIEF 5.165).
     key: "a1-open", act: 1, day: 0.5, slot: "call", title: "After You",
     lines: [
-      say("villain", "After you.", { when: "holding the door of his cell" }),
+      host("Why did you open the doors?"),
+      say("villain", "They were shut, sir. After you.", { when: "holding the door of his cell" }),
       host("No, after you!"),
       host("Hey! You can't leave! There's one day left! Everybody back in!"),
     ],

@@ -39,6 +39,7 @@ import { looksRound, type Seen } from "./body/heeds.ts";
 import { LANDS_HARD, hopAt, thuds } from "./thud.ts";
 import { hasActed } from "./aped.ts";
 import { foesAhead } from "./body/foe-files.ts";
+import { filmedIn } from "./body/film-files.ts";
 import { foeOf, type FoeId } from "./body/foes.ts";
 import { isPhotographed } from "./photo-files.ts";
 
@@ -230,7 +231,7 @@ const Stage = makeStage({ ...show, makeWorld: (backdrop, title) => { const place
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
-export type CagedScene = StageScene & { /** Which of its kind each figure is (table.tsx `nthsOf`), for those of whom there are several (prisoners.ts). */ readonly nths?: ReadonlyMap<string, number>; readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won | typeof SITS; /** What each door shut in this fight pays: after one that pays much he winks. */ readonly doors?: readonly number[]; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
+export type CagedScene = StageScene & { /** The fight it is, by its case: somebody may stand there with a reason of its own (body/film-files.ts). */ readonly fight?: string; /** Which of its kind each figure is (table.tsx `nthsOf`), for those of whom there are several (prisoners.ts). */ readonly nths?: ReadonlyMap<string, number>; readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won | typeof SITS; /** What each door shut in this fight pays: after one that pays much he winks. */ readonly doors?: readonly number[]; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** How tall he is drawn on it, in the stage's own measure (five high). */
@@ -256,6 +257,7 @@ export function roomOf(scene: CagedScene): Room {
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
+  filmedIn((props.scene as CagedScene).fight ?? "");
   heroTall = 5 * (props.scene.figures.find((f) => f.id === "hero")?.height ?? 0) * 0.92 / props.scene.rect.h || heroTall;
   edgeOf(props.scene.backdrop, edge);
   won = (props.scene as CagedScene).won ?? null;

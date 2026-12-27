@@ -1,5 +1,5 @@
 {
- "stair": {
+ "catcher": {
   "moth": {
    "high": 1.05,
    "stands": {
@@ -40,7 +40,7 @@
    }
   }
  },
- "light_well": {
+ "moths": {
   "moth": {
    "high": 1.05,
    "stands": {
@@ -204,7 +204,7 @@
    }
   }
  },
- "chamber": {
+ "room_173": {
   "moth-1": {
    "high": 1.05,
    "stands": {
@@ -323,7 +323,7 @@
    }
   }
  },
- "corner": {
+ "guards": {
   "guard": {
    "high": 0.855,
    "stands": {
@@ -364,7 +364,7 @@
    }
   }
  },
- "lengthwise": {
+ "chairs": {
   "guard": {
    "high": 0.855,
    "stands": {
@@ -446,7 +446,7 @@
    }
   }
  },
- "corner_balloons": {
+ "hold_these": {
   "guard": {
    "high": 0.855,
    "stands": {
@@ -487,7 +487,7 @@
    }
   }
  },
- "cube": {
+ "room_096": {
   "guard": {
    "high": 0.855,
    "stands": {
@@ -569,7 +569,7 @@
    }
   }
  },
- "ramp": {
+ "small_arms": {
   "hands": {
    "high": 1.0,
    "stands": {
@@ -610,7 +610,7 @@
    }
   }
  },
- "wish_cell": {
+ "wish": {
   "hands": {
    "high": 1.0,
    "stands": {

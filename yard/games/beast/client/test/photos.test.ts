@@ -24,9 +24,9 @@ it("has a small copy of the Beast, of every room and of everybody photographed i
 it("fetches him first, then the room and who stands in it, then what they turn into, then the rooms he can go to next, and no place this run may not meet", () => {
   const o = engine.observe(engine.newRun({ seed: 3, difficulty: "regular", variant: null }, engine.profiles.fresh)) as BeastObs, { now, ahead } = fightsNext(o);
   expect(now).not.toBeNull();
-  const list = nextPictures(o, false), here = photosOf(look.backdrop(now!.fight), now!.stand.map(look.figureArt));
+  const list = nextPictures(o, false), here = photosOf(look.backdrop(now!.fight), now!.fight, now!.stand.map(look.figureArt));
   expect(list.slice(0, 1 + here.first.length)).toEqual([HIM, ...here.first]);
-  const at = (url: string): number => (expect(list).toContain(url), list.indexOf(url)), next = ahead.flatMap((f) => photosOf(look.backdrop(f.fight), []).first);
+  const at = (url: string): number => (expect(list).toContain(url), list.indexOf(url)), next = ahead.flatMap((f) => photosOf(look.backdrop(f.fight), f.fight, []).first);
   if (here.then.length > 0) for (const url of next.filter((u) => !here.first.includes(u))) expect(at(url)).toBeGreaterThan(Math.max(...here.then.map(at)));
   const met = new Set([...here.first, ...next]), places = ROOMS.map((room) => roomPhoto(room)!.url);
   expect(places.filter((url) => list.includes(url) && !met.has(url))).toEqual([]);
