@@ -136,7 +136,7 @@ export const PAINTED_LOW: Readonly<Record<string, number>> = {
   "panel/a1_mid": 0,
   "panel/a1_close": 0.15,
   "panel/a2_mid": 0.35,
-  "panel/a2_close": 0.25,
+  "panel/a2_close": 0.7,
   "panel/act3_open": 0,
   "panel/a3_late": 0.35,
   "panel/a3_end_3": 0.7,

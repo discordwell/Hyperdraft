@@ -42,21 +42,21 @@ export const isHall = (backdrop: string): boolean => Object.hasOwn(HALLS, backdr
 const ALL = only(import.meta.glob<Readonly<Record<string, Shots>>>("./figures/film/shots.json", { eager: true, import: "default" })) ?? {};
 /**
  * Why somebody of the Foundation stands in a room beside one of its things is seen on him (2026-12-27, the owner: "invisible lore",
- * fights that "have a reason behind them", and nothing that says it): there he stands in a photograph of his own, by the room's name,
+ * fights that "have a reason behind them", and nothing that says it): there he stands in a photograph of his own, by the fight's name,
  * his figure's, and for one of several his number.
  */
 const REASONS = only(import.meta.glob<Readonly<Record<string, Readonly<Record<string, Shots>>>>>("./figures/film/reasons.json", { eager: true, import: "default" })) ?? {};
-/** His photographs in a place, by the kind of figure he is and which of several he is (prisoners.ts); null for one who has none. */
-export function shotsOf(place: string, kind: string, who: number): Shots | null {
+/** His photographs in a fight, by its case, the kind of figure he is and which of several he is (prisoners.ts); null for one who has none. */
+export function shotsOf(fight: string, kind: string, who: number): Shots | null {
   const of = (all: Readonly<Record<string, Shots>> | undefined) => all?.[`${kind}-${who + 1}`] ?? all?.[kind];
-  return of(REASONS[place]) ?? of(ALL) ?? null;
+  return of(REASONS[fight.replace(/^beast_/, "")]) ?? of(ALL) ?? null;
 }
 
-/** What a fight is drawn with: `first` before it is seen, `then` as somebody strikes or is frightened. `stand`: the figures' art keys, as often as each is there. */
-export function photosOf(backdrop: string, stand: readonly string[]): { readonly first: readonly string[]; readonly then: readonly string[] } {
-  const place = placeIn(backdrop), room = roomPhoto(place), nth = new Map<string, number>();
+/** What a fight is drawn with: `first` before it is seen, `then` as somebody strikes or is frightened. `fight`: its case; `stand`: the figures' art keys, as often as each is there. */
+export function photosOf(backdrop: string, fight: string, stand: readonly string[]): { readonly first: readonly string[]; readonly then: readonly string[] } {
+  const room = roomPhoto(placeIn(backdrop)), nth = new Map<string, number>();
   const shots = stand.flatMap((art) => {
-    const kind = kindOf(art), who = nth.get(kind) ?? 0, his = shotsOf(place, kind, who);
+    const kind = kindOf(art), who = nth.get(kind) ?? 0, his = shotsOf(fight, kind, who);
     nth.set(kind, who + 1);
     return his === null ? [] : [his];
   });
