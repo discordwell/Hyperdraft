@@ -95,7 +95,7 @@ import { DeckStep, useDeckSays } from "./bag.tsx";
 import { listAsked } from "./card-now.ts";
 import { PickPage } from "./pick-page.tsx";
 import { Finder, Shade } from "./finder.tsx";
-import { RunCorner } from "./run-corner.tsx";
+import { RunCorner, SoundAlone } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateBefore, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
@@ -2188,6 +2188,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
     corner: CornerSigns,
+    sound: SoundAlone,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

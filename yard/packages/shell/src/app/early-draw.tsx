@@ -21,6 +21,7 @@ import { createReplayer } from "../stage/timeline.ts";
 import { skinCss } from "../theme/css.ts";
 import { FrameLine, FramePage, SCENE_IN_MS } from "../ui/Frame.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { SoundLayer } from "../ui/Sound.tsx";
 import { asIfPlaced } from "../ui/scene-place.ts";
 import { ASK_WORDS, Page } from "./App.tsx";
 import { BoxContext } from "./box.ts";
@@ -65,7 +66,7 @@ function drawnBy(...by: Parameters<typeof storeOf>): (box: DesignBox) => string 
           createElement(
             PartsContext.Provider,
             { value: { Stage: null } },
-            createElement(BoxContext.Provider, { value: box }, createElement("div", { style: { position: "absolute", inset: 0 } }, createElement(Page, { box }), createElement(PageRules, { plan: true }))),
+            createElement(BoxContext.Provider, { value: box }, createElement("div", { style: { position: "absolute", inset: 0 } }, createElement(Page, { box }), createElement(PageRules, { plan: true }), createElement(SoundLayer, { box }))),
           ),
         ),
       ),
@@ -164,6 +165,7 @@ export function storyOf(game: Game, as: StoryAs, by: { readonly seed: number; re
               frame === null ? null : createElement(FramePage, { at: frame }),
               frame === null ? null : createElement(FrameLine, { at: frame }),
               createElement("div", { style: { position: "absolute", inset: 0 } }, createElement(IntroPanel, { intro, at: introAt, box, level, frame, onGo: () => {}, onSkip: () => {} })),
+              createElement(SoundLayer, { box }),
             ),
           ),
         ),

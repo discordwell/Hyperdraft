@@ -597,6 +597,8 @@ export type RulesPage = {
   /** To the page a run is planned from; null on it, and in a build that has none. */
   readonly plan: (() => void) | null;
   readonly close: (e: MouseEvent) => void;
+  /** The speaker, for the head beside what closes it: the page lies over the corner, and the music goes on under it. */
+  readonly sound: ReactNode;
   /** The place in the head the box to ask in comes to; laid on an element that stays while the panel is open. */
   readonly ask: Ref<HTMLDivElement>;
   readonly children: ReactNode;
@@ -649,12 +651,20 @@ export type Views<G extends GameShape> = {
    */
   keepsOffers?(model: ModelOf<G>, box: DesignBox): boolean;
   /**
-   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * The corner at the top right of every page of a run: deck, map, wiki, sound, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
-   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * over an open drawer, the game leaves the five out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
    * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
    */
   readonly corner?: View<G>;
+  /**
+   * The speaker as it stands by itself at the top right of a page where no corner of the game's stands and nothing of its
+   * own has one: the introduction, a scene over the page (ui/Sound.tsx `SoundLayer`, app/sound.ts). Made of ui/Sound.tsx's
+   * `SoundButton` in the drawing its corner has. The shell's plain one when absent.
+   */
+  readonly sound?: View<G>;
+  /** S is a key of the game's own, and does not switch the sound (app/sound.ts). */
+  readonly keepsS?: true;
   /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).
@@ -2242,10 +2252,11 @@ export type AudioSound = {
  * one for the music does not. It stands down under a blow as the music does. `level`: how much louder or softer than it is
  * made it stands beside the game's other beds, dB. `live`: the page has it play itself into `to` from `at` on instead of a
  * loop of it, note by note as the game goes; what comes back is called with when it is to be still. `draw` stays what the tools hear.
+ * `meanwhile`: another bed, a short piece of this one that is drawn in a moment, which is heard until this one is drawn.
  */
 export type AudioBed = { readonly bus?: "effects"; readonly level?: number } & (
   | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true; /** Over a ground, it goes on under the next page until a tune of that page's own is there. Absent: it goes as its page does. */ readonly stays?: true; /** For a small file that is heard early: what has the line before it. Once this resolves and all the page shows is here, it comes beside what is only fetched ahead. Absent: once the page waits for no picture at all. */ readonly after?: () => Promise<unknown> }
-  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
+  | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; readonly begins?: readonly number[]; readonly meanwhile?: string; live?(ctx: BaseAudioContext, to: AudioNode, at: number): (until: number) => void; draw(ctx: BaseAudioContext): void | Promise<void> }
 );
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */

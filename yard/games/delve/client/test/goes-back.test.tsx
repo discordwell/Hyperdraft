@@ -189,7 +189,7 @@ describe("UNDO at a stop", () => {
   it("is a stone under the settings between fights, on Hard only while there is something to take back, and none is there in a fight", () => {
     for (const difficulty of ["regular", "hard"] as const)
       for (const form of FORMS) {
-        const box = boxOf(form), store = storeAt(null), idle = difficulty === "regular" ? 5 : 4;
+        const box = boxOf(form), store = storeAt(null), idle = difficulty === "regular" ? 6 : 5;
         const corner = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(client.views.corner!, { model: store.getSnapshot().model, send: store.send, box }))));
         const stands = () => ({ stones: corner().split('data-region="stone"').length - 1, live: corner().match(/<button[^>]*data-control="undo"[^>]*>/)?.[0].includes("disabled") === false, hidden: corner().includes("visibility:hidden") });
         const act = (key: string): void => {
@@ -201,20 +201,20 @@ describe("UNDO at a stop", () => {
         store.loadFixture(state);
         store.settleNow();
         const at = `${difficulty}, ${form}`;
-        expect(stands().stones, `a fight, ${at}`).toBe(4);
+        expect(stands().stones, `a fight, ${at}`).toBe(5);
         store.loadFixture(won(state));
         store.settleNow();
         const take = store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeCard"))!.key;
         expect(stands(), at).toEqual({ stones: idle, live: false, hidden: false });
         act(take);
-        expect(stands(), at).toEqual({ stones: 5, live: true, hidden: false });
+        expect(stands(), at).toEqual({ stones: 6, live: true, hidden: false });
         store.openDrawer(DRAWER.deck);
         expect(stands().hidden, `over her deck, ${at}`).toBe(true);
         store.openDrawer(null);
         store.send({ kind: "undo" });
         store.settleNow();
         // A press on it still opens the way, which leads forward from here.
-        expect(stands(), at).toEqual({ stones: 5, live: true, hidden: false });
+        expect(stands(), at).toEqual({ stones: 6, live: true, hidden: false });
       }
   });
 });

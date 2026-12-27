@@ -1956,16 +1956,27 @@ export class Fight implements C {
     }
     return ok;
   }
-  /** The hand that would stow a thing: of those that hold it and still have their act, the one with the least grip to lose. One container or wreck goes into a cubicle, and no bundle. `one`: only this one may do it. */
+  /** The hand that would stow a thing: of those that hold it the one with the least grip to lose, first of those that still have their act. It may be what it took only now, but once a turn, and not what it took out of a cubicle only now: that would pay whoever counts stowings, for nothing (asked for so, 2026-12-27: whoever could not stow a wreck did not see that it was this). One container or wreck goes into a cubicle, and no bundle. `one`: only this one may do it. */
   stower(id: string, one = ""): Arm | undefined {
     const x = this.thing(id);
     if (x === undefined || (x.kind !== "crate" && x.kind !== "wreck") || x.card !== null || x.land !== null || x.bag.length > 1) return undefined;
     const hs = this.holders(id).filter((a) => one === "" || a.id === one), weakest = (of: readonly Arm[]): Arm | undefined => of.reduce<Arm | undefined>((p, a) => (p === undefined || a.grip < p.grip ? a : p), undefined);
-    return weakest(hs.filter((a) => this.ready(a))) ?? weakest(hs.filter((a) => this.stowsNow(a, id)));
+    return weakest(hs.filter((a) => this.ready(a))) ?? weakest(hs.filter((a) => a.memo["stays"] !== 1 && a.memo["unpacked"] !== 1 && !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null));
   }
-  /** Whether somebody's words let a hand stow this though it has had its act: it took it only now. */
-  stowsNow(a: Arm, id: string): boolean {
-    return !a.threw && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null && (this.defs(a).some((d) => d.on.stowsNow?.(this, a, d.n, id)) || this.crew.some((m) => m.d.on.stowsNow?.(this, a, m.d.n, id)));
+  /**
+   * The cubicles into which this hand can bring that: the empty ones. With none, those in which a container stands, for a wreck: that goes in, and the hand comes out
+   * with the container and holds it (asked for so, 2026-12-27). `id` may be something it has not taken yet.
+   */
+  bringsInto(a: Hand, id: string): readonly number[] {
+    const empty = this.empties();
+    if (empty.length > 0 || this.thing(id)?.kind !== "wreck" || heldBy(a).some((x) => x !== id)) return empty;
+    const bare = { ...a, on: null, also: NONE } as Arm, takes = this.takes(bare);
+    return [...racksIn(this.s)].flatMap(([out, n]) => { const x = this.thing(out); return x?.kind === "crate" && x.card === null && this.canHold(bare, out, takes) && !this.forbidden({ verb: "grab", hand: a.id, on: out, at: null }) ? [n] : []; });
+  }
+  /** Those of them that are worth telling apart: the one it goes to when nobody says which, or one at each bay, for before that the container comes out. */
+  bringsTo(a: Hand, x: Thing): readonly number[] {
+    const own = this.rackFor(x);
+    return own !== undefined ? [own] : this.bringsInto(a, x.id).filter((n, i, all) => all.findIndex((q) => bayAt(q) === bayAt(n)) === i);
   }
   private canThrowAt(id: string, to: string): boolean {
     if (id === to || !this.there(to)) return false;
@@ -1990,7 +2001,12 @@ export class Fight implements C {
   }
   /** That, of a hand that can let go and can't take hold of this as it is. `then`: the fight with it open, and `b` the hand in it. */
   private goesOver(a: Arm, id: string, then: Fight, b: Arm, takes?: Takes): boolean {
-    return !holds(a, id) && then.canHold(b, id, takes);
+    return !holds(a, id) && !this.trades(a, id) && then.canHold(b, id, takes);
+  }
+  /** Whether it brings its wreck in where this container stands and comes out with that: then it does not let the wreck go to have it. */
+  private trades(a: Arm, id: string): boolean {
+    const x = this.thing(a.on ?? ""), rack = x?.kind !== "wreck" || this.thing(id)?.home == null ? undefined : racksIn(this.s).get(id);
+    return x !== undefined && rack !== undefined && this.stower(x.id, a.id) !== undefined && this.bringsInto(a, x.id).includes(rack);
   }
   private usesOf(who: string): readonly string[] {
     if (who[0] === "q") {
@@ -2085,7 +2101,7 @@ export class Fight implements C {
       case "swarm": return this.swarms().includes(who);
       case "stow": {
         const by = this.stower(who, from);
-        return by !== undefined && to !== "" && this.empties().includes(Number(to)) && !this.forbidden({ verb, hand: by.id, on: who, at: `n${to}` });
+        return by !== undefined && to !== "" && this.bringsInto(by, who).includes(Number(to)) && !this.forbidden({ verb, hand: by.id, on: who, at: `n${to}` });
       }
       default: return false;
     }
@@ -2149,7 +2165,7 @@ export class Fight implements C {
       for (const r of this.putsOf(id, barred)) out.push(`put:${id}:${r}`);
       this.throwsOf(id, add);
       const by = this.stower(id);
-      if (by !== undefined) for (const n of every ? this.empties() : [this.rackFor(this.thing(id) as Thing)]) if (n !== undefined) add(`stow:${id}:${n}`, "stow", by.id, id, `n${n}`);
+      if (by !== undefined) for (const n of every ? this.bringsInto(by, id) : this.bringsTo(by, this.thing(id) as Thing)) add(`stow:${id}:${n}`, "stow", by.id, id, `n${n}`);
     }
     if (this.anySays("tosses")) for (const a of s.arms) if (!seen.includes(a.id) && this.tosser(a.id)) this.throwsOf(a.id, add);
     for (const id of this.swarms()) out.push(`swarm:${id}`);
@@ -2259,7 +2275,7 @@ export class Fight implements C {
       }
       // It goes in and is safe there. The hand is empty and has had its act, and is not limp: it stays, and no fresh one comes for it (asked for so, 2026-12-23).
       case "stow": {
-        const hand = by as Arm;
+        const hand = by as Arm, bay = bayAt(Number(to)), out = [...racksIn(s)].find(([, n]) => n === Number(to))?.[0];
         hand.acted = true;
         this.detach(hand, who);
         if (hand.on === null) {
@@ -2268,10 +2284,17 @@ export class Fight implements C {
           for (const b of s.arms.slice()) if (holds(b, hand.id)) this.release(b, [hand.id], "gone");
         }
         const x = this.thing(who) as Thing;
+        // What stood there comes out in the same hand, before the bay it came from if nothing stands there.
+        if (out !== undefined) this.attach(hand, out);
         this.stow(x, Number(to), hand);
+        const box = out === undefined ? undefined : (this.thing(out) as Thing);
+        if (box !== undefined && this.at(bay) === undefined && this.mayStand(box.id, bay)) box.rib = bay;
         const lost = Math.min(RULES.stowing, Math.max(0, hand.grip - 1));
         this.grip(hand, -lost);
         this.moment("stowed", hand, x, lost, "otherStowed");
+        if (box === undefined || !holds(hand, box.id)) return;
+        this.ev.push({ t: "grab", arm: hand.id, to: box.id });
+        this.taken1(hand, box.id, bay, "back");
         return;
       }
       // It costs nothing and can be said again. A ship they leave, and no hand has caught, has been loose since: it can't be thrown this turn, or they would hold one after the other for that.
@@ -2312,6 +2335,7 @@ export class Fight implements C {
       if (f) this.touched(f);
       this.attach(a, id);
     }
+    if (was === "back") a.memo = { ...a.memo, unpacked: 1 };
     this.ev.push({ t: "grab", arm: a.id, to: id });
     this.taken1(a, id, stack, to[0] === "x" ? "air" : was);
     if (to[0] === "r" && a.on === null && this.inPlay(a)) a.limp = true;
@@ -2759,7 +2783,7 @@ export class Fight implements C {
         }
       }
       a.acted = a.threw = a.limp = false;
-      if (a.memo["stays"] === 1) { const { stays: _, ...memo } = a.memo; a.memo = memo; }
+      if (a.memo["stays"] === 1 || a.memo["unpacked"] === 1) { const { stays: _, unpacked: _out, ...memo } = a.memo; a.memo = memo; }
       if (a.out > 0) a.out--;
     }
     for (const x of s.things.slice()) if (x.card !== null && !x.stands && !this.isHeld(x.id)) this.vanish(x);

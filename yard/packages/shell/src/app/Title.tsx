@@ -14,6 +14,7 @@ import { HardRules, HardSteps } from "../ui/Harder.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
 import { SETTINGS_TIP, rulesWord, useRulesTip } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
+import { SoundButton } from "../ui/Sound.tsx";
 import { Stressed } from "../ui/Stressed.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { useForm } from "./box.ts";
@@ -71,6 +72,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
   const rest = (
     <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", fontSize: "var(--fs-md)" }}>
       {ending !== null && <StartButton way={ending} style={SMALL} />}
+      <SoundButton row style={SMALL} />
       <TipButton words={SETTINGS_TIP} data-control="settings" style={SMALL} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
         SETTINGS
       </TipButton>
