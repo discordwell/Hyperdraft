@@ -148,6 +148,9 @@ describe("the comic of a run", () => {
         if (sheets.slice(0, -1).some((x) => x.places.some((q) => "day" in q.scene && q.scene.s !== "event" && q.scene.day === last.day))) wrong.push(`${at}: it is told on another page too`);
         const over = page.findLast((x) => x.s !== "bleeds")!; if (force ? over.s !== "breaks" || over.kind !== last.group || over.crown?.lights !== end.lights : over.s !== "allLit") wrong.push(`${at}: it ends with ${over.s}`);
         if (!drawn.panels.every((p) => area(p) <= area(drawn.panels.at(-1)!))) wrong.push(`${at}: its end is not the largest picture`);
+        // What the city fired before her first turn, for the lights she had landed with, stands where the battle begins (a new rule of 2026-12-27).
+        const l = as(log, last.group, force), greeted = storyOf({ ...l, steps: l.steps.map((s) => ({ ...s, notes: (s.notes ?? []).map((x) => (x.n === "begun" && x.day === last.day ? { ...x, stormed: 20 } : x.n === "act" ? { ...x, storm: undefined } : x) as typeof x) })) }, end, STARTER, null), first = sheetsOf(greeted).at(-1)!.places.map((q) => q.scene.s);
+        if (first[1] !== "storm" || first.filter((x) => x === "storm").length !== 1 || first.length > 5) wrong.push(`${at}: greeted by the city, and ${first.join(" ")}`);
       }
     }
     expect(wrong).toEqual([]); expect(won_).toBeGreaterThan(0);
