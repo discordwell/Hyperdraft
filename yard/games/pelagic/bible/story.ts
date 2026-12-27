@@ -422,7 +422,7 @@ const SECONDS: Readonly<Record<string, Second>> = {
         opening: shown("above, the last thin blue with a pink sail on it; below, dark. Long blue strings hang from the sail right across the way down. Bosun's tail is stung"),
         close: shown("the strings of the Man o' War drawing up for another pass"),
       },
-      "a1-boss": { title: "The Man o' War", opening: shown("the Man o' War over the gang, its strings between them and the dark"), close: shown("the Man o' War come apart into its four parts over the canyon") },
+      "a1-boss": { title: "The Man o' War", opening: shown("the Man o' War over the gang, its strings between them and the dark"), close: shown("the Man o' War limp over the canyon, its sail fallen flat") },
     },
   },
   "boss-2b": {

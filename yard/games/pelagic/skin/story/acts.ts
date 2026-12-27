@@ -79,7 +79,7 @@ const opens2 = (behind: () => readonly Piece[], over: readonly Piece[] = []) => 
 export const act_2 = opens2(swordless)
 /** One that is beaten: its eyes shut, as limp as it lay at the end of its fight; belly up, but for one that lay down. */
 const beaten = (id: Animal, act: Act, x: number, y: number, w: number, { up = true, angle = 0, ms = 5100, lid = 'shut', ...held }: Pose & { up?: boolean, ms?: number, lid?: Lid } = {}): Piece =>
-  moves(drawn(stand(id,act,x,y,w,{ sink: 1, breath: 0, ...held, angle: angle+(up ? 180 : 0), flip: true }),lid),[round(x-.8*w),round(y-.8*w),round(1.6*w),round(1.6*w)],hangs(6,5,ms,0,1.4,[x,y]))
+  moves(drawn(stand(id,act,x,y,w,{ sink: 1, breath: 0, ...held, angle: angle+(up ? 180 : 0), flip: true }),lid),[x-w,y-w,2*w,2*w],hangs(6,5,ms,0,1.4,[x,y]))
 /** What the fight left of Gloves: he drifts belly up in his own blood, and his own pack goes round him. */
 const bled = (): readonly Piece[] => {
   const silky = (x: number, y: number, w: number, angle: number, flip: boolean, i: number) =>
@@ -92,8 +92,8 @@ const gore: readonly Piece[] = [moves(glow(1366,140,580,290,'#a3123c',.95) + glo
 export const act_2_gloves = opens2(bled,gore)
 /** What it left of the Bull Sea Lion: he drifts belly up with nothing in his jaws, and the breath he held goes up without him. */
 export const act_2_sea_lion = opens2(() => [...rising((x,y,r) => bubbles([x,y,r]),[[1566,66,13],[1588,30,8],[1548,22,18]]), beaten('sea_lion','sparks',1390,164,310,{ angle: -20, sink: .5, n: 0 })])
-/** What it left of the Man o' War: the four of it, come apart, each drifting by itself. */
-export const act_2_man_o_war = opens2(() => [beaten('war_brood','sparks',1666,214,84,{ angle: 24, ms: 4300 }), beaten('war_sting','sparks',1520,206,34,{ angle: -38, ms: 4700 }), beaten('war_mouth','sparks',1130,206,64,{ angle: 46, ms: 3900 }), beaten('war_sail','sparks',1370,120,270,{ angle: -14 })])
+/** What it left of the Man o' War: limp, its sail fallen flat, as it lay there. */
+export const act_2_man_o_war = opens2(() => [beaten('war_sail','sparks',1370,130,300,{ up: false, angle: 8 })])
 
 /** The pale plain of the bottom. */
 const plain = () => water('bottom',{ pool: [1100,330,900,360], far: ['fight',.3], foot: .1, top: 1, shine: .6, light: '#b9b6e6' }) + ledge('bottom',[[-20,470],[420,452],[980,446],[1500,454],[1990,470]])
@@ -127,7 +127,7 @@ export const act_3 = (): readonly Piece[] => {
     ...together(carmine(1500,430,.3,-6),{ ms: 9000, once: true, ease: 'cubic-bezier(.12,.6,.3,1)', about: [1500,430], steps: [{ x: 60, y: -24 },{}] },hangs(6,4,4300,0,.6,[1500,430])),
     still(last(),[-20,340,780,400]),
     alive(stand('bosun','bottom',196,300,280),{ from: 1600, ways: [hangs(3,3,4100)] }),
-    alive(standHer('bottom',456,268,350,{ arms: { 4: { to: [[552,280],[650,300],[740,350],[800,430]] } } }),{ ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [456,372], steps: [{ tall: .985 },{ tall: 1.018, turn: .7 }] }] }),
+    alive(standHer('bottom',456,268,350,{ arms: { 5: { to: [[552,280],[650,300],[740,350],[800,430]], front: true } } }),{ ways: [{ ms: 3900, back: true, ease: 'ease-in-out', about: [456,372], steps: [{ tall: .985 },{ tall: 1.018, turn: .7 }] }] }),
     alive(stand('whisk','bottom',800,206,190,{ angle: 30 }),{ ms: 3300, ways: [hangs(6,7,1900)] }),
   ]
 }

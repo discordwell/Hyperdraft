@@ -34,7 +34,7 @@ const WON_PICTURE = ART.won;
 /** What the run was, in one line (2026-12-20: the lost page said nothing of the loss): how it ended, how deep, and after how many fights. */
 export function endingSaid(o: PgObs, won: boolean): string {
   const after = o.hunts === 0 ? "" : ` after ${o.hunts} fight${o.hunts === 1 ? "" : "s"}`;
-  if (won) return `The eggs hatch. You won${after}.`;
+  if (won) return `Years later, the eggs hatch. You won${after}.`;
   const by = beaterOf(o);
   return `${by === null ? "Your health ran out" : `${by.name} beat you`} ${depthSaid(o.run.act)}${after === "" ? "" : `,${after}`}.`;
 }
@@ -63,8 +63,6 @@ const keepOf = (form: DesignBox["form"], { w, h }: Size, line: string): readonly
     ? [{ x: 0, y: h - 58, w: 300, h: 58 }, { x: w - 520, y: h - 58, w: 520, h: 58 }, { x: w - 110, y: 0, w: 110, h: 60 }]
     : [{ x: 0, y: h - 100, w: 28 + Math.min(LINE.w, LINE.letter * line.length), h: 100 }, { x: w - 920, y: h - 116, w: 920, h: 116 }, { x: w - 130, y: 0, w: 130, h: 70 }];
 
-/** Words that stand on the picture itself. */
-const said = (fontSize: number): CSSProperties => ({ fontSize, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)" });
 const tallOf = (phone: boolean): CSSProperties => ({ flex: "none", minHeight: phone ? PHONE.tap : 48, whiteSpace: "nowrap", ...(phone ? { paddingInline: 8, fontSize: 15 } : {}) });
 /** A quiet control, which stands on the slope itself. */
 const ON_WATER = { ...QUIET, background: "color-mix(in srgb, var(--ink) 55%, transparent)" } as const;
@@ -94,7 +92,7 @@ function Foot({ model, o, box, send, won, fell }: Page & { readonly won: boolean
   // One row: the words have what the buttons leave of it.
   return (
     <div style={{ position: "absolute", left: phone ? edge : 28, right: edge, bottom: phone ? 5 : edge, height: h, display: "flex", alignItems: "center", justifyContent: "space-between", gap: phone ? 8 : 20, zIndex: 4, pointerEvents: "none" }}>
-      <p data-words="result" className="display" style={{ margin: 0, flex: "1 1 0", minWidth: 0, maxWidth: LINE.w, ...said(won ? (phone ? 20 : 34) : phone ? 16 : 24) }}>
+      <p data-words="result" className="display" style={{ margin: 0, flex: "1 1 0", minWidth: 0, maxWidth: won ? "none" : LINE.w, fontSize: won ? (phone ? 20 : 28) : phone ? 16 : 24, lineHeight: 1.25, textWrap: "balance", textShadow: "0 0 5px var(--ink), 0 0 5px var(--ink), 0 1px 10px var(--ink)" }}>
         {endingSaid(o, won)}
       </p>
       <div style={{ flex: "none", display: "flex", alignItems: "center", gap: phone ? 6 : 12, pointerEvents: "auto" }}>
@@ -133,7 +131,7 @@ const HOME_AT = 700;
 const HOME_LEGS = 10;
 
 function Won(props: Page) {
-  const { o, box } = props, phone = box.form === "phone";
+  const { o, box } = props;
   const { w, h } = box.size;
   const level = levelOf(props.model.shell.settings.motion);
   const gang = gangOfHers(o);
@@ -143,7 +141,7 @@ function Won(props: Page) {
     const on = () => props.send({ kind: "local", msg: { t: "scene", of: null } });
     return (
       <div data-region="ending" data-result="won" onClick={on} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-        <ScenePage picture={ART.left} next={WON_PICTURE} region="ending-picture" box={box} level={level} right={<><p className="display" style={{ margin: 0, ...said(phone ? 20 : 34) }}>Years later.</p><GoesOn line="On to the last page." on={on} /></>} />
+        <ScenePage picture={ART.left} next={WON_PICTURE} region="ending-picture" box={box} level={level} right={<GoesOn line="On to the last page." on={on} />} />
       </div>
     );
   }
