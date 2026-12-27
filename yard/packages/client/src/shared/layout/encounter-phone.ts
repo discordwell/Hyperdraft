@@ -43,8 +43,8 @@ export const PHONE_ENC = {
   slots: 2,
   /** The left column's width: the energy burst and the piles, each a press. */
   column: 56,
-  /** At the top right: the first thing he keeps, how many there are, and the corner's four signs. */
-  bar: 256,
+  /** At the top right: the first thing he keeps, how many there are, and the corner's five signs. */
+  bar: 291,
   /**
    * What the last act's kit adds to the bar: its four slots, two over two, `kitSlot` each (His.tsx), and the room before
    * it. Regression (unit hermark-phone, mend r1): in act 3 the bar ran 66 px left of its 300 (more with ten relics), its

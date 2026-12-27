@@ -6,10 +6,11 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { storageKey } from "../../../packages/shell/src/game.ts";
 import { HAND, LIMIT } from "../content/limit.ts";
+import { SPENT } from "../content/signs.ts";
 
 const SAYS = {
   // As a turn begins with tokens spent.
-  out: (when: string, full: number) => `Tokens you spend stay spent. You have ${full} again ${when}.`,
+  out: (when: string, full: number) => `${SPENT} You have ${full} again ${when}.`,
   // The first card he looks at that has a word of the rules on it: a reader found that they are explained after 22 minutes (12-25).
   words: (_: string, __: number, phone: boolean) => `${phone ? "Hold a finger on" : "Right click"} a card to see what its words mean, and what it can become.`,
   // Nothing in the hand can be played any more, with a present to open.

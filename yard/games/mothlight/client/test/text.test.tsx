@@ -22,22 +22,23 @@ const SIGNS: Readonly<Record<string, (tag: string) => boolean>> = {
 /** What each says once its name is said, sentence by sentence. */
 const said = (html: string): readonly (readonly [string, string])[] =>
   tagsWith(html, "aria-label").flatMap((tag) => Object.keys(SIGNS).filter((k) => SIGNS[k]!(tag)).flatMap((k) => plain(valueOf(tag, "aria-label")).split(/(?<=\.) /).slice(1).map((s) => [k, s.replace(/\.$/, "")] as const)));
-/** What the sign over End turn draws of a win, in words. The page counts one light too many for a lantern that holds only one (North Star), so not there. */
-const ofAWin = (state: GameState, wick: ReturnType<typeof wickOf>, energy: number): readonly (readonly [string, string])[] =>
-  state.run.relics.includes(relicId("moth_star")) ? [] : signOf(wick, null, energy).lines.filter((l) => l.on === "win").flatMap((l) => l.sums).flatMap(([sign, n]) => (sign === "most" ? [["win", `gain ${n!.slice(1)} max health`]] : sign === "flame" ? [["win", `gives you ${n!.slice(1)} flame`]] : []) as [string, string][]);
+/** What the sign over End turn draws of a win, in words. */
+const ofAWin = (wick: ReturnType<typeof wickOf>, energy: number): readonly (readonly [string, string])[] =>
+  signOf(wick, null, energy).lines.filter((l) => l.on === "win").flatMap((l) => l.sums).flatMap(([sign, n]) => (sign === "most" ? [["win", `gain ${n!.slice(1)} max health`]] : sign === "flame" ? [["win", `gives you ${n!.slice(1)} flame`]] : []) as [string, string][]);
 
+// Regression (26 December 2026): the sign counted one light too many for a lantern that holds only one (North Star, held in the second run).
 // KEEP 68 (BRIEF 5.174, 2026-12-25): the text had nothing of what a play left standing, of what a win does to the lantern, or of what a rest heals.
 it("what the page's signs say in a fight, on the chart and in a cove is told in the text too", () => {
   const untold = new Set<string>(), met = new Set<string>();
   for (const [n, difficulty] of (["regular", "hard"] as const).entries()) {
-    let state: GameState = newRun(game, { seed: seed(40 + n), difficulty, deck: DECK, relics: [relicId("moth_jar")], hp: 2000 });
+    let state: GameState = newRun(game, { seed: seed(40 + n), difficulty, deck: DECK, relics: [relicId("moth_jar"), ...(n === 1 ? [relicId("moth_star")] : [])], hp: 2000 });
     for (let i = 0; i < 700 && state.screen.screen !== "over"; i++) {
       const o = observe(gameForRun(game, state.run), state), keys = o.legal.map((l) => l.key), { screen } = o, fights = screen.view === "encounter";
       if (fights || keys.some((k) => /^(travel|offDuty)/.test(k))) {
         const text = plain(renderObservation(o, { viewsSaid: true }));
         const all = [
           ...said(onPage(state).html(FORMS[i % 2]!)),
-          ...(fights && screen.pending === null ? ofAWin(state, wickOf(screen), screen.energy) : []),
+          ...(fights && screen.pending === null ? ofAWin(wickOf(screen), screen.energy) : []),
           // The draw pile's words are in its note, which no page has open.
           ...(fights && screen.window.length > 0 ? [["pile", plain(drawsNext(screen.window.map(cardLabel), wickOf(screen)!.takes))] as const] : []),
         ];

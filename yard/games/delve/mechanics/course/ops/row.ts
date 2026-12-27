@@ -84,6 +84,10 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
+/** The ops that go along the hand from the left as a card fires: whom Set Aside keeps, what Bright as Day and Tool on Tool activate from it. */
+const ALONG: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["keep", "fireHand", "edgesFromHand"]);
+export const alongHand = (d: CourseCardData): boolean => allOps(d).some((o) => ALONG.has(o.op));
+
 /** These cards of the hand stay there as the turn ends, said once; `by`: the keepsake that keeps them. */
 export function stay(c: CourseState, port: Pick<WorkPort, "emit">, uids: readonly number[], by?: RelicId): void {
   const more = uids.filter((uid) => !handStays(c).includes(uid));
@@ -525,7 +529,7 @@ export const ROW_OPS: Family<RowOp> = {
   // S45 Clear the Rubble (2026-12-22: it hits for the cards left first, words.ts `addedTo`).
   exhaustJunk: op<"exhaustJunk">(
     {},
-    (_op, x) => void x.port.exhaustJunk(),
+    (_op, x) => x.port.exhaustJunk(leftInHand(x).flatMap((h) => (h.junk ? [h.uid] : []))),
     () => "throw out the Rubble",
   ),
 
@@ -655,10 +659,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
     es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
     emitMech(es, COURSE, "healed", healed);
   },
-  exhaustJunk: () => {
-    const junk = es.enc.piles.hand.map((h) => h.uid).filter((u) => isJunk(es, u));
-    for (const u of junk) toExhausted(es, u);
-    return junk.length;
+  exhaustJunk: (left) => {
+    for (const uid of left) toExhausted(es, uid as CardUid);
   },
   ore: () => Object.values(courseRun(es).ore).reduce((a, n) => a + n, 0),
   spendOre: (n) => {

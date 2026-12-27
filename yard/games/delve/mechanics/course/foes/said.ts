@@ -5,6 +5,7 @@
 import { KING } from "../../../content/act3/foes.ts";
 import type { FoeSign } from "../../types.ts";
 import type { CourseView } from "../words.ts";
+import type { Called } from "./called.ts";
 import { signText } from "./words.ts";
 
 /**
@@ -166,7 +167,7 @@ export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + 
 
 /** When a wave comes in and with what health. `within`: the turns until it comes with the room not cleared. */
 export const WAVE_COMES = {
-  wave: (hp: number): string => `It comes in at the end of this turn, once the foes have acted, with ${hp} health.`,
+  wave: ({ He }: Called, hp: number): string => `${He} comes in at the end of this turn, once the foes have acted, with ${hp} health.`,
   // "Next turn" is the last it can wait for: a turn sooner the fight's own tell says so.
-  cleared: (hp: number, within?: number): string => `It comes in once every foe in the room has fallen${within === undefined ? "" : within === 2 ? ", or at the end of the next turn" : `, or within ${within} turns`}, with ${hp} health.`,
+  cleared: ({ He }: Called, hp: number, within?: number): string => `${He} comes in once every foe in the room has fallen${within === undefined ? "" : within === 2 ? ", or at the end of the next turn" : `, or within ${within} turns`}, with ${hp} health.`,
 } as const;

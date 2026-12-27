@@ -151,13 +151,13 @@ const NONE = {} as const;
 const WHO = { who: who() } as const;
 type Common = "first" | "inFight" | "till" | "uses";
 const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>> } = {
-  moreHeat: N, firstHeat: N, cinderHeat: N, boilerEvery: N,
+  moreHeat: N, firstHeat: N, boilerEvery: N,
   moreBlock: N, blockToHeat: N, keepBlock: { n: opt(SOME) },
   noHits: NONE, decoy: NONE, worksBoarded: NONE,
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, keepEnergy: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(SOME) },
+  keepHand: NONE, keepEnergy: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, deadMirror: { better: opt(YES) }, cowsGive: { who: opt(oneOf("ahead")) }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, freeCinders: NONE, noHand: NONE, moves: { activate: opt(SOME) },
   handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },

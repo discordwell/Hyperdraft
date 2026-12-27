@@ -6,7 +6,6 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { relicId } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
 import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
@@ -18,8 +17,8 @@ import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { isWikiKey } from "../../../packages/shell/src/wiki/glance.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
-import { READS_KINDS, rowOf } from "../mechanics/line/spots.ts";
-import { lineTuning } from "../mechanics/line/tuning.ts";
+import { favourLine } from "../mechanics/line/favours.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
 import type { PriceTag, SpotFigure, SpotMark, SpotPay, SpotTag, SpotTrickView } from "../mechanics/types.ts";
 import { farOf, onPlay } from "./spot-play.ts";
 import { Or } from "./asks.tsx";
@@ -41,19 +40,6 @@ import { kindGlyph } from "./shape.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import type { Maybe, Numbers } from "./would.ts";
 import { litTag } from "./would.ts";
-
-// ---- what a rule does -------------------------------------------------------------------------------------------------------
-
-/** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), in the words under it. The sign has the kind alone: how much is in every number the page shows of a card before it is played. */
-const GIVES: { readonly [K in Kind]: string } = (() => {
-  const t = lineTuning(game);
-  return {
-    spin: "Each spin adds a third to the multiplier here, in place of a quarter.",
-    grind: `Each grind gives ${t.spot.grindBlock} more Block here.`,
-    hands: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.`,
-    flip: "Each flip keeps one more symbol on the bar here when you ride.",
-  } as const;
-})();
 
 // ---- its sizes --------------------------------------------------------------------------------------------------------------
 
@@ -331,25 +317,10 @@ const Ticked = (props: { readonly px: number }) => (
 );
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
-/** The part that goes by the kinds a place favours, by name. */
-const READER = game.content.relics[relicId(READS_KINDS.part)]!.name;
-/**
- * What a kind this place favours is good for: what the place gives for it, and what of hers goes by it, by its name.
- * Regression (2026-12-24, a fresh player): "which something of yours looks for" named nothing. (2026-12-25, by thumb) "The sign
- * is no trick of yours, so it pays no debt" was read three times and not understood: what the sign is not isn't said.
- */
-function favourLine({ bonus, kinds, readBy }: LineView["spot"], k: Kind): string {
-  const first = kinds[0] === k, many = KIND_NAME[k].many;
-  return [
-    ...(bonus ? [GIVES[k]] : []),
-    ...(readBy.part && first ? [`Your plain cards are ${many} here: that's ${READER}.`] : readBy.card !== null ? [`${readBy.card} puts ${many} on the bar here.`] : readBy.part && !bonus ? [`This place favours ${many} too. ${READER} goes by the first.`] : []),
-  ].join(" ");
-}
-
 /** A kind that counts for more here; what it gives is under the pointer. */
 function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean }) {
   const { kind: k, size: z, line } = props;
-  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : favourLine(line.spot, k) }, { focusable: false, acts: false });
+  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : favourLine(game, line.spot, k) }, { focusable: false, acts: false });
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} style={square(z.mark)} />

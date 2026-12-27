@@ -36,7 +36,10 @@
 //                      from a collection made better by them between fights (src/deck-trials.ts), or weigh: by what each answer is
 //                      worth over the fights still to come, in the deck the run is becoming, and so with every card to be made
 //                      better, bought or put out (src/weigh-draft.ts), or raise: by trials, and the card to be made better
-//                      is the one that reads best in the deck. --draft own: strongest by its own choice, whatever was measured
+//                      is the one that reads best in the deck, or plans: by decks found beforehand (bin/find-plans.ts), the one
+//                      worth most to the run at every offer (src/plan-draft.ts). --draft own: strongest by its own choice, whatever was measured
+//   --plans FILE       the plans --draft plans goes by, in place of the game's own (players/plans/GAME.json); rows name them
+//                      by a hash of what the file holds
 //   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --overlooks N      the player overlooks N things in every turn of a fight (0.5: one, every second turn): a card of its
@@ -105,6 +108,7 @@ import { readRows, runKey } from "../src/kit-row.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { mendBuild } from "../src/kit-mend.ts";
+import { PLANS_DIR, readPlans } from "../src/plans.ts";
 import { boldOf } from "../src/road.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
@@ -117,7 +121,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "overlooks", "stay", "look", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "states", "to-act", "fights", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "plans", "opens", "overlooks", "stay", "look", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "states", "to-act", "fights", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -308,6 +312,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const numbers = text(a, "route-numbers");
   const cards = text(a, "cards");
   const draft = text(a, "draft");
+  if (a["plans"] !== undefined && draft !== "plans") throw new Say("--plans goes with --draft plans: no other player reads them");
   if (numbers !== undefined && (asked === undefined || asked === OWN_WAY || boldOf(asked) !== null)) throw new Say("--route-numbers goes with --route priced, rests or priced-rests: without one the player does not read them");
   if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
   if (cards !== undefined && statSync(cards, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${cards}`);
@@ -319,6 +324,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
+    ...(draft === "plans" ? { plans: plansOf(game, text(a, "plans")) } : {}),
     ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
     ...(a["overlooks"] === undefined ? {} : { overlooks: text(a, "overlooks")! }),
     ...(a["stay"] === undefined ? {} : { stay: text(a, "stay")! }),
@@ -329,7 +335,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
   const whole = player.trim() === "strongest" && hard && asked === undefined && draft === undefined && Object.keys(laid).length === 0 ? wholeOf(YARD, game) : null;
   if (whole !== null) {
     console.error(`${game} ${build.commit.slice(0, 9)}: strongest is ${nameOf(whole)}, which won most of this game`);
-    return { game, pack, ...whole };
+    return { game, pack, player: whole.player, laid: { ...whole.laid, ...(whole.laid.draft === "plans" ? { plans: plansOf(game) } : {}) } };
   }
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
@@ -343,11 +349,23 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     // Laid on nobody who goes by a route, asked for or taken up: the two were never played together.
     const by = draft === undefined && hard ? draftTakenUp(YARD, game, name) : null;
     if (by === null) return { game, pack, player: who, laid };
-    console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game, for about four times the seconds (--draft own: its own choice)`);
-    return { game, pack, player: who, laid: { ...laid, draft: by } };
+    console.error(`${game} ${build.commit.slice(0, 9)}: ${who} drafts by ${by}, by which it was measured to win more of this game${by === "plans" ? "" : ", for about four times the seconds"} (--draft own: its own choice)`);
+    return { game, pack, player: who, laid: { ...laid, draft: by, ...(by === "plans" ? { plans: plansOf(game) } : {}) } };
   }
   console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more ${route.numbers === undefined ? "of this game" : "on this build"} (--route own: its own way)`);
   return { game, pack, player: who, laid: { ...laid, route: route.name, ...(route.numbers === undefined ? {} : { routeNumbers: route.numbers }) } };
+}
+
+/** The file of plans, the game's own where none is named, once it is known to hold plans of this game. */
+function plansOf(game: string, named?: string): string {
+  const file = named === undefined ? join(YARD, PLANS_DIR, `${game}.json`) : resolve(named);
+  if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${file}: bin/find-plans.ts finds a game's plans`);
+  try {
+    readPlans(readFileSync(file, "utf8"), game);
+  } catch (e) {
+    throw new Say(`${file}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return file;
 }
 
 /** The flags the game's strongest player takes up; none on a build whose sim does not take them. */

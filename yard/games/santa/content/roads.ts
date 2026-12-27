@@ -31,12 +31,12 @@ export function roads(game: Game, run: RunState): readonly string[] {
   };
   // Where he stands at the desk and is asked, the question says it.
   const houses = map.stops.filter((s) => HOUSE.has(s.kind) && !(s.id === map.at && night.desk !== null)).map((s) => ({ s, sign: signOf(s) })).filter(({ sign }) => sign.line !== "");
-  // How high a house is, and so how hard its fight: once for each kind, where there are both ahead.
+  // How high a house is, and so how hard its fight: once for each kind, where a hard one is ahead.
   const kinds = [...HOUSE].filter(([kind, place]) => place !== "boss" && map.stops.some((s) => s.kind === kind && can.has(s.id))).map(([kind, place]) => `${game.content.map!.kinds[kind]!.word}: ${FIGHT[place]}.`);
   const office = choosingAt(game, run), heals = restHealOf(game, run), behind = officeSays({ heals, all: run.hp + heals >= run.maxHp, improves: economyValue(game, run, "studyUpgrades") }), { dayOffAction } = wordsOf(game);
   return [
     ...(office ?? []).flatMap((what) => (what === "fence" ? [] : [`${dayOffAction[what]}: ${OFFICE[what]}. ${behind[what]}`])),
-    ...(kinds.length > 1 ? [kinds.join(" ")] : []),
+    ...(kinds.some((k) => k.includes(FIGHT.hard!)) ? [kinds.join(" ")] : []),
     // One person may sleep in several houses that no road joins.
     ...together(houses.filter(({ s }) => can.has(s.id)).map(({ s, sign }) => [s.id, said(sign)])).map(([words, at]) => `${at.join(" ")} ${words}`),
     ...together(houses.filter(({ s }) => been(s)).map(({ s, sign }) => [`${s.id} ${sign.title}`, sign.line])).map(([words, at]) => `${at.join(", ")}: ${words}`),

@@ -6,4 +6,4 @@
 - **On Regular he won 18 of 40,** where about 30 of 100 is the aim. Nobody ended in Act 1, 16 ended in Act 3: The Last Beacon and The Light That Walks ended four of seven each.
 - **For a good player nothing new.** The strongest won 23 of 60 on the build before and the one that chooses as people do 13 of 60; its lead's own 96 starts say 29 and 18.
 - **What to change first:** Act 1 on both levels, its plain fights before the others.
-- How: forty whole runs on each level. He sees only what a player sees, looks one turn ahead and slips now and then. Forty runs can be some fifteen in a hundred off either way.
+- How: forty whole runs on each level, on 6d988b6c3. The build live since 09:57 UTC on 26 December, b521a70433, plays the same: 32 runs walked by chance went the same on both, act for act. He sees only what a player sees, looks one turn ahead and slips now and then. Forty runs can be some fifteen in a hundred off either way.

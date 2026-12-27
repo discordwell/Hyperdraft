@@ -17,6 +17,7 @@ import { WITH_TAKEN, useTaken } from "../../../packages/shell/src/ui/CardList.ts
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { OFFICE, officeSays } from "../content/stops.ts";
+import { useFits } from "./fits.ts";
 import type { Size } from "./ink.tsx";
 import { Falls, Fir, Page, rnd } from "./ink.tsx";
 import { painted } from "./painted.ts";
@@ -142,31 +143,31 @@ const Up = ({ good: g, big, uid, gold, style }: { readonly good: Good; readonly 
 
 /** A card as the machine has it on a phone: its picture, cost, name and price over all that it says. */
 function Line({ face, price }: { readonly face: CardFace; readonly price: ReactNode }) {
-  const cost = useStore().skin.card?.cost, px = useTextPx(), words = px(14);
+  const cost = useStore().skin.card?.cost, px = useTextPx(), words = px(14), fits = useFits<HTMLSpanElement>(true), name = useFits<HTMLSpanElement>(true);
   return (
-    <span data-card-line={face.title} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, boxSizing: "border-box", padding: "4px 5px", textAlign: "left", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--k)", borderRadius: 8, fontSize: words }}>
+    <span ref={fits} data-card-line={face.title} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3, boxSizing: "border-box", padding: "4px 5px", textAlign: "left", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--k)", borderRadius: 8, fontSize: words }}>
       <span className="display" style={{ display: "flex", alignItems: "center", gap: 5, lineHeight: 1 }}>
         {/* Twelve lights leave a long name no room beside a picture. */}
         {face.art !== null && !(Number(face.cost) > 9) && <span aria-hidden="true" style={{ flex: "none", width: 34, height: 26, overflow: "hidden", display: "grid", placeItems: "center" }}><Art artKey={face.art} w={34} h={26} /></span>}
         <span style={{ position: "relative", flex: "none", display: "inline-flex" }}>{cost?.(face, { form: "phone", w: 72 })}</span>
-        <span style={{ flex: "1 1 0", minWidth: 0 }}>{titleOf(face)}</span>
+        <span ref={name} style={{ flex: "1 1 0", minWidth: 0 }}><span style={{ display: "block" }}>{titleOf(face)}</span></span>
         {price}
       </span>
-      <span className="card-text" data-words="rules" style={{ fontFamily: "var(--font-body)", lineHeight: 1.17 }}><RulesText text={wordsOf(face)} size={words} tips={false} /></span>
+      <span data-fits="" className="card-text" data-words="rules" style={{ fontFamily: "var(--font-body)", lineHeight: 1.17 }}><RulesText text={wordsOf(face)} size={words} tips={false} /></span>
     </span>
   );
 }
 
 /** On a phone a card is a line with all its words, and an artifact its picture and its name: hung as cards, five beside three were too narrow to be read to the end. */
-function Shelf(props: { readonly good: Good; readonly uid: number; readonly taken: Taken; readonly gold: number; readonly big: Size; readonly x: string; readonly at: readonly [row: number, column: number] }) {
-  const { good: g, big } = props, was = useRef(g.sold), falls = g.sold && !was.current, up = g.key !== null && props.taken.up === g.key;
+function Shelf(props: { readonly good: Good; readonly uid: number; readonly taken: Taken; readonly gold: number; readonly big: Size; readonly low: boolean; readonly x: string; readonly at: readonly [row: number, column: number] }) {
+  const { good: g, big } = props, was = useRef(g.sold), falls = g.sold && !was.current, up = g.key !== null && props.taken.up === g.key, fits = useFits<HTMLSpanElement>(props.low && g.thing !== undefined);
   const price = <Price good={g} small />;
   return (
     <>
       <span style={{ gridRow: props.at[0] + 1, gridColumn: props.at[1] + 1, minWidth: 0, minHeight: 0, display: "flex", ...(falls ? { animation: "p-fall 620ms cubic-bezier(.5,0,.9,.6) forwards", pointerEvents: "none" } : g.sold ? { visibility: "hidden" } : {}) }}>
         <span {...(g.key === null ? {} : props.taken.on(g.key))} style={{ flex: 1, minWidth: 0, display: "flex" }}>
           <ActionButton goods actionKey={g.key} className="i-bare p-good" reason="You have too few cookies." style={{ flex: 1, minWidth: 0, display: "flex" }} tip={null}>
-            {g.face !== undefined ? <Line face={faceOf(g.face, props.uid)} price={price} /> : <span className="i-note" style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly", boxSizing: "border-box", padding: "3px 2px", textAlign: "center" }}><Pic id={g.id} s={38} /><b className="display" style={{ fontSize: 12.5, lineHeight: 1 }}>{g.thing!.name}</b>{price}</span>}
+            {g.face !== undefined ? <Line face={faceOf(g.face, props.uid)} price={price} /> : <span className="i-note" ref={fits} style={{ flex: 1, minWidth: 0, display: "flex", boxSizing: "border-box", padding: "3px 2px", textAlign: "center" }}><span style={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-evenly" }}><Pic id={g.id} s={38} /><b className="display" style={{ fontSize: 12.5, lineHeight: 1 }}>{g.thing!.name}</b>{price}</span></span>}
           </ActionButton>
         </span>
       </span>
@@ -201,8 +202,10 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
   const url = painted(`shop.${Math.min(props.act, 3)}`), left = url !== null ? size.w - body - (phone ? 34 : 60 * u) : (size.w - body) / 2, panel = left - (phone ? 18 : 34 * u);
   const taken = useTaken(props.now), big = phone ? { w: 144, h: 200 } : { w: 236 * u, h: 329 * u };
   const flap = useTip({ title: `Put a card in: ${shop.removalPrice} cookies`, line: props.flap.line }), takes = useTip({ title: "Takes cookies only", line: `You have ${props.gold}.` });
+  // With a browser's bars on the phone the column at the right has no room for the flap's words, nor a shelf for a thing's name.
+  const low = phone && h < 385, fits = useFits<HTMLDivElement>(low);
   const put = (
-    <UiButton control={TAKE_OUT.open} tip={flap} label={`Put a card in, and it is gone: ${shop.removalPrice} cookies`} disabled={!props.flap.can} onClick={props.onFlap} {...(props.flap.ends ? { attrs: { "data-removal-ends": "true" } } : {})} style={{ flex: phone ? "1 1 0" : "none", height: phone ? "auto" : 74 * u, background: "var(--k)", border: "4px solid var(--k)", borderRadius: 0, boxShadow: "none", padding: 0, minHeight: 0, textTransform: "none", display: "flex", alignItems: "stretch", opacity: 1 }}>
+    <UiButton control={TAKE_OUT.open} tip={flap} label={`Put a card in, and it is gone: ${shop.removalPrice} cookies`} disabled={!props.flap.can} onClick={props.onFlap} {...(props.flap.ends ? { attrs: { "data-removal-ends": "true" } } : {})} style={{ flex: low ? "1 0 auto" : phone ? "1 1 0" : "none", height: phone ? "auto" : 74 * u, background: "var(--k)", border: "4px solid var(--k)", borderRadius: 0, boxShadow: "none", padding: 0, minHeight: 0, textTransform: "none", display: "flex", alignItems: "stretch", opacity: 1 }}>
       <span style={{ flex: 1, display: "flex", flexDirection: phone ? "column" : "row", alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, background: "var(--sack-2)", borderBottom: "8px solid var(--k)", color: "var(--sheet)", fontFamily: "var(--font-body)", fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)", ...(phone ? { padding: 4, lineHeight: 1.15 } : {}) }}>
         <span>{shop.removalUsed ? "The flap is shut." : "Put a card in here, and it is gone."}</span>{!shop.removalUsed && <b className="display" style={{ padding: "1px 10px 2px", background: "var(--sheet)", color: "var(--letters)", border: "2.5px solid var(--k)", fontSize: "var(--fs-lg)", lineHeight: 1.1 }}>{shop.removalPrice}</b>}
       </span>
@@ -211,7 +214,7 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
   // Two cards beside each other and the artifacts at the end, each in a row of its own; what is taken up stands over its own column.
   const lines = Math.max(Math.ceil(shop.cards.length / 2), shop.relics.length), shelves = phone && (
     <div style={{ position: "relative", flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "1fr 1fr 82px", gridTemplateRows: `repeat(${lines}, minmax(0, 1fr))`, gap: 5, padding: "5px 1px 8px" }}>
-      {goods.map((g, i) => <Shelf key={`${g.id}${i}`} good={g} uid={2000 + i} taken={taken} gold={props.gold} big={big} x={g.thing !== undefined ? "84%" : i % 2 === 0 ? "22%" : "65%"} at={g.thing !== undefined ? [i - shop.cards.length, 2] : [i >> 1, i % 2]} />)}
+      {goods.map((g, i) => <Shelf key={`${g.id}${i}`} good={g} uid={2000 + i} taken={taken} gold={props.gold} big={big} low={low} x={g.thing !== undefined ? "84%" : i % 2 === 0 ? "22%" : "65%"} at={g.thing !== undefined ? [i - shop.cards.length, 2] : [i >> 1, i % 2]} />)}
     </div>
   );
   return (
@@ -227,13 +230,13 @@ export function MachinePage(props: Place & { readonly shop: FenceView; readonly 
           </div>
           {!phone && put}
         </div>
-        <div style={{ width: side, flex: "none", padding: phone ? "14px 12px 10px" : `${28 * u}px ${22 * u}px ${20 * u}px`, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: phone ? 8 : 18 * u, alignItems: "stretch" }}>
+        <div ref={fits} style={{ width: side, flex: "none", padding: phone ? "14px 12px 10px" : `${28 * u}px ${22 * u}px ${20 * u}px`, boxSizing: "border-box" }}><div style={{ height: "100%", display: "flex", flexDirection: "column", gap: phone ? 8 : 18 * u, alignItems: "stretch" }}>
           <span className="display" style={{ background: "var(--sheet)", color: "var(--letters)", border: "4px solid var(--k)", padding: phone ? "4px 10px" : "10px 14px 12px", fontSize: phone ? "var(--fs-lg)" : 34 * u, lineHeight: 1.05, textAlign: "center" }}>Takes cookies only.</span>
           <span {...takes} role="img" aria-label={`You have ${props.gold} cookies`} className="display" style={{ background: "var(--k)", color: "var(--sheet)", border: "4px solid var(--sack)", outline: "3px solid var(--k)", padding: phone ? "2px 8px" : "8px 12px", fontSize: phone ? "var(--fs-lg)" : 40 * u, lineHeight: 1.1, textAlign: "center" }}>{props.gold}</span>
           {!phone && <svg aria-hidden="true" viewBox="0 0 200 180" style={{ width: "100%", flex: "1 1 0", minHeight: 0, animation: "p-hum 90ms linear infinite" }}>{Array.from({ length: 12 }, (_, i) => <rect key={i} x={34 + (i % 3) * 46} y={8 + Math.floor(i / 3) * 32} width="38" height="25" rx="3" fill="var(--sack)" stroke="var(--k)" strokeWidth="4" />)}<path d="M30 146H170M30 158H170M30 170H170" stroke="var(--k)" strokeWidth="5" /></svg>}
           {phone && put}
           <ActionButton actionKey={props.leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { marginTop: "auto", padding: "6px 12px" } : undefined}>Go on</ActionButton>
-        </div>
+        </div></div>
       </div>
     </Page>
   );

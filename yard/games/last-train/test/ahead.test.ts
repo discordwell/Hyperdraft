@@ -16,7 +16,7 @@ import { aimAhead, givenBy, playAhead, turnAhead } from "../mechanics/train/fore
 import { parsePayload } from "../mechanics/train/payload.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { fightStart, trainOf } from "../players/record.ts";
-import { drag } from "../content/foes/rows.ts";
+import { drag, onCar } from "../content/foes/rows.ts";
 import { done, encOf, endsAsSaid, flat, hold, holdFire, holdNow } from "./helpers/ahead.ts";
 import { foe, scene } from "./helpers/scene.ts";
 import { edit } from "./helpers/train-fixture.ts";
@@ -194,4 +194,20 @@ it("an end of the turn after which one Cinder of a big draw pile may come up is 
     burned++;
   }
   expect(burned).toBeGreaterThan(0);
+});
+
+// 26 December, a check of what the text tells: of the Drovers, whose move smoke hides, a win was said that one of their three
+// moves undoes, by the carriage it takes.
+it("a win over a foe whose move is hidden is said where it comes with each move he may make, and only there", () => {
+  const { s, game: own } = scene({ cars: ["headbutt", "headbutt", "headbutt"], foes: [foe([[drag(0)], [onCar(20, "car:middle")]], 200, { smoke: true })] });
+  const him = encOf(s)!.enemies[0]!, moves = own.content.enemies[him.enemy]!.pattern.actions.map((a) => a.id), wins = { any: 0, all: 0 };
+  for (let hp = 1; hp <= 40; hp++) {
+    const as = (action = moves[0]!) => edit(s, (es) => void Object.assign(es.enc.enemies[0]!, { hp, intent: { action, hesitate: false } }), own);
+    const won = moves.map((action) => done(own, as(action), "").won), said = turnAhead(own, as(), "")!;
+    expect([hp, said.won, said.foes[String(him.uid)]!.falls !== null]).toEqual([hp, won.every((x) => x), won.every((x) => x)]);
+    wins.any += won.some((x) => x) ? 1 : 0;
+    wins.all += said.won ? 1 : 0;
+  }
+  expect(wins.all).toBeGreaterThan(0);
+  expect(wins.any).toBeGreaterThan(wins.all);
 });

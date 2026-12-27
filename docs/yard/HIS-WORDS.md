@@ -42,6 +42,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - A trade that is only health for health is a sum: "do I pull the trigger now or do I pull the trigger later?" (12-22)
 
 **Fights**
+- Of races whose ships share their weapons: "I haven't seen a race/weapon identity yet so it's just words." (12-26) Of a last boss that only falls on you every few turns: "a decent puzzle encounter but disappointing for a final boss." (12-26)
 - "Enemies should be attacking more and blocking less, though that will make them tougher... maybe it's fine for early game?" (12-25)
 - No dull plan may win: not "move it so you're not being shot at and you can shoot at them, rinse and repeat". (12-22)
 - The best play has to be fun too: a card that came along from the end of one fight to the next "leads to optimal play being unfun where people
@@ -80,6 +81,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   gameplay hints I think that's actually good." (12-24)
 - "You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map." On every page of a
   run the corner holds deck, map, wiki, menu, in this order; M opens the map over the page, whole, and shuts it, D the deck. (12-24)
+- "If you're adding sound, it needs to have a mute button." On every page, the title, the story and the last one too, stands a speaker, in the corner before
+  the menu: one press and nothing is heard, S does the same. (12-27)
 - "It would be good if you could reorder the cards in your hand / there were a place to the side of your hand you could drag the [kept] card to." (12-25)
   Of the map: "a toggle to show which presents do what, help me plan out my route". (12-25) What a choice depends on can be laid out all at once.
 - Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
@@ -100,6 +103,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
 
 **The look**
+- Enemies may be there "because I wanted you to have some enemies that actually looked pleasant to fight." (12-26) Scenes built with modelling tools and then finished by the picture tool with style references, "to have it draw multiple images but to be consistent." (12-26)
 - "These deckbuilders should have the production quality of a professionally made game." (12-23)
 - "Fully illustrated and animated games." (12-02) Not "primarily orange/black". (12-03)
 - Every blow is seen: "it had every attack animated". (12-13, to Codex)
@@ -115,6 +119,7 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept."
 
 **The story**
+- A run's own record as "a way to make a dynamically generated story": pages "from component pieces--e.g. which boss you fought, how well you're doing, how long you're taking, story events encountered / choices made." (12-26)
 - A world we choose: "just don't use the same tired AI tropes of dreams and light". (12-22)
 - "Roguelikes are usually better with a story that is invisible if you have to have one." (12-23) "A lot of the story is told in the gameplay."
 - Of two games: "There are a lot of words and they just mean nothing." (12-23) No line whose only work is to sound.

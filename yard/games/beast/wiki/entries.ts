@@ -4,17 +4,18 @@
 //
 // A line says how it plays, the plain fact.
 
-import type { GameState, Op } from "../../../packages/core/src/index.ts";
-import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
+import type { EnemyId, GameState, Op } from "../../../packages/core/src/index.ts";
+import type { ComesInto, OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 import type { Address, Row } from "../../../packages/wiki/src/entries.ts";
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/pool/skeleton.ts";
 import { trophyId } from "../content/keys.ts";
-import { UNDEALT } from "../content/undealt.ts";
+import { UNMET } from "../content/undealt.ts";
 import { firstOf } from "../content/units.ts";
+import { caseDataOf, risenIn } from "../mechanics/cage/data.ts";
 import { PODS_SAY } from "../mechanics/cage/foes/scp_173.ts";
-import type { CageState } from "../mechanics/types.ts";
+import type { CageState, GateWay } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { HOW } from "./hints.ts";
@@ -141,7 +142,7 @@ const GROUPS: NonNullable<OwnEntries["groups"]> = [
   { id: "dares", name: "Dares", line: "Bet health on your next door, and win money." },
   { id: "any", name: "Good in any deck", chip: "Any deck", line: "They ask for nothing else in your deck." },
   { id: "starter", name: "You start with these", chip: "Starters", line: `${starterDeck.length} cards, of ${new Set(starterDeck).size} kinds.` },
-  { id: "junk", name: "On Hard only", chip: "Hard", line: "It is in your deck from the start, and you can't play it." },
+  { id: "junk", name: "On Hard only", chip: "Hard", line: "It is in your deck from the start, and it does nothing." },
 ];
 
 /** What a card does, by the words a player looks for it with. */
@@ -212,14 +213,45 @@ function unhidden(s: GameState): GameState {
   return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [CAGE]: found as unknown as NonNullable<typeof enc.mech>[string] } } } };
 }
 
+/**
+ * The Doorman's fight as he is about to be shut in the first time, behind more bars than he and whoever he brings can break:
+ * he is back as this turn ends. Nobody waits behind his doors: who comes through them is each run's own, and a sign would name them.
+ */
+function shutIn(s: GameState): GameState {
+  if (s.screen.screen !== "encounter") return s;
+  const { enc } = s.screen, cage = enc.mech?.[CAGE] as unknown as CageState;
+  const held: CageState = { ...cage, bars: 999, inCage: enc.enemies.map((e) => e.uid as unknown as number), waiting: [] };
+  return { ...s, screen: { ...s.screen, enc: { ...enc, mech: { ...enc.mech, [CAGE]: held as unknown as NonNullable<typeof enc.mech>[string] } } } };
+}
+
+/** Whoever is in the cage stays there: SCP-2317 tears off a second chain where it breaks in, and the locks the Doorman throws are gone too soon. */
+const holdsTheDoor: ComesInto["ends"] = (ways) => ways.find((a) => a.t === "endTurn" && a.payload === "hold");
+
 /** The rooms one hand long, by their fights' ids, each the id of its event too. */
 const ONE_HAND: Readonly<Record<string, string>> = Object.fromEntries(events.filter((v) => v.kind === "one-hand").map((v) => [v.id, v.id]));
 
-/** What hits by the cards that are played, so that no turn of it is known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone). */
-const NO_TURNS: readonly string[] = ["beast_a3_gate_fire"];
+/**
+ * Of whom no table of turns is made: what hits by the cards that are played or by the chains that are off, so that no turn of it is
+ * known beforehand (SCP-457 as Act 3's end, 2026-12-24: his line stands alone), and what makes no move at all.
+ */
+const NO_TURNS: readonly string[] = ["beast_a3_gate_fire", "beast_a3_celebrant", "beast_a3_scp_2317"];
+
+/** What the Doorman comes back with in each of the ways he fights (content/act3/ways.ts): his second form has one name and a page for each. */
+const BRINGS: Readonly<Record<GateWay, string>> = { queue: "with everything you walked past", chains: "with SCP-2317", fire: "with SCP-457" };
+/** Who is met in no fight but his, once he is out again. */
+const WITH_HIM: readonly string[] = ["beast_a3_scp_2317", "beast_a3_celebrant", "beast_a3_scp_457"];
+/** The Doorman's fights, one for each way he comes: who he is when he is back, and who is met there and nowhere else. */
+const GATES = Object.values(game.content.cases).flatMap((c) =>
+  (({ gate, calls = [] }) => (gate?.fight === "doorman" ? [{ at: c.id, risen: gate.risen, comes: gate.comes, met: [gate.risen, ...calls.filter((id) => WITH_HIM.includes(id))] }] : []))(caseDataOf(game, c.id)),
+);
+/** A line of a fight, where the Doorman's second form is named: with a link to the page of the one who stands there. */
+const toHisPage = (fight: string, line: string): string => {
+  const risen = risenIn(game, fight);
+  return risen === undefined ? line : line.replaceAll(game.content.enemies[risen as EnemyId]!.name, `[e:${risen}]`);
+};
 
 /** Every kind that somebody meets (content/undealt.ts). */
-const MET = Object.values(game.content.enemies).filter((e) => !UNDEALT.includes(e.id));
+const MET = Object.values(game.content.enemies).filter((e) => !UNMET.includes(e.id));
 
 /** What shows best what each word means, for its page's picture. */
 const SHOWS: Readonly<Record<string, Address>> = {
@@ -261,10 +293,12 @@ export const entries: OwnEntries = {
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
-  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages.
-  beside: Object.fromEntries(
-    MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`]),
-  ),
+  // Who is met in two acts, at each act's size (content/units.ts `firstOf`): one name on two pages. And the Doorman's second form, on three.
+  beside: {
+    ...Object.fromEntries(MET.filter((e) => MET.some((x) => x !== e && firstOf(x.id) === firstOf(e.id))).map((e) => [`e:${e.id}`, `of Act ${e.acts[0]}`])),
+    ...Object.fromEntries(GATES.map((g) => [`e:${g.risen}`, BRINGS[g.comes]])),
+    ...Object.fromEntries(WITH_HIM.map((id) => [`e:${id}`, "with the Doorman"])),
+  },
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
@@ -277,8 +311,8 @@ export const entries: OwnEntries = {
   foes: Object.fromEntries(
     MET.flatMap(({ id }) => {
       const rule = firstRule(game, id);
-      const from = FROM_THE_WIKI[id];
-      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
+      const from = FROM_THE_WIKI[id], gate = GATES.find((g) => g.met.includes(id));
+      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(gate === undefined ? {} : { comesInto: { fight: gate.at, from: shutIn, ends: holdsTheDoor } }), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // The trophies that are SCPs (2026-12-25): the one line said of each, what The Eye Pods are to SCP-173, and its page there.
@@ -289,7 +323,7 @@ export const entries: OwnEntries = {
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.
-  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines))),
+  fightLines: (id) => (id in ONE_HAND ? [] : caseParts(game, id).flatMap((p) => (p.title === "Prize money" ? [] : p.lines.map((line) => toHisPage(id, line))))),
   // Nobody falls here: who waits for an empty room comes in as the last one there is shut in.
   when: (fight, foe) => {
     const come = Object.values(game.content.cases).find((c) => c.id === fight)!.waves.flatMap((w) => (w.turn === null ? w.enemies.filter((s) => s.enemy === foe) : [])).length;
@@ -298,5 +332,5 @@ export const entries: OwnEntries = {
   // A room one hand long is told as the event it is: nobody trades blows in it (as asked, 2026-12-24).
   toldIn: ONE_HAND,
   // A card that left the pool is kept for the runs that hold one, and a foe no room deals (content/undealt.ts) for the fights saved with him; nobody finds them any more (as asked, 2026-12-25).
-  without: Object.fromEntries([...UNDEALT.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
+  without: Object.fromEntries([...UNMET.map((id) => [`e:${id}`, "no room deals it"] as const), ...[...GONE].map((card) => [card, "no run is offered it any more"] as const)]),
 };

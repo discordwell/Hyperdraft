@@ -146,7 +146,7 @@ export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel
 /** The lever's notches past End turn. */
 export type Pull = Exclude<Lever, "end">;
 /**
- * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
+ * What pulling the lever to a notch costs in energy, the Cinders it puts in the discard pile, and why it cannot be pulled
  * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
  * for a pull that does nothing, and off a turn. `barred`: no energy would pull it, for a fitting forbids it or the whole train is alight already.
  */
@@ -238,7 +238,7 @@ export type Berthed = { readonly flatcar: number; readonly card: number };
 
 /**
  * The presented view: every number that animates, folded event by event as the replay plays. The pack's, and the
- * train's cars, boarders and laid cards, and the ash pan (Heat and Drag are read off the page's observation: a spend of
+ * train's cars, boarders and laid cards (Heat and Drag are read off the page's observation: a spend of
  * Heat is told by no event, so they change when the replay ends).
  */
 export type LtView = {
@@ -248,8 +248,6 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
-  /** The Cinders in the ash pan. */
-  readonly pan: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
   /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go, `met` as her train runs into it. */
@@ -544,8 +542,6 @@ export const ZONE = {
   draw: "draw",
   discard: "discard",
   exhausted: "exhausted",
-  /** The ash pan: no pile, a count that Cinders fall into. */
-  pan: "pan",
   deck: "deck",
   reward: "reward",
   shop: "shop",
@@ -575,7 +571,7 @@ export const FALLS_HOME_MS = 300;
 export const COMES = { after: 420, ms: 320, goes: 460 } as const;
 
 /** Named controls (`data-control`); the shop's card removal has the shell's own (ui/TakeOut.tsx `TAKE_OUT`). */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", continueRun: "continue", settings: "settings", credits: "credits", details: "details", pan: "ash-pan" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "wide-open", done: "done-choosing", deck: "deck", map: "map", toTitle: "to-title", continueRun: "continue", settings: "settings", credits: "credits", details: "details" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -598,7 +594,6 @@ export const VALUE = {
   discard: "discard",
   heat: "heat",
   drag: "drag",
-  cinders: "cinders",
   restHeal: "rest-heal",
   choiceLeft: "choice-left",
 } as const;

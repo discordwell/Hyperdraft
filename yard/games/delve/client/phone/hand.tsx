@@ -28,6 +28,7 @@ import { MORE_COMES } from "../found.tsx";
 import { Pluses, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
 import { useMoves } from "../refused.tsx";
+import { LIP } from "../frame/room.ts";
 import { INK, cardFrame } from "../skin.tsx";
 import { HANGS, firstEms } from "../type.ts";
 import type { LeftChip } from "../left.tsx";
@@ -35,14 +36,16 @@ import { LeftChips, LitRing, litDelay } from "../left.tsx";
 import { MossTag } from "../lifts.tsx";
 import type { Faced } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { TAB_PAD_Y, phoneHandSlots, readFace } from "./fight.tsx";
+import type { HandLies } from "../pocket.tsx";
+import { Pocket } from "../pocket.tsx";
+import { TAB_PAD_Y, phoneHandPlaces, readFace } from "./fight.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useTextFactor } from "../../../../packages/shell/src/ui/text-px.ts";
 import { PICKED_TOP, SMALL, SmallCard, pickedAt } from "./small.tsx";
 import { useSaid } from "./words.tsx";
 
 /** A hand card as the fight draws it. */
-export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; /** How many levels more a free place would have it at (hand-lifts.tsx). */ readonly raised?: number | undefined; readonly order: number | null; readonly firing: boolean; readonly more?: boolean; /** Whether it is of use as the row stands (table.tsx `playsNow`); else it lies pale. */ readonly can: boolean };
+export type HandItem = { readonly uid: number; readonly tier: number; readonly width: number; readonly faced: Faced; readonly chips: readonly LeftChip[]; /** How many levels more a free place would have it at (hand-lifts.tsx). */ readonly raised?: number | undefined; readonly order: number | null; readonly firing: boolean; readonly more?: boolean; /** Whether it is of use as the row stands (table.tsx `playsNow`); else it lies pale. */ readonly can: boolean; /** Where in the hand it lies with none held (../hand.tsx `HandItem`). */ readonly rests: number };
 
 /** What a tab's drag carries: the small card, standing over the finger so the finger hides none of it. */
 const TAB_GHOST = { w: SMALL.held, h: 80 } as const;
@@ -67,7 +70,7 @@ function firstStands(first: string, room: number, high: number): { readonly px: 
  * A hand card's tab: a tap picks it up, a drag lays it, and a finger held on it opens its sheet, whole face and all, before
  * it lifts (as asked, 2026-12-23: "A held card must show its whole face while the finger is still down").
  */
-function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => void; readonly onHold: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
+function Tab(props: { /** It lies in the pocket, whose front comes up over its foot. */ readonly kept: boolean; readonly held: boolean; readonly onPress: (e: PointerEvent<HTMLDivElement>) => void; readonly onHold: () => void; readonly item: HandItem; readonly r: Rect; readonly px: number; readonly lh: number; readonly first: number; readonly pad: number; readonly aimed: boolean; readonly says: Says | null; readonly pan: boolean; readonly onDown: ((e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: () => void }) {
   const tip = useSaid(props.item.faced.said, { acts: true });
   const unheld = useRef(() => {});
   useEffect(() => () => unheld.current(), []);
@@ -86,8 +89,10 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     background: props.aimed ? "var(--focus)" : "var(--card)",
     color: props.aimed ? "var(--on-focus, var(--on-card))" : "var(--on-card)",
     opacity: pale ? 0.62 : 1,
-    transform: props.aimed ? "translateY(-6px)" : item.order === null ? undefined : "translateY(-3px)",
-    transition: `transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
+    zIndex: 1,
+    transform: ((up) => (up === 0 ? undefined : `translateY(${-up}px)`))((props.kept ? TAB_KEPT : 0) + (props.aimed ? 6 : item.order === null ? 0 : 3)),
+    // The place of the one in the air is where it will lie at once, so that it flies there.
+    transition: props.held ? "none" : `left var(--t-fast) ease-out, transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the
     // shell's ui/drag.ts `handRow`).
     touchAction: props.pan && props.onDown === undefined ? PAN_X : "none",
@@ -175,6 +180,8 @@ function PickedCard(props: { readonly l: PhoneFightLayout; readonly item: HandIt
   );
 }
 
+/** How far a tab stands out of the pocket: all that its front covers of it. */
+const TAB_KEPT = 6;
 /** The room over the hand's tabs that what rides on their top edge takes. */
 const CHIPS_OVER = 14;
 
@@ -182,8 +189,8 @@ const CHIPS_OVER = 14;
  * The hand's row of tabs in `l.hand`; a row too long for its room scrolls along. `reads`: a card's sheet is open. `foes`:
  * how far left the foes reach. `onHold`: a finger held on a card. `onLift`: a card of the hand or the course is in the air.
  */
-export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; readonly aim: number | null; readonly reads: boolean; readonly foes: number; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void; readonly onHold: (uid: number) => void; readonly onLift: () => void }) {
-  const tabs = phoneHandSlots(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width), useTextFactor());
+export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; /** How many of them lie in the pocket, and how many it holds. */ readonly lies: Pick<HandLies, "kept" | "holds">; readonly aim: number | null; readonly reads: boolean; readonly foes: number; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void; readonly onHold: (uid: number) => void; readonly onLift: () => void }) {
+  const { kept, holds } = props.lies, tabs = phoneHandPlaces(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width), holds === 0 ? null : kept, useTextFactor());
   // The card a finger is on says its words from the press on, where they stand once it is picked up, until it lifts or goes on.
   const [pressed, setPressed] = useState<{ readonly uid: number; readonly x: number; readonly y: number } | null>(null);
   const sheet = readFace(props.l.phone.sheet), dragged = useDragged();
@@ -209,10 +216,11 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
     {/* Each tab stands in the hand itself, with nothing round them all: the shell takes the outermost box that holds one card
         alone for that card's place (ui/hand/moves.ts `placesOf`). Regression (the way into Act 2 filmed on a phone,
         2026-12-24): with one card in the hand that was the whole row, and it came up three times its size as the next was dealt. */}
-    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
-      {props.hand.map((h, i) => {
+    <div data-zone={ZONE.hand} style={{ ...at({ ...props.l.hand, y: props.l.hand.y - CHIPS_OVER, h: props.l.hand.h + CHIPS_OVER + LIP.phone }), pointerEvents: "none", ...(tabs.scrolls ? { overflowX: "auto", overflowY: "hidden" } : {}), zIndex: "var(--z-live)" }}>
+      {tabs.pocket !== null && <Pocket r={{ ...tabs.pocket, y: tabs.pocket.y + CHIPS_OVER }} lies={props.lies} phone foot={LIP.phone} z={{ behind: 0, front: 2 }} />}
+      {props.hand.map((h, i) => ({ h, i })).sort((a, b) => a.h.rests - b.h.rests).map(({ h, i }) => {
         const r = tabs.slots[i]!;
-        return <Tab key={h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={{ ...r, y: r.y + CHIPS_OVER }} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />;
+        return <Tab key={h.uid} kept={i < kept} held={dragged === h.uid} onPress={(e) => setPressed({ uid: h.uid, x: e.clientX, y: e.clientY })} onHold={() => props.onHold(h.uid)} item={h} r={{ ...r, y: r.y + CHIPS_OVER }} px={tabs.px} lh={tabs.lh} first={tabs.first} pad={tabs.pad} aimed={props.aim === h.uid || h.firing} says={props.says(h.uid)} pan={tabs.scrolls} onDown={props.onDown?.(h.uid)} onPick={() => props.onPick(h.uid)} />;
       })}
     </div>
     </>

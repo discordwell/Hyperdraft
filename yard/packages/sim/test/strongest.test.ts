@@ -33,9 +33,11 @@ it("each game's trials are of the player it has now, and the numbers they were w
       expect(tried.filter((t) => t.on === "strongest" && /^--(draft |route bold)/.test(t.laid) && wonMore(t)), id).toEqual([]);
     }
     const whole = wholeOf(YARD, id);
-    // A trial can lay several things at once ("--ahead 4,4,600 --turned always buy relic:").
-    const without = (name: string, laid: string): string => laid.split(/ (?=--)/).reduce((n, thing) => n.replace(` ${thing}`, ""), name);
-    if (whole !== null) expect(tried.some((t) => without(nameOf(whole), t.laid) === t.on && nameOf(whole) !== t.on && wonMore(t)), `${id}: the whole player never won more than itself with less`).toBe(true);
+    // A trial can lay several things at once ("--ahead 4,4,600 --turned always buy relic:"), and one in another's place ("--draft plans" where it drafted by trials).
+    const things = (laid: string): string[] => laid.split(/ (?=--)/);
+    const without = (name: string, laid: string): string => things(name).filter((x) => !things(laid).some((y) => x.split(" ")[0] === y.split(" ")[0])).join(" ");
+    const wonAs = (t: Tried, name: string): boolean => wonMore(t) && name !== t.on && things(t.laid).every((x) => things(name).includes(x)) && without(name, t.laid) === without(t.on, t.laid);
+    if (whole !== null) expect(tried.some((t) => wonAs(t, nameOf(whole))), `${id}: the whole player never won more than itself with less, or with another in its place`).toBe(true);
     for (const t of tried) {
       if (t.numbers !== undefined) expect(readRouteNumbers(read(t.numbers)).game).toBe(id);
       else if (t.laid.startsWith("--route ") && boldOf(t.laid.slice("--route ".length)) === null) expect(wonMore(t), `${id}: ${t.laid} won, and its numbers are not kept`).toBe(false);

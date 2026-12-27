@@ -57,7 +57,7 @@ import { cardPicture } from "./pictured.tsx";
 import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
 import type { Feet, RoomNow } from "./one-hand.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, doorNeeds, sideDoor } from "./side-door.ts";
-import { BURNING, PIZZA_BOX, SIDE_DOOR } from "./skin/names.ts";
+import { BURNING, IN_THE_FURNACE, PIZZA_BOX, SIDE_DOOR } from "./skin/names.ts";
 import { type Fire457, eaten, firesFor } from "./skin/fire-now.ts";
 import { bodyKind, isPenned } from "./skin/foe-bodies.ts";
 import { DOORMAN_READY, eyesShut, halvedWeight, inWall, keysOn, memoryOn, readyFor, shutAs, stanced, teethOn } from "./skin/foe-acts.ts";
@@ -77,11 +77,11 @@ import { ART, HERO, RUTH_FIGURE, SCENE_FIGURE, dueOf, handUp, thingFigure } from
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { opensShot } from "./last-opens.ts";
-import { CAGE_BODY, HAND_ON, HUDDLE, backFirst, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, atFurnace, backFirst, behindThem, cageLeast, cagedLines, halfIn, barsRound, cellReach, closesUp, gapStand, inRanks, lastRoom, rowRoom, sharesOf, standsBehind } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { BAR_H as PHONE_BAR, wrap } from "./phone/rect.tsx";
-import { cageBow, chainedNow, huge, lockHangs } from "./chained.tsx";
+import { cageBow, chainedNow, comesUp, huge, lockHangs } from "./chained.tsx";
 import { fromHim } from "./skin/lock-throw.ts";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, corners, handSides } from "./corners.ts";
@@ -743,7 +743,7 @@ export type LayoutInput = {
   readonly sideDoor?: ReadonlyMap<number, "waits" | "in">;
   /** Somebody comes in by the side door in this room, or has: the last of the row keeps the room that door takes, all fight. */
   readonly hasSideDoor?: boolean;
-  /** The Doorman's furnace stands in the room (`furnaceNow`): he stands past it, and his next move hangs over its arch, for the fire is what hits. */
+  /** The Doorman's furnace stands in the room (`furnaceNow`): he stands past it, and his next move hangs over its arch, for the fire is what hits. Nobody else's does. */
   readonly furnace?: boolean;
   /** The room where SCP-2317 comes to stand in the cage (`HAND_ON`). */
   readonly chains?: boolean;
@@ -846,8 +846,10 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
     const signed = signsLaid(i.oneHand, middles, to + GAP / 2 - column - by, false);
     const back = ground - signed.deep;
-    // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
-    const talls = row.map((uid, k) => Math.min(styled(uid), shares[k]! / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
+    // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box. The Doorman
+    // Unlocked has the whole row (shares.ts `behindThem`), and where that ends sooner he stands further left and is no smaller.
+    const holds = (uid: number, k: number): number => (behindThem(row, furnace, size(uid)) ? rowW - column : shares[k]!);
+    const talls = row.map((uid, k) => Math.min(styled(uid), holds(uid, k) / 2 / Math.max(size(uid).reach, BOX_HALF), back - ceiling - INTENT_H - 12));
     return { widths, starts, shares, middles, signed, back, talls };
   };
   // The row ends sooner by as much as keeps all of its last inside the picture (asked for, 2026-12-23). Regression: a thing
@@ -880,10 +882,10 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     const x = middles[k]!.x;
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const at = ranks?.get(uid);
-    const own = at === undefined ? stand(thingFigure(uid), x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, Math.min(0, size(uid).air ?? 0), ground - at.lift);
-    const s: Stand = furnace === null ? own : { ...own, intent: { x: furnace.x + furnace.w / 2, y: furnace.y + 4 } };
-    homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
+    const at = ranks?.get(uid), behind = behindThem(row, furnace, size(uid));
+    const own = at === undefined ? stand(thingFigure(uid), behind ? standsBehind(x, size(uid).reach * talls[k]!, from, furnace) : x, talls[k]!, size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, Math.min(0, size(uid).air ?? 0), ground - at.lift);
+    const s: Stand = !atFurnace(furnace, size(uid)) ? own : { ...own, intent: { x: furnace!.x + furnace!.w / 2, y: furnace!.y + 4 } };
+    homes.push(boxOf(s, size(uid).reach), boxOf(s, Math.max(cellReach(size(uid).reach), rightOf(uid))), { x: Math.round(s.intent.x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, limit, size(uid).reach) : null;
@@ -893,7 +895,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
     }
     const stood: Stand = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : { ...s, feet: { ...s.feet, x: s.feet.x - near }, intent: { ...s.intent, x: s.intent.x - near } };
     stands.set(s.id, stood);
-    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true ? { back: true as const } : {}) });
+    things.push({ figure: s.id, box: boxOf(stood, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose", ...(at?.back === true || behind ? { back: true as const } : {}) });
   });
   backFirst(things);
   // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side
@@ -1488,7 +1490,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // It is there from the moment its locks and its fingers are (fight.tsx `cageNow`). Regression (filmed, 2026-12-24): they held an empty cage for two and a half seconds.
     const inThere = turn?.cage ?? cageOf(o), came = cameIn(m).flatMap((e) => lineOf(cageOf(m.obs), e.uid as unknown as number) ?? []);
     const chained = ownStage() ? chainedNow(m, inThere === null || came.length === 0 ? inThere : { things: [...inThere.things, ...came] }) : null;
-    const it = chained === null ? null : huge(chained, l.cage, "phone" in l ? PHONE_BAR : l.stage.y, { strains: (held ?? inThere)?.door.press === "burst" && m.told?.burst !== true, beside: l.things.some((t) => t.stand === "cage") }, l.stage);
+    const it = chained === null ? null : huge(chained, l.cage, "phone" in l ? PHONE_BAR : l.stage.y, { strains: (held ?? inThere)?.door.press === "burst" && m.told?.burst !== true, beside: l.things.some((t) => t.stand === "cage"), comes: comesUp(m) }, l.stage);
     if (it !== null) figures.push(it.it, it.hand);
     // Where the lock hangs that the Doorman throws, for his arm to reach (skin/lock-throw.ts).
     const thrower = chained?.flies === undefined ? undefined : l.stands.get(thingFigure(chained.flies.by));
@@ -1496,7 +1498,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // SCP-457 in the Doorman's furnace, from when he is out of his cell with it: where the page lays the arch out (furnace.tsx).
     const lit = ownStage() && l.furnace !== undefined && m.told?.gate !== "changes" ? furnaceNow(m) : null, arch = l.furnace;
     const fire: Fire457 | null = lit === null ? null : { fed: eaten(lit.of === null ? 0 : (now(lit.of)?.foe?.fire?.fed ?? 0)), strikes: lit.of !== null && m.told?.strikes === thingFigure(lit.of) ? firesFor(m.told.sends) : null, shut: lit.of === null, opens: m.told?.gate === "free" };
-    if (fire !== null) figures.splice(1, 0, { id: "burning", art: BURNING, faces: "left", feet: local({ x: arch!.x + arch!.w / 2, y: arch!.y + arch!.h }), height: arch!.h, weight: "heavy", kind: "bystander", dark: false });
+    if (fire !== null) figures.splice(1, 0, { id: IN_THE_FURNACE, art: BURNING, faces: "left", feet: local({ x: arch!.x + arch!.w / 2, y: arch!.y + arch!.h }), height: arch!.h, weight: "heavy", kind: "bystander", dark: false });
     const stored = cageOf(o)?.stored;
     if (stored !== undefined) figures.splice(1, 0, ...asleepInside(stored, { x: l.cage.x - l.stage.x, w: l.cage.w }, hero.feet.y - l.stage.y, hero.height));
     const aside = sceneAsideOf(g, enc.case.id as string);
@@ -1505,7 +1507,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
     // The Doorman's own last door is as dark as a boss's, and nobody in the room stirs, but for what he fought by: that goes
     // with him (SCP-2317 back down, the fire in his furnace out).
-    const ends = [...(it === null ? [] : [it.it.id, it.hand.id]), ...(fire === null ? [] : ["burning"])];
+    const ends = [...(it === null ? [] : [it.it.id, it.hand.id]), ...(fire === null ? [] : [IN_THE_FURNACE])];
     const hisLast = inForGood(m) === "still", shutLast = hisLast ? "boss" : lastShut(m);
     // SCP-1471 is not there while his camera is off (filming.tsx).
     const unseen = offFilm(m) ? cagedOf(m).filter((c) => c.enemy === SCP_1471).map((c) => thingFigure(c.uid)) : [];
@@ -1717,7 +1719,7 @@ export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | u
 /** What equal cards share, by which they stand once in a list with their count: the card, its tier, and what this fight made of it. */
 export const likeOf = (o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier"> & { readonly uid: unknown }): string => `${c.card} ${c.tier} ${forThisFight(o, c.uid as number)?.line ?? ""}`;
 
-/** A card's face at its tier, or null for a card never played (junk) or one the pack lacks. */
+/** A card's face at its tier, or null for Hard's junk, which has none, or one the pack lacks. */
 export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
   const def = defOf(o, c.card as string);
   if (def === null || def.type === "junk") return null;
@@ -1726,7 +1728,7 @@ export function faceDef(o: Pick<Observation, "run"> | null, c: OfCard) {
 
 /**
  * A card's Loud number at its tier (2.3: shown on the card as a speaker and a number): the one its own words say under
- * the run's trophies, or null for a quiet card or one that is never played (Hard's junk).
+ * the run's trophies, or null for a quiet card, Hard's junk among them.
  * Regression (a first-time player, 2026-12-22): it was the number printed, so under Second Camera an aimed card's horn
  * said 1 and its words Loud 2. Hold It In's counts from 0 up, so its 0 is a number.
  */
@@ -1998,7 +2000,7 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: OfCard): GlyphN
  * of bars wore one glyph and neither said how many.
  */
 export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): readonly CardNumber[] {
-  // A card never played (Hard's junk) wears the empty ring of a move lost where another's numbers stand: it does
+  // Hard's junk wears the empty ring of a move lost where another's numbers stand: it does
   // nothing. Regression (G2 r2 p0, the first-timer 6, 2026-12-17): Buffering's face in the drawers was blank below its
   // picture, and read as a card whose words failed to draw.
   if (defOf(o, c.card as string)?.type === "junk") return [{ glyph: "lost", n: null }];

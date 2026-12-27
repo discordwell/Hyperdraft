@@ -1,0 +1,8 @@
+# Puts a cut painting into the game and says its numbers. python3 enter.py NAME CUT.png [CLAY.png] [--turn DEG] [--wide N] [--out DIR]
+# NAME.webp: cut close with 6 clear dots round it, N dots wide. CLAY.png with its CLAY.json gives the ends of its engines; --turn turns a painting that leans level again.
+import sys, json, os, argparse; from PIL import Image; import numpy as np
+A = argparse.ArgumentParser(); A.add_argument('name'); A.add_argument('cut'); A.add_argument('clay', nargs='?'); A.add_argument('--turn', type=float, default=0); A.add_argument('--wide', type=int, default=1200); A.add_argument('--out', default='.'); a = A.parse_args(); box = lambda im: im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+im = Image.open(a.cut).convert('RGBA'); im = im.rotate(a.turn, expand=True, resample=Image.BICUBIC) if a.turn else im; b = box(im); im = im.crop(b); k = (a.wide-12)/im.width; im = im.resize((a.wide-12, round(im.height*k)), Image.LANCZOS); o = Image.new('RGBA', (a.wide, im.height+12), (0, 0, 0, 0)); o.paste(im, (6, 6)); o.save(f'{a.out}/{a.name}.webp', quality=88, method=6)
+A_ = np.asarray(o.getchannel('A')) > 100; ys, xs = np.where(A_); left = xs.min(); tip = [int(left), int(np.median(ys[xs < left+6]))]; near = lambda x: (lambda c: [int(c.min()), int(c.max())] if len(c) else None)(ys[abs(xs-x) < 3]); say = {'w': a.wide, 'h': o.height, 'middle': [int(xs.mean()), int(ys.mean())], 'bow': tip, 'thick at middle': near(a.wide//2)}
+if a.clay: c = Image.open(a.clay).convert('RGBA'); q = box(c); J = json.load(open(a.clay[:-4]+'.json')); f = (a.wide-12)/(q[2]-q[0]); g = (o.height-12)/(q[3]-q[1]); say['fires'] = [[round(6+(x-q[0])*f), round(6+(y-q[1])*g), round(r*f)] for x, y, r in J['fires']]
+print(a.name, json.dumps(say))

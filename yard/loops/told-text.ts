@@ -75,11 +75,17 @@ export class Interface {
 
   /**
    * What its wiki says of each of these, for what the page has behind a press on a thing; those it does not know are left
-   * out. Asked at one state for all of them, one after the other: the first answer in a run takes half a minute.
+   * out. Asked at one state for all of them, the first alone: it takes half a minute, and what it made is there for the others.
    */
   async wiki(name: string, titles: readonly string[]): Promise<ReadonlyMap<string, string>> {
     const out = new Map<string, string>();
-    for (const t of titles) await run(this.tree, ["wiki", t, "--anyway", "--dir", join(this.at, name)], this.env).then((said) => out.set(t, said), () => undefined);
+    const ask = (t: string): Promise<unknown> => run(this.tree, ["wiki", t, "--anyway", "--dir", join(this.at, name)], this.env).then((said) => out.set(t, said), () => undefined);
+    const [first, ...left] = titles;
+    if (first !== undefined) await ask(first);
+    const next = async (): Promise<void> => {
+      for (let t = left.shift(); t !== undefined; t = left.shift()) await ask(t);
+    };
+    await Promise.all(Array.from({ length: 4 }, next));
     return out;
   }
 

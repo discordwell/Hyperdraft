@@ -6,8 +6,9 @@
 import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import type { BodyKind } from "../client/skin/foe-bodies.ts";
+import { PREFIX } from "../content/keys.ts";
 
-export const KIND_LANDS = ["lands.paws", "lands.heap", "lands.stone", "lands.person"] as const;
+export const KIND_LANDS = ["lands.paws", "lands.heap", "lands.stone", "lands.person", "lands.flame", "lands.drops"] as const;
 export type LandsSound = (typeof KIND_LANDS)[number];
 
 /**
@@ -25,6 +26,9 @@ export const ENTERS_SOUND: Readonly<Partial<Record<BodyKind, EntersSound>>> = {
 export const LANDS_SOUND: Readonly<Partial<Record<BodyKind, LandsSound>>> = {
   paws: "lands.paws", heap: "lands.heap", stone: "lands.stone", trained: "lands.person",
 };
+
+/** And who throws something at him, by its enemy id: it lands as what it is, and not as whoever threw it (2026-12-26). */
+export const THROWN_LANDS: Readonly<Record<string, LandsSound>> = { [`${PREFIX}a3_scp_457`]: "lands.flame", [`${PREFIX}a3_celebrant`]: "lands.drops" };
 
 const on = (ms: number, level: number, draw: (s: Synth) => void): Patch => ({ ms, variants: 3, level, draw });
 
@@ -77,5 +81,18 @@ export const LANDS_PATCHES: { readonly [K in LandsSound]: Patch } = {
   "lands.person": on(260, -12, (s) => {
     s.footfall(0, 0.8, 1500);
     s.tone({ type: "triangle", freq: s.vary(1500, 0.05), to: 2150, at: 0.07, dur: 0.12, attack: 0.012, peak: 0.6 });
+  }),
+  // A handful of fire breaks open on him: a dull puff, and it crackles out.
+  "lands.flame": on(380, -10, (s) => {
+    s.burst({ at: 0, dur: 0.24, type: "lowpass", freq: 1300, to: 260, q: 0.8, attack: 0.004, peak: 1 });
+    s.grains({ at: 0.02, span: 0.32, count: 16, dur: [0.002, 0.007], freq: [1500, 4800], q: 3, db: [-18, -6] });
+  }),
+  // Cold drops: five of them on him, and no two at once.
+  "lands.drops": on(200, -13, (s) => {
+    for (let i = 0; i < 5; i++) {
+      const at = i * 0.024 + s.between(0, 0.014), f = s.vary(1500 + 260 * i, 0.15);
+      s.tone({ type: "sine", freq: f, to: f * 1.7, at, dur: 0.03, attack: 0.001, peak: 0.7 - 0.08 * i });
+      s.burst({ at, dur: 0.008, type: "highpass", freq: 3200, attack: 0.0004, peak: 0.4 });
+    }
   }),
 };

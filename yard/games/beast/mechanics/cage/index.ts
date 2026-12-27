@@ -26,7 +26,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, hasStatic, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -501,6 +501,13 @@ const FOE_RULES: FoeRules = {
   },
 };
 
+/**
+ * Buffering, the card Hard puts into his deck, as he plays it: it does nothing, is quiet and used up. BRIEF 5.202: what the
+ * game puts on the player "can be paid off by everybody". Before, it could never be played. It ends on its Loud as every
+ * card does, so what happens as a card is done happens for it too.
+ */
+const STUCK: CardFace = { cost: 0, keywords: ["exhaust"], effect: [{ op: "mech", id: CAGE, ev: "loud", n: 0 }] };
+
 export const cage: Mechanic = {
   id: CAGE,
   role: "defining",
@@ -679,8 +686,8 @@ export const cage: Mechanic = {
     if (kept !== null) return kept;
     const why = refusedByPool(es, st, face) ?? nobodyToSwap(es, st, card) ?? nobodyToPay(es, st, card) ?? nobodyMoves(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
-    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
-    return spentForNothing(es, st, face) ? nothingWhy(face) : null;
+    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge); but Buffering is played to be rid of it.
+    return defOf(es.game, es.run, card).type !== "junk" && spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },
   cardOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {
@@ -813,6 +820,8 @@ export const cage: Mechanic = {
     },
     name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
+    // Butler's Hand Bell keeps the first card of the hand as it is laid (BRIEF 5.182, 2026-12-26).
+    readsHand: (es: EncSim) => hasStatic(es, "endOfTurnKeep") && !holdsWholeDeck(es.game),
     // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
     // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
     // each refused where press would do otherwise (`problem`; T5 r5 triage F1).
@@ -871,6 +880,8 @@ export const cage: Mechanic = {
     return own === undefined ? poolRelicText(game, k, run) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
+  // Under One More Crisp it ends his turn as it comes up, and is not played.
+  junkFace: (es) => (holdsOne(es.game) ? null : STUCK),
   // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.
   face: (run, _card, face, uid) => madeFace(face, madeOf(run, uid)),
   // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).

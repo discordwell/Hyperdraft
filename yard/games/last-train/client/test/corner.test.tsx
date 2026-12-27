@@ -29,7 +29,7 @@ afterEach(() => setInputKind("mouse", undefined));
 const DESK = ["desk", { w: 1728, h: 934 }] as const;
 const PHONE = ["phone", { w: 844, h: 390 }] as const;
 const FORMS: readonly (readonly [Form, Size])[] = [DESK, PHONE];
-const FOUR = ["deck", "map", "rules", "settings"];
+const SIGNS = ["deck", "map", "rules", "sound", "settings"];
 
 const modelOf = (store: Store<Shape>): Model => store.getSnapshot().model as unknown as Model;
 /** The corner in a page's markup, the last thing drawn on it. */
@@ -53,15 +53,15 @@ const pages = (() => {
 
 describe("the corner of a run's page", () => {
   // 23 December: a page with the bar on it had no way to the deck, and one had each sign twice.
-  it("is the deck, the map, the rules and the menu on every kind of page, the ending too, each sign once, on both forms", () => {
+  it("is the deck, the map, the rules, the sound and the menu on every kind of page, the ending too, each sign once, on both forms", () => {
     expect([...pages.keys()]).toEqual(expect.arrayContaining(["fight", "ending", "reward", "run", "run:stop", "rest", "service:fence", "service:study", "service:station"]));
     expect([...pages.keys()].some((k) => k.startsWith("over:"))).toBe(true);
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
         const markup = redrawOver(drawnAt(id, size, form).store, size, form);
         // UNDO stands before them where the page has none of its own.
-        expect(signsIn(markup).filter((c, i) => i > 0 || c !== "undo"), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
-        for (const control of FOUR) expect(markup.split(`data-control="${control}"`), `${control}, ${kind} on a ${form}`).toHaveLength(2);
+        expect(signsIn(markup).filter((c, i) => i > 0 || c !== "undo"), `${kind} (${id}) on a ${form}`).toEqual(SIGNS);
+        for (const control of SIGNS) expect(markup.split(`data-control="${control}"`), `${control}, ${kind} on a ${form}`).toHaveLength(2);
       }
   });
 });

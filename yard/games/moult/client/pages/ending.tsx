@@ -34,6 +34,7 @@ import type { Shown } from "./scene.tsx";
 import { tells } from "./scene.tsx";
 import { Run, runOf } from "./run.tsx";
 import { AskWhy, ShowMe, Why, hasAsked } from "./why.tsx";
+import { Trumpet } from "./trumpet.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
@@ -65,6 +66,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
       <div className="m-end-side" data-asked={asked || undefined} data-low={low ? "" : undefined}>
         <section className="m-end-how">
           <div className="m-end-top">
+            <Trumpet className="m-way" />
             {phone && <Undo />}
             {!byRun && keeps}
             <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>

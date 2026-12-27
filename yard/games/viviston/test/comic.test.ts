@@ -1,0 +1,246 @@
+// The comic of a run: it tells what happened and nothing that was taken back, every run has its pages, and what stands on them can be read.
+// From yard/: node_modules/.bin/vitest run --project game games/viviston/test/comic.test.ts
+
+import { describe, expect, it } from "vitest";
+import { boxOf, lay } from "../client/comic/draw.ts";
+import { LETTER } from "../client/comic/letter.ts";
+import { looks, scaleOf } from "../client/comic/looks.ts";
+import { INTRO } from "../story/comic/intro.ts";
+import { arrival } from "../story/comic/pages/arrival.ts";
+import { lastPage } from "../story/comic/pages/last.ts";
+import { bledOf } from "../client/say.ts";
+import { EMPTY, type Log, foughtIn, noted, read } from "../client/comic/saga/log.ts";
+import { inTurn, pagesOf } from "../client/comic/saga/pages.ts";
+import { shotOf } from "../client/comic/saga/shot.ts";
+import { stands } from "../client/comic/chapter/figures.ts";
+import type { Panel } from "../client/comic/page.ts";
+import { leftOf, nth, spell } from "../client/comic/saga/names.ts";
+import { allLines, lineOf } from "../client/comic/saga/voice.ts";
+import { type Told, storyOf, waitsFor } from "../client/comic/saga/story.ts";
+import { book, tongue } from "../content/game.ts";
+import { engine } from "../client/engine.ts";
+import { sagaOf } from "../players/sagas.ts";
+import { HABITS } from "../players/captain.ts";
+import { pilot } from "../players/run.ts";
+import type { RunState } from "../rules/types.ts";
+
+type Key = Parameters<typeof engine.step>[1];
+const STARTER = new Set<string>(book.starter);
+const step = (s: RunState, key: string) => { const r = engine.step(s, key as Key); if (!r.ok) throw new Error(r.reason); return r; };
+const write = (l: Log, s: RunState, key: string): readonly [Log, RunState] => { const r = step(s, key); return [noted(l, { key, before: engine.observe(s), after: engine.observe(r.state), events: r.log.filter((x) => "e" in x) as never }), r.state]; };
+type Ev = { readonly t: string; readonly id?: string; readonly by?: string };
+type Hit = { readonly n: number; readonly left: number; readonly kinds: readonly string[] };
+/** The first act of a run as its own events have it, for whoever checks what is told of it: the greatest loss of blood in one turn, and who broke most ships at one stroke. */
+function act1(seed: number, difficulty: "regular" | "hard"): { readonly told: Told; readonly drawn: string; readonly worst: Hit; readonly stroke: { readonly by: string; readonly n: number } } {
+  const go = pilot(undefined, "QUICK", seed), bloodOf = (r: RunState): number => (r.place.at === "fight" ? (r.place.fight as { blood: number }).blood : r.blood);
+  let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), l: Log = EMPTY, worst: Hit = { n: 0, left: 0, kinds: [] }, stroke = { by: "", n: 0 }, end = engine.observe(s);
+  while (s.act === 1 && s.place.at !== "end") {
+    end = engine.observe(s); const key = go(s), foes = new Map((s.place.at === "fight" ? (s.place.fight as { foes: { id: string; kind: string }[] }).foes : []).map((f) => [f.id, f.kind])), had = bloodOf(s), said = step(s, key).log.flatMap((x) => ("e" in x && x.e === "fought" ? (x.events as readonly Ev[]) : [])); [l, s] = write(l, s, key);
+    // What a won fight gives back comes in the same breath, so the loss is what the blows took: here only turns after which the fight goes on, or gave nothing.
+    const n = had - bloodOf(s); if (key === "f:end" && n > worst.n) worst = { n, left: bloodOf(s), kinds: [...new Set(said.flatMap((e) => (e.t === "batter" && foes.has(e.by ?? "") ? [foes.get(e.by!)!] : [])))] };
+    const broken = new Map<string, number>(); said.forEach((e, i) => { const next = said[i + 1], by = e.by ?? ""; if (e.t === "hurt" && by.startsWith("q") && next?.t === "break" && next.id === e.id) broken.set(by.slice(1), (broken.get(by.slice(1)) ?? 0) + 1); }); for (const [by, m] of broken) if (m > stroke.n) stroke = { by, n: m };
+  }
+  const told = storyOf(l, end, STARTER, s.act === 1 ? null : waitsFor(end)); return { told, drawn: JSON.stringify(pagesOf(told)), worst, stroke };
+}
+const tellAll = (told: Told): readonly string[] => pagesOf(told).flatMap((p) => p.panels.flatMap((q) => (q.says ?? []).map((b) => b.text)));
+
+describe("the comic of a run", () => {
+  it("tells of a fight nothing that was taken back", () => {
+    const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "hard", variant: null }, engine.profiles.fresh), l: Log = EMPTY;
+    for (let key = go(s); key !== "f:end"; key = go(s)) [l, s] = write(l, s, key);
+    // She ends the turn, and it costs. UNDO tells nobody: she simply stands there again, does something else first, and ends it then.
+    const other = engine.observe(s).legal.map((a) => a.key).find((k) => k.startsWith("f:") && k !== "f:end")!, [ended] = write(l, s, "f:end"), then = (from: Log): Log => { const [now, there] = write(from, s, other); return write(now, there, "f:end")[0]; };
+    expect(foughtIn(then(ended).steps, 1)).toEqual(foughtIn(then(l).steps, 1));
+  });
+
+  it("draws only what was so in this run: how much blood was left, in which fight, on which day, and how many containers", () => {
+    const wrong: string[] = [];
+    for (const [seed, who, hard] of [[214, "QUICK", "regular"], [213, "QUICK", "hard"], [219, "PLAIN", "hard"]] as const) { const { acts, carried } = sagaOf(seed, hard, who, 14); for (const { told, fights } of acts) for (const x of told.scenes) {
+      const says = `run ${seed}, act ${told.act}: ${x.s}`;
+      if (x.s === "lowest" && !fights.some((f) => f.low === x.turn.blood && f.turns.every((t) => t.blood >= x.turn.blood))) wrong.push(`${says} ${x.turn.blood}`);
+      if ((x.s === "boss" || x.s === "easy") && !fights.some((f) => f.day === x.day)) wrong.push(`${says} on day ${x.day}`);
+      // "Day 4. Four containers aboard." was the count of day 8 (found 2026-12-26).
+      if (x.s === "opens" && (x.boxes === null || !carried.get(x.day)?.includes(x.boxes))) wrong.push(`${says}, day ${x.day}: ${x.boxes} containers, not ${carried.get(x.day)?.join(" or ")}`);
+      // "Five containers aboard" stood over three: those that were in a hand as the first turn ended were left out (found 2026-12-26).
+      if (x.s === "opens" && x.at.length !== x.boxes) wrong.push(`${says}, day ${x.day}: ${x.boxes} containers, and ${x.at.length} drawn`);
+    } }
+    expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // Three first players each lost most of their blood in one turn, and it stood on none of their pages: "Day 6. A Raider." was said of a Lurker's missiles (found 2026-12-26).
+  it("tells the turn that cost the most, who did it and how much, however easy the act was", () => {
+    const missing: string[] = [];
+    for (let seed = 300; seed < 320; seed++) {
+      const { told, worst } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (worst.n === 0) continue;
+      const shown = told.scenes.some((x) => "turn" in x && x.turn?.blood === worst.left && x.turn.was - x.turn.blood === worst.n && ["worst", "beat", "lowest", "bleeds", "blow"].includes(x.s)) || told.scenes.some((x) => x.s === "earns" && x.took === true), who = told.scenes.flatMap((x) => (x.s === "worst" ? x.by.map(([k]) => k) : "kind" in x ? [x.kind] : []));
+      if (!shown || !(worst.kinds.length === 0 || worst.kinds.some((k) => who.includes(k)))) missing.push(`run ${seed}: ${worst.kinds.join(", ")} took ${worst.n}, and had ${worst.left} left: ${told.scenes.map((x) => x.s).join(" ")}`);
+    }
+    expect(missing).toEqual([]);
+  }, 120_000);
+
+  // Tam Ferrier's shock broke four ships at once, and one of the hands was praised (found 2026-12-26).
+  it("whoever broke many ships at one stroke is told of, by name and with a face", () => {
+    const missing: string[] = []; let met = 0;
+    for (let seed = 300; seed < 360 && met < 4; seed++) { const { told, drawn, stroke } = act1(seed, seed % 2 === 0 ? "regular" : "hard"); if (stroke.n < 3) continue; met++; if (!told.scenes.some((x) => x.s === "earns" && x.who === `p:${stroke.by}`) || !drawn.includes(stroke.by)) missing.push(`run ${seed}: ${stroke.by} broke ${stroke.n}: ${told.scenes.map((x) => x.s).join(" ")}`); }
+    expect(met).toBeGreaterThan(0); expect(missing).toEqual([]);
+  }, 120_000);
+
+  // A third one's moment was a turn that cost nothing: all her hands were in the Flayer, 12 blood stood over the button, and a container took it (told by a player, 2026-12-26).
+  it("a turn on which all her hands were full and much was to come, and nothing came, is told", () => {
+    const end = engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), turn = (n: number, next?: readonly [number, number, number]) => ({ n: "turn", it: { n, was: 64, blood: 64, max: 70, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: [["f1", "handsToYourself", 16, 54]], hands: [["greatArm", "c2"], ["palm", null]], boxes: [], hits: [], cost: [], due: 0, ...(next === undefined ? {} : { next }) } });
+    const fight = (day: number, group: string, rank: string, ...notes: readonly object[]): readonly object[] => [{ n: "begun", group, rank, day, blood: 64, max: 70, next: [0, 0, 4] }, ...notes, { n: "won", group, rank, day, turns: 3, blood: 64, boxes: 4 }];
+    const l = read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [...fight(2, "lanesReceipt", "fight", turn(1)), ...fight(7, "handsToYourself", "hard", turn(1), turn(2, [12, 4, 4]), { n: "act", did: [["box", "stopped", 6], ["c:greatArm", "stopped", 3]] }, turn(3))] }] });
+    expect(storyOf(l, end, STARTER, null).scenes.find((x) => x.s === "spared")).toMatchObject({ day: 7, due: 12, by: "box", kind: "handsToYourself" });
+  });
+
+  // Days ran 2, 6, 8, 6, 8, 11 on one page, and a fight that had its large picture stood there small as well (found 2026-12-26).
+  it("no page goes back in time, nor does the one after it, and each fight stands there once", () => {
+    const wrong: string[] = [];
+    for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [318, "QUICK"], [321, "QUICK"], [213, "FAIR"]] as const) {
+      let day = 0; for (const { told } of sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts) {
+        for (const x of told.scenes) if ("day" in x) { if (x.day < day) wrong.push(`run ${seed}, act ${told.act}: ${x.s} on day ${x.day} after day ${day}`); day = x.day; }
+        const days = told.scenes.flatMap((x) => (["easy", "worst", "spared", "boss", "near", "before", "meets"].includes(x.s) || (x.s === "earns" && x.meets !== undefined) ? [(x as { day: number }).day] : [])); if (new Set(days).size < days.length) wrong.push(`run ${seed}, act ${told.act}: fights on days ${days.join(", ")}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).
+  it("where the last ship broke before the wounds took her to her lowest, the pages have it in that order", () => {
+    const wrong: string[] = []; let met = 0;
+    for (let seed = 518; seed < 560 && met < 2; seed += 2) {
+      const go = pilot(undefined, "PLAIN", seed), alone: number[] = []; let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s);
+      for (let i = 0; i < 4000 && s.act === 1 && s.place.at !== "end"; i++) { end = engine.observe(s); const key = go(s), none = s.place.at === "fight" && (s.place.fight as { foes: unknown[] }).foes.length === 0; [l, s] = write(l, s, key); if (key === "f:end" && none) alone.push(s.blood); }
+      const { scenes } = storyOf(l, end, STARTER, null), low = scenes.findIndex((x) => (x.s === "lowest" || x.s === "bleeds") && alone.includes(x.turn.blood)); if (low < 0) continue;
+      met++; if (scenes.findIndex((x) => x.s === "breaks") > low) wrong.push(`run ${seed}: ${scenes.map((x) => x.s).join(" ")}`);
+    }
+    expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // "You bled 60 on the last turn, out of one wound", and 28 of them were (found 2026-12-26).
+  it("the page of the end says how much of the last blood came out of wounds", () => {
+    expect(bledOf([{ t: "bleed", rib: null, n: 29 }, { t: "bleed", rib: 2, n: 28 }, { t: "bleed", rib: null, n: 3 }])).toBe("You lost 60 blood on the last turn, 28 of it out of one wound.");
+    expect(bledOf([{ t: "bleed", rib: 1, n: 5 }, { t: "bleed", rib: 2, n: 4 }])).toBe("You bled 9 on the last turn, out of 2 wounds.");
+  });
+
+  // A Snatcher and a Raider were named where a Lurker stood; and a Raider's cut, the commonest close call, was none, for it bleeds a turn later (found 2026-12-26).
+  it("of a blow that came to nothing it names whoever would have struck, a cut too", () => {
+    const wrong: string[] = []; let met = 0; const DAY = 14;
+    for (const seed of [7, 19, 53, 302, 304, 309, 312]) {
+      const difficulty = seed > 300 && seed % 2 === 0 ? "regular" : "hard", go = pilot({ ...HABITS, day: DAY }, "QUICK", seed), spent = (r: RunState): Readonly<Record<string, number>> => { const now = r.place.at === "fight" ? (r.place.fight as { cost?: Record<string, number> }).cost ?? {} : {}, all: Record<string, number> = { ...r.cost }; for (const [k, n] of Object.entries(now)) all[k] = (all[k] ?? 0) + n; return all; };
+      const strikes = new Map<string, readonly string[]>(); let s = engine.newRun({ seed, difficulty, variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s), fresh = true;
+      while (s.act === 1 && s.place.at !== "end") {
+        if (s.place.at === "fight" && fresh) {
+          const { turn, foes } = s.place.fight as { turn: number; foes: { id: string; kind: string }[] }, ends = step(s, "f:end"), then = spent(ends.state), now = spent(s), cuts = ends.log.flatMap((x) => ("e" in x && x.e === "fought" ? (x.events as readonly Ev[]) : [])).flatMap((e) => (e.t === "wound" ? foes.filter((f) => f.id === e.by).map((f) => f.kind) : []));
+          strikes.set(`${s.day} ${turn}`, [...new Set([...Object.keys(then).filter((k) => then[k]! > (now[k] ?? 0)), ...cuts])]);
+        }
+        end = engine.observe(s); const key = go(s), was = s.place.at === "fight"; [l, s] = write(l, s, key); fresh = !was || key === "f:end";
+      }
+      for (const x of storyOf(l, end, STARTER, null).scenes) if (x.s === "spared") { met++; const did = strikes.get(`${x.day} ${x.turn.n}`) ?? []; if ([...new Set(x.foes)].toSorted().join() !== [...did].toSorted().join()) wrong.push(`run ${seed}, day ${x.day}: names ${x.foes.join(", ")}, and it was ${did.join(", ")}`); }
+    }
+    expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // "We had -undefined drops, and one hand that would still do as it was told": some ships strike in fractions, and her blood was three and a half (found by a player, 2026-12-27).
+  it("what was left of her blood is said in words, also where it is no whole number", () => {
+    expect([0.4, 1, 3.5, 12, 12.2, 0].map((n) => leftOf(n, 70))).toEqual(["one drop of blood", "one drop of blood", "four drops", "twelve drops", "less than a quarter of our blood", "one drop of blood"]);
+    for (const n of [-3, -0.5, 0, 0.4, 3.5, 12.2, 19.9, 20, 99.6, 100, 121, 5000, Number.NaN, Number.POSITIVE_INFINITY]) expect(spell(n), String(n)).toMatch(/^[a-z]+([ -][a-z]+)*$/);
+    expect([1, 2, 12, 20, 21, 30, 100, 105].map(nth)).toEqual(["first", "second", "twelfth", "twentieth", "twenty-first", "thirtieth", "hundredth", "hundred and fifth"]);
+  });
+
+  // The owner of "That turn cost us nothing": "it reads like a log; it's supposed to be a comic and narrative" (2026-12-26). So it is one text over the pictures, and this is what a text needs.
+  it("a run is told as one text: every picture has its words, what is begun is finished, nothing is said twice, and nothing out of a ledger", () => {
+    const wrong: string[] = [], LEDGER = /\b(turns?|rounds?|damage|damaged|somehow|kettle|glow\w*|cost us|saved us|for the first time|in the end|that was that|little did|act|hit points|hp|player|game|card|cards|day \d+)\b|[{}]|\.\.\./i;
+    for (const line of allLines()) for (const text of line.say) if (LEDGER.test(text.replace(/\{\w+\}/g, "one"))) wrong.push(`${line.slot}/${line.key}: ${text}`);
+    // The same acts once more with her blood in fractions, as it is after some ships.
+    const less = (n: number): number => Math.max(0.4, n - 0.6), fractions = (told: Told): Told => (told.facts === undefined ? told : { ...told, facts: { ...told.facts, fights: told.facts.fights.map((f) => ({ ...f, low: less(f.low), ...(f.stood === undefined ? {} : { stood: less(f.stood) }) })) } });
+    const tells = (told: readonly Told[], who: string): void => {
+      for (const act of [...inTurn(told), ...inTurn(told.map(fractions))]) for (const text of tellAll(act)) if (/undefined|NaN|(^|[^\w…])-\w|\d/.test(text)) wrong.push(`${who}, act ${act.act}: “${text}”`);
+      const said = new Set<string>();
+      for (const act of inTurn(told)) {
+        const texts = tellAll(act), at = `${who}, act ${act.act}`; for (const [id, say] of Object.entries(act.words ?? {})) if (say.length === 0) wrong.push(`${at}: no words for ${id}`);
+        texts.forEach((t, i) => { if (t.endsWith("…") && texts[i + 1]?.startsWith("…") !== true) wrong.push(`${at}: “${t}” is not gone on with: “${texts[i + 1]}”`); if (t.startsWith("…") && texts[i - 1]?.endsWith("…") !== true) wrong.push(`${at}: “${t}” goes on with nothing`); if (/[{}]/.test(t)) wrong.push(`${at}: “${t}”`); });
+        for (const id of act.lines ?? []) { const it = lineOf(id); if (said.has(id) && it?.plain === false) wrong.push(`${at}: twice “${it.line.say.join(" ")}”`); said.add(id); }
+        // How close it was is said once in every fight that hung by a thread, or was lost.
+        if (act.scenes.some((x) => x.s === "lowest" || x.s === "bleeds" || x.s === "blow") && !texts.some((t) => /\bdrops?\b|\bof our blood\b/.test(t))) wrong.push(`${at}: nobody says how close it was`);
+      }
+    };
+    for (let seed = 401; seed < 480; seed++) tells([act1(seed, seed % 2 === 0 ? "regular" : "hard").told], `run ${seed}`);
+    for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [205, "FAIR"], [213, "FAIR"], [219, "PLAIN"], [518, "PLAIN"]] as const) tells(sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts.map((a) => a.told), `run ${seed}, ${who}`);
+    expect(wrong).toEqual([]);
+  }, 240_000);
+
+  // In 55 of 74 easy acts somebody who came aboard was on no page (found 2026-12-26).
+  it("everybody who comes aboard in an act is seen in it, or named", () => {
+    const missing: string[] = [];
+    for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [318, "QUICK"], [320, "QUICK"], [321, "QUICK"], [413, "FAIR"]] as const) { const { acts, end } = sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14); for (const { told } of acts) {
+      if (told.shape === "lost") continue; const page = JSON.stringify(pagesOf(told)); for (const j of end.story) if (j.what === "aboard" && j.act === told.act && !page.includes(j.id) && !page.includes(tongue.name(j.id))) missing.push(`run ${seed}, act ${told.act}: ${j.id}, day ${j.day}`);
+    } }
+    expect(missing).toEqual([]);
+  }, 120_000);
+
+  it("keeps every caption inside its panel, clear of the others, in letters of a readable size", () => {
+    const wrong: string[] = [], screen = { w: 832, h: 378 };
+    for (const [seed, who] of [[201, "PLAIN"], [214, "QUICK"]] as const) for (const { told } of sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts) for (const page of pagesOf(told)) for (const p of page.panels) for (const b of p.says ?? []) {
+      const [x, y, w, h] = p.box; if (b.at[0] < x || b.at[0] > x + w || b.at[1] < y || b.at[1] > y + h) wrong.push(`run ${seed}: “${b.text}” lies outside`);
+      const best = Math.max(...looks(page, screen).filter((l) => l.on.includes(p.id)).map((l) => scaleOf(l.box, screen) * LETTER * (b.size ?? 1))); if (best < 11) wrong.push(`run ${seed}: “${b.text}” ${best.toFixed(1)}`);
+    }
+    expect(wrong).toEqual([]);
+  }, 120_000);
+
+  // Three times a caption lay on the face of whoever the page was about; in the long passage it was on every third (found 2026-12-27).
+  it("no caption lies on the face of somebody who stands in the picture", () => {
+    const wrong: string[] = []; let faces = 0;
+    // The figures are drawn at one size in all pictures, so where somebody's mouth is says where the face is: a caption keeps that far off it.
+    const on = (q: Panel, [x, y]: readonly [number, number], r: number): boolean => {
+      const [x0, y0, w, h] = q.box; if (x < x0 || x > x0 + w || y < y0 || y > y0 + h) return false; faces++; return (q.says ?? []).some((b) => { const [bx, by, bw, bh] = boxOf(lay(b)); return x + r > bx && x - r < bx + bw && y > by && y - 2 * r < by + bh; });
+    };
+    for (const [seed, who] of [[721, "FAIR"], [722, "FAIR"], [6, "QUICK"], [301, "QUICK"], [308, "QUICK"], [723, "QUICK"], [736, "FAIR"], [518, "PLAIN"]] as const) for (const act of inTurn(sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts.map((a) => a.told))) for (const page of pagesOf(act)) for (const q of page.panels) {
+      const [x0, y0, w, h] = q.box, shot = shotOf(q.picture.of), told = `run ${seed}, act ${act.act}, ${q.id}: “${(q.says ?? []).map((b) => b.text).join(" ")}”`;
+      if (shot !== null) for (const t of shot.things) { if (t.t !== "person") continue; const { mouth: [mx, my] } = stands(t.id, [0, 0], 1, 1); if (on(q, [x0 + w / 2 + (t.at[0] + mx * t.high - shot.at[0]) * shot.k, y0 + h / 2 + (t.at[1] + my * t.high - shot.at[1]) * shot.k], 0.03 * t.high * shot.k)) wrong.push(`${told} on ${t.id}`); }
+      else for (const l of q.picture.lays ?? []) {
+        // Only the cabin and the passage: at a door the words are at somebody's feet.
+        if (!l.put.startsWith("person:") || l.at === undefined || l.w === undefined || !/^(cabin|passage)/.test(q.picture.of)) continue; const id = l.put.slice(7), wide = 1672 / 941, high = 2 * l.w * wide, [sx, sy, sw, sh] = q.picture.shows ?? (w / h > wide ? [0, (1 - (wide * h) / w) / 2, 1, (wide * h) / w] : [(1 - w / h / wide) / 2, 0, w / h / wide, 1]), { mouth: [mx, my] } = stands(id, [0, 0], 1, 1);
+        if (on(q, [x0 + ((l.at[0] + (mx * high) / wide - sx) / sw) * w, y0 + ((l.at[1] + high / 2 + my * high - sy) / sh) * h], (0.03 * high * h) / sh)) wrong.push(`${told} on ${id}`);
+      }
+    }
+    expect(faces).toBeGreaterThan(30); expect(wrong).toEqual([]);
+  }, 120_000);
+
+  it("a run saved by an older build, or before there was a comic, has its pages too", () => {
+    const go = pilot(undefined, "QUICK", 7); let s = engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh);
+    while (s.place.at !== "seam" || s.asks.length > 0) s = step(s, go(s)).state;
+    const end = engine.observe(s), older = { v: 1, began: { act: 1 }, from: "", took: {}, back: [], told: [{ act: 1, beats: [] }], steps: [{ at: "x", notes: [{ n: "begun", group: "handsToYourself", rank: "hard", day: 5, blood: 60, max: 70 }, { n: "blow", it: { lost: 40, low: 20 } }] }, { at: "y", notes: [{ n: "won", group: "handsToYourself", rank: "hard", day: 5, turns: 6, blood: 20, boxes: 1 }] }] };
+    for (const l of [EMPTY, read(older), read(null)]) { const pages = pagesOf(storyOf(l, end, STARTER, waitsFor(end))); expect(pages.length).toBeGreaterThan(0); expect(pages[0]!.panels[0]!.says![0]!.text).not.toBe(""); }
+  });
+
+  // Talok's group got another name in a merge, and his page, his part of the arrival and his end were gone without a word (found 2026-12-26).
+  it("every boss that a run can have is awaited on a page, and the last ones come to the city and have an end", () => {
+    const wanting: string[] = [], bosses = new Map<string, number>();
+    for (let seed = 1; seed <= 60; seed++) engine.observe(engine.newRun({ seed, difficulty: seed % 2 === 0 ? "regular" : "hard", variant: null }, engine.profiles.fresh)).bosses.forEach((id, i) => bosses.set(id, i + 1));
+    for (const [id, act] of bosses) {
+      if (act > 1 && !pagesOf({ act: act - 1, shape: "fair", seed: 1, day: 9, scenes: [{ s: "opens", act: act - 1, day: 9, boxes: 3, at: [0, 4, 12] }, { s: "waits", id, slots: {} }] }).flatMap((p) => p.panels).some((p) => p.id.endsWith("waits"))) wanting.push(`${id} is not awaited`);
+      if (act === 3 && !arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship: id })[1]!.panels.some((p) => p.id === "A2.5")) wanting.push(`${id} does not come to the city`);
+      if (act === 3 && lastPage({ how: "won", lights: 40, flagship: id }).panels.length < 2) wanting.push(`${id} has no end`);
+    }
+    expect(wanting).toEqual([]);
+  });
+
+  // The last line of a won run stood on a phone in letters nobody could read, though its page names a closer stop (found 2026-12-26).
+  it("every line of the pages that are written by hand can be read on a phone held across", () => {
+    const screen = { w: 832, h: 378 }, small: string[] = [];
+    const pages = [...INTRO, ...["everythingInItsPlace", "appeal", "talok"].flatMap((flagship) => [lastPage({ how: "won", lights: 40, flagship }), ...arrival({ cargo: 3, lights: { before: 4, after: 7 }, flagship })]), ...[0, 1, 2].map((form) => lastPage({ how: "lost", lights: 3, form, aboard: ["tam", "esperanza", "norm", "ulla"].map((id) => ({ id, name: tongue.name(id) })), by: { kind: "picket", name: "Raider" } })), lastPage({ how: "lost", lights: 3, by: { kind: "picket", name: "Raider" } }), lastPage({ how: "taken", lights: -40 })];
+    for (const page of pages) for (const p of page.panels) for (const b of p.says ?? []) {
+      if (b.faint === true || b.text === "") continue;
+      const best = Math.max(...looks(page, screen).filter((l) => l.on.includes(p.id) && b.at[0] > l.box[0] && b.at[0] < l.box[0] + l.box[2] && b.at[1] > l.box[1] && b.at[1] < l.box[1] + l.box[3]).map((l) => scaleOf(l.box, screen) * LETTER * (b.size ?? 1)));
+      if (best < 11) small.push(`${p.id}: “${b.text}” ${best.toFixed(1)}`);
+    }
+    expect(small).toEqual([]);
+  });
+
+  // On page 6 the first picture of the strip stood alone on a dark phone, and two first readers thought it had not loaded (2026-12-26).
+  it("no picture of a strip stands alone on a phone, however it is held", () => {
+    const alone = ([[832, 378], [655, 363], [378, 728]] as const).flatMap(([w, h]) => INTRO.flatMap((page) => looks(page, { w, h }).filter((l) => l.on.length < 2 && page.strips?.some((s) => s.includes(l.on[0]!)) === true).map((l) => `${w}x${h}: ${l.on.join()}`)));
+    expect(alone).toEqual([]);
+  });
+});

@@ -66,7 +66,9 @@ export function grown(game: Game, faces: Faces, state: GameState, growth: Growth
   const whole = (n: number, lot: number): number => Math.floor(n + unit(mix(key, lot)));
   growth.forEach(({ act, cards }, i) => {
     for (let j = 0, n = whole(cards, mix(OFFER, i)); j < n; j++) {
-      const at = `${AT}/${act}/${j}`, offer = rollCardOffer(game, { ...run, act, seed: seed(mix(key, OFFER, i, j)) }, at as Parameters<typeof rollCardOffer>[2], "normal"), had = deck().map((c) => faces.of(c));
+      const at = `${AT}/${act}/${j}`, then = { ...run, act, seed: seed(mix(key, OFFER, i, j)) }, offer = rollCardOffer(game, then, at as Parameters<typeof rollCardOffer>[2], "normal"), had = deck().map((c) => faces.of(c));
+      // Each common offered makes a rare likelier in the next offer, as in a run.
+      run.rarePity = then.rarePity;
       mind.saw(offer.map((c) => faces.of(c)));
       mind.think(had);
       const [best] = offer.map((c) => ({ c, worth: mind.worth(faces.of(c), had) })).sort((a, b) => b.worth - a.worth);

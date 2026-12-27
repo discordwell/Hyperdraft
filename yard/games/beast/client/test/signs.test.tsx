@@ -335,11 +335,11 @@ describe("what a thing's own rule does, before he lets go of the card", () => {
     expect(burns(now, cardIn(now, "duck"))).toEqual([String(now.hand[cardIn(now, "duck")]), "5", "data-preview"]);
     const markup = page(now, form), l = layoutOf(storeAt(now.s).getSnapshot().model as Model, BOX[form]) as FightLayout, him = l.things.find((t) => t.stand === "loose")!, arch = l.furnace!;
     expect(markup).toContain('data-region="furnace" data-shut="false" data-fed="0"');
-    // He winds up for it: a turn on, with the card that is lit then, it is his fist and what END TURN takes.
+    // He winds up for it, and lets somebody in: a turn on, with the card that is lit then, it is his fist and what END TURN takes.
     for (const f of [now, playIn(now, cardIn(now, "duck"))]) {
       const next = asFight(act(f.s, "endTurn:press", game).state), hit = turnOf(game, next.s)!.ends[0]!.hits.total;
-      expect(over(page(f, form), f.things.at(-1))).toEqual([`winds ${hit - Number(burns(next)![1])}`]);
-      expect(over(page(next, form), next.things.at(-1))).toContain(`hit ${hit}`);
+      expect(over(page(f, form), f.things.at(-1))).toEqual([`winds ${hit - Number(burns(next)![1])}`, "call"]);
+      expect(over(page(next, form), f.things.at(-1))).toContain(`hit ${hit}`);
     }
     expect([arch.x >= l.cage.x + l.cage.w, him.box.x >= arch.x + arch.w, him.box.x + him.box.w <= l.window.x + l.window.w]).toEqual([true, true, true]);
     if (form === "desk") expect(l.stands.get(him.figure)!.intent).toMatchObject({ x: arch.x + arch.w / 2 });
@@ -470,9 +470,9 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = foeFight(["gate_guard", { key: "moth", fright: 7 }], ["put_up_bars", "hello", "duck"], { bars: 20 });
     return [[f, null, { "data-pale": [] }], [f, 2, { "data-pale": [] }], [f, 1, { "data-pale": [""] }], [playIn(f, 1), null, { "data-pale": [""] }]];
   },
-  "the card Butler's Hand Bell keeps": () => {
+  "Mr. Deeds with his tray, while Butler's Hand Bell is held": () => {
     const at = (trophies: readonly TrophyKey[]) => foeFight(["kennel_dog"], ["surprise", "duck"], { bars: 8, trophies });
-    return [[at(["sticky_note"]), null, { "data-stays": [""] }], [at([]), null, { "data-stays": [] }]];
+    return [[at(["sticky_note"]), null, { "data-tray": [""] }], [at([]), null, { "data-tray": [] }]];
   },
   // 2026-12-24.
   "whom You Won a House! moves out, and in the next fight who came along": () => {

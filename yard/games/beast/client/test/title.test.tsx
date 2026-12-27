@@ -101,7 +101,7 @@ describe("the ways to begin on the title", () => {
   // Regression (2026-12-11): with a run saved the big disc said NEW RUN and CONTINUE was the small button, so the plain press threw the run away.
   it("take up a saved run from the first and lit of them, and say where it stands; the credits are reached from there", () => {
     const page = pageOf(withSave());
-    expect([lit(page), controls(page)]).toEqual([["continue"], ["continue", "new-regular", "new-hard", "lesson", "settings", "credits"]]);
+    expect([lit(page), controls(page)]).toEqual([["continue"], ["continue", "new-regular", "new-hard", "lesson", "sound", "settings", "credits"]]);
     expect(/data-region="goes-on"[^>]*>(.*?)</.exec(page)?.[1]).toMatch(/^Act 1, stop \d+ of \d+\. \d+ of \d+ health\.$/);
   });
 

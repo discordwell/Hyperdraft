@@ -103,6 +103,8 @@ export type HoldFight = Pick<Fight, "place" | "name" | "turn"> & {
   };
   /** Who is aboard, for what they do in a fight. */
   readonly aboard?: readonly Thing[];
+  /** How many quiet turns one of them still gives, and how a bet with one stands. */
+  readonly stands?: readonly string[];
   /** Your places that are no plain arm: which, from 1, and what it does. */
   readonly otherArms?: readonly (Thing & { readonly at: number })[];
   /** What comes if you end the turn now. */
@@ -128,11 +130,16 @@ export type Ship = It & {
   /** With so much grip on it, it is caught. Absent: no grip catches it. */
   readonly pull?: number;
   /** The grip on it, all in all, and whose. */
-  readonly held?: { readonly grip: number; readonly by: Holds };
+  /** What holds it: hands, and a line one of them left on it. `grip` is the two together. */
+  readonly held?: { readonly grip: number; readonly by: Holds; readonly line?: number };
   /** By that grip, or by the words of a hand. */
   readonly caught?: true;
   /** It was caught when the last turn ended too, and from then on it can be thrown: at another ship, by hands that can still act. `acts` has it if one can now. */
   readonly caughtBefore?: true;
+  /** It is caught, and what becomes of that by itself: it tears loose as this turn ends, or is loose in the next one. */
+  readonly loosens?: string;
+  /** What it took from you in this run, and what you get back when it breaks. */
+  readonly owes?: string;
   /** The bay it stands before. */
   readonly bay?: number;
   /** Out of reach now, by its own rules or another ship's: "hands": no hand can take hold of it. "throws": nothing thrown hits it. */

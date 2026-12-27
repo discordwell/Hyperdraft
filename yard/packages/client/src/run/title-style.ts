@@ -27,6 +27,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(${asText(13)}, calc(${asText(16)} * var(--k))) !important; line-height: 1.25; }
 [data-form="phone"] .front-records { min-height: ${TITLE_PHONE.row}px; line-height: 1.3; }
 .front-small { gap: calc(16px * var(--k)); }
+.front-sound { display: grid; } .front-sound svg { width: calc(34px * var(--k)); height: auto; } [data-form="phone"] .front-sound svg { width: 26px; }
 /* Each of the choices is a whole row as wide as the lit one, dark where it is not lit, and a yellow bar slides over it under
    the pointer; the small row under them is bare letters (the lead's look at the desk, 2026-12-24: as bare words of WIKI's
    size REGULAR and HARD did not look like what the page is for). */

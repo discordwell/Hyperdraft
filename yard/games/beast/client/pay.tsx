@@ -198,8 +198,8 @@ type Step = NonNullable<CageView["step"]>;
 const PAID_IN = { heal: "health", gold: "prize", card: "deck", tip: "map" } as const;
 /** The fight just won has paid its bonus, and is told so (slice.tsx `wonAfter`). */
 export const bonusWon = (m: Pick<Model, "told" | "won">): boolean => m.told?.won === true && m.won?.bonus === true;
-/** Whether a bonus has a sign in the fight: not one taken on the prize page, which has a button for it, and not one that can no longer be had. */
-const bonusShown = (step: Step, won: boolean): boolean => !step.instead && (won || step.now !== "lost");
+/** Whether a bonus has a sign in the fight: not one that can no longer be had. One taken on the prize page for the prize money has it too (a reader, 2026-12-26: only the text said that it was there to be had). */
+const bonusShown = (step: Step, won: boolean): boolean => won || step.now !== "lost";
 const bonusTip = (step: Step): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${step.name}`, line: cap(stepSays(step)) });
 
 /**
@@ -211,7 +211,7 @@ function BonusSign(props: { readonly step: Step; readonly then: PlayPreview["bon
   const { step, then, set } = props;
   const words = then === "lost" ? { title: `Bonus: ${step.name}`, line: "This card loses it." } : bonusTip(step);
   const tip = useTip(words, { focusable: false });
-  const lit = step.now !== "open";
+  const lit = step.now !== "open" && !step.instead;
   return (
     <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(then === undefined ? {} : { "data-preview": "", "data-step-then": then })} {...(lit ? { "data-lit": "" } : {})} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), position: "relative", gap: set.gap, padding: `4px ${set.pad}px`, fontSize: set.px, ...(lit ? SLIP_LIT : {}), ...(then === undefined ? {} : { outline: `${EDGE}px dashed ${PALETTE.ink}`, outlineOffset: -EDGE }) }}>
       <Glyph name="liked" size={set.glyph + 1} />

@@ -19,7 +19,7 @@ import * as red from "./red.ts";
 import { WORTH, suitcaseSays } from "./relics.ts";
 import { roads } from "./roads.ts";
 import { presentsLeft } from "./signs.ts";
-import { tells, told } from "./tells.ts";
+import { opened, tells, told } from "./tells.ts";
 import * as things from "./things.ts";
 
 // What the cards and the pages need of the rule, all from here.
@@ -171,7 +171,11 @@ export const own: Mechanic<Fight, Night> = {
     // Which card stays is no play: whoever thinks a turn through has nothing to weigh in it until the turn is over.
     play: { is: (payload) => !payload.startsWith("hold:"), menu: (es, s) => [...(deeds.sitsOut(es) ? [] : (s.sack > 0 ? ["open"] : [])), ...clicks.menu(es)] },
     problem: (es, s, payload) => (payload.startsWith("hold:") ? things.hold.problem(es, payload) : deeds.sitsOut(es) && payload === "open" ? "You have ended your turn." : payload === "open" ? (s.sack > 0 ? null : "You have no present.") : (clicks.of(payload)?.problem(es, payload) ?? (clicks.of(payload) === undefined ? "There is nothing else to open." : null))),
-    name: (es, _, payload) => (payload.startsWith("hold:") ? things.hold.name(es, payload) : undefined) ?? clicks.of(payload)?.name(es, payload) ?? `Open a present: ${deeds.tokens(things.fullOf(es.run))} and ${HAND} new cards`,
+    // What it gives now: it said 10 and 5 also where it gave 13 (2026-12-26).
+    name: (es, _, payload) => {
+      const other = payload.startsWith("hold:") ? things.hold.name(es, payload) : clicks.of(payload)?.name(es, payload), { gives, cards } = opened(es);
+      return other ?? `Open a present: ${deeds.tokens(gives)} and ${cards} new cards`;
+    },
     read: (typed) => { const said = typed.trim().toLowerCase(); return said.startsWith("open") ? "open" : said.startsWith("hold:") || clicks.of(said) !== undefined ? said : null; },
     apply: (es, _, payload) => {
       if (payload.startsWith("hold:")) return things.hold.apply(es, payload);

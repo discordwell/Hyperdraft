@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Point } from '../kit.ts';
+import type { Kit, Point } from '../kit.ts';
 import { ARCH } from '../fire-now.ts';
 import { type Bead, type Flat, Forge, type Hold, type Recipe, TAU, V, type Vec, bar, box, dice, mix, nut, plate, rivet, set, skin, step, turned } from './forge.ts';
 
@@ -99,11 +99,21 @@ export const LICKS = `
 /** The time, how hot, and how much light falls on the stage, for every flame of his. */
 export type Heat = { readonly fire: { value: THREE.Vector4 }; readonly clock_: { value: number } };
 /**
+ * Fire that is only light is added to what is behind it and covers none of it: it leaves the picture's alpha as it is. Whoever
+ * goes out to strike is drawn alone on clear ground and laid over the page (the stage's `drawFront`), and with three's
+ * `AdditiveBlending`, which counts every sheet as solid, his flames stood in black boxes there (seen on film, 2026-12-26).
+ * Its light goes by its `opacity`, which is how one who comes or goes is drawn part way to nothing (`drawFaint`).
+ */
+const ONLY_LIGHT = {
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+} as const;
+/**
  * Fire that is only light: flat sheets, each a tongue or two that go up out of its foot. `seed` of a sheet: which one, how much
  * it leans to white, how quick it is and how much it narrows.
  */
 export function flames(heat: Heat): THREE.MeshBasicMaterial {
-  const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const material = new THREE.MeshBasicMaterial(ONLY_LIGHT);
   material.customProgramCacheKey = () => 'scp_457 flames';
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, heat);
@@ -120,8 +130,7 @@ export function flames(heat: Heat): THREE.MeshBasicMaterial {
         much *= mix(.55, 1.45, smoothstep(.36, .72, strands)) * smoothstep(-.01, .12, y);
         float hot = clamp(body * .8 + (1. - y) * .75 - .55 + (strands - .5) * .9 + vSeed.y, 0., 1.);
         vec3 c = mix(mix(vec3(.62, .028, .001), vec3(1.7, .30, .010), smoothstep(0., .45, hot)), vec3(2.1, 1.25, .38), smoothstep(.55, 1., hot));
-        diffuseColor.rgb *= c * much * fire.z * (.55 + .55 * fire.x);
-        diffuseColor.a = 1.;
+        diffuseColor.rgb *= c * much * fire.z * (.55 + .55 * fire.x) * opacity;
       }`);
   };
   return material;
@@ -131,7 +140,7 @@ export function flames(heat: Heat): THREE.MeshBasicMaterial {
  * that run through it, and gone in rags before it ends. Its line is laid anew for every picture (`lay`).
  */
 export function ribbons(heat: Heat): THREE.MeshBasicMaterial {
-  const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const material = new THREE.MeshBasicMaterial(ONLY_LIGHT);
   material.customProgramCacheKey = () => 'scp_457 ribbons';
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, heat);
@@ -143,8 +152,7 @@ export function ribbons(heat: Heat): THREE.MeshBasicMaterial {
         float wide = mix(.86, .42, y) * (.70 + .6 * lump(vec2(y * 7. - t * 1.9, s + 2.))), body = 1. - abs(x) / wide, soft = max(.05, fwidth(body));
         float thread = 1. - abs(2. * lumps(vec2(x * 2.6 + .7 * sin(y * 10. - t * 2.2 + s), y * 6. - t * 1.7 + s)) - 1.), edge = smoothstep(0., .10, body) * (1. - smoothstep(.10, .55, body)), hot = clamp(pow(thread, 5.) * .9 + edge * .65, 0., 1.);
         float much = smoothstep(0., soft * 2., body) * (.30 + 1.1 * hot) * smoothstep(0., .10, y) * smoothstep(1., .62, y + (lumps(vec2(x * 2.4 + s, y * 5. - t * 2.)) - .5) * .7) * smoothstep(1., .72, y);
-        diffuseColor.rgb *= mix(vec3(1.05, .13, .005), vec3(2.3, 1.15, .22), hot) * much * fire.z * (.62 + .5 * fire.x);
-        diffuseColor.a = 1.;
+        diffuseColor.rgb *= mix(vec3(1.05, .13, .005), vec3(2.3, 1.15, .22), hot) * much * fire.z * (.62 + .5 * fire.x) * opacity;
       }`);
   };
   return material;
@@ -261,7 +269,7 @@ function face(x: number, y: number): number {
   return nose - 2.5 * both(3.1, 173.6, 1.9, 1.35) + 1.1 * both(3.4, 176, 2.7, .95) + 1.0 * both(4.6, 170.6, 1.7, 1.5) - 1.5 * both(4.5, 166.8, 1.7, 2.2) + .7 * g(0, 165.6, 2.8, .7) + .8 * g(0, 163.9, 2.2, .6) - 1.0 * g(0, 164.75, 2.9, .28) - .5 * both(2.9, 164.6, .7, .7) + 1.1 * g(0, 161.9, 2.2, 1.1) - .4 * both(1.6, 167.6, .6, .6) - .5 * g(0, 180, 4, 1.4) * .4;
 }
 
-function man(it: Forge, b: Man457): void {
+function man(it: Forge, b: Man457, loose = false): void {
   const { hips, chest, neck, head, hair, arms, legs, tails, tie, lids } = b, J = JOINTS, throwOf = dice(1945);
   const spine = (y: number): Hold => (y < 100 ? [[hips, 1]] : y < 124 ? [[hips, 1 - step(100, 124, y)], [chest, step(100, 124, y)]] : y < 150 ? [[chest, 1]] : [[chest, 1 - step(150, 158, y)], [neck, step(150, 158, y)]]);
   const over = (kind: number, g: THREE.BufferGeometry, id = 0): void => it.soft(kind, 0xffffff, g, (_x, y) => spine(y), { id });
@@ -299,11 +307,21 @@ function man(it: Forge, b: Man457): void {
   // Its lapels: turned back from the button up to the shoulder, notched; and the collar round his neck.
   for (const s of [-1, 1]) {
     over(COAT, skin(6, 16, (u, v) => { const w = .42 + v * .43, o = opens(w), wide = .10 + .34 * sin(PI * min(1, v * .92 + .06)) * (v > .74 && v < .82 ? .72 : 1), a = s > 0 ? o + u * wide : -o - (1 - u) * wide, [x, y, z] = coat(a, w); return [x + sin(a) * 1.3, y, z + cos(a) * (1.7 + .9 * sin(PI * u))]; }, false), .9);
-    over(COAT, box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
+    // Clear of the arch, both welt pockets and the shirt are seen in profile.
+    over(COAT, loose ? box(4.8, 1.38, .82, .25).rotateY(s * .48).translate(s * 7.4, 113, 7.7)
+      : box(6.4, 1.6, .9, .3).translate(s * 10.5, 113, 9.4));
   }
   over(COAT, skin(30, 5, (u, v) => { const a = mix(.75, TAU - .75, u), r = 7.4 + 1.5 * sin(v * PI) + 1.6 * v; return [sin(a) * r, 151.5 + 7.4 * v + 1.2 * -cos(a), -1.2 + cos(a) * r * .86]; }, false), .9);
   over(LINEN, skin(30, 4, (u, v) => { const a = mix(.16, TAU - .16, u), r = 5.5 + .25 * v; return [sin(a) * r, 154.6 + 5 * v, -.6 + cos(a) * r * .95]; }, false));
   over(LINEN, skin(12, 6, (u, v) => { const [x, y, z] = body((u - .5) * (.3 + 1.3 * v), .66 + v * .29); return [x * .95, y, z * .95]; }, false));
+  if (loose) {
+    over(LINEN, skin(18, 12, (u, v) => {
+      const x = (u - .5) * (1 + 17 * sin(v * 1.88));
+      return [x, 128 + 27 * v, 10.2 - 4.65 * v * v - .027 * x * x + .23 * cos(x * 2.4)];
+    }, false));
+    for (const s of [-1, 1]) over(LINEN, plate([[-2.2, 2], [3.1, 3.5], [4.1, 1], [.45, -4]], .65, .2)
+      .scale(s, 1, 1).rotateX(-.35).rotateY(.26 * s).translate(3.9 * s, 153, 6.9));
+  }
   for (let k = 0; k < 4; k++) { const [x, y, z] = vest(0, .245 + k * .092); it.put(k < 1 ? hips : chest, BRASS, 0xffffff, set(new THREE.SphereGeometry(1, 10, 7).scale(1, 1, .6), [x + .2, y - (k < 1 ? hips : chest).position.y - (k < 1 ? 0 : hips.position.y), z + .5])); }
   { const [x, y, z] = coat(.21, .42); it.put(hips, BRASS, 0xffffff, set(new THREE.SphereGeometry(1.35, 12, 8).scale(1, 1, .6), [x, y - hips.position.y, z + .6])); }
 
@@ -313,7 +331,7 @@ function man(it: Forge, b: Man457): void {
   own(skin(80, 70, (u, v) => { const [x, y, z] = skull(u * TAU, v), c = cos(u * TAU); return [x * (y > 166 && y < 172 ? 1 + .03 * abs(sin(u * TAU)) : 1), y, z + (c > 0 ? face(x, y) * step(0, .45, c) : 0)]; }));
   for (const s of [-1, 1]) {
     own(skin(14, 10, (u, v) => { const a = u * TAU, r = (1 - v) * 1; return [s * (7.4 + 1.5 * sin(v * PI * .6) + .5 * r * cos(a)), 172.6 + 3.1 * r * sin(a) - .3 * r, -1.2 + 1.9 * r * cos(a) - .4 * v]; }));
-    it.put(head, EYE, 0xffffff, set(new THREE.SphereGeometry(1.45, 14, 10).scale(1.25, 1, .8), [s * 3.1, 173.4 - J.head.y, 6.55]));
+    it.put(head, EYE, 0xffffff, set(new THREE.SphereGeometry(1.45, 14, 10).scale(1.25, 1, .8), [s * 3.1, 173.4 - J.head.y, loose ? 6.75 : 6.55]));
     it.put(lids, SKIN, 0xffffff, set(new THREE.SphereGeometry(1.75, 16, 8, 0, TAU, 0, PI / 2).scale(1.3, 1, .9), [s * 3.1, 0, 0], .34, 0, -s * .10));
     it.put(head, SKIN, 0xffffff, set(new THREE.SphereGeometry(1.72, 16, 8, 0, TAU, PI / 2, PI / 2).scale(1.3, 1, .9), [s * 3.1, 173.4 - J.head.y, 6.4], .22));
     // A brow, level, and burnt black.
@@ -340,12 +358,12 @@ function man(it: Forge, b: Man457): void {
     for (let k = 0; k < 3; k++) { const way = w.clone().sub(e).normalize(), out = V(s, 0, .35).addScaledVector(way, -V(s, 0, .35).dot(way)).normalize(); it.put(fore, BRASS, 0xffffff, set(new THREE.SphereGeometry(.8, 8, 6), at(e, w, .93 - k * .07).addScaledVector(out, 4).sub(fore.position).toArray() as Point)); }
   });
   // The hand he holds on with, in the small of his back.
-  for (const g of hand('rests')) it.put(arms[1]![2], SKIN, 0xffffff, g);
-  for (const g of hand('flat')) it.put(arms[0]![2], SKIN, 0xffffff, g);
+  for (const g of hand('rests', loose)) it.put(arms[1]![2], SKIN, 0xffffff, g);
+  for (const g of hand('flat', loose)) it.put(arms[0]![2], SKIN, 0xffffff, g);
 
   // ---- what falls upwards: his tie, and the tails of his coat, a broad one and a narrow one to each side
   const blows = (v: number): Vec => through(TIED, min(2, Math.floor(v * 3 - 1e-6)), v * 3 - min(2, max(0, Math.floor(v * 3 - 1e-6))));
-  it.soft(TIE, 0xffffff, skin(8, 26, (u, v) => { const wide = (.8 + .75 * sin(min(1, v * 1.25) * PI * .62)) * (v > .84 ? (1 - v) / .16 : 1), x = (u - .5) * 2 * wide, p = blows(max(1e-4, v)), q = blows(min(1, v + .03)).sub(blows(max(1e-4, v - .03))).normalize(); return [p.x + x * q.y, p.y - x * q.x, p.z - .10 * x * x]; }, false), (_x, _y, _z, n) => { const t = Math.floor(n / 9) / 26 * 3, i = min(2, Math.floor(t)); return t < .3 ? [[chest, 1]] : [[tie[i]!, 1 - (t - i)], [tie[min(2, i + 1)]!, t - i]]; }, { at: n => [(n % 9) / 8, Math.floor(n / 9) / 26] });
+  it.soft(TIE, 0xffffff, skin(8, 26, (u, v) => { const wide = (.8 + .75 * sin(min(1, v * 1.25) * PI * .62)) * (v > .84 ? max(loose ? .008 : 0, (1 - v) / .16) : 1), x = (u - .5) * 2 * wide, p = blows(max(1e-4, v)), q = blows(min(1, v + .03)).sub(blows(max(1e-4, v - .03))).normalize(); return [p.x + x * q.y, p.y - x * q.x, p.z - .10 * x * x]; }, false), (_x, _y, _z, n) => { const t = Math.floor(n / 9) / 26 * 3, i = min(2, Math.floor(t)); return t < .3 ? [[chest, 1]] : [[tie[i]!, 1 - (t - i)], [tie[min(2, i + 1)]!, t - i]]; }, { at: n => [(n % 9) / 8, Math.floor(n / 9) / 26] });
   over(TIE, box(3.2, 4.4, 2.6, 1).translate(0, 151.6, 6.2));
   tails.forEach((chain, n) => {
     const s = n < 2 ? -1 : 1, wide = n % 2 === 0, from = TAILS[n]!, broad = wide ? 9 : 7;
@@ -370,10 +388,15 @@ function through(line: readonly Vec[], i: number, u: number): Vec {
 type Hand = 'holds' | 'flat' | 'rests';
 /** A long hand, its wrist at 0. `holds`: two fingers up with something between their tips, straight over the wrist at `TIP`. */
 export const TIP = 18;
-export function hand(how: Hand): readonly THREE.BufferGeometry[] {
+export function hand(how: Hand, loose = false): readonly THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], limb = (r: readonly number[], ...at: readonly Point[]): void => {
     const line = new THREE.CatmullRomCurve3(at.map(p => V(...p)), false, 'centripetal'), long = line.getLength(), last = r[r.length - 1]!;
     out.push(skin(10, 16, (u, v) => { const p = line.getPointAt(v), t = line.getTangentAt(v), n = V(0, 0, 1).addScaledVector(t, -t.z).normalize(), side = V().crossVectors(t, n), k = v * (r.length - 1), i = min(r.length - 2, Math.floor(k)), left = (1 - v) * long, w = mix(r[i]!, r[i + 1]!, k - i) * (left < last ? sqrt(max(0, 1 - (1 - left / last) ** 2)) : 1), a = u * TAU; return [p.x + (n.x * cos(a) + side.x * sin(a)) * w, p.y + (n.y * cos(a) + side.y * sin(a)) * w, p.z + (n.z * cos(a) + side.z * sin(a)) * w]; }));
+    // Seen end on, the ring at the very tip has shrunk to one point.
+    if (loose) {
+      const end = line.getTangentAt(1), normals = out[out.length - 1]!.getAttribute('normal');
+      for (let j = normals.count - 11; j < normals.count; j++) normals.setXYZ(j, end.x, end.y, end.z);
+    }
   };
   if (how === 'holds') {
     limb([2.6, 3.1, 3.4, 2.4], [0, -4, 0], [0, 0, 0], [.2, 4, .2], [.4, 8.6, .4]);
@@ -397,13 +420,8 @@ export const PLACE = [-1.6, 12, -34] as const;
 
 /** All of it on its bones. */
 export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; readonly bones: Bones457 } {
-  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), J = JOINTS, house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
-  const at = (v: Vec, of: Vec = V()): Point => [v.x - of.x, v.y - of.y, v.z - of.z], hips = it.bone(at(J.hips), stands), chest = it.bone(at(J.chest, J.hips), hips), neck = it.bone(at(J.neck, J.chest), chest), head = it.bone(at(J.head, J.neck), neck), lids = it.bone([0, 173.5 - J.head.y, 6.4], head), hair = it.bone([0, 180 - J.head.y, -1], head);
-  const three = (a: Vec, b: Vec, c: Vec): readonly [THREE.Bone, THREE.Bone, THREE.Bone] => [it.bone(at(a), stands), it.bone(at(b), stands), it.bone(at(c), stands)];
-  const arms = [0, 1].map(n => three(J.shoulder[n]!, J.elbow[n]!, J.wrist[n]!)), legs = [0, 1].map(n => three(J.hip[n]!, J.knee[n]!, J.ankle[n]!));
-  const tails = TAILS.map(line => line.reduce<THREE.Bone[]>((chain, p, k) => [...chain, it.bone(at(p, k === 0 ? J.hips : line[k - 1]!), k === 0 ? hips : chain[k - 1]!)], [])), tie = [0, 1, 2].map(() => null as unknown as THREE.Bone);
-  for (let k = 0; k < 3; k++) tie[k] = it.bone(k === 0 ? at(TIED[0]!, J.chest) : at(TIED[k]!, TIED[k - 1]!), k === 0 ? chest : tie[k - 1]!);
-  const bones: Bones457 = { house, door, wheel, stands, man: { hips, chest, neck, head, lids, hair, arms, legs, tails, tie } };
+  const it = new Forge(on, 'scp_457', 0, { ...FIRE, uniforms: heat }), house = it.bone(), door = it.bone([MOUTH.half + 3, 12, 27], house), wheel = it.bone([-MOUTH.half * 1.52 - 3, 122, 24], door), stands = it.bone([...PLACE]);
+  const bones: Bones457 = { house, door, wheel, stands, man: skeleton(it, stands) };
   it.stands();
   if (it.first) {
     furnace(it, house, door, wheel);
@@ -413,4 +431,58 @@ export function burning(on: THREE.Object3D, heat: Heat): { readonly it: Forge; r
   it.material.side = THREE.DoubleSide;
   it.finish(56);
   return { it, bones };
+}
+
+/** The second wick has less fuel. Red coals stay alive in the splits even in sleep. */
+export function splitOff(kit: Kit, heat: Heat): Man457 {
+  const it = new Forge(kit, 'scp_457 piece', .48, {
+    ...FIRE, uniforms: heat,
+    made: FIRE.made + `
+      float low = 1. - smoothstep(.13, .84, fire.z);
+      m.lit *= mix(vec3(1., .41, .18), vec3(1.), fire.x);
+      if (kind == ${CHAR} || kind == ${SHOE}) {
+        m.lit *= vec3(1.45, 1.02, .76) + vec3(2.9, 1.4, 0.) * low;
+        float edge = pow(1. - facing_, 2.);
+        m.lit += vec3(.18,.027,.004) * (.09 + edge) * fire.z;
+        if (kind == ${SHOE} && p.y < 15.) {
+          float toe = smoothstep(0., .8, seen.y);
+          m.lit += vec3(.15,.031,.006) * fire.z * (toe + .62 * edge);
+        }
+        m.rim = -.1;
+      } else {
+        m.c *= mix(vec3(1.), vec3(.12, .094, .082), low);
+        m.lit *= smoothstep(.12, .36, fire.z);
+        if (kind == ${COAT} || kind == ${VEST}) {
+          float curl = lump(vec3(p.x * .13, p.y * .095 - clock_ * 1.4, p.z * .18));
+          m.lit *= mix(vec3(.48,.3,.18), vec3(1.47,1.18,.81), smoothstep(.13,.87,curl));
+          m.lit += vec3(.30,.033,.002) * fire.z * pow(1. - facing_, 1.6);
+        }
+        if (kind == ${SKIN} && p.y < 100.) m.lit += vec3(.14,.048,.008) * fire.z;
+        if (kind == ${LINEN}) {
+          float crease = cos(p.x * 2.4);
+          float bib = (1. - smoothstep(8., 10., abs(p.x))) * (1. - smoothstep(151., 154., p.y));
+          m.lit *= vec3(1.55,2.15,3.) * (1. + .085 * crease * bib);
+        }
+        if (kind == ${EYE}) m.lit *= 1.65;
+        if (kind == ${HAIR}) m.c *= vec3(.67,.25,.11);
+        m.rim = min(m.rim, .03);
+      }
+    `,
+  });
+  const bones = skeleton(it, it.root);
+  it.stands();
+  if (it.first) man(it, bones, true);
+  it.material.side = THREE.DoubleSide;
+  it.finish(52, [[-36, -.7, -16], [36, 209, 16]]);
+  return bones;
+}
+
+function skeleton(it: Forge, stands: THREE.Bone): Man457 {
+  const J = JOINTS;
+  const at = (v: Vec, of: Vec = V()): Point => [v.x - of.x, v.y - of.y, v.z - of.z], hips = it.bone(at(J.hips), stands), chest = it.bone(at(J.chest, J.hips), hips), neck = it.bone(at(J.neck, J.chest), chest), head = it.bone(at(J.head, J.neck), neck), lids = it.bone([0, 173.5 - J.head.y, 6.4], head), hair = it.bone([0, 180 - J.head.y, -1], head);
+  const three = (a: Vec, b: Vec, c: Vec): readonly [THREE.Bone, THREE.Bone, THREE.Bone] => [it.bone(at(a), stands), it.bone(at(b), stands), it.bone(at(c), stands)];
+  const arms = [0, 1].map(n => three(J.shoulder[n]!, J.elbow[n]!, J.wrist[n]!)), legs = [0, 1].map(n => three(J.hip[n]!, J.knee[n]!, J.ankle[n]!));
+  const tails = TAILS.map(line => line.reduce<THREE.Bone[]>((chain, p, k) => [...chain, it.bone(at(p, k === 0 ? J.hips : line[k - 1]!), k === 0 ? hips : chain[k - 1]!)], [])), tie = [0, 1, 2].map(() => null as unknown as THREE.Bone);
+  for (let k = 0; k < 3; k++) tie[k] = it.bone(k === 0 ? at(TIED[0]!, J.chest) : at(TIED[k]!, TIED[k - 1]!), k === 0 ? chest : tie[k - 1]!);
+  return { hips, chest, neck, head, lids, hair, arms, legs, tails, tie };
 }

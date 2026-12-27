@@ -87,6 +87,16 @@ words, with `key.png` beside them, and nothing else of this page:
 > the rest of the game can be mostly cowboy themed. The rest stops are Cowtrain stations, and you have a SF Clipper card (it should be
 > recognizable but it can have horns on it or something)
 
+> (12-26) The coals & ashpan mechanic are IMO too complicated and unnecessary; when you trigger a highball or full speed ahead
+> it should put the coals created into your discard pile. Coals should cost 1 to play w/ asbestos gloves; maybe the train
+> part also you pay 1 they just do more damage. Coals might need balancing overall b/c you can always generate coals. so look
+> at that but my thought is, like, coals by default can be removed by paying 1 energy; if you get asbestos gloves they'll
+> deal +4 damage, the catapult train part increases their damage as well, maybe the coal pan part reduces the cost to play to
+> 0 and not deal damage to you (you still draw them; you can choose to keep or use). So you can turn a cost into a boon but it
+> requires more of an investment.
+
+> (12-26, a minute later) and then the other coal-utilizing cards can stay how they are
+
 So where his first message says Cow Hell, the last of these holds: Hell is the opening's, and every other picture, name and line is a western's.
 
 The card is her Clopper (client/station-cuts.ts), and it is her money: small before every sum, tapped on the reader as she comes to a station,
@@ -95,7 +105,7 @@ whole on the shop's counter.
 **Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
 
 A card on a carriage works by itself every turn, so the train is worth more the longer it stands. Wide Open sets it alight: every carriage
-works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the ash pan. Every card, foe, fitting
+works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the discard pile. Every card, foe, fitting
 and stop pushes on when to spend the train, or belongs to another game.
 
 **What only this game does:** a card is used in one of two ways, played or coupled to the train, and the cards coupled work by themselves, front to back, every turn. The turn ends by a lever: END TURN, a Highball that runs the train once more, or Wide Open, which sets it alight and leaves her with none. The page is a train in a running land. Going into it now, not all of it up yet: health, deck and money stand on the cars they belong to, with no strip on top; a card is a ticket, torn at its holes when it is coupled; a reward comes on a flatcar and the lever is the way on; a boss is heard as a second set of wheels, falls into step beside her, and has his name turned up on a station board; near death her own cow bell is heard; a card is made better by turning its bolts; a lost run is its ticket, punched at every stop and torn where she fell. It counts in Heat, in Cinders and in small sums of money by five.

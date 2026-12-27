@@ -120,6 +120,7 @@ export const views: Views<Shape> = withLesson({
   route,
   // What a choice at an event did is seen before anything the road comes to next.
   over: overOf,
+  keepsS: true,
   stage: (m, box) => (pageObs(m) === null ? null : sceneOf(m, box, null)),
   // E ends the turn with nothing spent.
   keys: (e, m, send) => {

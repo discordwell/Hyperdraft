@@ -378,7 +378,8 @@ export type Input<Msg> =
   | { readonly kind: "act"; readonly key: ActionKey }
   /** Changes the game's local state (Slice.update); never reaches the engine. */
   | { readonly kind: "local"; readonly msg: Msg }
-  | { readonly kind: "drawer"; readonly open: string | null }
+  /** `sign`: a sign of the corner opens it (app/corner.ts), under whatever name the game has it. */
+  | { readonly kind: "drawer"; readonly open: string | null; readonly sign?: true }
   | { readonly kind: "skip" }
   | { readonly kind: "undo" }
   /** Goes over the step taken back last again, as long as nothing else was done since. */
@@ -596,6 +597,8 @@ export type RulesPage = {
   /** To the page a run is planned from; null on it, and in a build that has none. */
   readonly plan: (() => void) | null;
   readonly close: (e: MouseEvent) => void;
+  /** The speaker, for the head beside what closes it: the page lies over the corner, and the music goes on under it. */
+  readonly sound: ReactNode;
   /** The place in the head the box to ask in comes to; laid on an element that stays while the panel is open. */
   readonly ask: Ref<HTMLDivElement>;
   readonly children: ReactNode;
@@ -648,12 +651,20 @@ export type Views<G extends GameShape> = {
    */
   keepsOffers?(model: ModelOf<G>, box: DesignBox): boolean;
   /**
-   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * The corner at the top right of every page of a run: deck, map, wiki, sound, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
-   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * over an open drawer, the game leaves the five out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
    * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
    */
   readonly corner?: View<G>;
+  /**
+   * The speaker as it stands by itself at the top right of a page where no corner of the game's stands and nothing of its
+   * own has one: the introduction, a scene over the page (ui/Sound.tsx `SoundLayer`, app/sound.ts). Made of ui/Sound.tsx's
+   * `SoundButton` in the drawing its corner has. The shell's plain one when absent.
+   */
+  readonly sound?: View<G>;
+  /** S is a key of the game's own, and does not switch the sound (app/sound.ts). */
+  readonly keepsS?: true;
   /**
    * How wide a drawer of the game's is, px of the page, where what it holds asks for more than the shell's width: a list
    * of cards read whole, with the one pointed at large beside it. Null or absent: the shell's (`wide`, ui/Drawer.tsx `drawerWidth`).
@@ -1706,8 +1717,8 @@ export type CardSlots = {
   readonly term?: (id: string) => ReactNode;
   /** What is pinned on a card (`CardFace.pinned`), placed by itself over a face `h` high, or over as much of a narrow one as is in sight. */
   readonly pinned?: (what: string, h: number, at?: SlotAt) => ReactNode;
-  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot; undefined where it lies over none of them. `reads`: what the face has its letters at. */
-  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number] | undefined;
+  /** How far a face's words stand clear of what `pinned` draws over it, in px beside its margin: at its left, its right and its foot, and at its left where it has no picture for that to lie on (absent: as with one); undefined where it lies over none of them. `reads`: what the face has its letters at. */
+  readonly clear?: (face: CardFace, w: number, h: number, at: SlotAt, reads: FaceReads | null) => readonly [left: number, right: number, foot?: number, bare?: number] | undefined;
   /** The strip across the face's foot, or null for a card with none, whose words and picture have its height; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
   readonly band?: (face: CardFace, small?: boolean, at?: SlotAt) => ReactNode;
   /**
@@ -2541,6 +2552,8 @@ export type GameClient<G extends GameShape> = {
   readonly numbers?: NumberLook;
   /** The game's own picture of a status gained, in place of the shell's stamp (stage/fx/numbers.ts). */
   readonly stamps?: StampLook;
+  /** What there is to read in the game beside its rules (a comic, a log), listed in the menu with them. */
+  readonly reads?: () => readonly { readonly title: string; readonly line: string; readonly go: () => void }[];
   /**
    * The rules that runs won on Hard add to it, one at a time, in their order (session/harder.ts; the owner, 2026-12-26). The
    * shell keeps which are open, calls the level Hard +1, Hard +2 and so on, lets him go down and up (`HardSteps` in ui/Harder.tsx),

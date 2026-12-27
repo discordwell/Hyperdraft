@@ -167,7 +167,7 @@ const KEEPS = '[data-control="keep-run"], [data-control="kept-open"]:not([data-r
 const ASKS = `[data-control="why-lost"], [data-control="why-lost-show"], ${KEEPS}`;
 /** Undo on a last page, which leads back into the fight. */
 const BACK = '[data-region="ending"] [data-control="undo"]';
-const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, KEPT_PRESS, TIP_PRESS].join(", ");
+const PLAINS = [ASKS, BACK, ".harbour nav button", ".shore button.quiet", ".road-quiet", ".story button", ".lamp-room .room-plate", ".left-corner button", '[data-region="page-rules"] button', '[data-region="sound"] button', '[data-region="lesson"] button', ".ph-sheet button.quiet", ".ph-foot > button.quiet", '[data-form="desk"] [data-region="fight"] [data-control="undo"]', PRESS, KEPT_PRESS, TIP_PRESS].join(", ");
 const ONES = [".harbour nav button[data-lit]", ".shore button.go", ".road-main", '.story button[data-control="intro-continue"]', '[data-region="lesson"] button[data-is="on"]', ".ph-sheet button.go", ".ph-foot > button.go", `${PRESS}[data-selected="true"]`, `${KEPT_PRESS}[data-selected="true"]`].join(", ");
 
 /** What a button is made of: in the skin's own sheet, for the title stands before the script and its buttons are boards from its first frame. */

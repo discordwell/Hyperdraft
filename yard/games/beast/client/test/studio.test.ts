@@ -38,7 +38,9 @@ beforeEach(() => {
 });
 afterEach(() => void (vi.unstubAllGlobals(), vi.restoreAllMocks()));
 
-const shown = (pictures: ReturnType<typeof makePictures>, card: string) => vi.waitFor(() => expect(pictures.of(card)).toMatchObject({ url: "blob:picture" }));
+// A picture takes a second to be drawn here, and longer beside other work: waitFor gives up after one by itself.
+const DRAWN = { timeout: 20_000 };
+const shown = (pictures: ReturnType<typeof makePictures>, card: string) => vi.waitFor(() => expect(pictures.of(card)).toMatchObject({ url: "blob:picture" }), DRAWN);
 const GONE = { open: false, lost: true };
 
 it("closes after the last of the game's pictures, and opens again for each that is asked for later", async () => {
@@ -46,9 +48,9 @@ it("closes after the last of the game's pictures, and opens again for each that 
   pictures.soon([], ["surprise", "duck"]);
   await shown(pictures, "surprise");
   await shown(pictures, "duck");
-  await vi.waitFor(() => expect(rooms).toEqual([GONE]));
+  await vi.waitFor(() => expect(rooms).toEqual([GONE]), DRAWN);
   pictures.ask("selfie", () => {});
   await shown(pictures, "selfie");
-  await vi.waitFor(() => expect(rooms).toEqual([GONE, GONE]));
+  await vi.waitFor(() => expect(rooms).toEqual([GONE, GONE]), DRAWN);
 });
 

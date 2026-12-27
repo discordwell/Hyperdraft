@@ -31,7 +31,7 @@ import { deckGives, givesOf, only } from "../gives.ts";
 import { Standing } from "../staged.tsx";
 import { BILL_IS_ON } from "../marks.tsx";
 import { Plus } from "../plus.tsx";
-import { cardSides } from "../sides.ts";
+import { cardSides, deckLine, lineGlyph } from "../sides.ts";
 import type { HandCard } from "../table.tsx";
 import { paintOf } from "../table.tsx";
 import type { Folds } from "../ticket.tsx";
@@ -134,7 +134,7 @@ function Tab(props: TabProps & { readonly flying?: boolean; readonly rests?: boo
               </span>
             )}
             {played.signs.length > 0 && <Signs signs={played.signs} px={signPx} />}
-            {besides && <DeckSign signs={deck} px={DECK_PX} />}
+            {besides && <DeckSign signs={deck} of={lineGlyph(deckLine(face.text))} px={DECK_PX} />}
           </span>
         </span>
         {tear !== null && (

@@ -25,6 +25,22 @@ describe("whoever is sent", () => {
     expect(away(game, after(s, END))).toEqual([]);
   });
 
+  // With what the others brought home to learn from (Onboarding), and for a foe who is gone: beside what all of them say with Scale Up and the Duck, below.
+  const words = (s: GameState, card: string): string => (observe(game, s).screen as unknown as { hand: readonly { uid: number; text: string }[] }).hand.find((c) => c.uid === held(s, card))!.text;
+  it.each([["delegate", "1", /(\d+) damage/, 1, 1], ["delegate", "2", /(\d+) damage/, 1, 2], ["night", undefined, /(\d+) damage/, 2, 2], ["allhands", undefined, /(\d+) damage/, 3, 1]] as const)("says what it lands for with what it learned: %s %s", (card, how, number, hits, turns) => {
+    const s = into("clock", fill(5, card)), was = health(s);
+    (fightOf(s)!.deeds as { taught: number }).taught = 2;
+    (enc(s).player as { energy: number }).energy = 3;
+    const says = Number(words(s, card).match(number)![1]);
+    expect(was - health(after(play(s, card, how), ...Array.from({ length: turns }, () => END)))).toBe(hits * says);
+  });
+  it("says what was built for a foe who is gone, with Scale Up in play", () => {
+    const s = play(into("clock", fill(5, "build", "scale")), "scale");
+    (enc(s).player as { energy: number }).energy = 5;
+    (fightOf(s)!.deeds as unknown as { fixed: Record<string, number> }).fixed = { [held(s, "build")!]: 30 };
+    expect(words(s, "build")).toContain(`Deal ${health(s) - health(play(s, "build"))} damage. The foe`);
+  });
+
   it("is home at once at a stand-up, and not once more", () => {
     let s = play(into("legacy", fill(5, "delegate", "standup")), "delegate", "2");
     const was = health(s);
@@ -360,6 +376,37 @@ describe("a card of the second half", () => {
         expect(`${card} ${seen.includes(`"text":"${card === "useit" ? `Spend all your tokens. Deal ${deals} damage.` : `Deal ${deals} damage`}`)}`).toBe(`${card} true`);
       }
     }
+  });
+
+  // Regression (a check of what trying an act says, 26 December 2026): it said 4 for as it is thrown away, however hard his attacks hit.
+  it.each([[[]], [["duck"]]])("says what it lands for if it goes with the hand, with Scale Up in play as well: %j", (relics) => {
+    const plain = into("clock", ["running", "scale", "fix", "fix", "fix"], relics);
+    for (const s of [plain, play(plain, "scale")]) expect(JSON.stringify(observe(game, s).screen)).toContain(`it deals ${health(s) - health(after(s, END))} to every foe`);
+  });
+  // Regression (the same check): with Scale Up in play, or the Duck, whatever hits later told its plain number, on the card and in the line of what comes back, and landed for half as much again.
+  describe.each([[[], []], [["scale"], []], [[], ["duck"]], [["scale"], ["duck"]], [["crunch"], []], [["learn"], []]] as const)("says of a later hit what lands: %j in play, %j", (powers, relics) => {
+    const text = (s: GameState, card: string): string => (observe(game, s).screen as { readonly hand: readonly { readonly uid: number; readonly text: string }[] }).hand.find((h) => h.uid === held(s, card))!.text;
+    const pays = (s: GameState): GameState => { enc(s).player.energy = 12; return s; };
+    it.each([
+      ["delegate", "1", /: (\d+) damage/, 1], ["delegate", "2", /(\d+) (?:damage )?to every foe|: (\d+)/, 1], ["night", undefined, /deals (\d+)/, 2], ["allhands", undefined, /deals (\d+)/, 12], ["until", undefined, /deals (\d+)/, 1],
+      ["build", undefined, /takes (\d+)/, 1], ["squash", undefined, /with (\d+) more/, 1], ["scratch", "12", /deals (\d+)/, 1],
+    ] as const)("%s %s", (card, how, number, times) => {
+      for (const tier of [0, 1]) for (const waits of [0, 1, 2]) {
+        let s = into("legacy", fill(5, card, ...powers), relics);
+        Object.assign(s.run.deck[held(s, card) as never]!, { tier });
+        enc(s).enemies.splice(1);
+        enc(s).enemies[0]!.hp = enc(s).enemies[0]!.maxHp = 9000;
+        for (const p of powers) s = play(pays(s), p);
+        for (let n = 0; n < waits; n++) s = after(s, END);
+        while (held(s, card) === undefined) s = after(s, END);
+        const said = [...text(pays(s), card).matchAll(new RegExp(number, "g"))].map((m) => Number(m[1] ?? m[2])).at(card === "delegate" && how === "2" ? -1 : 0)!, was = health(s);
+        s = play(s, card, how);
+        const line = away(game, s)[0]?.says, at = `${card} ${tier} on turn ${enc(s).turn}`;
+        for (let n = 0; n < 3 && health(s) === was; n++) s = after(s, END);
+        expect(was - health(s), at).toBe(said * times);
+        if (line !== undefined) expect(line, at).toContain(`${said} damage`);
+      }
+    });
   });
 
   // Regression (the owner, 25 December 2026): a refunded present had given a whole limit and a new hand, and was there again.

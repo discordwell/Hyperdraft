@@ -1,0 +1,176 @@
+// What holds of every ship, whatever its numbers.
+
+import { describe, expect, it } from "vitest";
+import { KINDS } from "../content/foes.ts";
+import type { Json } from "../rules/types.ts";
+import { onHard, type State } from "../fight/types.ts";
+import { tell } from "../fight/words.ts";
+import { can, keys } from "../fight/engine.ts";
+import { ask, board, end, events, K, press } from "./board.ts";
+
+type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
+/** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
+const SAID: Readonly<Record<string, RegExp>> = {
+  graze: /burns you/i, shot: /strikes/i, mend: /mends|whole again/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /makes it stronger/i, stiffens: /makes it stronger/i, drinks: /makes it stronger/i, thick: /what hurts it for less/i,
+};
+const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
+/** What of this was the doing of the two ships of the test. */
+const deed = (e: Seen): string | null => {
+  const who = e.by ?? e.id;
+  if (e.t !== "dark" && who !== "f1" && who !== "f2") return null;
+  if (e.t === "act") return e.act ?? "";
+  if (SHOTS.includes(e.t)) return "shot";
+  return ["lob", "blast", "call", "seize", "stick", "cut", "leave", "mend", "dark"].includes(e.t) ? e.t : null;
+};
+/** What these do in so many turns, held all the while. */
+function deeds(s: State, turns: number): ReadonlySet<string> {
+  const done = new Set<string>();
+  for (let i = 0; i < turns && s.over === null; i++) {
+    const now = (events(s, "end") as readonly Json[]).flatMap((e) => deed(e as Seen) ?? []);
+    // The wound of a ship that goes off, and its going, are one thing with that; and so is what a ship gets out of the fruit it takes.
+    for (const d of now.includes("blast") ? now.filter((x) => x !== "shot" && x !== "leave") : now.includes("drinks") ? now.filter((x) => x !== "mend") : now) done.add(d);
+    s = end(s);
+  }
+  return done;
+}
+/** Those that its line does not say it does though it is caught. */
+const unsaid = (kind: string, done: ReadonlySet<string>): readonly string[] => {
+  const aloud = (KINDS[kind]?.text ?? "").split(/(?<=[.!?])\s+/).filter((x) => /even caught|caught or not/i.test(x));
+  return [...done].filter((d) => !aloud.some((x) => SAID[d]?.test(x)));
+};
+const two = (kind: string): State => board({ hand: ["palm:3"], foes: [{ kind, caught: true }, { kind, caught: true }], on: { a0: "f1" }, wounds: { 2: 3 }, crates: 3, turn: 3 });
+
+// A person held the Pigeon Loft, read "Caught. It does nothing now.", and a pigeon came out (2026-12-22).
+describe("a caught ship does nothing that its own line does not say aloud", () => {
+  const held = Object.keys(KINDS).filter((kind) => { const s = two(kind); return ask(s).caught(s.foes[0]!); });
+  it("is asked of nearly all of them", () => expect(held.length).toBeGreaterThan(35));
+  it.each(held)("%s", (kind) => expect(unsaid(kind, deeds(two(kind), 5))).toEqual([]));
+  it.each(["monitor", "oyster", "hospital", "ram", "duellist", "lighter"])("relief, with the job of a broken %s", (job) => {
+    const s = two("relief");
+    for (const f of s.foes) f.memo = { ...f.memo, job };
+    expect(unsaid("relief", deeds(s, 5))).toEqual([]);
+  });
+});
+
+// A Chain Stopper says that it never tires, and tired on these: the ship's number took the place of the hand's (2026-12-24).
+it.each(["fireship", "ram"])("%s: a hand on it tires by more, and one that holds on beside it does not", (kind) => {
+  const s = end(board({ hand: ["palm:9", "coldHands:3"], foes: [kind], on: { a0: "f1", a1: "f1" }, blood: 200 }));
+  expect(["a0", "a1"].map((id) => s.arms.find((a) => a.id === id)?.grip)).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3]);
+});
+
+// Late in a fight every hand she had was too big for it, and nothing could end it (2026-12-22).
+it("Least Said is hurt by a hand of any size, for no more than it lets through", () => {
+  const { least } = KINDS["leastSaid"]!.n as { least: number };
+  const s = board({ hand: ["palm:40"], foes: ["leastSaid"], on: { a0: "f1" }, turn: 12 });
+  expect(end(s).foes[0]?.hull).toBe(s.foes[0]!.hull - least);
+});
+
+// The last ship was gone, two windows hung in the sky, and the button said "This ends us" (2026-12-22).
+it("who breaks the last ship is not killed by the wounds of that same turn, whatever windows are left", () => {
+  const s = board({ hand: ["palm:9"], foes: ["everythingInItsPlace", "station", "station"], on: { a0: "f1" }, blood: 12, wounds: { 1: 30, 3: 12 } });
+  const worn = { ...s, foes: s.foes.map((f) => (f.kind === "everythingInItsPlace" ? { ...f, hull: 9 } : f)) };
+  const { over, blood } = end(worn);
+  expect({ over, blood }).toEqual({ over: "won", blood: 1 });
+  expect(end(s).over).toBe("lost");
+});
+
+// "Lit next" stood on a window whose light went to one that was opened as the turn ended; and to who sees the next turn, all four windows were said to fire (2026-12-22).
+it("a window that is said to be lit next is, and no other that stands there, also when one more is opened", () => {
+  let s = end(board({ hand: ["palm:1"], foes: ["everythingInItsPlace", "station", "station", "station", "station"], blood: 9999, people: ["seer"] }));
+  const windows = (x: State) => x.foes.filter((f) => f.kind === "station"), marked = (x: State, t: string) => windows(x).filter((f) => f.acts[0]?.t === t).map((f) => f.id);
+  for (let i = 0; i < 9; i++) {
+    const then = end(s), said = marked(s, "load"), were = new Set(windows(s).map((f) => f.id));
+    for (const f of windows(s)) if (!marked(s, "shot").includes(f.id)) expect([s.turn, f.id, marked(then, "shot").includes(f.id)]).toEqual([s.turn, f.id, said.includes(f.id)]);
+    for (const f of windows(s)) expect([s.turn, f.id, /Strikes/.test(tell(K, s, f.id).next ?? "")]).toEqual([s.turn, f.id, marked(then, "shot").includes(f.id)]);
+    expect(marked(then, "shot").filter((id) => were.has(id)).length).toBeGreaterThan(0);
+    s = then;
+  }
+});
+
+// The Ram said it scraped every turn and did in one of three; it said 43 and 47 came, the city being dark (2026-12-22).
+describe("a ship's line is true however dark the city is", () => {
+  const every = Object.keys(KINDS).filter((kind) => /burns you for \{graze\} a turn/i.test(KINDS[kind]!.text));
+  // A little of it on nearly every ship asked nothing of whoever plays: it is the nature of two (asked for so, 2026-12-23).
+  it("is said by the two whose nature it is, and by nobody else", () => expect(every.sort()).toEqual(["leastSaid", "tick"]));
+  it.each(every)("%s burns you every turn, as it says", (kind) => {
+    let s = board({ hand: ["palm:1"], foes: [kind, "post"], blood: 9999 });
+    for (let i = 0; i < 6; i++) {
+      expect((events(s, "end") as readonly Seen[]).some((e) => e.t === "act" && e.act === "graze" && (e.by ?? e.id) === "f1")).toBe(true);
+      s = end(s);
+    }
+  });
+});
+
+// A person threw a ship at the Tagalong in her own hand and read "Out of reach" (2026-12-22).
+describe("a Tagalong", () => {
+  const at = (on: Readonly<Record<string, string>>): State => board({ hand: ["palm:3", "bootScraper:4", "palm:9", "palm:3"], foes: [{ kind: "wrecker", acts: [] }, { kind: "tagalong", acts: [] }], things: [{ kind: "crate", in: "a2" }], on, turn: 3 });
+  const reach = (s: State): readonly boolean[] => [`throw:${s.things[0]!.id}:f2`, "grab:a1:f2", "grab:a3:f2"].map((k) => can(K, s, k));
+  it("is in reach while a hand holds it, though the big one is loose", () => {
+    const s = at({ a0: "f2" });
+    expect(ask(s).caught(s.foes[0]!)).toBe(false);
+    expect(reach(s)).toEqual([true, true, true]);
+    expect(press(s, "grab:a1:f2").foes[1]!.hull).toBeLessThan(s.foes[1]!.hull);
+  });
+});
+
+// A squeeze of 6 for "the ship with the least hull" went to the Capstan's chain, whose 5 is its links, and nothing came of it (found going through all parts, 2026-12-24).
+describe("the ship with the least hull", () => {
+  it.each([["capstan", "chain"], ["properDistance", "cable"], ["picket", "appeal"]])("is the %s, though the number of the %s is smaller", (kind, counts) => {
+    const s = board({ hand: ["seam+metal"], foes: [{ kind, hull: 60 }, counts], wounds: { 0: 6 }, turn: 3 }), hull = (at: State): number => at.foes.find((f) => f.kind === kind)!.hull;
+    expect(ask(s).weakest()?.kind).toBe(kind);
+    expect(hull(end(press(s, "grab:a0:w0")))).toBeLessThan(60);
+  });
+});
+
+// "No hand gets to the ship", and a person met a hand that did (2026-12-24). It holds of every part, however a hand would come there.
+describe("a ship no hand can grab", () => {
+  const FIELDS = [{ foes: [{ kind: "capstan", hull: 900 }, "chain"], kept: ["capstan"] }, { foes: ["blockship", { kind: "picket", hull: 900 }, { kind: "picket", hull: 900 }], kept: ["picket"] }, { foes: [{ kind: "properDistance", hull: 900 }, "cable"], kept: ["properDistance"] }] as const;
+  const on = (s: State, kinds: readonly string[]): readonly string[] => s.arms.filter((a) => [a.on, ...a.also].some((id) => s.foes.some((f) => f.id === id && kinds.includes(f.kind)))).map((a) => a.id);
+  // Those whose own words lay a hand on a ship: on the next one, on the one it struck, or on whom another hand held.
+  it.each(["coatHooks+own", "coldHands+metal", "jackInTheBox+own", "midwife+own", "giveAHand+own", "heaveHo+metal", "somebodysAnchor+metal"])("%s lays none on it either", (face) => {
+    let seed = 7; const roll = (n: number): number => (seed = (seed * 48271) % 2147483647) % n;
+    for (const { foes, kept } of FIELDS) for (let run = 0; run < 12; run++) {
+      let s = board({ hand: [face, "palm:4", face, "palm:6"], deck: [face, "palm", "sling", face], foes: [...foes], crates: 6, blood: 900, wounds: { 1: 5 }, seed: run + 1 });
+      for (let i = 0; i < 24 && s.over === null && s.foes.some((f) => f.kind === foes.find((q) => typeof q === "string")); i++) {
+        const all = keys(K, s).filter((k) => k !== "end" && !k.startsWith("put")), key = all.length === 0 || roll(6) === 0 ? "end" : all[roll(all.length)]!; s = press(s, key);
+        if (s.foes.some((f) => f.kind === foes.find((q) => typeof q === "string"))) expect(on(s, kept), `${key} on turn ${s.turn}`).toEqual([]);
+      }
+    }
+  });
+});
+
+// A strong player broke or held every ship before it had struck once (asked for so, 2026-12-25).
+describe("a ship on Hard that strikes hardest as it comes", () => {
+  const blows = (s: State, i: number): readonly boolean[] => (s.foes[i]?.acts ?? []).filter((a) => a.t === "shot").map((a) => a.always === true);
+  it.each(["boom", "cutter", "monitor", "lighter", "duellist"])("%s: a grip stops all but those first blows, and one that comes later strikes so too", (kind) => {
+    const first = board({ hard: true, hand: ["palm"], foes: ["post", { kind, caught: true }] }), all = Array.from({ length: Number(onHard(KINDS[kind]!).n["bays"]) }, () => true), then = end(first), late = end({ ...first, comes: [{ kind, in: 1, slot: 2 }] });
+    expect([blows(first, 1), then.blood < first.blood]).toEqual([all, true]);
+    expect([blows(then, 1), end(then).blood]).toEqual([[false], then.blood]);
+    expect(blows(late, 2)).toEqual(all);
+  });
+});
+
+// The Halcyon mended it back over the edge of the piece that had just gone, every turn, and no grip broke it (found 2026-12-25).
+it("a ship in pieces breaks a piece a turn, though a Pardon nobody holds mends it", () => {
+  const s = board({ hard: true, hand: ["palm:500"], blood: 9999, foes: ["ram", "hospital"], on: { a0: "f1" } });
+  expect([end(s).over, end(end(s)).over]).toEqual([null, "won"]);
+});
+
+// Held from the third turn on it was a shield, and it broke without a moment of its own (a player's report, 2026-12-23).
+describe("The Forty", () => {
+  const at = (more: Partial<Parameters<typeof board>[0]> = {}): State => board({ hand: ["palm:4", "palm:4", "palm:4", "palm:4", "palm:4"], deck: ["palm", "palm"], foes: ["usualChannels"], wounds: { 1: 6 }, crates: 3, turn: 2, ...more });
+  const on = (s: State): readonly (string | null)[] => ["a0", "a1", "a2", "a3", "a4"].map((id) => s.arms.find((a) => a.id === id)?.on ?? null);
+  it("half gone in our hands, it is out of all of them, once, and rams the turn after unless it is caught again", () => {
+    const n = (name: string): number => K.foes.get("usualChannels")!.n[name] as number, hurt = (s: State): number => s.wounds.reduce((x, w) => x + w.n, 0), blows = (s: State): readonly (number | undefined)[] => s.foes[0]!.acts.filter((a) => a.t === "shot").map((a) => a.n);
+    const held = at({ hand: ["palm:6", "palm:6", "palm:9", "palm:9"], foes: [{ kind: "usualChannels", acts: [{ t: "shot", rib: 0, n: n("big") }] }], on: { a0: "f1", a1: "f1" }, wounds: {}, turn: 3 });
+    const whole = end(held), torn = end({ ...held, foes: held.foes.map((f) => ({ ...f, hull: 30 })) });
+    expect([on(whole).slice(0, 2), hurt(whole)]).toEqual([["f1", "f1"], 0]);
+    expect([on(torn).slice(0, 2), hurt(torn), blows(torn), end(torn).blood < torn.blood]).toEqual([[null, null], 0, [n("ram")], true]);
+    // Two hands come late, so it takes the third to hold it before it comes.
+    const strong = { ...torn, arms: torn.arms.map((a) => ({ ...a, grip: 12 })) }, [x, y, z] = strong.arms.filter((a) => a.on === null).map((a) => a.id), again = press(strong, `grab:${x}:c0`, `grab:${y}:c1`, `grab:${z}:f1`);
+    expect(ask(again).caught(again.foes[0]!)).toBe(true);
+    const after = end(again);
+    expect([after.arms.some((a) => a.on === "f1"), blows(after)]).toEqual([true, expect.not.arrayContaining([n("ram")])]);
+  });
+});

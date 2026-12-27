@@ -78,7 +78,7 @@ function endsOf(game: Game, state: GameState, o: Observation, cage: CageView, no
 /** The words that give a thing, as Fright, all its move would hit for (mechanics/cage/ops/aims.ts). */
 const GIVES_BACK: ReadonlySet<string> = new Set(["prizeBack", "scareByBlow"]);
 
-/** A card's face at its tier, or null for one never played. */
+/** A card's face at its tier, or null for Hard's junk, which has none. */
 function faceIn(game: Game, state: GameState, card: number): CardFace | null {
   const held = state.run.deck[card as CardUid];
   const def = held === undefined ? undefined : game.content.cards[held.card];

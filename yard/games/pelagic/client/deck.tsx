@@ -20,6 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { sourcesLeaving, sourcesWith } from "../mechanics/fall/button.ts";
+import { needsSaid } from "../mechanics/fall/home.ts";
 import { bodyWord } from "../mechanics/fall/observe.ts";
 import { COLOUR_WORD } from "../mechanics/types.ts";
 import { faceOf, glyphOfCard, headOf } from "./cards.tsx";
@@ -40,8 +41,8 @@ export const DECK_WORDS = {
   stayed: "Stayed home",
   went: "Went down",
   cards: (n: number) => (n === 1 ? "1 card" : `${n} cards`),
-  /** The act's least, by how many go; and under the pointer how many are over it. */
-  needs: (act: number, least: number, spare: number) => ({ title: `At least ${least}`, line: `Act ${act} needs ${least} of your cards or more, so ${spare <= 0 ? "none" : spare === 1 ? "one" : spare} of these can stay home.` }),
+  /** The act's least, by how many go; and under the pointer what it counts and how many are over it. */
+  needs: (act: number, least: number, down: number) => ({ title: `At least ${least}`, line: needsSaid(act, least, down) }),
   cast: (n: number) => (n === 0 ? "not cast yet" : n === 1 ? "cast once" : `cast ${n} times`),
   hunt: (marks: readonly string[]) => `Next hunt: ${listed(marks, "or")}`,
   leave: (name: string) => `Leave ${name} home`,

@@ -11,10 +11,9 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { PartKey } from "../content/keys.ts";
-import { PARTS } from "../content/parts.ts";
 import { game } from "../content/index.ts";
-import { partKey, partWords } from "../mechanics/line/parts.ts";
-import { lineTuning } from "../mechanics/line/tuning.ts";
+import type { RoadPart } from "../mechanics/line/stops.ts";
+import { quits } from "../mechanics/line/stops.ts";
 import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
 import type { BarRead, LineView } from "../mechanics/types.ts";
 import { KINDS, emptyBar } from "../mechanics/types.ts";
@@ -22,7 +21,6 @@ import type { PartPop } from "./pops.tsx";
 import type { HandCard } from "./table.tsx";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
 
-type RoadPart = "can_of_worms" | "finders_keepers" | "stamp_of_approval";
 /** A figure of the undercity: its art, the picture's shape and where the figure stands in it, as shares of the picture (its height, its width, its foot off the bottom and its middle). */
 export type Figure = { readonly art: string; readonly wide: number; readonly tall: number; readonly broad: number; readonly foot: number; readonly mid: number };
 export const FIGURES = {
@@ -33,18 +31,12 @@ export const FIGURES = {
   quiet: { art: "char/quiet/idle", wide: 1152 / 1600, tall: 1157 / 1600, broad: 696 / 1152, foot: 113 / 1600, mid: 636 / 1152 },
 } as const satisfies Readonly<Record<string, Figure>>;
 /** Each of them who quits. */
-type Quitter = Figure & { readonly who: string };
-const QUITS: Readonly<Record<RoadPart, Quitter>> = {
-  can_of_worms: { ...FIGURES.handful, who: "A handful of Brother Many's worms" },
-  finders_keepers: { ...FIGURES.lost, who: "Lost Property" },
-  stamp_of_approval: { ...FIGURES.inspector, who: "The Inspector" },
-};
+const QUITS: Readonly<Record<RoadPart, Figure>> = { can_of_worms: FIGURES.handful, finders_keepers: FIGURES.lost, stamp_of_approval: FIGURES.inspector };
 
-/** What a road's part is, for the page: who brings it, its name and its words; null for any other part. */
-export function quitterOf(relic: string): (Quitter & { readonly key: PartKey; readonly name: string; readonly words: string }) | null {
-  const key = partKey(relic);
-  const q = key === null ? undefined : (QUITS as Readonly<Partial<Record<PartKey, Quitter>>>)[key];
-  return key === null || q === undefined ? null : { ...q, key, name: PARTS[key].name, words: partWords(key, lineTuning(game)) };
+/** What a road's part is, for the page: who brings it and how he looks, its name and its words; null for any other part. */
+export function quitterOf(relic: string): (Figure & NonNullable<ReturnType<typeof quits>>) | null {
+  const q = quits(game, relic);
+  return q === null ? null : { ...QUITS[q.key], ...q };
 }
 
 /** The stop whose fight brings one of them up, and who it is; null on a map that holds none. */
@@ -79,7 +71,7 @@ const SAID = { head: 32, line: 19.2, letter: 6.6 } as const;
 export function WantsOut(props: { readonly relic: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly faded: boolean; readonly says: boolean }): ReactNode {
   const phone = useForm() === "phone";
   const q = quitterOf(props.relic);
-  const tip = useTip({ title: q === null ? "" : `${q.name}: win the last fight down here and it is yours`, line: q === null ? "" : `${q.who} wants out. ${q.words}` }, { focusable: false, page: `r:${relicId(props.relic)}` });
+  const tip = useTip({ title: q === null ? "" : q.won, line: q === null ? "" : `${q.who} wants out. ${q.words}` }, { focusable: false, page: `r:${relicId(props.relic)}` });
   if (q === null) return null;
   // The low ones stand as large as the tall ones: by their breadth.
   const stout = (q.wide * q.broad) / q.tall, gap = phone ? 6 : 12;

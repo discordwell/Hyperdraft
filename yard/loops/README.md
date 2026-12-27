@@ -277,8 +277,9 @@ name every legal action, and take a number from the list or the action's name.
 
    `node loops/told.ts --game <id> --out <file>` (`loops/told.ts`) lays what the page tells beside what the interface tells
    (`docs/yard/players/README.md`) on fifty states out of runs by the rules, and writes down what one of them has and the
-   other has not, each with the state and with where the page has it from. Everything that explains itself is opened, and
-   `try` is asked where the page foretells. `--every <file>` keeps every sentence, `--text <checkout>` asks another
+   other has not, each with the state and with where the page has it from. Everything that explains itself is opened,
+   `try` is asked where the page foretells, and where `wiki <name>` has what is lacking the report says so. `--every <file>`
+   keeps every sentence, `--told <file>` what was taken as told and by which line, `--text <checkout>` asks another
    checkout's interface, `--plant <file>` puts false sentences into the page's side to see them found. What both say in
    other words is in `loops/told-known.ts`, a short list a game with a reason each. The first run of a game takes ten to
    twenty minutes; what the page held is kept by its build, so that a run after a change of the text takes one or two.

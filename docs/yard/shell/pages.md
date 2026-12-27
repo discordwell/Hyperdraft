@@ -29,8 +29,12 @@ round a `data-stop`.
 
 ## The corner of every page
 
-Deck, map, wiki, menu: the same four signs in the same order at the top right of every page of a run, on a desk and on a phone,
-in every game (the owner, 2026-12-24). Each opens over the page and changes nothing. It goes away with the same press, Escape or
+Deck, map, wiki, speaker, menu: the same five signs in the same order at the top right of every page of a run, on a desk and on
+a phone, in every game (the owner, 2026-12-24, and the speaker 2026-12-27). The speaker turns all sound off and on again, and
+**S** does the same; a game that has its own use for S says so (`Views.keepsS`). A page without the corner has a speaker too: the
+title's among its small buttons, else the shell's by itself at the top right, drawn as the game draws it (`Views.sound`). A
+speaker is a `SoundButton` with both its drawings in it (`src/ui/Sound.tsx` `HEARD`), so the page before the script shows the right
+one. Each of the others opens over the page and changes nothing. It goes away with the same press, Escape or
 a press beside it, and the page under it stands as it was: a card picked stays picked. **D** opens the deck, **M** the map.
 
 `views.corner` is a view of the game's own, made of the shell's signs (`src/ui/Corner.tsx`) with its drawing in them:
@@ -301,8 +305,11 @@ where the row, the open table and the places stand, and keeps which card is up i
   played goes along the row too, and says why as it leaves it. An aimed card goes with the pointer while that is in the row. In a row
   that scrolls a swipe scrolls it still: there a card is lifted first and brought back down. With the keys, Shift and an arrow move
   the card that is up, or the one the keys are on. The order stays through plays, an undo and a reload; a card drawn comes in at the
-  end. The number keys go by what is seen. No rule knows of it: a game whose rules read the order of the hand (the leftmost stays,
-  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do.
+  end. The number keys go by what is seen. No rule knows of it. A game whose rules read the order of the hand (the leftmost stays,
+  the first and the last are locked) says `ordered={false}`, as Moult and Mothlight do, or lets its rules hear of it as the turn
+  ends: its `endTurn` says when they read it (`readsHand`, core's `EndTurnPayloads`), and the page names the cards
+  in that end's key, after a "~" (`endTurn:press~15,12`). Only the plain key is among the legal ones, so whatever holds a pressed
+  key against those asks `offeredAs(key)` (`src/engine.ts`). The Beast does so in `client/own-hand.ts`, Delve! in `client/turn.tsx`.
   What is a card's own goes along with it (`laidFor` in `src/ui/hand/lay.ts`): how it leans, how large it is raised (`lifted`), and
   its width where its place is cut to it, which the place says by `fits: true` (Last Train's tabs on a phone, as wide as the name).
   So a card's number in the game's list does not say where it lies. What a game draws at a card goes into the card's `over`, or finds

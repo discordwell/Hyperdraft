@@ -61,7 +61,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, Rule, StandingName, TrainCtx, TrainPort, TrainState, Word } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER, HIRED, card } from "../../content/keys.ts";
-import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
+import { burnUp, clearCinders, dropCinders } from "../ash/cinders.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -366,11 +366,10 @@ export function portOf(es: EncSim): TrainPort {
     couple: (uid) => toExhausted(es, uid as CardUid),
     toHand: (uid, place) => void (isBoxcar(uid) || toHandOrDiscard(es, uid as CardUid, place)),
     toDiscard: (uid) => void (isBoxcar(uid) || toDiscard(es, uid as CardUid)),
-    burn: (uid) => toExhausted(es, uid as CardUid),
-    pan: () => panOf(es),
+    burn: (uid) => burnUp(es, uid as CardUid),
+    away: (uid) => toExhausted(es, uid as CardUid),
     drop: (n) => dropCinders(es, n),
-    takeCinder: () => takeCinder(es),
-    emptyPan: () => emptyPan(es),
+    clearCinders: () => clearCinders(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),

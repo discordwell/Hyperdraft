@@ -55,7 +55,7 @@ export async function silentActs(o: { readonly text: Interface; readonly game: G
   });
   const out: Silent[] = [];
   const one = async ({ i, n }: (typeof acts)[number], k: number): Promise<void> => {
-    if (!/Nothing would change/.test((await o.text.tried(o.name(i), o.states[i]!, n.legal.key)) ?? "")) return;
+    if (!/nothing (?:else )?would change/i.test((await o.text.tried(o.name(i), o.states[i]!, n.legal.key)) ?? "")) return;
     const next = o.after(i, n.legal);
     if (next === null || next.screen.screen !== "encounter") return;
     const energy = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.player.energy : 0);

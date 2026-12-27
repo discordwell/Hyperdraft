@@ -494,6 +494,9 @@ export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
   paws: "comes.paws", heap: "comes.heap", stone: "comes.stone", trained: "comes.person",
 };
 
+/** What one the Doorman lets in is heard as when it is there, by its enemy id, whatever its body is moved as (2026-12-26): a man's soles, and the fire catching as a piece of it climbs out. */
+export const OWN_ENTERS: Readonly<Record<string, BeastSound>> = { [`${PREFIX}a3_celebrant`]: "enters.person", [`${PREFIX}a3_scp_457`]: "fire.catches" };
+
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",

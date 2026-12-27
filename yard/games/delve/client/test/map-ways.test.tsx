@@ -48,7 +48,7 @@ it.each(FORMS)("lights at a stop she points at the ways there and all it still l
     const hold = async (id: string) => {
       const at = { ...how, pointerId: 1, clientX: 0, clientY: 0, timeStamp: performance.now() };
       await page.press("data-stop", id, at);
-      await page.release("data-stop", id, { ...at, timeStamp: at.timeStamp + TIP_PRESS_MS });
+      await page.release("data-stop", id, { ...at, timeStamp: at.timeStamp + TIP_PRESS_MS + 1 });
       await page.pressOn(page.pressable().find((k) => k.attrs.has("data-tip-more"))!, "touch");
     };
     const obs = JSON.stringify(model.obs), flagged = (id: string): boolean => page.of("span").some((k) => k["data-planned"] === id);

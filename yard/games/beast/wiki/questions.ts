@@ -543,7 +543,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "trophy-left",
       q: "Will a trophy I leave come up again?",
-      a: "Yes. The Shop can have it on a tray later, unless it came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
+      a: "Yes, unless it is an SCP: each of those is offered once a run. The Shop can have any other on a tray later, but none that came from a boss. Lockers, Hard fights and bosses offer it again only when they have too few others left.",
       also: ["Can I get the other trophy later?", "Can the trophy I left turn up in the Shop?"],
     },
   ],
@@ -551,7 +551,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
+      a: `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break. Your deck starts with ${hardCard}, a card that does nothing. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
     {
@@ -870,7 +870,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "buffering-stays",
       q: `Can I get rid of ${hardCard}?`,
-      a: `No. The Shop can't take it out, so it stays in your deck for the whole run. A card that uses up another, like ${cardName("bargain_bin")}, can use it up until the fight ends.`,
+      a: `For a fight, yes: play it, and it's used up until the fight ends. Playing it is free. The Shop can't take it out, so it's back in your next fight.`,
       also: [`Can I take ${hardCard} out at the Shop?`, "Why do I have a card that does nothing?", "How do I remove the grey card?", `How do I get rid of ${hardCard} in a fight?`],
     },
   ],

@@ -1,0 +1,198 @@
+// The board of a fight goes on, and what is seen there is what is taken. That every act can be done by hand and by key is in `played.test.ts`, what the board says in `told.test.ts`; how any of it looks is judged in a picture.
+
+import { expect, test, vi } from "vitest";
+import { fightKeys } from "../client/engine.ts";
+import { rules } from "../client/fight/rules.ts";
+import type { Ev } from "../client/fight/seam.ts";
+import { PARTS } from "../content/cards.ts";
+import { step } from "../fight/engine.ts";
+import type { State } from "../fight/types.ts";
+import { board, K } from "./board.ts";
+import { acts, keysOf } from "./boards.ts";
+import { browser, draw, far, goes, page, phones, seen, spot, tamed } from "./page.ts";
+
+vi.mock("../client/art.ts", () => ({ painted: () => null }));
+vi.mock("../client/her-layer.tsx", () => ({ under: () => ({ hold: { append: () => undefined } }) }));
+vi.mock("../look/art.ts", async (original) => (await import("./page.ts")).pictures(await original<object>()));
+browser();
+
+// Regression (2026-12-23): the window was hidden, the turn passed without a picture, and the board never came free.
+test("a turn of which no picture came, and one that never begins, hold the board for a moment and not for good", async () => {
+  const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 } });
+  for (const begins of [true, false]) {
+    const { stage, shows, plays } = await page(s), { state, played } = plays(s, "end"); if (begins) expect(stage.busy).toBe(true); else { shows(s); draw(3); }
+    shows(state, { played }); draw(begins ? 100 : 200);
+    expect([stage.busy, stage.view?.turn, stage.view?.blood], `it began: ${begins}`).toEqual([false, state.turn, state.blood]); stage.dispose();
+  }
+});
+
+// Regression (2026-12-27): at Instant the page's clock is through before the board has seen it run, and four of five turns stood still for two and a half seconds.
+test("at Instant the next turn stands there at once", async () => {
+  const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows } = await page(s, { pace: () => 0 }), { state, events } = step(K, s, "end");
+  shows(state, { played: { n: 1, key: "end", events: events as readonly Ev[] } }); draw(3);
+  expect([stage.busy, stage.view?.turn]).toEqual([false, state.turn]); stage.dispose();
+});
+
+// Regression (2026-12-22): Undo, Undo, and no hand could be taken up any more. (2026-12-24): after a look at an earlier turn the last act was played once more.
+test("after Undo, and after a look at an earlier turn, the board stands free in that fight and plays nothing twice", async () => {
+  let jumps = 0; const first = board({ hand: ["palm", "palm"], foes: ["picket"], wounds: { 2: 5 } }), { stage, shows, plays } = await page(first, { calm: false, jumps: () => jumps }), stands = (): unknown[] => [stage.busy, stage.view?.turn, stage.view?.arms.filter((a) => a.on !== null).length];
+  plays(first, "end"); shows(first); draw(1); expect(stands(), "it is taken back before its first picture").toEqual([false, first.turn, 0]);
+  const turn = plays(first, "end"), second = turn.state; draw(2); shows(second, { played: turn.played }); draw(100);
+  const grab = plays(second, acts(second).find((k) => k.startsWith("grab:"))!); draw(1); shows(grab.state, { played: grab.played }); draw(1);
+  shows(second, { played: turn.played }); draw(20); expect(stands(), "the act is taken back").toEqual([false, second.turn, 0]);
+  shows(grab.state, { played: grab.played }); expect(stands()[2], "and done again").toBe(1); shows(first); draw(20); expect(stands(), "all is taken back").toEqual([false, first.turn, 0]);
+  shows(second, { played: turn.played }); draw(100); jumps++; shows(first); draw(1); expect(stands(), "an earlier turn").toEqual([false, first.turn, 0]);
+  jumps++; shows(second, { played: turn.played }); draw(1); expect(stands(), "and back").toEqual([false, second.turn, 0]); stage.dispose();
+});
+
+// Regression (2026-12-23): "End the turn" was pressed while her doors still stood open, and blows fell on them from ships that were not there yet.
+test("what is pressed in a new fight waits until her doors are shut and the ships are in their places, and in one that goes on it waits for nothing", async () => {
+  let falls = 0; const { stage } = await page(board({ hand: ["palm"], foes: ["picket"], turn: 1 }), { calm: false, falls: () => falls }); draw(40); expect(stage.awaits, "the doors stand open").toBe(true);
+  falls = 0.4; draw(45); expect(stage.awaits, "the last door is not shut").toBe(true); falls = 1.4; draw(2); expect(stage.awaits).toBe(false); const at = spot(stage.p("f1")); draw(60); expect(far(stage.p("f1"), at), "it was there").toBeLessThan(10); stage.dispose();
+  const later = await page(board({ hand: ["palm"], foes: ["picket"], turn: 2 }), { calm: false }); expect(later.stage.awaits).toBe(false); later.stage.dispose();
+});
+
+// Regression (2026-12-24), "Cannot set properties of undefined": while the first act waited for the ships, a throw of what no hand there had yet taken was offered.
+test("while an act waits, only what can be done in the fight that is shown is offered", () => {
+  const s = board({ hand: ["longNose", "palm"], foes: ["picket"], crates: 3, turn: 1 }), after = step(K, s, "grab:a0:c0").state, as = (of: State) => keysOf(of).map((key) => ({ key: `f:${key}` }));
+  const offered = fightKeys({ obs: { legal: as(s) }, legal: new Set(as(after).map((q) => q.key)) } as unknown as Parameters<typeof fightKeys>[0]);
+  expect(offered.size).toBeGreaterThan(0); expect(keysOf(after).some((k) => !offered.has(k)), "something can be done only after it").toBe(true); for (const key of offered) expect(() => rules.tries(seen(s), key), key).not.toThrow();
+});
+
+// Regression (2026-12-24): the board gave up a turn that it held back itself, and it went by without a picture.
+test("a turn that waits for the ships of a new fight is played once they are there, however long that takes", async () => {
+  let falls = 0, at: number | null = null; const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 }, turn: 1 }), { stage, shows } = await page(s, { calm: false, falls: () => falls }), { state, events } = step(K, s, "end");
+  shows(s, { next: seen(state), played: { n: 1, key: "end", events: events as readonly Ev[] }, clock: () => at, legal: new Set() }); draw(150); expect([stage.awaits, stage.view?.turn]).toEqual([true, 1]);
+  falls = 9; draw(50); at = 0; draw(2); expect([stage.awaits, stage.busy, stage.view?.turn], "it is played").toEqual([false, true, 1]); stage.dispose();
+});
+
+// Regression (2026-12-23), every turn: a ship sinks as it is caught, and the next hand was let go of where it had just been. "There is nothing to hold here."
+test("a hand never misses a ship because that has moved: it is taken where it was and where it is", async () => {
+  const s = board({ hand: ["palm:9", "palm:3"], foes: ["picket", "picket"], turn: 2 }), caught = step(K, s, "grab:a0:f1").state;
+  for (const early of [true, false]) for (const where of ["was", "is"]) {
+    const { stage, shows, done } = await page(s, { calm: false }), was = spot(stage.p("f1")), from = spot(stage.p("a1")), takes = (): void => { stage.down(from); stage.move({ x: from.x, y: from.y - 60 }); };
+    if (early) takes(); shows(caught); draw(3); if (!early) takes(); const at = where === "was" ? { x: was.x, y: was.y - 40 } : spot(stage.p("f1")); stage.move({ x: at.x + 30, y: at.y + 60 }); draw(8); stage.move(at); draw(25); stage.up(at);
+    expect(done, `taken up ${early ? "before it was caught" : "while it sank"}, let go of where it ${where}`).toEqual(["grab:a1:f1"]); stage.dispose();
+  }
+});
+
+// Regression (2026-12-22): the wreck in a hand stood at 1170, then at 1021, then at 607 across, and the next drag took hold of nothing.
+test.each(phones)("a held thing keeps its place while the turn lasts, whatever the other hands do, on %s", async (_, phone) => {
+  for (const [kind, holder] of [["wreck", 0], ["crate", 4]] as const) {
+    let s = board({ hand: ["palm:6", "palm:6", "palm:6", "palm:6", "palm:6"], foes: ["picket", "bailiff", "wrecker"], things: [{ kind, n: 6, in: `a${holder}` }], crates: 3, wounds: { 1: 4, 3: 5 }, turn: 2 }); const id = s.things.find((q) => q.home === null)!.id, { stage, shows, plays } = await page(s, { phone }), first = spot(stage.home.get(id)!);
+    for (const [i, to] of ["f3", "f1", "f2", "w3"].entries()) { const { state, played } = plays(s, `grab:a${[1, 2, 3, 4 - holder][i]}:${to}`); s = state; shows(s, { played }); draw(20); expect(spot(stage.home.get(id)!), `${kind}, after a hand went to ${to}`).toEqual(first); }
+    stage.dispose();
+  }
+});
+
+// Regression (found by a finger, 2026-12-24): two hands that pass each other as the turn ends were taken for one another.
+test("while her hands still change places after a turn a press takes the hand that is seen there", async () => {
+  const s = board({ hand: ["palm:3", "palm:4", "palm:5", "greatArm", "palm:2", "palm:6"], deck: ["palm", "palm"], foes: [{ kind: "picket", acts: [] }], crates: 4, on: { a1: "f1" }, turn: 1 }), { stage, shows, plays } = await page(s, { phone: true, calm: false }), { state, played } = plays(s, "end"); let t: number | null = 0, moved = 0;
+  shows(s, { next: seen(state), played, clock: () => t, legal: new Set() }); for (; t < 4000; t += 40) draw(1); t = null; shows(state, { played, clock: () => t });
+  for (let i = 0; i < 25; i++) { draw(1); for (const { id, on } of stage.view!.arms) { const palm = stage.drawn.get(id)?.palm, to = stage.home.get(id); if (on !== null || palm === undefined || to === undefined) continue; moved = Math.max(moved, far(palm, to)); expect(stage.under(palm), `${i * 40} ms: ${id} is seen there`).toBe(id); } }
+  expect(moved, "they do change places").toBeGreaterThan(40); stage.dispose();
+});
+
+// Found 2026-12-25: a hand on a wreck, and two on one wound, went from one side to the other with every picture.
+const held = (one: number, on: Readonly<Record<string, string>>): State => board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: ["picket"], wounds: { 4: 9 }, things: [{ kind: "wreck", in: `a${one}` }], on, turn: 2 });
+const PAIRS = [0, 1, 2, 3, 4].flatMap((a) => [0, 1, 2, 3, 4].filter((b) => b > a).map((b) => [a, b] as const));
+/** What hops while nothing moves, and what is taken where a hand is seen. */
+async function hops(boards: readonly State[], phone: boolean): Promise<readonly string[]> {
+  const said: string[] = [];
+  for (const s of boards) {
+    const { stage } = await page(s, { phone }), busy = s.arms.filter((a) => a.on !== null), where = busy.map((a) => `${a.id} on ${a.on}`).join(", ");
+    for (let i = 0, was = busy.map((a) => spot(stage.p(a.id))); i < 5; i++) { draw(); const now = busy.map((a) => spot(stage.p(a.id))); for (const [n, a] of busy.entries()) if (far(now[n]!, was[n]!) > 1) said.push(`${where}: ${a.id} goes ${Math.round(far(now[n]!, was[n]!))}`); was = now; }
+    for (const a of busy) { const palm = stage.drawn.get(a.id)?.palm; if (palm === undefined) continue; stage.down(spot(palm)); if (stage.grab !== null && stage.grab.by !== a.id) said.push(`${where}: a press where ${a.id} is seen takes ${stage.grab.by}`); stage.cancel(); draw(3); }
+    stage.dispose();
+  }
+  return [...new Set(said)];
+}
+test.each(phones)("while nothing moves a hand stays where it holds, and a press there takes that hand, on %s", async (_, phone) => {
+  expect(await hops([0, 1, 2, 3, 4].map((n) => { const [one, two] = [0, 1, 2, 3, 4].filter((i) => i !== n); return held(n, { [`a${one}`]: "w4", [`a${two}`]: "w4" }); }), phone)).toEqual([]);
+});
+test.each(phones)("and so do two hands that hold one wreck, on %s", async (_, phone) => {
+  expect(await hops(PAIRS.map(([a, b]) => { const s = held(a, {}), wreck = s.arms[a]!.on; return { ...s, arms: s.arms.map((q, i) => (i === b ? { ...q, on: wreck } : q)) }; }), phone)).toEqual([]);
+});
+
+/** A place in the ring of this ship where no hand lies on it. */
+const bare = (stage: Awaited<ReturnType<typeof page>>["stage"], id: string): { x: number; y: number } => { const p = stage.p(id), r = 0.8 * stage.radius(id); return Array.from({ length: 16 }, (_, i) => ({ x: p.x + r * Math.cos((i * Math.PI) / 8), y: p.y + r * Math.sin((i * Math.PI) / 8) })).find((q) => stage.under(q) === id)!; };
+// Reported 2026-12-24: "Pulling a tired hand from a caught ship to another ship throws the ship instead of moving the hand." And 2026-12-26, on a phone: five times in three fights the finger had the hand that lay on a caught ship, and not the ship.
+test.each(phones)("what is pulled is what goes: a caught ship is thrown, also by the hand that lies on it, and that goes alone by its arm; on a ship that is loose it goes by its palm, on %s", async (_, phone) => {
+  const s = tamed({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", "muster", "muster"], crates: 4, on: { a0: "f1" }, turn: 2 }), { stage, done, shows } = await page(s, { phone });
+  for (const [from, key] of [[stage.belowRing(s.arms[0]!)!, "move:a0:f2"], [stage.drawn.get("a0")!.palm, "throw:f1:f2"], [bare(stage, "f1"), "throw:f1:f2"]] as const) { const to = spot(stage.p("f2")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0)).toEqual([key]); shows(s); draw(20); }
+  // One whose palm lies out over the ring, and one on a ship that is not caught.
+  const loose = tamed({ hand: ["palm:3", "palm:4"], deck: ["palm"], foes: ["muster", { kind: "muster", acts: [] }], crates: 4, on: { a0: "f1" }, turn: 2 }); loose.foes[0]!.tame = false; loose.foes[0]!.pull = 9; shows(loose); draw(30);
+  const to = spot(stage.p("f2")); goes(stage, spot(stage.drawn.get("a0")!.palm), to); stage.up(to); expect(done.splice(0)).toEqual(["move:a0:f2"]);
+  stage.dispose();
+});
+
+// A newcomer wanted a hand on another ship, and five times it threw what it held; and whoever took a container that hung over another arm had that arm, and a ship came loose (2026-12-26).
+test.each(phones)("and so with a container, a wreck and a missile: pulled at itself it is thrown, and the hand that has it, pulled at itself, goes to the ship, on %s", async (_, phone) => {
+  for (const kind of ["crate", "wreck", "shell"] as const) {
+    const s = board({ hand: ["palm:5", "palm:4"], deck: ["palm"], foes: ["muster", { kind: "muster", acts: [] }], things: [{ kind, n: 5, in: "a0", rib: 2 }], crates: 4, turn: 2 }), id = s.arms[0]!.on!, { stage, done, shows } = await page(s, { phone });
+    for (const [from, key] of [[stage.drawn.get("a0")!.palm, "move:a0:f1"], [{ x: stage.p(id).x, y: stage.p(id).y - 4 }, `throw:${id}:f1`]] as const) { const to = spot(stage.p("f1")); goes(stage, spot(from), to); stage.up(to); expect(done.splice(0), kind).toEqual([key]); shows(s); draw(20); }
+    stage.dispose();
+  }
+});
+
+test.each(phones)("a container that hangs before the arms of others is what is taken there, on %s", async (_, phone) => {
+  const wrong: string[] = [];
+  for (const rib of [0, 1, 2, 3, 4]) for (const at of [0, 2, 4]) {
+    const s = tamed({ hand: ["palm:5", "greatArm", "palm:4", "palm:5"], foes: [{ kind: "muster", acts: [] }, { kind: "picket", acts: [] }, { kind: "bailiff", acts: [] }], things: [{ kind: "crate", n: 5, in: "a0", rib }], crates: 4, on: { a1: "f1", a2: "f2", a3: "f3" }, turn: 3 }); if (at !== rib) s.foes[0]!.rib = at; const id = s.arms[0]!.on!, { stage } = await page(s, { phone }), c = spot(stage.p(id)), k = phone ? 0.49 : 1;
+    for (const [x, y] of [[0, 0], [-20, -14], [20, -14], [0, -24]] as const) { const got = stage.under({ x: c.x + x * k, y: c.y + y * k }); if (got !== id) wrong.push(`before bay ${rib}, a ship before ${at}, ${x},${y}: ${got}`); } stage.dispose();
+  }
+  expect(wrong).toEqual([]);
+});
+
+// Reported 2026-12-24: a wall is far broader than its ring, and a hand that was moved along it was let go of, and done for the turn.
+test.each(phones)("a hand that is moved along a wall it holds still holds it, on %s", async (_, phone) => {
+  const s = tamed({ hand: ["palm:5", "palm:4"], foes: ["everythingInItsPlace", "station", "station"], crates: 4, on: { a0: "f1" }, turn: 2 }), { stage, done } = await page(s, { phone }), [w, h] = phone ? [844, 390] : [1728, 934], p = stage.p("f1");
+  const along = Array.from({ length: 200 }, (_, i) => ({ x: ((i % 20) + 0.5) * (w! / 20), y: (Math.floor(i / 20) + 0.5) * (h! * 0.045) })).filter((q) => far(q, p) > stage.radius("f1") + 40 * (w! / 1728) && stage.under(q) === "f1"); expect(along.length).toBeGreaterThan(2);
+  for (const to of [along[0]!, along.at(-1)!]) { goes(stage, spot(stage.belowRing(s.arms[0]!)!), to); expect(stage.over()).toBeNull(); stage.up(to); expect(done).toEqual([]); draw(10); }
+  stage.dispose();
+});
+
+// Reported 2026-12-24: "I'm having trouble positioning the enemy ships so that they catch shots properly!" It was the pointer that decided, a whole bay off for whoever took a long ship by its tail.
+test.each(phones)("a caught ship goes to the bay its middle is over, wherever it is taken hold of, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm:6", "palm:6"], foes: [{ kind: "boom", caught: true, acts: [] }, "picket"], crates: 4, turn: 3, on: { a0: "f1", a1: "f1" } }), { stage, done, shows } = await page(s, { phone }), k = phone ? 0.49 : 1, r = 0.8 * stage.radius("f1"), keel = stage.keel(stage.view!.foes[0]!);
+  for (const at of [{ x: 0, y: 0 }, { x: -r, y: 0 }, { x: r, y: 0 }, { x: 0.95 * keel.x, y: 0.95 * keel.y }]) for (const rib of [0, 2, 4]) {
+    const p = stage.p("f1"), from = { x: p.x + at.x, y: p.y + at.y }, bay = stage.frontOf(rib), to = { x: bay.x + at.x, y: bay.y - 30 * k + at.y }; if (from.y < 40 * k) continue;
+    goes(stage, from, to); stage.up(to); expect(done.splice(0), `taken at ${Math.round(at.x)},${Math.round(at.y)}`).toEqual([`put:f1:${rib}`]); shows(s); draw(20);
+  }
+  stage.dispose();
+});
+
+// Reported 2026-12-22: a part that can hold a bare rib (Thick Skin then, the Clot today) was let go of over one twice, and "There is nothing to hold here."
+test.each(phones)("a hand that can hold a bare rib takes it wherever over that bay it is let go of, on %s", async (_, phone) => {
+  const { stage } = await page(board({ hand: ["cork", "palm"], foes: ["picket"], turn: 2 }), { phone }); stage.down(spot(stage.p("a0")));
+  for (const r of [0, 2, 4]) { const rib = stage.rib(r), front = stage.frontOf(r); for (const down of [0, 0.5, 1]) { stage.move({ x: (rib.x + front.x) / 2, y: front.y + down * (rib.y - front.y) }); expect(stage.over()?.key, `bay ${r}, ${down} of the way down`).toBe(`grab:a0:r${r}`); } }
+  stage.dispose();
+});
+
+// Reported 2026-12-24: a container was let go of over a ship on the number of a hand there, and nothing came of it; at another place the next ship was struck.
+test.each(["picket", "bumboat", "boom", "kettle", "usualChannels", "glasshouse", "orchard"])("a container let go of anywhere over the hull of %s is thrown at it", async (kind) => {
+  const s = board({ hand: ["sling", "palm"], foes: [kind, "picket"], crates: 4, on: { a0: "c0", a1: "f1" }, turn: 3 }), { stage } = await page(s), p = stage.p("f1"), f = stage.view!.foes[0]!, r = 1.6 * stage.radius("f1"), wrist = stage.onWrist(s.arms[1]!); expect(acts(s)).toContain("throw:c0:f1");
+  const all = Array.from({ length: 225 }, (_, i) => ({ x: p.x + ((i % 15) / 7 - 1) * r, y: p.y + (Math.floor(i / 15) / 7 - 1) * r })).filter((q) => q.y > 0 && stage.offPlates(f, q, [p]) <= 0 && /* there a bay is meant (asked for so, 2026-12-24) */ [0, 1, 2, 3, 4].every((rib) => { const b = stage.bayAt(rib); return Math.abs(q.x - b.x) > b.wide / 2 || Math.abs(q.y - b.y) > b.high / 2; })), wrong = new Set<string>(); expect(all.length).toBeGreaterThan(5);
+  stage.down(spot(stage.p("c0"))); for (const to of [...all, ...(wrist === null || /* there it is only put back where it was taken up */ far(wrist, stage.p("c0")) < 60 ? [] : [wrist])]) { stage.move(to); const m = stage.over(); if (m?.verb !== "throw" || m.to !== "f1") wrong.add(`${Math.round(to.x - p.x)},${Math.round(to.y - p.y)}: ${m?.key ?? "nothing"}`); }
+  expect([...wrong]).toEqual([]); stage.dispose();
+});
+
+// Asked for so, 2026-12-24.
+test("a part whose gift is for a hand goes to the nearest hand wherever over a ship it is let go of, and to the ship where no hand is", async () => {
+  const card = Object.values(PARTS).find((p) => p.gives === "hand")!.id;
+  for (const on of [{ a1: "f1", a2: "f1" }, { a1: "f1" }, {}] as Readonly<Record<string, string>>[]) for (const side of [1.1, -1.1]) {
+    const s = board({ hand: [card, "palm", "palm"], foes: ["picket"], on, turn: 2 }), { stage, done } = await page(s), ship = stage.p("f1"), keel = stage.keel(stage.view!.foes[0]!), to = { x: ship.x + side * keel.x, y: ship.y + side * keel.y };
+    const near = Object.keys(on).toSorted((a, b) => Math.min(...[a].flatMap((id) => [stage.p(id), stage.onWrist(s.arms.find((q) => q.id === id)!)!]).map((q) => far(q, to))) - Math.min(...[b].flatMap((id) => [stage.p(id), stage.onWrist(s.arms.find((q) => q.id === id)!)!]).map((q) => far(q, to))))[0] ?? "f1";
+    goes(stage, spot(stage.p("a0")), to); stage.up(to); expect(done, `${card}, ${Object.keys(on).length} hands there`).toEqual([`grab:a0:${near}`]); stage.dispose();
+  }
+});
+
+// Regression (2026-12-26): with the replay speed at Instant the way in of a fight's ships took no time and was divided by it: their places were no numbers, every picture failed, and no hand came free any more.
+test("at instant speed a fight begins with every ship in its place, and a hand can take hold of it", async () => {
+  vi.stubGlobal("window", { addEventListener: () => undefined }); vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ speed: "instant" }) });
+  try {
+    const first = board({ hand: ["palm"], foes: ["picket"] }), { stage, plays, shows } = await page(first, { calm: false, falls: () => Infinity }), [ship] = first.foes, at = stage.p(ship!.id);
+    expect([at.x, at.y].every(Number.isFinite)).toBe(true);
+    const grab = plays(first, acts(first).find((k) => k.startsWith("grab:"))!); draw(3); shows(grab.state, { played: grab.played }); draw(3); expect(stage.busy).toBe(false); stage.dispose();
+  } finally { vi.stubGlobal("window", undefined); vi.stubGlobal("localStorage", undefined); }
+});

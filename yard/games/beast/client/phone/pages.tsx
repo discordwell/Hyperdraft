@@ -455,13 +455,13 @@ export function phoneTitleLayout(
     parts.push(part("wins in a row", "words", { x, y, w: wordsW - marks - 8, h: TAP }, { px: hook() }));
     for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: x + wordsW - marks + k * TAP, y, w: TAP, h: TAP }));
   }
-  // The quiet keys, against the right edge, over as many lines as they take.
+  // The quiet keys, the speaker the first of them, against the right edge, over as many lines as they take.
   const keysW = size.w - SIDE - Math.max(x + wordsW + 12, middle + CLEAR.keys * size.h);
   const inRows = (px: number): readonly { readonly word: string; readonly w: number }[][] => {
-    const rows: { word: string; w: number }[][] = [[]];
+    const rows: { word: string; w: number }[][] = [[{ word: "sound", w: TAP }]];
     for (const word of need.keys) {
       const w = titleKeyW(word, px), on = rows.at(-1)!;
-      if (on.length > 0 && on.reduce((sum, k) => sum + k.w + TITLE_KEY.gap, 0) + w > keysW) rows.push([{ word, w }]);
+      if (on.reduce((sum, k) => sum + k.w + TITLE_KEY.gap, 0) + w > keysW) rows.push([{ word, w }]);
       else on.push({ word, w });
     }
     return rows;
@@ -481,7 +481,7 @@ export function phoneTitleLayout(
   for (const way of need.saved ? ["CONTINUE", "REGULAR", "HARD", "TUTORIAL"] : ["REGULAR", "HARD", "TUTORIAL"]) {
     const ww = way === "CONTINUE" ? one * WAYS.wider : one;
     parts.push(part(way, "control", { x: at, y: feet - tall(ww), w: ww, h: tall(ww) }, { px: WAYS.px }));
-    const of = { CONTINUE: "where his run stands", REGULAR: "how far back UNDO goes", HARD: "what Hard does" }[way];
+    const of = { CONTINUE: "where his run stands", HARD: "what Hard does" }[way];
     if (of !== undefined) parts.push(part(of, "words", { x: at, y: says, w: ww, h: sayH }, { px: ways() }));
     at += ww + WAYS.gap;
   }

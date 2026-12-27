@@ -5,7 +5,7 @@
 
 import type { ClientInfo } from "@yard/protocol";
 import type { ActionKey, BoardsNow, Clock, Coached, CoachedAt, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Intro, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, pageName, storageKey, undoStands } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, lessonOf, offeredAs, pageName, storageKey, undoStands } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -217,6 +217,12 @@ export class Store<G extends GameShape> {
   private drawer: string | null = null;
   /** The page's own drawer (a pile looked through in a fight) that a sign of the corner was pressed over. */
   private beneath: string | null = null;
+  /**
+   * The drawers the corner's signs open here: the shell's names for them, and each a game has for its own (`DeckButton` `opens`).
+   * Regression (two players' looks at a phone, 2026-12-26): a deck of another name counted as a pile of the page: the map was
+   * opened over it and the settings after that, and as these were shut the deck stood there, and a press meant for the page went into it.
+   */
+  private readonly signs = new Set<string>(CORNER_DRAWERS);
   /** The introduction drawn over the page (ShellState.intro; null for none), and the screen of it drawn (ShellState.introAt). */
   intro: Intro | null = null;
   /** The introduction that was opened last: the page it stands on may be drawn on after it is closed, until the next one can come (app/turn.ts). */
@@ -808,6 +814,7 @@ export class Store<G extends GameShape> {
         this.emit();
         return null;
       case "drawer":
+        if (input.sign === true && input.open !== null) this.signs.add(input.open);
         this.openDrawer(input.open);
         return null;
       case "skip":
@@ -884,8 +891,8 @@ export class Store<G extends GameShape> {
     if (this.coachedOver()) return COACHED_OVER;
     // A press on what the page that is going had: a second one on the same thing is that step's, and one on anything else
     // hurries the page on, but for what the next page has too, which is taken now (another card of the shop).
-    if (this.leftWith?.some((l) => l.key === key) === true && !this.staysOn(key)) {
-      if (this.lastCommitted?.key !== key) this.skip();
+    if (this.leftWith?.some((l) => l.key === offeredAs(key)) === true && !this.staysOn(key)) {
+      if (this.lastCommitted === null || offeredAs(this.lastCommitted.key) !== offeredAs(key)) this.skip();
       return "skipped";
     }
     // §6.10: during the player's own replay, a new action first jumps it to its end.
@@ -1342,9 +1349,9 @@ export class Store<G extends GameShape> {
     if (name === null || this.drawer === name) this.shutDrawer();
     else {
       this.look(`drawer:${name}`);
-      const over = this.game.views.corner !== undefined && CORNER_DRAWERS.has(name);
+      const over = this.game.views.corner !== undefined && this.signs.has(name);
       if (!over) this.beneath = null;
-      else if (this.drawer !== null && !CORNER_DRAWERS.has(this.drawer)) this.beneath = this.drawer;
+      else if (this.drawer !== null && !this.signs.has(this.drawer)) this.beneath = this.drawer;
       this.drawer = name;
     }
     this.emit();

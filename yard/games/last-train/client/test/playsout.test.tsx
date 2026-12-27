@@ -25,6 +25,7 @@ import { game } from "../../content/index.ts";
 import type { ActNo, FightKey } from "../../content/keys.ts";
 import { FIGHTS, card, fight, fightsOf, fitting } from "../../content/keys.ts";
 import { startState } from "../../content/starts.ts";
+import { dropCinders } from "../../mechanics/ash/cinders.ts";
 import { onChart } from "../../test/helpers/on-chart.ts";
 import { between } from "../../test/helpers/road-stops.ts";
 import { MOST_MS } from "../arrive.ts";
@@ -204,7 +205,7 @@ describe("the cards of a turn", () => {
     for (let hp = 10; hp <= 60 && shown === 0; hp += 2) {
       const s = changed({ inner: startState(game, "slag", seed(3)), seam: [] }, (es) => {
         es.enc.enemies.forEach((e) => (e.hp = hp));
-        (es.enc.mech!["ash" as never] as unknown as { pan: number }).pan = 30;
+        dropCinders(es, 30);
         es.enc.piles.discard.push(...es.enc.piles.window.splice(0), ...es.enc.piles.unseen.splice(0));
       });
       const q = playing(s);

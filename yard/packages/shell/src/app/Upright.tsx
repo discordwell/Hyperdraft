@@ -106,7 +106,7 @@ export function Upright(props: { readonly words: string; readonly turn: boolean 
   const { game } = useStore();
   const home = (import.meta.env as Readonly<Record<string, unknown>>)["VITE_YARD_HOME"] as string | undefined;
   return (
-    <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", flexDirection: "column", textAlign: "center", background: "var(--ground)", color: "var(--paper)" }}>
+    <div data-region="upright" style={{ position: "absolute", inset: 0, overflow: "hidden", display: "flex", flexDirection: "column", textAlign: "center", background: "var(--ground)", color: "var(--on-ground, var(--paper))" }}>
       <style>{ROOM}</style>
       <div style={{ position: "relative", zIndex: 1, flex: "none", padding: `${inset("top", 28)} ${inset("right", PHONE.edge)} 14px ${inset("left", PHONE.edge)}` }}>
         <h1 style={{ margin: 0, fontSize: "clamp(34px, 12vmin, 64px)", lineHeight: 1.05, textWrap: "balance" }}>{game.words.title}</h1>

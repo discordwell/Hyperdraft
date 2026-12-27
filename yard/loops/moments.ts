@@ -75,7 +75,11 @@ export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o
   const pick = (s: S): readonly ActionKey[] => {
     if (o.chance !== true) return quick(s);
     const fights = coreIn(e, s)?.screen.screen === "encounter";
-    return fights && chance.below(3) > 0 ? quick(s) : any(s);
+    if (!fights || chance.below(3) === 0) return any(s);
+    const keys = quick(s);
+    // Chance can open a step of the page's own, which the quick player does not know: nothing else is taken until it is through.
+    // Regression (Pelagic's cards to spend, 2026-12-26).
+    return keys[0] !== undefined && !e.step(s, keys[0]).ok ? any(s) : keys;
   };
   const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
   const did: ActionKey[] = [];

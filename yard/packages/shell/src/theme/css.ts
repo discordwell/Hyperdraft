@@ -78,6 +78,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
   return {
     "--ink": t.ink,
     "--paper": t.paper,
+    // What is written on the ground itself: in a game whose pages are paper that is its ink.
+    "--on-ground": t.paper === t.ground ? t.onPaper : t.paper,
     "--on-paper": t.onPaper,
     "--ground": t.ground,
     "--line": t.line,
@@ -267,8 +269,14 @@ body[data-page-kind="title"]:has([data-control="lesson"]:not([data-region="page-
 @keyframes yard-lesson-cut { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
 :where([data-lesson-cut]) { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 4); background: var(--ink); pointer-events: none; animation: yard-lesson-cut 560ms ease-out forwards; }
 body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
+body:has([data-region="lesson"]) [data-region="corner"] [data-control="sound"] { visibility: visible; }
 /* Nor is there an UNDO in the corner over the wiki or an open drawer, one of the game's own there included (ui/Corner.tsx): what a step back changes could not be seen. */
 [data-region="corner"][data-page-covered] [data-control="undo"] { visibility: hidden; }
+/* A speaker shows its waves or its stroke by what the page's root says (app/sound.ts), before the script too. */
+:root[data-muted] [data-heard="on"], :root:not([data-muted]) [data-heard="off"] { display: none !important; }
+/* One speaker on a page: the shell's own (ui/Sound.tsx \`SoundLayer\`, ui/RunBar.tsx \`PageRules\`) goes where one of the game's can be pressed. */
+:root:has([data-control="sound"]:not([data-region="sound"] *, [inert] *)) [data-region="sound"],
+:root:has([data-control="sound"]:not([data-region="sound"] *, [data-region="page-rules"] *, [inert] *)) [data-region="page-rules"] [data-control="sound"] { display: none !important; }
 /* A lost turn that plays by itself (lookback/show.ts) has nothing to press but its box: what else there is belongs to the run that waits. It keeps its place, so nothing moves. */
 body:has([data-region="lesson"][data-shown]) :is([data-region="undo"], [data-region="page-rules"], [data-control="undo"], [data-control="deck"], [data-control="map"], [data-control="rules"], [data-control="settings"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }

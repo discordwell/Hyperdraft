@@ -32,7 +32,7 @@ import { canDig, digsOf } from "./ops/dig.ts";
 import { edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { gapsOf } from "./ops/marks.ts";
-import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
+import { alongHand, behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, stay, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { FOE_RULES, asItStrikes, askOf, countsRow, foeLit, foesCount, foesEnter, foesReady, hasOf, hearsCracks, keptOff, losesOf, moveIdOf, movesNow, putsOf, questionOf, saysNow, seenInDark, shutBy, snapsPast, wallsUnmet } from "./foes/index.ts";
 import { blocksRun, shockWords } from "./foes/eel.ts";
@@ -804,6 +804,8 @@ export const course: Mechanic = {
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
   canPlay: () => "each card is laid on a block, and activates when you Work",
+  // Rubble is laid as every card is (data.ts `RUBBLE`), so the text game says of it what it says of them.
+  junkFace: () => ({ cost: 1, keywords: [], effect: [] }),
   endTurn: {
     none: () => "",
     menu: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
@@ -819,6 +821,8 @@ export const course: Mechanic = {
       return row === null || "refused" in row ? row : payloadOf(row);
     },
     cards: (payload) => (rowOf(payload) ?? []).map((l) => l.uid as CardUid),
+    // Which card stays, and which activate from the hand, goes by the hand as it is laid (BRIEF 5.182, 2026-12-26).
+    readsHand: (es, payload) => es.run.relics.includes(keepsakeId("saltpouch") as RelicId) || (rowOf(payload) ?? []).some((l) => alongHand(dataFn(es.game)(es.run.deck[l.uid as CardUid]!.card))),
     // What the row would fire, from the Work itself (forecast.ts `fires`; LN38, harness HG-B): core's `payloadForecast`
     // runs it on a public copy of the fight, and every screen reads it there.
     forecast: fires,

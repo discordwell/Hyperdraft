@@ -12,6 +12,7 @@ import type { Built, CourseCardData, CourseState, FoeSign } from "../types.ts";
 import { NOBODY, ROOM_LIFTS, TAKEN_LIGHT, besideWalls, dugSoFar, honedWords, jarLights, keepsakesAdd, lostSoFar, readsLights, riseAdds, sidesSaid, spikeLine, wallsCounted, wallsMove } from "./cards-now.ts";
 import { cardData, courseOf, heldData } from "./data.ts";
 import { type Preview, foesTurn, preview, turnSigns } from "./forecast.ts";
+import { calledOf } from "./foes/called.ts";
 import { FLEES, RULE_COUNTS, notchSaid, ringsSaid, type RuleAt, type RuleCount } from "./foes/counts.ts";
 import { WAVE_COMES, type Names, type Sign, type SignKind, answerTo, counted, marksOf, saysHere, signLine, signsNow, standsOn } from "./foes/said.ts";
 import { faceTiers, keptData } from "./keepsakes.ts";
@@ -188,8 +189,8 @@ function whoComes(es: EncSim, v: CourseView): readonly string[] {
     return p.actions.find((a) => a.id === id)?.name ?? null;
   };
   const next = kase.waves.find((_w, i) => es.enc.waves[i]?.came === 0), turn = typeof next?.turn === "number" ? next.turn : undefined;
-  const own = [...new Set((next?.enemies ?? []).map((x) => x.enemy))].map((enemy) => `${enemyDef(content, enemy).name}: ${turn === es.enc.turn + 1 ? WAVE_COMES.wave(hp(enemy)) : WAVE_COMES.cleared(hp(enemy), turn === undefined ? undefined : turn - es.enc.turn)}`);
-  return [...own, ...(v.joins ?? []).map((j) => `${j.name}: It joins on turn ${j.turn}, with ${hp(j.enemy)} health${opens(j.enemy) === null ? "" : `, and opens with ${opens(j.enemy)}`}.`)];
+  const own = [...new Set((next?.enemies ?? []).map((x) => x.enemy))].map((enemy) => `${enemyDef(content, enemy).name}: ${turn === es.enc.turn + 1 ? WAVE_COMES.wave(calledOf(enemy), hp(enemy)) : WAVE_COMES.cleared(calledOf(enemy), hp(enemy), turn === undefined ? undefined : turn - es.enc.turn)}`);
+  return [...own, ...(v.joins ?? []).map((j) => `${j.name}: ${calledOf(j.enemy).He} joins on turn ${j.turn}, with ${hp(j.enemy)} health${opens(j.enemy) === null ? "" : `, and opens with ${opens(j.enemy)}`}.`)];
 }
 
 /** Those who go when the boss falls. */

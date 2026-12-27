@@ -161,7 +161,6 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const here = (is: (c: Entry) => boolean): CardView[] => [...cards.values()].filter(is).map((c) => c.face);
   const home = here((c) => c.home);
   const kinds = { home: kindsIn(home), down: kindsIn(here((c) => !c.home && c.stands === "counts")) };
-  const spare = deck.down - deck.least;
   const lay = gatheredLay(box);
   const plain = deck.cards.flatMap((c) => (c.stands === "follows" ? [{ uid: c.uid, card: o.run.deck.find((x) => x.uid === c.uid)?.card as string | undefined }] : []));
   const legal = useMemo(() => new Set(m.legal.map((x) => x.key as string)), [m.legal]);
@@ -248,7 +247,7 @@ function Both(props: ViewProps<Shape> & { readonly o: PgObs; readonly deck: Deck
   const first = key !== null && cards.has(key) ? key : ((kinds.home[0] ?? kinds.down[0])?.cards[0]?.uid ?? null);
   const side = (row: Row, more: Pick<Side, "head" | "count" | "beside" | "under" | "swims" | "apart">): Side => ({ name: row, zone: `deck-${row}`, kinds: kinds[row], drop: DECK_DROP[row], lit: held !== null && held.over === DECK_DROP[row] && held.from !== row, ...more });
   const hunt = ended ? [] : huntsAhead(o.run.map);
-  const least = useTip(DECK_WORDS.needs(act, deck.least, spare));
+  const least = useTip(DECK_WORDS.needs(act, deck.least, deck.down));
   const sources = <Sources plain={plain} line={deck.sources} phone={phone} />;
   const counts = (
     <>

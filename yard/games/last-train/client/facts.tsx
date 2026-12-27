@@ -115,7 +115,6 @@ export const facts: FactsTable<Shape> = {
       t[VALUE.energy] = o.fight.energy;
       t[VALUE.heat] = o.fight.train.heat;
       t[VALUE.drag] = o.fight.train.drag;
-      if (o.fight.ash !== null) t[VALUE.cinders] = o.fight.ash.pan;
     }
     if (sc.pending !== null && sc.pending.choice !== "scryPlace") t[VALUE.choiceLeft] = sc.pending.remaining;
     for (const e of sc.enemies) {

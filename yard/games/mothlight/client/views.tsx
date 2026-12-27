@@ -78,7 +78,7 @@ function Bar({ box, model, send }: Dressed) {
   );
 }
 
-/** The deck, the map, the rules and the settings, at the end of that string. Between fights the cards are told as they come. */
+/** The deck, the map, the rules, the sound and the settings, at the end of that string. Between fights the cards are told as they come. */
 function Corner({ box, model }: Props) {
   const o = pageObs(model);
   if (o === null) return null;

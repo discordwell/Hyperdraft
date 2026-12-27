@@ -6,6 +6,7 @@ import type { ActionKey, Rect, Send } from "../../../packages/shell/src/game.ts"
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Side } from "../../../packages/shell/src/ui/hand/side.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { FABLES } from "../content/signs.ts";
 import type { Model, Shape, Tried } from "./engine.tsx";
 import { Cost } from "./light.tsx";
 import { encounterOf } from "./table.tsx";
@@ -62,7 +63,7 @@ export function sideOf(m: Model, send: Send<Shape>, at: { readonly place: Rect; 
   const act = (uid: number | null): void => ((key) => void (key !== null && send({ kind: "act", key })))(uid === null ? null : keyOf(m, uid));
   const sign: ReactNode = holds === null ? undefined : <Next n={o?.told?.next ?? null} phone={phone} />;
   return {
-    name: KEEPS, says: "Fable's place", line: "It stays when your turn ends.", near: 40, rect: place, lay: at.lay, holds, narrow: phone,
+    name: KEEPS, says: FABLES.title, line: FABLES.line, near: 40, rect: place, lay: at.lay, holds, narrow: phone,
     // One act for both: it lets go of the one that lies there.
     put: act, back: () => act(holds),
     empty: <Empty w={place.w} h={place.h} line={fable?.text ?? ""} />,

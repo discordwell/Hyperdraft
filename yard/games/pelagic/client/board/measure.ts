@@ -54,7 +54,7 @@ export type Measure = {
 };
 
 /**
- * Nothing of a hunter lies under the run's four signs (client/corner.tsx), whatever it does; on a phone the water has no room
+ * Nothing of a hunter lies under the run's five signs (client/corner.tsx), whatever it does; on a phone the water has no room
  * for that, and only its face does not. `clear`: how far under them the highest of it stays, in units. `slope`: before their
  * row it may come up, by so much for each unit it is further off, so that nothing jumps as it swims in under them.
  */

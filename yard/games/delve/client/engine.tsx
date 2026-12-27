@@ -6,8 +6,8 @@
 // in the shell is the only holder of the state, and it records the run from the setup and the keys, so `newRun` and
 // `step` are deterministic.
 
-import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, endTurnKeyed, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withHand } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -33,11 +33,11 @@ import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.
 import { eventPage } from "./event.ts";
 import { goesBack } from "./goes-back.ts";
 import type { Next } from "./shape.tsx";
-import { KEY, ROW_BLOCK, turnIn } from "./shape.tsx";
+import { KEY, ROW_BLOCK, handIn, isWork, turnIn } from "./shape.tsx";
 import type { AtBoss, AtNext, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, LeftEvent, MapHeads, OpenFace, OrePay, RowEvent, Shape, WalkEvent, WallHow, WallsHit } from "./shape.tsx";
 import { louder } from "./heard.ts";
 import type { Put } from "./rearrange.ts";
-import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
+import { alongSoon, leftIfOf, orderFor, putOf, takes, turnOf, uidsIn, waits, withCard } from "./turn.tsx";
 import { leftAll } from "./taken.tsx";
 import { walkOf } from "./walk.tsx";
 
@@ -124,7 +124,8 @@ function actionOf(s: DelveState, key: ActionKey): DelveAction | null {
   if (lift !== null) return turn && s.row.some((l) => l.uid === Number(lift[1])) ? { t: "lift", card: Number(lift[1]) } : null;
   const move = MOVE.exec(key);
   if (move !== null) return putBy(s, Number(move[1]), Number(move[2])) === null ? null : { t: "move", card: Number(move[1]), at: Number(move[2]) };
-  if (key === KEY.work) return turn && takes(g, s.inner, s.row) ? { t: "work" } : null;
+  const hand = handIn(key);
+  if (hand !== undefined) return turn && takes(g, s.inner, s.row, hand) ? { t: "work", ...(hand === null ? {} : { hand }) } : null;
   if (turn && key.startsWith("endTurn:")) return null;
   const l = legalAction(g, s.inner, key);
   return l === null ? null : { t: "inner", action: l.action };
@@ -189,7 +190,7 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
       return { ok: true, state: relaid(s, put.row), action: a, log: [rowBlock({ e: "row", row: put.row, card: a.card, from: from === undefined ? "hand" : `block:${from.at}`, to: `block:${to}`, back })] };
     }
     case "work": {
-      const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row) });
+      const r = step(g, s.inner, { t: "endTurn", payload: payloadOf(s.row), ...(a.hand === undefined ? {} : { hand: a.hand as readonly CardUid[] }) });
       if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
       return { ok: true, state: packed(s, r.state, r.events), action: a, log: [...r.events, rowBlock({ e: "row", row: [], card: null, from: null, to: null })] };
     }
@@ -216,7 +217,7 @@ function nameOf(o: DelveObs, key: ActionKey): string {
   if (move !== null) return `${o.row.some((l) => l.uid === Number(move[1])) ? "Move" : "Lay"} ${handName(o, Number(move[1]))} ${o.row.some((l) => l.uid === Number(move[1])) ? "to" : "on"} block ${Number(move[2]) + 1}`;
   const lift = LIFT.exec(key);
   if (lift !== null) return `Lift ${handName(o, Number(lift[1]))} off block ${(o.row.find((l) => l.uid === Number(lift[1]))?.at ?? 0) + 1}`;
-  if (key === KEY.work) return o.turn?.work.name ?? "Work";
+  if (isWork(key)) return o.turn?.work.name ?? "Work";
   return innerName(o.inner, key);
 }
 
@@ -596,8 +597,54 @@ export function stoodCarried(inner: GameState): void {
   course.built = course.built.map((b) => (b.at >= 0 ? (STOOD[b.card]?.(b) ?? b) : b));
 }
 
-/** The state each observation was made from, and the what-ifs read off it: a hand comes back to a place it was over. */
-const seen = new WeakMap<DelveObs, { readonly state: DelveState; readonly ifs: Map<ActionKey, DelveObs | null> }>();
+/** The state each observation was made from, and the what-ifs read off it: a hand comes back to a place it was over. `hand`: as the player has laid it, on a page worked out so (`handLaid`). */
+const seen = new WeakMap<DelveObs, { readonly state: DelveState; readonly ifs: Map<ActionKey, DelveObs | null>; readonly hand?: readonly number[] }>();
+
+/** The fight with the hand laid so, one for each order asked for, so that what is worked out on it is worked out once. */
+const laidSo = new WeakMap<GameState, Map<string, GameState>>();
+function innerBy(inner: GameState, hand: readonly number[]): GameState {
+  const mine = laidSo.get(inner) ?? new Map<string, GameState>(), key = hand.join(","), made = mine.get(key) ?? withHand(inner, hand as readonly CardUid[]);
+  laidSo.set(inner, mine.set(key, made));
+  return made;
+}
+
+/** The pages with the hand as the player has laid it, and which of them each page was last. */
+const byHand = new WeakMap<DelveObs, Map<string, DelveObs>>(), lastBy = new WeakMap<DelveObs, DelveObs>();
+
+/**
+ * The page with the turn worked out by the hand as the player has laid it, `hand` from the left (BRIEF 5.182, 2026-12-26):
+ * which cards stay, what activates from the hand and all that hangs on it. The order is the page's and no rule's, so it is
+ * no step of the run; the Work alone tells the rules of it, by its key. The page itself where no card or keepsake of this
+ * turn goes along the hand, or the rules have it so.
+ */
+export function handLaid(o: DelveObs, hand: readonly number[]): DelveObs {
+  const at = seen.get(o);
+  if (at === undefined || at.hand !== undefined || o.turn === null) return o;
+  const { state } = at, g = gameOf(state), ruled = uidsIn(state.inner), order = [...hand.filter((uid) => ruled.includes(uid)), ...ruled.filter((uid) => !hand.includes(uid))];
+  const mine = byHand.get(o) ?? new Map<string, DelveObs>(), key = order.join(",");
+  let made = mine.get(key);
+  if (made === undefined) {
+    made = order.every((uid, i) => uid === ruled[i]) || !alongSoon(g, state.inner) ? o : withTurnBy(o, state, order);
+    byHand.set(o, mine.set(key, made));
+  }
+  lastBy.set(o, made);
+  return made;
+}
+
+function withTurnBy(o: DelveObs, state: DelveState, order: readonly number[]): DelveObs {
+  const g = gameOf(state), was = o.turn!, by = orderFor(g, state.inner, state.row, order);
+  const then = by === null ? was : turnOf(g, innerBy(state.inner, by), state.row, "forecast", o.inner)!;
+  // Where a card may be put goes by no order.
+  const { spots, moves, holders } = was;
+  const made: DelveObs = { ...o, turn: { ...then, spots, moves, holders, leftIf: leftIfOf(g, innerBy(state.inner, order), state.row, spots), work: { ...was.work, key: by === null ? KEY.work : KEY.workBy(by) } } };
+  seen.set(made, { state, ifs: new Map(), hand: order });
+  return made;
+}
+
+/** The page as it was last worked out by the player's own hand: what a replay plays over, and what is made ahead of it. */
+export const asLaid = (o: DelveObs): DelveObs => lastBy.get(o) ?? o;
+/** What works the row as laid: the key says the hand's order where the Work goes along it. */
+export const workOf = (o: DelveObs | null): ActionKey => (o === null ? null : asLaid(o).turn?.work.key) ?? KEY.work;
 
 /**
  * What the fight would show with a lay, a lift or a move made, which is not made: the page reads it while a hand holds
@@ -612,19 +659,20 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   if (known !== undefined) return known;
   const a = actionOf(at.state, key);
   const r = a === null || (a.t !== "lay" && a.t !== "lift" && a.t !== "move") ? null : stepOf(at.state, a);
-  const made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: forecastIf(r.state) };
+  const { hand } = at, made = r === null || !r.ok ? null : { ...o, row: r.state.row, turn: forecastIf(r.state, hand) };
   // What would show then may be asked the same: with one card in the air, where the next would lie (hand-lifts.tsx).
-  if (made !== null && r?.ok === true) seen.set(made, { state: r.state, ifs: new Map() });
+  if (made !== null && r?.ok === true) seen.set(made, { state: r.state, ifs: new Map(), ...(hand === undefined ? {} : { hand }) });
   at.ifs.set(key, made);
   return made;
 }
 
-/** The forecasts of a turn by the row they are of: two cards laid in either order make one row, and the row a held card would make is the one it makes. */
+/** The forecasts of a turn by the row they are of, and the hand's order where they go by it: two cards laid in either order make one row, and the row a held card would make is the one it makes. */
 const forecasts = new WeakMap<GameState, Map<string, DelveObs["turn"]>>();
-function forecastIf(s: DelveState): DelveObs["turn"] {
-  const known = forecasts.get(s.inner) ?? new Map<string, DelveObs["turn"]>(), key = payloadOf(s.row);
+function forecastIf(s: DelveState, hand: readonly number[] = []): DelveObs["turn"] {
+  const g = gameOf(s), by = hand.length === 0 ? null : orderFor(g, s.inner, s.row, hand);
+  const known = forecasts.get(s.inner) ?? new Map<string, DelveObs["turn"]>(), key = `${payloadOf(s.row)}~${by?.join(",") ?? ""}`;
   forecasts.set(s.inner, known);
-  if (!known.has(key)) known.set(key, turnOf(gameOf(s), s.inner, s.row, "forecast"));
+  if (!known.has(key)) known.set(key, turnOf(g, by === null ? s.inner : innerBy(s.inner, by), s.row, "forecast"));
   return known.get(key) ?? null;
 }
 
@@ -675,13 +723,14 @@ export function pagesNext(o: DelveObs): readonly WayOn[] {
 export type TurnOn = WayOn & { readonly card: number | null };
 /** The ways on from a fight's turn at rest, looked behind while she thinks: each card of the hand laid on the first block that takes it, which is `card`, and the Work of the row as it lies. */
 export function turnsNext(o: DelveObs): readonly TurnOn[] {
-  const s = seen.get(o)?.state, lays = new Set<number>();
-  if (s === undefined || o.turn === null) return [];
+  const { state: s, hand } = seen.get(o) ?? {}, lays = new Set<number>(), { turn } = o;
+  if (s === undefined || turn === null) return [];
   return o.legal.flatMap((l): readonly TurnOn[] => {
-    if (l.action.t === "work") return [{ ...wayOn(s, l), card: null }];
+    if (l.action.t === "work") return [{ ...wayOn(s, { key: turn.work.key, action: actionOf(s, turn.work.key) ?? l.action }), card: null }];
     if (l.action.t !== "lay" || lays.has(l.action.card)) return [];
     lays.add(l.action.card);
-    return [{ ...wayOn(s, l), card: l.action.card }];
+    const { step, page } = wayOn(s, l);
+    return [{ step, page: () => ((then) => (then === null || hand === undefined ? then : handLaid(then, hand)))(page()), card: l.action.card }];
   });
 }
 
@@ -879,9 +928,9 @@ export const engine: Engine<Shape> = {
     enter: (pack) => ({ inner: pack as GameState, row: [] }),
     route: (s, keys) =>
       keys.flatMap((k): ActionKey[] => {
-        const row = waits(s.inner) && k.startsWith("endTurn:") ? rowOf(k.slice("endTurn:".length)) : null;
+        const ends = waits(s.inner) ? endTurnKeyed(gameOf(s), k) : null, row = ends === null ? null : rowOf(ends.payload);
         if (row === null) return [k as ActionKey];
-        return [...s.row.map((l) => KEY.lift(l.uid)), ...row.map((l) => KEY.lay(l.uid, l.at)), KEY.work];
+        return [...s.row.map((l) => KEY.lift(l.uid)), ...row.map((l) => KEY.lay(l.uid, l.at)), ends?.hand === undefined ? KEY.work : KEY.workBy(ends.hand)];
       }),
   },
 };

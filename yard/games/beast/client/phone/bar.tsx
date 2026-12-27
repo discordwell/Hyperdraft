@@ -39,10 +39,13 @@ export const BAR_ITEM = {
   map: TAP,
   rules: TAP,
   settings: TAP,
-  /** His health: its number and its battery. */
+  /** His health: its number and its battery, and that where the row is short of room for the five signs beside it. */
   health: 160,
+  healthShort: 138,
 } as const;
 export const BAR_GAP = 4;
+/** Under this width a phone's row is short of room: with a hard room walked past the eye had none beside the five signs. */
+const SHORT = 900;
 
 /** What stands there at the moment. */
 export type BarNeeds = {
@@ -79,7 +82,7 @@ const item = (name: Name, kind: PartKind = "explain"): Item => ({ name, kind });
 const span = (xs: readonly Item[]): number => xs.reduce((a, x) => a + BAR_ITEM[x.name] + BAR_GAP, 0);
 
 /** Where each thing of the right side stands in a picture `w` wide, whatever the left holds. */
-export function rightCorner(w: number): { readonly cells: Rect; readonly undo: Rect; readonly map: Rect; readonly rules: Rect; readonly settings: Rect; readonly health: Rect } {
+export function rightCorner(w: number): { readonly cells: Rect; readonly undo: Rect; readonly map: Rect; readonly rules: Rect; readonly sound: Rect; readonly settings: Rect; readonly health: Rect } {
   let x = w - SIDE;
   const next = (width: number): Rect => {
     x -= width;
@@ -87,8 +90,8 @@ export function rightCorner(w: number): { readonly cells: Rect; readonly undo: R
     x -= BAR_GAP;
     return r;
   };
-  const health = next(BAR_ITEM.health), settings = next(TAP), rules = next(TAP), map = next(TAP), undo = next(BAR_ITEM.undo);
-  return { cells: next(BAR_ITEM.cells), undo, map, rules, settings, health };
+  const health = next(w < SHORT ? BAR_ITEM.healthShort : BAR_ITEM.health), settings = next(TAP), sound = next(TAP), rules = next(TAP), map = next(TAP), undo = next(BAR_ITEM.undo);
+  return { cells: next(BAR_ITEM.cells), undo, map, rules, sound, settings, health };
 }
 
 /** The left side's things after `folds`, from the corner on. */
@@ -138,6 +141,7 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly folds: r
   if (undo) stand("undo", "control", right.undo);
   if (need.map) stand("map", "control", right.map);
   stand("rules", "control", right.rules);
+  stand("sound", "control", right.sound);
   stand("settings", "control", right.settings);
   stand("health", "explain", right.health);
   return { size, parts, folds: FOLDS.filter((f) => made.has(f)) };

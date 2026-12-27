@@ -83,14 +83,14 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
 
 /**
  * What a card does, as its tab shows it in `w` px beside its Loud: its first `most` acts, a scaler's with what it counts
- * (table.tsx `chipNumber`). Where they do not all stand, one with no number goes first, then the last. Regression (the
+ * (table.tsx `chipNumber`). Where they do not all stand, one with no number goes first, then the last, down to `least`. Regression (the
  * coordinator's look, 2026-12-21): a tab wrote a scaler's number alone, so Mic Drop, a card for every 8 panic, read as
  * "draw 8", and Shake It Off's Fright, once the panic, as 100.
  */
-export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number): readonly CardNumber[] {
+export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number, least = 1): readonly CardNumber[] {
   const kept = numbers.slice(0, most);
   const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud), MARK_PX));
-  while (kept.length > 1 && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
+  while (kept.length > least && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
     const bare = kept.findLastIndex((x) => x.n === null);
     kept.splice(bare < 0 ? kept.length - 1 : bare, 1);
   }
@@ -107,11 +107,11 @@ export function ChipNumber(props: { readonly x: CardNumber }) {
 }
 
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none; `struck`: the card makes no noise now), each on `paper` where a picture is behind them. */
-export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly struck?: boolean; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
+export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly struck?: boolean; readonly w: number; readonly most: number; readonly least?: number; readonly paper?: CSSProperties | undefined }) {
   const loud = props.loud ?? null;
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
-      {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
+      {tabMarks(props.numbers, loud, props.w, props.most, props.least).map((x, i) => (
         <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           <ChipNumber x={x} />

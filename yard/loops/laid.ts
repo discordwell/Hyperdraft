@@ -3,13 +3,16 @@
 // of the title, of every different page that run comes to, and then of the pages the game's client scripts for its checks
 // (`__yard.frames()`), which hold what one run seldom has: a hand of fifteen, the longest event, both endings.
 //
+// Of each it asks too whether the switch for all sound is there to be pressed (the owner, 2026-12-27: "if you're adding
+// sound, it needs to have a mute button"): the one check of that over all games and every kind of page.
+//
 // It advises: a line for each thing, once, however many pages have it, and a picture of the first of them. A page is read
 // at rest, with motion off and nothing taken up: what a held card covers is not asked.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Laid } from "../packages/shell/gfx/laid.ts";
-import { laidWrong } from "../packages/shell/gfx/laid.ts";
+import { laidWrong, speakerHere } from "../packages/shell/gfx/laid.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { MOMENT_TAG } from "../packages/shell/src/page.ts";
 import { coreIn } from "./heads.ts";
@@ -75,6 +78,11 @@ const scripted = (page: Page): Promise<readonly Opened[]> =>
     .evaluate(() => (window as unknown as Win).__yard.frames?.().map(({ id, tags, save }) => ({ name: id, tags, state: save })) ?? [])
     .then((all) => all.filter(({ tags }) => !tags.some((t) => t.startsWith(`${MOMENT_TAG}:`) || TAKEN_UP.test(t))));
 
+/** A page with no way to turn the sound off. */
+const UNHEARD: Laid = { what: "no speaker to press, which turns all sound off", at: [0, 0, 0, 0] };
+/** What is read over a page and put away with one press may lie on it: the credits, and a card held up on a phone. */
+const silent = (page: Page): Promise<boolean> => page.evaluate(() => document.body.dataset["pageOver"] === "drawer:credits" || document.querySelector('[data-region="sheet"][role="dialog"]') !== null);
+
 type Said = { readonly what: string; readonly on: Map<string, Set<string>>; readonly picture: string };
 
 /**
@@ -89,9 +97,13 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
   const run: Opened[] = [], more: Opened[] = [], names = new Set<string>(), said = new Map<string, Said>(), missed = new Map<string, string>();
   let over = false, looked = 0, left = 0;
 
-  const read = async (page: Page, name: string, size: string): Promise<void> => {
+  /** `speaks` only: the wiki's pages are laid out by themselves, and are asked for the speaker alone. */
+  const read = async (page: Page, name: string, size: string, asks: "all" | "speaks" = "all"): Promise<void> => {
     // Ponderous has a page of its own in the shell's.
-    const look = async (): Promise<readonly Laid[]> => (await Promise.all(page.frames().map((f) => f.evaluate(laidWrong).catch(() => [])))).flat();
+    const look = async (): Promise<readonly Laid[]> => {
+      const all = page.frames(), speaks = await Promise.all(all.map((f) => f.evaluate(speakerHere).catch(() => false)));
+      return [...(asks === "speaks" ? [] : (await Promise.all(all.map((f) => f.evaluate(laidWrong).catch(() => [])))).flat()), ...(speaks.includes(true) || (await silent(page)) ? [] : [UNHEARD])];
+    };
     // A page opened without a pointer gives a card the keys' focus, and it stands up as for whoever plays by them.
     await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
     let wrong = await look();
@@ -127,6 +139,13 @@ export function beginLooks(browser: Browser, url: string, o: { readonly flat: bo
       await openUp(page, `${url}index.html?hooks=1&frozen=1&motion=off`, PAGE_MS * 2);
       await settled();
       await read(page, "the title", size);
+      // The wiki lies over all of a page, and the music goes on under it.
+      const wiki = page.locator('[data-control="rules"]:visible').first();
+      if ((await wiki.count()) > 0) {
+        await wiki.click();
+        await page.waitForSelector('[data-region="wiki"] input');
+        await read(page, "the wiki over the title", size, "speaks");
+      }
       await o.back(page);
       await page.reload();
       await hooked(page, PAGE_MS * 2);

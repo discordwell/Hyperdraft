@@ -10,8 +10,10 @@ import { foeMark } from "../mechanics/fall/floor.ts";
 import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
 import type { Order } from "../mechanics/types.ts";
-import { parsePayload } from "../mechanics/types.ts";
+import type { StrikeRef } from "../mechanics/types.ts";
+import { FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
 import type { Given } from "./helpers/water.ts";
+import { flat } from "./helpers/fight.ts";
 import { Water, saidAs } from "./helpers/water.ts";
 
 const view = (w: Water) => fallView(w.es, w.s);
@@ -38,7 +40,7 @@ describe("every hunt", () => {
       expect([key, w.state.run.hp]).toEqual([key, 0]);
     }
   });
-  it("gives the same numbers in its words and on its strikes, Dazzled and Stung too (2026-12-22)", () => {
+  it("gives the same numbers in its words as it strikes with where all of hers wait, Dazzled and Stung too (2026-12-22, 2026-12-26)", () => {
     for (const { key } of FIGHTS) {
       const w = new Water({ hunt: key, floor: ["grouper", "krill"], food: 4 });
       for (let turn = 2; turn <= 8 && going(w); turn++) {
@@ -46,11 +48,41 @@ describe("every hunt", () => {
         const { screen } = observe(w.game, w.state);
         const hunter = screen.view === "encounter" ? screen.enemies.find((e) => e.uid === w.foe("hunter"))! : null;
         const said = hunter?.intent == null || hunter.intentHidden === true ? null : [...hunter.intent.text.matchAll(/(\d+)(?: damage)? \((?:light|heavy)/g)].map((m) => Number(m[1]));
-        const shown = view(w).strikes.flatMap((x) => (x.foe === (w.foe("hunter") as number) && x.n !== null ? [x.n] : []));
-        if (said !== null) expect([key, turn, said]).toEqual([key, turn, shown]);
+        if (said !== null) expect([key, turn, said]).toEqual([key, turn, comes(w)]);
         w.end();
       }
     }
+  });
+  // It named one that an earlier Beckon pulls away, one that Carmine eats first, and a poor one where the best only stood elsewhere by the orders offered.
+  it("is told, of a strike that nothing guards, with who would let the least of it through and how much (2026-12-26)", () => {
+    /** What of a strike reaches her with this one before it and the rest as the game offers it first; null where that one does not come to stand there. */
+    const lets = (w: Water, ref: StrikeRef, follower: number): number | null => {
+      const p = parsePayload(view(w).proposed!);
+      if ("refused" in p) throw new Error(p.refused);
+      const at = Object.assign(Object.create(Water.prototype) as Water, w, { heard: [] });
+      at.take({ t: "endTurn", payload: payloadText({ ...p, orders: [...p.orders.filter((o) => o.follower !== follower), { follower, kind: "g", guards: ref }] }) });
+      const its = flat(at.heard!).flatMap((e) => (e.e === "mech" && (e.about?.own as { strike?: { ref: StrikeRef } } | undefined)?.strike?.ref === ref ? [e] : []));
+      return its.some((e) => e.ev === FALL_EV.guard && (e.about!.own as { who?: { f?: number } }).who?.f === follower) ? sum(its.map((e) => (e.ev === FALL_EV.reaches ? e.n! : 0))) : null;
+    };
+    const wrong: unknown[] = [];
+    let named = 0;
+    for (const { key } of FIGHTS) for (const floor of [["wreckfish"], ["krill", "grouper", "sperm-whale"]]) {
+      const w = new Water({ hunt: key, floor });
+      for (let turn = 2; turn <= 4 && going(w); turn++) {
+        w.state.run.hp = w.state.run.maxHp = 9999;
+        const { screen } = observe(w.game, w.state);
+        for (const line of screen.view === "encounter" ? screen.mechLines ?? [] : []) {
+          const m = /^(.*?): .*nothing guards it: with .*? (\d+)(?:, now before [^,]*)?, (\d+) reaches you/.exec(line);
+          if (m === null) continue;
+          named++;
+          const { ref } = view(w).strikes.find((x) => x.says.toLowerCase() === m[1]!.toLowerCase())!;
+          const least = Math.min(...w.s.followers.filter((f) => !f.tapped).map((f) => lets(w, ref, f.id) ?? Infinity));
+          if (lets(w, ref, Number(m[2])) !== Number(m[3]) || least !== Number(m[3])) wrong.push([key, turn, line, least]);
+        }
+        w.end();
+      }
+    }
+    expect([named > 0, wrong]).toEqual([true, []]);
   });
   it("is easier on Regular than on Hard", () => {
     const blows = (given: Given): number => {

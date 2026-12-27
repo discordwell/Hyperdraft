@@ -27,7 +27,7 @@ export const SIGN_LOOKS: Looks = {
   upgrade: "a card with an arrow", remove: "a card with a minus", copy: "two cards side by side", pickOne: "three cards, one lifted", pickTwo: "three cards, two lifted", closed: "a padlock", dayOff: "a bed on a calendar", casebook: "a closed folder", log: "a page of writing",
   boot: "a boot, a shoe", lens: "a magnifying glass", lips: "a mouth", key: "a key", book: "an open book", wild: "four small signs together",
   pip: "an empty circle", pipOn: "a filled circle", pipGhost: "a dot in a circle",
-  "tab-deck": "a pack with a band", "tab-map": "a folded map, a pin", "tab-rules": "a question mark", "tab-settings": "three lines, a menu",
+  "tab-deck": "a pack with a band", "tab-map": "a folded map, a pin", "tab-rules": "a question mark", "tab-sound": "a loudspeaker", "tab-settings": "three lines, a menu",
 };
 
 /** A sign that only one man wears (`ui/Sym.tsx` TRAIT_GLYPH), found on his page. */

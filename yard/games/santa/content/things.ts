@@ -89,11 +89,13 @@ export type LeftOver = "lost" | "saved" | "kept";
 /** Sonnet wastes nothing: what a reset finds left, and 3. A fight's first finds nothing, it is the start. */
 export const savedFrom = (es: EncSim, by: "clock" | "present"): number => (has(es.run, "sonnet") && (by === "present" || (es.enc.turn > 1 && refill(es) !== "kept")) && es.enc.player.energy > 0 ? es.enc.player.energy + 3 : 0);
 
+/** A card of his by name, the better one told from the plain one. */
+export const called = (es: EncSim, uid: CardUid): string => { const { card, tier } = es.run.deck[uid]!; return kindSaid(es.game, card, tier); };
 /** Fable: the card in his place beside the hand (the owner, 2026-12-25), put there and taken back by one act (`hold:<card>`). It is a card of the hand like the others, and is not thrown away with it (`apart`). */
 export const hold = {
   menu: (es: EncSim): string[] => (has(es.run, "fable") ? es.enc.piles.hand.map((c) => `hold:${c.uid}`) : []),
   problem: (es: EncSim, payload: string): string | null => (hold.menu(es).includes(payload) ? null : "Only a card in your hand can stay there."),
-  name: (es: EncSim, payload: string): string => { const uid = Number(payload.slice(5)) as CardUid, it = es.run.deck[uid]; return `${now(es).holds === uid ? "Let go of" : "Keep"} ${it === undefined ? "it" : kindSaid(es.game, it.card, it.tier)}`; },
+  name: (es: EncSim, payload: string): string => { const uid = Number(payload.slice(5)) as CardUid; return `${now(es).holds === uid ? "Let go of" : "Keep"} ${es.run.deck[uid] === undefined ? "it" : called(es, uid)}`; },
   apply: (es: EncSim, payload: string): void => { const uid = Number(payload.slice(5)) as CardUid; set(es, { holds: now(es).holds === uid ? null : uid }); },
 };
 /** Whether it is the one in Fable's place: neither a present nor a card of his throws it away with the hand, nor a reset, nor the turn's end. A foe can take it. */

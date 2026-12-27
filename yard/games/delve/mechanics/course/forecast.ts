@@ -14,6 +14,7 @@
 import type { CardId, CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState, LogEntry, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, forecastTurn, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import { cardData, courseOf, dataFn, rowView, workRules } from "./data.ts";
+import { blocksBack } from "./foes/holds.ts";
 import { atPoint, startReads, withHeld } from "./keepsakes.ts";
 import { lightsLit } from "./ops/counts.ts";
 import { gapsOf } from "./ops/marks.ts";
@@ -458,7 +459,10 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       es.enc.turn += 1;
       es.enc.phase = "player";
       strikeFromBehind(es, c);
-      if (es.enc.outcome === null) atPoint("turnStart", { es, c, n: 0 });
+      if (es.enc.outcome !== null) return;
+      // Regression (2026-12-26): without the block she gets back first, a man the King calls in there was shown a block too far left.
+      blocksBack(es, c);
+      atPoint("turnStart", { es, c, n: 0 });
     },
   });
   return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard), bites, splits, signs, sent, rolls, past: new Map(bySource.flatMap((x) => (x.actor === null ? [] : [[x.actor as number, x.pastBlock] as const]))) };

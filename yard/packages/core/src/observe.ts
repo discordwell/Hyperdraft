@@ -24,7 +24,7 @@ import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import type { TierMark } from "./engine/label.ts";
 import { cardLabel, tierMark } from "./engine/label.ts";
-import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
+import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
 import { paysGold, priceOf } from "./engine/energy.ts";
@@ -374,7 +374,7 @@ export type FavorView = { readonly favor: FavorId; readonly name: string; readon
 /** One on the rack of a fight: what he does, as the card he is thrown as (`play:<uid>`), with why he cannot be asked now, if he cannot. */
 export type RackView = { readonly favor: FavorId; readonly card: HandCardView };
 
-function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
+export function favorView(game: Game, run: RunState, favor: FavorId): FavorView {
   const def = favorDef(game.content, favor);
   const card = cardDef(game.content, favorCard(game.content, favor, run.act));
   const tc = { game, combat: null };
@@ -890,9 +890,9 @@ export type HubView = { readonly key: ActionKey; readonly by: string; readonly n
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
- * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at (SettingOffer).
+ * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at, `over`: what holds of it and those after it (SettingOffer).
  */
-export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string };
+export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string; readonly over?: string };
 
 export type RewardView = {
   readonly view: "reward";
@@ -1335,8 +1335,7 @@ function ifClearedView(es: EncSim, order: "listed" | "other" = "listed"): IfClea
   const { enc } = es;
   const kase = caseHere(es);
   if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
-  // A room somebody stands in who is not yours to hit is never cleared.
-  if (touchable(es).length < enc.enemies.length) return null;
+  if (neverYours(es)) return null;
   const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
   const events: GameEvent[] = [];
@@ -1524,12 +1523,18 @@ function fightsThrough(es: EncSim): boolean {
   return es.enc.tier === "normal" && kase.shut !== true && !everybodyRises(es) && (kase.enemies.length > 0 || kase.waves.length > 0);
 }
 
+/**
+ * Whether somebody is here who is never yours to hit: such a room is never cleared. One out of reach only for now (a module's
+ * `reach`) has his turn. Regression (a check of `try`, 2026-12-26): "Clear the room and the fight is won" went from the
+ * page with each hit on Santa Claude's Heisenbug, which can be hit once a turn, as if felling it won nothing any more.
+ */
+const neverYours = (es: EncSim): boolean => es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true);
+
 /** What stands between beating those who are here and closing the case, or null. */
 function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
   const { enc } = es;
   const kase = caseHere(es);
-  // There is no way through somebody who is never yours to hit; one out of reach only for now has his turn.
-  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return "untouchable";
+  if (neverYours(es)) return "untouchable";
   // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
   const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
   return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;
@@ -2249,7 +2254,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
   const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }), ...(h.offer.worth === undefined ? {} : { worth: h.offer.worth }), ...(h.offer.heals === undefined ? {} : { heals: h.offer.heals }) }));
-  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
+  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }), ...(s.offer.over === undefined ? {} : { over: s.offer.over }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 

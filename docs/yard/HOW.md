@@ -80,6 +80,7 @@ As a guide: a third of the pool plain at most, half of its commons at most; half
 The pool is as large as its jobs.
 - **A cost the game puts on the player is one plain card in a pile he knows** (BRIEF 5.202): no second pile, no rule about
   when it comes back. Anybody can pay it off; whoever invests in it makes it a weapon, one part at a time.
+- **A people is known by how it fights** (BRIEF 5.208): one way for each, felt in the hand. A puzzle one solves once is a fight on the way, never the last boss.
 
 ## 3. Balance
 
@@ -137,6 +138,10 @@ whoever tests: one question, the command that counts its answer (`pnpm yard coun
   Where the way depends on what the stops give, one button lays it beside every stop at once, for whoever plans.
 - **A hand is the player's to order:** a card dragged along the row stays where it is put, through draws and turns. What lets one keep a card has a
   place beside the hand; the card is dragged there at any moment of the turn, and END TURN asks nothing more.
+- **A finished game can be drawn anew in another hand** (BRIEF 5.215): each finished picture goes in as the first reference, a picture of the wanted
+  hand as the last, and the order says that only the way it is drawn changes. Everything stays where it was, so nothing is laid out again; HOLD FAST took
+  160 orders and three hours. He decided it on one page with old and new under a line he could drag.
+- **Figures that come back stay the same** (BRIEF 5.206): the scene is built in simple 3D, the picture tool finishes it with the same style page and character sheets each time; letters and balloons are set by the game.
 
 ## 5. What lies underneath
 
@@ -170,6 +175,13 @@ own and is hard for another way of playing; no picture, sound, lesson or reward 
 runs. Its `own.md` is answered, and the rules are inside.
 - **A detailed order of his is checked off word by word in the game as a player sees it** before anybody says that it is done
   (BRIEF 5.203).
+- **A run can tell its own story** (BRIEF 5.206, 5.216), and its fights tell it: how close it came to the end, the turn where it changed, the find
+  that decided it days later, or that it was a walk. The worst moment gets the largest picture, one voice tells it, every number is true of that run.
+  Pages about what was chosen were remembered by nobody. HOLD FAST's `client/comic/saga/` does it out of drawn pieces.
+  Its words are a narrator's and no log's (BRIEF 5.217): a sentence is begun in one picture and finished by the next, the stake is said in words,
+  and no day, sum or rule stands in it. Tension and jokes are mixed all the way, the worst moment too, and how close it was is said once.
+  Such a voice is a stock of lines, not a template: HOLD FAST has some 5,000 (`story/comic/lines.json`), each marked dry or plain and with what must be true
+  of the run, written by fourteen pairs of writer and editor in two hours, and a program that joins them (`client/comic/saga/voice.ts`).
 
 ## 7. What is shared
 

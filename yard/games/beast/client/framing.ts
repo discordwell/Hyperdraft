@@ -23,9 +23,9 @@ export const AIR = 30;
 /** What each page keeps, by its picture's key, measured on its painting (whole.ts; 2026-12-24, the furry Beast's). */
 export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
   "panel/intro_1": { "Ruth's head": [210, 105, 375, 330], "his head": [765, 115, 1085, 440], "his count in chalk": [1118, 32, 1164, 300] },
-  "scene/a1-open": { "Ruth's head": [105, 312, 185, 395], "his camera under the boot": [225, 800, 395, 925], "a prisoner's head": [208, 297, 300, 400], "his head": [892, 120, 1115, 344], "the Doorman under his cap": [1160, 170, 1310, 325] },
-  "scene/a1-plan": { "Ruth's head": [374, 143, 540, 330], "the plan of the floor": [583, 319, 737, 484], "his head": [748, 99, 1023, 440], "his camera, trodden on": [770, 517, 891, 726] },
-  "scene/a1-camera": { "Ruth's head": [352, 187, 550, 385], "her card": [539, 330, 616, 429], "his new camera": [594, 176, 792, 385], "his head": [781, 88, 1078, 451] },
+  "scene/a1-open": { "Ruth's head": [105, 312, 185, 395], "the chalk under the boot": [145, 868, 358, 922], "a prisoner's head": [208, 297, 300, 400], "his head": [892, 120, 1115, 344], "the Doorman under his cap": [1160, 170, 1310, 325] },
+  "scene/a1-plan": { "Ruth's head": [374, 143, 540, 330], "the plan of the floor": [583, 319, 737, 484], "his head": [748, 99, 1023, 440], "his open paw": [716, 478, 960, 612] },
+  "scene/a1-camera": { "Ruth's head": [352, 187, 550, 385], "her card": [539, 330, 616, 429], "his microphone": [557, 276, 720, 386], "his head": [781, 88, 1078, 451] },
   "panel/together": { "his thumb": [484, 288, 600, 556], "his head": [602, 68, 890, 440], "his hand with the camera": [994, 46, 1240, 262], "the two in the cage": [896, 458, 1392, 640], "the cage's upper rail": [805, 348, 1490, 392] },
   "scene/a1-close": { "the Grey Man's head": [228, 262, 345, 352], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
   "scene/a1-close-939": { "SCP-939's ears": [228, 275, 346, 520], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },

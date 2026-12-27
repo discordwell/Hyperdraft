@@ -1,0 +1,39 @@
+// Every fight before the last stop of an act, opened directly, for whoever changes or paints one: `?trial&start=road-<group>` stands one press before it,
+// as every boss does (boss-starts.ts), and `?trial&start=road-<signal>` before that signal, all others having been met, `road-quiet`, `road-port` and `road-graveyard` before such a stop on day 40. `iron-<group>`, `pale-<group>` and `white-<group>`
+// are the same with a deck of her first hands and the weapons of one people, `city-<group>` those that were stolen from Viviston, `mixed-<group>` with some of each and Claire aboard: so one sees what their words do. `own-0`, `own-1` and on: the hands she grows herself, five at a time, before the first of the fights. The made-up run of its act is that of client/boss-runs.json.
+
+import { book } from "../content/game.ts";
+import { GROUPS } from "../content/groups.ts";
+import { rests } from "../content/parts/found.ts";
+import { PARTS } from "../content/cards.ts";
+import { CITYS, type Maker, MADE } from "../content/parts/peoples.ts";
+import { SIGNALS } from "../content/signals.ts";
+import { broughtUp } from "../rules/older.ts";
+import type { RunState, Stop } from "../rules/types.ts";
+import runs from "./boss-runs.json" with { type: "json" };
+
+const BEFORE = runs as unknown as Readonly<Record<string, RunState>>;
+const at = (act: number, as: (stop: Stop) => Stop): RunState => {
+  const s = broughtUp(book, structuredClone(BEFORE[String(act)]) as RunState);
+  return { ...s, blood: s.bloodMax, chart: { ...s.chart, stops: s.chart.stops.map((x) => (x.kind === "boss" ? as(x) : x)) } };
+};
+/** Her first hands, and eight weapons of these peoples, or of the city. */
+const armed = (s: RunState, who: readonly (Maker | "city")[]): RunState => {
+  const row = who.map((x) => (x === "city" ? CITYS : MADE[x]).filter((id) => !rests(id))), eight = Array.from({ length: 8 }, (_, i) => { const own = row[i % row.length]!; return own[Math.floor(i / row.length) % own.length]!; });
+  return { ...s, ...(who.length > 1 ? { people: [...s.people.filter((p) => p.id !== "claire"), { id: "claire", counts: {} }] } : {}), racks: Math.max(s.racks, s.containers + eight.length), deck: [...s.deck.filter((c) => c.from === "start"), ...eight.map((id, i) => ({ uid: `w${i}`, id, level: 0 as const, way: null, from: "taken" as const }))] };
+};
+const ARMED: Readonly<Record<string, readonly (Maker | "city")[]>> = { city: ["city"], iron: ["melk"], pale: ["bitaxi"], white: ["court"], mixed: ["melk", "bitaxi", "court"] };
+const fights = Object.entries(GROUPS).filter(([, g]) => g.rank !== "boss" && g.act > 0);
+/** The hands she grows herself, five for each start, so that whoever paints one sees it in her row and on a ship. */
+const own = Object.values(PARTS).filter((p) => p.family === "grown" || p.family === "start").map((p) => p.id).filter((id) => id !== "palm" && !rests(id)), fives = Array.from({ length: Math.ceil(own.length / 5) }, (_, i) => own.slice(5 * i, 5 * i + 5));
+const grown = (ids: readonly string[]): RunState => { const s = at(1, (x) => ({ ...x, kind: GROUPS["lanesStuck"]!.rank, group: "lanesStuck" })); return { ...s, deck: ids.map((id, i) => ({ uid: `o${i}`, id, level: 0 as const, way: null, from: "start" as const })) }; };
+export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
+  ...Object.fromEntries(fights.flatMap(([id, g]) => Object.entries(ARMED).map(([name, who]) => [`${name}-${id}`, () => armed(at(g.act, (x) => ({ ...x, kind: g.rank, group: id })), who)]))),
+  ...Object.fromEntries(fights.map(([id, g]) => [`road-${id}`, () => at(g.act, (x) => ({ ...x, kind: g.rank, group: id }))])),
+  ...Object.fromEntries(fives.map((ids, i) => [`own-${i}`, () => grown(ids)])),
+  // Quiet water, a dock and a field, late in the run, with parts that she has fed for long.
+  ...Object.fromEntries((["quiet", "port", "graveyard"] as const).map((kind) => [`road-${kind}`, (): RunState => { const run = at(3, (x) => ({ ...x, kind, group: null })); return { ...run, day: 40, lights: 0, blood: 40, deck: run.deck.map((c, i) => (c.way === null ? c : { ...c, fed: 4 * (i + 1) })) }; }])),
+  ...Object.fromEntries(Object.entries(SIGNALS).filter(([, s]) => s.inside === undefined).map(([id, s]) => [`road-${id}`, (): RunState => { const run = at(s.acts?.[0] ?? 2, (x) => ({ ...x, kind: "signal", group: null })); if (s.back === undefined) return { ...run, shown: { ...run.shown, signals: Object.keys(SIGNALS).filter((x) => x !== id) } };
+    // Whoever only comes back stands at a stop of the kind they would take.
+    const kind = s.back.at[0], back = at(2, (x) => ({ ...x, kind, group: fights.find(([, g]) => g.act === 2 && g.rank === kind)?.[0] ?? null })), stop = back.chart.stops.at(-1)!; return { ...back, returns: [...back.returns, { id, act: back.act, stop: stop.id }] }; }])),
+};

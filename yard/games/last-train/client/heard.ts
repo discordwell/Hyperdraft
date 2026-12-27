@@ -361,7 +361,7 @@ function foeActs(who: FigureId, at: At, hits: boolean): readonly Beat[] {
 /** How much quieter what is said every turn is from the second time on, dB. */
 const SAID_AGAIN = -6;
 /** What is laid on a figure, by its glyph; anything else is harm. */
-const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.pours]: "ash.cinder", [STRENGTH]: "mark.strong" };
+const MARK: Readonly<Record<string, Sound>> = { heat: "mark.heat", drag: "mark.drag", [COAL.falls]: "ash.cinder", [COAL.rid]: "ash.cinder", [STRENGTH]: "mark.strong" };
 
 /**
  * Beside each sound's three takes: the same voice and the same blow come round the same only after fifteen (a hand's sounds
@@ -441,10 +441,9 @@ function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly Beat[] {
     if (b.beat === "guard") out.push(ask(`plates.${b.amount >= 13 ? 2 : b.amount >= 6 ? 1 : 0}`, isFoe(b.who) ? { rate: 0.84, gain: -5 } : at.level === "off" ? {} : { after: PLATE_SITS_MS, real: true }));
     // Between fights the page says itself when her health is heard: as it gets to the bar.
     if (b.beat === "heal" && !out.some((x) => x.beat === "sound" && x.sound === "mark.heals")) out.push(ask("mark.heals"));
-    // One taken out of the ash pan is heard where it gets to, as a fitting's sign is, and one thrown away as a card is.
-    if (b.beat === "status" && b.glyph === COAL.tossed) out.push(ask("card.slide"));
     // A foe's is heard as he is seen to draw himself up, which is when he is home from his blow (rail/bearing.ts).
-    else if (b.beat === "status" && b.glyph === STRENGTH && isFoe(b.who) && at.level !== "off") continue;
+    if (b.beat === "status" && b.glyph === STRENGTH && isFoe(b.who) && at.level !== "off") continue;
+    // One taken out of the discard pile is heard where it gets to, as a fitting's sign is.
     else if (b.beat === "status" && b.delta > 0 && b.glyph !== COAL.out && b.glyph !== COAL.fed && !isThrownSign(b.glyph)) out.push(ask(MARK[b.glyph] ?? "mark.harm", b.glyph === STRENGTH ? { after: GAIN_MS.leaves } : {}));
     if (b.beat === "defeat") {
       const it = kindOf(b.who, at);

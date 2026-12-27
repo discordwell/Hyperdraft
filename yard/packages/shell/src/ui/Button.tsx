@@ -4,6 +4,7 @@
 
 import type { ButtonHTMLAttributes, CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { ActionKey } from "../game.ts";
+import { offeredAs } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
 import { whyNot } from "./refused.ts";
@@ -11,7 +12,7 @@ import { byPointer, useTip } from "./Tip.tsx";
 import { openWhy } from "../wiki/store.ts";
 
 export function ActionButton(props: {
-  /** The legal key this control sends, or null for a control with nothing legal to send now. */
+  /** The legal key this control sends, or null for a control with nothing legal to send now. It may say more than the one that is offered: the end of a turn that names the hand as the player has laid it (engine.ts `offeredAs`). */
   readonly actionKey: string | null;
   readonly keyboardOnly?: boolean;
   readonly children: ReactNode;
@@ -51,7 +52,7 @@ export function ActionButton(props: {
   // Read through the snapshot, so the button draws again when what the page offers changes.
   const { offered } = useSnap();
   const key = props.actionKey;
-  const legal = key !== null && offered.some((l) => l.key === key);
+  const by = key === null ? null : offeredAs(key), legal = by !== null && offered.some((l) => l.key === by);
   const name = key !== null && legal ? store.nameOf(key) : undefined;
   const said = useTip({ title: name ?? props.reason ?? "", line: "" });
   const own = props.tip === null ? undefined : (props.tip ?? (name !== undefined || props.reason !== undefined ? said : undefined));
@@ -72,7 +73,7 @@ export function ActionButton(props: {
       {...props.attrs}
       className={props.className}
       style={props.style}
-      data-action-key={legal && props.goods !== true ? (key ?? undefined) : undefined}
+      data-action-key={legal && props.goods !== true ? by : undefined}
       data-goods={legal && props.goods === true ? (key ?? undefined) : undefined}
       data-pays={props.pays === true ? "" : undefined}
       data-action-name={name}

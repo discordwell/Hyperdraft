@@ -35,8 +35,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `leaves` "stays as it was until the picture changes", "is not drawn again at the setting Instant" and "brings each thing on the page once", `foe-words` "draws no sign on the course". Before: 116 tests in 10 files.
 - **B14** The one who strikes is the one whose blow it is, a wall's hit is the wall's, and every blow is struck by somebody. (2026-12-22, 12-23, 12-24 (two))
   Shown by `leaves` "each blow at her has a foe there who strikes it", "has the one strike whose blow it is" and "has a wall's hit come out of its own block". Before: 13 tests in 4 files.
-- **B15** One foe has one name: in the log, on his plate, in every hint. So has a piece of the King's house, and it is no card of hers. (2026-12-20, 12-26)
-  Shown by `foe-words` "name every foe one way". Before: 39 tests in 2 files.
+- **B15** One foe has one name: in the log, on his plate, in every hint, and is a he, a she or an it in all of them alike. So has a piece of the King's house, and it is no card of hers. (2026-12-20, 12-26)
+  Shown by `foe-words` "name every foe one way" and "is one in every other sentence about him". Before: 39 tests in 2 files.
 - **B16** The sign over a foe and his words say the same next move with the same number, and a move that is hidden is said to be hidden and no other. The row of his moves says the same of each, whichever he shows. (2026-12-12 (G2; LN37, LN53, LN94), 12-22, 12-23, 12-24, 12-26)
   Shown by `foe-words` "the sign over his head and his words give one number", `pages` "a foe's move is hidden over his head exactly where the dark hides it". Before: 57 tests in 7 files.
 - **B17** A foe's own rule stands on him from the first turn, with what the row as laid makes of it and what he snaps back for, and never a mark that reads as something else. The dark that draws in stands on who must fall, with its turns. (2026-12-22, 12-23, 12-24 (three))
@@ -124,6 +124,9 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `things` "at every step of TEXT". Newer than that commit.
 - **R28** A stop pointed at, by a mouse or a finger, lights the ways there and all it still leads to, and nothing else. A press on one ahead sets her flag in its room, draws no box round it and goes nowhere; so does a right click on one she could take now, and on a phone the button in the words a finger holds. The map over another page answers the same. (BRIEF 5.178, 2026-12-25)
   Shown by `map-ways` "lights at a stop she points at". Newer than that commit.
+
+- **R29** The hand lies in the player's own order, and the first of it, in her coat's pocket, is what stays as the turn ends. (BRIEF 5.182, 2026-12-25)
+  Shown by `hand-carried` "keeps for the next turn the card laid in her pocket". Newer than that commit.
 
 ## Promises
 

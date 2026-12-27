@@ -136,7 +136,7 @@ export const ACT2_FOES = {
     name: "Company House", role: "regular", hp: 50, data: { at: "ahead", role: "house", inWay: true },
     cycle: [move("House Call", null, [word("crash")])],
   },
-  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
+  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the discard pile beside what it gains by its
   // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,
   // and one that fells it on turn 3. Left alone, the Cinders it drops itself make it burst on turn 5.
   // 2026-12-24, asked harder: it hits half as hard again as it did and gains 2 by each move, for a train that Highballs has

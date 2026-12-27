@@ -2,7 +2,7 @@
 
 import { cardName, inFight, partName } from "./game.ts";
 import type { Fight, Happening, Run, Seen, Ship } from "./game.ts";
-import { count, counted, list } from "./fight.ts";
+import { count, counted, list } from "./say.ts";
 import { bayName, namesIn, partOfHer, stopId, stopName } from "./words.ts";
 import type { Names } from "./words.ts";
 

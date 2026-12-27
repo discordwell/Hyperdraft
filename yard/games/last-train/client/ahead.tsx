@@ -27,11 +27,12 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
-import { aimAmong } from "../mechanics/train/aim.ts";
+import { SIGHTED, aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
-import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
+import type { FoeHit } from "../mechanics/train/forecast.ts";
 import type { movesAgain } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import { backSaid, standsSaid } from "../mechanics/train/leaves.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import type { Marks, NextTurn as Starts } from "../mechanics/train/marks.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
@@ -241,7 +242,7 @@ export function daisyAfterLine(a: TurnAhead | null, fitting: (key: string) => st
   if (a.daisy.unseen) return ". After this turn you can't tell: one of them hides what it will do.";
   if (!a.daisy.sure) return `, and ${a.daisy.n} or less after this turn, by what you draw.`;
   const up = a.daisy.stands;
-  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` On the way it reaches 0, and ${fitting(up.by) ?? "Death"} makes it ${up.n}.`}`;
+  return `, and ${a.daisy.n} after this turn.${up === null ? "" : ` ${standsSaid(fitting(up.by) ?? "Death", up.n)}`}`;
 }
 
 /** Whether her train fells a foe this turn; one that leaves (the house her train runs into) is not felled. */
@@ -333,30 +334,6 @@ export function workOf(turn: TurnAhead, card: number): readonly WorkChip[] {
     const [text, then] = [say(kind, work.now[kind]), say(kind, work.then?.[kind])];
     return text === null && then === null ? [] : [{ glyph: WORK_GLYPHS[kind], text, then }];
   });
-}
-
-const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "With the Highball", end: "At the end of your turn", burnUp: "As it burns up", foes: "As the foes act", pass: "As your next turn starts" };
-
-/**
- * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
- * carriage alight, a Cowbell's) is one sentence. Regression (played, 2026-12-22): "Next turn's pass: 3 to Slag Ladle.
- * Next turn's pass: 4 to Slag Ladle." read as the next turn and the one after it.
- */
-export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
-  const mine = cars.filter((w) => w.card === card);
-  const said = mine.flatMap((w) => {
-    const to = new Map<number, number>();
-    for (const d of w.deals) to.set(d.foe, (to.get(d.foe) ?? 0) + d.n);
-    const parts = [
-      ...[...to].map(([uid, n]) => `${n} to ${foe(uid)}`),
-      ...(w.heat > 0 ? [`${w.heat} Heat`] : []),
-      ...(w.block > 0 ? [`${w.block} Block`] : []),
-      ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
-      ...(w.energy > 0 ? [`${w.energy} energy`] : []),
-    ];
-    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
-  });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
 /** How high one of a carriage's chips stands, with the gap to the next, px. */
@@ -638,6 +615,8 @@ export const goneSaid = ({ at, back, better }: GoneAt, now: boolean, times: numb
  * Bull, 2026-12-23): it said 1 more where the cow gave 2.
  */
 export const cowsSaid = (n: number, herd: number, gives: FlatcarView["gives"] = []): { readonly title: string; readonly line: string } => ({ title: n === 0 ? "The herd" : n === 1 ? "1 cow aboard" : `${n} cows aboard`, line: `${herd} more on each damage and Block number of this carriage${gives.length === 0 ? "" : `, and on ${gives.map((x) => ADDS[x]).join(" and ")}`}.` });
+/** The same of cows in the cab, on the card they will climb aboard as the turn ends. */
+export const boardsSaid = (n: number): { readonly title: string; readonly line: string } => ({ title: n === 1 ? "The cow in the cab" : `The ${n} cows in the cab`, line: `As your turn ends, ${n === 1 ? "it climbs" : "they climb"} aboard the front card you coupled this turn: ${n} more on each damage and Block number of this carriage.` });
 /** What else cows add to, by Cowpower. */
 const ADDS = { heat: "its Heat", draw: "the cards it draws" } as const satisfies Record<NonNullable<FlatcarView["gives"]>[number], string>;
 
@@ -706,14 +685,16 @@ export function LineMark(props: { readonly line: LineNow; readonly face: Pick<Ca
 /**
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
+ * `boards`: those in the cab, on the card they will climb aboard, its frame dashed as of all that is to come. Regression
+ * (ten first players, 2026-12-26): nothing on the train said which card that is, and five coupled theirs in the wrong order.
  */
-export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"] }) {
+export function CowsMark(props: { readonly n: number; readonly herd: number; readonly gives?: FlatcarView["gives"]; /** They are in the cab yet. */ readonly boards?: boolean }) {
   const look = useMark();
-  const said = cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
+  const said = props.boards === true ? boardsSaid(props.n) : cowsSaid(props.n, Math.max(props.n, props.herd), props.gives);
   const tip = useTip(said, { focusable: false, page: "t:cows-aboard" });
   if (props.n === 0) return null;
   return (
-    <span {...tip} data-cows={props.n} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: "1.5px solid var(--game-ink-plum)", fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
+    <span {...tip} data-cows={props.n} data-boards={props.boards === true ? "" : undefined} role="img" aria-label={`${said.title}. ${said.line}`} className="display" style={{ position: "absolute", left: -8, top: -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h + 2, boxSizing: "border-box", padding: "0 5px 0 3px", borderRadius: 11, background: "var(--game-ink-bone)", color: "var(--game-ink-plum)", border: `1.5px ${props.boards === true ? "dashed" : "solid"} var(--game-ink-plum)`, fontSize: look.px, lineHeight: 1, zIndex: 1 }}>
       <Glyph name="cows" size={look.px + 1} />
       <span>{props.n}</span>
       {/* What else they add to while Cowpower holds, so it is seen on the carriage and not only on the card that did it. */}
@@ -833,7 +814,7 @@ export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: nu
   const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
   const hot = drawn?.full === true;
   const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
-  const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
+  const what = [...more, ...(back === 0 ? [] : [backSaid(back)])].join(", ");
   const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : `${back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw."}${props.of === "draw" ? ` Your hand holds ${HAND_CAP} at most.` : ""}`;
   const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
   if (n === 0 && back === 0 && drawn === null) return null;
@@ -1162,10 +1143,10 @@ const SightSign = (props: { readonly is: "on" | "goes" | "empty" }) => (
 
 /** `leaves`: another foe is rested on, where a press would set it. `fell`: the foe it was on has fallen. */
 export function Sight(props: { readonly plate: Rect; readonly x: number; readonly line: string; readonly press: number; readonly leaves: boolean; readonly fell: boolean }) {
-  const tip = useTip({ title: "Your carriages hit this one first", line: props.line }, { focusable: false });
+  const tip = useTip({ title: SIGHTED, line: props.line }, { focusable: false });
   const own = useSightGoes(props.x, props.plate.y, props.fell);
   return (
-    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label="Your carriages hit this one first" style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
+    <span ref={own} {...tip} data-sight="" data-tip-clear="" role="img" aria-label={SIGHTED} style={{ ...onEdge(props.plate, props.x, props.press), opacity: props.leaves ? 0.45 : 1 }}>
       <SightSign is="on" />
     </span>
   );

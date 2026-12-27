@@ -18,9 +18,9 @@ export type CountWhy = { readonly by: "hangman" } | { readonly by: "fitting"; re
 
 /**
  * `has`: the carriages a fight starts with. `most`: how many they can come to with the fittings the run has. `full`: the run
- * takes no more, so the next one is paid for in money. `boxcars`: those behind them, and whose they are.
+ * takes no more, so the next one is paid for in money, `pays`. `boxcars`: those behind them, and whose they are.
  */
-export type TrainCount = { readonly has: number; readonly most: number; readonly full: boolean; readonly why: readonly CountWhy[]; readonly boxcars?: { readonly name: string; readonly n: number } };
+export type TrainCount = { readonly has: number; readonly most: number; readonly full: boolean; readonly pays: string; readonly why: readonly CountWhy[]; readonly boxcars?: { readonly name: string; readonly n: number } };
 
 /** Whether the Hangman holds her back carriage now, under `backCar: "short"`. */
 const held = (t: TrainTuning, r: Pick<TrainRun, "backCar">): boolean => r.backCar === "taken" && t.backCar === "short";
@@ -46,6 +46,7 @@ export function trainCount(game: Game, run: RunState, r: TrainRun): TrainCount {
     has: carriages(t, r, bolted),
     most: t.cap + boltedHolds(bolted, "moreCars", 0),
     full: r.flatcars >= t.cap,
+    pays: `${t.pickUpAtCap} ${moneyWord(wordsOf(game))}`,
     why: [...(held(t, r) ? [{ by: "hangman" } as const] : []), ...by("moreCars").map((f): CountWhy => ({ by: "fitting", ...f }))],
     ...(behind === undefined ? {} : { boxcars: behind }),
   };
@@ -59,8 +60,11 @@ export const countParts = (c: TrainCount): readonly string[] => [
   ...c.why.map(whyWords),
   ...(c.boxcars === undefined ? [] : [`${c.boxcars.name}'s ${c.boxcars.n === 1 ? "boxcar doesn't" : `${numberWord(c.boxcars.n)} boxcars don't`} count`]),
 ];
-/** The same as the train says it when it is pointed at: "7 of 7 carriages. Flying Switch takes one." */
-export const countWords = (c: TrainCount): string => countParts(c).map(sentence).join(" ");
+/**
+ * The same as the train says it when it is pointed at: "7 of 7 carriages. Flying Switch takes one.", and on a line of its own what a rider brings a full one.
+ * Regression (the page held against the rules, 26 December 2026): that stood nowhere on it but at a Pick-up of the map.
+ */
+export const countWords = (c: TrainCount): string => `${countParts(c).map(sentence).join(" ")}${c.full ? `\nYour train is full: a rider brings ${c.pays}, not a carriage.` : ""}`;
 
 /** What a fitting that is offered makes of the count: "5 of 7 carriages now, 4 of 6 with it."; null for one that leaves it as it is. */
 export function countWith(c: TrainCount, relic: RelicDef): string | null {

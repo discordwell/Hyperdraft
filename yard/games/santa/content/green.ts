@@ -34,9 +34,10 @@ export const FOES: readonly EnemyDef[] = [
   aside(foe("deadlock", "Deadlock", "regular", 78, [], move("pinch", "Pinches", "hook", strikes(13)), idle("turn", "Lets the other one hit")), move("wait", "Waits for the other", null, limit("passes", 2))),
   // Each hits less than the one it sat in, and more often.
   foe("recursion", "Recursion", "regular", 64, [], move("gulp", "Swallows", "bite", strikes(10))),
-  foe("recursion_mid", "Recursion, Smaller", "regular", 41, [], move("gulp", "Snaps", "bite", strikes(5, 2))),
-  foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))),
-  foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))),
+  // Each goes by its name: "1 Recursion, Smaller comes in" had to be read twice (2026-12-26).
+  { ...foe("recursion_mid", "Recursion, Smaller", "regular", 41, [], move("gulp", "Snaps", "bite", strikes(5, 2))), named: true },
+  { ...foe("recursion_small", "Recursion, Smaller Still", "regular", 22, [], move("gulp", "Snaps", "bite", strikes(3, 3))), named: true },
+  { ...foe("recursion_last", "Recursion, the Last", "regular", 8, [], move("gulp", "Snaps", "bite", strikes(2, 4))), named: true },
   foe("rollback", "Rollback", "regular", 110, [], move("roll", "Rolls over you", "club", strikes(8))),
   foe("fork", "Fork", "regular", 10, [trait("fork", "Each one becomes two", `Each Fork becomes two after its move, until ${NEW} new ones have come. There are never more than ${FORKS} at once.`)], move("prick", "Pricks", "knife", strikes(3), limit("splits", 2))),
   byTheClock("stairs", "Off by One", "regular", 140, [], move("slip", "Slips", "club", strikes(9)), move("stumble", "Gives under you", "club", strikes(11)), move("fall", "Throws you down", "club", strikes(16))),

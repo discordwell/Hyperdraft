@@ -7,7 +7,7 @@ import type { GameRef } from "./task.ts";
 import { loadGame } from "./task.ts";
 import type { Trial, TrialResult } from "./trials.ts";
 import type { Stretch, Tried } from "./weigh.ts";
-import { evenFights, weighChoiceBy, weighStretch } from "./weigh.ts";
+import { canWeigh, evenFights, weighChoiceBy, weighStretch } from "./weigh.ts";
 
 export type WeighJob = { readonly game: GameRef; readonly state: GameState; readonly stretch: Stretch; readonly by: readonly Trial[] };
 export const weighJob = async ({ game, state, stretch, by }: WeighJob): Promise<readonly TrialResult[]> => weighStretch(await loadGame(game), state, stretch, by);
@@ -16,7 +16,8 @@ export const weighJob = async ({ game, state, stretch, by }: WeighJob): Promise<
 const AT_A_TIME = 4;
 
 /** `ref` is where a thread finds `game`, which must be the same one: a game with anything laid over it is weighed by `weighChoice`. `those`: the fights it is tried in, in place of those that can still come. */
-export function weighWide(game: Game, ref: GameRef, state: GameState, those?: readonly Trial[], workers = Math.min(defaultWorkers(), fastCores())): Promise<readonly Tried[]> {
+export async function weighWide(game: Game, ref: GameRef, state: GameState, those?: readonly Trial[], workers = Math.min(defaultWorkers(), fastCores())): Promise<readonly Tried[]> {
+  if (!canWeigh(game, state)) return [];
   const by = evenFights(game, state, those);
   return weighChoiceBy(game, state, by, async (asked) => {
     const parts = asked.flatMap(({ which, from, to }, i) => Array.from({ length: Math.ceil((to - from) / AT_A_TIME) }, (_, k) => ({ i, stretch: { which, from: from + k * AT_A_TIME, to: Math.min(to, from + (k + 1) * AT_A_TIME) } })));

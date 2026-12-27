@@ -106,7 +106,7 @@ export type Rule = { readonly doors: Fight["doors"]; readonly squares: { readonl
 /** What pays for so many cards of a turn and no more: how many it still does, of how many. */
 export type Mark = { readonly by: Pays; readonly n: number; readonly of: number };
 /**
- * The tokens as the page tells them. `full`: what a present gives, the whole bar; `back`: what the clock's next reset gives; `sack`: what a present would. `costs`: what a card in the hand costs by itself,
+ * The tokens as the page tells them. `full`: the whole bar; `back`: what the clock's next reset gives; `sack`: what a present would. `costs`: what a card in the hand costs by itself,
  * and what would pay for it now; `marks`: all that pays. `present`: what one opened now gives, the cards it deals, and whether the hand stays; null where none can be opened.
  */
 export type Told = { readonly full: number; readonly back: number; readonly sack: ReturnType<typeof opened>; readonly over: LeftOver; readonly costs: ReturnType<typeof paying>["cards"]; readonly marks: readonly Mark[]; readonly present: { readonly gives: number; readonly cards: number; readonly stays: boolean } | null; /** What the card in Fable's place costs in the next turn; null with none there, or where nobody knows. */ readonly next: number | null };

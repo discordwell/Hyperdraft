@@ -35,7 +35,8 @@
       "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9",
       "wins": {"won": 16, "of": 29},
       "tried": [
-        {"laid": "--route priced-rests", "on": "strongest", "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9", "pairs": 29, "own": 16, "with": 18, "points": 6.9, "interval": [-14.7, 28.5], "p": 0.754}
+        {"laid": "--route priced-rests", "on": "strongest", "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9", "pairs": 29, "own": 16, "with": 18, "points": 6.9, "interval": [-14.7, 28.5], "p": 0.754},
+        {"laid": "--draft plans", "on": "strongest", "build": "44eb2885cacce5b28ac9f4a8b8112482d30d88d4", "pairs": 80, "own": 40, "with": 44, "points": 5.0, "interval": [-8.0, 18.0], "p": 0.572}
       ]
     },
     "last-train": {
@@ -102,18 +103,21 @@
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "96d8616de26ba8fd10457bb6160c74ea89c23bda", "pairs": 40, "own": 12, "with": 19, "points": 17.5, "interval": [0.7, 34.3], "p": 0.092},
         {"laid": "--turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 18, "points": 15.0, "interval": [0.0, 30.0], "p": 0.109},
         {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --route bold --turned always buy relic:", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 18, "with": 24, "points": 15.0, "interval": [1.8, 28.2], "p": 0.07},
-        {"laid": "--ahead 4,4,600 --turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 24, "points": 30.0, "interval": [14.0, 46.0], "p": 0.002}
+        {"laid": "--ahead 4,4,600 --turned always buy relic:", "on": "strongest --bot t2 --max-steps 5000 --route bold", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 12, "with": 24, "points": 30.0, "interval": [14.0, 46.0], "p": 0.002},
+        {"laid": "--draft plans", "on": "strongest --bot t2 --max-steps 5000 --ahead 4,4,600 --route bold --turned always buy relic:", "build": "5d4b9832420b6d85f800e076103e0c32466a2df0", "pairs": 40, "own": 22, "with": 21, "points": -2.5, "interval": [-17.4, 12.4], "p": 1}
       ]
     },
     "santa": {
       "player": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8",
-      "build": "48f75784381c37c6856b1630da25c54ad4d29037",
-      "wins": {"won": 27, "of": 40},
-      "laid": {"habits": "genre-rest-hard", "route": "bold", "turned": "never act:limit open until act 3; always act:limit desk:leave", "draft": "trials"},
+      "build": "46da3583c82c6333a46c361a587a7520f3164979",
+      "wins": {"won": 37, "of": 40},
+      "laid": {"habits": "genre-rest-hard", "route": "bold", "turned": "never act:limit open until act 3; always act:limit desk:leave", "draft": "plans"},
       "tried": [
         {"laid": "--habits genre-rest-hard --route bold", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8", "build": "8238454a5cac832850b333213e0e91c4d4ff781e", "pairs": 40, "own": 0, "with": 6, "points": 15.0, "interval": [3.8, 26.2], "p": 0.031},
         {"laid": "--draft trials", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold", "build": "8238454a5cac832850b333213e0e91c4d4ff781e", "pairs": 40, "own": 6, "with": 12, "points": 15.0, "interval": [3.8, 26.2], "p": 0.031},
-        {"laid": "--turned never act:limit open until act 3; always act:limit desk:leave", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold --draft trials", "build": "48f75784381c37c6856b1630da25c54ad4d29037", "pairs": 40, "own": 6, "with": 27, "points": 52.5, "interval": [35.3, 69.7], "p": 6e-06}
+        {"laid": "--turned never act:limit open until act 3; always act:limit desk:leave", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold --draft trials", "build": "48f75784381c37c6856b1630da25c54ad4d29037", "pairs": 40, "own": 6, "with": 27, "points": 52.5, "interval": [35.3, 69.7], "p": 6e-06},
+        {"laid": "--draft plans", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold --turned never act:limit open until act 3; always act:limit desk:leave --draft trials", "build": "c04ebf740581b1172493a1e739ed10f85519aa14", "pairs": 79, "own": 63, "with": 60, "points": -3.8, "interval": [-15.7, 8.1], "p": 0.678},
+        {"laid": "--draft plans", "on": "strongest --bot p4 --max-steps 5000 --ahead 4,4,300,8 --habits genre-rest-hard --route bold --turned never act:limit open until act 3; always act:limit desk:leave --draft trials", "build": "46da3583c82c6333a46c361a587a7520f3164979", "pairs": 39, "own": 20, "with": 37, "points": 43.6, "interval": [24.8, 62.4], "p": 0.0002}
       ]
     }
   }

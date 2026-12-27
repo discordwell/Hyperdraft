@@ -11,6 +11,9 @@ import type { ClientInfo, RunMark } from "@yard/protocol";
 /** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
 export type ActionKey = string & { readonly __actionKey: true };
 
+/** The key a pressed one is offered by: the end of a turn may say more, past a "~" the hand as the player has laid it (core actions.ts `hand`, BRIEF 5.182). */
+export const offeredAs = (key: string): string => key.split("~", 1)[0]!;
+
 /**
  * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
  * For "Why did I lose?" (packages/lookback) also `not`: what one did by leaving it out, where "did not" and all of the step would

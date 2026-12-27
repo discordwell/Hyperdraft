@@ -85,7 +85,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | | What was decided | Number or date | Shown by |
 |---|---|---|---|
 | 1 | Under the Grey Man's field every second card of a turn takes one from the hand at random. It counts from one each turn, and ends as he is shut in. | BRIEF 5.69; LN698, LN701, LN741 | the example `field-grey`; `gate` "lets go of the hand once the Grey Man is shut in" |
-| 2 | The Doorman is fought alone. Shut in, he unlocks his cell and comes back changed, and lets in what the run walked past; shut in again it is over, and whoever he let in goes. | BRIEF 5.69; LN696, LN697 | `gate` "is fought alone, comes back changed"; the proof `doorman-unlocks` |
+| 2 | The Doorman is fought alone. Shut in, he unlocks his cell and comes back changed, in all three ways: under his other name, with more to frighten than before, and he lets somebody in; shut in again it is over, and whoever he let in goes. | BRIEF 5.69; LN696, LN697; 2026-12-26 for the chains and the fire | `gate` "is fought alone, comes back changed"; the proof `doorman-unlocks` |
 | 3 | The three Hard rooms of an act are three famous SCPs, SCP-173 early and SCP-682 late, each credited with its page. | BRIEF 5.69; LN703, LN709, LN716 | `map` "has an SCP lead each Hard room"; `story` "have a line for every number that a thing or a trophy goes by" |
 | 4 | One Hard room stands a row or two before the middle room and two after it, each reached by more than one way. | BRIEF 5.76; LN39, LN729, LN730 | `map` "stands one Hard room a row or two before the middle room" |
 | 5 | A thing that breaks out breaks one bar for each point of its hit, and only the rest reaches him. The bars it does not break stay. | BRIEF 5.71; LN704, LN717, LN719 | `card-rules` "a thing that breaks out breaks a bar for each point"; the examples `burst`, `forfeit-bars` |
@@ -151,6 +151,7 @@ promise, each on one line in a player's words, with the test that shows it. What
 | 65 | Each of the six ways to build a deck has common cards of its own. | 2026-12-24 | `cards` "belongs to a way of building a deck" |
 | 66 | Each card put to work opens a door in the Doorman's coat. That does nothing to his first form; in his second he reaches through one more a turn, each worth more, and his sign says so before. | BRIEF 5.165 | `gate` "has a door in his coat for each card put to work" |
 | 67 | UNDO takes back what showed him nothing: the choice among Free Samples' three, and not the draw of them. | 2026-12-24 | `card-rules` "Free Samples' draw stands" |
+| 68 | What the game puts on the player can be paid off by everybody: Buffering, the card Hard puts into his deck, is played like any other, does nothing and is gone for that fight. | BRIEF 5.202 | the proof `buffering-stays` |
 
 ## Promises
 

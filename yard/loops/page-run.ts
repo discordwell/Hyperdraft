@@ -62,7 +62,7 @@ import { type Browser, type Client, type Page, type Win, kindOf, pastPanels, pla
 
 const SEEDS = 20;
 /** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
-const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
+const CORNER = ["deck", "map", "rules", "sound", "settings"], CALLED = ["deck", "map", "wiki", "speaker", "menu"];
 /** The most actions of a run: past it the page has shown what it can. */
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
@@ -538,7 +538,7 @@ async function play(browser: Browser, dist: string, client: Client, seed: number
     return await found("stuck", words(x));
   } finally {
     const wrong = [...amiss.values()].filter((x) => x !== "");
-    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
+    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki, speaker and menu from left to right, with M for the map: ${wrong.join("; ")}`);
     if (byItself.size > 0) notes.push(`the page took steps by itself, which nobody pressed here, and was followed by its run's own record: ${[...byItself].join(", ")}`);
     if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();

@@ -41,11 +41,19 @@ export function fightOf(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" 
     const hands = any !== undefined && !f.arms.some((a) => a.on === x.id || a.also.includes(x.id)) && f.foes.some((by) => { const k = engine.kind(by); return k.hooks.canGrab?.(engine, by, k.n, x, any) === false; }), throws = !engine.inReach(x);
     return hands ? (throws ? "both" : "hands") : throws ? "throws" : undefined;
   };
+  const freed = h.board.next(f)?.free;
+  /** As the board has it at its icon (client/fight/stage.ts `loosens`). */
+  const loosens = (x: Foe): string | undefined => {
+    const to = freed?.get(x.id);
+    if (to === undefined) return undefined;
+    if (then.events.some((e) => e.t === "letgo" && e["from"] === x.id && e["why"] === "made")) return "It tears loose as this turn ends.";
+    return to.grip === null || to.pull === null ? "It is loose next turn." : `It is loose next turn: grip ${to.pull} holds it then, and your hands will have ${to.grip}.`;
+  };
   const ship = (x: Foe): Ship => {
-    const { words, now: does = "", next = "" } = ask.tell(x.id), by = holds(x.id), pull = ask.pull(x.id), cut = h.pieces(f, x), caught = ask.caught(x.id);
+    const { words, now: does = "", next = "" } = ask.tell(x.id), by = holds(x.id), pull = ask.pull(x.id), cut = h.pieces(f, x), caught = ask.caught(x.id), grip = ask.gripOn(x.id), line = grip - by.reduce((n, a) => n + a.grip, 0);
     return only<Ship>({
-      ...it(x.id), health: { now: x.hull, most: x.max }, pull: pull >= NEVER ? undefined : pull, held: by.length === 0 ? undefined : { grip: ask.gripOn(x.id), by },
-      caught: caught ? true : undefined, caughtBefore: caught && x.tame ? true : undefined, bay: x.rib === null ? undefined : x.rib + 1, outOfReach: outOfReach(x),
+      ...it(x.id), health: { now: x.hull, most: x.max }, pull: pull >= NEVER ? undefined : pull, held: grip === 0 && by.length === 0 ? undefined : only<NonNullable<Ship["held"]>>({ grip, by, line: line > 0 ? line : undefined }),
+      caught: caught ? true : undefined, caughtBefore: caught && x.tame ? true : undefined, loosens: loosens(x), owes: h.board.owes(Number(x.memo["blood"] ?? 0))[0]?.says, bay: x.rib === null ? undefined : x.rib + 1, outOfReach: outOfReach(x),
       has: some(x.has.map((y) => ({ id: y.id, name: nameAmong(h, x.has, y.id), n: y.n, ...(y.memo["gift"] === 1 ? { untilBroken: true as const } : {}) }))),
       pieces: cut === null ? undefined : { many: cut.many, gone: cut.gone, left: cut.left, most: cut.of },
       rules: words === "" ? undefined : [{ says: words }], move: moveOf(x, does), next: next === "" ? undefined : nextOf(x, next),
@@ -106,6 +114,7 @@ export function fightOf(h: Hold, obs: Seen, page: Extract<Page, { kind: "fight" 
     later: some((f.comes ?? []).map((x) => { const { title, words, now: says = "" } = ask.tell(`late${x.slot}`); return only<NonNullable<HoldFight["later"]>[number]>({ name: title, in: x.in, rules: words === "" ? undefined : [{ says: words }], move: { is: "meant", says } }); })),
     places: f.places.length, hand: f.arms.map(hand), bays: BAYS.map(bay), space: some(loose), moved: some(moved), piles,
     aboard: some(f.people.flatMap((p) => { const { title, words, now: comes = "" } = ask.tell(`q${p.id}`); return words === "" ? [] : [{ name: title, says: `${words} ${comes}`.trimEnd() }]; })),
+    stands: some(h.board.stands(f).map((x) => `${x.says}.`)),
     otherArms: some(f.places.flatMap((a, i) => (a === "plain" ? [] : [{ at: i + 1, name: h.tongue.name(a), says: whoIs(h, a).says! }]))),
     endNow, wins,
   });

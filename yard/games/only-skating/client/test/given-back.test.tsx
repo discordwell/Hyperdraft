@@ -1,9 +1,10 @@
 // A promise of the game, since 2026-12-25: what the act's last stop says on the map that she gets back of the health she
-// has lost is what she then gets, on both settings (docs/yard/only-skating/hard-round-2.md).
+// has lost is what she then gets, on both settings (docs/yard/only-skating/hard-round-2.md). Held for whoever plays by the text
+// too, 2026-12-26: it had only the way to the last fight there, "with the health you have left".
 
 import { expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, observe } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, observe, stopsTold } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { shareOf } from "../../mechanics/line/effects.ts";
@@ -17,8 +18,8 @@ const atLast = (s: GameState): boolean => s.screen.screen === "encounter" && las
 it("says at an act's last stop what its end gives back of the health she has lost, and gives that", () => {
   for (const difficulty of ["regular", "hard"] as const)
     for (const act of [1, 2, 3]) {
-      const ahead = observe(game, until(4, (x) => x.run.act === act && last(x) !== undefined && !atLast(x), difficulty)), stop = ahead.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
-      const says = stopWords(stop, "Boss", readsOf(ahead)).line;
+      const there = until(4, (x) => x.run.act === act && last(x) !== undefined && !atLast(x), difficulty), ahead = observe(game, there), stop = ahead.run.map!.stops.find((x) => x.kind === LAST_STOP)!;
+      const says = [stopWords(stop, "Boss", readsOf(ahead)).line, stopsTold(game, there.run, ahead.run.map!).get(stop.id)];
       let s = structuredClone(until(4, (x) => x.run.act === act && atLast(x), difficulty));
       Object.assign(s.run, { hp: 20, maxHp: 120 });
       s = wonHere(nextFight(game, s, fight("a1-first-boots")));
@@ -29,6 +30,6 @@ it("says at an act's last stop what its end gives back of the health she has los
         s = stepped(s, onward(keysOf(s)));
       }
       const got = (s.run.hp - before.run.hp) / (before.run.maxHp - before.run.hp);
-      expect(says, `act ${act} on ${difficulty}`).toContain(`After this fight you get back ${got === 1 ? "all " : ""}${shareOf(got, "the health")} you've lost.`);
+      for (const said of says) expect(said, `act ${act} on ${difficulty}`).toContain(`After this fight you get back ${got === 1 ? "all " : ""}${shareOf(got, "the health")} you've lost.`);
     }
 }, 240_000);

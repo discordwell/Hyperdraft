@@ -308,7 +308,7 @@ type When = "play" | "after a choice" | "later";
 function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<TermId, When>; readonly reads: readonly TermId[] } {
   const made = new Map<TermId, When>();
   const reads: TermId[] = [];
-  if (def.type === "junk") return { made, reads };
+  if (def.type === "junk") return { made: made.set(T.used, "play"), reads };
   const face = tier > 0 ? def.upgraded : def.base;
   const asks = face.effect.some(asksOf);
   const end: When = asks ? "after a choice" : "play";
@@ -573,8 +573,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_guard": ["the guard", "guard", "security guard", "pole"],
   "e:beast_hands": ["riot shield", "nine-tailed fox", "epsilon-11", "mobile task force", "task force", "mtf", "soldier", "soldiers"],
   "e:beast_rats": ["SCP 610", "610", "flesh"],
-  "e:beast_eyes": ["thousand eyes"],
-  "e:beast_monitor": ["monitor"],
   "e:beast_grey": ["gray man"],
   "e:beast_shoes": ["SCP 966", "966"],
   "e:beast_bear": ["bear"],
@@ -643,6 +641,9 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a3_gator": ["SCP 3579", "3579", "alligator", "alligators", "crocodile"],
   "e:beast_a3_truck": ["SCP 3899", "3899", "truck", "lorry"],
   "e:beast_a3_crab": ["SCP 1568", "1568", "crab", "boat", "fishing boat"],
+  "e:beast_a3_scp_2317": ["SCP 2317", "2317", "chains", "seven chains", "locks"],
+  "e:beast_a3_celebrant": ["helmet", "holy water", "priest", "bucket"],
+  "e:beast_a3_scp_457": ["SCP 457", "457", "burning man", "fire", "flames"],
   // The trophies that are SCPs, by number and by what one sees.
   "r:beast_biscuit": ["SCP 999", "999", "slime", "orange slime", "jelly", "blob"],
   "r:beast_clipboard": ["SCP 131", "131", "eyes on wheels", "teardrops", "pods"],

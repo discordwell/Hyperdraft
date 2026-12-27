@@ -17,7 +17,7 @@ import { game } from "../content/index.ts";
 import { BLOCK, atStation, berthOfPayload, cardKind, fittingOf, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES, saysFalling } from "./said.ts";
 import { crewSays } from "./start.tsx";
-import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
+import { encounterOf } from "./table.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
@@ -355,7 +355,7 @@ export const slice: Slice<Shape> = {
     const lesson = lessonAt(local.lesson, obs, turnFresh(local, obs));
     const step = stepNow(obs, lesson);
     const at = lesson === quiet.lesson && step === (quiet.step ?? null) ? quiet : withLesson(quiet, lesson, step);
-    const stays = at.aim === PAN_LUMP ? playsOf(obs.legal, PAN_LUMP).length > 0 : at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
+    const stays = at.aim !== null && obs.inner.screen.view === "encounter" && obs.inner.screen.hand.some((h) => (h.uid as number) === at.aim);
     return stays ? at : { ...at, aim: null };
   },
   cancel,

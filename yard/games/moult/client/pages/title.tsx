@@ -28,6 +28,7 @@ import type { Props } from "./page.tsx";
 import { Figures, bossesOf, painted } from "./figures.tsx";
 import { PLATES } from "./pictures.ts";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
+import { Trumpet } from "./trumpet.tsx";
 
 /** Where the great picture stands. `noted`: with a line of words beneath it. */
 function frontAt(box: Props["box"], noted: boolean): Rect {
@@ -96,6 +97,7 @@ export function Title({ box, model, send }: Props) {
         </div>
         <div className="m-smalls">
           {ending !== null && <Goes way={ending} />}
+          <Trumpet className="m-way" />
           <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
           </TipButton>

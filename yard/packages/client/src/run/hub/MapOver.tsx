@@ -8,7 +8,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import { useFrameNow } from "../../shared/layout/phone.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { useHis } from "../../shared/ui/His.tsx";
-import { signsOf } from "../../shared/ui/Corner.tsx";
+import { roomOf, signsOf } from "../../shared/ui/Corner.tsx";
 import { Sheet } from "../../shared/ui/Drawer.tsx";
 import { offerLay, onOffer } from "../on-offer.ts";
 import { CityMap } from "./CityMap.tsx";
@@ -52,7 +52,7 @@ export function MapOver() {
   const page = snap.ask === "fence" ? session.lookDayOff("fence") : snap.shown;
   const offered = page === null || snap.seam !== null || snap.cutscene !== null ? [] : onOffer(page, wordsOf(store.game));
   const lay = page === null || offered.length === 0 ? null : offerLay(offered, phone, { w: frame.size.w, h: high });
-  const at = mapSheet(frame, { w: signs > 4 ? his.tabs : his.signs, h: his.head }, lay?.w);
+  const at = mapSheet(frame, { w: roomOf(signs) === "--his-tabs" ? his.tabs : his.signs, h: his.head }, lay?.w);
   return (
     <Sheet title="Map" kind="map" className="map-sheet" style={{ left: at.x, top: at.y, width: at.w, height: at.h }}>
       <CityMap frame={{ ...frame, size: { w: at.w - 2 * RIM, h: at.h - 2 * RIM } }} over={session.city(closing)} />

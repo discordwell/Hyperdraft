@@ -6,6 +6,7 @@ import { BADGER } from "../../../content/act1/foes.ts";
 import { BREATH } from "../../../content/act2/foes.ts";
 import { GOLD, HOUSE, KING } from "../../../content/act3/foes.ts";
 import type { FoeSign, FoeState } from "../../types.ts";
+import { type Called, calledOf } from "./called.ts";
 import { notchesBehind } from "./foe.ts";
 import { GEODE } from "./geode.ts";
 
@@ -60,10 +61,14 @@ export const NOTCHED: { readonly [ask: string]: { readonly parts: number; readon
   badger: { parts: BADGER.parts, does: "digs in" },
   geode: { parts: GEODE.parts, does: "grows one more ore" },
 };
-/** The next of his notches, as the page draws it on his bar: what he does there and at what health. Null for one who has none, or none left. */
-export function notchSaid(ask: string | undefined, hp: number, max: number): string | null {
+/** The next of his notches, as the page draws it on his bar: at what health it is and what he does there. Null for one who has none, or none left. */
+export function notchNext(ask: string | undefined, hp: number, max: number): { readonly at: number; readonly who: Called; readonly does: string } | null {
   const own = ask === undefined ? undefined : NOTCHED[ask];
-  if (own === undefined) return null;
+  if (ask === undefined || own === undefined) return null;
   const left = own.parts - 1 - notchesBehind(hp, max, own.parts);
-  return left <= 0 ? null : `${own.does} at ${Math.floor((max * left) / own.parts)} health`;
+  return left <= 0 ? null : { at: Math.floor((max * left) / own.parts), who: calledOf(ask), does: own.does };
 }
+/** The same after his name, as the text has it: "loses a piece at 1072 health". */
+export const notchSaid = (...of: Parameters<typeof notchNext>): string | null => ((x) => (x === null ? null : `${x.does} at ${x.at} health`))(notchNext(...of));
+/** The same as a line of the list the page has of him: "At 955 health" and what he does there. */
+export const notchTold = (at: NonNullable<ReturnType<typeof notchNext>>): { readonly title: string; readonly line: string } => ({ title: `At ${at.at} health`, line: `${at.who.He} ${at.does}: the next notch of ${at.who.his} bar.` });

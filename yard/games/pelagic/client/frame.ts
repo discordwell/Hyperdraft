@@ -4,14 +4,14 @@ export const LINE_W = 56;
 export const PHONE_LINE_W = 48;
 export const lineW = (phone: boolean): number => (phone ? PHONE_LINE_W : LINE_W);
 /**
- * The four signs of a run at the page's top right corner (corner.tsx), in design px: how large each one's room is, how far
+ * The five signs of a run at the page's top right corner (corner.tsx), in design px: how large each one's room is, how far
  * apart they stand, and how far from the top and the side. The same place on every page, a hunt's too, where the hunter
  * swims under them (board/measure.ts).
  */
 const SIGNS_AT = { desk: { each: 52, gap: 4, top: 8, right: 14 }, phone: { each: 44, gap: 0, top: 0, right: 2 } } as const;
 export const cornerRoom = (phone: boolean): { readonly each: number; readonly gap: number; readonly top: number; readonly right: number; /** Where the page is free under them. */ readonly foot: number; /** How much of the page's right side they take. */ readonly wide: number } => {
   const it = SIGNS_AT[phone ? "phone" : "desk"];
-  return { ...it, foot: it.top + it.each, wide: it.right + 4 * it.each + 3 * it.gap };
+  return { ...it, foot: it.top + it.each, wide: it.right + 5 * it.each + 4 * it.gap };
 };
 /**
  * Where what is said of her cards stands on a desk (deck.tsx, stays.tsx), its left and its foot: on the slope right beside

@@ -11,12 +11,12 @@ export const ink: Foe = {
   says: () => `It's afraid of blank paper: each card left in your hand as your turn ends gives it ${SHEET} Fright.`,
   more: [
     "That lands before your bars are counted, so it can run in at the end of your turn and needs its bars at that door.",
-    "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
+    "A card with nothing left to aim at counts too.",
     "In the cage it minds no card you keep.",
     "Nothing makes a card you keep frighten it more or less.",
   ],
   types: (x) => {
-    const left = x.port.hand().flatMap((card) => (card.junk === true ? [] : [card.uid]));
+    const left = x.port.hand().map((card) => card.uid);
     if (left.length === 0) return;
     x.sign("blanks", { cards: left }, SHEET);
     x.kit.frighten(x.uid, left.length * SHEET);
