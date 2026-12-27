@@ -98,9 +98,10 @@ function Him({ l }: { readonly l: Lay }) {
 
 /** The page after the run shows the landing lower than the fight did, and the tower goes on up to its top. */
 const HIGHER = 400;
-/** The lift as the page after the run finds it (../client/pages.tsx `Ends`), where there is no fight any more: `stuck` with his sign on it, `shut` behind the piano that went in, or going on as ever. */
-export function After({ l, is }: { readonly l: Lay; readonly is: "stuck" | "shut" | "goes" }) {
-  const { w } = cabinIn(l), hangs: Hangs = is === "stuck" ? cabinOf(l, { lift: { here: false, gone: TRIPS.length, since: 0 } }) : { down: 0, lean: 0, shut: is === "shut" ? 1 : 0, dark: is === "shut" ? 1 : 0 };
+/** The lift as the page after the run finds it (../client/pages.tsx `Ends`), where there is no fight any more: `stuck` with his sign on it, or going on as ever. With the piano in it too it hangs crooked: it hung straight, and under
+ *  "Now it really is out of order" a reader saw a lift that was whole (12-27). */
+export function After({ l, is }: { readonly l: Lay; readonly is: "stuck" | "goes" }) {
+  const { w } = cabinIn(l), hangs: Hangs = is === "stuck" ? cabinOf(l, { lift: { here: false, gone: TRIPS.length, since: 0 } }) : { down: 0, lean: 0, shut: 0, dark: 0 };
   return (
     <div data-lift-after={is}>
       <div aria-hidden="true" style={{ ...shaft(l), top: -HIGHER, height: l.floor + HIGHER }}>
