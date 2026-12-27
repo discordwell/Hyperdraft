@@ -60,9 +60,12 @@ describe("the hand says each hit as it lands", () => {
   });
 
   // The doubled pool's review (2026-12-20): beside a Habit whose draw on the first man's fall meets cards nobody has seen, it
-  // said the first man's own 4 for every hit, and the one that moved on landed 3.
+  // said the first man's own 4 for every hit, and the one that moved on landed 3. The second man does not fall to it and takes
+  // his 4 each time, so of the two it says both (2026-12-27).
   it("and promises nothing past a draw nobody has seen", () => {
-    expect(text(play(g, begin("post", "sucker"), 3))).toBe("Apply 1 Exposed. Deal 3 damage 3 times.");
+    const card = see(play(g, begin("post", "sucker"), 3), g).hand.find((h) => h.uid === 1)!;
+    expect(card.against).toContainEqual({ target: enemyUid(1), text: "Apply 1 Exposed. Deal 3 damage 3 times." });
+    expect(card.text).toBe("Apply 1 Exposed. Deal 3 to 4 damage 3 times.");
   });
 
   // The same review: a part inside "If" or "Paired:" said the plain number however its hits landed.
