@@ -37,9 +37,10 @@ const LURED_CSS = `
 
 /** A card held over the sea that takes it, and over the hand, where it is only put back. */
 export const AIM_CSS = `${LURED_CSS}
-[data-drag-ghost] > * { transition: scale 110ms cubic-bezier(0.3, 1.5, 0.5, 1), rotate 110ms ease-out; }
+[data-drag-ghost] > * { transition: scale 110ms cubic-bezier(0.3, 1.5, 0.5, 1), rotate 110ms ease-out, translate 110ms ease-out; }
 [data-drag-ghost] .card { transition: box-shadow 80ms linear; }
-[data-region="fight"] [data-drag-ghost] .card { box-shadow: 0 0 18px 1px rgba(${LAMP}, 0.22), 0 14px 26px rgba(4, 10, 30, 0.55); }
+[data-region="fight"] [data-drag-ghost]:not([data-drag-over]) > * { translate: 0 -12px; }
+[data-region="fight"] [data-drag-ghost] .card { box-shadow: 0 0 0 2px rgba(${LAMP}, 0.8), 0 0 22px 3px rgba(${LAMP}, 0.4), 0 14px 26px rgba(4, 10, 30, 0.55); }
 [data-region="fight"] [data-drag-ghost][data-drag-over] { opacity: 1 !important; }
 [data-region="fight"] [data-drag-ghost][data-drag-over] > * { scale: 1.05; rotate: 3deg; }
 [data-region="fight"] [data-drag-ghost][data-drag-over] .card { box-shadow: 0 0 0 3px rgb(${LAMP}), 0 0 60px 14px rgba(${LAMP}, 0.8); }
