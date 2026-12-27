@@ -35,7 +35,7 @@ const SHORTS: Readonly<Record<string, Short>> = {
   fatLip: "Blows make what it holds larger",
   fingerLadder: { as: "Three Fingers climb on: a chain", own: "Its chain grows by a Finger each turn", metal: "Fingers with its grip climb on: a chain", both: "Its chain grows by a Finger each turn" },
   graspReflex: { as: "Each hand that joins its chain brings another", own: "Each hand that joins brings a stronger hand", metal: "Joining hurts, and brings a new hand", both: "Joining hurts, and brings a stronger hand" },
-  tugOfWar: { as: "Its whole chain grips what the chain holds", own: "Its chain grips the ship, the last hardest", metal: "Its whole chain grips the ship and eases it" },
+  tugOfWar: { as: "Its whole chain grips the ship, each hand harder", metal: "Its whole chain grips the ship and eases it" },
   trapeze: { as: "Swings its chain over to another ship", own: "A ship breaks: its chain is on the next", metal: "Throws the ship its chain had at another", both: "A ship breaks: its chain is on the next" },
   armInArm: { as: "Each blow {less} smaller per hand in its chain", own: "Its chain makes blows small, and hits back" },
   crackTheWhip: { as: "Flings its chain's last hand at a ship", metal: "Flings its last hand, and catches a ship" },
