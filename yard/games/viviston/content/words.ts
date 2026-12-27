@@ -22,11 +22,16 @@ export const BEGIN_WORDS: Readonly<Record<Begin, string>> = {
 const NTH = ["Second", "Third", "Fourth", "Fifth"] as const;
 
 const FIGHTS = ["Next", ...NTH] as const, MANY = ["", "", "two", "three", "four", "five"] as const;
+/** What she learns of several things is one sentence. */
+function knowing(lines: readonly string[]): readonly string[] {
+  const is = (l: string): boolean => l.startsWith("You know "), known = lines.filter(is), first = lines.findIndex(is);
+  return known.length < 2 ? lines : lines.flatMap((l, i) => (!is(l) ? [l] : i === first ? [`You know ${both(known.map((k) => k.slice("You know ".length)))}`] : []));
+}
 /** One sentence after the other; but what is said of the same fight is one sentence, and so is what is the same in several fights on end (asked for so, 2026-12-24). */
 export function told(lines: readonly string[]): string {
   type Of = { readonly from: number; to: number; says: string };
   const all: (string | Of)[] = [];
-  for (const line of lines) {
+  for (const line of knowing(lines)) {
     const [, which = "", says = ""] = /^(\w+) fight(?: from now)?: (.+)$/.exec(line) ?? [], at = (FIGHTS as readonly string[]).indexOf(which), last = all.at(-1);
     if (at < 0) all.push(line);
     // The same thing again, of a choice that cannot be paid now: it is for the fight after that one.
@@ -84,7 +89,7 @@ const inFew = (u: Use): string => {
   const n = Number(u["n"]);
   switch (u.v) {
     case "hurt": return `you lose ${n} blood`;
-    case "containers": return many(n, "container");
+    case "cargo": return many(n, "container");
     case "heal": return `${n} blood`;
     case "person": return "somebody who asks to come aboard";
     case "parts": return `one of three ${String(u["rarity"])} parts${u["family"] === "taken" ? " off wrecks" : ""}`;
@@ -98,6 +103,14 @@ export const RUN_WORDS: RunWords = {
     const got = now(came)?.containers ?? n;
     if (came === "then") return `Take on ${many(n, "container")}, as far as cubicles are free by then`;
     return got === n ? `Take on ${many(n, "container")}` : got === 0 ? "No cubicle is free: no container" : `Take on ${got} of ${many(n, "container")} (${is(got, "cubicle", "cubicles")} free)`;
+  },
+  // "House for Sale", met with every cubicle full, gave nothing to whoever had paid the house off: in two of three events cargo was no gain by then (393 runs, 2026-12-27).
+  cargo: (n, came) => {
+    const is = now(came), fit = is?.containers ?? n, on = n - fit, lit = is?.lights ?? 0;
+    if (came === "then") return `Take on ${many(n, "container")}; ${n === 1 ? "if no cubicle is free by then, it goes to Viviston and lights a light" : "those without a cubicle by then go to Viviston, and each lights a light"}`;
+    if (on === 0 || lit === 0) return RUN_WORDS.containers(n, came);
+    const city = `${many(lit, "light")} of the city ${lit === 1 ? "is" : "are"} lit again`;
+    return fit === 0 ? `No cubicle is free: ${n === 1 ? "the container goes" : `${n === 2 ? "both" : `all ${n}`} containers go`} to Viviston, and ${city}` : `Take on ${fit} of ${n} containers; ${on === 1 ? "the last one goes" : `the other ${on} go`} to Viviston, and ${city}`;
   },
   pay: (n) => `Give ${many(n, "container")}`,
   heal: (n, came) => {

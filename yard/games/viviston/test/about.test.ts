@@ -4,6 +4,9 @@
 import { expect, test } from "vitest";
 import { signalWords } from "../client/say.ts";
 import { book } from "../content/index.ts";
+import { aboutHere } from "../rules/about.ts";
+import { grafted } from "../rules/reckon.ts";
+import { anySignal } from "../rules/stock.ts";
 import type { RunState } from "../rules/types.ts";
 import { begin, must, quick, wander } from "./quick.ts";
 
@@ -49,4 +52,21 @@ test("what is promised for the landing comes as she lands, the lights by the num
     seen++; return "stop";
   }, begin(seed));
   expect(seen).toBeGreaterThan(0);
+});
+
+// 2026-12-27, 392 runs counted: "House for Sale" had nothing for whoever had paid the house off in 18 of 36 runs, for every cubicle was full or there was no container left; so with Back from Home in 7 of 17, with The Shadow of a Hand in 5 of 14.
+test("whatever state she is in, an event that comes has something she can do, and whoever comes back has something for her", () => {
+  const at: RunState[] = [];
+  for (const act of [1, 2, 3]) for (let seed = 1, n = 0; n < 3; seed++) wander(seed * 7 + act, (s, events) => (s.act === act && events.some((e) => e.e === "stop") && s.asks.length === 0 ? (at.push(s), n++, "stop") : undefined));
+  const poor = { containers: 0 }, whole = (s: RunState) => ({ blood: s.bloodMax }), full = (s: RunState) => ({ racks: grafted(s) + s.containers });
+  const worst: readonly ((s: RunState) => Partial<RunState>)[] = [() => ({}), () => poor, whole, full, () => ({ blood: 1 }), () => ({ lights: 1 }), () => ({ lights: 40 }), (s) => ({ ...poor, ...whole(s), racks: grafted(s) }), (s) => ({ ...whole(s), ...full(s), begins: ["weak"], awaits: ["lifeboat", "ports", "graveyard"] }), (s) => ({ ...poor, blood: 1, lights: 1, racks: grafted(s) })];
+  const met = { came: 0, kept: 0, back: 0 }, ids = Object.keys(book.signals), can = (s: RunState): boolean => quick.legal(s).some((a) => a.key.startsWith("choose:"));
+  for (const base of at) for (const [i, bad] of worst.entries()) for (const id of ids) {
+    const s = { ...base, ...bad(base) } as RunState, { after, inside, needs } = book.signals[id]!, about = aboutHere(book, s, id), page = { ...s, place: { at: "signal", id, ...(about === undefined ? {} : { about }) } } as RunState;
+    if (inside !== undefined) continue;
+    if (after === undefined) { if (anySignal(book, { ...s, promises: [], returns: [], shown: { ...s.shown, signals: ids.filter((x) => x !== id) } }) !== id) { met.kept++; continue; } met.came++; }
+    else if (needs !== undefined && !s.people.some((p) => p.id === needs)) continue; else met.back++;
+    expect(can(page), `${id}, act ${s.act}, state ${i}`).toBe(true);
+  }
+  expect(Object.entries(met).filter(([, n]) => n < 100)).toEqual([]);
 });

@@ -9,6 +9,8 @@ import { type Look, type Tongue, verb } from "./verbs.ts";
 export type Hands = {
   /** Takes on (more than 0; what finds no rack is lost) or pays. */
   containers(n: number): void;
+  /** Containers out of an event: those that find no free cubicle go on to the city, and each lights a light there. */
+  cargo(n: number): void;
   /** Heals (more than 0) or hurts. */
   blood(n: number): void;
   bloodMax(n: number): void;
@@ -67,6 +69,7 @@ export type Whose = "strongest" | "chosen" | (string & {});
 /** How each verb is said: as it is written, or, with `came`, as it will come out on this press. `then`: that hangs on a later one. */
 export type RunWords = {
   containers(n: number, came?: Came | "then"): string;
+  cargo(n: number, came?: Came | "then"): string;
   pay(n: number): string;
   heal(n: number, came?: Came | "then"): string;
   hurt(n: number): string;
@@ -110,27 +113,36 @@ export type RunWords = {
   bothWays(n: number): string;
 };
 
-/** What things are worth, in points of blood. The lead's guesses, to be measured. */
+/**
+ * What things are worth, in points of blood. The lead's guesses of 22 December, mended by what was counted on the 27th: 785 pages of events out of runs on Hard, each played on to its end as it was and with one thing given for nothing (QUICK).
+ * In a hundred runs more were won by 0.8 for each light (it had 4 here, and a cubicle and a part that gets better, which came to 0.9 and 3.4, stay), 0.2 for a point more blood that she can hold, next to nothing for blood itself; somebody aboard and
+ * knowing where the ship at the way out is thin did not come to what they had (40 and 12). An arm came to about 11 before its price (60). Chance has 2 in each of these numbers, so they were moved half of the way.
+ */
 const CONTAINER = 5;
-const DAY = 4;
+const DAY = 6;
 const RACK = 8;
-const PERSON = 40;
+const PERSON = 32;
 const PARTS: Readonly<Record<Shown, number>> = { common: 8, uncommon: 16, rare: 32 };
 const FURTHER = 18;
 const HOME = 18;
 /** A day without her strongest hand: a fight falls on about every third. */
 const AWAY = 2.5;
+/** So many days she does without it if her strongest hand goes for good. */
+const LAST_DAYS = 9;
 /** Every part of a wreck to choose from, and otherwise a meal. */
 const WRECK = 18;
 /** One hand more in every turn of every fight. */
-const ARM = 60;
+const ARM = 90;
 const FUSE = 38;
 /** What the parts she took last are worth beyond a place in the deck. */
 const TAKEN = 6;
-const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 12 };
-const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 12 };
-/** What the best choice is worth once they are back, by how often a test player meets them: 16, and four of five are met (measured over 300 runs, 2026-12-24). */
-const PROMISE = 13;
+const BEGIN: Readonly<Record<Begin, number>> = { seen: -8, tired: -7, wounded: -5, unseen: 10, rested: 10, weak: 9 };
+const KNOW: Readonly<Record<Known, number>> = { lifeboat: 12, ports: 8, graveyard: 5, weak: 9 };
+/** Whoever is promised comes back with what stands on their page, and four of five are met (measured over 300 runs, 2026-12-24). It was one number for all of them, 13, until 2026-12-27, and nobody took the first step of a long story. */
+const MET = 0.8;
+/** What comes only as she lands is there for the last battle alone. */
+const LATE = 0.8;
+/** What is lost of the page that was hoped for, where a risk goes wrong. */
 const LEADS = 16;
 
 /** The part she took off a wreck last, of those she still has. */
@@ -146,6 +158,8 @@ const nameOf = (t: { name(id: string): string }, came: Came | "then" | undefined
 const missing = (at: Look): number => at.bloodMax - at.blood;
 /** A point of blood is dearer the fewer are left. */
 const dear = (at: Look): number => (at.blood < at.bloodMax * 0.4 ? 1.6 : 1);
+/** Free cubicles. */
+const room = (at: Look): number => at.racks - at.containers - at.deck.filter((c) => c.from !== "start").length;
 /** What a gain of blood comes to: nothing, once she is whole. */
 const whole = (at: Look): boolean => missing(at) <= 0;
 /** A part can still join: a rack is free, or a container can go overboard for it. */
@@ -156,7 +170,8 @@ type By = { readonly by: number };
 type None = Record<never, never>;
 
 export const runVerbs = (say: RunWords) => ({
-  containers: verb<N, Hands>({ run: (c, p) => c.containers(p.n), idle: (at) => at.racks <= at.containers + at.deck.filter((c) => c.from !== "start").length, words: (p, _t, came) => say.containers(p.n, came), worth: (p) => p.n * CONTAINER }),
+  containers: verb<N, Hands>({ run: (c, p) => c.containers(p.n), idle: (at) => room(at) <= 0, words: (p, _t, came) => say.containers(p.n, came), worth: (p) => p.n * CONTAINER }),
+  cargo: verb<N, Hands>({ run: (c, p) => c.cargo(p.n), idle: (at) => room(at) <= 0 && at.lights >= at.lightsMax, words: (p, _t, came) => say.cargo(p.n, came), worth: (p, at) => { const fit = Math.min(p.n, Math.max(0, room(at))); return fit * CONTAINER + (p.n - fit) * DAY; } }),
   pay: verb<N, Hands>({ run: (c, p) => c.containers(-p.n), can: (at, p) => at.containers >= p.n, words: (p) => say.pay(p.n), worth: (p) => -p.n * CONTAINER }),
   heal: verb<N, Hands>({ run: (c, p) => c.blood(p.n), idle: whole, words: (p, _t, came) => say.heal(p.n, came), worth: (p, at) => Math.min(p.n, missing(at)) * dear(at) }),
   hurt: verb<N, Hands>({ run: (c, p) => c.blood(-p.n), can: (at, p) => at.blood > p.n, words: (p) => say.hurt(p.n), worth: (p, at) => -p.n * dear(at) }),
@@ -169,7 +184,7 @@ export const runVerbs = (say: RunWords) => ({
     words: (p, t, came) => say.card(t.name(p.id), p.way ?? null, came),
     worth: (p, at, t) => t.cardWorth(p.id, p.way ?? null) * (4 - at.act) / 3,
   }),
-  lose: verb<{ readonly id: string; readonly uid?: string }, Hands>({ run: (c, p) => c.lose(p.id, p.uid), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, null) * (4 - at.act) / 3 }),
+  lose: verb<{ readonly id: string; readonly uid?: string }, Hands>({ run: (c, p) => c.lose(p.id, p.uid), can: (at, p) => at.deck.some((c) => c.id === p.id), words: (p, t) => say.lose(t.name(p.id)), worth: (p, at, t) => -t.cardWorth(p.id, null) * (4 - at.act) / 3 - (p.uid !== undefined && strongest(at.deck, t)?.uid === p.uid ? LAST_DAYS * AWAY : 0) }),
   further: verb<{ readonly taken?: true }, Hands>({
     run: (c, p) => c.further(p.taken === true),
     can: (at, p, t) => at.deck.some((c) => c.level === 0 && t.more(c.id) && (p.taken !== true || c === lastTaken(at.deck, t))),
@@ -181,13 +196,13 @@ export const runVerbs = (say: RunWords) => ({
   brings: verb<{ readonly gives: readonly (readonly Use[])[] }, Hands>({ run: (c, p) => c.brings(p.gives), words: (p, t) => say.brings(p.gives.map((uses) => t.words(uses))), worth: (p, at, t) => p.gives.reduce((sum, uses) => sum + t.worth(uses, at), 0) / p.gives.length }),
   wins: verb<{ readonly per: number }, Hands>({ run: (c, p) => c.wins(p.per), words: (p, _t, came) => say.wins(p.per, came), worth: (p, at, t) => { const best = strongest(at.deck, t); return best === undefined ? 0 : Math.floor(gripOf(best, t) / p.per) * CONTAINER; } }),
   arm: verb<None, Hands>({ run: (c) => c.arm(), words: () => say.arm(), worth: (_p, at) => (ARM * (4 - at.act)) / 3 }),
-  landing: verb<{ readonly gives: readonly Use[] }, Hands>({ run: (c, p) => c.landing(p.gives), words: (p, t) => say.landing(t.words(p.gives)), worth: (p, at, t) => t.worth(p.gives, at) }),
+  landing: verb<{ readonly gives: readonly Use[] }, Hands>({ run: (c, p) => c.landing(p.gives), words: (p, t) => say.landing(t.words(p.gives)), worth: (p, at, t) => LATE * t.worth(p.gives, at) }),
   giveBack: verb<None, Hands>({ run: (c) => c.giveBack(), can: (at, _p, t) => spare(at) && lastTaken(at.deck, t) !== undefined, words: (_p, t, came) => say.giveBack(nameOf(t, came)), worth: () => -TAKEN }),
   wreck: verb<{ readonly foes: readonly string[] }, Hands>({ run: (c, p) => c.wreck(p.foes), words: (p, t) => say.wreck(p.foes.map((id) => t.name(id))), worth: (p) => p.foes.length * WRECK }),
   off: verb<{ readonly id?: string }, Hands>({ run: (c, p) => c.off(p.id), can: (at, p) => (p.id === undefined ? at.people.length > 0 : at.people.includes(p.id)), words: (p, t, came) => say.off(p.id === undefined ? nameOf(t, came) : t.name(p.id)), worth: (p, at, t) => (-t.personWorth(p.id ?? (at.people[0] as string)) * (4 - at.act)) / 3 }),
   // What waits on those pages is weighed by whoever stands there.
-  leads: verb<{ readonly to: readonly string[] }, Hands>({ run: (c, p) => c.leads(p.to), words: (p) => say.leads(p.to), worth: () => LEADS }),
-  risk: verb<{ readonly to: string; readonly of: number }, Hands>({ run: (c, p) => c.risk(p.to, p.of), words: (p) => say.risk(p.to, p.of), worth: (p) => -LEADS / p.of }),
+  leads: verb<{ readonly to: readonly string[] }, Hands>({ run: (c, p) => c.leads(p.to), words: (p) => say.leads(p.to), worth: (p, at) => p.to.reduce((n, id) => n + at.page(id), 0) / p.to.length }),
+  risk: verb<{ readonly to: string; readonly of: number }, Hands>({ run: (c, p) => c.risk(p.to, p.of), words: (p) => say.risk(p.to, p.of), worth: (p, at) => (at.page(p.to) - LEADS) / p.of }),
   twin: verb<None, Hands>({ run: (c) => c.twin(), words: () => say.twin(), worth: () => 10 }),
   home: verb<None, Hands>({ run: (c) => c.home(), can: (at) => at.deck.length > 1, words: () => say.home(), worth: () => HOME }),
   // `n`: how many to choose from; three, if nothing is said. Whoever may choose among three finds somebody better.
@@ -197,8 +212,8 @@ export const runVerbs = (say: RunWords) => ({
   // Worth what such a fight pays, less what it costs her.
   fight: verb<{ readonly rank: "fight" | "hard" }, Hands>({ run: (c, p) => c.fight(p.rank), words: (p) => say.fight(p.rank), worth: (p, at) => (p.rank === "hard" ? 50 : 18) - (p.rank === "hard" ? 24 : 10) * dear(at) ** 2 }),
   next: verb<{ readonly how: Begin }, Hands>({ run: (c, p) => c.next(p.how), words: (p, _, came) => say.next(p.how, came), worth: (p, at) => BEGIN[p.how] * (BEGIN[p.how] < 0 ? dear(at) : 1) }),
-  know: verb<{ readonly what: Known }, Hands>({ run: (c, p) => c.know(p.what), idle: (at, p) => !at.knowable.includes(p.what), words: (p) => say.know(p.what), worth: (p) => KNOW[p.what] }),
-  promise: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.promise(p.id), idle: (at, p) => !at.comes(p.id), words: (p) => say.promise(p.id), worth: () => PROMISE }),
+  know: verb<{ readonly what: Known }, Hands>({ run: (c, p) => c.know(p.what), idle: (at, p) => !at.knowable.includes(p.what), words: (p) => say.know(p.what), worth: (p, at) => (at.knowable.includes(p.what) ? KNOW[p.what] : 0) }),
+  promise: verb<{ readonly id: string }, Hands>({ run: (c, p) => c.promise(p.id), idle: (at, p) => !at.comes(p.id), words: (p) => say.promise(p.id), worth: (p, at) => (at.comes(p.id) ? MET * at.page(p.id) : 0) }),
 
   // What stands as long as a person is aboard, or an arm is hers.
   shown: verb<N>({ rule: (r, p) => void (r.shown += p.n), words: (p) => say.shown(p.n), worth: (p) => p.n * 25 }),

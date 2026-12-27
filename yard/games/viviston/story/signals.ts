@@ -20,7 +20,7 @@ import type { PersonId } from "./people.ts"
 import type { AboutKind } from "../rules/about.ts"
 
 export type Use =
-  | { readonly v: "containers" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
+  | { readonly v: "cargo" | "pay" | "heal" | "hurt" | "bloodMax" | "racks" | "days" | "lights"; readonly n: number }
   | { readonly v: "card"; readonly id: TakenId }
   | { readonly v: "parts"; readonly family: "taken" | "grown" | null; readonly rarity: "common" | "uncommon" | "rare" | null; readonly n?: number }
   | { readonly v: "home" | "fuse" | "giveBack" }
@@ -90,9 +90,9 @@ export const SIGNALS = {
     picture: "A woman calling up to you, and one of yours answering her.",
     says: ["One of your arms is rented and was never returned.", "Its owner, Maud, has sent her surgeon to fetch it."],
     choices: [
-      { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "promise", id: "maudBack" }] },
-      { id: "look", label: "Let her look for it and treat you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }] },
-      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "containers", n: 1 }] },
+      { id: "own", label: "Pay Maud what the arm costs", price: [{ v: "pay", n: 2 }], gain: [{ v: "bloodMax", n: 6 }, { v: "promise", id: "maudBack" }] },
+      { id: "look", label: "Let her look for it and treat you", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 16 }, { v: "further" }] },
+      { id: "wilf", label: "Sell her one of your arms", price: [{ v: "home" }], gain: [{ v: "cargo", n: 1 }] },
     ],
   },
   usher: {
@@ -100,8 +100,8 @@ export const SIGNALS = {
     picture: "An old officer, alone, looking up at you.",
     says: ["Low Fever, an officer of the Court, has a fever, and his own ship threw him out for it.", "He is adrift beside a broken Bitaxi ship and wants to go back."],
     choices: [
-      { id: "tow", label: "Tow him back to his ship", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "usherAgain" }] },
-      { id: "tea", label: "Nurse him a day; ask what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "tow", label: "Tow him back to his ship", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "promise", id: "usherAgain" }] },
+      { id: "tea", label: "Nurse him a day; ask what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }, { v: "heal", n: 16 }] },
       { id: "gun", label: "Leave him; cut the blade off the wreck", price: [{ v: "hurt", n: 7 }], gain: [{ v: "card", id: "sorryGun" }] },
     ],
   },
@@ -111,7 +111,7 @@ export const SIGNALS = {
     says: ["Somebody is hiding in one of your containers.", "It was the one with your rations, and they are knocking for more."],
     choices: [
       { id: "open", label: "Open it and write the container off", price: [{ v: "pay", n: 1 }], gain: [{ v: "gain", id: "claire" }, { v: "promise", id: "claireAsked" }] },
-      { id: "supper", label: "Feed them your blood through the wall", price: [{ v: "hurt", n: 6 }], gain: [{ v: "promise", id: "supperPaid" }] },
+      { id: "supper", label: "Feed them your blood through the wall", price: [{ v: "hurt", n: 6 }], gain: [{ v: "bloodMax", n: 10 }, { v: "promise", id: "supperPaid" }] },
     ],
   },
   asleep: {
@@ -119,7 +119,7 @@ export const SIGNALS = {
     picture: "A young Melk asleep over a long lance on its mount.",
     says: ["A Melk sentry has fallen asleep at his lance.", "Nobody has come to relieve him for days."],
     choices: [
-      { id: "blanket", label: "Leave him a container of rations and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "promise", id: "blanketBack" }] },
+      { id: "blanket", label: "Leave him a container of rations and blankets", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "promise", id: "blanketBack" }] },
       { id: "gun", label: "Spend a day unbolting his lance", price: [{ v: "days", n: 1 }], gain: [{ v: "card", id: "nightWatchman" }] },
     ],
   },
@@ -130,8 +130,8 @@ export const SIGNALS = {
     picture: "A dock master with a clipboard, looking at your hand.",
     says: ["The crane of this dock is broken.", "The dock master wants to rent one of your arms."],
     choices: [
-      { id: "hire", label: "Lend him an arm for some days", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 2 }, { v: "promise", id: "armBack" }] },
-      { id: "along", label: "Do two days' lifting; it builds muscle", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }] },
+      { id: "hire", label: "Lend him an arm for some days", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "cargo", n: 2 }, { v: "promise", id: "armBack" }] },
+      { id: "along", label: "Do two days' lifting; it builds muscle", price: [{ v: "days", n: 2 }], gain: [{ v: "further" }, { v: "next", how: "rested" }] },
     ],
   },
   ticking: {
@@ -139,7 +139,7 @@ export const SIGNALS = {
     says: ["A missile is stuck in your side and has not gone off.", "Its fuse is still burning."],
     choices: [
       { id: "pull", label: "Pull it out and keep the fuse", price: [{ v: "next", how: "wounded" }], gain: [{ v: "card", id: "stillTicking" }] },
-      { id: "round", label: "Grow a new part around it", price: [{ v: "days", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
+      { id: "round", label: "Grow a new part around it", price: [{ v: "days", n: 1 }], gain: [{ v: "parts", family: "grown", rarity: "uncommon" }] },
       { id: "move", label: "Give up that cubicle; fill it with blood", price: [{ v: "racks", n: -1 }], gain: [{ v: "bloodMax", n: 10 }] },
     ],
   },
@@ -147,9 +147,9 @@ export const SIGNALS = {
     picture: "Some of your crew in the long passage down the middle of you. Every other lamp is out.",
     says: ["Your crew is worn out.", "Half of them want to stop, and half want to press on."],
     choices: [
-      { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }] },
-      { id: "leave", label: "Let some go home; they pay their passage", price: [{ v: "home" }], /* whoever goes is the worst of the deck, so it is hardly a price (asked for so, 2026-12-23) */ gain: [{ v: "containers", n: 1 }] },
-      { id: "on", label: "Press on all night and save two days", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }] },
+      { id: "talk", label: "Stop for a day and sleep", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }, { v: "next", how: "rested" }, { v: "heal", n: 10 }] },
+      { id: "leave", label: "Let some go home; they pay their passage", price: [{ v: "home" }], /* whoever goes is the worst of the deck, so it is hardly a price (asked for so, 2026-12-23) */ gain: [{ v: "cargo", n: 1 }] },
+      { id: "on", label: "Press on all night and save two days", price: [{ v: "next", how: "tired" }], gain: [{ v: "lights", n: 2 }, { v: "next", how: "unseen" }] },
     ],
   },
   afloat: {
@@ -158,7 +158,7 @@ export const SIGNALS = {
     says: ["The pilot who put two holes in you has lost his ship, and is holding on to your finger.", "He says that others are still in the wreck."],
     choices: [
       { id: "keep", label: "Stay a day and search the wreck", price: [{ v: "days", n: 1 }], gain: [{ v: "person" }] },
-      { id: "box", label: "Give him a container for what he knows", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "graveyard" }] },
+      { id: "box", label: "Give him a container for what he knows", price: [{ v: "pay", n: 1 }], gain: [{ v: "know", what: "ports" }, { v: "know", what: "graveyard" }, { v: "know", what: "weak" }] },
     ],
   },
 
@@ -168,7 +168,7 @@ export const SIGNALS = {
     picture: "A ship with one long lit window, and nobody behind it.",
     says: ["The crew of this Court ship has deserted to Viviston.", "Everything is still aboard."],
     choices: [
-      { id: "eat", label: "Stay a day and eat their stores", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }] },
+      { id: "eat", label: "Stay a day and eat their stores", price: [{ v: "days", n: 1 }], gain: [{ v: "heal", n: 20 }, { v: "next", how: "rested" }] },
       { id: "chair", label: "Tear out its command block; it cuts you", price: [{ v: "hurt", n: 8 }], gain: [{ v: "card", id: "captainsChair" }] },
     ],
   },
@@ -177,7 +177,7 @@ export const SIGNALS = {
     picture: "Your hand with a letter, and a ship with one small window lit.",
     says: ["Poy Ty Ruy, who leads the Bitaxi in this siege, would rather talk to you than fight."],
     choices: [
-      { id: "pudding", label: "Talk a day about what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }] },
+      { id: "pudding", label: "Talk a day about what lies ahead", price: [{ v: "days", n: 1 }], gain: [{ v: "know", what: "weak" }, { v: "next", how: "unseen" }] },
       { id: "silver", label: "Steal her escort's shears; they warn the others", price: [{ v: "next", how: "seen" }], gain: [{ v: "card", id: "tinOpener" }] },
       { id: "maps", label: "Buy her maps of a shorter way", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 3 }] },
     ],
@@ -187,9 +187,9 @@ export const SIGNALS = {
     picture: "Another ship like you, holding out her hands.",
     says: ["The Fair Exchange was grown like you.", "Sixty of her three hundred people are left, too few to work her heart."],
     choices: [
-      { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 16 }, { v: "heal", n: 16 }] },
+      { id: "sixty", label: "Take in all sixty, and their blood", price: [{ v: "racks", n: -2 }], gain: [{ v: "bloodMax", n: 20 }, { v: "heal", n: 16 }] },
       { id: "lend", label: "Swap one of your arms for hers", price: [{ v: "home" }, { v: "pay", n: 2 }], gain: [{ v: "parts", family: "grown", rarity: "rare" }] },
-      { id: "pump", label: "Give her some blood for dock news", price: [{ v: "hurt", n: 6 }], gain: [{ v: "know", what: "ports" }] },
+      { id: "pump", label: "Give her some blood for dock news", price: [{ v: "hurt", n: 6 }], gain: [{ v: "know", what: "ports" }, { v: "know", what: "lifeboat" }, { v: "know", what: "graveyard" }] },
     ],
   },
   directions: {
@@ -198,7 +198,7 @@ export const SIGNALS = {
     says: ["Ten young deserters ask you the way to Viviston.", "They guarded it for the siege, and know every guard post."],
     choices: [
       { id: "tow", label: "Cover them with your body to Viviston", price: [{ v: "hurt", n: 10 }], gain: [{ v: "lights", n: 5 }] },
-      { id: "swap", label: "Give them a container for a stolen weapon", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "common" }] },
+      { id: "swap", label: "Give them a container for a stolen weapon", price: [{ v: "pay", n: 1 }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }, { v: "next", how: "unseen" }] },
       { id: "one", label: "Make a cabin for a passenger of theirs", price: [{ v: "racks", n: -1 }], gain: [{ v: "person" }] },
     ],
   },
@@ -208,7 +208,7 @@ export const SIGNALS = {
     says: ["A school ship of the Court is adrift with a dead engine.", "The children have never seen a body like yours."],
     choices: [
       { id: "wave", label: "Wave to them, in sight of their escort", price: [{ v: "next", how: "seen" }], gain: [{ v: "promise", id: "register" }] },
-      { id: "all", label: "Let a hand push them home, for food", price: [{ v: "away", days: 3, whose: "chosen" }], gain: [{ v: "heal", n: 16 }] },
+      { id: "all", label: "Let a hand push them home, for food", price: [{ v: "away", days: 3, whose: "chosen" }], gain: [{ v: "heal", n: 16 }, { v: "cargo", n: 2 }] },
     ],
   },
 
@@ -218,8 +218,8 @@ export const SIGNALS = {
     picture: "One of yours shouting to a small ship a long way off.",
     says: ["A pilot from Viviston has come to guide you in.", "He is afraid of your arms, and keeps his distance."],
     choices: [
-      { id: "fold", label: "Fold every arm until he comes aboard", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }] },
-      { id: "shout", label: "Follow him through the wreckage, out of sight", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "fold", label: "Fold every arm until he comes aboard", price: [{ v: "next", how: "tired" }], gain: [{ v: "know", what: "weak" }, { v: "lights", n: 2 }] },
+      { id: "shout", label: "Follow him through the wreckage, out of sight", price: [{ v: "hurt", n: 9 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
     ],
   },
   wages: {
@@ -227,8 +227,8 @@ export const SIGNALS = {
     picture: "A paymaster of the Court, and behind him nine hundred cells of pay that nobody has fetched.",
     says: ["A paymaster of the Court has brought the pay for a warship's crew.", "The whole crew has deserted, and nobody comes to fetch it."],
     choices: [
-      { id: "all", label: "Sign for each of them; take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "containers", n: 5 }] },
-      { id: "table", label: "Take a weapon from him; he reports you", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "uncommon" }] },
+      { id: "all", label: "Sign for each of them; take it all", price: [{ v: "days", n: 2 }], gain: [{ v: "cargo", n: 5 }] },
+      { id: "table", label: "Take a weapon from him; he reports you", price: [{ v: "next", how: "seen" }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
     ],
   },
   eastSide: {
@@ -236,7 +236,7 @@ export const SIGNALS = {
     picture: "A tall, very strong woman with gray hair and one machine eye, arms folded. Behind her you are setting a container down.",
     says: ["Jennifer Holdstal, who defends Viviston, has a captured weapon for you.", "To haul it out she needs the fighters of five districts."],
     choices: [
-      { id: "take", label: "Take it; five districts lose their fighters", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }] },
+      { id: "take", label: "Take it; five districts lose their fighters", price: [{ v: "lights", n: -5 }], gain: [{ v: "parts", family: "taken", rarity: "rare" }, { v: "further" }] },
       { id: "send", label: "Let her keep it, and arm six districts", price: [{ v: "pay", n: 2 }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
@@ -249,8 +249,8 @@ export const SIGNALS = {
     picture: "A white ship of the Court with its door open and a long gangway down to you. Claire stands at your end of it with her mop.",
     says: ["The Court asks for its princess Claire back.", "It has named a price, and it will pay it."],
     choices: [
-      { id: "over", label: "Hand her over", price: [{ v: "off", id: "claire" }], gain: [{ v: "containers", n: 5 }, { v: "next", how: "unseen" }] },
-      { id: "deny", label: "Say she is not here; she hates lying", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "over", label: "Hand her over", price: [{ v: "off", id: "claire" }], gain: [{ v: "cargo", n: 5 }, { v: "next", how: "unseen" }] },
+      { id: "deny", label: "Say she is not here; she hates lying", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
       { id: "speak", label: "Let her answer them herself", price: [{ v: "next", how: "seen" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
@@ -260,7 +260,7 @@ export const SIGNALS = {
     picture: "An old woman with her bag packed. Her left arm is a young man's.",
     says: ["Maud rents out arms, and you paid her for the one you had kept.", "She has seen yours idle, and wants to put them to work."],
     choices: [
-      { id: "room", label: "Turn a cubicle into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }] },
+      { id: "room", label: "Turn a cubicle into a cabin for her", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "maud" }, { v: "cargo", n: 2 }] },
       { id: "city", label: "Pay her way to the resistance in Viviston", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 5 }] },
     ],
   },
@@ -271,8 +271,8 @@ export const SIGNALS = {
     picture: "A letter, and with it a photograph of one man outside a small house.",
     says: ["Wilf, the first of your crew to go home, has written.", "He has a body of his own again, and is lonely in it."],
     choices: [
-      { id: "write", label: "Spend a day writing back", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "wilfBack" }] },
-      { id: "send", label: "Send him a container; he gives you blood", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 18 }] },
+      { id: "write", label: "Spend a day writing back", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }, { v: "promise", id: "wilfBack" }] },
+      { id: "send", label: "Send him a container; he gives you blood", price: [{ v: "pay", n: 1 }], gain: [{ v: "heal", n: 24 }] },
     ],
   },
   wilfBack: {
@@ -282,7 +282,7 @@ export const SIGNALS = {
     says: ["Wilf, who went home and wrote to you, has come after you in a pod.", "He wants to work with you again."],
     choices: [
       { id: "place", label: "Turn a cubicle into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "wilf" }] },
-      { id: "coat", label: "Send him ahead with cargo, to distract them", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "coat", label: "Send him ahead with cargo, to distract them", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
     ],
   },
   usherAgain: {
@@ -291,8 +291,8 @@ export const SIGNALS = {
     picture: "A square ship of the Court, and Low Fever at its one open shutter.",
     says: ["Low Fever, the Court officer you towed home, has orders to stop you.", "He would rather let you go, but he has to report something."],
     choices: [
-      { id: "stop", label: "Let him hold you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "promise", id: "usherLast" }] },
-      { id: "seize", label: "Give him a container to report as seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }] },
+      { id: "stop", label: "Let him hold you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "next", how: "rested" }, { v: "promise", id: "usherLast" }] },
+      { id: "seize", label: "Give him a container to report as seized", price: [{ v: "pay", n: 1 }], gain: [{ v: "next", how: "unseen" }, { v: "next", how: "unseen" }] },
     ],
   },
   usherLast: {
@@ -301,7 +301,7 @@ export const SIGNALS = {
     picture: "Low Fever in a small pod, wrapped in a blanket, with steam rising off him.",
     says: ["Low Fever, the Court officer you let stop you, has deserted.", "He is on his way to Viviston, where the Court has filled the jails."],
     choices: [
-      { id: "door", label: "Turn a cubicle into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }] },
+      { id: "door", label: "Turn a cubicle into a cabin for him", price: [{ v: "racks", n: -1 }], gain: [{ v: "gain", id: "usher" }, { v: "next", how: "unseen" }] },
       { id: "row", label: "Lend him an arm to break six jails open", price: [{ v: "away", days: 4, whose: "strongest" }], gain: [{ v: "lights", n: 6 }] },
     ],
   },
@@ -332,7 +332,7 @@ export const SIGNALS = {
     says: ["The dock master who rented your arm wants it again.", "He has brought his surgeon."],
     choices: [
       { id: "work", label: "Let his surgeon rebuild an arm; it bleeds", price: [{ v: "hurt", n: 8 }], gain: [{ v: "further" }] },
-      { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "containers", n: 3 }] },
+      { id: "sell", label: "Lend him the arm again, for more", price: [{ v: "away", days: 3, whose: "strongest" }], gain: [{ v: "cargo", n: 3 }] },
     ],
   },
   register: {
@@ -342,7 +342,7 @@ export const SIGNALS = {
     says: ["The children of the Court you waved to have run away to Viviston, and work its searchlights.", "Their teacher wants to go to them."],
     choices: [
       { id: "ashore", label: "Take her there, with rations for them", price: [{ v: "pay", n: 1 }], gain: [{ v: "lights", n: 6 }] },
-      { id: "tea", label: "Have her teach you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }] },
+      { id: "tea", label: "Have her teach you for a day", price: [{ v: "days", n: 1 }], gain: [{ v: "further" }, { v: "bloodMax", n: 5 }] },
     ],
   },
   ...NEW_TALES,

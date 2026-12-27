@@ -5,17 +5,19 @@ import { grewBy } from "./plus.ts";
 import type { Book } from "./book.ts";
 import { cargoIn } from "./cubicles.ts";
 import type { Meeting } from "./fight-door.ts";
+import { type About, choicesOf } from "./about.ts";
 import { canCome } from "./returns.ts";
 import { WHOLE, fallen } from "./siege.ts";
 import { lastTaken } from "./run-verbs.ts";
 import type { Arrives, CardInDeck, Choice, ComesBack, Deal, Difficulty, Group, Known, Rank, Rules, RunState, Signal, Stop, StopKind, Thing, Use } from "./types.ts";
 import type { Look } from "./verbs.ts";
 
-export const lookOf = (book: Book, s: RunState): Look => ({
+export const lookOf = (book: Book, s: RunState): Look => { const at: Look = {
   act: s.act, blood: s.blood, bloodMax: s.bloodMax, containers: s.containers, racks: s.racks, lights: s.lights, lightsMax: book.numbers.start.lights,
   knowable: KNOWN.filter((what) => (what === "weak" ? !s.begins.includes(what) && ahead(s, "boss").length > 0 : !s.awaits.includes(what) && (s.act < book.numbers.acts || untold(s, what).length > 0))),
-  comes: (id) => canCome(book, s, id), deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
-});
+  comes: (id) => canCome(book, s, id), page: (id) => { const cs = choicesOf(book.signals[id]), best = Math.max(...cs.map((c) => book.tongue.worth([...c.price, ...c.gain], at))); return cs.some((c) => c.must === true) ? best : Math.max(0, best); },
+  deck: s.deck, people: s.people.map((p) => p.id), arms: s.arms,
+}; return at; };
 
 const KNOWN: readonly Known[] = ["lifeboat", "ports", "graveyard", "weak"];
 const KIND = { lifeboat: "lifeboat", ports: "port", graveyard: "graveyard" } as const;
@@ -123,6 +125,19 @@ export function choiceNo(book: Book, s: RunState, c: Choice): "price" | "nothing
   // A cubicle that is the price has no room for what one gets.
   const left = { ...at, racks: at.racks + c.price.reduce((n, u) => n + (u.v === "racks" ? Number(u["n"]) : 0), 0) };
   return !waits && book.tongue.idle(c.gain, left) ? "nothing" : null;
+}
+
+/** Whether she can make one of these now. */
+export const canChoose = (book: Book, s: RunState, choices: readonly Choice[]): boolean => choices.some((c) => choiceNo(book, s, c) === null);
+/**
+ * The choices of an event as they stand for her. Whoever comes back asks nothing of somebody who can pay for none of them: what she has given for it before always comes to something ("whoever paid the house off gets nothing from it in half the
+ * runs", 393 runs, 2026-12-27). What she is let off is the days or the blood before the cargo.
+ */
+export function offersOf(book: Book, s: RunState, { id, about }: { readonly id: string; readonly about?: About }): readonly Choice[] {
+  const signal = book.signals[id], all = choicesOf(signal, about);
+  if (signal?.after === undefined || canChoose(book, s, all)) return all;
+  const free = all.map((c): Choice => ({ ...c, price: [] })), let_ = [false, true].flatMap((pays) => all.flatMap((c, i) => (c.price.some((u) => u.v === "pay") === pays && choiceNo(book, s, free[i] as Choice) === null ? [i] : [])))[0];
+  return all.map((c, i) => (i === let_ ? (free[i] as Choice) : c));
 }
 
 /** What a deal costs now. */
