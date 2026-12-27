@@ -80,6 +80,8 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
+    // 2026-12-27: what the last fight's page says before any other opens.
+    over: { won: "You got past them all.", lost: "You put it down." },
     drawers: { deck: "Deck", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,
