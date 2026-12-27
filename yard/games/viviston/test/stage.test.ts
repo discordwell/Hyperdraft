@@ -259,15 +259,37 @@ test.each(phones)("over another hand three areas come out: take over, hold the s
   const hovers = (id: string): void => { const p = stage.drawn.get(id)?.palm ?? stage.p(id); goes(stage, spot(stage.p("a4")), { x: p.x, y: p.y }); draw(12); };
   for (const id of ["a0", "a1", "a2", "a3"]) for (const i of [0, 1, 2]) {
     hovers(id); const out = stage.pop; expect([out?.of, ...(out?.choices.map((c) => c.title) ?? [])]).toEqual([id, "Hold the ship", "Take over", `Hold the ${{ a0: "Palm", a1: "Sling", a2: "Palm", a3: "Great Arm" }[id]}`]); expect(stage.over()?.key).toBe("grab:a4:f1");
-    const [from, box] = [spot(stage.p(id)), out!.boxes[i]!]; for (const b of out!.boxes) { expect(b.x - b.w / 2 >= 0 && b.x + b.w / 2 <= (phone ? 844 : 1728) && b.y - b.h / 2 >= (phone ? 34 : 54) && b.y + b.h / 2 <= (phone ? 390 : 934)).toBe(true); expect(Math.abs(from.x - b.x) < b.w / 2 && Math.abs(from.y - b.y) < b.h / 2).toBe(false); }
+    const [from, box] = [spot(stage.p(id)), out!.rings[i]!]; for (const b of out!.rings) { expect(b.x - b.r >= 0 && b.x + b.r <= (phone ? 844 : 1728) && b.y - b.r >= (phone ? 34 : 54) && b.y + b.r <= (phone ? 390 : 934)).toBe(true); expect(Math.hypot(from.x - b.x, from.y - b.y)).toBeGreaterThan(b.r); }
     // Always at the right, wherever the page has room for them (2026-12-27: "nobody's hand can learn it").
-    expect(out!.boxes.every((b) => b.x > from.x)).toBe(true);
+    expect(out!.rings.every((b) => b.x > from.x)).toBe(true);
     // On the way there it crosses what lies between, and loses none of them.
     for (const u of [0.25, 0.5, 0.75, 1]) { stage.move({ x: from.x + u * (box.x - from.x), y: from.y + u * (box.y - from.y) }); draw(2); } expect(stage.pop?.of).toBe(id); stage.up({ x: box.x, y: box.y }); got.push(done.splice(0).join()); shows(s); draw(6);
   }
   expect(got).toEqual(["a0", "a1", "a2", "a3"].flatMap((id) => ["grab:a4:f1", `pass:a4:f1:${id}`, `grab:a4:${id}`]));
   // Elsewhere they are gone, and pulled quickly past a hand none come.
   hovers("a0"); stage.move({ x: phone ? 700 : 1500, y: phone ? 60 : 140 }); draw(2); expect(stage.pop).toBeNull(); stage.cancel(); const a = spot(stage.p("a0")), b = spot(stage.p("a3")); goes(stage, spot(stage.p("a4")), { x: a.x - 60, y: a.y }); for (const u of [0, 0.35, 0.7, 1]) { stage.move({ x: a.x + u * (b.x + 90 - a.x), y: a.y + u * (b.y - a.y) }); draw(1); expect(stage.pop).toBeNull(); } stage.dispose();
+});
+
+// The owner, 2026-12-27: "When you hover the mouse over, it jitters". They came out all along an arm and stayed only close to the hand: between the two they came and went fifteen times a second.
+test.each(phones)("wherever they come out they stay as long as the pointer lies there or only trembles, and what is carried lies as still, on %s", async (_, phone) => {
+  let s = board({ hand: ["palm", "sling", "palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30, acts: [] }, "bumboat"], on: { a0: "f1" }, wounds: { 2: 6 }, crates: 4, turn: 3 }); s = step(K, s, "grab:a1:a0").state; const { stage } = await page(s, { phone }), k = phone ? 0.55 : 1, wrong: string[] = []; draw(20); let came = 0;
+  const p = spot(stage.p("a0")); stage.down(spot(stage.p("a3"))); stage.move({ x: stage.p("a3").x, y: stage.p("a3").y - 30 }); draw(2);
+  for (let i = 0; i < 48; i++) {
+    const at = { x: p.x + (-90 + (i % 8) * 34) * k, y: Math.max(phone ? 40 : 60, p.y + (-60 + Math.floor(i / 8) * 44) * k) }; stage.move(at); draw(50); const of = stage.pop?.of ?? null, was = stage.p("a3"); if (of !== null) came++;
+    for (let n = 0; n < 60; n++) { stage.move({ x: at.x + (n % 2) * 2, y: at.y + (n % 4 < 2 ? 0 : 2) }); draw(1); if ((stage.pop?.of ?? null) !== of) { wrong.push(`at ${i}: ${of} is ${stage.pop?.of ?? "gone"} after ${n} pictures`); break; } const now = stage.p("a3"); if (Math.hypot(now.x - was.x, now.y - was.y) > 6) { wrong.push(`at ${i}: what is carried moved ${Math.round(Math.hypot(now.x - was.x, now.y - was.y))} px`); break; } }
+  }
+  expect(wrong).toEqual([]); expect(came).toBeGreaterThan(4); stage.dispose();
+});
+
+// The owner, 2026-12-27: "It's still finicky". A menu round the pointer is chosen by direction: nobody has to hit one of them, and nothing they cross on the way is met.
+test.each(phones)("which of them is meant goes by the direction from the hand, however far; and past them or away on the other side they are gone and do not come again at once, on %s", async (_, phone) => {
+  const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket", hull: 60, pull: 30 }, "bumboat", "picket"], on: { a0: "f1" }, crates: 4, turn: 3 }), { stage, done, shows } = await page(s, { phone }), k = phone ? 0.68 : 1; draw(20);
+  const hovers = (): { readonly x: number; readonly y: number } => { const p = spot(stage.drawn.get("a0")!.palm); goes(stage, spot(stage.p("a1")), p); draw(12); expect(stage.pop?.of).toBe("a0"); return p; };
+  for (const i of [0, 1, 2]) for (const far of [34, 80, 124, 195]) for (const turn of [-14, 0, 14]) {
+    const p = hovers(), { rings, choices } = stage.pop!, q = rings[i]!, way = Math.atan2(q.y - p.y, q.x - p.x) + (turn * Math.PI) / 180, to = { x: p.x + far * k * Math.cos(way), y: Math.max(phone ? 40 : 60, p.y + far * k * Math.sin(way)) };
+    for (const u of [0.3, 0.6, 1]) { stage.move({ x: p.x + u * (to.x - p.x), y: p.y + u * (to.y - p.y) }); draw(2); } expect(stage.over()?.key, `${choices[i]!.title}, ${far} px off, ${turn} aside`).toBe(choices[i]!.move.key); stage.up(to); expect(done.splice(0)).toEqual([choices[i]!.move.key]); shows(s); draw(40);
+  }
+  for (const [x, y] of [[-130, 10], [300, 20]] as const) { const p = hovers(); stage.move({ x: p.x + x * k, y: p.y + y * k }); draw(2); expect(stage.pop).toBeNull(); stage.move(p); draw(12); expect(stage.pop).toBeNull(); draw(60); expect(stage.pop?.of).toBe("a0"); stage.cancel(); draw(40); } stage.dispose();
 });
 
 // 2026-12-24: brought back to its ship, a hand took hold of the one beside it, and the ship came loose.
@@ -378,7 +400,7 @@ test.each(phones)("over another ship both can be done, whichever was taken hold 
   const s = tamed({ hand: ["palm:6", "keelhaul:5"], foes: [{ kind: "muster", hull: 90, acts: [] }, { kind: "bumboat", hull: 60, pull: 9 }], crates: 4, turn: 3, on: { a0: "f1", a1: "f1" } }), { stage, done, shows } = await page(s, { phone });
   for (const [who, now] of [["hand", 0], ["ship", 1]] as const) for (const i of [0, 1]) {
     const from = who === "hand" ? stage.drawn.get("a0")!.palm : bare(stage, "f1");
-    const to = spot(stage.p("f2")); goes(stage, spot(from), to); draw(20); expect(stage.pop?.choices.map((c) => [c.title, c.move.key])).toEqual([["Hold it", "move:a0:f2"], ["Throw the ship", "throw:f1:f2"]]); expect(stage.pop?.now).toBe(now); const { x, y } = stage.pop!.boxes[i]!; stage.move({ x, y }); draw(2); stage.up({ x, y }); expect(done.splice(0)).toEqual([["move:a0:f2", "throw:f1:f2"][i]]); shows(s); draw(30);
+    const to = spot(stage.p("f2")); goes(stage, spot(from), to); draw(20); expect(stage.pop?.choices.map((c) => [c.title, c.move.key])).toEqual([["Hold it", "move:a0:f2"], ["Throw the ship", "throw:f1:f2"]]); expect(stage.pop?.now).toBe(now); const { x, y } = stage.pop!.rings[i]!; stage.move({ x, y }); draw(2); stage.up({ x, y }); expect(done.splice(0)).toEqual([["move:a0:f2", "throw:f1:f2"][i]]); shows(s); draw(30);
   }
   stage.dispose();
   for (const who of ["hand", "ship"]) {

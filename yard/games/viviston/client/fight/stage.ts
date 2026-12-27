@@ -1318,6 +1318,8 @@ export class Stage {
       if (lift === a.id) {
         // Over a place it can go to, it stands at the edge as it will hold, and the numbers stay in sight.
         const m = this.over(), p = m === null || m.to === null || !(foeOf(v, m.to) !== undefined || m.verb === "grab" || m.verb === "move") ? undefined : at.get(m.to);
+        // While there is something to choose it is where the pointer is: shown where it would go, it leapt from one to the next (2026-12-27).
+        if (this.pop !== null) return void at.set(a.id, this.atPull);
         // Over another hand's place it hangs above that hand.
         if (m?.verb === "sit") return void at.set(a.id, { x: this.mouse.x, y: this.mouse.y - 104 * this.z });
         // On trial, over another hand, it stays where the pointer has it until it is let go: it went to where the other one hangs under her (asked for so, 2026-12-23).
@@ -1933,7 +1935,7 @@ export class Stage {
   /** What has come out beside the thing under the pointer, where more than one act is to be had there. */
   private pop: Popped | null = null; private popsAt: { readonly of: string; readonly since: number; readonly at: Spot } | null = null;
   private leftOwn = false;
-  private chosen(out: Popped): number { return meant(out, this.mouse); }
+  private chosen(out: Popped): number { return meant(out, this.mouse, this.drawn.get(out.of)?.palm ?? out.hand); }
   /** The one that has just gone, and since when: it goes back into the hand, and nothing comes out there again at once. */
   private popWent: { readonly pop: Popped; readonly since: number } | null = null; private popSince = 0;
   /** Brings them out, keeps them there, and takes them away again; asked once in every picture. As long as they are out nothing else is met (the owner, 2026-12-27: "It's still finicky"). */
@@ -1945,7 +1947,7 @@ export class Stage {
     if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > PASSES) this.popsAt = { of: it.of, since: this.now, at: mouse };
     if (this.now - this.popsAt.since < (early ? RESTED : OPENS)) return;
     const size = SIZE[this.phone ? "phone" : "desk"], words = Math.max(...it.choices.map((c) => this.popWords(c).wide)), /* pointed at along its arm, far from the hand, they lie round the pointer: from there all of them would lie one way */ at = Math.hypot(mouse.x - it.at.x, mouse.y - it.at.y) > 1.7 * size.goes ? { x: mouse.x, y: mouse.y } : { x: it.at.x, y: it.at.y }, { side, rings } = fan(it.choices.map((c) => c.slot), words, at, { w: this.w, h: this.h, bar: this.bar, phone: this.phone });
-    this.pop = { of: it.of, at, hand: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: size.goes, far: size.far }; this.popSince = this.now; this.popWent = null; this.popsAt = null; this.o.say({ t: "over" });
+    this.pop = { of: it.of, at, hand: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: /* where nothing is usual, as on its own ship, nothing is done by the way: only at a ring */ it.now < 0 ? size.off - size.r : size.goes, far: size.far }; this.popSince = this.now; this.popWent = null; this.popsAt = null; this.o.say({ t: "over" });
   }
   private outStays(out: Popped): boolean { return stands(out, this.mouse); }
   /** What stands beside one of them: its name in lines, and under it what comes of it, where that is no number for the gap of its ring. */
@@ -2578,7 +2580,7 @@ export class Stage {
     for (const { id, way } of off) { this.unspent.lets(id, this.p(id), this.astray.get(id)?.lean ?? 0, this.now); if (this.unspent.has(id)) continue; const q = this.pos.get(id); if (q !== undefined) { q.vx = -way.x * 520 * this.z; q.vy = -way.y * 520 * this.z; } }
     this.shownAt ??= t; this.returned &&= this.o.settles?.(this.shownAt) === true;
     this.passed = this.returned ? 9 : dt;
-    this.nears(v, dt); const last = this.home, at = (this.home = this.layout(v)); this.shrinks = this.shrinks === null || this.o.calm ? this.shrunk : this.shrunk + (this.shrinks - this.shrunk) * Math.exp(-12 * dt); this.movesOn(v, at); this.growing(v, dt); const moved = { x: this.mouse.x - this.moused.x, y: this.mouse.y - this.moused.y }; this.moused = { ...this.mouse };
+    this.nears(v, dt); const last = this.home, at = (this.home = this.layout(v)); this.shrinks = this.shrinks === null || this.o.calm ? this.shrunk : this.shrunk + (this.shrinks - this.shrunk) * Math.exp(-12 * dt); this.movesOn(v, at); this.growing(v, dt); const { pointer } = this, moved = { x: pointer.x - this.moused.x, y: pointer.y - this.moused.y }; this.moused = { x: pointer.x, y: pointer.y };
     if (this.cleared !== null) for (const [id, p] of at) at.set(id, this.outside(id, p));
     this.pushes(v, at); this.ducks(v, at); this.pulls(v, at);
     if (this.entry !== null) this.approaches(v, at, this.entry);
@@ -2604,7 +2606,7 @@ export class Stage {
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.towed(id) || (this.poised?.id === id && !(this.now - this.poised.since > (this.poised.until ?? Infinity))) || (on !== null && this.towed(on))) {
         // It goes with the pointer without lag; only where it is brought to something and stands at its edge it slides there. The way it goes tips it over.
-        const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, along = Math.hypot(goes.x - moved.x, goes.y - moved.y) < 3 ? goes : { x: 0, y: 0 }, k = this.o.calm ? 0 : Math.exp(-dt / 0.045), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
+        const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, /* where it is shown goes no further at once than the pointer: it is there with it. Where it is to be shown elsewhere now, for another place begins, it glides there: it jumped by some 50 px (the owner, 2026-12-27: "it jitters") */ along = Math.hypot(goes.x, goes.y) < 1.3 * Math.hypot(moved.x, moved.y) + 3 ? goes : moved, k = this.o.calm ? 0 : Math.exp(-dt / 0.08), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
         q.vx += ((x - q.x) / dt - q.vx) * tips; q.vy += ((y - q.y) / dt - q.vy) * tips; q.x = x; q.y = y;
       }
       else if (this.o.calm || this.returned) { q.x = to.x; q.y = to.y; }

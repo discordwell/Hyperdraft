@@ -23,8 +23,8 @@ export const PASSES = 20;
 /** So long a hand rests on its own ship, never off it yet, before what it can do there comes out, s. */
 export const RESTED = 0.6;
 /** How large they are, how far off they lie, how far the pointer has to go before it means one, and how far off them they stay, px. */
-export const SIZE = { desk: { r: 38, off: 114, goes: 26, far: 200 }, phone: { r: 27, off: 82, goes: 22, far: 128 } } as const;
-const EDGE = 6, /** The first of them lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left. */ FIRST = -20, STEP = 42, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, AWAY = 100;
+export const SIZE = { desk: { r: 38, off: 124, goes: 26, far: 210, first: -24 }, phone: { r: 27, off: 90, goes: 22, far: 136, first: -16 } } as const;
+const EDGE = 6, /** The first of them (`first`) lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left. So far it is from one to the next: the number of each stands clear of the one over it. */ STEP = 46, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, AWAY = 100;
 const rad = (deg: number): number => (deg * Math.PI) / 180, dir = (a: Spot, b: Spot): number => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180), far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Each at the place its act always has; where two would have one, the later goes on to the next that is free. */
@@ -33,13 +33,13 @@ export function seated(all: readonly Omit<Choice, "slot">[], slots: readonly num
 }
 /** The rings of these acts round `at`: at its right, and at its left only where they and their words, so wide, have no room there. */
 export function fan(slots: readonly number[], words: number, at: Spot, page: { readonly w: number; readonly h: number; readonly bar: number; readonly phone: boolean }): { readonly side: 1 | -1; readonly rings: readonly Ring[] } {
-  const { r, off } = SIZE[page.phone ? "phone" : "desk"], lay = (side: 1 | -1): Ring[] => slots.map((s) => ({ x: at.x + side * off * Math.cos(rad(FIRST + s * STEP)), y: at.y + off * Math.sin(rad(FIRST + s * STEP)), r }));
+  const { r, off, first } = SIZE[page.phone ? "phone" : "desk"], lay = (side: 1 | -1): Ring[] => slots.map((s) => ({ x: at.x + side * off * Math.cos(rad(first + s * STEP)), y: at.y + off * Math.sin(rad(first + s * STEP)), r }));
   const right = lay(1), left = lay(-1), side = Math.max(...right.map((q) => q.x)) + r + 8 + words <= page.w - EDGE || Math.min(...left.map((q) => q.x)) - r - 8 - words < EDGE ? 1 : -1, all = side === 1 ? right : left;
   const top = Math.min(...all.map((q) => q.y - 1.3 * r)), low = Math.max(...all.map((q) => q.y + r)), down = Math.max(0, page.bar + EDGE - top) || Math.min(0, page.h - EDGE - low); return { side, rings: all.map((q) => ({ ...q, y: q.y + down })) };
 }
-/** Which of them is meant: the one the pointer is on, else the one in whose direction it has gone, however far. `now` before it has gone anywhere, or to where none of them is. */
-export function meant({ from, rings, near, now }: Popped, p: Spot): number {
-  if (far(p, from) < near) return now; const on = rings.findIndex((q) => far(p, q) <= q.r + 4); if (on >= 0) return on;
+/** Which of them is meant: the one the pointer is on, else the one in whose direction it has gone, however far. `now` before it has gone anywhere, right on the hand (`hand`: where that is now), or to where none of them is. */
+export function meant({ from, rings, near, now }: Popped, p: Spot, hand: Spot): number {
+  if (far(p, from) < near || far(p, hand) < SIZE.phone.goes) return now; const on = rings.findIndex((q) => far(p, q) <= q.r + 4); if (on >= 0) return on;
   const way = dir(from, p), all = rings.map((q, i) => ({ i, off: apart(way, dir(from, q)) })).toSorted((a, b) => a.off - b.off)[0]; return all === undefined || all.off > WIDE ? now : all.i;
 }
 /** Whether they stay: until the pointer has gone well past them, or back over the hand and away on the other side. */
