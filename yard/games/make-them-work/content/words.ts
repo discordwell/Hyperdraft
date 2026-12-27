@@ -22,7 +22,7 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 const GEAR_VERBS = {
   piece: gearVerb,
   louder: bends("louder", (n) => `A card that hands somebody hours hands over ${n} more`, 6),
-  thicker: bends("thicker", (n) => `A card that shrugs shrugs off ${n} more`, 6),
+  thicker: bends("thicker", (n) => `A card that shrugs hours off shrugs off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
   cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),

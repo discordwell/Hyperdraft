@@ -22,7 +22,7 @@ import { words } from "./words.ts";
  * morning, and that list is the deck.
  */
 export const OPENING = ["Saturday, seven in the morning. The machines do nearly everything now, and only a few people still have to work. One of them is mowing already.", "If only a few people have to work, make it them. They are so good at it."];
-export const FRIDGE = ["On the fridge hangs a list, THIS WEEKEND. It has gone yellow.", "None of it is done. He takes it along: somebody out there will do it for him."];
+export const FRIDGE = ["A list hung on his fridge: THIS WEEKEND. It has gone yellow.", "None of it is done. He takes it along: somebody out there will do it for him."];
 
 /**
  * What the run keeps for itself. `far`: how far he is (far.ts), for his picture and for nothing a page says. `bag`: the

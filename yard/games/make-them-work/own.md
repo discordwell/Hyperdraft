@@ -71,8 +71,14 @@ for each of the twenty cities (`client/figure/places.ts`), the horizon and the o
 elevator, and the map's ground (`client/figure/plan.ts`). Which page and which fight stands where is in `client/town.ts`. A painting takes the
 place of any of them by its name in `client/figure/index.tsx` `PAINTED`.
 
-**The noise that ends.** Each fight is about a noise, which runs for as long as the fight does; then one hears the birds. A noise is a loop in
-`audio/` under its fight's name in `fight/people.ts`, the birds are `birds`, and `client/sound.ts` plays what is there. Nothing is there yet.
+**The noise that ends.** Each fight is about a noise (`audio/where.ts` says which, and how the town wakes). It comes closer as the fight goes badly and
+goes away as it goes well; as the last of them signs it stops, for almost a second there is nothing, and then that town's bird sings. No sound is a
+file: `audio/noises/` holds the code that draws one, 0.2 to 1 s of reckoning and some 18 MB each. A worker draws them (`audio/drawn.ts`), and the
+fights one can go to from here are drawn while one is on the pages before. `client/sound.ts` tells `audio/` what it has to know of the run;
+the fight's page tells it of each event as it is shown (`follows`), and `client/cues.ts` lays the sounds of a turn.
+
+**After a won fight** (`client/pages.tsx` `OfferPage`) it gets dark, and whoever has just signed comes along the street with a mower (`client/figure/mow.js`,
+made of the parts of `client/figure/drawn/`) onto the lawns that are green now. A page's name stands on a board of the town's own (`paintBoard`).
 
 **What he says** (`content/says.ts`) shortens with the same number: "Sorry. Hi. Are you, um. Is that noise you?" on the first day, "Morning." on
 the last, and what lies between them as he drops words. A fight tells the page five numbers (`client/talk.tsx` `Heard`) and he speaks in it,

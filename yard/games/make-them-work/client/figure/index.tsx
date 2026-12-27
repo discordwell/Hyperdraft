@@ -1,10 +1,10 @@
 // The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
 // content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
 // Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 699, 2026-12-27): it comes whole, is replaced
-// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts) is on the same grid.
+// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, mow.js) is on the same grid.
 
-import type { CSSProperties } from "react";
-import { useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Worn } from "../../content/gear.ts";
 import { HERO as NAME, PARTNER } from "../../content/who.ts";
@@ -14,8 +14,9 @@ import type { Mood, SceneAsk, SceneName } from "./drawn/index.js";
 import type { GroundFacts } from "./plan.ts";
 import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
-import { PLACE, paintBed, paintElevator, paintPlace } from "./places.ts";
+import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
+import { MOWS, PACE, drawMower } from "./mow.js";
 import { HERO, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -92,6 +93,34 @@ export function Striver({ id, free, seed, w, h }: { readonly id: string; readonl
   return (
     <div style={{ position: "relative", flex: "none", width: w, height: h }}>
       <Person style={{ position: "absolute", bottom: down * tall, left: w / 2 + ((left - right) / 2) * tall - tall / 4 }} h={tall} who={id} name={PEOPLE[id]?.name ?? ""} asks={{ pose: free <= 0 ? "signed" : "work", grey: Math.max(0, free), seed }} />
+    </div>
+  );
+}
+
+/** Somebody who has just signed, all in colour, behind a mower: they come from the left, `paces` of them, and stand there. What they say goes with them. `still`: nothing moves, and they are there. */
+export function Mower({ id, h, paces, seed, still, children }: { readonly id: string; readonly h: number; readonly paces: number; readonly seed: number; readonly still: boolean; readonly children?: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), dot = dotOf(useSharp(), useForm() === "phone" ? 2 : 3), zoom = h / (dot * MAN), size = (n: number): number => Math.round(n * zoom) * dot, takes = still ? 0 : paces * PACE.s;
+  useLayoutEffect(() => {
+    if (still) return;
+    const walk = box.current!.animate([{ transform: `translateX(${-paces * PACE.far * h}px)` }, { transform: "none" }], takes * 1000);
+    return () => walk.cancel();
+  }, []);
+  return (
+    <div ref={box} style={{ position: "relative", flex: "none", width: h / 2, height: h }}>
+      <span role="img" aria-label={PEOPLE[id]?.name ?? ""} />
+      <Painted style={{ position: "absolute", left: h / 4 - size(MOWS.w) / 2, top: h - size(MOWS.feet), width: size(MOWS.w), height: size(MOWS.h) }} paint={(canvas, t) => drawMower(canvas, id, { seed, t: Math.min(t, takes), zoom })} />
+      {children}
+    </div>
+  );
+}
+/** A board of the town's with a word on it, `w` wide and `h` high, and what stands under the word. On two posts, or on two strings from above, `over` points of them. */
+export function Board({ words, w, h, posts, over, children }: { readonly words: string; readonly w: number; readonly h: number; readonly posts: boolean; readonly over: number; readonly children?: ReactNode }) {
+  const phone = useForm() === "phone", dot = dotOf(useSharp(), phone ? 2 : 3), n = (x: number): number => Math.round(x / dot), k = 2;
+  return (
+    <div data-region="board" style={{ position: "relative", flex: "none", width: n(w) * dot, height: n(h) * dot }}>
+      <Painted act={words} paint={(canvas) => paintBoard(canvas, n(w), n(h), words, k, posts, n(over))} style={{ position: "absolute", left: 0, top: posts ? 0 : -n(over) * dot, width: n(w) * dot, height: (n(h) + n(over)) * dot }} />
+      <h1 style={{ position: "absolute", width: 1, height: 1, margin: 0, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}>{words}</h1>
+      <div style={{ position: "absolute", left: 12, right: 12, top: (4 + k * 7) * dot, bottom: 2 * dot, display: "grid", placeItems: "center", textAlign: "center", color: "var(--ink)" }}>{children}</div>
     </div>
   );
 }
