@@ -13,6 +13,10 @@
 /* What lies on the game's own ground and not on a leaf. */
 .wk-rail, .wk-tray, .wk-sg, .wk-many > b { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
 
+/* No "+ Hold" under a card: it held a card beside another, lay under the count in a deck, and none of eight readers knew what for (2026-12-27).
+   Our cards stand beside each other in every list, and a phone never had it. */
+.wk-root .wk-hold { display: none !important; }
+
 .gw-pic, .gw-img { display: block; }
 .gw-img { width: 100%; height: 100%; object-fit: cover; }
 .gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }

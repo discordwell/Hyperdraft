@@ -387,7 +387,6 @@ def entries(wiki: WikiPayload) -> dict:
         "cards": [_card(c, mark, goes.get(c.face.name, []), _kinds(wiki.game, c.face.type_line)) for c in wiki.cards],
         "groups": [{"id": slug(g), "name": g, "line": lines.get(g, "")} for g in dict.fromkeys(c.group for c in wiki.cards if c.group)],
         "decks": [{"id": slug(d.id), "name": d.name, "line": d.line,
-                   **({"text": [f"If you play against it: {mark(hints.helps[d.id])}"]} if hints and d.id in hints.helps else {}),
                    "cards": [{"id": slug(e.key.name), "n": e.count} for e in d.cards], **({"pic": d.art} if d.art else {})}
                   for d in wiki.decks if d.id],
         "words": words,
