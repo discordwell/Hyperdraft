@@ -157,7 +157,7 @@ const hanging: Rule = (q) => {
 /** For one whose gift is for a hand: every hand that may have it, from its shoulder to its fingers, and all round it. Of a chain it is the last hand that reaches furthest, for there the next one goes. */
 const anyHand: Rule = (q) => {
   const last = (a: Arm): boolean => q.g.arms.some((b) => b.id === a.on) && !q.g.arms.some((b) => b.on === a.id), low = zoneAt(q.g, q.at) === "us";
-  const it = least(q.g.arms.filter((a) => a.id !== q.up.id && (!low || a.on === null || a.on[0] === "w") && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at) * (last(a) ? 0.6 : 1), (low ? 0.6 : SEEKS) * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
+  const it = least(q.g.arms.filter((a) => a.id !== q.up.id && (!low || a.on === null || a.on[0] === "w" || a.line.at(-1)!.y > q.g.roof(a.line.at(-1)!.x) - SILL * q.g.least) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at) * (last(a) ? 0.6 : 1), (low ? 0.6 : SEEKS) * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
 /** The same for the hands that this one orders about, though it holds ships as well: only on them. */
 const ordered: Rule = (q) => { const it = q.up.orders.size === 0 ? null : least(q.g.arms.filter((a) => q.up.orders.has(a.id) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
 /** All of her that is not a wound, and all that is under her: two of 70 blood were left when the Swarmers were let go of on her bow and on the number of her blood, and nothing came of it (reported 2026-12-27). */
