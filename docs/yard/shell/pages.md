@@ -235,8 +235,10 @@ stands before the ways to a new run. A run that goes on has Continue, first. One
 ENDING, last, and nothing is asked before a new run, for nothing is given up. The shell's title does this by itself; a title a game
 draws has both from `useStarts()` (`onward`, `ending`). The title before the script (`node/early.ts`) is drawn once more for a won run, from the same page.
 
-Under Continue stands where the run is: "Act 1, stop 3, 41 health". The shell has it from the place a game gives its past runs
-(`runSaid`) and his health; `goesOn` on the client says the whole line in the game's own words instead. A title a game draws puts
+Under Continue stands where the run is: "Act 1, stop 3, 41 health", and on Hard "Act 1, stop 3, 41 health, Hard". The shell has it from
+the place a game gives its past runs (`runSaid`), else from the act and the stop, and from his health on `packages/core`; `goesOn` on the
+client says the line in the game's own words instead, as one on `packages/run` does that wants his health in it, whatever that is called there.
+The level is the shell's to add. Pointing at Regular or Hard then says that the saved run is given up, and asked about first. A title a game draws puts
 `<GoesOn going={going} />` (`src/app/GoesOn.tsx`) into that button, or beside it where the button has no room, and dresses it by
 `[data-region="goes-on"]`. It is kept in the save, so the title before the script says it too.
 
@@ -262,6 +264,8 @@ its words are kept at: they go under it, down to 12 px, only to keep the picture
 to them altogether: it goes down to nothing before the words go under that size, and again at 13 and 12 px before they stand at
 the smallest (`least` and `wordsFirst` on the shared hand).
 
+- An upgraded card has a plus behind its name (the owner, 2026-12-24) and a second thin line in its frame. `better` in the theme's
+  `tokens.card` is the ink of both: without one they are as dark as the frame, and players took the line for a mistake (2026-12-27).
 - A game that draws a strip across the foot of its cards (`band` in the skin's `card`) answers null for a card with nothing to
   stand there, and that card's words and picture have the room.
 - What a game draws itself on a card (`cost`, `rarity`, `band`, `pinned`) is told last where it stands: the page's form, desk or

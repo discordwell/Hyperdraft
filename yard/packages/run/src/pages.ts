@@ -19,7 +19,7 @@ const fight: PlacePage<"fight"> = {
   act() {
     throw new Error("a fight's act is its door's");
   },
-  see: (book, _s, { rank, group, fight: f }) => ({ at: "fight", rank, group, fight: book.door.see(f) }),
+  see: (book, _s, { rank, group, fight: f }) => ({ at: "fight", rank, group, turn: book.door.result(f).turns, fight: book.door.see(f) }),
 };
 const seam: PlacePage<"seam"> = {
   legal: () => [{ key: "on", do: "on" }],

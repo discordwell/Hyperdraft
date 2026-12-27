@@ -14,7 +14,7 @@ import { INK } from "../inks.ts";
 import { underRelics } from "../pack.tsx";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
-import { pilesOf } from "./deck.tsx";
+import { ownOf, pilesOf } from "./deck.tsx";
 import { EntryFace, INITIAL, LINE, Penwork, TITLE, costsAnew, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import type { Grows } from "./grown.ts";
@@ -255,7 +255,7 @@ export function Cards(props: { readonly run: Run; readonly cards: readonly Owned
   const relics = props.run.relics.map((r) => r.relic);
   return <Whole box={props.box} relics={relics} cards={pilesOf(props.cards).map(({ card, n }) => ({ uid: card.uid, face: changed(faceOf(card), relics), n }))} zone={props.zone} title={props.title} line={<Kinds cards={props.cards} />} next="better" />;
 }
-export const Deck = (props: Props): ReactNode => { const run = props.model.obs?.run; return run === undefined ? null : <Cards run={run} cards={run.deck as unknown as readonly Owned[]} box={props.box} zone="deck" title="Deck" />; };
+export const Deck = (props: Props): ReactNode => { const run = props.model.obs?.run; return run === undefined ? null : <Cards run={run} cards={ownOf(run.deck) as unknown as readonly Owned[]} box={props.box} zone="deck" title="Deck" />; };
 
 const DRAWER = ':is([data-region="drawer-deck"], [data-region="drawer-draw"], [data-region="drawer-discard"])', P = '.m-whole[data-form="phone"]';
 export const WHOLE_CSS = `

@@ -77,7 +77,7 @@ ${on("undo", "::before")} { content: none; } ${on("undo", " > svg")} { width: ${
 [data-region="run-bar"] > span:not([class]):not([data-variant]) { display: none; }
 
 ${phone(all())} { right: calc(var(--at, 0px) + ${IN_PHONE}px); padding: 0 3px 0 ${SEWN_PHONE}px; gap: 2px; }
-${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 43, rules: 41, sound: 42, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, sound: 44, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
+${TABS.map((t) => `${phone(on(t))} { width: calc(var(--f-w-${t}) + ${SEWN_PHONE}px); } ${[phone(on(t)), phone(on(t, ":hover")), phone(on(t, ":active"))].join(", ")} { background: ${stripOf(t, { deck: 45, map: 48, rules: 41, sound: 42, settings: 43, undo: 45 }[t] + SEWN_PHONE, { deck: 78, map: 68, rules: 50, sound: 44, settings: 44, undo: 66 }[t], 0.72)} 0 0 / 100% 100% no-repeat !important; }`).join("\n")}
 ${LEAD.map((t) => `${phone(open(t))} { right: var(--at, 0px); width: calc(var(--f-w-${t}) + ${SEWN_PHONE + IN_PHONE}px); }`).join(" ")}
 ${phone(all("::before"))} { width: 24px; height: 24px; } ${phone(on("deck", "::before"))}, ${phone(on("map", "::before"))} { width: var(--f-tab-sign, 28px); height: var(--f-tab-sign, 28px); }
 ${phone(on("rules", "::after"))}, ${phone(on("sound", "::after"))}, ${phone(on("settings", "::after"))} { content: none !important; }

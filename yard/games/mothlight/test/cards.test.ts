@@ -135,7 +135,8 @@ it.each(["1_steps", "1_slip"])("what a card sets for next turn comes as the list
     let s = cloneState(base);
     Object.assign(s.run.deck[1 as never]!, { card: c.id, tier });
     if (press(withEnergy(s, 4)) === undefined) continue;
-    s = first(s);
+    // The turn ends on exactly 1 energy, which gives Flame: Ripples said 17 and struck for 19 (2026-12-27).
+    s = withEnergy(first(s), 1);
     const [line] = page(s).nextTurn, bare = structuredClone(quiet(s));
     // One is said by what comes of it: the foes bleed. High Water does its own twice.
     if (line === undefined || /bleeds at once/.test(line) || c.name === "High Water") continue;
@@ -143,7 +144,7 @@ it.each(["1_steps", "1_slip"])("what a card sets for next turn comes as the list
     enc(bare).delayed = [];
     const n = (words: RegExp) => { const m = words.exec(line); return m === null ? 0 : m[1] === "a" ? 1 : Number(m[1]); }, then = seen(play(bare, "endTurn:"));
     expect(seen(play(s, "endTurn:")), `${face}: ${line}`).toEqual({
-      damage: then.damage + n(/deal (\d+) damage/), block: then.block + n(/gain (\d+) Block/), energy: /down to 1 energy/.test(line) ? 1 : then.energy + n(/gain (\d+) energy/),
+      damage: then.damage + n(/deal (\d+) damage/) + (/plus your Flame then/.test(line) ? flame(s) + then.flame - flame(bare) : 0), block: then.block + n(/gain (\d+) Block/), energy: /down to 1 energy/.test(line) ? 1 : then.energy + n(/gain (\d+) energy/),
       flame: then.flame + n(/gain (\d+) Flame/), cards: then.cards + n(/draw (a|\d+) cards?/),
     });
   }

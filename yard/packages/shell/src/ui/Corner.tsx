@@ -100,7 +100,7 @@ export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0]
   const store = useStore();
   const row = CORNER_ROW[useForm() === "phone" ? "phone" : "desk"];
   return (
-    <div className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
+    <div data-corner-row="" className={props.className ?? "display"} style={{ display: "flex", alignItems: "center", boxSizing: "border-box", gap: props.gap ?? row.gap, height: props.h ?? row.h, paddingRight: props.edge ?? row.edge, paddingBottom: "var(--stroke-hair)" }}>
       {props.deck !== null && <DeckButton {...props.deck} />}
       {props.map !== null && <MapButton {...props.map} />}
       {store.game.words.terms !== undefined && <RulesButton {...props.wiki} />}
