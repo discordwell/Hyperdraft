@@ -22,4 +22,6 @@ export const HEADS: Readonly<Record<string, readonly [x: number, y: number, wide
   verity: [0.48, 0.109, 0.38],
   moira: [0.5, 0.094, 0.4],
   buzz: [0.2, 0.17, 0.46],
+  breshka: [0.6, 0.19, 0.46],
+  gwen: [0.5, 0.35, 0.5],
 };
