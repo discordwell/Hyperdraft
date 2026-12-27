@@ -36,12 +36,12 @@ function eases(c: C, f: SeenFoe): void {
 const STORMED = strikes("them", "each one's");
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
-  act: 3, hull: 3, tally: true, counted: true, lets: true, storms: "its ships", pull: 16, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 120, more: 9, weighs: 20, ...MARKS }, meek: true,
+  act: 3, hull: 3, tally: true, counted: true, lets: true, storms: "its ships", pull: 20, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 120, more: 15, weighs: 20, ...MARKS }, meek: true,
   text: "The {ships:word} ships that hurt you most in this run come back, the worst one last, each with {armour} more hull. The next comes when one breaks, or after {turns:word} turns. While Appeal is loose, nothing catches them, and they hit harder by the grip it still takes. Each one you break gives back half the blood it took, and Appeal takes {more} more grip. " + STORMED,
   // Each of them has three pieces, and one a turn breaks: with 2 turns between them nobody ever had one at a time (2026-12-27).
   // At 45 for the first of them, all eight hands of a deck and the city's Swarmers came to 37: nobody who had not built for it could answer at all, and four of seven were lost with the first ship still there. What it asks
   // later is as much as before and more (watched and counted, 2026-12-27).
-  hard: { pull: 35, n: { armour: 220, more: 45 } },
+  hard: { pull: 30, n: { armour: 200, more: 55 } },
   plan: (): readonly Act[] => [{ t: "none" }],
   on: {
     enter: (c, f, n) => { for (const [i, x] of (c.s.comes ?? []).entries()) c.comesIn(x.slot, i * n.turns, { harder: f.pull, armour: n.armour }); },
