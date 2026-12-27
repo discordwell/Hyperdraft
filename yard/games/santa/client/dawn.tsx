@@ -6,18 +6,22 @@ import { DEVELOPERS, type Developer } from "../content/developers.ts";
 import { LostScene } from "./lost.tsx";
 import type { Size } from "./ink.tsx";
 import { Fir, Page, Sleeper, rnd } from "./ink.tsx";
+import { LAST_HOUSE } from "./board.ts";
 import { LimitStrip } from "./light.tsx";
 import { Scene, over } from "./places.tsx";
 import { useOffer } from "./promo.tsx";
 
 const ACROSS = 7, X = 610, Y = 236, W = 88, H = 58, DX = 109, DY = 95;
+/** Where the last house stands, left of the others and under the paper. */
+const LAST = { x: 120, y: 612, w: 300 } as const;
 /** Where the paper lies on the lost picture, 1440 wide: over the town, between him at the left and Krampus at the right. */
 const LOST_X = 638;
 
 /** What the end says, by how many got one, and whether the offer still runs. */
 function lines(won: boolean, n: number, over: boolean): { readonly title: string; readonly line: string } {
-  const found = n === 0 ? "Nobody found a present on the keyboard." : `${n} found a present on the keyboard.`;
-  return won ? { title: found, line: n === 0 ? "They think it was three o'clock." : "The others think it was three o'clock." } : { title: "Dawn. Limit reached.", line: `${over ? "Normal limits are back." : "The promotion is still on."} ${found}` };
+  // Won, the last one counts too, whose desk he has just been at (a reader, 2026-12-27: "a third person, who has no window").
+  const all = won ? n + 1 : n, found = all === 0 ? "Nobody found a present on the keyboard." : `${all} found a present on the keyboard.`;
+  return won ? { title: found, line: "The others think it was three o'clock." } : { title: "Dawn. Limit reached.", line: `${over ? "Normal limits are back." : "The promotion is still on."} ${found}` };
 }
 
 export function DawnPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly won: boolean; readonly gave: readonly Developer[] }) {
@@ -46,6 +50,8 @@ export function DawnPage(props: { readonly size: Size; readonly phone: boolean; 
             </g>
           );
         })}
+        {/* The last house, by itself, as it stands on the map. */}
+        <image href={LAST_HOUSE.lit} x={LAST.x} y={LAST.y} width={LAST.w} height={(LAST.w * LAST_HOUSE.h) / LAST_HOUSE.w} />
         {rows > 0 && <><Fir x={566} y={770} s={210} row={3} seed="d1" /><Fir x={1420} y={780} s={260} row={3} seed="d2" /></>}
       </Scene>}
       <div className="i-note" style={{ position: "absolute", left: won ? (phone ? 12 : 48) : over(size).at(LOST_X, 0).left, top: "50%", transform: "translateY(-50%)", width: phone ? 316 : won ? 470 : 470 * Math.min(1, over(size).k), maxHeight: size.h - (phone ? 16 : 60), overflow: "auto", boxSizing: "border-box", padding: phone ? "10px 16px 14px" : "26px 34px 32px" }}>

@@ -51,12 +51,12 @@ export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 export const OPENED = 3;
 
 /**
- * The profile once this run is over or left for another: what it opened with, and the bosses its maps showed, met later
+ * The profile once this run is over or left for another: what it opened with, the bosses its maps showed and what its event stops asked, met later
  * than everything before and earlier than the next run finished, so a run given up does not deal the same one again.
  */
 export function withOpened<P extends Profile>(profile: P, state: GameState): P {
   const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  const shown = bossesShown(state.run);
+  const shown = [...bossesShown(state.run), ...(state.run.asked ?? [])];
   const at = midway(Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})), profile.runsPlayed + 1);
   return { ...profile, ...(shown.length === 0 ? {} : { met: { ...profile.met, ...Object.fromEntries(shown.map((c) => [c, at])) } }), opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
 }

@@ -56,7 +56,7 @@ export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? MANIFEST.title,
   hook: env["VITE_YARD_HOOK"] ?? null,
   // 2026-12-27: what the last fight's page says before any other opens.
-  over: { won: "He won't come up again.", lost: "You couldn't hold them off." },
+  over: { won: "He won't come up again.", lost: "Nobody's left to stop them." },
   // What the game takes from elsewhere, made from its beds (audio/credits.ts): the shell's credits page, from the title.
   credits: CREDIT_PARTS,
   // G2 (the architect, 2026-12-12): the statistics drawer (stats.tsx), the run's counts.

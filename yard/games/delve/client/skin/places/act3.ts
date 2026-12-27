@@ -1,4 +1,4 @@
-// Where each fight of Act 3, the Old Country, stands (index.ts). The Country is put together from houses that were taken
+// Where each fight of Act 3, the King's Country, stands (index.ts). The Country is put together from houses that were taken
 // down: each place shows one part of a house, far too many of them, and the last a place kept free. Nobody says it.
 
 import { arch } from "./arch.ts";

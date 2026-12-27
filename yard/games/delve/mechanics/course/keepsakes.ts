@@ -635,7 +635,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   coin: `Each fight you win pays ${KEEP.coin.gold} gold more.`,
   hobnails: `Draw ${said(KEEP.hobnails.cards)} card more on each fight's first turn.`,
   colours: `Every foe comes in with ${KEEP.colours.cracks} Cracks. Giving Cracks or Blinded to one with both also gives ${KEEP.colours.undermined} Undermined.`,
-  // 2026-12-22: it was the meadow's alone, then every place's but the Old Country's; it works wherever a foe stands in the dark.
+  // 2026-12-22: it was the meadow's alone, then every place's but the King's Country's; it works wherever a foe stands in the dark.
   hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less.`,
   saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
@@ -657,9 +657,9 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   dovetail: `Your walls have ${halves(KEEP.dovetail.healthHalves)} the health. Each is also a Cairn.`,
   box: `Every card gains ${levels(KEEP.box.tiers)} for each different status on the front foe.`,
   masongloves: `Your hits do ${KEEP.masongloves.hits} more. Each Cairn standing adds ${KEEP.masongloves.rise} more.`,
-  oldapron: `The forge can raise a card past the level your ore stops at, at ${halves(2 * KEEP.oldapron.times)} the price.`,
+  oldapron: `For ${halves(2 * KEEP.oldapron.times)} the price, the forge can raise a card past the level your ore stops at.`,
   heavypack: `Draw ${said(KEEP.heavypack.cards)} cards more each turn. After each fight you win, ${KEEP.heavypack.rubble === 1 ? "a Rubble joins" : `${said(KEEP.heavypack.rubble)} Rubbles join`} your deck.`,
-  masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Ring Wall grows one wall sooner and makes ${KEEP.masonplumb.rings} noise more.`,
+  masonplumb: `Cards beside a wall gain ${levels(KEEP.masonplumb.tiers)}. Ring Wall needs one wall fewer to grow. It makes ${KEEP.masonplumb.rings} more noise.`,
   bottomless: `Every seam holds ${halves(2 * KEEP.bottomless.times)} its ore. What your noise wakes comes ${sizes(NOISE_TUNING.sackLevels)} bigger.`,
   bargain: `Every card gains ${levels(KEEP.bargain.tiers)}. What your noise wakes comes ${sizes(NOISE_TUNING.bargainLevels)} bigger.`,
   // A4 r2 (2026-12-18, LN444): its light is one of the lights lit (ops/counts.ts `lightsLit`), so its words say so.

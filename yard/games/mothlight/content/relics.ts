@@ -68,7 +68,7 @@ export const relics = [
   relic("plimsoll", "Plimsoll Line", "rare", "With fewer than 15 cards in your deck, 1 more energy each turn. With more than 24, draw 2 more cards.", [more(1, { cond: "compare", of: own("deck"), atMost: 14 }), cards(2, atLeast(own("deck"), 25))]),
   // It was a lantern to set out with, offered on the page after the lesson that teaches to win on 1 energy: more energy, more
   // cards, "and that rule gone. I took it, of course, and Hard was not hard after that" (a stranger, 2026-12-23).
-  relic("dark", "Dark Lantern", "boss", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit, but in a fight the dark costs you nothing.", [more(1), cards(1), rule("neverLit")]),
+  relic("dark", "Dark Lantern", "boss", "Gain 1 more energy and draw 1 more card each turn. Your lantern never stays lit. The dark takes no card from you and gives foes no Flame.", [more(1), cards(1), rule("neverLit")]),
   relic("star", "North Star", "boss", "1 more energy each turn. Your lantern holds only 1 light.", [more(1), rule("star", 1)], true),
   relic("chart", "Star Chart", "boss", "Draw 2 more cards each turn. Every fight you win puts a Soot in your deck.", [cards(2), rule("chart")]),
   relic("clock", "Tide Clock", "boss", "2 more energy each turn. Draw 1 fewer card each turn.", [more(2), cards(-1)]),

@@ -35,7 +35,7 @@ type Thing = { readonly key: string; readonly thing: FoeThing; readonly block: n
 
 /** A foe under a wall of hers this turn, and not over it: a Miner who digs there, and the Hound that goes in after him. */
 const isUnder = (f: CourseView["foes"][number]): boolean => typeof f.mines === "number";
-/** The Great Digger, in the meadow or at the Old Country's size. */
+/** The Great Digger, in the meadow or at the King's Country's size. */
 export const isDigger = (ask: string | undefined): boolean => ask === "delver" || ask === "delver2";
 /** The blocks a Hound's head is over: the marks of each stand from its left. */
 export const headsOver = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.ask === "hound" && f.at !== undefined && !isUnder(f) ? [f.at] : [])));
