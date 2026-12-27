@@ -445,7 +445,7 @@ function closes(el: HTMLElement, way: Animation, to: DOMRect, ms: number): void 
   let last = way;
   if (whole) {
     const wide = whole.offsetWidth, side = (1 - to.width / wide) * 50; // the numbers of `.dr-whole` in run.css
-    const open = { transform: `translateY(-16.75%) scale(${to.width / wide})`, clipPath: 'inset(0% 0% 0% 0% round 4.6%)' }, shut = { transform: 'none', clipPath: `inset(11.3% ${side}% 44.8% ${side}% round 0%)` };
+    const open = { transform: `translateY(-16.75%) scale(${to.width / wide})`, clipPath: 'inset(0% 0% 0% 0% round 5.5% / 3.95%)' }, shut = { transform: 'none', clipPath: `inset(11.3% ${side}% 44.8% ${side}% round 0%)` };
     last = whole.animate([open, { ...open, offset: 0.2, easing: 'cubic-bezier(.5,0,.4,1)' }, { ...shut, offset: 0.8 }, shut], { duration: ms });
   }
   last.onfinish = last.oncancel = () => { delete el.dataset.flies; };
@@ -462,7 +462,7 @@ function intoLine(el: HTMLElement, card: HTMLElement, from: DOMRect, to: DOMRect
   Object.assign(own.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${high}px`, transformOrigin: `50% ${PAINTED.middle * 100}%` });
   el.closest('.dr')!.parentElement!.append(own);
   const [dx, dy] = [to.left + to.width / 2 - from.left - from.width / 2, to_y - from.top - high * PAINTED.middle], side = (1 - PAINTED.wide) * 50;
-  const whole = 'inset(0% 0% 0% 0% round 4.6%)', strip = `inset(${(PAINTED.middle - half) * 100}% ${side}% ${(1 - PAINTED.middle - half) * 100}% ${side}% round 0%)`;
+  const whole = 'inset(0% 0% 0% 0% round 5.5% / 3.95%)', strip = `inset(${(PAINTED.middle - half) * 100}% ${side}% ${(1 - PAINTED.middle - half) * 100}% ${side}% round 0%)`;
   const flight = own.animate([
     { transform: 'none', clipPath: whole, easing: 'cubic-bezier(.4,0,.5,1)' },
     { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(${1 + (scale - 1) * 0.5})`, clipPath: whole, offset: 0.45, easing: 'cubic-bezier(.4,0,.6,1)' },

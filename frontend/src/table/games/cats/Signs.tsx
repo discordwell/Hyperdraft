@@ -5,20 +5,21 @@
  */
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
+import { answeredSays, beatsOf, betAt, betOf, between, isLead, leadBrings, mayBecome, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Answered, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
+import { COUNTED } from './paint/signs';
 import rules from './rules.json';
 import type { Breed, CatsBoard, House, PlaceName, Who } from './types';
 
 export const BREEDS: Record<Breed, string> = { sleek: 'Sleek', fluffy: 'Fluffy', scrappy: 'Scrappy', sneaky: 'Sneaky' };
 
-/** The patch that says what kind of cat it is. `idle`: its kind changes nothing in this trick; `plain`: without a number. */
-export function Patch({ of, size, idle, plain, style }: { of: Breed; size: number; idle?: boolean; plain?: boolean; style?: CSSProperties }) {
+/** The patch that says what kind of cat it is. `idle`: its kind changes nothing in this trick; `plain`: without a number; `counted`: what it is better by for leading is in the number beside it, and a "+2" there would be added to it once more (a player, 2026-12-27). */
+export function Patch({ of, size, idle, plain, counted, style }: { of: Breed; size: number; idle?: boolean; plain?: boolean; counted?: boolean; style?: CSSProperties }) {
   return (
     <span className="cats-patch" role="img" aria-label={BREEDS[of]} data-idle={idle ? '' : undefined} style={{ width: size, height: size, ...style }}>
-      <Drawing name={of} n={of === 'sleek' && !plain ? rules.leads : undefined} u={size / 100} style={{ left: '50%', top: '50%' }} />
+      <Drawing name={of} n={of !== 'sleek' || plain ? undefined : counted ? COUNTED : rules.leads} u={size / 100} style={{ left: '50%', top: '50%' }} />
     </span>
   );
 }
@@ -60,11 +61,12 @@ type When = readonly [sign: string, words: string];
 const WINS: Record<Who, When> = { you: ['rosette', 'you win'], foe: ['torn', 'they win'] };
 const ASKS: Record<Who, When> = { you: ['head:?', 'you choose'], foe: ['head:? theirs', 'they choose'] };
 
-/** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot be told. `say`: what it means. */
-export function Ticket({ by, who, kind = 'points', when, size, say, children }: { by: Span | null; who: Who; kind?: 'points' | 'better'; when?: When | null; size?: number; say?: string; children: string }) {
+/** A ticket with what a move would change here: green when that is good for you, red when it is not. `by` null: it cannot be told. `say`: what it means. How much better the couch makes the cats has a coin of its brass before it; `tile`: points at the couch, which may give both, have a bit of their plate (a player could not tell which of the two it was, 2026-12-27). */
+export function Ticket({ by, who, kind = 'points', tile, when, size, say, children }: { by: Span | null; who: Who; kind?: 'points' | 'better'; tile?: boolean; when?: When | null; size?: number; say?: string; children: string }) {
   return (
     <span className="cats-ticket" data-way={by ? wayOf(by, who) : 'open'} data-kind={kind} role="img" aria-label={when ? `${when[1]} ${children}` : children} data-say={say}>
       {when && <Mark of={when[0]} size={size ?? 24} />}
+      {(kind === 'better' || tile) && <i className="cats-of" />}
       <b>{children.split(' to ').map((n, i) => <Fragment key={i}>{i > 0 && <Num size=".8em">…</Num>}<Num size="1em">{n}</Num></Fragment>)}</b>
     </span>
   );
@@ -78,7 +80,7 @@ function Torn({ bet, who, size }: { bet: Bet; who: Who; size: number }) {
 
 /** What is certain, or "?". Nothing changes: no ticket. */
 const Sure = ({ by, who, kind, place }: { by: number | null | undefined; who: Who; kind?: 'points' | 'better'; place?: PlaceName }) =>
-  (by ? <Ticket by={[by, by, by]} who={who} kind={kind} say={ticketSays({ by: [by, by, by], who, kind, place })}>{signed(by)}</Ticket> : by === null ? <Ticket by={null} who={who} kind={kind} say="Nobody can say yet what comes of it here.">?</Ticket> : null);
+  (by ? <Ticket by={[by, by, by]} who={who} kind={kind} tile={place === 'couch'} say={ticketSays({ by: [by, by, by], who, kind, place })}>{signed(by)}</Ticket> : by === null ? <Ticket by={null} who={who} kind={kind} say="Nobody can say yet what comes of it here.">?</Ticket> : null);
 
 /** What a preview would change at a path, until it has, `late` ms after the board: a number, null when nobody can say yet, undefined when nothing changes. */
 export function useChange(path: string, late = 0): number | null | undefined {
@@ -113,24 +115,26 @@ function useClear(on: boolean, place: PlaceName, ends: readonly [number, number]
   return { own, aside };
 }
 
-/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. `ends`: where the place ends on a phone (`useClear`). `told`: what it gains is told by the cats that bring it. */
-export function PlaceSign({ who, house, told, late, place, size, over, up, ends, k = 1, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; ends?: readonly [number, number]; k?: number; style?: CSSProperties }) {
+/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `over`: the place a cat is led for, as it is carried; `under`: the one it hangs over, also as an answer, which lies in the way of the ticket. `up`: so far over it is the upper edge of the place, px. `ends`: where the place ends on a phone (`useClear`). `told`: what it gains is told by the cats that bring it. */
+export function PlaceSign({ who, house, told, late, place, size, over, under = over, up, ends, k = 1, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; under?: PlaceName | null; up?: number; ends?: readonly [number, number]; k?: number; style?: CSSProperties }) {
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
-  const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
-  const said = useSaid(`${who}_${place}`), { own, aside } = useClear(over === place && by === 'drag', place, ends, k);
+  const bet = betAt(board, hold, place), open = couch && !bet ? mayBecome(betOf(board, hold, null), who) : null, blind = !!board.trick?.covered && hold !== null;
+  const said = useSaid(`${who}_${place}`), { own, aside } = useClear(under === place && by === 'drag', place, ends, k);
   const eats = (preview?.board as CatsBoard | undefined)?.[who].counts.bowl;
-  // One number: the points it brings this house, and where it brings none, how much better the couch gets. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
+  // One number: the points it brings this house, and where it brings none, how much better the couch gets; at the couch both. For a cat you lead it is from what you can count on to the best it may bring (`leadBrings`); against a blanket, what the place brings whoever of the two wins the trick.
   const counted = (lead: Bet & { answered: Answered }) => {
-    const all = leadBrings(lead, who);
-    return all && <Ticket by={all.by} who={who} kind={all.kind} say={answeredSays(lead)}>{between(all.by)}</Ticket>;
+    return (couch ? ['better', 'points'] as const : [undefined]).map((only) => {
+      const all = leadBrings(lead, who, only);
+      return all && <Ticket key={all.kind} by={all.by} who={who} kind={all.kind} tile={couch} say={answeredSays(lead, only)}>{between(all.by)}</Ticket>;
+    });
   };
   const tells = ({ points, better }: Change) => {
     const [kind, by] = points[1] ? ['points', points] as const : ['better', better] as const;
     return by[1] ? <Ticket by={by} who={who} kind={kind} say={ticketSays({ by, who, kind, if: bet?.won && bet.lost ? who : null, mostly: true })}>{usually(by)}</Ticket> : null;
   };
   return (
-    <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && over === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
+    <span ref={own} className="cats-sign" data-aside={aside === null ? undefined : ''} data-who={who} data-place-sign={place} data-sick={sick ? '' : undefined} data-dim={over && over !== place ? '' : undefined} data-over={up && under === place && by === 'drag' ? '' : undefined} style={{ '--h': `${size}px`, '--up': up, '--aside': `${aside ?? 0}px`, ...style } as CSSProperties}>
       {couch && (
         <span ref={bind(`stat:${who}.couch_better`)} data-late={late} data-good={goodFor(who)} className="cats-brass" {...said}>
           <Num size={`calc(var(--h) * ${house.couch_better > 9 || house.couch_better < -9 ? 0.52 : 0.66})`}>{signed(house.couch_better)}</Num>
@@ -142,7 +146,7 @@ export function PlaceSign({ who, house, told, late, place, size, over, up, ends,
         </span>
       )}
       <span className="cats-tickets">
-        {bet && isLead(bet) ? counted(bet) : bet ? tells(takes(bet, who)) : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
+        {bet && isLead(bet) ? counted(bet) : bet ? tells(takes(bet, who)) : open ? <Ticket by={open.by} who={who} kind="better" size={size * 0.62} when={open.asks && ASKS[open.asks]} say={ticketSays({ ...open, who, kind: 'better' })}>{between(open.by)}</Ticket> : (couch ? ['better', 'points'] as const : ['points'] as const).map((what) => {
           const sure = what === 'better' ? better : points;
           return blind && sure === null ? null : <Sure key={what} by={sure} who={who} kind={what} place={place} />;
         })}
@@ -210,7 +214,7 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
         {rivals.map(([key, number, beats]) => (
           <span className="cats-rival" key={key} data-look={`~${key}`} data-beats={beats === null ? 'open' : beats ? '' : undefined} aria-label={board.cards[`~${key}`]?.name}>
             <Head k={key} u={r / 72} style={{ left: '50%', top: '54%' }} />
-            {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
+            {r > 30 && board.cards[`~${key}`] && <Patch of={board.cards[`~${key}`].breed} idle={!blanket && board.cards[`~${key}`].breed !== 'fluffy'} size={r * 0.4} style={{ position: 'absolute', left: '2%', top: '62%' }} />}
             {number !== null && r > 30 && <Tag r={r * 0.19} style={{ left: '80%', top: '80%' }}>{number}</Tag>}
           </span>
         ))}

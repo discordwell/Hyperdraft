@@ -43,3 +43,23 @@ Both life totals, hands (theirs as a number), libraries, graveyards and exile (c
 ## The opponent
 
 Hard thinks through its whole turn, plays its creatures after the attack when they add nothing to it, keeps a counterspell for something worth it, and counts your next attack before it makes its own. Regular is the same player seeing only the turn before it: it plays one good thing at a time, weighs a card by its body and its cost and not by what it will go on doing, and uses instants on your turn only to counter. Only when everything you have on the table could kill it in one attack does it count that attack, and then it uses its removal on your turn too. Both see what you would see from their chair and no more.
+
+## For whoever builds on
+
+- **Landfall keeps its four Earthbender Ascension, though it is the strongest deck on Hard** (about 60 of 100). Without them it wins 24 of 99 on Regular, and on Hard still 31 of 45 against Izzet, Dimir, Jeskai and Azorius. Four Sentinel of the Nameless City in their place made it weaker, and not evener.
+- **A card's effect must never find its own spell by asking "is this the same function".** A move is tried on a copy of the game, which has copied functions: the answer is no, and the card does nothing. `make_tiered_resolve` in `src/engine/tiered.py` still asks so in two places. No card at the table uses it; the first one with Tiered needs it mended first, by name, as `src/engine/spree.py` does it.
+- **"End the turn" on Ultima is done in `_end_the_turn` in `src/ai/mtg/port.py`, and only there.** `src/engine/turn.py` does not know it: whoever compares the two leaves matches with Ultima out.
+- **A new creature needs two entries that belong together:** `src/server/printings.json` names the printing its painting comes from, `frontend/src/table/games/mtg/outlines.json` holds the outline cut from that very painting. With another printing the outline cuts through the figure; without an outline the whole painting stands in a round.
+- **Whether a person is asked for an answer is read from the words of their card.** `src/ai/mtg/answers.py` sorts instants and abilities by patterns in the rules text; words it does not know count as a strike. Look up every new instant there, or the table stops at the wrong moments.
+- **Two orders are not asked of the player:** that of own abilities which trigger together, and that of cards put on the bottom by Stock Up and Accumulate Wisdom. Everything else is meant to do what is printed.
+- **Azorius and Jeskai lose to Dimir with an empty library, and not through weak play:** Dimir's demon leaves each side six cards, and the slow decks have drawn more.
+
+**Tried, and did not work**
+
+- Evening the lists: three rounds, two dozen changes, ten new cards, some 3,000 matches, and still 15 of 28 pairings beyond 60 to 40. The last rebuilt lists went from 42, 43 and 35 to 39, 32 and 37 on fresh deals. Red a card or two weaker was not tried.
+- Looking through their whole next turn: 54.8 ± 5.8, for up to 4.4 s a move instead of 0.2 in the slowest tenth. Not taken; the branch `saved/cards-mtg-control` holds it.
+- Four times the search in its own turn: 27 of 60 against 28 of 60 on the same deals. Sixteen new worths for cards, lands and answers at once: none clear of luck (101 matches).
+- A judge learned from quick matches: it named the winner 70 times of 100 there and the hand-made one 61, and was worse on positions from Hard's own matches.
+- Elixir against the empty library: Azorius 47 of 100 against Dimir and not 28, but 5 to 7 points less against creature decks, and no better over the field (branch `saved/cards-mtg-design`).
+- Another list for Izzet: twelve lists, 38 to 43 of 100 over the field. What helps against creatures hurts against control.
+- A stricter or looser mulligan: hands with two to four lands that the rule sends back win 44 of 100 when kept and 41 when sent back (470 deals).

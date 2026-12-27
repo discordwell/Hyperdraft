@@ -253,6 +253,8 @@ function Rest({ names, cards, lit }: { names: string[]; cards: Record<string, Pa
   const each = Math.ceil(sorted.length / COLUMNS);
   const width = Math.min(190, (room.w - (COLUMNS - 1) * 8) / COLUMNS);
   const step = Math.max(width * 0.1, Math.min(width * 0.165, (room.h - 30 - width * 1.4) / Math.max(1, each - 1)));
+  /** The last of a pile lies open. Where it would reach under the button that begins the match, the whole pile ends above it. */
+  const cut = (pile: number) => room.h > 0 && (pile - 1) * step + width * 1.4 > room.h;
   return (
     <section className="dr-rest" data-drop="rest">
       <h3><OutOf count={names.length} /></h3>
@@ -260,7 +262,7 @@ function Rest({ names, cards, lit }: { names: string[]; cards: Record<string, Pa
         {Array.from({ length: COLUMNS }, (_, k) => (
           <div key={k} className="dr-stack-cards">
             {sorted.slice(k * each, (k + 1) * each).map((n, i, pile) => (
-              <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-card" data-glide={n} style={{ '--i': i } as CSSProperties}>
+              <div key={n} {...asCard(n)} {...asMeant(lit, n)} className="dr-card" data-glide={n} data-cut={cut(pile.length) ? '' : undefined} style={{ '--i': i, '--open': `${Math.max(26, room.h - i * step)}px` } as CSSProperties}>
                 <MagicFace id={n} card={cards[n]} size="hand" />{i < pile.length - 1 && <span className="dr-title" data-frame={frameOf(cards[n])} aria-hidden><b>{n}</b><Cost of={cards[n].cost} /></span>}
               </div>
             ))}
