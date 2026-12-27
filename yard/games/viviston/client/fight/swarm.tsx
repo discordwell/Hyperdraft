@@ -17,7 +17,7 @@ import { type Fight, foeOf, isWound, type Move, moveOf } from "./seam.ts";
 import type { Stage } from "./stage.ts";
 
 export const SWARM_CSS = `
-/* While one of them says what it is, the others step back: they lie over the page, and over its words too. */ body:has(#yard-tip[style*="visibility: visible"]) .hfs-tag:not(:hover) { opacity: 0; }
+/* While one of them says what it is, the others step back, and so does the line of teaching: they lie over the page, and over its words too. */ body:has(#yard-tip[style*="visibility: visible"]) :is(.hfs-tag:not(:hover), .hff-note) { opacity: 0; }
 .hfs { position: fixed; inset: 0; z-index: 3; pointer-events: none; font: 700 17px/1.15 "Averia Serif", serif; color: #fbf1e4; transition: opacity .25s; } .hfs[data-busy="true"] { opacity: .55; } /* Her parts and the chart lie over the fight, and over what is said in it. */ :root:has(.hf-opens) .hfs { visibility: hidden; }
 .hf-forty { --q: 9px; display: grid; grid-template-columns: repeat(10, var(--q)); gap: 2px; margin-right: 7px; } .hf[data-form="phone"] .hf-forty { --q: 6px; gap: 1.5px; margin-right: 3px; } .hf-forty i { width: var(--q); height: var(--q); box-sizing: border-box; background: #574a5e; transition: background .4s; }
 .hf-forty i[data-is="lit"] { background: #ffd98f; } .hf-forty i[data-is="black"] { background: #050308; border: 1px solid #cdb3b4; }
