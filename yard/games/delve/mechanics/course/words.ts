@@ -460,7 +460,7 @@ const OPENS: readonly { readonly on: RegExp; readonly first: (m: RegExpExecArray
   { on: /^Give (\d+ [A-Z][a-z]+)(?:, | |$)(.*)$/, first: (m) => [m[1]!, m[2]!] },
   { on: /^Give (every[a-z ]*?|the last foe) (\d+ [A-Z][a-z]+)(.*)$/, first: (m) => [m[2]!, `${m[1]}${m[3]}`] },
   { on: /^(The next card|Cards to its right|Tools to its right) gains? (a|\d+) (levels?)(.*)$/, first: (m) => [`+${m[2] === "a" ? 1 : m[2]} ${m[3]}`, `${m[1]!.toLowerCase()}${m[4]}`] },
-  { on: /^(The next card|Cards to its right) activates? twice(.*)$/, first: (m) => ["Activate", `${m[1]!.toLowerCase()} twice${m[2]}`] },
+  { on: /^((?:The next card|Cards to its right) activates?) twice(.*)$/, first: (m) => ["Twice", `${m[1]!.toLowerCase()}${m[2]}`] },
   { on: /^Light (every foe.*)$/, first: (m) => ["Light", m[1]!] },
   // 2026-12-24: the cards that ask where they lie.
   { on: /^Hit for (\S+?)( times| of)? (the health .*)$/, first: (m) => [`Hit ${m[1]}${m[2] === " times" ? "×" : ""}`, `${m[2] === " of" ? "of " : ""}${m[3]}`] },
