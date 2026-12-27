@@ -166,6 +166,15 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 - P39. ~~"Go without me. I own the building.", word for word from two bosses.~~ mended: each owner has a reason of their own
 - P40. ~~Another list: the boss who mows in came to rest with his words over the face of the grey man in the street.~~ mended: he stops before him
 - P41. ~~"+$23 Pressed Chinos ♥ +8 Bathrobe +4": the chinos named for the whole sum, or with no number at all, and the numbers 2 px higher than the words.~~ mended: "+$23 (Pressed Chinos $6)"
+- P42. ~~The last line of a won run, about the app that gets one up at five, answered an offer nobody had made.~~ mended: a striver offers it on the way, and he says no
+- P43. ~~Every lost run ended in the same picture.~~ mended: that city, whoever beat him, and the sign in his hand comes down
+- P44. ~~A run that is won ended at a bed like any other.~~ mended: the last night bus, a striver at the wheel, the two of them asleep in the seats; her cap on the pillow
+- P45. ~~On the bus nobody could tell who was speaking, or from where.~~ mended: whoever speaks stands outside at the stop and waves
+- P46. ~~Bryce, the first one beaten, worked for him and was never seen doing it.~~ mended: he sweeps, and he posts about it
+- P47. ~~The neighbour's list hung there by itself, and went on hanging there when a line had been taken.~~ mended: they hold it out, awake, and the curtain closes
+- P48. ~~Tess's line about the slippers was said to somebody in shoes.~~ mended: "Nice shoes. Whose?"
+- P49. ~~The last page counted days.~~ mended: it counts who signed
+- P50. ~~"Lunch with Dad", and no father anywhere.~~ mended: a chair is kept for him, with his card on it
 
 ## Great turns, and what they had cost
 

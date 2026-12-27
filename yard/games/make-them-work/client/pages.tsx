@@ -27,7 +27,7 @@ import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
 import { GEAR, slotOf, wornOf } from "../content/gear.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, listSays, postOf, wonBy, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, HOME_RIDE, LAST_NIGHT, MENTORS, PICKS, QUIET, RARE, RARITIES, RESTS, RIDES, SALES, SHUT, SLOT_NAMES, STOPS, WAY, farOf, listSays, postOf, wonBy, words } from "../content/words.ts";
 import { HERO as NAME, PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { BUILDINGS, GROUPS, PEOPLE, inSentence, readWho } from "../fight/people.ts";
@@ -36,7 +36,7 @@ import { useCarry } from "./carry.ts";
 import { CityPlan } from "./city.tsx";
 import { wareUid } from "./cues.ts";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Hanging, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
+import { Bedroom, BusHome, BusWindow, Elevator, FIRST_DAY, Face, GivenIn, Hanging, Him, Kitchen, Mower, Neighbour, Room, Shift, Striver, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
@@ -173,14 +173,16 @@ const ON_LAWN = { most: 5, high: 330, cards: 548, foot: 30, apart: 0.62, paces: 
 /** Everybody who signed in the fight that is just won, whoever sat at the top first. */
 const cameHome = (o: NonNullable<Model["obs"]>): readonly string[] => ((s) => o.own.signed.slice(-Math.min(ON_LAWN.most, Math.max(1, s === undefined ? 1 : metAt(o, s).length))).reverse())(o.chart.stops.find((s) => s.id === o.chart.at));
 
+/** Whoever has the whole act was in the building he is at. */
+const atTop = (o: NonNullable<Model["obs"]>): boolean => o.chart.stops.find((s) => s.id === o.chart.at)?.kind === "boss";
 /** The room is left as it was won, and the same people come along with mowers, in the light of the evening. The first of them has something to say about it, and stops where that hides nobody who stands in the street. */
-function OnTheLawn({ who, says, h, w, still }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly w: number; readonly still: boolean }) {
+function OnTheLawn({ who, says, h, w, still, sweeps }: { readonly who: readonly string[]; readonly says: string; readonly h: number; readonly w: number; readonly still: boolean; /** The first of them has a broom: it is the front step. */ readonly sweeps: boolean }) {
   const tall = h - ON_LAWN.foot, room = Math.min(w - 900, w * ON_LAWN.passer - 40 - tall * ON_LAWN.beside - ON_LAWN.says), step = Math.min(tall * ON_LAWN.apart, room / Math.max(1, who.length - 1));
   return (
     <div data-region="lawn" style={{ position: "absolute", left: 40, bottom: ON_LAWN.foot, height: tall }}>
       {who.map((id, i) => (
         <div key={`${id}${i}`} style={{ position: "absolute", left: room - i * step, bottom: 0 }}>
-          <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still}>
+          <Mower id={id} h={tall} paces={ON_LAWN.paces + i * 0.4} seed={i} still={still} broom={sweeps && i === 0}>
             {i === 0 && (
               <p data-words="story" style={{ position: "absolute", left: tall * ON_LAWN.beside, bottom: tall * 0.66, width: "max-content", maxWidth: ON_LAWN.says, boxSizing: "border-box", margin: 0, padding: "10px 14px", borderRadius: "12px 12px 12px 0", background: "var(--paper)", color: "var(--ink)", fontSize: 20, lineHeight: 1.2 }}>
                 {says}<b style={{ display: "block", fontSize: 16, marginTop: 4 }}>{PEOPLE[id]?.name}</b>
@@ -237,10 +239,10 @@ export function OfferPage(props: Props) {
     <>
     <Page
       {...props} region="reward" at="street" {...(phone ? { clear: true } : {})} part={LAWNS[phone ? "phone" : "desk"]} title={QUIET.title} says={<>{pays.length + heals.length > 2 ? "" : pays.length + heals.length > 0 ? QUIET.short : listSays(turnOf(obs))}{gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={`+$${gold + pays.reduce((n, x) => n + x.n, 0)}`} /></span>}{pays.map((x) => <Worn key={x.id} id={x.id} text={`$${x.n}`} of />)}{mended > 0 && <Back n={mended} />}{heals.map((x) => <Worn key={x.id} id={x.id} text={`${x.n}`} of />)}</>} over={<Evening still={still} />}
-      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), obs.chart.stops.find((s) => s.id === obs.chart.at)?.kind === "boss")} h={foot} w={w} still={still} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
+      foot={foot < 120 ? null : { h: foot, holds: <><OnTheLawn who={cameHome(obs)} says={postOf(turnOf(obs), atTop(obs))} h={foot} w={w} still={still} sweeps={atTop(obs) && obs.act === 1} /><div style={{ position: "absolute", right: 150, bottom: 20 }}>{none}</div></> }}
     >
       <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
-        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} />}
+        {beside >= 150 && <Neighbour w={beside} h={z.h} nth={obs.own.signed.length + obs.act} tall={obs.act > 1} taken={taken !== null} />}
         <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
           {cards.map((c, i) => (
             <span key={c.id} className="col" {...takes(c.id)} onClick={() => props.model.legal.has(`card:${c.id}`) && setTaken(c.id)} onPointerEnter={() => setNear(c)} onPointerLeave={() => setNear(null)} onFocus={() => setNear(c)} onBlur={() => setNear(null)} style={{ alignItems: "center", gap: 8, touchAction: "none", cursor: "grab", opacity: held?.id === c.id || (taken !== null && taken !== c.id) ? 0.3 : 1 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
@@ -427,11 +429,12 @@ export function EventPage(props: Props) {
 export function SeamPage(props: Props) {
   const { box: { size: { w, h } } } = props, page = placeOf(props.model, "seam"), him = looksOf(props.model), phone = useForm() === "phone";
   if (page === null || him === null) return null;
+  const owner = GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? "";
   return (
     <div data-region="seam">
-      <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} part={phone ? LOW_BUS : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} right={<Way at="on" />} picture={(w, h) => <BusWindow w={w} h={h} him={him} along={props.model.obs?.own.along ?? []} speaks={owner} part={phone ? LOW_BUS : undefined} />}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.seam} to {DAYS[props.model.obs?.act ?? 1]}</h1>
-        <p style={{ margin: 0 }}>{PEOPLE[GROUPS[props.model.obs?.chart.boss ?? ""]?.foes[0] ?? ""]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && him.gear.feet === undefined && <><br />{FIRST_RIDE}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
+        <p style={{ margin: 0 }}>{PEOPLE[owner]?.name}: "{MENTORS[(props.model.obs?.act ?? 1) - 1]}"{him.slippers === true && <><br />{FIRST_RIDE[him.gear.feet === undefined ? "slippers" : "shoes"]}</>}{RIDES[props.model.obs?.act ?? 0] !== undefined && <><br />{RIDES[props.model.obs!.act]}</>}</p>
         {page.mends > 0 && <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: phone ? 16 : "var(--fs-lg)" }}><Glyph name="health" size={phone ? 18 : 24} />The ride gives you {page.mends} patience back</span>}
       </Told>
       <Bar {...props} />
@@ -448,7 +451,7 @@ const TOLD = { desk: 430, phone: 318 } as const;
 const NAMED = { desk: 10, phone: 4 } as const;
 
 export function EndPage(props: Props) {
-  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", form = phone ? "phone" : "desk";
+  const { model: m, box: { size: { w, h } } } = props, phone = useForm() === "phone", form = phone ? "phone" : "desk", [home, goHome] = useState(false);
   const page = placeOf(m, "end"), him = looksOf(m);
   if (page === null || m.obs === null || him === null) return null;
   const end = ENDINGS[page.won ? "won" : "lost"];
@@ -456,12 +459,24 @@ export function EndPage(props: Props) {
   const mows = page.won ? [...m.obs.own.signed, ...(GROUPS[m.obs.chart.boss]?.foes ?? [])].reverse() : [];
   const named = [...new Set(mows)].slice(0, NAMED[form]), more = mows.length - named.length;
   const wide = w - TOLD[form], under = !page.won ? 0 : phone ? 54 : 96;
+  // From the last city to his own bed there is one more ride (letter 714, 2026-12-27). Who drives has signed, and is no owner.
+  const drives = m.obs.own.signed.find((who) => PEOPLE[who]?.rung !== "owner");
+  if (page.won && !home && drives !== undefined)
+    return (
+      <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
+        <Told w={w} h={h} right={<UiButton control="home" onClick={() => goHome(true)} style={{ minHeight: phone ? 44 : 52 }}>GO ON</UiButton>} picture={(w, h) => <BusHome w={w} h={h} him={him} drives={drives} others={[...new Set(m.obs!.own.signed)].filter((who) => who !== drives).slice(-3)} part={phone ? LOW_BUS : undefined} />}>
+          <h1 className="display" style={{ margin: 0, fontSize: phone ? 17 : "var(--fs-xl)", lineHeight: 1.1 }}>{WAY.home}</h1>
+          <p style={{ margin: 0 }}>{PEOPLE[drives]!.name}{HOME_RIDE}</p>
+        </Told>
+      </div>
+    );
+  const lostTo = m.obs.act > 1 ? metAt(m.obs, m.obs.chart.stops.find((s) => s.id === m.obs!.chart.at) ?? m.obs.chart.stops[0]!)[0] : undefined;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
-      <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
+      <div style={{ position: "absolute", left: 0, top: 0 }}>{page.won ? <LastPicture w={wide} h={h - under} him={him} mows={mows} /> : lostTo !== undefined ? <GivenIn town={townOf(m.obs)} beaten={lostTo} w={wide} h={h} him={him} part={GIVEN_IN} /> : <Room at="5:00" w={wide} h={h} him={him} mows={[]} part={ENDS} />}</div>
       {under > 0 && <p data-region="mows" data-words="story" style={{ position: "absolute", left: 0, bottom: 0, width: wide, height: under, margin: 0, boxSizing: "border-box", padding: phone ? "0 10px" : "0 32px", display: "grid", alignContent: "center", textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.3 }}><span><b>On the lawn:</b> {named.map((id) => PEOPLE[id]?.name).join(", ")}{more > 0 && `, and ${more} more round the back`}.</span></p>}
       <div className="col" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: TOLD[form], boxSizing: "border-box", padding: phone ? "50px 8px 8px" : 24, alignItems: "center", justifyContent: "center", gap: phone ? 6 : 16, overflowY: "auto" }}>
-        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length, m.obs.tally.turns) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{end.says}</p>
+        <p data-words="story" style={{ margin: 0, textAlign: "center", textWrap: "balance", fontSize: phone ? 14 : "var(--fs-lg)" }}>{page.won ? wonBy(mows.length) : farOf(m.obs.act, cityName(cityOf(m.obs.chart)), m.obs.own.signed.length)}<br />{end.says}</p>
         <EndingParts title={end.title} />
       </div>
       {m.shell.undoDepth > 0 && <UndoButton style={{ position: "absolute", ...CORNER[phone ? "phone" : "desk"] }} />}
@@ -470,7 +485,7 @@ export function EndPage(props: Props) {
 }
 
 /** Both sides of the last pictures are bare wall by a few dots, which may go to make them larger. */
-const ENDS = { x0: 3, x1: 372 } as const;
+const ENDS = { x0: 3, x1: 372 } as const, GIVEN_IN = { x0: 88, x1: 368, y0: 0, y1: 226 } as const;
 /** How long the two of them laugh before she picks up the tag, and how long the two photographs' faces are side by side, ms. */
 const LAUGHS = 6500, LOOKS = 9500;
 /**
