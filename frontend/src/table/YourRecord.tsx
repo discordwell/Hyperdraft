@@ -70,9 +70,15 @@ export function YourRecord({ game, of, level, few = false }: Props) {
         {shown.map((e) => <i key={e.id} data-level={e.level} title={says(kind, e, totals[e.level])}><One of={Sign} one={e} /></i>)}
       </span>
       {row && <span className="t-record-now" role="img" aria-label={row} title={row}><Laurel /><b>{tally!.streak}</b><Laurel right /></span>}
-      {words && !few && <span className="t-record-told">{words}</span>}
+      {words && !few && <span key={words} ref={inside} className="t-record-told">{words}</span>}
     </span>
   );
+}
+
+/** What is told hangs under its mark, and is moved inside the page where that stands at the edge (Clankers on a phone: "Won on R", 2026-12-27). */
+function inside(el: HTMLElement | null): void {
+  const r = el?.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+  if (r && r.right > wide - 8) el!.style.translate = `${Math.max(8 - r.left, wide - 8 - r.right)}px 0`;
 }
 
 /** How it stands between you and the AI of yours you played last. */
