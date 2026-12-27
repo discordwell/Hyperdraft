@@ -1388,8 +1388,10 @@ export class Fight implements C {
   weighs(id: string, hs: readonly Arm[] = this.holders(id)): number {
     const live = this.foe(id), k = live && this.kind(live), own = this.thing(id)?.n ?? live?.hull ?? this.hand(id)?.grip ?? (id.charCodeAt(0) === 119 ? (this.s.wounds[ribOf(id)]?.n ?? 0) : 0);
     const all = (on: "multiplies" | "adds", other: "multipliesOther" | "addsOther"): readonly number[] => this.s.arms.flatMap((a) => this.defs(a).flatMap((d) => d.on[hs.includes(a) ? on : other]?.(this, a, d.n, id) ?? []));
-    const n = all("multiplies", "multipliesOther").reduce((p, x) => p * x, live && k?.hooks.weight !== undefined ? k.hooks.weight(this, live, k.n, own) : own);
-    return Math.max(0, Math.floor(all("adds", "addsOther").reduce((p, x) => p + x, n)));
+    // Whoever is aboard, too, for any throw of hers, held or not.
+    const crew = (on: "multiplies" | "adds"): readonly number[] => this.crew.flatMap((m) => (m.d.on[on] === undefined ? [] : Array.from({ length: this.times(m) }, () => m.d.on[on]?.(this, null, m.d.n, id) as number)));
+    const n = [...all("multiplies", "multipliesOther"), ...crew("multiplies")].reduce((p, x) => p * x, live && k?.hooks.weight !== undefined ? k.hooks.weight(this, live, k.n, own) : own);
+    return Math.max(0, Math.floor([...all("adds", "addsOther"), ...crew("adds")].reduce((p, x) => p + x, n)));
   }
   hurl(id: string, to: string, times = 1): void {
     this.toss(id, to, times, null);
@@ -1483,9 +1485,11 @@ export class Fight implements C {
         whole ||= r === "whole";
       }
     }
-    if (live && live.hull <= did) back = null;
+    /** It loses nothing by being thrown (`spares`). */
+    const spared = live !== undefined && hs[0] !== undefined && this.crew.some((m) => m.d.on.spares?.(this, hs[0] as Arm, m.d.n, id) === true);
+    if (live && live.hull <= did && !spared) back = null;
     /** The hands stay on this ship while it flies, and the one that threw it has had its act (asked for so, 2026-12-24). */
-    const swung = live !== undefined && s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true));
+    const swung = live !== undefined && (s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true)) || (hs[0] !== undefined && this.crew.some((m) => m.d.on.keepsHold?.(this, hs[0] as Arm, m.d.n, id) === true)));
     /** What it was thrown at, when nothing is left of it: it has broken on that. */
     let spentAt: string | null = null;
     this.ev.push({ t: "throw", id, to: at, n: way[0]?.m ?? 0 });
@@ -1495,7 +1499,7 @@ export class Fight implements C {
     // Last, so that whoever let go of it with this hand holds nothing by now.
     const again = held.length === 0 || swung ? by : back;
     if (again) this.threwOnly(again, id);
-    if (live) this.hurt(live, did, at);
+    if (live) { if (!spared) this.hurt(live, did, at); }
     else if (x) {
       if (back || (there && left > 0)) {
         x.n = whole ? x.n + gathered : Math.min(way.some((w) => w.took) ? left : x.n, left);

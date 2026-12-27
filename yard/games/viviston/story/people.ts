@@ -49,6 +49,12 @@ export const PEOPLE = {
   junho: { name: "Jun-ho Baek", was: "circus catcher, never missed a throw", from: "anywhere" },
   wiebke: { name: "Wiebke Harms", was: "butcher, split every wreck in two", from: "anywhere" },
   norm: { name: "Norm", was: "shoved ships around in dry dock", from: "anywhere" },
+
+  // Asked for so by the owner, 2026-12-27: more people, so that a run meets others than the last one.
+  oksana: { name: "Oksana Bilyk", was: "bottom of a nineteen-person human pyramid", from: "anywhere" },
+  achille: { name: "Achille Fontenot", was: "taught ballroom dancing for sixty years", from: "anywhere" },
+  dot: { name: "Dot Kowalski", was: "knocked ships down with other ships", from: "anywhere" },
+  tariq: { name: "Tariq Benali", was: "juggler, nine things in the air", from: "anywhere" },
 } as const satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
