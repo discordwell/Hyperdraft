@@ -442,9 +442,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-hards b { font-size: 21px; }
 .wk-hards p { margin: 3px 0 0; font-size: 18px; }
 .wk-abouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 44px; }
-.wk-aboutc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; }
-.wk-begin { display: flex; }
-.wk-begin > * + * { margin-left: -34px; }
+.wk-aboutc { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px 22px; align-items: center; }
+.wk-begin { display: flex; flex-wrap: wrap; gap: 10px; }
 .wk-aboutc h3 { margin-bottom: 6px; font: var(--w-head-weight) calc(28px * var(--w-k))/1 var(--w-head); text-transform: var(--w-head-case); letter-spacing: var(--w-head-space); }
 .wk-aboutc p { margin: 0 0 4px; font-size: 18px; }
 .wk-aboutc p + p:not(.wk-from) { color: var(--w-ink-2); font-style: italic; }
@@ -473,7 +472,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
   .wk-wd dt { width: 118px; } .wk-wd dd { margin-left: 126px; } .wk-arrow { width: 32px; } .wk-onetop { gap: 28px; } .wk-firsts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wk-allw { columns: 5; } .wk-tn, .wk-trow, .wk-tsum { grid-template-columns: 150px repeat(var(--w-turns, 8), minmax(0, 1fr)); } .wk-tn::before { left: 162px; }
   .wk-tc { padding: 8px 4px 7px 7px; } .wk-tc .wk-sg { padding: 0 5px; } .wk-ph { --ph: 200px; } .wk-abouts, .wk-wrongs { gap: 20px 30px; }
 }
-@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
+@container (max-width: 1150px) { .wk-firsts, .wk-steps, .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk-allw { columns: 4; } .wk-abouts { grid-template-columns: minmax(0, 1fr); } .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } .wk-found, .wk-found.wk-wide { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); right: ${D.gut}px; width: auto; } .wk-wide .wk-hits { columns: 1; } .wk-root h1 { font-size: calc(50px * var(--w-k)); } }
 
 /* a phone, and first what only its side lying down has */
 .wk-root${SMALL} { font-size: 16px; }
@@ -504,7 +503,7 @@ ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 1
 ${SMALL} .wk-onetop { gap: 18px; } [data-form="phone"] .wk-below { display: block; } ${SMALL} .wk-below .wk-pair { flex-wrap: wrap; row-gap: 10px; } ${SMALL} .wk-below .wk-side { max-width: none; margin-top: 14px; } [data-form="phone"] .wk-below .wk-arrow { width: 36px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
 ${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { --ph: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
-${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
+${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-aboutc { grid-template-columns: auto minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }
 /* a phone held upright: the line over the whole width, the shelf along the foot, and between them one column */

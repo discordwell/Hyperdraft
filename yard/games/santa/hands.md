@@ -7,20 +7,20 @@ The points of the players of 27 December 2026 on the live build, by their number
 - ~~D4: I pulled a Quick Fix onto the dog right after another card, and nothing happened; the card stayed in my hand  (also D5)~~ The hand stands still under the pointer that gave a card, so the last card was not yet where the next pull began. A pull that begins where a card is about to lie takes that card now, in the shell's hand for every game.
 - ~~D6: Force Quit reads "Deal 8 damage" while it deals 12, when the cards beside it already show the higher number~~ A card says what it deals to the foes that are there, and where that differs, from the least to the most. Force Quit says 12.
 - ~~D8: Follow Up in my hand reads "Deal 5 damage." and nothing else, and deals 28~~ The same as D6. Follow Up says "Deal 7 to 16 damage".
-- H1: in the wiki's Hints the cards lie over one another and cut off each other's words  (also P18)
+- ~~H1: in the wiki's Hints the cards lie over one another and cut off each other's words  (also P18)~~ The three cards lie side by side, each whole.
 - H3: the button SHOW ME THE SUBURBS lies over a "Hard fight" label
 - H6: the label over a card covers the heading TAKE A CARD
 - ~~H8: the wiki gives the Flaky Test 51 health on Hard, and mine had 60~~ The wiki gives the health that the foe has in each fight.
 - H9: the line about feeding covers what the Watchdog wants
-- P2: the tutorial's white frame lies across the words of the enlarged card
-- P3: the tutorial's banner covers the top of the enlarged card
-- P4: the tutorial's banner covers the enemy's coming hits while it speaks of them
-- P5: the enlarged card of the middle of the hand hides the enemy altogether
+- ~~P2: the tutorial's white frame lies across the words of the enlarged card~~ No ring is drawn round what lies under a card held up large, or under a sheet.
+- ~~P3: the tutorial's banner covers the top of the enlarged card~~ The line goes while a card is held up large.
+- ~~P4: the tutorial's banner covers the enemy's coming hits while it speaks of them~~ The line stands in two rows and ends before the foe and its hits.
+- ~~P5: the enlarged card of the middle of the hand hides the enemy altogether~~ A card for the table, held up large, leaves the foe in sight.
 - P6: the hand moves apart when a card is pressed, so the other cards are no longer where they were
-- P7: a line that says how to play the pressed card is covered by the tutorial's banner
+- ~~P7: a line that says how to play the pressed card is covered by the tutorial's banner~~ The same as P3.
 - P8: words lie on words while a card is held over the enemy
-- P9: a white frame lies across the row of coins on the present's sheet
-- P12: the tutorial's frame cuts through the words it points at
+- ~~P9: a white frame lies across the row of coins on the present's sheet~~ The same as P2.
+- ~~P12: the tutorial's frame cuts through the words it points at~~ The frame goes round the sack and its words.
 - P14: a second sound button stands on the menu button
 - P17: signs on the map are smaller than a finger
 - ~~P19: the first enemy's panel lies on the end of my own health bar~~ No plate begins before his own ends, on the phone and on a desk.
