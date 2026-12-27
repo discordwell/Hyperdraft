@@ -463,7 +463,7 @@ function useGoesIn(v: Pick<LineView, "times" | "stars">, plate: RefObject<HTMLSp
   }, [v.times.n]);
   return { piece, gone: () => setPiece(null) };
 }
-const PIECE_FRAMES = `@keyframes skate-piece-comes { from { transform: translateY(1.6em) scale(1.3); opacity: 0.2 } }
+const PIECE_FRAMES = `@keyframes skate-piece-comes { from { transform: translateY(-0.5em) scale(1.3); opacity: 0.2 } }
 @keyframes skate-piece-goes { to { transform: translateY(100%) scale(0.6); opacity: 0.35 } }`;
 
 /** What it comes to, at its end: the sum over it with the multiplier in its gold, and before it the star of an Ultimate. A card looked at has its piece at the multiplier's edge. */
