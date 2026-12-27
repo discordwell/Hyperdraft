@@ -1,46 +1,49 @@
-// Where several things can be done at one place, they come out beside it as small areas, and the pointer goes on to one of them.
+// Where several things can be done at one place, they come out beside it as small rings, and the pointer goes on towards one of them.
 // (The owner, 2026-12-27: "pop out like I hover over another hand and then 3 little areas appear, one to take it over one to grab
-// onto the main ship one to hold it".) Here is where they lie and how long they stay; what they are the board says (`stage.ts`).
+// onto the main ship one to hold it"; and on the same day: "I'd like the[m] to be circular rather than rectangular b/c everything else you grab is a circle".)
+// They lie on a bow round the hand, each act always in the same direction, and which of them is meant is told by the direction the pointer has gone in: nobody has
+// to hit one. Here is where they lie, which is meant and how long they stay; what they are the board says (`stage.ts`).
 
 import type { Spot } from "./arms-types.ts";
 import type { Move } from "./seam.ts";
 
-/** `of`: what it speaks of, which lights up with it. `says`: the number that decides. */
-export type Choice = { readonly move: Move; readonly title: string; readonly says: string; readonly of: string };
-/** By its middle. */
+/** `of`: what it speaks of, which lights up with it. `says`: the number that decides. `slot`: its place on the bow, from the top: 0 to have what is there, 1 to take it over or to do something to it, 2 to hold the hand there, 3, straight down to her, to let go. */
+export type Choice = { readonly move: Move; readonly title: string; readonly says: string; readonly of: string; readonly slot: number };
+export type Ring = Spot & { readonly r: number };
+/** A sign that is a box, by its middle, and whether a point is on it. */
 export type Box = Spot & { readonly w: number; readonly h: number };
-/** `of`: the thing they came out of, and `at` where that is. `now`: which of them it is as long as the pointer has gone to none; -1: none, and letting go does nothing. */
-export type Popped = { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly boxes: readonly Box[]; readonly now: number };
+export const inside = (b: Box, { x, y }: Spot, by = 0): boolean => Math.abs(x - b.x) <= b.w / 2 + by && Math.abs(y - b.y) <= b.h / 2 + by;
+/** `of`: the thing they came out of, and `at` where that is. `from`: where the pointer was as they came. `side`: 1 at its right, -1 at its left. `now`: which of them it is as long as the pointer has gone nowhere; -1: none, and letting go does nothing. */
+export type Popped = { readonly of: string; readonly at: Spot; readonly from: Spot; readonly side: 1 | -1; readonly choices: readonly Choice[]; readonly rings: readonly Ring[]; readonly now: number; readonly far: number; readonly near: number };
 
-/** So long the pointer is on a thing before they come out, so that a quick pull across it brings out nothing; and so long it rests on another thing on the way before that one's come instead, s. */
-export const OPENS = 0.1, SWITCHES = 0.4;
-/** Whoever goes further than this meanwhile is still on the way, px; with areas out it is a rest only where the pointer hardly moves, or those of the next hand came to whoever went slowly. */
-export const PASSES = 20, RESTS = 4;
+/** So long the pointer is on a thing before they come out, so that a quick pull across it brings out nothing, s; and so long none come there again once one has gone away from them. */
+export const OPENS = 0.1, RESTS = 0.6;
+/** Whoever goes further than this meanwhile is still on the way, px. */
+export const PASSES = 20;
 /** So long a hand rests on its own ship, never off it yet, before what it can do there comes out, s. */
 export const RESTED = 0.6;
-/** How far they stand off, and from one another, px. */
-const OFF = { desk: 58, phone: 46 } as const, GAP = 8, EDGE = 6;
+/** How large they are, how far off they lie, how far the pointer has to go before it means one, and how far off them they stay, px. */
+export const SIZE = { desk: { r: 38, off: 114, goes: 26, far: 200 }, phone: { r: 27, off: 82, goes: 22, far: 128 } } as const;
+const EDGE = 6, /** The first of them lies a little over the level of the hand and the others under it, for the numbers of a ship stand at its top and its left. */ FIRST = -20, STEP = 42, /** No direction this far off all of them means one, and this far off their middle it goes away from them. */ WIDE = 62, AWAY = 100;
+const rad = (deg: number): number => (deg * Math.PI) / 180, dir = (a: Spot, b: Spot): number => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180), far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-export const inside = (b: Box, { x, y }: Spot, by = 0): boolean => Math.abs(x - b.x) <= b.w / 2 + by && Math.abs(y - b.y) <= b.h / 2 + by;
-type Mark = Spot & { readonly r: number };
-const meets = (b: Box, m: Mark): boolean => Math.hypot(Math.max(0, Math.abs(m.x - b.x) - b.w / 2), Math.max(0, Math.abs(m.y - b.y) - b.h / 2)) < m.r;
-
-/** So many areas of this size at the right of `at`, one over the other, always in the same order and a little bent: so the hand learns them (they came out where there was room, now left, now right, and nobody's could, 2026-12-27). At the left only where they would leave the page, and over or under it where neither side has room or they would lie under the pointer. */
-export function lies(n: number, { w, h }: { readonly w: number; readonly h: number }, at: Spot, page: { readonly w: number; readonly h: number; readonly bar: number; readonly phone: boolean }, pointer: Mark): readonly Box[] {
-  const off = OFF[page.phone ? "phone" : "desk"], tall = n * h + (n - 1) * GAP, wide = n * w + (n - 1) * GAP, hold = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)), bend = (i: number): number => 12 * Math.abs(i - (n - 1) / 2);
-  const y0 = hold(at.y - tall / 2, page.bar + EDGE, page.h - EDGE - tall), x0 = hold(at.x - wide / 2, EDGE, page.w - EDGE - wide);
-  const ways = [1, -1].map((side) => Array.from({ length: n }, (_, i): Box => ({ x: at.x + side * (off + w / 2 - bend(i) + 12), y: y0 + h / 2 + i * (h + GAP), w, h }))).concat([-1, 1].map((side) => Array.from({ length: n }, (_, i): Box => ({ x: x0 + w / 2 + i * (w + GAP), y: at.y + side * (off + h / 2 - bend(i) + 12), w, h }))));
-  const fits = (all: readonly Box[]): boolean => all.every((b) => b.x - b.w / 2 >= EDGE && b.x + b.w / 2 <= page.w - EDGE && b.y - b.h / 2 >= page.bar + EDGE - 1 && b.y + b.h / 2 <= page.h - EDGE + 1 && !meets(b, pointer)); return ways.find(fits) ?? ways[0]!;
+/** Each at the place its act always has; where two would have one, the later goes on to the next that is free. */
+export function seated(all: readonly Omit<Choice, "slot">[], slots: readonly number[]): readonly Choice[] {
+  const had = new Set<number>(); return all.map((c, i) => { let slot = slots[i]!; while (had.has(slot)) slot++; had.add(slot); return { ...c, slot }; });
 }
-
-/** Whether the pointer is still about them: on the thing, on one of them, or on the way from the one to the other. As good menus have it: whoever goes slantwise to one of them crosses what lies between, and loses none. */
-export function keeps({ at, boxes }: Popped, p: Spot, near: number, /** So much further to every side: for whoever is on the way to them, slowly or in a bow (2026-12-27: whoever hesitated for 2.5 s lost them). */ wide = 0): boolean {
-  if (Math.hypot(p.x - at.x, p.y - at.y) <= near || boxes.some((b) => inside(b, p, 10))) return true;
-  if (wide > 0) return keeps({ at, boxes: boxes.map((b) => ({ ...b, w: b.w + 2 * wide, h: b.h + 2 * wide })), of: "", choices: [], now: -1 }, p, near + wide);
-  return round([...[0, 1, 2, 3, 4, 5].map((i) => ({ x: at.x + near * Math.cos((i * Math.PI) / 3), y: at.y + near * Math.sin((i * Math.PI) / 3) })), ...boxes.flatMap((b) => [-1, 1].flatMap((i) => [-1, 1].map((j) => ({ x: b.x + (i * b.w) / 2, y: b.y + (j * b.h) / 2 }))))]).every((a, i, all) => { const b = all[(i + 1) % all.length]!; return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= 0; });
+/** The rings of these acts round `at`: at its right, and at its left only where they and their words, so wide, have no room there. */
+export function fan(slots: readonly number[], words: number, at: Spot, page: { readonly w: number; readonly h: number; readonly bar: number; readonly phone: boolean }): { readonly side: 1 | -1; readonly rings: readonly Ring[] } {
+  const { r, off } = SIZE[page.phone ? "phone" : "desk"], lay = (side: 1 | -1): Ring[] => slots.map((s) => ({ x: at.x + side * off * Math.cos(rad(FIRST + s * STEP)), y: at.y + off * Math.sin(rad(FIRST + s * STEP)), r }));
+  const right = lay(1), left = lay(-1), side = Math.max(...right.map((q) => q.x)) + r + 8 + words <= page.w - EDGE || Math.min(...left.map((q) => q.x)) - r - 8 - words < EDGE ? 1 : -1, all = side === 1 ? right : left;
+  const top = Math.min(...all.map((q) => q.y - 1.3 * r)), low = Math.max(...all.map((q) => q.y + r)), down = Math.max(0, page.bar + EDGE - top) || Math.min(0, page.h - EDGE - low); return { side, rings: all.map((q) => ({ ...q, y: q.y + down })) };
 }
-/** The line round all of these points, turning as a clock does on the page. */
-function round(all: readonly Spot[]): readonly Spot[] {
-  const by = all.toSorted((a, b) => a.x - b.x || a.y - b.y), half = (some: readonly Spot[]): Spot[] => { const line: Spot[] = []; for (const p of some) { while (line.length > 1) { const a = line.at(-2)!, b = line.at(-1)!; if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 0) break; line.pop(); } line.push(p); } line.pop(); return line; };
-  return [...half(by), ...half(by.toReversed())];
+/** Which of them is meant: the one the pointer is on, else the one in whose direction it has gone, however far. `now` before it has gone anywhere, or to where none of them is. */
+export function meant({ from, rings, near, now }: Popped, p: Spot): number {
+  if (far(p, from) < near) return now; const on = rings.findIndex((q) => far(p, q) <= q.r + 4); if (on >= 0) return on;
+  const way = dir(from, p), all = rings.map((q, i) => ({ i, off: apart(way, dir(from, q)) })).toSorted((a, b) => a.off - b.off)[0]; return all === undefined || all.off > WIDE ? now : all.i;
+}
+/** Whether they stay: until the pointer has gone well past them, or back over the hand and away on the other side. */
+export function stands({ at, from, rings, near, far: most }: Popped, p: Spot): boolean {
+  if (far(p, from) < near || rings.some((q) => far(p, q) <= q.r + 14)) return true; const off = far(p, at); if (off > most) return false;
+  const middle = dir(at, { x: rings.reduce((n, q) => n + q.x, 0) / rings.length, y: rings.reduce((n, q) => n + q.y, 0) / rings.length }); return off < 1.6 * near || apart(dir(at, p), middle) <= AWAY;
 }

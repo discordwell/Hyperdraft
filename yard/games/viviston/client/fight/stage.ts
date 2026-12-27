@@ -67,7 +67,7 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Longer, Playing } from "./play.ts";
 import { freeing, play, runningIn } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { type Box, type Choice, inside, keeps, lies, OPENS, PASSES, type Popped, RESTED, RESTS, SWITCHES } from "./popout.ts";
+import { type Box, type Choice, fan, inside, meant, OPENS, PASSES, type Popped, RESTED, RESTS, seated, SIZE, stands } from "./popout.ts";
 import { type Area, areas, type Field, fieldAt, type Ground, type Up, within } from "./fields.ts";
 import { after, DARK, GOLD, STOWS, golden, letsGo, noted, trails, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
@@ -1928,31 +1928,32 @@ export class Stage {
   /** What has come out beside the thing under the pointer, where more than one act is to be had there. */
   private pop: Popped | null = null; private popsAt: { readonly of: string; readonly since: number; readonly at: Spot } | null = null;
   private leftOwn = false;
-  private get nearPop(): number { return this.finger ? 48 : 40; }
-  private chosen(out: Popped): number { const i = out.boxes.findIndex((b) => inside(b, this.mouse, 4)); return i < 0 ? out.now : i; }
-  /** Brings them out, keeps them there, and takes them away again; asked once in every picture. */
+  private chosen(out: Popped): number { return meant(out, this.mouse); }
+  /** The one that has just gone, and since when: it goes back into the hand, and nothing comes out there again at once. */
+  private popWent: { readonly pop: Popped; readonly since: number } | null = null; private popSince = 0;
+  /** Brings them out, keeps them there, and takes them away again; asked once in every picture. As long as they are out nothing else is met (the owner, 2026-12-27: "It's still finicky"). */
   private pops(): void {
-    const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { this.pop = this.popsAt = null; this.leftOwn = false; return; }
+    const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { if (this.pop !== null) this.popWent = { pop: this.pop, since: this.now }; this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
-    const near = this.pop === null ? 0 : Math.min(...this.pop.boxes.map((b) => Math.hypot(Math.max(0, Math.abs(mouse.x - b.x) - b.w / 2), Math.max(0, Math.abs(mouse.y - b.y) - b.h / 2)))); if (this.towards.at.x !== mouse.x || this.towards.at.y !== mouse.y) this.towards = { at: mouse, far: near, comes: near < this.towards.far };
-    const stays = this.pop !== null && this.outStays(this.pop); if (this.pop !== null && !stays) this.pop = null;
-    if (this.pop !== null && this.pop.boxes.some((b) => inside(b, mouse, 10))) { this.popsAt = null; return; }
-    const it = this.several(); if (it === null || it.choices.length < 2 || it.of === this.pop?.of) { this.popsAt = null; return; }
-    if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > (stays ? RESTS : PASSES)) this.popsAt = { of: it.of, since: this.now, at: mouse };
-    if (this.now - this.popsAt.since < (stays ? SWITCHES : early ? RESTED : OPENS)) return;
-    const t = this.t, px = this.popPx; t.save(); t.font = font(px); const w = Math.max(this.phone ? 104 : 150, ...it.choices.map((c) => Math.max(t.measureText(c.title).width, t.measureText(c.says).width) + 3.4 * px)); t.restore();
-    this.pop = { of: it.of, at: it.at, choices: it.choices, now: it.now, boxes: lies(it.choices.length, { w, h: this.phone ? 48 : 58 }, it.at, { w: this.w, h: this.h, bar: this.bar, phone: this.phone }, { ...mouse, r: this.finger ? 30 : 10 }) }; this.popsAt = null; this.o.say({ t: "over" });
+    if (this.pop !== null) { if (this.outStays(this.pop)) { this.popsAt = null; return; } this.popWent = { pop: this.pop, since: this.now }; this.pop = null; }
+    const it = this.several(); if (it === null || it.choices.length < 2 || (it.of === this.popWent?.pop.of && this.now - this.popWent.since < RESTS)) { this.popsAt = null; return; }
+    if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > PASSES) this.popsAt = { of: it.of, since: this.now, at: mouse };
+    if (this.now - this.popsAt.since < (early ? RESTED : OPENS)) return;
+    const size = SIZE[this.phone ? "phone" : "desk"], words = Math.max(...it.choices.map((c) => this.popWords(c).wide)), { side, rings } = fan(it.choices.map((c) => c.slot), words, it.at, { w: this.w, h: this.h, bar: this.bar, phone: this.phone });
+    this.pop = { of: it.of, at: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: size.goes, far: size.far }; this.popSince = this.now; this.popWent = null; this.popsAt = null; this.o.say({ t: "over" });
   }
-  /** How far the pointer is from the nearest of the areas, and whether it comes nearer: then they stay a little beyond the way to them as well. */
-  private towards: { readonly at: Spot; readonly far: number; readonly comes: boolean } = { at: { x: 0, y: 0 }, far: Infinity, comes: false };
-  private outStays(out: Popped): boolean { return keeps(out, this.mouse, this.nearPop, this.towards.comes ? 26 : 0); }
+  private outStays(out: Popped): boolean { return stands(out, this.mouse); }
+  /** What stands beside one of them: its name in lines, and under it what comes of it, where that is no number for the gap of its ring. */
+  private popWords(c: Choice): { readonly lines: readonly string[]; readonly wide: number; readonly under: boolean } {
+    const { t } = this, px = this.popPx; t.save(); t.font = font(px); const under = c.says.length > 6, lines = [...fold(t, c.title, this.phone ? 96 : 118, px), ...(under ? fold(t, c.says, this.phone ? 96 : 118, px) : [])], wide = Math.max(...lines.map((q) => t.measureText(q).width)); t.restore(); return { lines, wide, under };
+  }
   private get popPx(): number { return this.phone ? 13 : Math.max(17, 17 * this.z); }
   /** The acts of the hand that is up with what is under the pointer, where there are several: with another hand at work, with a wounded bay that has a container in it, with a ship that it can do more to than hold. */
   private several(q: { readonly g: Ground; readonly up: Up } | null = this.ground): { readonly of: string; readonly at: Spot; readonly choices: readonly Choice[]; readonly now: number } | null {
     const v = this.asSeen; if (q === null || !(["hand", "gift", "load"] as readonly string[]).includes(q.up.what)) return null; const { up, g } = q, { mouse, z } = this, here = fieldAt(g, up, mouse), own = this.moves.filter((m) => m.who === up.id), takes = (to: string | null): Move | undefined => own.find((m) => m.to === to && TAKES_HOLD.has(m.verb));
-    const holdIt = (id: string | null): string => (thingOf(v, id) !== undefined ? "Hold it too" : `Hold ${noun(id)}`), noun = (id: string | null): string => (foeOf(v, id) !== undefined ? "the ship" : isWound(id ?? "") ? "the wound" : handOf(v, id) !== undefined ? "the other hand" : `the ${thingOf(v, id) === undefined ? "bay" : this.o.rules.noun(thingOf(v, id)!)}`), out = (of: string, at: Spot, all: readonly (Choice | null)[], now: string | undefined): ReturnType<Stage["several"]> => { const choices = all.flatMap((c) => (c === null ? [] : [c])); return choices.length === 0 ? null : { of, at, choices, now: choices.findIndex((c) => c.move.key === now) }; };
+    const holdIt = (id: string | null): string => (thingOf(v, id) !== undefined ? "Hold it too" : `Hold ${noun(id)}`), noun = (id: string | null): string => (foeOf(v, id) !== undefined ? "the ship" : isWound(id ?? "") ? "the wound" : handOf(v, id) !== undefined ? "the other hand" : `the ${thingOf(v, id) === undefined ? "bay" : this.o.rules.noun(thingOf(v, id)!)}`), out = (of: string, at: Spot, all: readonly (Omit<Choice, "slot"> | null)[], now: string | undefined): ReturnType<Stage["several"]> => { const some = all.flatMap((c) => (c === null ? [] : [c])), choices = seated(some, some.map(({ move: m }) => (m === up.home ? 3 : m.verb === "pass" || !TAKES_HOLD.has(m.verb) ? 1 : handOf(v, m.to) !== undefined ? 2 : 0))); return choices.length === 0 ? null : { of, at, choices, now: choices.findIndex((c) => c.move.key === now) }; };
     /* by name: of the hands of a chain two areas read alike (2026-12-27) */ const named_ = (a: Hand): string => `Hold the ${this.o.rules.name(a).replace(/^The /, "")}`;
-    const one = (m: Move | undefined, title: string, of: string): Choice | null => (m === undefined ? null : { move: m, title, says: this.decides(m), of });
+    const one = (m: Move | undefined, title: string, of: string): Omit<Choice, "slot"> | null => (m === undefined ? null : { move: m, title, says: this.decides(m), of });
     const far = (a: Hand): number => { const d = this.fromHand(a, mouse), n = this.onWrist(a); return Math.min(d === null ? Math.hypot(this.p(a.id).x - mouse.x, this.p(a.id).y - mouse.y) - 26 * z : Math.min(d.hand, /* its arm too, where it is seen over her, but the hand of another before that */ mouse.y < g.roof(mouse.x) ? Math.max(0.5, d.arm) : Infinity), n === null ? Infinity : Math.hypot(n.x - mouse.x, n.y - mouse.y) - 13 * z); }, /* so far round its fingers, its wrist and its number: 4 px beside them nothing came (2026-12-27) */ reach = this.finger ? 26 : 18;
     /* right on a ship that has a use for it: there the hands of others are only met on themselves */ const elsewhere = here?.move != null && foeOf(v, here.on) !== undefined && (g.ships.find((s) => s.id === here.on)?.off(mouse) ?? 1) <= 0;
     /* and right on a thing or a blow that can be taken: there it is that, unless the palm of the other hand is nearer */ const lies_ = here?.move == null || here.on === null ? null : thingOf(v, here.on)?.home === null ? this.p(here.on) : here.on[0] === "x" ? (this.incoming.get(here.on) ?? null) : null, offThing = lies_ === null ? Infinity : Math.hypot(lies_.x - mouse.x, lies_.y - mouse.y);
@@ -4453,7 +4454,7 @@ export class Stage {
     const px = this.phone ? 13 : Math.max(16, 19 * z), to = m?.to ?? no?.to ?? null, by = to === null ? undefined : this.home.get(to), at = by === undefined || to === null || (this.finger && Math.hypot(by.x - this.mouse.x, by.y - this.mouse.y) > 80) ? { ...this.mouse, r: 60 * z } : { x: by.x, y: by.y, r: this.radius(to) + 26 * z };
     t.save(); t.font = font(px);
     // The place before the rib where a container off her back will stand is what "this rib" points at.
-    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.boxes ?? []).flatMap((b) => [-0.4, 0, 0.4].map((k) => ({ x: b.x + k * b.w, y: b.y, r: 0.6 * b.h }))), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? [] : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
+    const front = m === null || m.to === null || thingOf(v, m.to)?.home == null ? null : (thingOf(o.then, m.to)?.rib ?? null), clear = [...(this.pop?.rings ?? []), ...(this.finger ? hidden(this.mouse) : []), ...(this.phone ? [] : this.readable), ...this.drifting, ...this.armNames(v), ...(front === null ? [] : [{ ...this.frontOf(front), r: 48 * z }])];
     // Two halves have a line each: what the hand leaves over what it takes, and the throw over how to hold the ship.
     const lines = [...(text === null ? [] : m === null ? fold(t, text, px * (this.finger ? 12 : 17), px, "serif", 700) : m.verb === "move" || waits ? text.split(/(?<=\.) /) : [text]), ...hull, ...price], w = Math.max(...lines.map((q) => t.measureText(q).width)) + px * 1.5, h = px * (0.6 + 1.2 * lines.length), p = this.beside(at, w, h, m === null ? clear : clear.concat(this.legalFor(grab.by).flatMap((q) => (q.to === m.to && q.key !== m.key ? this.spot(q) ?? [] : []))), null, this.finger);
     t.fillStyle = "rgba(13,23,25,.9)"; t.beginPath(); t.roundRect(p.x, p.y, w, h, [4 * z, 13 * z, 5 * z, 11 * z]); t.fill();
@@ -4526,18 +4527,21 @@ export class Stage {
   private shines(): void { if (this.o.her.rests !== true) return; const all = [...this.kindled].map((q) => q.join(" ")).sort().join(); if (all !== this.shone) { this.shone = all; this.o.her.tell({ lights: Object.fromEntries(this.kindled) }); } this.kindled = new Map(); }
   /** From the place before a rib down to that rib, as a path. */
   private belongs(t: CanvasRenderingContext2D, rib: number, s: Spot): void { const z = this.z, p = this.rib(rib); t.moveTo(s.x, s.y + 40 * z); t.lineTo(p.x, p.y - 36 * z); t.moveTo(p.x + 58 * z, p.y); t.ellipse(p.x, p.y, 58 * z, 36 * z, 0, 0, 7); }
-  /** The areas that have come out, each tied to the thing they are about by a line; the one the pointer is on stands out. */
+  /** What has come out: a ring for each act, as the ring of a ship, with its sign in it, its number in the gap at the top and its name beside it. The one that is meant is whole, blue and a little larger (asked for so by the owner, 2026-12-27: "circular rather than rectangular b/c everything else you grab is a circle"). */
   private drawsPop(t: CanvasRenderingContext2D, v: Fight): void {
-    const { pop: out, z } = this; if (out === null || this.busy || this.grab === null) return; const px = this.popPx, hot = this.chosen(out), on = out.boxes.some((b) => inside(b, this.mouse, 4)); t.save(); t.lineJoin = t.lineCap = "round";
-    for (const b of out.boxes) { const from = Math.atan2(b.y - out.at.y, b.x - out.at.x), r = 16 * z; for (const [wide, color] of [[5, "rgba(13,23,25,.9)"], [2, C.chalk]] as const) { t.strokeStyle = color; t.lineWidth = wide; t.beginPath(); t.moveTo(out.at.x + r * Math.cos(from), out.at.y + r * Math.sin(from)); t.lineTo(b.x, b.y); t.stroke(); } }
+    const went = this.popWent, out = this.pop ?? went?.pop ?? null; if (out === null || this.busy) return; const { z, phone } = this, past = this.o.calm ? 1 : Math.min(1, (this.now - (this.pop !== null ? this.popSince : went!.since)) / 0.1), how = this.pop !== null ? 1 - (1 - past) ** 2 : 1 - past; if (this.pop === null && how <= 0) return;
+    const px = this.popPx, hot = this.pop === null ? -1 : this.chosen(out), ink = "#f4eddf", paper = "rgba(13,23,25,.93)"; t.save(); t.lineJoin = "round"; t.lineCap = "butt"; t.globalAlpha *= how;
     t.strokeStyle = `rgb(${FIELD.ours})`; t.lineWidth = 3; t.beginPath(); t.arc(out.at.x, out.at.y, 24 * z, 0, 7); t.stroke();
-    out.boxes.forEach((b, i) => {
-      const c = out.choices[i]!, lit = i === hot, harm = this.hurts(c.move), k = lit && on ? 1.06 : 1, w = b.w * k, h = b.h * k, color = `rgb(${harm ? FIELD.harm : FIELD.ours})`; t.fillStyle = "rgba(13,23,25,.96)"; t.beginPath(); t.roundRect(b.x - w / 2, b.y - h / 2, w, h, 5); t.fill(); t.lineWidth = lit ? (on ? 4 : 2.6) : 1.5; t.strokeStyle = lit ? color : C.chalk; t.stroke();
-      const r = 0.95 * px, x = b.x - w / 2 + 1.45 * px, a = handOf(v, c.of), f = foeOf(v, c.of), of = f?.kind ?? (thingOf(v, c.of)?.kind === "wreck" ? thingOf(v, c.of)!.of : null), im = of == null ? null : outline(of, 2.1 * r, lit ? color : C.chalk);
-      if (im !== null) { const high = (2.1 * r * im.height) / im.width; t.drawImage(im, x - 1.05 * r, b.y - high / 2, 2.1 * r, high); }
-      else if (c.move.verb === "pass") { /* two hands: one comes and one goes */ const big = 1.15 * r; t.save(); t.globalAlpha *= 0.38; lay(t, [{ icon: "holds" }], { x: x + 0.62 * r, y: b.y - 0.42 * r }, big, "center", C.chalk); t.restore(); lay(t, [{ icon: "holds" }], { x: x - 0.45 * r, y: b.y + 0.3 * r }, big, "center", lit ? color : C.chalk); }
-      else lay(t, [{ icon: a !== undefined ? "clasps" : isWound(c.of) ? "bleeds" : "box" }], { x, y: b.y }, 1.5 * r, "center", lit ? color : C.chalk);
-      const at = x + 1.35 * px, two = c.says !== ""; write(t, c.title, at, b.y - (two ? 0.62 * px : 0), px, lit ? color : "#ffffff", "left"); if (two) { t.save(); if (c.says === NOTHING) t.globalAlpha *= 0.55; write(t, c.says, at, b.y + 0.72 * px, (c.says === NOTHING ? 0.95 : 1.15) * px, lit && c.says !== NOTHING ? color : "#ffffff", "left"); t.restore(); }
+    out.choices.forEach((c, i) => {
+      const q = out.rings[i]!, lit = i === hot, harm = this.hurts(c.move), r = q.r * (lit ? 1.1 : 1) * (0.5 + 0.5 * how), x = out.at.x + (q.x - out.at.x) * how, y = out.at.y + (q.y - out.at.y) * how, color = `rgb(${harm ? FIELD.harm : FIELD.ours})`, words = this.popWords(c), says = words.under ? "" : c.says, high = 1.12 * px;
+      t.fillStyle = paper; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill(); t.font = font(high); const gap = says === "" ? 0 : (t.measureText(says).width / 2 + 5) / r, from = -Math.PI / 2 + gap, to = 1.5 * Math.PI - gap, wide = lit ? 5 : 2.6;
+      if (lit) { t.strokeStyle = color; t.lineWidth = wide; t.beginPath(); t.arc(x, y, r, from, to); t.stroke(); } else { const n = Math.max(8, Math.round((r * (to - from)) / 15)), one_ = (to - from) / n; t.strokeStyle = ink; t.lineWidth = wide; for (let k = 0; k < n; k++) { t.beginPath(); t.arc(x, y, r, from + (k + 0.14) * one_, from + (k + 0.86) * one_); t.stroke(); } }
+      const big = 0.98 * r, a = handOf(v, c.of), f = foeOf(v, c.of), of = f?.kind ?? (thingOf(v, c.of)?.kind === "wreck" ? thingOf(v, c.of)!.of : null), im = of == null ? null : outline(of, 1.3 * r, lit ? color : ink);
+      if (im !== null) { const tall = (1.3 * r * im.height) / im.width; t.drawImage(im, x - 0.65 * r, y - tall / 2, 1.3 * r, tall); }
+      else if (c.move.verb === "pass") { /* two hands: one comes and one goes */ t.save(); t.globalAlpha *= 0.38; lay(t, [{ icon: "holds" }], { x: x + 0.3 * r, y: y - 0.2 * r }, 0.8 * r, "center", ink); t.restore(); lay(t, [{ icon: "holds" }], { x: x - 0.22 * r, y: y + 0.16 * r }, 0.8 * r, "center", lit ? color : ink); }
+      else lay(t, [{ icon: a !== undefined ? "clasps" : isWound(c.of) ? "bleeds" : "box" }], { x, y }, big, "center", lit ? color : ink);
+      if (says !== "") { t.save(); if (says === NOTHING) t.globalAlpha *= 0.6; write(t, says, x, y - r, high, lit && says !== NOTHING ? color : "#ffffff"); t.restore(); }
+      words.lines.forEach((line, k) => write(t, line, x + out.side * (r + 7), y + (k - (words.lines.length - 1) / 2) * 1.02 * px, px, lit ? color : "#ffffff", out.side === 1 ? "left" : "right"));
     });
     t.restore();
   }
