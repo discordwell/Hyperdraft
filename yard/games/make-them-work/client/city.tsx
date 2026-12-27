@@ -8,7 +8,8 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { usePointedStop, waysBy } from "../../../packages/shell/src/ui/map-ways.ts";
 import { RunMap } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { WAY } from "../content/words.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { BUS, WAY } from "../content/words.ts";
 import type { GroundFacts, Looks } from "./figure/index.tsx";
 import { Ground, Him } from "./figure/index.tsx";
 import type { Plan } from "./plans.ts";
@@ -29,7 +30,8 @@ function lay(from: Plan, map: MapFacts, w: number, h: number, act: number, mown:
   const last = Math.max(...map.stops.map((s) => s.row ?? 0));
   const inRow = (row: number): number => map.stops.filter((s) => s.row === row).length;
   const place = new Map(map.stops.map((s) => [s.id, [(s.row ?? 0) / last, (s.col ?? 0) - (inRow(s.row ?? 0) - 1) / 2] as Pt]));
-  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, y * h] as const)(onPlan(plan, u, v));
+  // The lowest stop has its words under it.
+  const px = ([u, v]: Pt): Pt => (([x, y]) => [x * w, Math.min(y * h, h - (h < LOW ? 46 : 84))] as const)(onPlan(plan, u, v));
   const ways = map.paths.map(([from, to]) => {
     const [[u0, v0], [u1, v1]] = [place.get(from)!, place.get(to)!];
     const line = Array.from({ length: STEPS + 1 }, (_, i): Pt => {
@@ -77,6 +79,12 @@ const GROUNDS: Readonly<Record<string, { readonly ground: string; readonly ink: 
   shop: { ground: "var(--game-amber)", ink: "var(--ink)", round: true }, rest: { ground: "var(--game-moss)", ink: "var(--paper)", round: true }, unknown: { ground: "var(--paper)", ink: "var(--ink)", round: true },
 };
 
+/** The night bus, parked beside the stop it waits at. */
+function Bus(props: { readonly x: number; readonly y: number; readonly size: number; readonly dim: boolean }) {
+  const tip = useTip({ title: WAY.seam, line: BUS }, { focusable: false });
+  return <span {...tip} role="img" aria-label={`${WAY.seam}. ${BUS}`} style={{ position: "absolute", left: props.x, top: props.y, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid", opacity: props.dim ? 0.35 : 1 }}><Glyph name="bus" size={props.size} /></span>;
+}
+
 export function CityPlan(props: { readonly map: MapFacts; readonly city: string; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly him: Looks; readonly act: number; /** The stops with a lawn that is mown. */ readonly mown: readonly string[]; readonly signs: (id: string) => { readonly hour: string; readonly what: string; readonly bus: boolean } }) {
   const { map, w } = props, phone = useForm() === "phone";
   // The key to the signs stands under the plan where there is no room for a word at every stop.
@@ -94,7 +102,9 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
     if (been.get(from) !== undefined || been.get(to) !== undefined) return { ink: "var(--paper)", w: 5, dim: 0.35 };
     return { ink: "var(--paper)", w: 9, dim: 1 };
   };
-  const size = phone ? 38 : 66, him = phone ? 64 : 104, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
+  // A stop with somebody in it goes by the name of the house; the kit then says what kind of stop it is, and who is there.
+  const who = Object.fromEntries(map.stops.filter((s) => s.kind === "fight" || s.kind === "hard" || s.kind === "boss").map((s) => [s.id, { name: props.signs(s.id).what, head: () => null }]));
+  const size = phone ? 38 : 66, him = phone ? 56 : 84, wide = Math.min(160, (w / (Math.max(...map.stops.map((s) => s.row ?? 0)) + 1)) * 0.98), here = map.at === null ? null : laid.at(map.at!);
   return (
     <div {...points} style={{ position: "relative", width: w, height: props.h }}>
       <Ground ground={laid.ground} cell={CELL} w={w} h={h} />
@@ -108,23 +118,24 @@ export function CityPlan(props: { readonly map: MapFacts; readonly city: string;
         {laid.ways.map((x) => ((l) => <path key={`${x.from}>${x.to}`} d={d(x.line)} stroke={l.ink} strokeWidth={l.w} opacity={l.dim} />)(look(x.from, x.to)))}
       </svg>
       <RunMap
-        map={map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" style={{ position: "absolute", inset: 0 }}
+        map={map} open={props.open} w={w} h={props.h} direction={WAY.runs} legend={phone} here="" who={who} style={{ position: "absolute", inset: 0 }}
         drawn={{
           at: (id) => (([x, y]) => ({ x, y }))(laid.at(id)), size, glyph: 0.66,
           look: (s, how) => ((of) => ({
             borderRadius: of.round ? "50%" : 5, background: of.ground, color: of.ink, transform: of.scale === undefined ? undefined : `scale(${of.scale})`,
             border: how.open ? `${phone ? 4 : 6}px solid var(--hot)` : `3px solid ${s.been === "taken" ? "var(--ink)" : "var(--paper)"}`, boxShadow: how.open ? "0 0 0 3px var(--paper)" : "0 0 0 2px var(--ink)",
-            opacity: s.been !== undefined && s.id !== map.at ? 0.4 : by !== null && s.id !== pointed && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id) ? 0.35 : 1,
+            ...(s.been !== undefined && s.id !== map.at ? { filter: "grayscale(1) brightness(.62)" } : {}),
+            opacity: s.been !== undefined ? 1 : by !== null && s.id !== pointed && s.id !== map.at && !by.there.has(s.id) && !by.on.has(s.id) ? 0.35 : 1,
           }))(GROUNDS[s.kind] ?? GROUNDS["fight"]!),
         }}
       />
       {map.stops.map((s) => (([x, y], sign) => (
         <span key={s.id} aria-hidden="true" style={{ position: "absolute", left: x - wide / 2, width: wide, top: y + size / 2 + (s.kind === "boss" ? size * 0.15 : 0) + 7, textAlign: "center", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: s.been === "passed" ? 0.35 : 1 }}>
           <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "1px 6px", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}><b>{sign.hour}</b>{!phone && ` ${sign.what}`}</span>
-          {sign.bus && <span style={{ position: "absolute", left: wide / 2 + size / 2 + 2, top: -size / 2 - 26, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", borderRadius: 4, padding: 2, display: "grid" }}><Glyph name="bus" size={phone ? 20 : 32} /></span>}
         </span>
       ))(laid.at(s.id), props.signs(s.id)))}
-      {here !== null && <Him {...props.him} h={him} dot={phone ? 1 : 1.5} style={{ position: "absolute", left: Math.max(0, here[0] - size / 2 - him * 0.52), top: here[1] + size / 2 - him, pointerEvents: "none" }} />}
+      {map.stops.filter((s) => props.signs(s.id).bus).map((s) => (([x, y]) => <Bus key={s.id} x={x + size / 2 + 2} y={y - 19} size={phone ? 20 : 32} dim={s.been === "passed"} />)(laid.at(s.id)))}
+      {here !== null && <Him {...props.him} sign={false} h={him} dot={phone ? 1 : 1.5} style={{ position: "absolute", left: Math.max(0, here[0] - size / 2 - him * 0.52), top: here[1] + size / 2 - him, pointerEvents: "none" }} />}
     </div>
   );
 }

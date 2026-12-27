@@ -5,7 +5,7 @@
 // where a line is to be picked its button is under that card.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CardFace, Size } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -20,7 +20,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { CardInDeck } from "../../../packages/run/src/index.ts";
 import { STARTER } from "../content/index.ts";
 import { LIST } from "../content/words.ts";
-import { faceOf, uidOf } from "./parts.tsx";
+import { faceOf, uidOf, useAdds } from "./parts.tsx";
 import { HAND, INK } from "./skin.tsx";
 
 /** A line of the list: equal cards that were written with the same pen stand on one, by the first of them. */
@@ -40,11 +40,12 @@ const SHEET: CSSProperties = { background: INK.list, color: INK.pencil, border: 
 const bare: CSSProperties = { border: "none", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", letterSpacing: 0 };
 
 /** A line's name in its pen: `struck`, `under` for what has been done to it, or is about to be. */
-function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; readonly struck?: boolean; readonly under?: boolean }) {
+function Name(props: { readonly line: Pick<Line, "id" | "level" | "n" | "pen">; readonly size: number; /** `one`: the last of so many. */ readonly struck?: "all" | "one" | undefined; readonly under?: boolean }) {
   const { line: { id, level, n, pen }, size } = props;
   return (
-    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? { textDecoration: "underline 2px", textUnderlineOffset: 4 } : {}), ...(props.struck === true ? { textDecoration: "line-through 2px", opacity: 0.6 } : {}) }}>
-      {faceOf(id, level).title}{n > 1 && <span data-many={n}> ×{n}</span>}
+    <span style={{ fontFamily: HAND, fontSize: size, lineHeight: 1.15, color: PEN[pen], ...(props.under === true ? { textDecoration: "underline 2px", textUnderlineOffset: 4 } : {}) }}>
+      {props.struck === "one" && n > 1 && <span>{faceOf(id, level).title}{n > 2 && ` ×${n - 1}`}&nbsp; </span>}
+      <span style={props.struck !== undefined ? { textDecoration: "line-through 2px", opacity: 0.6 } : {}}>{faceOf(id, level).title}{props.struck !== "one" && n > 1 && <span data-many={n}> ×{n}</span>}</span>
     </span>
   );
 }
@@ -59,12 +60,12 @@ const CARD = { w: 210, h: 292 } as const;
 const Large = (props: { readonly face: CardFace | null; readonly w: number; readonly zone: string }) => {
   const by = props.w / CARD.w, h = CARD.h * by;
   if (props.face === null) return <span aria-hidden="true" style={{ flex: "none", boxSizing: "border-box", width: props.w, height: h, border: "2px dashed var(--line)", borderRadius: 12 }} />;
-  return <span style={{ flex: "none", display: "block", width: props.w, height: h }}><span style={{ display: "block", width: CARD.w, transformOrigin: "0 0", transform: `scale(${by})` }}><Card face={props.face} {...CARD} zone={`${props.zone}-large`} read tips kindWord /></span></span>;
+  return <span style={{ flex: "none", display: "block", width: props.w, height: h }}><span style={{ display: "block", width: CARD.w, transformOrigin: "0 0", transform: `scale(${by})` }}><Card face={props.face} {...CARD} zone={`${props.zone}-large`} read tips kindWord={false} /></span></span>;
 };
 
 /** The whole list, in all the room it is given. */
 export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly zone: string; readonly deed?: Deed; readonly back?: ReactNode; readonly style?: CSSProperties }) {
-  const { deed, zone } = props, phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
+  const { deed, zone } = props, adds = useAdds(), phone = useForm() === "phone", z = SIZES[phone ? "phone" : "desk"], px = useTextPx();
   // A phone's drawer has no room for two columns of words: what a card does stands under its name.
   const narrow = phone && deed === undefined;
   const lines = linesOf(props.deck, props.crossed), scroll = useRef<HTMLDivElement>(null);
@@ -73,12 +74,10 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
   const at = (uid: string | null) => lines.find((l) => !l.crossed && l.uid === uid);
   const up = at(picked), large = up ?? at(pointed) ?? (deed === undefined ? lines.find((l) => !l.crossed) : undefined) ?? null;
   usePutBack(up !== undefined, () => setPicked(null));
-  // A new line stands at the foot of the list: a long one is opened there.
-  useLayoutEffect(() => void (deed === undefined && scroll.current !== null && (scroll.current.scrollTop = scroll.current.scrollHeight)), []);
   const two = deed?.becomes !== undefined, w = two ? z.two : phone ? 118 : z.large, side = two ? 2 * w + 26 : phone && !narrow ? 172 : w;
   const first = useTip({ title: deed?.words.take ?? "", line: "Pick a line first." });
   const once = (e: MouseEvent) => void (e.detail !== 0 && swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }));
-  const now = large === null ? null : faceOf(large.id, large.level, uidOf(large.uid)), next = now === null || large === null || !two || keyed(large) === null ? null : against(now, [deed!.becomes!(large)])[0]!;
+  const now = large === null ? null : faceOf(large.id, large.level, uidOf(large.uid), adds), next = now === null || large === null || !two || keyed(large) === null ? null : against(now, [deed!.becomes!(large)])[0]!;
   return (
     <div className="row" data-cards-beside={zone} style={{ flex: "1 1 0", alignSelf: "stretch", width: "100%", height: "100%", minHeight: 0, minWidth: 0, flexWrap: "nowrap", alignItems: "stretch", justifyContent: "center", gap: z.gap, ...props.style }}>
       <div className="col" data-take-out-deck="" style={{ ...SHEET, flex: `0 1 ${z.paper}px`, minWidth: 0, minHeight: 0, maxHeight: "100%", alignSelf: "center", padding: z.pad, gap: phone ? 2 : 8, alignItems: "stretch" }}>
@@ -101,7 +100,7 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
             {!phone && <span style={{ minHeight: 42, fontSize: px(16), lineHeight: "21px", textAlign: "center", textWrap: "balance" }}>{large === null ? null : keyed(large) === null ? deed.stays : deed.words.gone}</span>}
             <div className={phone && two ? "row" : "col"} style={{ alignItems: "center", justifyContent: "center", gap: phone ? 6 : 14, flexWrap: "nowrap" }}>
               <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex" }}>
-                <ActionButton pays actionKey={up === undefined ? null : keyed(up)} {...(up === undefined ? { tip: first } : {})} control={TAKE_OUT.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, whiteSpace: "nowrap", minHeight: phone ? 44 : 52, padding: phone ? "4px 10px" : undefined, textTransform: "none" }}><span className="display">{deed.words.take}</span>{deed.price}</ActionButton>
+                <ActionButton pays actionKey={up === undefined ? null : keyed(up)} {...(up === undefined ? { tip: first } : {})} control={TAKE_OUT.take} style={{ display: "inline-flex", alignItems: "center", gap: 10, whiteSpace: "nowrap", minHeight: phone ? 44 : 52, padding: phone ? "4px 6px" : undefined, ...(phone ? { gap: 5, fontSize: 14 } : {}), textTransform: "none" }}><span className="display">{deed.words.take}</span>{deed.price}</ActionButton>
               </span>
               {props.back}
             </div>
@@ -114,11 +113,11 @@ export function TheList(props: { readonly deck: readonly CardInDeck[]; readonly 
 
 type Rowed = { readonly line: Line; readonly z: (typeof SIZES)["desk" | "phone"]; readonly px: (n: number) => number; readonly narrow: boolean; readonly act: Deed["why"] | undefined; readonly takes: boolean; readonly shown: boolean; readonly picked: boolean; readonly stays: string | null; readonly onPoint: () => void; readonly onPick: () => void };
 function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, onPick }: Rowed) {
-  const face = faceOf(line.id, line.level, uidOf(line.uid)), uid = uidOf(line.uid), can = act === undefined || takes;
+  const face = faceOf(line.id, line.level, uidOf(line.uid), useAdds()), uid = uidOf(line.uid), can = act === undefined || takes;
   const tip = useTip({ title: face.title, line: face.text }, { page: `c:${line.id}`, hovers: false, focusOpens: false });
   // One column for what it costs, one for its name, and one for what it does.
   const laid = { display: "grid", gridTemplateColumns: narrow ? "30px minmax(0, 1fr)" : `30px minmax(0, ${z.name * 12}px) minmax(0, 1fr)`, alignItems: "center", columnGap: 10, width: "100%", boxSizing: "border-box", padding: "3px 8px" } as const;
-  if (line.crossed) return <div data-crossed={line.id} aria-label={`Crossed off: ${face.title}`} style={{ ...laid, minHeight: z.row * 0.7 }}><span /><Name line={line} size={px(z.name)} struck />{!narrow && <span />}</div>;
+  if (line.crossed) return <div data-crossed={line.id} aria-label={`Crossed off: ${face.title}`} style={{ ...laid, minHeight: z.row * 0.7 }}><span /><Name line={line} size={px(z.name)} struck="all" />{!narrow && <span />}</div>;
   return (
     <span data-list-card="" onPointerEnter={onPoint} onFocus={onPoint} style={{ display: "block" }}>
       <UiButton
@@ -128,7 +127,7 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
         style={{ ...bare, ...laid, minHeight: z.row, borderRadius: 0, color: INK.pencil, background: picked ? INK.paper : shown ? INK.listed : "transparent", opacity: can ? 1 : 0.55, boxShadow: picked ? `inset 0 0 0 3px ${INK.red}` : "none" }}
       >
         <span className="card-cost display" style={{ width: 26, height: 26, fontSize: 16 }}>{face.cost}</span>
-        <Name line={line} size={px(z.name)} under={line.level > 0 || (picked && act === "upgrade")} struck={picked && act === "remove"} />
+        <Name line={line} size={px(z.name)} under={line.level > 0 || (picked && act === "upgrade")} struck={picked && act === "remove" ? "one" : undefined} />
         <span className="card-text" data-words="rules" style={{ gridColumn: narrow ? 2 : undefined, fontFamily: "var(--font-body)", fontSize: px(z.words), lineHeight: 1.2 }}><RulesText text={face.text} size={px(z.words)} tips={false} /></span>
       </UiButton>
     </span>
@@ -137,13 +136,16 @@ function Row({ line, z, px, narrow, act, takes, shown, picked, stays, onPoint, o
 
 /** The foot of the list, `h` high: its last lines, and the place for the next one. `next`: the card that would be written there. */
 export function Foot(props: { readonly deck: readonly CardInDeck[]; readonly crossed: readonly CardInDeck[]; readonly next: { readonly id: string; readonly level: number } | null; readonly large: boolean } & Size) {
-  const size = props.large ? 22 : 19, row = size * 1.5, lines = linesOf(props.deck, props.crossed), room = Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1), over = lines.length - room;
+  const size = props.large ? 22 : 19, row = size * 1.5, lines = linesOf(props.deck, props.crossed), room = Math.max(1, Math.floor((props.h - size * 2.1 - 26) / row) - 1);
+  // What does not fit is counted where the first of its lines would stand.
+  const above = lines.length > room ? lines.length - room + 1 : 0, sized = (l: Pick<Line, "id" | "level">): number => Math.min(size, (props.w - 40) / (faceOf(l.id, l.level).title.length * 0.46));
   return (
     <div data-region="list-foot" className="col" style={{ ...SHEET, flex: "none", width: props.w, height: props.h, padding: "8px 14px", gap: 6, alignItems: "stretch", overflow: "hidden" }}>
       <Head size={Math.round(size * 1.15)} />
       <div className="col" style={{ gap: 0, alignItems: "stretch" }}>
-        {(over > 0 ? lines.slice(over) : lines).map((l) => <span key={`${l.uid}${l.crossed}`} style={{ height: row, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Name line={l} size={size} struck={l.crossed} under={l.level > 0} /></span>)}
-        <span data-next-line={props.next?.id ?? ""} style={{ height: row, whiteSpace: "nowrap", borderBottom: `2px solid ${PEN.later}`, background: INK.listed }}>{props.next !== null && <Name line={{ ...props.next, n: 1, pen: "later" }} size={size} under={props.next.level > 0} />}</span>
+        {above > 0 && <span style={{ height: row, fontFamily: HAND, fontSize: size * 0.85, color: PEN.first, opacity: 0.75 }}>and {above} more</span>}
+        {lines.slice(above).map((l) => <span key={`${l.uid}${l.crossed}`} style={{ height: row, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><Name line={l} size={sized(l)} struck={l.crossed ? "all" : undefined} under={l.level > 0} /></span>)}
+        <span data-next-line={props.next?.id ?? ""} style={{ height: row, whiteSpace: "nowrap", borderBottom: `2px solid ${PEN.later}`, background: INK.listed }}>{props.next !== null && <Name line={{ ...props.next, n: 1, pen: "later" }} size={sized(props.next)} under={props.next.level > 0} />}</span>
       </div>
     </div>
   );

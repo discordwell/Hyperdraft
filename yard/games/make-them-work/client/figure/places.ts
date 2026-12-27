@@ -235,6 +235,11 @@ function elevator(p: Pen, t: number, holds: string, him: Today): void {
   p.rect(ALL.x0, -300, W, 900, G.dark);
   p.box(-30, -8, 435, 190, G.steel, G.line);
   for (let x = -30; x < 405; x += 62) p.box(x + 4, 14, 54, 118, holds === "mirror" ? G.sky : G.wall2, G.near);
+  if (holds === "mirror") {
+    // In every wall he sees himself, from the side he does not know.
+    for (const [x, yaw] of [[84, 150], [196, 210], [258, 165], [22, 195]] as const) p.put(person("doug", { day: him.far, gear: him.gear, slippers: him.slippers, grey: 1, pose: "stand", t: 1 + (t % 6), sign: false, zoom: 0.92, yaw }), x, 180);
+    p.rect(-29, 132, 433, 50, G.steel);
+  }
   if (holds === "mirror") for (let x = -30; x < 405; x += 62) p.poly([[x + 10, 132], [x + 34, 14], [x + 44, 14], [x + 20, 132]], G.snow);
   p.box(-30, 134, 435, 5, G.white, G.line);
   p.rect(-30, 182, 435, 2, G.line);

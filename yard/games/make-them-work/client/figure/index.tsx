@@ -1,7 +1,7 @@
 // The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
 // content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
 // Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 699, 2026-12-27): it comes whole, is replaced
-// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, mow.js) is on the same grid.
+// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, mow.js, worn.js) is on the same grid.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -17,6 +17,7 @@ import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
 import { MOWS, PACE, drawMower } from "./mow.js";
+import { wornOn } from "./worn.js";
 import { HERO, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
@@ -135,25 +136,41 @@ export function Face(props: Partial<Looks> & { readonly who?: string; readonly h
 // A piece by itself, as it hangs on its hook: he is not in it.
 
 const cut = new Map<string, string>();
-/** It is made once, as a path for each of its colours, so that it can stand wherever the shell shows a picture. */
-export function hung(id: string, high: number | string = "100%"): string {
-  const sized = (made: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${high}" height="${high}"${made}`, had = cut.get(id);
-  if (had !== undefined) return sized(had);
-  const { w: all, h, data } = piece(id, { zoom: 1 }), by = new Map<string, string>();
-  // Two of a pair are drawn as far apart as his hands are; on the hook they hang side by side.
-  const full = (x: number): boolean => Array.from({ length: h }, (_, y) => data[(y * all + x) * 4 + 3]!).some((a) => a >= 128);
-  const columns = Array.from({ length: all }, (_, x) => x).filter((x) => [x, x - 1, x - 2].some((c) => c >= 0 && full(c))), w = columns.length;
-  const at = (x: number, y: number): string | null => ((i) => (x >= w || data[i + 3]! < 128 ? null : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`))((y * all + (columns[x] ?? 0)) * 4);
+/** Something in dots, as a path for each of its colours, so that it can stand wherever the shell shows a picture. */
+function paths(w: number, h: number, at: (x: number, y: number) => string | null): string {
+  const by = new Map<string, string>();
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const ink = at(x, y), from = x;
       if (ink === null) continue;
-      while (at(x + 1, y) === ink) x++;
+      while (x + 1 < w && at(x + 1, y) === ink) x++;
       by.set(ink, `${by.get(ink) ?? ""}M${from} ${y}h${x + 1 - from}v1H${from}Z`);
     }
-  const side = Math.max(w, h) + 4, svg = ` viewBox="${(w - side) / 2} ${(h - side) / 2} ${side} ${side}" shape-rendering="crispEdges">${[...by].map(([ink, d]) => `<path fill="${ink}" d="${d}"/>`).join("")}</svg>`;
-  cut.set(id, svg);
-  return sized(svg);
+  return [...by].map(([ink, d]) => `<path fill="${ink}" d="${d}"/>`).join("");
+}
+const inkOf = (data: Uint8ClampedArray, i: number): string | null => (data[i + 3]! < 128 ? null : `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`);
+const once = (key: string, made: () => string): string => {
+  const had = cut.get(key) ?? made();
+  cut.set(key, had);
+  return had;
+};
+const crisp = `xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"`;
+/** A piece by itself, on its hook. */
+export function hung(id: string, high: number | string = "100%"): string {
+  return `<svg ${crisp} width="${high}" height="${high}"${once(id, () => {
+    const { w: all, h, data } = piece(id, { zoom: 1 });
+    // Two of a pair are drawn as far apart as his hands are; on the hook they hang side by side.
+    const full = (x: number): boolean => Array.from({ length: h }, (_, y) => data[(y * all + x) * 4 + 3]!).some((a) => a >= 128);
+    const columns = Array.from({ length: all }, (_, x) => x).filter((x) => [x, x - 1, x - 2].some((c) => c >= 0 && full(c))), w = columns.length, side = Math.max(w, h) + 4;
+    return ` viewBox="${(w - side) / 2} ${(h - side) / 2} ${side} ${side}">${paths(w, h, (x, y) => inkOf(data, (y * all + columns[x]!) * 4))}</svg>`;
+  })}`;
+}
+/** A piece as it sits on him, where there is room for that: a wall of the first morning goes on round it. */
+export function shownOn(id: string, w: number, h: number): string {
+  return `<svg ${crisp} width="${Math.round(w)}" height="${Math.round(h)}"${once(`on ${id}`, () => {
+    const { side, data } = wornOn(id);
+    return ` viewBox="0 0 ${side} ${side}"><rect x="${-side}" y="${-side}" width="${side * 3}" height="${side * 3}" fill="#8791a0"/>${paths(side, side, (x, y) => inkOf(data, (y * side + x) * 4))}</svg>`;
+  })}`;
 }
 export const Hanging = (props: { readonly id: string; readonly h: number }) => <span aria-hidden="true" style={{ display: "block", flex: "none", width: props.h, height: props.h }} dangerouslySetInnerHTML={{ __html: hung(props.id) }} />;
 

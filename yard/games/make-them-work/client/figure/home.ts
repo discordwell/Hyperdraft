@@ -4,7 +4,8 @@
 
 import type { Pen } from "./pen.ts";
 import { lot, sheet } from "./pen.ts";
-import { person } from "./drawn/index.js";
+import type { Picture } from "./drawn/index.js";
+import { person, portrait } from "./drawn/index.js";
 
 const LINE = "#2f1a1e";
 /** Paper that has hung for years, its shade and its writing. */
@@ -17,7 +18,8 @@ export const KITCHEN = { w: 375, h: 203 } as const;
 const WAY = { from: 92, to: 306, floor: 192, pace: 26 } as const;
 /** So long it hangs there, for whoever reads it, in seconds. */
 const HANGS = 4.5;
-const LINES = ["THIS WEEKEND", "THE LAWN", "THE GUTTERS", "THE GARAGE", "THE DRAWER", "NOBODY OPENS"] as const;
+/** What is written on it, a row each; a thing to do has a box before it, and the last goes over two rows. */
+const LINES = ["THE LAWN", "THE GUTTERS", "THE GARAGE", "THE DRAWER", "  NOBODY OPENS"] as const;
 
 function kitchen(p: Pen, hangs: boolean): void {
   const H = HOUSE;
@@ -65,15 +67,15 @@ function kitchen(p: Pen, hangs: boolean): void {
   // Where it hung, the door has stayed white.
   const [a, b] = [x + 18, y + 52];
   if (hangs) list(p, a, b);
-  else p.rect(a + 1, b + 1, 56, 62, "#e8e6de");
-  p.rect(a + 25, b - 2, 7, 5, LINE);
-  p.rect(a + 26, b - 1, 5, 3, "#b8483a");
+  else p.rect(a + 1, b + 1, 63, 62, "#e8e6de");
+  p.rect(a + 29, b - 2, 7, 5, LINE);
+  p.rect(a + 30, b - 1, 5, 3, "#b8483a");
   // The door stands open on his own grass, which nobody has cut.
   p.box(262, 26, 84, 158, H.white, LINE);
   p.rect(268, 32, 72, 152, "#cdd3d4");
   p.rect(268, 96, 72, 14, "#a9b0ae");
   p.rect(268, 108, 72, 76, "#8b9189");
-  for (let i = 0; i < 72; i++) ((high) => p.rect(268 + i, 128 - high, 1, 60 + high, i % 3 ? "#7a8178" : "#6d746c"))(6 + lot(i, 3) * 16);
+  for (let i = 0; i < 72; i++) ((high) => p.rect(268 + i, 128 - high, 1, 48 + high, i % 3 ? "#7a8178" : "#6d746c"))(6 + lot(i, 3) * 16);
   p.rect(268, 176, 72, 8, "#9a9b97");
   p.poly([[346, 26], [364, 18], [364, 200], [346, 184]], H.wood2);
   p.line(364, 18, 364, 199, LINE);
@@ -81,11 +83,16 @@ function kitchen(p: Pen, hangs: boolean): void {
   p.rect(350, 108, 3, 4, H.white);
 }
 function list(p: Pen, x: number, y: number): void {
-  p.box(x, y, 58, 64, LIST.paper, LINE);
-  p.poly([[x + 58, y + 54], [x + 58, y + 64], [x + 48, y + 64]], LIST.shade);
-  p.rect(x, y + 32, 58, 1, LIST.shade);
-  LINES.forEach((s, i) => p.text(s, x + 5, y + 6 + i * 9 + (i > 0 ? 2 : 0), LIST.ink));
-  p.rect(x + 5, y + 12, 47, 1, LIST.ink);
+  p.box(x, y, 65, 64, LIST.paper, LINE);
+  p.poly([[x + 65, y + 54], [x + 65, y + 64], [x + 55, y + 64]], LIST.shade);
+  p.rect(x, y + 32, 65, 1, LIST.shade);
+  p.text("THIS WEEKEND", x + 9, y + 5, LIST.ink);
+  p.rect(x + 9, y + 11, 47, 1, LIST.ink);
+  LINES.forEach((s, i) => {
+    const at = y + 17 + i * 9;
+    if (!s.startsWith(" ")) (p.rect(x + 4, at, 5, 5, LIST.ink), p.rect(x + 5, at + 1, 3, 3, LIST.paper));
+    p.text(s.trim(), x + 13, at, LIST.ink);
+  });
 }
 
 /** `t`: seconds since it began. He reads it, takes it, and goes out of the door with it in his hand. */
@@ -103,6 +110,13 @@ const HOLDS = 5, DRAWS = 0.9, BIRD = 7;
 /** Hair, where the light falls on it, and its shade. */
 const HAIR = [["#55504f", "#6d6765", "#443f40"], ["#a39f98", "#bdb9b1", "#86827c"], ["#6f6460", "#8a7d78", "#5a504d"], ["#c9c5bc", "#dedbd3", "#a9a59d"]] as const, SKIN = ["#b7a294", "#8d786c", "#a58e80", "#c6b3a6"] as const, SLEEVE = [["#aeb4bd", "#8b929e"], ["#9d9aa8", "#c2c0c9"], ["#8f9a97", "#b4bdba"]] as const;
 
+const SLEEPERS = ["kinder", "father", "efficiency", "retired", "night", "mail", "triathlon", "growth"] as const, asleep = new Map<number, Picture>();
+/** A head with its eyes shut, drawn once for each of them. */
+function sleeper(nth: number): Picture {
+  const n = nth % SLEEPERS.length, had = asleep.get(n) ?? portrait(SLEEPERS[n]!, { zoom: 1.5, w: 56, h: 58, mood: "asleep", grey: 1, tag: false });
+  asleep.set(n, had);
+  return had;
+}
 /** `nth` says who it is: one fight's window is not the last one's. `floor`: how high up, so that a town's houses are not a tower's. */
 export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: number, nth: number, tall: boolean): void {
   const p = sheet(canvas, w, h, WINDOW), [hair, light, dark] = HAIR[nth % 4]!, skin = SKIN[Math.floor(lot(nth, 5) * 4)]!, [cloth, stripe] = SLEEVE[nth % 3]!;
@@ -111,26 +125,16 @@ export function paintWindow(canvas: HTMLCanvasElement, t: number, w: number, h: 
   p.rect(-200, -200, 600, 600, tall ? "#7d7a7c" : "#98a0a6");
   if (tall) for (let y = -200; y < 400; y += 6) (p.rect(-200, y, 600, 1, "#6a686b"), Array.from({ length: 50 }, (_, i) => p.rect(-200 + i * 12 + ((y / 6) % 2 ? 6 : 0), y, 1, 6, "#6a686b")));
   else for (let y = -200; y < 400; y += 7) p.rect(-200, y, 600, 1, "#7f878e");
-  // The room behind it is still dark, and in the bed somebody has turned their back already.
+  // The room behind it is still dark; somebody has come to the window in their blanket, with their eyes shut.
   const [x, y] = [18, 14];
   p.box(x - 5, y - 5, 96, 84, "#d5d3cb", LINE);
   p.box(x, y, 86, 74, "#4d5260", LINE);
   p.rect(x, y, 86, 20, "#454a57");
-  p.box(x + 6, y + 30, 6, 44, "#5c5350", LINE);
-  p.poly([[x + 12, y + 50], [x + 16, y + 44], [x + 38, y + 46], [x + 40, y + 58], [x + 12, y + 60]], "#b9bcc4");
-  // The back of a head, with an ear.
-  if (nth % 2 === 0) (p.disc(x + 21, y + 31, 5, LINE), p.disc(x + 21, y + 31, 4, hair));
-  p.disc(x + 28, y + 42, 12, LINE);
-  p.disc(x + 28, y + 42, 11, hair);
-  p.poly([[x + 17, y + 44], [x + 20, y + 34], [x + 29, y + 31], [x + 26, y + 36], [x + 21, y + 39]], light);
-  p.poly([[x + 28, y + 53], [x + 38, y + 46], [x + 38, y + 40], [x + 40, y + 42], [x + 36, y + 51]], dark);
-  p.rect(x + 33, y + 41, 3, 6, skin);
-  p.rect(x + 32, y + 42, 1, 4, LINE);
-  if (nth % 2 === 1) (p.poly([[x + 18, y + 33], [x + 14, y + 25], [x + 24, y + 30]], LINE), p.poly([[x + 19, y + 34], [x + 16, y + 27], [x + 24, y + 31]], hair));
-  p.poly([[x + 12, y + 74], [x + 12, y + 60], [x + 34, y + 54], [x + 46, y + 42], [x + 66, y + 50], [x + 86, y + 58], [x + 86, y + 74]], LINE);
-  p.poly([[x + 12, y + 74], [x + 12, y + 61], [x + 35, y + 55], [x + 47, y + 43], [x + 66, y + 51], [x + 86, y + 59], [x + 86, y + 74]], "#7e8696");
-  p.line(x + 47, y + 45, x + 42, y + 73, "#6c7484");
-  p.line(x + 64, y + 52, x + 66, y + 73, "#6c7484");
+  p.put(sleeper(nth), x + 39, y + 71 + (Math.floor(t * 0.7) % 2));
+  p.poly([[x + 7, y + 74], [x + 10, y + 62], [x + 23, y + 53], [x + 33, y + 57], [x + 45, y + 57], [x + 55, y + 53], [x + 68, y + 62], [x + 71, y + 74]], LINE);
+  p.poly([[x + 8, y + 74], [x + 11, y + 63], [x + 23, y + 54], [x + 33, y + 58], [x + 45, y + 58], [x + 55, y + 54], [x + 67, y + 63], [x + 70, y + 74]], "#7e8696");
+  p.line(x + 34, y + 59, x + 30, y + 73, "#6c7484");
+  p.line(x + 46, y + 59, x + 50, y + 73, "#6c7484");
   // The curtain, two halves.
   const half = 9 + Math.round(shut * 34), turns = shut === 1 && t % 5 < 0.5 ? 1 : 0;
   for (let i = 0; i < half; i++) ((ink) => (p.rect(x + i, y, 1, 74, ink), p.rect(x + 85 - i, y, 1, 74, ink)))(["#a7a3a0", "#a7a3a0", "#b8b4b0", "#8f8b89"][(i + turns) % 4]!);

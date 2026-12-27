@@ -5,7 +5,7 @@ import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/ga
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
 import { GEAR } from "../content/gear.ts";
 import { type Build, CARDS, type FightVerb } from "../fight/cards.ts";
-import { hung } from "./figure/index.tsx";
+import { hung, shownOn } from "./figure/index.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
 
@@ -28,8 +28,8 @@ const SIGNS: Readonly<Partial<Record<FightVerb, string>>> = {
 /** A sign on a plain ground: a card's is the first thing it does. */
 const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, size.h, "0 0 48 32", `<rect width="48" height="32" fill="${ground}"/><g transform="translate(12 4)" color="${INK.paper}">${glyphs[glyph]!.svg}</g>`, "xMidYMid slice");
 
-/** What he can wear, as it hangs on its hook (figure/index.tsx). */
-const piece = (id: string): Drawn => (size) => hung(id, Math.round(Math.min(size.w, size.h)));
+/** What he can wear: on him where there is room for it, and else as it hangs on its hook (figure/index.tsx). */
+const piece = (id: string): Drawn => (size) => (Math.min(size.w, size.h) >= 60 ? shownOn(id, size.w, size.h) : hung(id, Math.round(Math.min(size.w, size.h))));
 
 /** A wall and the floor, where the shell asks for a picture of its own. The pages stand before the town (figure/places.ts), and draw the first morning themselves (pages.tsx `FirstMorning`). */
 const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.ground}"/><path d="M0 68h160v22H0Z" fill="${INK.house}"/>`, "xMidYMid slice");

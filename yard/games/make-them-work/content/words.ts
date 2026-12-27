@@ -21,8 +21,8 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 
 const GEAR_VERBS = {
   piece: gearVerb,
-  louder: bends("louder", (n) => `A card that hands somebody hours hands over ${n} more`, 6),
-  thicker: bends("thicker", (n) => `A card that shrugs hours off shrugs off ${n} more`, 6),
+  louder: bends("louder", (n) => `Your cards hand over ${n} more hours`, 6),
+  thicker: bends("thicker", (n) => `Your cards shrug off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
   cooler: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
@@ -65,6 +65,8 @@ export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedba
 
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
+/** What the bus means at a stop. */
+export const BUS = `It is parked outside this fight, and ${PARTNER} fights it beside you.`;
 /** What every boss who has been beaten says to him, and why there is a next city (under.md, 2026-12-27). */
 /** What somebody posts who has just signed (the story's own lines, letter 692). */
 const POSTS = [
@@ -86,8 +88,8 @@ export const ENDINGS = {
 } as const;
 /** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
 export const LIST = "THIS WEEKEND";
-/** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). */
-export const QUIET = { title: "It is quiet.", says: "Somebody holds their own list out of the window. One line of it goes on yours." } as const;
+/** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). That it is quiet, the fight has said already. */
+export const QUIET = { title: "Another list", says: "Somebody holds it out of the window. One line of it goes on yours." } as const;
 /** A line picked off the list: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },

@@ -9,14 +9,16 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { Rules } from "../../../packages/run/src/index.ts";
 import type { Thing } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
-import { GOES, SLOT_NAMES, WAY, words } from "../content/words.ts";
+import { GOES, SHUT, SLOT_NAMES, WAY, words } from "../content/words.ts";
 import { dropOn } from "../fight/cards.ts";
 import type { Model, Shape } from "./engine.ts";
 import type { Looks, PlaceName } from "./figure/index.tsx";
@@ -36,8 +38,16 @@ const MARKS: readonly MarkRule[] = [
   { find: /[Hh]ands? (?:over|somebody) (\d+) hours/, glyph: "hours" }, { find: /Shrug off (\d+)/, glyph: "shrug" }, { find: /gets? (\d+) cans/, glyph: "can" }, { find: /Draw (\d+)/, glyph: "draw" },
 ];
 
-export function faceOf(id: string, level: number, uid = 0): CardFace {
-  const c = words.card(id, level);
+/** What the things he wears add to a card's own number. */
+const PLAIN: Rules = { offer: 0, mends: 0, price: 1, rest: 1, foeHits: 1, louder: 0, thicker: 0 };
+const ADDS: Readonly<Record<string, "louder" | "thicker">> = { hand: "louder", perEmail: "louder", shrug: "thicker", shrugEmails: "thicker" };
+/** The same for the run on the page. */
+export const useAdds = (): Rules => ((obs) => (obs === null ? PLAIN : words.rules(PLAIN, obs.artifacts.map((x) => x.id))))(useSnap().shown as Model["obs"]);
+
+/** A card as it is played now: it says the number that will count, with whatever he wears in it. */
+export function faceOf(id: string, level: number, uid = 0, adds: Rules = PLAIN): CardFace {
+  const said = words.card(id, level), counts = words.face(id, level).does.map((u) => ((by) => (by === undefined ? u : { ...u, n: Number((u as { readonly n?: number }).n) + (adds[by] ?? 0) }))(ADDS[u.v]));
+  const c = { ...said, text: (adds["louder"] ?? 0) + (adds["thicker"] ?? 0) > 0 && said.cost !== null ? words.words(counts) : said.text };
   const kind = GOES[dropOn(id)];
   return { uid, id, tier: level, title: c.name, text: c.text, kind, rarity: c.rarity === "curse" ? "special" : c.rarity, art: `card/${id}`, glyph: null, cost: c.cost, upgraded: level > 0, marks: marksOf(c.text, MARKS) };
 }
@@ -118,10 +128,11 @@ export function Behind({ model: { obs }, box: { size: { w, h } }, at, part, over
 const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" };
 
 const CARD = { w: 210, h: 292 } as const;
-export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string }) {
+/** `short`: he can't pay for it, and it says so when it is pressed. */
+export function CardButton(props: { readonly id: string; readonly level: number; readonly at: string; readonly uid: number; readonly zone: string; readonly short?: boolean }) {
   return (
-    <ActionButton actionKey={props.at} style={BARE}>
-      <Card face={faceOf(props.id, props.level, props.uid)} {...CARD} zone={props.zone} tips pick kindWord={false} />
+    <ActionButton actionKey={props.at} {...(props.short === true ? { reason: SHUT["pay"], short: "Too dear" } : {})} style={{ ...BARE, ...(props.short === true ? { filter: "brightness(.55) saturate(.6)" } : {}) }}>
+      <Card face={faceOf(props.id, props.level, props.uid, useAdds())} {...CARD} zone={props.zone} tips pick kindWord={false} />
     </ActionButton>
   );
 }
@@ -131,6 +142,6 @@ export const GoOn = (props: { readonly at: string; readonly word: string }) => (
 );
 
 /** Cards looked at in a drawer, by name: the shell's list, each large beside it as it is pointed at. */
-export const Pile = (props: { readonly cards: readonly { readonly id: string; readonly level: number; readonly uid: string }[]; readonly zone: string }) => (
-  <CardsBeside zone={props.zone} cards={props.cards.map((c) => ({ face: faceOf(c.id, c.level, uidOf(c.uid)) })).sort((a, b) => a.face.title.localeCompare(b.face.title))} />
-);
+export const Pile = (props: { readonly cards: readonly { readonly id: string; readonly level: number; readonly uid: string }[]; readonly zone: string }) => ((adds) => (
+  <CardsBeside zone={props.zone} cards={props.cards.map((c) => ({ face: faceOf(c.id, c.level, uidOf(c.uid), adds) })).sort((a, b) => a.face.title.localeCompare(b.face.title))} />
+))(useAdds());

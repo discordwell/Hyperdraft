@@ -196,7 +196,7 @@ function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   return <div className="row" data-region="stays" style={{ position: "absolute", left: l.x0, right: l.phone ? 6 : 16, top: l.his.y + l.his.h - (l.phone ? 8 : 1), gap: 6, justifyContent: "center", flexWrap: "nowrap", zIndex: 7 }}>{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
 }
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
-  const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid));
+  const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules);
   return <span {...useTip({ title: face.title, line: face.text })} style={{ background: "var(--paper)", color: "var(--ink)", borderRadius: 4, padding: small ? "0 4px" : "2px 8px", fontSize: small ? 10 : 14, fontWeight: 700, whiteSpace: "nowrap" }}>{face.title}</span>;
 }
 
@@ -287,7 +287,7 @@ function Cards(props: Props & { readonly l: Lay; readonly f: Fight; readonly can
   // whoever dragged one card more was told that it can't be played now, and read it over what the next page offered.
   const hand = props.night || props.over ? [] : f.hand;
   const cards = hand.map((uid): HandCard => {
-    const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid)), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
+    const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid), f.rules), mine = keys.filter((k) => k.split(":")[1] === uid), two = dropOn(id) === "two";
     const starts = two ? [...new Set(mine.map((k) => Number(k.split(":")[2])))] : [], begun = two && up === face.uid && first !== null && starts.includes(first);
     const ways = (two ? (begun ? mine.filter((k) => Number(k.split(":")[2]) === first) : []) : mine).map((k): Way => ((at) => ({ key: key(`${FIGHT}${k}`), at }))(((p) => (p.length === 2 ? TABLE : placeOf(Number(p.at(-1)))))(k.split(":"))));
     const none = mine.length === 0 && can;

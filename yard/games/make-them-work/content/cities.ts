@@ -77,7 +77,9 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
     const all = Object.keys(GROUPS).filter((id) => GROUPS[id]!.act === act && GROUPS[id]!.rank === s.kind);
     const soft = all.filter((id) => GROUPS[id]!.soft === true), rest = all.filter((id) => GROUPS[id]!.soft !== true), here = [...who].filter(([id]) => stops.find((x) => x.id === id)?.row === s.row).map(([, g]) => g);
     const fresh = rest.filter((id) => !seen.has(id));
-    who.set(s.id, pick(d, s.row === 0 && s.kind === "fight" ? soft.filter((id) => soft.length <= here.length || !here.includes(id)) : ([fresh.filter((id) => !here.includes(id)), fresh, rest].find((x) => x.length > 0) ?? all)));
+    const other = (of: readonly string[]): string[] => of.filter((id) => !here.includes(id));
+    // Two doors beside each other are never the same office while there is another one.
+    who.set(s.id, pick(d, (s.row === 0 && s.kind === "fight" ? [other(soft), other(rest), soft] : [other(fresh), fresh, rest]).find((x) => x.length > 0) ?? all));
   }
   return who;
 }
