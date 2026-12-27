@@ -21,16 +21,23 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 
 export const VERBS = {
   ...RUN_VERBS, ...FIGHT_VERBS, piece: gearVerb,
-  louder: bends("louder", (n) => `Whenever you hand somebody hours, hand over ${n} more`, 10),
-  thicker: bends("thicker", (n) => `Whenever you shrug, shrug off ${n} more`, 8),
+  louder: bends("louder", (n) => `A card that hands somebody hours hands over ${n} more`, 6),
+  thicker: bends("thicker", (n) => `A card that shrugs shrugs off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
-  early: bends("early", (n) => `Draw ${n} more card on the first turn of a fight`, 6),
+  early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
+  cans: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
+  welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
+  comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
 };
 
 export const NAMES: Readonly<Record<string, string>> = {
-  // Every card is a line of his list. The first four are the owner's story's, 2026-12-27 (letter 699): The Lawn, The Gutters, The Garage, The Drawer Nobody Opens.
-  ask: "The Lawn", gutters: "The Gutters", garage: "The Garage", note: "The Drawer Nobody Opens", shrug: "Do Nothing",
-  otherlawn: "The Other Lawn", reply: "The Group Chat", sowhat: "Tomorrow", nap: "Nap", lunch: "Long Lunch", allhands: "A Friend Is Moving", street: "The Whole Street",
+  // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.
+  lawn: "The Lawn", gutters: "The Gutters", garage: "The Garage", drawer: "The Drawer Nobody Opens", duck: "Shrug", you: "Mine Too", promotion: "Promotion",
+  agency: "Unpaid Internship", offer: "Job Offer", allhands: "All Hands", firstday: "First Day", welcome: "Welcome Pack",
+  nightshift: "Crate of Cans", quick: "One More Thing", noclocks: "Vending Machine", alarm: "Alarm, 4:55", everyone: "Everybody, Now",
+  fasttrack: "Fast Track", titles: "Titles for All", month: "Employee of the Month", demotion: "Demotion", sametitle: "Same Title",
+  team: "Healthy Competition", meeting: "Stand-Up", openplan: "Open Plan", gossip: "Humblebrag", carpool: "Five in the Morning",
+  copier: "Reply All", ooo: "Out of Office", everybody: "Cc Everybody", conference: "Conference Call", archive: "4,000 Unread", readout: "Per My Last Email",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
@@ -85,7 +92,7 @@ export const PICKS = {
   copy: { ask: "Which line do you write twice?", gone: "One more like it on your list.", take: "Write it again" },
 };
 /** How each kind of card is played. */
-export const KINDS = { hand: "Played on one of them.", room: "Played on the room." };
+export const KINDS = { foe: "Let go on one of them.", mine: "Let go on one of yours.", two: "Let go on one of yours, then on another.", none: "Let go on your row." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
   pay: "You don't have the money.", hurt: "You don't have the patience for it.", heal: "You have all your patience.", mend: "You have all your patience.",

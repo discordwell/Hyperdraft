@@ -7,6 +7,7 @@ import { NAMES, RARITIES, SLOT_NAMES, STOPS, WAY, words } from "../content/words
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { PEOPLE } from "../fight/people.ts";
+import { jobOf } from "../fight/says.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -31,7 +32,7 @@ const pages: readonly AskPage[] = [
     return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
-  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, [`${RUNGS[who.rung]}. ${who.hours} hours free in the first act, more in each one after.`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
+  ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, [`${RUNGS[who.rung]}. ${jobOf(id, 1, 0)}`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),
 ];
 
 export const ask: AskFile = { v: 1, game: terms.game, title: "Make Them Work!", relic: ["thing to wear", "things to wear"], build: "1", pages };

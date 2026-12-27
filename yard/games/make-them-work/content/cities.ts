@@ -83,7 +83,7 @@ function met(d: Die, act: number, stops: readonly Laid[]): ReadonlyMap<string, s
 }
 
 /** Who is at the end of the last act is a matter of which city it is (the owner, 2026-12-27: "eventually ending in either New York or San Francisco"). */
-const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["calmvoice", "posted", "lighthouse"] };
+const LAST: Readonly<Record<string, readonly string[]>> = { newyork: ["rooflawn", "plsfix", "smalltable"], sanfrancisco: ["posted", "lighthouse"] };
 
 export const map: MapOf<Mine> = {
   kinds: ACTS[0]!.map.kinds,

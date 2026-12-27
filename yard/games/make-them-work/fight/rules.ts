@@ -80,8 +80,8 @@ export type Ev =
   | { readonly t: "draw"; readonly uid: string }
   | { readonly t: "card"; readonly uid: string; readonly a: number | null }
   | { readonly t: "stays"; readonly uid: string }
-  /** Somebody works; `why`: who set them off. */
-  | { readonly t: "work"; readonly side: Side; readonly id: number; readonly why?: number | undefined }
+  /** Somebody works; `why`: who set them off, 0 where nobody did. */
+  | { readonly t: "work"; readonly side: Side; readonly id: number; readonly why: number }
   /** `by` 0: a card. `at` 0: Doug's patience. `held`: what a shrug took. */
   | { readonly t: "strike"; readonly side: Side; readonly by: number; readonly at: number; readonly n: number; readonly held: number; readonly left: number }
   | { readonly t: "make"; readonly side: Side; readonly by: number; readonly what: keyof Table; readonly n: number }
@@ -312,7 +312,7 @@ function take(f: Fight, side: Side, by: Man, ev: Log): number {
 }
 
 /** Somebody does their job once. */
-function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why?: number): void {
+function work(f: Fight, side: Side, m: Man, ev: Log, by: By = ALONE, why = 0): void {
   if (f.over !== null || m.asleep || m.full || (m.who === ME && f.sits) || f.works >= MOST_WORKS) return;
   const row = side === 1 ? f.room : f.crew, T = f.desk[side], { does, n } = PEOPLE[m.who]!, k = m.step;
   if (side === 0) f.works++;
