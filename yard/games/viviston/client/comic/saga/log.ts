@@ -76,6 +76,8 @@ export type Note =
   | { readonly n: "day"; readonly day: number; readonly boxes: number; /** The lights of Viviston that were lit then. */ readonly lights?: number }
   /** A part came off this kind of wreck. */
   | { readonly n: "cut"; readonly id: string; readonly of: string; readonly day: number }
+  /** What was chosen at a signal, `signal.choice`, and whom of this run it was about, by their ids. */
+  | { readonly n: "event"; readonly day: number; readonly id: string; readonly about?: Readonly<Record<string, string>> }
   /** She lay still, or was mended: a day on which her blood came back. */
   | { readonly n: "rest"; readonly day: number; readonly days: number; readonly from: number; readonly to: number };
 type Step = { readonly at: string; readonly notes?: readonly Note[] };
@@ -261,6 +263,7 @@ export function noted(had: Log, { key, before, after, events }: Taken): Log {
     if (e.e === "fightWon") notes.push({ n: "won", group: e.group, rank: e.rank, day: before.day, turns: e.turns, blood: after.blood, boxes: after.containers });
     if (e.e === "end" && !e.won && was !== null) notes.push({ n: "lost", day: before.day });
   }
+  for (const x of after.chosen.slice(before.chosen.length)) if (x.choice !== null) { const { about } = x as { readonly about?: Readonly<Record<string, string>> }; notes.push({ n: "event", day: before.day, id: `${x.signal}.${x.choice}`, ...(about === undefined ? {} : { about }) }); }
   if (at === 0 && isNew(before)) notes.push({ n: "day", day: before.day, boxes: before.containers, lights: before.lights });
   if (after.day !== before.day) notes.push({ n: "day", day: after.day, boxes: after.containers, lights: after.lights });
   if ("ask" in before.page && before.page.ask === "wrecks" && key.startsWith("graft:")) { const [, at_ = "", id = ""] = key.split(":"), of = before.page.wrecks[Number(at_)]?.foe; if (of !== undefined) notes.push({ n: "cut", id, of, day: before.day }); }

@@ -2,7 +2,7 @@
 // it shows is the one that was: these wounds, these hands, on these things. Places are in dots of her picture (`shot.ts`).
 
 import { book, tongue } from "../../../content/game.ts";
-import { SEES, WAITS } from "../../../story/comic/saga.ts";
+import { ROOM_SEEN, type RoomId, SEES, WAITS } from "../../../story/comic/saga.ts";
 import { peopleOf } from "../../peoples.ts";
 import { WAITING } from "../chapter/waits.ts";
 import { slimFirst, stands } from "../chapter/figures.ts";
@@ -117,6 +117,30 @@ function lastly(how: How, kind: string): { readonly k: number; readonly over: nu
     city: (lights) => ({ t: "city", lights, at: [0, foot + 70], wide: 2680 }),
   };
 }
+/** Rooms of hers in which people meet, each painted without anybody: how far to the right the middle of its free floor is. */
+const ROOMS: Readonly<Record<RoomId, number>> = { mess: 0.76, "arm-root": 0.77, "window-seats": 0.7, roof: 0.68, tanks: 0.66 };
+const PAINTED = 1672 / 941;
+/** One of these rooms, with as many people in it as it has room for, three at the most. Their faces are under the words, or beside them where the picture is broad. */
+function roomOf(room: RoomId, people: readonly string[], { w, h, n: says }: How): { readonly of: Picture; readonly says: Places } {
+  const shape = w / h, broad = shape > 2.1, wide = Math.min(1, shape / PAINTED), high = Math.min(1, PAINTED / shape), mid = Math.min(ROOMS[room], 1 - 0.02 - (broad ? 0.2 : 0)), tall = broad ? 0.56 : says > 1 ? 0.54 : 0.57, one = 0.17;
+  const many = Math.max(1, Math.min(3, people.length, Math.floor((0.96 * wide) / one))), all = people.slice(0, many), step = many < 2 ? 0 : Math.min(broad ? 0.16 : 0.18, (0.94 * wide - one) / (many - 1)), x = Math.max(0, Math.min(1 - wide, mid - wide / 2)), y = Math.max(0, 1 - high);
+  return { of: { of: `room-${room}`, ...(wide > 0.98 && high > 0.98 ? {} : { shows: [x, y, wide, high] as const }), lays: all.map((id, i) => stands(id, [mid + (i - (many - 1) / 2) * step, i % 2 === 0 ? 0.95 : 0.975], tall, PAINTED).lay) }, says: broad ? { at: ["tl", "bl"], wide: 0.42, high: 0.62, all: 0.92 } : { at: ["tl", "bl"], one: "tl", wide: 1.95, high: 0.36, all: 0.66 } };
+}
+/** Hardly broader than high: what stands beside the words in others is under them there. */
+const slimOf = ({ w, h }: How): boolean => w < 1.25 * h;
+/** What happened at some signals is a thing of hands and ships, and has a picture of its own; else it is talked over in a room of hers. */
+function eventOf(signal: string, how: How): Omit<Shot, "w" | "h" | "sky"> | null {
+  const { seed } = how, dead = signal.startsWith("before"), box = (at: Point, size: number, turn = 0): Thing => ({ t: "box", n: seed % 6, at, size, turn }), hand = (part: string, from: Point, bend: Point, to: Point, turn: number, size: number): Thing => ({ t: "hand", part, from, bend, to, turn, size });
+  if (signal === "gangs") return { at: [0, -130], k: covers(how, 1250, 800), turn: -3, things: [{ t: "ship", kind: "limpet", at: [320, 40], long: 600, turn: -10, as: "strikes" }, { t: "ship", kind: "grinder", at: [-330, 110], long: 600, turn: 170 }, { t: "bits", at: [0, 60], n: 14, far: 360, of: "melk", size: 50, seed }] };
+  if (signal === "stuck") return { at: [0, -140], k: covers(how, 1300, 830), turn: 3, things: [{ t: "ship", kind: "picket", at: [330, 60], long: 700, turn: 6, as: "strikes" }, { t: "ship", kind: "oyster", at: [-230, 70], long: 560, turn: -5 }, { t: "bits", at: [60, 60], n: 8, far: 240, of: "court", size: 44, seed }] };
+  if (signal === "dummy") return { at: [1050, -330], k: covers(how, 3300, 2120), turn: -2, things: [her({ at: [560, -540], k: 0.9, turn: 9, shut: true, lid: 0.35, looks: [0, 1] }), her({ at: [60, 200], lid: 1, looks: [0.4, -1], boxes: [] })] };
+  if (dead) return { at: [860, -330], k: covers(how, 2400, 1540), turn: 4, things: [her({ shut: true, lid: 0, wounds: [12, 0, 18, 9, 0], turn: -4 }), hand("plain-hold", [2100, -560], [1760, -330], [1360, -60], 146, 170)] };
+  if (signal === "sprout") return { ...(slimOf(how) ? { at: [170, -190] as const, k: covers(how, 520, 960) } : { at: [-150, 0] as const, k: covers(how, 1050, 700) }), things: [hand("plain-hold", [170, 160], [250, 10], [190, -140], -96, 105), box([170, 210], 260)] };
+  if (["thief", "rentedArm", "armBack"].includes(signal)) return { at: [60, -170], k: covers(how, 1150, 780), turn: signal === "thief" ? -4 : 4, things: [box([230, 40], 250, 6), ...(signal === "thief" ? [box([-90, 130], 170, -11)] : []), hand("plain-hold", [-560, 460], [-330, 170], [10, 50], -6, 160)] };
+  if (signal.startsWith("trial")) return { ...(slimOf(how) ? { at: [190, -190] as const, k: covers(how, 560, 940) } : { at: [-190, -40] as const, k: covers(how, 1150, 740) }), things: [hand("plain-hold", [180, 640], [230, 330], [180, 90], -92, 190)] };
+  if (signal === "bet") return { at: [40, -190], k: covers(how, 1200, 790), turn: -3, things: [{ t: "ship", kind: "picket", at: [180, 60], long: 680, turn: -8 }, hand("plain-hold", [-600, 560], [-330, 260], [-60, 130], -24, 165)] };
+  return null;
+}
 export function make(x: Scene, how: How): Make {
   const { w, h, act, seed } = how, sky = skyOf(act), way = seed % 2 === 0 ? 1 : -1;
   switch (x.s) {
@@ -201,6 +225,11 @@ export function make(x: Scene, how: How): Make {
       const broad = w > 2 * h, k = broad ? covers(how, 2700, 1000) : covers(how, 1500, 1000), top = -h / k / 2, x0 = broad ? -330 : -760, posts = [0, 2, 4].map((i): Hand => ({ part: "plain-hold", from: [RIBS[i]!, 210], bend: [RIBS[i]! + (i === 4 ? -90 : 70), -60], to: [RIBS[i]! + (i === 4 ? -30 : 20), -330], turn: -84, size: 138 }));
       return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [{ t: "city", lights: x.lit, at: [0, broad ? -top + 60 : 240], wide: broad ? 2350 : 1560 }, her({ at: [x0, top - (broad ? 130 : 165)], k: 0.88, turn: 1.5, boxes: x.turn?.boxes ?? [], lid: 1, looks: [0, 1], arms: posts })] }), says: broad ? { at: ["tl"], wide: 0.29, high: 0.6 } : { at: ["bl"], high: 0.42, wide: 0.9 }, sees: SEES.shone.replace("{foe}", theShip(faceOf(x.kind))) };
     }
+    case "event": {
+      const signal = x.id.split(".")[0]!, own = eventOf(signal, how);
+      if (own !== null) return { of: shot(how, { sky: signal.startsWith("before") ? "night" : signal.startsWith("trial") ? "pale" : sky, ...own }), says: { at: ["tl"], ...((signal === "sprout" || signal.startsWith("trial")) && !slimOf(how) ? { wide: 0.56, high: 0.8 } : { wide: 0.86, high: 0.42 }) }, sees: SEES.event };
+      return { ...roomOf(x.room, x.people, how), sees: ROOM_SEEN[x.room] };
+    }
     case "storm": {
       // Under the ship that hangs over them the districts fire, all that have risen: their shells are on the way up, and the first have struck.
       const kind = faceOf(x.kind), k = covers(how, 1900, 1330), top = -h / k / 2, high = shapeOf(kind)?.high ?? 0.3, long = high > 0.6 ? 1500 : 1700, low = top + (high > 0.6 ? 400 : 430), foot = top + 990;
@@ -240,6 +269,7 @@ export function make(x: Scene, how: How): Make {
       return { of: shot(how, { sky, /* whoever stands on her back has a face there: the words go under her, and she stands so much higher */ at: [broad ? 1210 : 1370, stood ? Math.max(14, -400 + h / k / 2) : broad && x.with !== undefined ? -50 : 14], k, things: [{ t: "ship", kind, at: [1190, -96 - 12 * x.nth - up], long, turn: -30 + 46 * x.nth, as: "bow" }, { t: "ship", kind, at: [1548, -128 + 18 * x.nth - up], long, turn: 26 + 32 * x.nth, as: "stern" }, { t: "bits", at: [1370, -90 - up], n: 9, far: 300, of: whose(kind), size: 38, seed: seed + x.nth }, her({ boxes: x.boxes, lid, looks: lid > 0.4 ? [0, -1] : [0, 0.4] }), ...rider([1480, 92], 260)] }), says: { at: [stood ? "bl" : "tl"], high: x.with === undefined ? 0.5 : 0.4, ...(broad ? { wide: 0.44 } : {}) }, sees: SEES.easy.replace("{Foe}", upper(theShip(kind))) };
     }
     case "sum": {
+      if (x.room !== undefined) { const it = roomOf(x.room, [...(x.guests ?? []).map((g) => g.slice(2)), ...(x.guests === undefined && x.seen !== undefined ? [x.seen.slice(2)] : [])], how); return { ...it, sees: ROOM_SEEN[x.room] }; }
       // The second time it is those who are aboard: each in a door of the long passage.
       if (x.way % 2 === 1 && x.people.length > 0) { const doors: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], /* the broadest of all behind the slimmer of the two before them: Ulla held her cards over Norm's eyes */ [[0.665, 0.73], 0.29], [[0.335, 0.73], 0.29]]; return { of: { of: "passage-lit", lays: slimFirst([...new Set([...(x.guests ?? []).map((g) => g.slice(2)), ...x.people])].slice(0, 6)).map((id, i) => stands(id, doors[i]![0], doors[i]![1]).lay).toReversed() }, /* whoever stands in the near doors reaches up to the top, and every face is in the upper half: the words are below */ says: { at: ["bl", "br"], wide: how.n === 1 ? 1.94 : 0.47, high: how.n === 1 ? 0.32 : 0.42 }, sees: "The long passage in her, doors on both sides, and somebody in every door." }; }
       // In a low picture the faces of those who stand there are in its lower third, on the right: the words keep to the left of them.
