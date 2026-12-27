@@ -26,7 +26,8 @@ export async function opened({ finger = false, calm = true, painted = false, fas
     /** Taken up at one place and carried to another, and still held there. */
     carry: async (from, to) => { await down(from); const on = (f) => [0, 1].map((i) => from[i] + (to[i] - from[i]) * f); await move(on(0.2)); await move(on(0.5)); await hand.drawn()
       const by = finger ? await page.evaluate(() => { const g = document.querySelector('.tb-ghost.on'), r = g?.getBoundingClientRect(); return r && [r.x + parseFloat(g.style.getPropertyValue('--gx')), r.y + parseFloat(g.style.getPropertyValue('--gy'))] }) : null // a card hangs over the finger, and one looks at the card
-      await move(by ? to.map((v, i) => v + on(0.5)[i] - by[i]) : to); await hand.drawn() },
+      let at = by ? to.map((v, i) => v + on(0.5)[i] - by[i]) : to; await move(at); await hand.drawn() // over her it comes down to the finger, so one looks again where it hangs
+      for (let n = 0; by && n < 4; n++) { const is = await page.evaluate(() => window.table.hangs), off = is && to.map((v, i) => v - is[i]); if (!off || Math.hypot(...off) < 1) break; at = at.map((v, i) => v + off[i]); await move(at); await hand.drawn() } },
     /** Two pictures later: what was pressed has been answered. */
     drawn: () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => requestAnimationFrame(() => go())))),
     /** The fight stands, and it is the player's turn. */
