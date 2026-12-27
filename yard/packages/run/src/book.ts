@@ -66,6 +66,8 @@ type Needed<G extends Game> = {
 
   /** Comes before the first stop. */
   begin?(w: Doing<G>): void;
+  /** Comes with every stop come to, an act's last too, before anything there is met: for what a game counts from stop to stop. */
+  came?(w: Doing<G>): void;
   /** Comes with every fight won but the last, beside what the parts pay. */
   won?(w: Doing<G>, fight: { readonly rank: Rank; readonly group: string; readonly result: FightResult }): void;
 };

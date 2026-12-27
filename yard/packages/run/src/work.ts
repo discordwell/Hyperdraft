@@ -96,6 +96,7 @@ export class Work {
     s.tally.stops[kind]++;
     const met = kind === "unknown" ? turnOut(this) : kind;
     this.tell({ e: "stop", id, kind, met });
+    book.came?.(this);
     this.moment("stop");
     switch (met) {
       case "fight":
