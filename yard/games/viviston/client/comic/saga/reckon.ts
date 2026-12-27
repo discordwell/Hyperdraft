@@ -22,7 +22,7 @@ export function drama(f: Fought): number {
 /** Under this a fight was no trouble; from `THREAD` on it hung by a thread. */
 export const CALM = 1.1, THREAD = 2.6;
 
-const sum = (f: Fought, deed: Deed, who?: Who): number => f.did.reduce((n, [w, d, x]) => n + (d === deed && (who === undefined ? w !== "box" && w !== "ship" : w === who) ? x : 0), 0);
+const sum = (f: Fought, deed: Deed, who?: Who): number => f.did.reduce((n, [w, d, x]) => n + (d === deed && (who === undefined ? w !== "box" && w !== "ship" && w !== "storm" : w === who) ? x : 0), 0);
 /** What one did in a fight, as shares of all that was done in it. */
 export type Worth = {
   readonly who: Who;
