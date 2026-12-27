@@ -18,7 +18,7 @@ export const toy: Rules & { start: typeof R.start; legal(f: Fight): string[]; st
   pull: (_f, x) => { const p = R.FOES[x.kind]!.pull; return p > 50 ? null : p; },
   guarded: () => false,
   caught: (f, x) => R.caught(f, x),
-  goesOn: () => false,
+  goesOn: () => false, crown: () => false,
   aims: (_f, _foe, a) => a.rib,
   reach: () => null,
   front: (f, r) => R.front(f, r)?.id ?? null,

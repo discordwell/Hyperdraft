@@ -38,6 +38,7 @@ export const SWARM_CSS = `
 .hfs-ring[data-hot="true"] { border-color: #a9ecc6; background: rgb(169 236 198 / .22); } .hfs-ring[data-is="her"] { border-radius: 14px; }
 .hfs-over { position: absolute; inset: 0; pointer-events: auto; cursor: pointer; touch-action: none; } .hfs[data-by="field"] .hfs-ring:not(:focus-visible) { opacity: 0; } .hfs[data-by="field"] .hfs-ring { pointer-events: none; }
 .hfs-says { margin: 0; max-width: 260px; padding: 7px 11px 8px; border-radius: 9px; background: rgb(13 3 16 / .9); font: 400 16px/1.28 "Averia Sans", sans-serif; text-align: left; }
+.hfs-says[data-wins] { max-width: none; margin-top: 8px; font-weight: 700; } .hfs[data-form="phone"] .hfs-says[data-wins] { max-width: 170px; margin-top: 4px; }
 .hfs[data-form="phone"] { font-size: 14px; } .hfs[data-form="phone"] .hfs-tag { font-size: 14px; padding: 1px 6px 1px 4px; } .hfs[data-form="phone"] .hfs-says { font-size: 13px; max-width: 170px; padding: 4px 8px; }
 :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip { font-size: 0; min-width: 52px; min-height: 40px; justify-content: center; padding: 0 5px; } :root:not([data-dress="ink"]) .hf .hfs-in[data-form="phone"] .hfs-chip.hfs-chip b { font-size: 18px; }
 `;
@@ -67,7 +68,7 @@ function Tag({ of, style, title, line, onPress, control, children }: { readonly 
 /** To the left of a ship's number, where nothing else is: under the ship a wreck is held, and blows are told. */
 const besideNumber = ({ x, y, r }: Spot & { readonly r: number }, phone: boolean): CSSProperties => ({ right: innerWidth - Math.max(phone ? 150 : 210, x - r - (phone ? 14 : 50)), top: y - (phone ? 0.75 : 1.08) * r, translate: "0 -50%" });
 /** `busy`: a turn plays, and nothing can be sent. */
-export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly fight: Fight; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
+export function Swarm({ fight, legal, stage, phone, busy, ends, act }: { readonly fight: Fight; /** The turn that plays is the last: nothing is taught over her death or her victory (2026-12-27). */ readonly ends: boolean; readonly legal: ReadonlySet<string>; readonly stage: () => Stage | null; readonly phone: boolean; readonly busy: boolean; readonly act: (key: string) => void }): ReactNode {
   /** They are taken up: by a press, or by a drag that has a place in the window. */
   const [up, take] = useState(false), [drag, drags] = useState<{ readonly x: number; readonly y: number } | null>(null), [hot, heats] = useState<string | null>(null), from = useRef<{ readonly x: number; readonly y: number } | null>(null), over = useRef(false);
   const ready = useMemo(() => rules.readies(fight), [fight]), battle = rules.battle(fight), to = useMemo(() => [...legal].flatMap((key) => (key.startsWith("swarm:") ? [key.slice(6)] : [])), [legal]), can = to.length > 0 && !busy;
@@ -106,11 +107,11 @@ export function Swarm({ fight, legal, stage, phone, busy, act }: { readonly figh
   const takes = (id: string): number | null => { const foe = foeOf(fight, id); return foe === undefined ? null : rules.pull(fight, foe); };
   const aims = (id: string): string => (id === HER ? BATTLE.her : isWound(id) ? BATTLE.wound : BATTLE.ship(battle.n, takes(id), shown.at.get(id) ?? 0)), theirs = BATTLE.theirs.line(-battle.n);
   const tag = (id: string, p: Spot): CSSProperties => (id === HER ? { left: p.x, top: p.y } : isWound(id) ? { left: p.x + (phone ? 24 : 40), top: p.y - (phone ? 12 : 20) } : { left: p.x - 0.62 * p.r, top: p.y + 0.66 * p.r });
-  const says = up ? (hot === null ? BATTLE.who.line : to.includes(hot) ? aims(hot) : hot === battle.aim ? `${BATTLE.already} ${aims(hot)}` : hot === HER ? BATTLE.whole : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null;
+  const says = up ? (hot === null ? BATTLE.who.line : to.includes(hot) ? aims(hot) : hot === battle.aim ? `${BATTLE.already} ${aims(hot)}` : hot === HER ? BATTLE.whole : aims(hot)) : asks ? (mine ? `${BATTLE.who.line} ${aims(battle.aim)}` : theirs) : battle.n < 0 && !phone ? theirs : battle.n === 0 && !phone ? BATTLE.none : first === "who" ? BATTLE.first : first === "city" ? BATTLE.city : null, flagship = fight.foes.find((f) => rules.crown(f.kind));
   return createPortal(
     <div className="hfs" data-form={phone ? "phone" : "desk"} data-busy={busy} data-by={byField ? "field" : undefined}>
       {up && byField && drag === null && <div className="hfs-over" data-control="swarm-over" onPointerMove={(e) => heats(under(e.clientX, e.clientY))} onPointerDown={(e) => { over.current = true; heats(under(e.clientX, e.clientY)); }} onClick={(e) => { /* the click of the tap that took them up falls on this, which has only just come */ if (over.current) send(under(e.clientX, e.clientY)); over.current = false; }} />}
-      <div className="hfs-city">{says !== null && <p className="hfs-says">{says}</p>}</div>
+      <div className="hfs-city" hidden={ends}>{says !== null && <p className="hfs-says">{says}</p>}{flagship !== undefined && !up && <p className="hfs-says" data-wins="">{BATTLE.wins(flagship.kind)}</p>}</div>
       {slot !== null && createPortal(<span className="hfs-in" data-form={phone ? "phone" : "desk"}>
         {mine ? (
           <button type="button" className="hfs-chip" {...asked} data-control="swarmers" data-on={up} disabled={!can}

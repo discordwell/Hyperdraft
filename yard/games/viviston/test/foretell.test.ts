@@ -14,7 +14,7 @@ import type { State } from "../fight/types.ts";
 import { BOOK, K, board } from "./board.ts";
 
 const D = door(BOOK);
-const ends = (s: State): Tried => { const it = forecast(K, s); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
+const ends = (s: State): Tried => { const it = forecast(K, s, true); return { state: it.state as unknown as Fight, events: it.events as readonly Ev[] }; };
 const says = (s: State, id: string): string => { const ask = D.ask(s); return foretell(s as unknown as Fight, id, ends(s), { left: () => null, adds: () => [], caught: (f) => ask.caught(f.id), goesOn: (f) => rules.goesOn(s as unknown as Fight, f), blunt: () => false, stays: () => false, rain: (_n, _bays, _blunt, flies) => (flies !== undefined ? "[lob]" : "[shot]"), act: (_, a) => `[${a.t}]`, who: (kind) => kind, grip: (a) => rules.next(s as unknown as Fight)?.grips.get(a.id) ?? null }); };
 const number = (text: string, before: RegExp): number => { const m = before.exec(text); return m === null ? 0 : Number(m[1]); };
 
@@ -22,6 +22,19 @@ const number = (text: string, before: RegExp): number => { const m = before.exec
 test("a ship that is kept still for longer than it takes to get ready says nothing of it", () => {
   const s = board({ hand: ["palm"], foes: [{ kind: "picket", acts: [{ t: "load", n: 15, in: 1 }] }] }), kept = (still: number): string => { s.foes[0]!.still = still; return says(s, "f1"); };
   expect([kept(0), kept(1)]).toEqual(["[load]", "[load]"]); expect(kept(2)).toBe("Does nothing this turn.");
+});
+
+// With her wounds alone enough to kill her no blow was shown at all: one closed wounds with nine orders and died of a 36 and a 16 that had stood nowhere (a player, 2026-12-27).
+test("where her wounds alone kill her, all that comes after is foretold as it would come if she lived: every ship's blows, what her hands lose, and the lights", () => {
+  const wrong: string[] = []; let blows = 0;
+  for (const kind of Object.keys(KINDS).filter((k) => KINDS[k]!.act > 0)) for (const hard of [false, true]) {
+    const at = (blood: number): State => ({ ...board({ hand: ["palm:3", "palm:1", "palm"], foes: [kind, "picket"], crates: 3, wounds: { 0: 9, 3: 4 }, battle: "f1", lights: 14, on: { a0: "f1", a1: "f2" }, hard, blood }), max: 999 });
+    const told = (blood: number): string[] => (forecast(K, at(blood), true).events as readonly Ev[]).filter((e) => e.t !== "lost").map((e) => JSON.stringify(e)), dying = forecast(K, at(3), true), dies = dying.events as readonly Ev[];
+    if (JSON.stringify(told(3)) !== JSON.stringify(told(900))) wrong.push(`${kind}${hard ? " hard" : ""}: ${told(900).filter((e) => !told(3).includes(e)).slice(0, 2).join(" ")}`);
+    if (dying.state.over !== "lost" || dying.state.blood !== 0 || dies.find((e) => e.t === "lost")?.why !== "bled" || step(K, at(3), "end").state.over !== "lost") wrong.push(`${kind}: she lives`);
+    blows += dies.filter((e) => e.t === "aim").length;
+  }
+  expect(wrong).toEqual([]); expect(blows).toBeGreaterThan(60);
 });
 
 test("whatever has been done, the cards say what the end of the turn then does", () => {
@@ -41,7 +54,7 @@ test("whatever has been done, the cards say what the end of the turn then does",
         const text = says(s, f.id), left = after.foes.find((x) => x.id === f.id);
         if (left !== undefined && !end.events.some((e) => e.t === "mend" && e.id === f.id)) expect(f.hull - number(text, /Loses (\d+)/)).toBe(left.hull);
         // It says a shot when, and only when, one is fired.
-        expect(text.includes("[shot]") && !text.includes("bleed to death")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t)));
+        expect(text.includes("[shot]")).toBe(f.acts.some((a) => a.t === "shot") && end.events.some((e) => e.by === f.id && ["wound", "batter", "block", "blank", "unknown"].includes(e.t)));
         seen++;
       }
       for (const a of s.arms) if (a.on !== null) expect(says(s, a.id).includes("runs out")).toBe(end.events.some((e) => e.t === "slip" && e.arm === a.id));
