@@ -23,6 +23,8 @@ export interface McCard {
   guards?: boolean;
   hidden?: boolean;
   inside?: boolean;
+  /** Inside a base: what of that side it can strike there. Its player it can always strike. */
+  beside?: string[];
   mines?: Mats | null;
   lane?: string | null;
   square?: number;

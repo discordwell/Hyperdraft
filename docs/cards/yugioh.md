@@ -31,7 +31,7 @@ Which of their cards to walk into, and with what. A weak attack first may draw t
 | Burn | Few may attack while everything they own costs them life points, and two Solar Flare Dragons that guard each other |
 | Dragons | Blue-Eyes fetched by a stone, thrown away for cards, and back again: out of the hand, out of the graveyard, or in the way of an attack on a Decoy |
 
-The first match is Warriors against Goat Control.
+The first match is Warriors against Dragons.
 
 ## What the board must show
 
@@ -50,3 +50,20 @@ The first match is Warriors against Goat Control.
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/table/test_yugioh_cards.py` plays every card the decks hold and checks what it did.
 
 The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks, `Rises.tsx` what lifts or sinks a whole row (`lift.ts`: which, in what order, when). `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.
+
+## For whoever builds on
+
+- **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
+- **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
+- **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.
+- **Hard sometimes leaves its field empty although it holds a monster, and that is right.** Stealth Bird held back won 73 of 100 and laid 60, Goblin Attack Force 18 and 6 (240 matches a move). So no rule "lay one on an empty field".
+- **Judge the decks only with the table's Hard, 300 tries.** The more the computer thinks, the less Burn wins: 70 of 100 with the quick player, 64 with 60 tries, 51 with 300.
+- **There are two sets of rules files with cards of the same names.** The table runs on `yugioh_core.py` and `yugioh_strike.py` in `src/engine/`, with `core_cards.py` and `core_decks.py`. `yugioh_turn.py`, `yugioh_combat.py` and `ygo_optimized.py` serve only the old sessions: a card mended there changes nothing at the table.
+
+**Tried, and did not work**
+
+- More tries for Hard: 1,200 against 150, 49 of 100. A tree over its own next moves 44, looking six turns ahead and not three 51 (240 matches).
+- A judge that knows which two decks play: it foretold the winner better and won 49 (320 matches).
+- Raigeki Break in Burn, to help Goat Control: on Regular Goat went from 31 to 36 against it, on Hard Warriors then won 66 of 163 against Burn.
+- A third Nobleman of Crossout in Goat Control: 38 to 41 against Burn, and Warriors against it from 54 to 61.
+- Swapping single cards and counting a small trial: one card is worth 1 to 3 points, so a hundred matches show nothing. Dragons against Monarchs stayed near 33 in eight versions of the list.

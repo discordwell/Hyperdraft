@@ -6,6 +6,7 @@ import { Here, type Play } from '../here';
 import type { Beat, Board, Move, Step } from '../types';
 import { Choice } from './Choice';
 import { covered, upFrom, type Box } from './clear';
+import { Painting } from './face';
 import { flies } from './flies';
 import { useArrival } from './foreseen';
 import { Hand } from './Hand';
@@ -286,4 +287,21 @@ it.each<[string, () => void]>([
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(screen.getByText('Pile'));
   expect(screen.getByRole('dialog', { name: 'Your graveyard' })).toBeInTheDocument();
+});
+
+// 27 December, the draft and every game: the server was started anew while a page was open. What was asked for in that second stayed a grey tile until the page was loaded anew.
+it('a picture the server refused is asked for again, and is there once the server gives it', async () => {
+  let refuses = true;
+  Object.defineProperty(Image.prototype, 'decode', { configurable: true, value: () => (refuses ? Promise.reject(new Error('refused')) : Promise.resolve()) });
+  try {
+    render(<Painting art="card/draft/refused.png" width={190} alt="Mulldrifter" />);
+    fireEvent.error(screen.getByAltText('Mulldrifter'));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(screen.queryByAltText('Mulldrifter')).toBeNull();
+    refuses = false;
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(screen.queryByAltText('Mulldrifter')).not.toBeNull();
+  } finally {
+    delete (Image.prototype as Partial<HTMLImageElement>).decode;
+  }
 });
