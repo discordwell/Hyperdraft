@@ -311,7 +311,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const out = ((step.beats ?? []) as unknown as Told[]).find((x) => x.what === 'build' && x.out_of === id)?.robot;
       if (out && then[side].robots.includes(out)) {
         set[`${side}.robots`] = [...(set[`${side}.robots`] as string[]), out];
-        set[out] = { ...then.cards[out], out_of: id };
+        set[`cards.${out}`] = { ...then.cards[out], out_of: id }; // new here: under its bare id it would not get among the cards
         climbed.push(out);
       }
     }

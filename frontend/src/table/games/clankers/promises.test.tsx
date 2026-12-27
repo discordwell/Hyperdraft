@@ -151,7 +151,7 @@ it('what cannot be paid stays grey while a card is held, and its price is anothe
 function telling(was: Clankers, then: Clankers, beats: object[], more: object = {}) {
   const step = (n: number, board: Clankers, of: object) => ({ n, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board, ...of });
   const told = tellingOf([step(0, was, {}), step(1, then, { by: 'you', kind: 'fight', beats, ...more })] as unknown as Step<Clankers>[], 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
-  return { blows: told.inside.map((one) => one.beat as Beat & Blow), left: told.inside.map((one) => one.board.foe.workshop), seconds: told.beats.reduce((sum, b) => sum + b * 1.3, 0) };
+  return { blows: told.inside.map((one) => one.beat as Beat & Blow), boards: told.inside.map((one) => one.board), left: told.inside.map((one) => one.board.foe.workshop), seconds: told.beats.reduce((sum, b) => sum + b * 1.3, 0) };
 }
 const crowd = (n: number, more: object = {}) => { const ids = Array.from({ length: n }, (_, i) => `r${i}`); return { ids, cards: Object.fromEntries(ids.map((id) => [id, robot({ body: 5, ...more })])) }; };
 const off = (board: Clankers, amount: number, more: object = {}) => ({ ...board, ...more, foe: { ...board.foe, workshop: Math.max(0, board.foe.workshop - amount) } }) as Clankers;
@@ -185,9 +185,9 @@ it('a crowd is told in a few seconds, its numbers come to what the rules say, an
 it('whoever climbs out of a robot that breaks is told with it, and stands where it stood', () => {
   const was = boardOf({ mine: robot({ power: 5, body: 5 }), drudge: robot({ side: 'foe', called: 'Quickforge Drudge' }) }, ['mine'], ['drudge']);
   const then = { ...was, foe: { ...was.foe, robots: ['t'] }, cards: { ...was.cards, t: robot({ side: 'foe', name: 'Tinkerling' }) } } as unknown as Clankers;
-  const { blows: [blow] } = telling(was, then, [{ what: 'clash', attacker: 'mine', blocker: 'drudge', hit: 5, back: 1 }, { what: 'breaks', robot: 'drudge', side: 'foe' }, { what: 'build', robot: 't', side: 'foe', out_of: 'drudge' }]);
+  const { blows: [blow], boards: [board] } = telling(was, then, [{ what: 'clash', attacker: 'mine', blocker: 'drudge', hit: 5, back: 1 }, { what: 'breaks', robot: 'drudge', side: 'foe' }, { what: 'build', robot: 't', side: 'foe', out_of: 'drudge' }]);
   expect(blow.says).toMatch(/Quickforge Drudge breaks; a Tinkerling climbs out$/);
-  expect(blow.set).toMatchObject({ 'foe.robots': ['t'], t: { out_of: 'drudge' } });
+  expect(board).toMatchObject({ foe: { robots: ['t'] }, cards: { t: { name: 'Tinkerling', out_of: 'drudge' } } }); // its card too: without it the page went blank
 });
 
 // A part unbolted and welded on another robot was heard and seen as a hit on whoever gave it away; a hit that takes a part off as two (23).

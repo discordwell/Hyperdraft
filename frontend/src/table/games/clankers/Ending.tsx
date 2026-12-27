@@ -63,7 +63,7 @@ function Stands({ hall, ...all }: EndingProps<Clankers> & { hall: Hall }) {
   const fig = useRef<HTMLDivElement>(null), air = useRef<HTMLCanvasElement>(null);
   const [hero] = useState(() => heroOf(all)), side: Who = won ? 'you' : 'foe', robot = hero?.robot ?? null;
   const { w, h } = robot ? sizeOf(robot, { h: size.tall, wide: kind === 'low' ? 430 : size.w * 0.62 }) : { w: phone ? 92 : 178, h: phone ? 78 : 150 };
-  const foot = hall.bench + (phone ? 34 : kind === 'low' ? 150 : -6), y = foot - size.h, mid = hall.mid;
+  const foot = hall.bench + (phone ? 34 : kind === 'low' ? 156 : -6), y = foot - size.h, mid = hall.mid;
 
   useLayoutEffect(() => {
     // It is one and the same: whoever stands up there is not on the floor as well.
