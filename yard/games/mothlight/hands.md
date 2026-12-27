@@ -8,7 +8,7 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
 ## What is wrong
 
 - ~~21. (B, Act 2, The Nave) Feed the Wick as the last card, no other in hand. It says "Burn a card. Gain 4 Flame", showed 4, and gave
-  nothing.~~ `HERE`: with nothing to burn it says "No other card to burn: it does nothing."
+  nothing.~~ `f699ee2998`: with nothing to burn it says "No other card to burn: it does nothing."
 - ~~16. (B, Act 1, Harbour Light) Held exactly 1 energy and played Feed the Wick. The number on the small card said 4 Flame; it gave 6,
   as its words say ("or 6 with 1 energy left").~~ `afc20895ce`: the small card shows the number that is true now.
 - ~~12. (B, Act 1, day 7) Ripples said "next turn, again deal 17"; next turn it struck for 19.~~ `afc20895ce`: it says the plain number and
@@ -39,16 +39,16 @@ held sideways (844 by 390) and one finger, Regular. Both on build 5960c0445c. **
 - 15. (A, Act 1, The White Horse) Rip Tide says 9 to each foe; the horse lost 5. The wave over it halves what hits it, and the number
   stands only on the card held over it.
 - ~~18. (B, Act 1, day 9, an upgrade; again in Act 2, a card after a fight) A swipe down the cards opened the paper of the one under the
-  finger.~~ `HERE`: words that opened because the page was slow to hear the finger go close again.
+  finger.~~ `f699ee2998`: words that opened because the page was slow to hear the finger go close again.
 - ~~20. (A, Act 2, The Drowned Choir) 45 Bleeding put on a Wax Acolyte in the turn it came in took nothing at the end of that turn. "Just in"
   said only that it makes no move.~~ `19e7e02c2d`: it says that it does not bleed yet either.
 - ~~19. (A, the same fight) End turn said "No attack gets past your Block." with no Block at all, and 17 stood over the foe, who was just in.~~
   `19e7e02c2d`: "No attack comes this turn."
-- ~~22. (B, Act 2, the chart) Choir Loft's words lay over the fight below it, and a tap on that fight was not heard.~~ `HERE`: the words
+- ~~22. (B, Act 2, the chart) Choir Loft's words lay over the fight below it, and a tap on that fight was not heard.~~ `f699ee2998`: the words
   go beside a place one can sail to.
-- ~~25. (B, Act 2, the chart) "+4 health" stayed over the picture of the fight chosen next.~~ `HERE`: it goes with the first tap.
+- ~~25. (B, Act 2, the chart) "+4 health" stayed over the picture of the fight chosen next.~~ `f699ee2998`: it goes with the first tap.
 - ~~24. (A, Act 2, Weathercock) The fifth drink of a turn put no fifth sign for next turn; the last sign said "+2", and that was two more
-  signs.~~ `HERE`: "2 more".
+  signs.~~ `f699ee2998`: "2 more".
 - ~~10. (M) "Beat each beacon's keeper to relight it." had to be read twice.~~ `a16ce1d9cf`
 
 ## What looks unfinished
