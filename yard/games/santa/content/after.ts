@@ -6,7 +6,7 @@ export const PROMOTION = ["Special Holiday Promotion:", "available through Janua
 export const ENDS = Date.UTC(2027, 0, 4, 0, 0);
 
 /** Under the title. When the offer has run out the game goes on, and says so. */
-export const PREMISE = { on: "Christmas is over. The promotion isn't.", over: "Christmas is over. The promotion is, too." } as const;
+export const PREMISE = { on: "Christmas is over. The promotion isn't.", over: "Christmas is over. So is the promotion." } as const;
 /** What stands in the place of the time that is left, once there is none. */
 export const RAN_OUT = "It is over. Nobody has told Santa Claude.";
 export const NO_OFFER = "This is a fan game and not an offer by anybody.";
