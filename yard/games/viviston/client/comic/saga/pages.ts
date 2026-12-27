@@ -13,7 +13,7 @@ type Room = { readonly is: "strip" | "half" | "third" | "wide" | "large"; readon
 const ROOM: Readonly<Record<Scene["s"], Room>> = {
   opens: { is: "strip", high: 196 }, joins: { is: "half", high: 372, share: 0.44 }, before: { is: "half", high: 372, share: 0.44 }, meets: { is: "half", high: 372, share: 0.55 }, holds: { is: "half", high: 372, share: 0.45 },
   near: { is: "wide", high: 330 }, worst: { is: "half", high: 372, share: 0.58 }, spared: { is: "half", high: 420, share: 0.6 }, beat: { is: "third", high: 300 }, lowest: { is: "large", high: 582 }, bleeds: { is: "large", high: 582 }, blow: { is: "large", high: 582 }, earns: { is: "wide", high: 430 }, breaks: { is: "wide", high: 410 }, cabin: { is: "half", high: 372, share: 0.58 }, cell: { is: "half", high: 372, share: 0.42 },
-  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 300 }, sum: { is: "wide", high: 500, share: 0.64 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 }, shone: { is: "half", high: 400, share: 0.55 }, storm: { is: "half", high: 400, share: 0.55 }, allLit: { is: "large", high: 640 },
+  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 300 }, sum: { is: "wide", high: 500, share: 0.64 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 }, event: { is: "half", high: 350, share: 0.5 }, shone: { is: "half", high: 400, share: 0.55 }, storm: { is: "half", high: 400, share: 0.55 }, allLit: { is: "large", high: 640 },
 };
 const roomOf = (x: Scene): Room => (x.s === "sum" && x.stays === true ? { is: "half", high: 330, share: 0.62 } : (x.s === "earns" || x.s === "boss") && x.small === true ? { is: "half", high: 344, share: 0.52 } : x.s === "earns" && x.meets !== undefined ? { is: "wide", high: 390 } : ROOM[x.s]);
 type Row = { readonly scenes: readonly Scene[]; readonly high: number; /** Of the width, by scene; left out: as much as each wants. */ readonly shares?: readonly number[] };
@@ -104,7 +104,7 @@ export function pagesOf(given: Told, memory: Memory = NOTHING): readonly Page[] 
  * An easy act: its pictures lie as its days ran, a small one beside a large one, two or three side by side, or one across, and
  * each has as much of the page as it weighs. Every way to break them into rows is tried. What cost her most weighs most.
  */
-const WEIGHS: Partial<Readonly<Record<Scene["s"], readonly [weight: number, least: number]>>> = { easy: [1, 0.25], cell: [1.2, 0.28], joins: [1.4, 0.3], spared: [2.6, 0.5], earns: [2.4, 0.5], boss: [2, 0.45], worst: [3.6, 0.56], sum: [2.2, 0.62], waits: [1.3, 0.38] };
+const WEIGHS: Partial<Readonly<Record<Scene["s"], readonly [weight: number, least: number]>>> = { easy: [1, 0.25], cell: [1.2, 0.28], event: [1.8, 0.44], joins: [1.4, 0.3], spared: [2.6, 0.5], earns: [2.4, 0.5], boss: [2, 0.45], worst: [3.6, 0.56], sum: [2.2, 0.62], waits: [1.3, 0.38] };
 /** The one that is to be the largest: the hardest blow, or the turn on which most was to come, whichever was the rougher. */
 const chief = (x: Scene): boolean => ("main" in x && x.main !== undefined ? x.main : x.s === "worst" || (x.s === "earns" && x.took !== undefined));
 const weighs = (x: Scene): readonly [number, number] => (chief(x) ? (x.s === "earns" ? [3.4, 0.5] : x.s === "spared" ? [3.6, 0.52] : [3.6, 0.56]) : x.s === "worst" ? [2.2, 0.42] : (WEIGHS[x.s] ?? [1.4, 0.3]));
