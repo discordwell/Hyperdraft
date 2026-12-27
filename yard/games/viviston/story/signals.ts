@@ -66,6 +66,8 @@ export type Signal = {
   readonly needs?: "taken" | "person" | PersonId
   /** Not before this day of the run. */
   readonly day?: number
+  /** Only in a run that one of these ends: its painting shows that ship. */
+  readonly last?: readonly string[]
   /** Or because somebody has gone home, anywhere: the first to go in a run is one of those that have this, and never the one of the run before (asked for so by the owner, 2026-12-27; it was always Wilf). */
   readonly orHome?: true
   /** What of this very run it is about, settled as she comes to it (rules/about.ts), and said by its name in the first sentence: `{who}`, and `{Who}` where a sentence begins with it. */

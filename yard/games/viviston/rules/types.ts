@@ -181,6 +181,8 @@ export type Signal<U extends Use = Use> = {
   readonly needs?: Needs;
   /** Not before this day of the run. */
   readonly day?: number;
+  /** Only in a run that one of these ends: its painting shows that ship. */
+  readonly last?: readonly string[];
   /** Or because somebody went home, the first time anybody does: one of those that have this (`leaver`, rules/returns.ts). */
   readonly orHome?: true;
   /** What of this run it is about: settled as she comes to it (`about.ts`). */
