@@ -12,12 +12,17 @@ export type Done = { readonly job: number; readonly made: readonly Float32Array<
 
 let jobs = 0;
 const waits = new Map<number, (made: readonly Float32Array[] | null) => void>();
-/** What the worker has not been given yet, with how long that is which it is made for, s. It has two orders at a time: so it never stands still, and what is short does not wait for all of a long bed that was asked for before it (2026-12-27: a map was left while its music was drawn, and the fight stood silent as long). */
-let queue: { readonly order: Order; readonly secs: number }[] = [];
+/**
+ * What the worker has not been given yet. It has two orders at a time: so it never stands still, and what is short does not wait for all of a long bed that was
+ * asked for before it (2026-12-27: a map was left while its music was drawn, and the fight stood silent as long). `long`: it is for one of those.
+ */
+let queue: { readonly order: Order; readonly long: boolean }[] = [];
 let given = 0;
+/** From here on it is long, s: no first bars of a place and no sound is. */
+const LONG = 40;
 function give(w: Worker): void {
   while (given < 2 && queue.length > 0) {
-    const next = queue.reduce((a, b) => (b.secs < a.secs ? b : a));
+    const next = queue.find((q) => !q.long) ?? queue[0]!;
     queue = queue.filter((q) => q !== next);
     given++;
     w.postMessage(next.order);
@@ -44,13 +49,13 @@ function worker(): Worker | null {
   return w;
 }
 
-async function made(ask: Ask, secs: number): Promise<readonly Float32Array[]> {
+async function made(ask: Ask, long: boolean): Promise<readonly Float32Array[]> {
   const w = worker();
   if (w !== null) {
     const job = jobs++;
     const got = await new Promise<readonly Float32Array[] | null>((ok) => {
       waits.set(job, ok);
-      queue.push({ order: { job, ask }, secs });
+      queue.push({ order: { job, ask }, long });
       give(w);
     });
     if (got !== null) return got;
@@ -73,10 +78,10 @@ export function press(ctx: BaseAudioContext, all: readonly Wanted[], now: boolea
     for (const r of all) r.made = cut(ctx, make(r.ask));
     return Promise.resolve();
   }
-  const secs = "length" in ctx ? (ctx as OfflineAudioContext).length / ctx.sampleRate : 0;
+  const long = "length" in ctx && (ctx as OfflineAudioContext).length / ctx.sampleRate > LONG;
   return Promise.all(
     all.map(async (r) => {
-      r.made = cut(ctx, await made(r.ask, secs));
+      r.made = cut(ctx, await made(r.ask, long));
     }),
   ).then(() => undefined);
 }
