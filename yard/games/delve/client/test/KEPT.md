@@ -47,8 +47,8 @@ its name. "Before" is how many tests showed the line in the 160 files of that co
   Shown by `gave` "every choice of every event", "comes in once, each sum what the run then has more" and "a night's page says what it went on". Before: 28 tests in 8 files.
 - **B20** The forge's tiles stay where they stood as a card is raised or dug for, and two of one card are told apart. (2026-12-12 (G2), 12-22, 12-23 (four), 12-24)
   Shown by `gave` "no tile of the forge moves under the hand". Before: 11 tests in 4 files.
-- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear, a find past her reach; and Skip, that it leaves the seam. (2026-12-12, 12-19, 12-22, 12-23, 12-24 (two; LN443))
-  Shown by `pages` "says why, truly", "says at the stall why a card trades for none of hers", "has every card of the deck on the night's list" and "says of each find past her reach what it is", `gave` "says at Skip that it leaves the seam". Before: 22 tests in 8 files.
+- **B21** What cannot be done says why: a block that refuses a card, a card no forge raises, a trade, a choice too dear, a find past her reach; and Skip, that it leaves the seam. What looks chosen is chosen. (2026-12-12, 12-19, 12-22, 12-23, 12-24 (two; LN443), 12-27)
+  Shown by `pages` "says why, truly", "says at the stall why a card trades for none of hers", "has every card of the deck on the night's list", "has whatever is framed on the night's list picked" and "says of each find past her reach what it is", `gave` "says at Skip that it leaves the seam". Before: 22 tests in 8 files.
 - **B22** The run's last page names who felled her and where, in her own Work too, and leads on. (2026-12-12 (G2, three), 12-25)
   Shown by `ending` "names who felled her" and "leads on". Before: 10 tests in 3 files.
 - **B23** No hand, no page and no reload stops the game. (2026-12-21 (a blank page), 12-24 (fifteen cards in a hand; a card taken up at the rest))
