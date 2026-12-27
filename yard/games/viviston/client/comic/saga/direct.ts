@@ -121,7 +121,7 @@ function lastly(how: How, kind: string): { readonly k: number; readonly over: nu
   };
 }
 /** Both of them, where there is room for two beside each other; else nobody. */
-const pairIn = (people: readonly string[], { w, h }: How): readonly string[] => (people.length < 2 || w / h < 0.9 || people.slice(0, 2).reduce((n, id) => n + broadOf(id), 0) * 0.5 > w / h ? [] : people.slice(0, 2));
+const pairIn = (people: readonly string[], { w, h }: How): readonly string[] => (people.length < 2 || people.slice(0, 2).reduce((n, id) => n + broadOf(id), 0) * 0.56 + 0.08 > w / h ? [] : people.slice(0, 2));
 /** Rooms of hers in which people meet, each painted without anybody: how far to the right the middle of its free floor is. */
 const ROOMS: Readonly<Record<RoomId, number>> = { mess: 0.76, "arm-root": 0.77, "window-seats": 0.7, roof: 0.68, tanks: 0.66 };
 const PAINTED = 1672 / 941, /** Of a caption: nearly all of the width, also in a wide picture. */ ALL_WIDE = 1.95;

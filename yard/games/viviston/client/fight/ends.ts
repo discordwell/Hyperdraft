@@ -1,5 +1,7 @@
 // The last ship of a fight has broken: what is seen of it on the board, by the seconds since (`t`). The board says where everything is (stage.ts), the voice what is heard (voice.ts).
 
+/** Milliseconds for which the page belongs to the end of the battle over the city (freed.ts), won by its lights or by breaking the flagship; where nothing moves, or she wants all of it at once, as long as one needs to read it. */
+export const FREED = { lit: 5400, broken: 6200, still: 2600 } as const;
 /** Seconds in which nothing moves and nothing is heard before it breaks, and before a boss does. */
 export const STILL = { last: 0.16, boss: 0.3 } as const;
 /** Whose break it is that leaves nobody. */

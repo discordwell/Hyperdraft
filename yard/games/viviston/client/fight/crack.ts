@@ -8,7 +8,7 @@ import type { Ev } from "./seam.ts";
 
 export type Crack = { readonly hands: readonly (readonly [id: string, n: number])[]; readonly to: string };
 /** What is drawn of it after so many ms: the number of the hand it is at, and the sum so far, on its way to the next one, and in the end over to the ship. `calm`: only the sum, where the last hand is. */
-export function draws(c: Crack, ms: number, z: number, calm: boolean, at: (id: string) => Spot | null, write: (text: string, x: number, y: number, px: number, quiet: number) => void, /** The chain itself is thick where it runs. */ thick: (a: Spot, b: Spot, wide: number) => void): void {
+export function draws(c: Crack, ms: number, z: number, calm: boolean, at: (id: string) => Spot | null, write: (text: string, x: number, y: number, px: number, quiet: number) => void): void {
   const when = passes(c.hands.length), all = c.hands.reduce((sum, [, n]) => sum + n, 0), last = c.hands.at(-1); if (last === undefined) return;
   const spot = (i: number): Spot | null => at(c.hands[i]![0]);
   /** Beside the chain, on the side away from the ships, so that it lies on no hand. */
@@ -18,8 +18,7 @@ export function draws(c: Crack, ms: number, z: number, calm: boolean, at: (id: s
   const from = when[i]!, until = when[i + 1] ?? from + FLIES, u = Math.min(1, (ms - from) / Math.max(1, until - from)), far = i + 1 < c.hands.length ? u * u : u, sum = c.hands.slice(0, i + 1).reduce((n, [, x]) => n + x, 0);
   // It jumps a little as each number comes to it.
   const px = pxOf(sum) * (1 + 0.28 * Math.max(0, 1 - (ms - from) / 110)), p = b === null ? a : { x: a.x + (b.x - a.x) * far, y: a.y + (b.y - a.y) * far }, q = beside(p, px);
-  const back = i > 0 && i + 1 < c.hands.length ? spot(i - 1) : null; if (back !== null && u < 0.6) thick(back, a, 1 - u / 0.6); if (i + 1 < c.hands.length) thick(a, p, 1);
-  c.hands.slice(0, i + 1).forEach(([, n], j) => { const age = (ms - when[j]!) / 420, s = spot(j); if (age >= 1 || s === null || (j === i && c.hands.length === 1)) return; write(`+${n}`, s.x - (30 + 26 * age) * z, s.y - 34 * age * z, Math.min(46, 0.62 * pxOf(n)) * z, 1 - age * age); });
+  c.hands.slice(0, i + 1).forEach(([, n], j) => { const age = (ms - when[j]!) / (c.hands.length > 12 ? 240 : 420), s = spot(j); if (age >= 1 || s === null || (j === i && c.hands.length === 1)) return; write(`+${n}`, s.x - (30 + 26 * age) * z, s.y - 34 * age * z, Math.min(46, 0.62 * pxOf(n)) * z, 1 - age * age); });
   write(`${sum}`, q.x, q.y, px * z, 1);
 }
 

@@ -15,5 +15,7 @@ export const chainOf = (c: C, a: Hand): readonly Hand[] => {
   for (let i = 0; i < all.length && i < 60; i++) for (const b of c.holders((all[i] as Hand).id)) if (!all.includes(b)) all.push(b);
   return all.length > 1 ? all : [];
 };
+/** Whether these two hang together, or this one with any other. Asked for every hand many times a picture: with 21 in one chain the whole of it, told anew each time, took half of that (2026-12-27). */
+export const together = (c: C, a: Hand, b: Hand): boolean => (a.id === b.id ? c.held(a).some(isHand) || c.holders(a.id).length > 0 : foot(c, a).id === foot(c, b).id);
 /** What the chain holds in the end. */
 export const holdsOf = (c: C, a: Hand): string | null => c.held(foot(c, a)).find((id) => !isHand(id)) ?? null;
