@@ -71,6 +71,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
 };
 /** Those who are called by a name of their own; every other one is "the" somebody in a sentence. */
 const OWN_NAMES: ReadonlySet<string> = new Set([HERO, RIVAL, NY.father, NY.mail]);
+/** The Twelve Founders are many, and so they work where everybody else works. */
+export const worksOf = (id: string): string => (PEOPLE[id]?.name.startsWith("Twelve") === true ? "work" : "works");
 export const inSentence = (id: string): string => ((name) => (OWN_NAMES.has(name) || name.startsWith("The ") ? name : `The ${name}`))(PEOPLE[id]?.name ?? "");
 export const isOwner = (id: string): boolean => PEOPLE[id]?.rung === "owner";
 

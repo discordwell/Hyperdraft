@@ -1,7 +1,7 @@
 // The door to every picture of a person. A page asks with how far he is (`far`, from 0 to 1 with all its decimals,
 // content/far.ts), what he wears (`gear`, by the names of content/gear.ts) and how large, and never asks what is drawn.
 // Behind it stands drawn/, a folder from the owner's own machine (letters 695 to 699, 2026-12-27): it comes whole, is replaced
-// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, mow.js, worn.js) is on the same grid.
+// whole and is never edited here. What is drawn here beside it (pen.ts, home.ts, worn.js) is on the same grid.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -16,16 +16,16 @@ import { CELL, paintPlan } from "./plan.ts";
 import type { PlaceName, Scenery, Today } from "./places.ts";
 import { PLACE, paintBed, paintBoard, paintElevator, paintPlace } from "./places.ts";
 import { KITCHEN, WINDOW, paintKitchen, paintWindow } from "./home.ts";
-import { MOWS, PACE, drawMower } from "./mow.js";
+import { drawMower } from "./mow.ts";
 import { wornOn } from "./worn.js";
-import { HERO, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
+import { HERO, MOW_PACE, MOW_SHEET, POSES_DRAWN, SCENE_SIZE, TESS_POSES, drawPerson, drawScene, paint, person, piece, portrait } from "./drawn/index.js";
 
 export type Looks = {
   /** From 0 to 1, with all its decimals. */
   readonly far: number;
   readonly gear: Worn;
-  /** How many he has signed: over his shoulder he has the old staff card of each, on its red band. */
-  readonly signed?: number;
+  /** Who has signed, in their order: over his shoulder he has the old staff card of each, on a band of their own colour. */
+  readonly signed?: readonly string[];
   /** He left the house in slippers, and has them on until the second city. */
   readonly slippers?: boolean;
 };
@@ -100,16 +100,16 @@ export function Striver({ id, free, seed, w, h }: { readonly id: string; readonl
 
 /** Somebody who has just signed, all in colour, behind a mower: they come from the left, `paces` of them, and stand there. What they say goes with them. `still`: nothing moves, and they are there. */
 export function Mower({ id, h, paces, seed, still, children }: { readonly id: string; readonly h: number; readonly paces: number; readonly seed: number; readonly still: boolean; readonly children?: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null), dot = dotOf(useSharp(), useForm() === "phone" ? 2 : 3), zoom = h / (dot * MAN), size = (n: number): number => Math.round(n * zoom) * dot, takes = still ? 0 : paces * PACE.s;
+  const box = useRef<HTMLDivElement>(null), dot = dotOf(useSharp(), useForm() === "phone" ? 2 : 3), zoom = h / (dot * MAN), size = (n: number): number => Math.round(n * zoom) * dot, takes = still ? 0 : paces * MOW_PACE.seconds;
   useLayoutEffect(() => {
     if (still) return;
-    const walk = box.current!.animate([{ transform: `translateX(${-paces * PACE.far * h}px)` }, { transform: "none" }], takes * 1000);
+    const walk = box.current!.animate([{ transform: `translateX(${-paces * MOW_PACE.far * h}px)` }, { transform: "none" }], takes * 1000);
     return () => walk.cancel();
   }, []);
   return (
     <div ref={box} style={{ position: "relative", flex: "none", width: h / 2, height: h }}>
       <span role="img" aria-label={PEOPLE[id]?.name ?? ""} />
-      <Painted style={{ position: "absolute", left: h / 4 - size(MOWS.w) / 2, top: h - size(MOWS.feet), width: size(MOWS.w), height: size(MOWS.h) }} paint={(canvas, t) => drawMower(canvas, id, { seed, t: Math.min(t, takes), zoom })} />
+      <Painted style={{ position: "absolute", left: h / 4 - size(MOW_SHEET.w) / 2, top: h - size(MOW_SHEET.feet), width: size(MOW_SHEET.w), height: size(MOW_SHEET.h) }} paint={(canvas, t) => drawMower(canvas, id, { seed, t: Math.min(t, takes), zoom })} />
       {children}
     </div>
   );
@@ -226,7 +226,18 @@ export const Bedroom = ({ town, him, lies, ...box }: { readonly town: Scenery; /
   <Frame {...box} name="bed" size={PLACE} painted={PAINTED[`${town.city}/bed`] ?? PAINTED.bed} says={`${lies ? `${NAME} lies down` : `Something for ${NAME} to lie on`}. ${PARTNER} has left a note on the pillow`} paint={(canvas, t, wide, high) => paintBed(canvas, t, wide, high, town, today(him), lies)} />
 );
 /** The one night she is there as he gets up: she comes off her shift, and lies down where he lay. */
-export const Shift = ({ him, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => <Scene {...box} name="pass" says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} asks={worn(him)} />;
+export const Shift = ({ him, hour, ...box }: { readonly w: number; readonly h: number; readonly him: Looks; /** What the clock on the wall says: "4:00". */ readonly hour: string; readonly part?: Partial<Part> | undefined }) => (
+  <Frame {...box} name="pass" size={SCENE_SIZE} painted={PAINTED["pass"]} says={`${NAME} gets up, and ${PARTNER} comes in from the bus and lies down`} paint={(canvas, t, w, h) => {
+    drawScene(canvas, "pass", { ...worn(him), t, w, h });
+    const to = canvas.getContext("2d")!, x = Math.round((w - SCENE_SIZE.w) / 2) + WALL_CLOCK.x, y = Math.round((h - SCENE_SIZE.h) / 2) + WALL_CLOCK.y, [hours = 0, minutes = 0] = hour.split(":").map(Number);
+    to.fillStyle = WALL_CLOCK.face;
+    to.fillRect(x - 5, y - 6, 11, 13);
+    to.fillStyle = WALL_CLOCK.ink;
+    for (const [turns, long] of [[(hours + minutes / 60) / 12, 4], [minutes / 60, 6]] as const) for (let i = 0; i <= long; i++) to.fillRect(x + Math.round(i * Math.sin(turns * 2 * Math.PI)), y - Math.round(i * Math.cos(turns * 2 * Math.PI)), 1, 1);
+  }} />
+);
+/** The clock in that room, where drawn/ has it: its hands stand still there, and here they say the hour of the stop. */
+const WALL_CLOCK = { x: 262, y: 40, face: "#efe8d8", ink: "#2f1f22" } as const;
 /** The elevator between two floors, he at the left in it and beside him whoever is there already. `holds`: the event, by its name. */
 export const Elevator = ({ holds, him, ...box }: { readonly holds: string; readonly w: number; readonly h: number; readonly him: Looks; readonly part?: Partial<Part> | undefined }) => (
   <Frame {...box} name="elevator" size={PLACE} painted={PAINTED[`elevator/${holds}`]} says={`${NAME} stands in the elevator, which has stopped between two floors`} paint={(canvas, t, wide, high) => paintElevator(canvas, t, wide, high, holds, today(him))} />
