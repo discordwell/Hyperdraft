@@ -67,7 +67,8 @@ import { KNOCKS, Quills } from "./quill.ts";
 import type { Longer, Playing } from "./play.ts";
 import { freeing, play, runningIn } from "./play.ts";
 import type { Leaves } from "./ends.ts";
-import { type Box, type Choice, fan, inside, meant, OPENS, PASSES, type Popped, RESTED, RESTS, seated, SIZE, stands } from "./popout.ts";
+import { stepsBack } from "./steps-back.ts";
+import { type Box, type Choice, fan, inside, meant, OPENS, PASSES, type Popped, RESTED, RESTS, type Ring, seated, SIZE, stands } from "./popout.ts";
 import { type Area, areas, type Field, fieldAt, type Ground, type Up, within } from "./fields.ts";
 import { after, DARK, GOLD, STOWS, golden, letsGo, noted, trails, wide } from "./ends.ts";
 import { gold } from "./gold.ts";
@@ -611,7 +612,7 @@ export class Stage {
     if (entry.over(this.now)) this.entry = null;
   }
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* it comes and goes as a whole, with its arm (`come`) */ p : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
-  dispose(): void { this.gone = true; this.victory?.lingers(); if (this.said !== null && this.said.turn !== null) learnt(this.said.what); this.golds = {}; this.gilds(); this.tellsBent({}); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
+  dispose(): void { this.gone = true; stepsBack([]); this.victory?.lingers(); if (this.said !== null && this.said.turn !== null) learnt(this.said.what); this.golds = {}; this.gilds(); this.tellsBent({}); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
     this.w = w; this.h = h; this.bar = bar; this.phone = phone;
     this.k = Math.min(w / 1728, h / 934); this.z = this.k * (phone ? 1.42 : 1);
@@ -1940,15 +1941,16 @@ export class Stage {
   private popWent: { readonly pop: Popped; readonly since: number } | null = null; private popSince = 0;
   /** Brings them out, keeps them there, and takes them away again; asked once in every picture. As long as they are out nothing else is met (asked for so by the lead, 2026-12-27). */
   private pops(): void {
-    const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { if (this.pop !== null) this.popWent = { pop: this.pop, since: this.now }; this.pop = this.popsAt = null; this.leftOwn = false; return; }
+    const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { if (this.pop !== null) { this.popWent = { pop: this.pop, since: this.now }; stepsBack([]); } this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
-    if (this.pop !== null) { if (this.outStays(this.pop)) { this.popsAt = null; return; } this.popWent = { pop: this.pop, since: this.now }; this.pop = null; }
+    if (this.pop !== null) { if (this.outStays(this.pop)) { this.popsAt = null; return; } this.popWent = { pop: this.pop, since: this.now }; this.pop = null; stepsBack([]); }
     const it = this.several(); if (it === null || it.choices.length < 2 || (it.of === this.popWent?.pop.of && this.now - this.popWent.since < RESTS)) { this.popsAt = null; return; }
     if (this.popsAt?.of !== it.of || Math.hypot(mouse.x - this.popsAt.at.x, mouse.y - this.popsAt.at.y) > PASSES) this.popsAt = { of: it.of, since: this.now, at: mouse };
     if (this.now - this.popsAt.since < (early ? RESTED : OPENS)) return;
     const size = SIZE[this.phone ? "phone" : "desk"], words = Math.max(...it.choices.map((c) => this.popWords(c).wide)), /* pointed at along its arm, far from the hand, they lie round the pointer: from there all of them would lie one way */ at = Math.hypot(mouse.x - it.at.x, mouse.y - it.at.y) > 1.7 * size.goes ? { x: mouse.x, y: mouse.y } : { x: it.at.x, y: it.at.y }, { side, rings } = fan(it.choices.map((c) => c.slot), words, at, { w: this.w, h: this.h, bar: this.bar, phone: this.phone });
-    this.pop = { of: it.of, at, hand: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: /* where nothing is usual, as on its own ship, nothing is done by the way: only at a ring */ it.now < 0 ? size.off - size.r : size.goes, far: size.far }; this.popSince = this.now; this.popWent = null; this.popsAt = null; this.o.say({ t: "over" });
+    this.pop = { of: it.of, at, hand: it.at, from: { x: mouse.x, y: mouse.y }, side, choices: it.choices, now: it.now, rings, near: /* where nothing is usual, as on its own ship, nothing is done by the way: only at a ring */ it.now < 0 ? size.off - size.r : size.goes, far: size.far }; this.popSince = this.now; this.popWent = null; this.popsAt = null; stepsBack(rings.flatMap((q, i) => [{ x: q.x, y: q.y - 6, w: 2 * q.r, h: 2 * q.r + 14 }, this.wordRoom(q, side, it.choices[i]!)])); this.o.say({ t: "over" });
   }
+  /** The room that the words beside a ring take. */ private wordRoom(q: Ring, side: 1 | -1, c: Choice): Box { const { lines, wide } = this.popWords(c); return { x: q.x + side * (q.r + 7 + wide / 2), y: q.y, w: wide, h: lines.length * 1.02 * this.popPx }; }
   private outStays(out: Popped): boolean { return stands(out, this.mouse); }
   /** What stands beside one of them: its name in lines, and under it what comes of it, where that is no number for the gap of its ring. */
   private popWords(c: Choice): { readonly lines: readonly string[]; readonly wide: number; readonly under: boolean } {
@@ -4548,6 +4550,7 @@ export class Stage {
       else if (c.move.verb === "pass") { /* two hands: one comes and one goes */ t.save(); t.globalAlpha *= 0.38; lay(t, [{ icon: "holds" }], { x: x + 0.3 * r, y: y - 0.2 * r }, 0.8 * r, "center", ink); t.restore(); lay(t, [{ icon: "holds" }], { x: x - 0.22 * r, y: y + 0.16 * r }, 0.8 * r, "center", lit ? color : ink); }
       else lay(t, [{ icon: a !== undefined ? "clasps" : isWound(c.of) ? "bleeds" : "box" }], { x, y }, big, "center", lit ? color : ink);
       if (says !== "") { t.save(); if (says === NOTHING) t.globalAlpha *= 0.6; write(t, says, x, y - r, high, lit && says !== NOTHING ? color : "#ffffff"); t.restore(); }
+      /* what lies under them is paler, without an edge: on the blow of the next ship they were hard to read (2026-12-27) */ const under = this.wordRoom({ x, y, r }, out.side, c); t.fillStyle = "rgba(13,23,25,.26)"; for (const by of [9, 5, 1]) { t.beginPath(); t.roundRect(under.x - under.w / 2 - by, under.y - under.h / 2 - by, under.w + 2 * by, under.h + 2 * by, by + 4); t.fill(); }
       words.lines.forEach((line, k) => write(t, line, x + out.side * (r + 7), y + (k - (words.lines.length - 1) / 2) * 1.02 * px, px, lit ? color : "#ffffff", out.side === 1 ? "left" : "right"));
     });
     t.restore();
