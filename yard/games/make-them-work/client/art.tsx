@@ -31,10 +31,8 @@ const sign = (glyph: string, ground: string): Drawn => (size) => svg(size.w, siz
 /** What he can wear, as it hangs on its hook (figure/index.tsx). */
 const piece = (id: string): Drawn => (size) => hung(id, Math.round(Math.min(size.w, size.h)));
 
-/** Behind a page: a wall and the floor. The first morning is drawn by its page (pages.tsx `FirstMorning`). */
+/** A wall and the floor, where the shell asks for a picture of its own. The pages stand before the town (figure/places.ts), and draw the first morning themselves (pages.tsx `FirstMorning`). */
 const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.ground}"/><path d="M0 68h160v22H0Z" fill="${INK.house}"/>`, "xMidYMid slice");
-/** An elevator between two floors. */
-const elevator: Drawn = (size) => svg(size.w, size.h, "0 0 100 100", `<rect width="100" height="100" fill="${INK.kerb}"/><path d="M14 0H86V100H14Z" fill="${INK.land}"/><path d="M50 0V100M14 62H86" stroke="${INK.dark}" stroke-width="3"/><path d="M14 62H86V72H14Z" fill="${INK.dark}"/>`);
 
 export const art: ArtTable = {
   picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
@@ -43,7 +41,7 @@ export const art: ArtTable = {
     const [kind, id = ""] = key.split("/");
     if (kind === "card" && CARDS[id] !== undefined) return sign(SIGNS[CARDS[id].does[0]!.v as FightVerb] ?? "hours", GROUNDS[CARDS[id].build as Build]);
     if (kind === "relic" && GEAR[id] !== undefined) return piece(id);
-    return kind === "stop" ? elevator : kind === "bg" || kind === "panel" ? room : empty(key);
+    return kind === "panel" ? room : empty(key);
   },
 };
 

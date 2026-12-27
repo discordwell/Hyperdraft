@@ -31,11 +31,12 @@ import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusWindow, FIRST_DAY, Face, Him, Kitchen, Neighbour, Room, Tag } from "./figure/index.tsx";
+import { Bedroom, BusWindow, Elevator, FIRST_DAY, Face, Him, Kitchen, Neighbour, Room, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
 import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, Behind, CardButton, GoOn, Gold, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
+import { signedAt, townOf } from "./town.ts";
+import { Bar, CardButton, Fitted, GoOn, Gold, PLATE, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -110,6 +111,8 @@ const signsOf = (o: NonNullable<Model["obs"]>): Signs => (id) => {
   const s = o.chart.stops.find((x) => x.id === id)!, group = s.kind === "boss" ? o.chart.boss : s.group;
   return { hour: HOURS[o.act - 1]?.[s.row] ?? "", what: group === undefined ? STOPS[s.kind as keyof typeof STOPS].name : (GROUP_NAMES[group] ?? ""), bus: moreOf(s)?.bus === true };
 };
+/** The stops with a lawn that is mown. */
+const mownOf = (o: NonNullable<Model["obs"]>): readonly string[] => signedAt(o).map((s) => s.id);
 const cityName = (id: string): string => CITIES[id]?.name ?? "";
 const BESIDE = { desk: 176, phone: 92 } as const;
 
@@ -121,7 +124,7 @@ export function MapPage(props: Props) {
   return (
     <div data-region="run" style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
       <div style={{ position: "absolute", left: side, top: barOf(phone) }}>
-        <CityPlan map={map} city={city} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w - side} h={h - barOf(phone)} him={him} signs={signsOf(m.obs)} />
+        <CityPlan map={map} city={city} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w - side} h={h - barOf(phone)} him={him} signs={signsOf(m.obs)} mown={mownOf(m.obs)} act={m.obs.act} />
       </div>
       <Bar {...props} />
       <h1 className="display" style={{ position: "absolute", left: 0, width: side, top: barOf(phone) + (phone ? 6 : 16), margin: 0, padding: "0 8px", boxSizing: "border-box", textAlign: "center", fontSize: Math.min(phone ? 15 : 24, (side - 16) / (0.78 * Math.max(...cityName(city).split(/\s/).map((x) => x.length)))), lineHeight: 1.1, textWrap: "balance" }}>{cityName(city)}</h1>
@@ -138,11 +141,13 @@ export function MapPage(props: Props) {
   );
 }
 
-export const MapDrawer = (props: Props) => ((map, him, o) => (map === undefined || him === null || o === null ? null : <CityPlan map={map} city={cityOf(o.chart)} open={{}} {...fullDrawer(props.box.size, false)} him={him} signs={signsOf(o)} />))(mapOf(props.model), looksOf(props.model), props.model.obs);
+export const MapDrawer = (props: Props) => ((map, him, o) => (map === undefined || him === null || o === null ? null : <CityPlan map={map} city={cityOf(o.chart)} open={{}} {...fullDrawer(props.box.size, false)} him={him} signs={signsOf(o)} mown={mownOf(o)} act={o.act} />))(mapOf(props.model), looksOf(props.model), props.model.obs);
 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
 
+/** The page after a fight looks down on the lawns, so that the green ones are under what one takes. */
+const LAWNS = { y0: -34, y1: 166 } as const;
 /** On the page of a list held out of a window: how wide the window and his own list are, and what the three cards take between them. */
 const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 150, list: 250, h: 296 } } as const, CARDS_TAKE = 3 * 210 + 2 * 24, GAPS = 2 * 32 + 40;
 export function OfferPage(props: Props) {
@@ -154,7 +159,7 @@ export function OfferPage(props: Props) {
   const beside = phone ? z.window : Math.min(z.window, props.box.size.w - CARDS_TAKE - z.list - GAPS);
   return (
     <Page
-      {...props} region="reward" picture="bg/offer" title={cards === null ? "Before you go out" : QUIET.title}
+      {...props} region="reward" at={cards === null ? "closet" : "street"} part={LAWNS} title={cards === null ? "Before you go out" : QUIET.title}
       says={cards === null ? "Take one thing to wear." : <>{QUIET.says}{phone && gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={gold} /></span>}</>}
     >
       {cards !== null && (
@@ -169,7 +174,7 @@ export function OfferPage(props: Props) {
             <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} />
           </div>
           <GoOn at="pass" word="NONE OF THEM" />
-          {!phone && last !== undefined && <span className="row" data-words="story" style={{ gap: 14, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-lg)" }}><Face who={signed.at(-1)!} mood="glad" h={84} /><span style={{ textAlign: "left", maxWidth: 640 }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span>{gold > 0 && <Gold n={gold} />}</span>}
+          {!phone && last !== undefined && <span className="row" data-words="story" style={{ ...PLATE, padding: "4px 20px 4px 8px", gap: 14, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-lg)" }}><Face who={signed.at(-1)!} mood="glad" h={84} /><span style={{ textAlign: "left", maxWidth: 640 }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span>{gold > 0 && <Gold n={gold} />}</span>}
         </>
       )}
       {artifacts !== null && (
@@ -183,7 +188,7 @@ export function OfferPage(props: Props) {
 }
 
 /** What a card is, in the owner's three words. */
-const Rung = (props: { readonly id: string }) => <span style={{ fontSize: 16 }}>{RARITIES[CARDS[props.id]!.rarity]}</span>;
+const Rung = (props: { readonly id: string }) => <span style={{ ...PLATE, fontSize: 16 }}>{RARITIES[CARDS[props.id]!.rarity]}</span>;
 
 /** `gone`: it was bought, and its place stands empty. */
 function Things(props: { readonly ids: readonly { readonly id: string; readonly price?: number; readonly sale?: boolean; readonly gone?: boolean }[]; readonly at: string }) {
@@ -203,7 +208,7 @@ function Things(props: { readonly ids: readonly { readonly id: string; readonly 
 // ---------------------------------------------------------------------------
 // The stops.
 
-const Price = (props: { readonly n: number; readonly sale: boolean }) => <span style={{ color: props.sale ? "var(--focus)" : undefined }}><Gold n={props.sale ? `$${props.n}, half price` : props.n} /></span>;
+const Price = (props: { readonly n: number; readonly sale: boolean }) => <span style={{ ...PLATE, ...(props.sale ? { color: "var(--focus)" } : {}) }}><Gold n={props.sale ? `$${props.n}, half price` : props.n} /></span>;
 
 /** The wares as they were laid out: what is bought leaves its place empty, and no other moves under the hand. */
 function useLaid<T extends { readonly id: string }>(now: readonly T[]): readonly (T & { readonly gone: boolean })[] {
@@ -218,7 +223,7 @@ export function ShopPage(props: Props) {
   const artifacts = useLaid(page?.artifacts ?? []);
   if (page === null) return null;
   return (
-    <Page {...props} region="shop" picture="bg/shop" title={STOPS.shop.name}>
+    <Page {...props} region="shop" at="shop" title={STOPS.shop.name}>
       <div className="row" style={{ gap: phone ? 10 : 24, flexWrap: phone ? "nowrap" : undefined, justifyContent: "center", alignItems: "flex-start" }}>
         {cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: phone ? 2 : 8, visibility: c.gone ? "hidden" : undefined }}><CardButton id={c.id} level={c.level} at={`buy:${c.id}`} uid={2000 + i} zone="shop" /><Rung id={c.id} /><Price n={c.price} sale={c.sale} /></span>)}
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" />}
@@ -242,7 +247,6 @@ export function PickPage(props: Props) {
   const top = barOf(phone);
   return (
     <>
-      <Behind picture="bg/shop" w={props.box.size.w} h={props.box.size.h} />
       <Bar {...props} />
       <div data-region="take-out" role="dialog" aria-label={PICKS[page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
         <TheList
@@ -257,9 +261,10 @@ export function PickPage(props: Props) {
 
 /** A thing to choose: what it is called, and under it what it does. `shut`: the verb of it that can't be done now. */
 function Choice(props: { readonly at: string; readonly word: string; readonly shut: string | null; readonly children: ReactNode }) {
+  const phone = useForm() === "phone";
   return (
-    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ width: 380, minHeight: 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: 14, padding: 20, textTransform: "none", whiteSpace: "normal" }}>
-      <span className="display" style={{ fontSize: "var(--fs-xl)" }}>{props.word}</span>
+    <ActionButton actionKey={props.at} reason={props.shut === null ? undefined : (SHUT[props.shut] ?? "You can't do it now.")} style={{ flex: "0 1 380px", minWidth: 0, minHeight: phone ? 110 : 150, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-start", gap: phone ? 6 : 14, padding: phone ? 10 : 20, textTransform: "none", whiteSpace: "normal" }}>
+      <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-xl)" }}>{props.word}</span>
       {props.children}
     </ActionButton>
   );
@@ -270,7 +275,7 @@ export function RestPage(props: Props) {
   if (page === null || him === null) return null;
   return (
     <div data-region="rest">
-      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => <Bedroom w={w} h={h} him={him} part={phone ? LOW_NIGHT : undefined} />}>
+      <Told w={w} h={h} top={barOf(phone)} left={<UndoButton />} right={<GoOn at="leave" word="GO ON" />} picture={(w, h) => <Bedroom town={townOf(props.model.obs!)} w={w} h={h} him={him} part={phone ? LOW_NIGHT : undefined} />}>
         <div className="row" data-region="choices" style={{ gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
           {page.offers.map((x) => (
             <ActionButton key={x.id} actionKey={`rest:${x.id}`} reason={x.shut === null ? undefined : (SHUT[x.shut] ?? "You can't do it now.")} style={{ width: phone ? 250 : 370, minHeight: phone ? 76 : 138, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 10, padding: phone ? 6 : 14, textTransform: "none", whiteSpace: "normal" }}>
@@ -287,31 +292,42 @@ export function RestPage(props: Props) {
 
 type Uses = At<"event">["choices"][number]["pays"];
 /** One side of a trade in its words, with the card or the artifact it is about under them. */
-const Side = (props: { readonly of: Uses }) => props.of.map((u, i) => {
+const Side = (props: { readonly of: Uses; readonly small: boolean }) => props.of.map((u, i) => {
   const id = String(u["id"]);
   return (
     <span key={i} className="col" style={{ alignItems: "center", gap: 8, flex: 1 }}>
-      <span style={{ fontSize: "var(--fs-lg)" }}>{words.words([u])}</span>
-      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={122} h={170} zone="event" tips kindWord={false} />}
-      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={96} h={96} style={{ width: 96, height: 96 }} fit="contain" /><span data-words="rules">{words.artifactWords(id)}</span></>}
+      <span style={{ fontSize: props.small ? 15 : "var(--fs-lg)" }}>{words.words([u])}</span>
+      {u.v === "card" && <Card face={faceOf(id, Number(u["up"] ?? 0), 3000 + i)} w={props.small ? 86 : 122} h={props.small ? 120 : 170} zone="event" tips kindWord={false} />}
+      {u.v === "piece" && <><Art artKey={`relic/${id}`} w={props.small ? 52 : 96} h={props.small ? 52 : 96} style={{ width: props.small ? 52 : 96, height: props.small ? 52 : 96 }} fit="contain" /><span data-words="rules" style={{ fontSize: props.small ? 14 : 18 }}>{words.artifactWords(id)}</span></>}
     </span>
   );
 });
 
+/** Beside what can be done in an elevator: he, and whoever is in it; and how wide that is. */
+const INSIDE = { x0: 104, x1: 264 } as const, LIFT = { desk: 0.42, phone: 0.3 } as const;
 export function EventPage(props: Props) {
-  const page = placeOf(props.model, "event"), phone = useForm() === "phone";
+  const { box: { size: { w, h } } } = props, page = placeOf(props.model, "event"), him = looksOf(props.model), phone = useForm() === "phone";
   const story = page === null ? undefined : EVENTS[page.id];
-  if (page === null || story === undefined) return null;
-  const wide = phone ? 130 : 200, picture = <Art artKey={`stop/${page.id}`} w={wide} h={wide} style={{ width: wide, height: wide, flex: "none", borderRadius: "var(--radius)" }} />;
+  if (page === null || story === undefined || him === null) return null;
+  const top = barOf(phone), wide = Math.round(w * LIFT[phone ? "phone" : "desk"]), pad = phone ? 12 : 32;
   return (
-    <Page {...props} region="event" picture="bg/event" title={words.name(page.id)} says={story.says}>
-      {!phone && picture}
-      <div data-region="choices" className="row" style={{ gap: 18, justifyContent: "center", alignItems: "stretch", flexWrap: phone ? "nowrap" : undefined }}>
-        {phone && picture}
-        {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} /><Side of={c.gives} /></span></Choice>)}
+    <div style={{ position: "absolute", inset: 0, background: "var(--ground)" }}>
+      <div style={{ position: "absolute", left: 0, top }}><Elevator holds={page.id} him={him} w={wide} h={h - top} part={INSIDE} /></div>
+      <Bar {...props} />
+      <div data-region="event" className="col" style={{ position: "absolute", left: wide, right: 0, top, bottom: 0, padding: `0 ${pad}px`, boxSizing: "border-box", alignItems: "center", justifyContent: "center" }}>
+        <Fitted room={h - top - (phone ? 12 : 48)} gap={phone ? 8 : 24}>
+          <div style={{ textAlign: "center" }}>
+            <h1 className="display" style={{ fontSize: phone ? 24 : "var(--fs-title)", lineHeight: 1.1, margin: 0 }}>{words.name(page.id)}</h1>
+            <p data-words="story" style={{ margin: phone ? "2px 0 0" : "14px auto 0", maxWidth: 640, fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.3 }}>{story.says}</p>
+          </div>
+          <div data-region="choices" className="row" style={{ width: w - wide - 2 * pad, gap: phone ? 10 : 18, justifyContent: "center", alignItems: "stretch", flexWrap: "nowrap" }}>
+            {page.choices.map((c) => <Choice key={c.id} at={`choose:${c.id}`} word={story.named[c.id] ?? c.id} shut={c.shut}><span className="row" style={{ alignSelf: "stretch", alignItems: "flex-start", gap: 16, flexWrap: "nowrap" }}><Side of={c.pays} small={phone} /><Side of={c.gives} small={phone} /></span></Choice>)}
+          </div>
+          <GoOn at="leave" word="GET OUT" />
+        </Fitted>
       </div>
-      <GoOn at="leave" word="GET OUT" />
-    </Page>
+      <UndoButton style={{ position: "absolute", right: phone ? 8 : 20, bottom: phone ? 8 : 20 }} />
+    </div>
   );
 }
 

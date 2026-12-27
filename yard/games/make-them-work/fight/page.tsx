@@ -26,6 +26,7 @@ import { glyphs } from "../client/glyphs.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "../client/parts.tsx";
 import { type Heard, Talk } from "../client/talk.tsx";
+import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, placeOf, placesOf } from "./board.tsx";
 import { dropOn } from "./cards.ts";
 import type { Shown } from "./door.ts";
@@ -52,7 +53,7 @@ const nth = (o: NonNullable<Model["obs"]>): number => (o.act - 1) * AN_ACT + o.c
 function spotOf(f: Fight, l: Lay, id: number): readonly [number, number] {
   if (id === 0) return [l.side.x + (l.phone ? 40 : 70), l.side.y + 24];
   const i = f.crew.findIndex((m) => m.id === id), j = f.room.findIndex((m) => m.id === id);
-  return i >= 0 ? heart(l, cellOf(l, 0, i)) : j >= 0 ? heart(l, cellOf(l, 1, j)) : [l.hand.x + l.hand.w / 2, l.hand.y];
+  return i >= 0 ? heart(l, cellOf(l, 0, i, f.crew.length)) : j >= 0 ? heart(l, cellOf(l, 1, j, f.room.length)) : [l.hand.x + l.hand.w / 2, l.hand.y];
 }
 
 /** The board with a card let go on it, as far as it shows before the turn: steps, cans, rivals, weeks and what lies on the table. */
@@ -124,11 +125,11 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const view = m.view === null ? null : { ...m.view, health: f.patience, moment: null }, bar = { ...props, model: { ...m, view } };
   return (
     <div data-region="fight" data-night={night ? "true" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <Behind picture="bg/fight" w={w} h={h} />
+      <Behind {...props} at={placeOfFight(f.group)} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: night ? 0.72 : 0, transition: "opacity .45s", pointerEvents: "none" }} />
       <Bar {...bar} />
       {!phone && page !== undefined && "at" in page && page.at === "fight" && <h1 className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, height: barOf(phone), margin: 0, display: "grid", placeItems: "center", fontSize: 20, pointerEvents: "none" }}>{GROUP_NAMES[page.group]}, day {f.day}</h1>}
-      <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} onPoint={point} />
+      <Board s={scene} l={l} windows={windows} looks={{ ...props.looks, signed: (props.looks.signed ?? 0) + f.crew.length - 1 - f.along }} pose={doing.pose} act={String(doing.act)} pointed={up ? null : pointed} onPoint={point} />
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={turn} m={m} send={send} />
       <Stays l={l} f={f} />
       {m.obs !== null && !night && <Says l={l} w={w} model={m} f={f} far={props.looks.far} />}
@@ -169,7 +170,7 @@ function PileButton(props: { readonly glyph: string; readonly n: number; readonl
 /** The cards that stay, under his row, by their names. */
 function Stays({ l, f }: { readonly l: Lay; readonly f: Fight }) {
   if (f.stays.length === 0) return null;
-  return <div className="row" data-region="stays" style={{ position: "absolute", left: l.phone ? l.x0 : l.hand.x, right: l.phone ? 6 : l.hand.x, top: l.his.y + l.his.h + (l.phone ? -15 : 7), gap: 6, justifyContent: l.phone ? "flex-end" : "center", flexWrap: "nowrap", zIndex: 7 }}>{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
+  return <div className="row" data-region="stays" style={{ position: "absolute", left: l.x0, right: l.phone ? 6 : 16, top: l.his.y + 5, gap: 6, justifyContent: "flex-end", flexWrap: "nowrap", zIndex: 7 }}>{f.stays.map((uid) => <Stay key={uid} f={f} uid={uid} small={l.phone} />)}</div>;
 }
 function Stay({ f, uid, small }: { readonly f: Fight; readonly uid: string; readonly small: boolean }) {
   const { id, level } = cardOf(f, uid), face = faceOf(id, level, uidOf(uid));
@@ -186,7 +187,7 @@ function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: n
     return () => clearTimeout(wait);
   }, [said]);
   if (obs === null || (l.phone && w < 760)) return null;
-  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + l.cw * 0.62, bottom: `calc(100% - ${l.his.y + l.number * 0.9}px)`, maxWidth: 300 };
+  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + l.cell * 0.8, top: l.his.y + 10, maxWidth: 250 };
   return (
     <div style={{ position: "absolute", ...where, opacity: quiet ? 0 : 1, transition: "opacity .6s", pointerEvents: "none", zIndex: 7 }}>
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />

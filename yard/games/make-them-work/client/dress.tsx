@@ -13,7 +13,7 @@ import { SLOTS, slotOf, wornOf } from "../content/gear.ts";
 import { SLOT_NAMES, words } from "../content/words.ts";
 import { Hanging, Him } from "./figure/index.tsx";
 import type { Props } from "./parts.tsx";
-import { Bar, Behind, GoOn, barOf, key, looksOf } from "./parts.tsx";
+import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "./parts.tsx";
 
 /** How far a press may stray and still be a press. */
 const STRAYS = 6;
@@ -59,7 +59,7 @@ export function DressPage(props: Props) {
   const small = phone ? 13 : 16, col = { position: "absolute", top: glass.y, height: glass.h, overflowY: "auto" } as const;
   return (
     <div data-region="dress" style={{ position: "absolute", inset: 0 }}>
-      <Behind picture="bg/dress" w={w} h={h} />
+      <Behind {...props} at="closet" />
       <Bar {...props} />
       <div ref={mirror} data-drop="him" style={{ position: "absolute", left: glass.x, top: glass.y, width: glass.w, height: glass.h, boxSizing: "border-box", border: `${phone ? 5 : 10}px solid ${held?.over === true ? "var(--hot)" : held === null ? "var(--game-kerb)" : "var(--paper)"}`, background: "var(--game-glass)", display: "grid", placeItems: "end center", overflow: "hidden" }}>
         <Him {...looksOf(m)!} gear={held?.over === true ? { ...worn, [says!]: held.id } : worn} sign={false} h={glass.h * 0.88} dot={phone ? 2 : 4} />
@@ -71,7 +71,7 @@ export function DressPage(props: Props) {
         )}
       </div>
       <div className="col" data-region="worn" style={{ ...col, left: phone ? 10 : 40, width: glass.x - (phone ? 20 : 80), gap: phone ? 4 : 10, alignItems: "stretch" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}>You wear</h2>
+        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>You wear</span></h2>
         {SLOTS.map((slot) => ((id) => (
           <div key={slot} className="row" style={{ gap: 10, flexWrap: "nowrap", alignItems: "center", background: "var(--ink)", color: "var(--paper)", padding: phone ? "3px 8px" : "10px 14px", minHeight: phone ? 40 : 74, boxSizing: "border-box" }}>
             {id === undefined ? <span style={{ width: phone ? 28 : 52 }} /> : <span style={{ display: "grid", placeItems: "center", background: "var(--game-glass)", padding: 2 }}><Hanging id={id} h={phone ? 32 : 54} /></span>}
@@ -80,8 +80,8 @@ export function DressPage(props: Props) {
         ))(worn[slot]))}
       </div>
       <div className="col" data-region="bag" style={{ ...col, left: glass.x + glass.w + (phone ? 10 : 40), right: phone ? 10 : 40, bottom: phone ? 58 : 110, height: "auto", gap: phone ? 4 : 10, alignItems: "stretch" }}>
-        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}>{page.found === null ? "In your bag" : `You found: ${words.name(page.found)}`}</h2>
-        {bag.length === 0 && <span style={{ fontSize: small }}>Nothing else to wear.</span>}
+        <h2 className="display" style={{ margin: 0, fontSize: phone ? 16 : "var(--fs-xl)" }}><span style={PLATE}>{page.found === null ? "In your bag" : `You found: ${words.name(page.found)}`}</span></h2>
+        {bag.length === 0 && <span style={{ ...PLATE, fontSize: small, alignSelf: "flex-start" }}>Nothing else to wear.</span>}
         {bag.map((id) => (
           <div key={id} data-gear={id} {...takes(id)} style={{ touchAction: "pan-y", opacity: held?.id === id ? 0.3 : 1 }}>
             <ActionButton actionKey={`wear:${id}`} style={{ width: "100%", display: "flex", gap: 10, alignItems: "center", textAlign: "left", textTransform: "none", whiteSpace: "normal", padding: phone ? "3px 8px" : "10px 14px", minHeight: phone ? 44 : 74, fontSize: small, cursor: "grab" }}>

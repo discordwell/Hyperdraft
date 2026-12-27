@@ -63,7 +63,7 @@ export function ChairsPage(props: Props) {
   const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${PEOPLE[came]!.name} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
-      <Behind picture="bg/offer" w={w} h={h} />
+      <Behind {...props} at="street" />
       <Bar {...props} />
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
         <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>

@@ -1,15 +1,17 @@
 // The people of the fight, a few at a time: up to sixteen of them live side by side, and one drawing of one of them takes some
 // thousandths of a second. So each way somebody can look is a short loop, drawn once, a frame or two in each turn of the one clock
-// they all share, and after that only copied. Him the frame's own figure draws (client/figure/index.tsx).
+// they all share, and after that only copied. He is drawn anew each time, for no day of his is like another.
 
+import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { dotOf, useSharp } from "../client/figure/canvas.tsx";
-import { drawPerson } from "../client/figure/drawn/index.js";
+import { Painted, dotOf, useSharp } from "../client/figure/canvas.tsx";
+import { HERO, POSES_DRAWN, drawPerson } from "../client/figure/drawn/index.js";
+import type { Looks } from "../client/figure/index.tsx";
 
 /** What somebody 1 dot to the point is high, and the sheet they are drawn on: how wide, how high, where their feet are. */
-const MAN = 98, SHEET = { w: 132, h: 142, feet: 132 } as const;
+const MAN = 98, SHEET = { w: 132, h: 158, feet: 148 } as const;
 /** Frames a second, and how many make a loop; the loop of somebody who never stops at what they do is four seconds. */
 const RATE = 6, LOOP = 24;
 /** So long may the drawing of new frames take in one turn of the clock, in ms. */
@@ -105,6 +107,24 @@ export function One(props: Look & { readonly h: number; readonly dot: number; re
     show(b, drawn(b.loop, b.still ? 0 : b.shift % LOOP));
     return join(b);
   }, []);
+  return <canvas ref={canvas} aria-hidden="true" style={{ ...sheetAt(zoom, dot), imageRendering: "pixelated", pointerEvents: "none" }} />;
+}
+/** Where the sheet lies for the feet to stand at the foot of the box and in its middle. */
+function sheetAt(zoom: number, dot: number): CSSProperties {
   const size = (n: number): number => Math.round(n * zoom) * dot;
-  return <canvas ref={canvas} aria-hidden="true" style={{ position: "absolute", left: "50%", marginLeft: -size(SHEET.w) / 2, bottom: size(SHEET.feet) - size(SHEET.h), width: size(SHEET.w), height: size(SHEET.h), imageRendering: "pixelated", pointerEvents: "none" }} />;
+  return { position: "absolute", left: "50%", marginLeft: -size(SHEET.w) / 2, bottom: size(SHEET.feet) - size(SHEET.h), width: size(SHEET.w), height: size(SHEET.h) };
+}
+
+const SECONDS: Readonly<Record<string, number>> = Object.fromEntries(POSES_DRAWN.map((x) => [x.id, x.seconds]));
+/** Him: on his feet, doing what he does on such a day or `pose` once, or on his chair for as long as he sits. */
+export function Me(props: { readonly looks: Looks; readonly h: number; readonly dot: number; readonly sits: boolean; readonly pose: string; readonly act: string; readonly sign: boolean }) {
+  const { looks: { far, gear, slippers, signed }, h, dot, sits, pose, act, sign } = props, zoom = h / (dot * MAN), ends = SECONDS[pose] ?? Infinity;
+  const looks = { day: far, gear, grey: 1, zoom, ...(slippers === undefined ? {} : { slippers }) };
+  return (
+    <Painted
+      act={sits ? "sits" : act} style={sheetAt(zoom, dot)}
+      // Sitting down and getting up are the ends of that pose; he stays in its middle.
+      paint={(c, t) => drawPerson(c, HERO, sits ? { ...looks, pose: "sit", sign: false, t: 1.5 + ((Math.floor(t * 4) / 4) % 4) } : { ...looks, ...(signed === undefined ? {} : { ribbons: signed }), ...(sign ? {} : { sign }), ...(t < ends ? { pose, t } : { pose: "idle", t: t - ends }) })}
+    />
+  );
 }

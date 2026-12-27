@@ -23,6 +23,10 @@ export class Pen {
     this.x = x;
     this.y = y;
   }
+  /** The same pen, its 0, 0 so far over. */
+  from(x: number, y: number): Pen {
+    return new Pen(this.to, this.x + x, this.y + y);
+  }
   rect(x: number, y: number, w: number, h: number, ink: string): void {
     this.to.fillStyle = ink;
     this.to.fillRect(Math.round(x) + this.x, Math.round(y) + this.y, Math.round(w), Math.round(h));

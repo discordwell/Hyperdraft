@@ -4,7 +4,6 @@
 
 import type { ActionKey, Gesture, Route } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
-import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { FRIDGE, OPENING } from "../content/index.ts";
@@ -23,6 +22,7 @@ import { ChairsPage } from "../fight/chairs.tsx";
 import { linesOf } from "./list.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
+import { audio } from "./sound.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 const id = env["VITE_YARD_GAME"] ?? "ground";
@@ -71,7 +71,7 @@ export default defineGame<Shape>({
   glyphs,
   art,
   stage,
-  audio: sharedAudio<Shape>({}),
+  audio,
   hooks: null,
   upgradesOf: ({ id: card, tier }) => (card === undefined || CARDS[card] === undefined ? null : words.more(card, tier ?? 0) ? [faceOf(card, (tier ?? 0) + 1)] : []),
   wiki: { cardFace: (card) => (CARDS[card] === undefined ? null : faceOf(card, 0)) },
