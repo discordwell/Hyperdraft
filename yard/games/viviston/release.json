@@ -1,14 +1,14 @@
 {
- "commit": "000c4ab9e9629aaa571e95e594031f236530de5b",
+ "commit": "6382b7332a9e1b2f0b1f6682da27961527261d99",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T16:23:54Z",
+ "moved": "2026-12-27T17:00:12Z",
  "news": {
-  "said": "The last battle has a real ending, and breaking the flagship wins it. Hands in a chain hold each other's wrists, the map says what the lights are, and whoever of your people helps shows their face.",
-  "at": "2026-12-27T16:23:54Z"
+  "said": "The places beside a hand are circles now, and they hold still.",
+  "at": "2026-12-27T17:00:12Z"
  }
 }
