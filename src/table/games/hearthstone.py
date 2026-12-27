@@ -15,7 +15,7 @@ from src.ai.hearthstone.judge import GUIDE, judge
 from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, may_be, redeal, traps_of
 from src.ai.hearthstone.win import Eyes, _twin, _unknown, look, veiled
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LATE_FIRE, LIFE, MINION, POISON, SHIELD,
                                          STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
@@ -180,7 +180,7 @@ class Hearthstone(TableGame):
                 "threat_by_power": _by_power(strikers, i) if strikers else 0,
                 **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
                 "damage_this_turn": s.hurt,
-                "mana": s.mana, "mana_next_turn": g.mana_next(i),
+                "mana": s.mana, "mana_next_turn": g.mana_next(i), "late_fire": LATE_FIRE if i != g.first and g.turn <= 2 else 0,
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], **({"back": _worth_taking(g, i)} if own else {}), "face_down": [str(x.card.id) for x in s.hearth if x.down],
                 "tended": not g.may_take(i), "burns_left": g.burns_left(i),
@@ -478,7 +478,7 @@ class Hearthstone(TableGame):
             return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size}{counts(c)})")
 
         you, foe, ask = board["you"], board["foe"], board.get("ask")
-        head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
+        head = {"mulligan": "Choose what to swap for other cards.", "over": "The match is over."}.get(
             board.get("phase"), f"{'Your' if board.get('active') == 'you' else 'Their'} turn {say(board['turn'])}.")
         if board.get("phase") == "main" and board.get("active") == "you":
             head += f" Cards you may still burn: {say(you['burns_left'])}." + (" Or take one stone back." if you.get("stones") and not you.get("tended") else "")
