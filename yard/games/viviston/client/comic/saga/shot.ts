@@ -11,19 +11,22 @@ import { gripPicture } from "../../../look/grips.ts";
 import { painted } from "../../art.ts";
 import { INK as FLEET } from "../../../look/ink-ships.ts";
 import { SKIES } from "../../ink/skies.ts";
+import { CITY, cityOf } from "../chapter/city.ts";
 import { type Art, INK, shaken } from "../draw.ts";
 import type { Point } from "../page.ts";
 
 /** `act1` to `act3` the painted sky of that act; the others one flat passage from one colour to another: `warm` it gets serious, `hot` it gets bad, `red` the worst of it, `pale` it is over, `night` nobody moves. */
-export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "none";
-const FLAT: Partial<Readonly<Record<Sky, readonly [string, string]>>> = { warm: ["#f0a765", "#f8d08c"], hot: ["#cf5a3c", "#ee9258"], red: ["#4d1019", "#a92b27"], pale: ["#e9dfc8", "#f7efdd"], night: ["#3f4470", "#7a7ba6"], none: ["#f5efe1", "#f5efe1"] };
+export type Sky = "act1" | "act2" | "act3" | "warm" | "hot" | "red" | "pale" | "night" | "dawn" | "none";
+const FLAT: Partial<Readonly<Record<Sky, readonly [string, string]>>> = { warm: ["#f0a765", "#f8d08c"], hot: ["#cf5a3c", "#ee9258"], red: ["#4d1019", "#a92b27"], pale: ["#e9dfc8", "#f7efdd"], night: ["#3f4470", "#7a7ba6"], /* as the last page has it */ dawn: ["#c3a8d8", "#fbd0a6"], none: ["#f5efe1", "#f5efe1"] };
 
 export type Hand = { readonly part: string; readonly from: Point; readonly bend?: Point; readonly to: Point; readonly turn: number; readonly size: number; readonly flip?: true };
 export type Thing =
   /** She. `boxes`: the cubicles in which a container stands; `wounds`: how deep each bay is cut, 0 at her bow; `shut`: her roofs and doors; `lid`: how far her eye is open, 0 to 1; `looks`: which way. */
   | { readonly t: "her"; readonly at?: Point; readonly k?: number; readonly turn?: number; readonly boxes?: readonly number[]; readonly wounds?: readonly number[]; readonly shut?: true; readonly lid?: number; readonly looks?: Point; /** Hands whose arms come up out of her: the post of each is behind her, and the rest of it before her. */ readonly arms?: readonly Hand[] }
   /** A ship of theirs: its middle, how long it is. */
-  | { readonly t: "ship"; readonly kind: string; readonly at: Point; readonly long: number; readonly turn?: number; readonly flip?: true; readonly as?: "strikes" | "bow" | "stern" | /** Absolute, its lids up. */ "open"; readonly dark?: true }
+  | { readonly t: "ship"; readonly kind: string; readonly at: Point; readonly long: number; readonly turn?: number; readonly flip?: true; readonly as?: "strikes" | "bow" | "stern" | /** Absolute, its lids up. */ "open" | /** What is left and right of a crack down its middle, for one that has no pictures of its halves. */ "left" | "right"; readonly dark?: true }
+  /** Viviston with so many of its quarters lit: the middle of its foot, and how wide it is. */
+  | { readonly t: "city"; readonly lights: number; readonly at: Point; readonly wide: number }
   /** One of her hands: where its arm comes from, over which place it is bent, where its wrist is, which way the hand points (0 to the right, 90 down), and how wide it is over its knuckles. */
   | (Hand & { readonly t: "hand" })
   /** Pieces that fly. `of`: whose. */
@@ -61,6 +64,9 @@ const PAINT = ["#7e8a4a", "#c4474e", "#4a6db0", "#e0b13e", "#ea8a4a", "#5b9ccf"]
 /** Her eye in her picture: the middle of its glass and how wide that is. */
 const EYE = { at: [1360.5, 333], r: 30.5 } as const;
 
+/** The three paintings of the city, as `art.ts` takes them. */
+const CITIES = import.meta.glob<string>("../art/city-*.webp", { eager: true, query: "?url", import: "default" }), TOWN: readonly string[] = CITY.flatMap((x) => CITIES[`../art/${x}.a.webp`] ?? CITIES[`../art/${x}.webp`] ?? []);
+
 type Size = (src: string) => { readonly w: number; readonly h: number } | null;
 type Draws = { readonly size: Size; /** Units of the page to a dot, where this is drawn. */ readonly k: number; readonly uid: string };
 const poly = (points: readonly Point[], fill: string, k: number, line = 1): string => `<path d="M${points.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}Z" fill="${fill}"${line === 0 ? "" : ` stroke="${INK}" stroke-width="${n((PEN * line) / k)}" stroke-linejoin="round"`}/>`;
@@ -73,7 +79,7 @@ export function shapeOf(kind: string): { readonly bow: Point; readonly high: num
   const s = FLEET[kind], it = hullOf(kind, undefined); return it === null ? null : s === undefined ? { bow: [-0.42, 0.1], high: it.h / it.w } : { bow: [(Math.min(s.bow[0], s.w) - s.w / 2) / s.w, (Math.min(s.bow[1], it.h) - it.h / 2) / s.w], high: it.h / it.w };
 }
 /** The picture of a ship that is asked for: its name and its measure, and where its middle is in it. */
-function hullOf(kind: string, as: "strikes" | "bow" | "stern" | "open" | undefined): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
+function hullOf(kind: string, as: Extract<Thing, { t: "ship" }>["as"]): { readonly name: string; readonly w: number; readonly h: number; readonly mid: Point; readonly whole: number } | null {
   const one = WHOLE[kind]; if (one !== undefined) { const part = as === "bow" || as === "stern" ? one[3]?.[as] : undefined; return part === undefined ? { name: one[0], w: one[1], h: one[2], mid: [one[1] / 2, one[2] / 2], whole: one[1] } : { name: part[0], w: part[1], h: part[2], mid: [part[1] / 2, part[2] / 2], whole: 1.6 * part[1] }; }
   const s = FLEET[kind]; if (s === undefined) return null;
   if (as === "open" && kind === "everythingInItsPlace") return { name: "absolute-ink-open", w: 1200, h: 233, mid: [600, 116], whole: 1200 };
@@ -93,6 +99,7 @@ export function filesOfShot({ sky, things }: Shot): readonly string[] {
   const act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   return [...new Set([...(act === undefined ? [] : [act]), ...things.flatMap((q): readonly string[] => {
     if (q.t === "her") return [...(q.arms ?? []).flatMap((a) => { const name = handPicture(a.part); return name === null ? [] : [url(name)]; }), ...(FLANK.inside === undefined ? [] : [url(FLANK.inside)]), url(FLANK.picture), url(FLANK.moments![q.shut === true ? 0 : 3]!)];
+    if (q.t === "city") return TOWN;
     if (q.t === "ship") { const it = hullOf(q.kind, q.as); return it === null ? [] : [url(it.name)]; }
     if (q.t === "person") { const src = painted(`whole/${q.id}`); return src === null ? [] : [src]; }
     if (q.t === "hand") { const name = handPicture(q.part); return name === null ? [] : [url(name)]; }
@@ -137,6 +144,11 @@ function crate(paint: number, x: number, y: number, w: number, h: number, k: num
 function ship({ kind, at: [x, y], long, turn = 0, flip, as, dark }: Extract<Thing, { t: "ship" }>): string {
   const it = hullOf(kind, as); if (it === null) return "";
   const s = long / it.whole;
+  if (as === "left" || as === "right") {
+    // A crack from top to foot, the same on both sides of it.
+    const r = shaken(`crack${kind}`), x0 = -it.mid[0], y0 = -it.mid[1], steps = 9, edge = Array.from({ length: steps + 1 }, (_, i): Point => [0.035 * it.w * r() * (i % 2 === 0 ? 1 : -1) + 0.012 * it.w * (i - steps / 2), y0 + (it.h * i) / steps]), far = as === "left" ? x0 : x0 + it.w, id = `hf-crack-${kind}-${as}`, d = `M${n(far)} ${n(y0)}L${edge.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}L${n(far)} ${n(y0 + it.h)}Z`;
+    return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${s})"><clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${image(url(it.name), x0, y0, it.w, it.h)}</g><path d="M${edge.map((p) => `${n(p[0])} ${n(p[1])}`).join("L")}" fill="none" stroke="${INK}" stroke-width="${n(3.4 / s)}" stroke-linejoin="round"/></g>`;
+  }
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(turn)}) scale(${flip === true ? -s : s} ${s})"${dark === true ? ' filter="url(#hf-dark)"' : ""}>${image(url(it.name), -it.mid[0], -it.mid[1], it.w, it.h)}</g>`;
 }
 
@@ -186,6 +198,6 @@ export function shotArt(shot: Shot, size: Size): Art | null {
   const uid = `sh${[...JSON.stringify(shot)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36)}`, d: Draws = { size, k, uid }, flat = FLAT[sky], act = { act1: SKIES[0], act2: SKIES[1], act3: SKIES[2] }[sky as "act1"];
   // The painted sky fills the panel, and what lies below in it stays below.
   const wide = Math.max(w, (h * 1672) / 941), high = (wide * 941) / 1672, ground = flat !== undefined ? `<linearGradient id="${uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${flat[0]}"/><stop offset="1" stop-color="${flat[1]}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${uid}g)"/>` : act === undefined ? "" : `<image href="${act}" x="${n(w - wide)}" y="${n(h - high)}" width="${n(wide)}" height="${n(high)}" preserveAspectRatio="none"/>`;
-  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
+  const all = things.map((q, i) => { const one = { ...d, uid: `${uid}${i}` }; switch (q.t) { case "her": return her(q, one); case "ship": return ship(q); case "city": { const it = cityOf(q.lights, TOWN), k_ = q.wide / it.w; return !("svg" in it) ? "" : `<g transform="translate(${n(q.at[0] - q.wide / 2)} ${n(q.at[1] - it.h * k_)}) scale(${k_})">${it.svg}</g>`; } case "hand": return hand(q, one); case "bits": return bits(q, one); case "blood": return blood(q, one); case "goes": return goes(q, one); case "person": return person(q, one); case "box": return `<g transform="translate(${n(q.at[0])} ${n(q.at[1])}) rotate(${n(q.turn ?? 0)})">${crate(q.n, 0, 0, q.size, q.size, k)}</g>`; case "field": return poly(q.points, q.fill, k, q.line === true ? 1 : 0); } }).join("");
   return { w, h, svg: `${ground}<g transform="translate(${n(w / 2)} ${n(h / 2)}) rotate(${n(turn)}) scale(${n(mirror === true ? -k : k)} ${n(k)}) translate(${n(-at[0])} ${n(-at[1])})">${all}</g>` };
 }
