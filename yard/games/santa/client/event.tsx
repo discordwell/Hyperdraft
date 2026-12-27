@@ -12,7 +12,6 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Card, saidText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { game } from "../content/index.ts";
-import { GUESTS } from "../content/things.ts";
 import type { Model } from "./engine.tsx";
 import type { Size } from "./ink.tsx";
 import { useFits } from "./fits.ts";
@@ -35,8 +34,6 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boole
     const [n, what] = "health" in of ? [of.health, "health"] : [of.gold, "cookies"];
     return <span style={{ ...words, display: "inline-flex", alignItems: "baseline", gap: 6 }}><b className="display" style={{ fontSize: phone ? "var(--fs-xl)" : 44, lineHeight: 1 }}>{props.gets ? "+" : "\u2212"}{n}</b>{what}</span>;
   }
-  // Whoever has a guest pass is seen on the note as any artifact is.
-  if ("own" in of && of.own.startsWith("guest:")) return <Thing of={{ relic: `${GUESTS}${of.own.slice(6)}` }} gets={props.gets} phone={phone} />;
   if ("says" in of) return <span data-words="rules" style={{ ...words, textAlign: "left" }}>{of.says[0]!.toUpperCase()}{of.says.slice(1)}{of.says.endsWith(".") ? "" : "."}</span>;
   if ("relic" in of) {
     const r = game.content.relics[relicId(of.relic)], s = phone ? 40 : 72;
@@ -48,13 +45,13 @@ function Thing(props: { readonly of: EventCost | EventGain; readonly gets: boole
   return phone ? <span style={{ ...words, maxWidth: 200, textAlign: "left" }}><b>{face.title}</b><span data-words="rules" style={{ display: "block", fontSize: "var(--fs-sm)" }}>{saidText(wordsOf(face), glyphs)}</span></span> : <Card face={face} w={128} h={178} zone="event" tips kindWord={false} />;
 }
 
-function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly phone: boolean; /** One of so many that they stand closer. */ readonly close: boolean }) {
-  const { choice, phone, close } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x, i) => <Thing key={i} of={x} gets={gets} phone={phone} />)}</span>;
+function Choice(props: { readonly choice: EventChoice; readonly actionKey: string | null; readonly phone: boolean }) {
+  const { choice, phone } = props, side = (word: string, of: readonly (EventCost | EventGain)[], gets: boolean): ReactNode => of.length === 0 ? null : <span style={{ display: "flex", alignItems: "center", gap: phone ? 8 : 12, minWidth: 0 }}><span style={{ fontFamily: "var(--font-body)", fontSize: "var(--fs-md)", opacity: 0.75, width: phone ? 44 : 58, flex: "none" }}>{word}</span>{of.map((x, i) => <Thing key={i} of={x} gets={gets} phone={phone} />)}</span>;
   return (
     <ActionButton actionKey={props.actionKey} reason="You can't pay for it, or you have it already." className="i-bare p-half" style={{ position: "relative", display: "block", width: "100%" }}>
-      <span className="i-note" style={{ display: "block", padding: phone ? "4px 14px 6px" : close ? "9px 24px 10px" : "16px 24px 18px" }}>
-        <span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : close ? 27 : 32, lineHeight: 1.1 }}>{choice.label}</span>
-        <span style={{ display: "flex", flexWrap: "wrap", gap: phone ? "4px 18px" : "10px 34px", marginTop: phone || close ? 3 : 10, alignItems: "center" }}>{side(choice.pays.some((p) => "curse" in p) ? "with it" : "costs", choice.pays, false)}{side("gives", choice.gets, true)}</span>
+      <span className="i-note" style={{ display: "block", padding: phone ? "4px 14px 6px" : "16px 24px 18px" }}>
+        <span className="display" style={{ display: "block", fontSize: phone ? "var(--fs-lg)" : 32, lineHeight: 1.1 }}>{choice.label}</span>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: phone ? "4px 18px" : "10px 34px", marginTop: phone ? 3 : 10, alignItems: "center" }}>{side(choice.pays.some((p) => "curse" in p) ? "with it" : "costs", choice.pays, false)}{side("gives", choice.gets, true)}</span>
       </span>
     </ActionButton>
   );
@@ -77,7 +74,7 @@ export function EventPage(props: { readonly at: EventAt; readonly phone: boolean
       <Scene size={size}><Under id={def.id} /></Scene>
       <div ref={fits} style={{ position: "absolute", left: size.w * from, right: phone ? 14 : 44, top: phone ? 50 : 60, bottom: phone ? 8 : 34, display: "flex", flexDirection: "column", justifyContent: apart ? "flex-end" : "center" }}><div style={{ flex: "none", display: "flex", flexDirection: "column", gap }}>
         {!apart && name}
-        <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : def.choices.length > 2 ? 11 : 16 }}>{def.choices.map((c, i) => def.id === "guest" && keys[i] == null ? null : <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} close={def.choices.length > 2} />)}</div>
+        <div data-region="choices" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 16 }}>{def.choices.map((c, i) => <Choice key={c.label} choice={c} actionKey={keys[i] ?? null} phone={phone} />)}</div>
         <div><ActionButton actionKey={leave} moveOn="leave" className="i-press" attrs={{ "data-quiet": "" }} style={phone ? { padding: "4px 14px" } : undefined}>{def.leave}</ActionButton></div>
       </div></div>
       {apart && name}

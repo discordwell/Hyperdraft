@@ -2,13 +2,10 @@
 // it takes and what it gives. A gift is chosen on the page that follows; what only this game has is done here (`OWN`).
 
 import type { CallerGift } from "../../../packages/core/src/index.ts";
-import type { EventChoice, EventDef, EventGain, EventOwn } from "../../../packages/mechanics/src/index.ts";
-import { giveRelic, relicId } from "../../../packages/core/src/index.ts";
+import type { EventDef, EventGain, EventOwn } from "../../../packages/mechanics/src/index.ts";
 import { DEVELOPERS, type Developer } from "./developers.ts";
 import { lightsUp } from "./desk.ts";
 import type { Night } from "./night.ts";
-import { DEERS, saysOf } from "./relics.ts";
-import { GUESTS, has } from "./things.ts";
 
 const gift = (says: string, g: CallerGift): EventGain => ({ gift: g, says });
 const an_artifact = gift("an artifact", { relics: 1 });
@@ -47,17 +44,6 @@ export const EVENTS: readonly EventDef[] = [
     choices: [
       { label: "Step out of the fireplace", pays: [], gets: [{ health: 18 }] },
       { label: "Wait until she nods off", pays: [{ health: 7 }], gets: [gift("the note she has just written: choose 1 of 3 rare cards", { cards: "rare" })] },
-    ],
-  },
-  {
-    id: "guest", name: "The Guest Pass", says: "It lies on the doormat. It is good for 3 fights, and any of the four may use it.", leave: "Leave it there",
-    choices: DEERS.map((id): EventChoice => ({ label: `Give it to ${id[0]!.toUpperCase()}${id.slice(1)}`, pays: [], gets: [{ own: `guest:${id}`, says: saysOf(`${GUESTS}${id}`) }] })),
-  },
-  {
-    id: "tonight", name: "One Manual Reset", says: "It lies in the cupboard. It expires tonight.", leave: "Leave it there",
-    choices: [
-      { label: "Take it along", pays: [], gets: [{ relic: "tonight" }] },
-      { label: "Run back with it", pays: [{ health: 6 }], gets: [{ own: "light", says: "the last developer you gave no present gets one after all, and you get their gift" }] },
     ],
   },
   {
@@ -100,7 +86,6 @@ export const EVENTS: readonly EventDef[] = [
 /** The last one whose desk he stood at and left nothing on. */
 const inBasket = (r: Night): Developer | undefined => DEVELOPERS.find((d) => d.id === r.been.filter((id) => !r.gave.includes(id)).at(-1));
 export const OWN: EventOwn = {
-  // A pass is no use to one that pulls already.
-  can: (run, r, own) => (own.startsWith("guest:") ? !has(run, own.slice(6)) : own !== "light" || (r !== null && inBasket(r as never) !== undefined)),
-  does: (sim, r, own) => { if (own.startsWith("guest:")) { giveRelic(sim, relicId(`${GUESTS}${own.slice(6)}`)); return {} as never; } const night = r as never as Night; return (own === "light" ? { ...lightsUp(sim, night, inBasket(night)!) } : { moved: true }) as never; },
+  can: (_, r, own) => own !== "light" || (r !== null && inBasket(r as never) !== undefined),
+  does: (sim, r, own) => { const night = r as never as Night; return (own === "light" ? { ...lightsUp(sim, night, inBasket(night)!) } : { moved: true }) as never; },
 };

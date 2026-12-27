@@ -14,7 +14,7 @@ const SIZE: Readonly<Record<string, { readonly tall: number; readonly hangs?: tr
   // Act 3, by the ids its pictures are ordered under.
   race: { tall: 0.4 }, printer: { tall: 1.06 }, turnstile: { tall: 0.62 }, balancer: { tall: 1.1 }, update: { tall: 0.96 }, meeting: { tall: 0.62 }, pointer: { tall: 0.7 }, regression: { tall: 1 }, pager: { tall: 0.36, over: 0.9 }, deadline: { tall: 1.12 },
   mock: { tall: 1.14 }, parcel: { tall: 0.3 }, debt: { tall: 1 }, bottleneck: { tall: 1.06, lane: 0.55 }, car: { tall: 0.34, laps: 0.35 }, consensus: { tall: 1.14, laps: 0.15 },
-  cron: { tall: 1.14 }, leak: { tall: 0.56 }, zombie: { tall: 0.64 }, body: { tall: 0.34 }, cookie: { tall: 0.84 }, spam: { tall: 1.02 }, terms: { tall: 1.04 }, heisenbug: { tall: 0.74 }, watchdog: { tall: 0.74 }, daemon: { tall: 0.6 },
+  cron: { tall: 1.14 }, leak: { tall: 0.56 }, zombie: { tall: 0.64 }, body: { tall: 0.34 }, cookie: { tall: 0.84 }, spam: { tall: 1.02 }, heisenbug: { tall: 0.74 }, watchdog: { tall: 0.74 }, daemon: { tall: 0.6 },
   krampus_list: { tall: 1.2, trails: 0.42 }, krampus_chain: { tall: 1.2 },
   timeout_small: { tall: 0.4, hangs: true }, timeout: { tall: 0.54, hangs: true }, timeout_big: { tall: 0.68, hangs: true }, firewall: { tall: 1.14 }, captcha: { tall: 1.14 },
   carriage: { tall: 0.42 },

@@ -53,7 +53,7 @@ export type Cord = "nothing" | "next" | "you" | "limit";
 export type Fight = {
   readonly left: number; readonly fresh: boolean; readonly resets: number;
   readonly sack: number; readonly opened: number;
-  readonly used: number; /** Of the limit since the clock last reset it, whoever took it. */ readonly spent?: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
+  readonly used: number; readonly owed: number; readonly refill?: "kept" | "gone" | null; readonly again: readonly string[];
   readonly kept: Readonly<Record<string, Kept>>;
   readonly done: readonly string[]; readonly more: number; readonly holds?: CardUid | null; readonly stayed?: CardUid | null;
   readonly later?: Readonly<Record<string, { readonly turn: number; readonly move: string }>>;

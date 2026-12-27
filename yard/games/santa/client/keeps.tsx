@@ -7,7 +7,6 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Side } from "../../../packages/shell/src/ui/hand/side.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FABLES } from "../content/signs.ts";
-import { isDeer } from "../content/things.ts";
 import type { Model, Shape, Tried } from "./engine.tsx";
 import { Cost } from "./light.tsx";
 import { encounterOf } from "./table.tsx";
@@ -60,7 +59,7 @@ export const rowBeside = (row: Rect, phone: boolean): { readonly row: Rect; read
 /** The place as the hand takes it (packages/shell/src/ui/hand/side.ts). */
 export function sideOf(m: Model, send: Send<Shape>, at: { readonly place: Rect; readonly lay: Side["lay"]; readonly phone: boolean }): Side {
   const o = now(m), holds = keptIn(m), { place, phone } = at;
-  const fable = o?.run.relics.find((r) => isDeer(r.relic, FABLE));
+  const fable = o?.run.relics.find((r) => `${r.relic}` === FABLE);
   const act = (uid: number | null): void => ((key) => void (key !== null && send({ kind: "act", key })))(uid === null ? null : keyOf(m, uid));
   const sign: ReactNode = holds === null ? undefined : <Next n={o?.told?.next ?? null} phone={phone} />;
   return {

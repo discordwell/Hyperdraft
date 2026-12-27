@@ -16,7 +16,7 @@ import { doors } from "../content/doors.ts";
 import { opened } from "../content/tells.ts";
 import { game } from "../content/index.ts";
 import { lastOf } from "./last.ts";
-import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullIn, leftOver, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type LeftOver, type Pays } from "../content/limit.ts";
+import { HAND, ahead, away, brought, cardsMore, comes, fightOf, fullOf, leftOver, livesHere, nightOf, passedBy, sackOnMap, paying, presses, type Away, type Fight, type LeftOver, type Pays } from "../content/limit.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -134,7 +134,7 @@ function toldOf(state: GameState): Pick<Tried, "told"> {
   if (state.screen.screen !== "encounter") return {};
   const g = played(state), es = encSim({ game: g, state, log: createLog(false) }), { cards, marks } = paying(es), open = observe(g, state).legal.find((l) => l.action.t === "mech" && l.action.payload === "open");
   const r = open === undefined ? null : step(g, state, open.action), then = r?.ok === true && r.state.screen.screen === "encounter" ? r.state.screen.enc : null, held = state.screen.enc.piles.hand;
-  return { told: { next: nextCost(g, state), full: fullIn(es), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullIn(es), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
+  return { told: { next: nextCost(g, state), full: fullOf(state.run), back: comes(es), sack: opened(es), over: leftOver(es), costs: cards, marks, present: open === undefined ? null : { gives: then?.player.energy ?? fullOf(state.run), cards: HAND + cardsMore(es, true), stays: then !== null && held.length > 0 && held.every((h) => then.piles.hand.some((x) => x.uid === h.uid)) } } };
 }
 
 function carriedOf(state: GameState): Pick<Tried, "desk" | "sack" | "onMap" | "lives" | "gave" | "left" | "brings" | "improves"> {

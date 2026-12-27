@@ -54,6 +54,7 @@ const CSS = `
 .i-page .r-small p, .i-page .r-small [data-region="past"] { color: var(--sheet-2); }
 .i-page .r-starts button.r-low { padding: 4px 12px 6px; }
 .r-low [data-start-line] { font-size: 13px; }
+[data-form="phone"] .i-page .r-starts button { padding: 6px 11px 7px; }
 .i-page .r-starts [data-region="hard-steps"] button { text-align: center; padding: 0; }
 .i-page .r-starts [data-region="hard-steps"] button:disabled { opacity: 1; background: var(--snow-2); color: var(--dark-3); }
 .i-page .r-small button { background: none; border: none; box-shadow: none; color: var(--sheet); text-transform: none; letter-spacing: .02em; font-size: var(--fs-lg); padding: 6px 12px; min-width: 0; text-decoration: underline; text-decoration-color: var(--snow-1); text-underline-offset: 5px; }
@@ -76,16 +77,18 @@ function Ridge(props: { readonly box: DesignBox; readonly lit: readonly ("going"
 }
 
 const COVER = { w: 1586, h: 992 } as const;
+/** Where the hand with the present begins, in its pixels: on a phone nothing lies over it. */
+const PRESENT = 640;
 /** The title's picture: he stands at its right, so it is the left that is cut where the page is narrower. A phone's buttons lie over Krampus, so its picture is without him. Before the picture is here its small copy stands there: until 2026-12-25 the title was a bare blue page till the script came. */
-function Cover({ w, h, phone, says }: DesignBox["size"] & { readonly phone: boolean; /** Whether his board is free to be read. */ readonly says: boolean }) {
-  const k = Math.max(w / COVER.w, h / COVER.h), top = (h - COVER.h * k) * 0.12;
-  return (
-    <div style={{ position: "absolute", left: w - COVER.w * k, top, width: COVER.w * k, height: COVER.h * k, "--k": `${k}px` } as CSSProperties}>
-      <span aria-hidden="true"><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></span>
-      {/* As much of his board as stands over the black strip. */}
-      {says && <Board h={(h - (phone ? 42 : 46) - top) / k - BOARD.y - 6} />}
-    </div>
-  );
+const lies = ({ w, h }: DesignBox["size"]) => ((k: number) => ({ k, left: w - COVER.w * k, top: (h - COVER.h * k) * 0.12 }))(Math.max(w / COVER.w, h / COVER.h));
+function Cover({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const { k, left, top } = lies({ w, h });
+  return <div aria-hidden="true" style={{ position: "absolute", left, top, width: COVER.w * k, height: COVER.h * k }}><Art artKey={phone ? "cover.phone" : "cover"} w={COVER.w * k} h={COVER.h * k} fit="fill" /></div>;
+}
+/** What stands on his board, as much of it as stands over the black strip. Over the snow: no flake lies on the owner's words (2026-12-27). */
+function OnBoard({ w, h, phone }: DesignBox["size"] & { readonly phone: boolean }) {
+  const { k, left, top } = lies({ w, h });
+  return <div style={{ position: "absolute", left, top, "--k": `${k}px` } as CSSProperties}><Board h={(h - (phone ? 42 : 46) - top) / k - BOARD.y - 6} /></div>;
 }
 
 export function TitlePage(props: { readonly box: DesignBox; readonly level: string }) {
@@ -94,14 +97,15 @@ export function TitlePage(props: { readonly box: DesignBox; readonly level: stri
   const four = starts.onward !== null, ways = (four ? [starts.onward, starts.tutorial, starts.regular, starts.hard] : [starts.regular, starts.hard, starts.tutorial]).filter((x) => x !== null);
   const fits = useFits<HTMLDivElement>(phone), foot = phone ? 42 : 46;
   // On a small phone the buttons are narrower, and the list has what room is beside them. Regression (2026-12-27): there it lay over the words, over Tutorial and Hard, and over the button that makes Hard harder.
-  const across = hard === null ? 372 : Math.min(372, Math.round(w * 0.46)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
+  const across = hard === null ? (four ? 372 : Math.min(372, Math.floor(lies(box.size).left + PRESENT * lies(box.size).k - w * 0.045 - 8))) : Math.min(372, Math.round(w * 0.46)), room = w - w * 0.012 - w * 0.045 - across - 8, short = phone && room < 414;
   // His list lies over the roofs at the left; on a phone, and beside a night to go on with, the buttons are there, and it hangs over the board: then what that says stands on a strip over the list.
   const onBoard = hard !== null && (phone || four), large = phone ? "var(--fs-md)" : `min(var(--fs-xl), ${(w * 0.0185).toFixed(1)}px)`;
   return (
     <Page act={1} region="title">
       <style>{CSS}</style>
-      <Cover w={w} h={h} phone={phone} says={!onBoard} />
+      <Cover w={w} h={h} phone={phone} />
       <Snow size={box.size} n={phone ? 40 : 90} falls={moves(props.level)} />
+      {!onBoard && <OnBoard w={w} h={h} phone={phone} />}
       <div style={{ position: "absolute", left: w * 0.045, top: h * (phone ? 0.05 : 0.075), width: w * (phone ? 0.5 : 0.36), ...(phone ? { bottom: foot + 8 } : {}) }} ref={fits}><div>
         <h1 className="r-name" style={{ fontSize: Math.min(w * 0.09, h * 0.18), whiteSpace: "nowrap" }}>{words.title}</h1>
         <p data-words="story" style={{ margin: phone ? "9px 0 0" : "20px 0 0", fontSize: large, fontWeight: 700, lineHeight: 1.2 }}>{PREMISE[offer === 0 ? "over" : "on"]}</p>

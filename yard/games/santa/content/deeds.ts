@@ -7,7 +7,7 @@ import { SCREEN_SEED, UNHURT, aboutToAttack, addBlock, beginModuleChoice, beginP
 import { FOR_NOW, LETTER } from "./given.ts";
 import * as krampus from "./krampus.ts";
 import { now, set, turnNow, type Fight } from "./night.ts";
-import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullIn, grows, halved, has, keptLess, learned, less as lessByThings, oneMore, ownLess, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
+import { type Carrier, apart, badged, cardsMore, carriedBy, carriers, counted, fullOf, grows, has, keptLess, learned, less as lessByThings, oneMore, paidThisTurn, plays, printed, refill, underlined, watches, wedged } from "./things.ts";
 import { firstMove } from "./ways.ts";
 import { type Said, junkSays } from "./said.ts";
 import { inParts, limit, limitAt, type LimitWord } from "./words.ts";
@@ -77,7 +77,7 @@ export function gives(es: EncSim, n: number): number {
 }
 const isDry = (es: EncSim): boolean => turnNow(now(es)) === "dry";
 /** Tokens that are missing from a whole bar, whoever took them. */
-const gone = (es: EncSim): number => Math.max(0, fullIn(es) - es.enc.player.energy);
+const gone = (es: EncSim): number => Math.max(0, fullOf(es.run) - es.enc.player.energy);
 const faultsOn = (e: EnemyState | null): number => (e?.statuses as Record<string, number> | undefined)?.["bleeding"] ?? 0;
 const oneAndAHalf = (n: number): number => Math.floor(1.5 * n);
 
@@ -145,7 +145,7 @@ function whyOf(es: EncSim, uid: CardUid, face: CardFace, free: boolean, by: Pays
     : [
       ...less(cardCalled(es, "stash"), d.less[uid] ?? 0, "played"), ...less(cardCalled(es, "cherry"), d.today[uid] ?? 0, "turn"),
       ...less(null, wordOn(face, "lessPlayed") === undefined ? 0 : d.kinds.length, "turn"), ...less(cardCalled(es, "crunch"), crunches(es, uid), "turn"),
-      ...less(thingCalled(es, "carbon"), copies(es, kind), "turn"), ...less(thingCalled(es, "fable"), keptLess(es, uid, costs(es, uid, face)), "turn"), ...less(thingCalled(es, "meter"), halved(es, face, costs(es, uid, face)), "turn"),
+      ...less(thingCalled(es, "carbon"), copies(es, kind), "turn"), ...less(thingCalled(es, "fable"), keptLess(es, uid, costs(es, uid, face)), "turn"),
     ];
   return [...(own[0]?.is !== "nothing" && krampus.costs(es, uid, 1) > 1 ? [{ by: "On his list", is: "double" as const, until: "played" as const }] : []), ...own, ...(by === null ? [] : [PAYER[by](es)])];
 }
@@ -158,8 +158,8 @@ export function paying(es: EncSim): { readonly cards: Readonly<Record<number, { 
   const cards = es.enc.piles.hand.flatMap(({ uid, free }) => {
     const face = faceOf(es.game, es.run, uid);
     if (face === null || face.keywords.includes("unplayable")) return [];
-    const cost = costs(es, uid, face), itself = cheaper(es, uid, face, true), all = takesAll(face) || inParts(face), by = all || d.gifts.includes(uid) ? null : (next ?? (free === true ? null : carriedBy(es, face, itself + ownLess(es, uid, face, cost) < cost)));
-    return [[uid, { own: free === true ? 0 : all ? cost : Math.max(0, cost - itself - ownLess(es, uid, face, cost)), by, why: all || cost === 0 ? [] : whyOf(es, uid, face, free === true, by) }] as const];
+    const cost = costs(es, uid, face), itself = cheaper(es, uid, face, true), all = takesAll(face) || inParts(face), by = all || d.gifts.includes(uid) ? null : (next ?? (free === true ? null : carriedBy(es, face, itself + keptLess(es, uid, cost) < cost)));
+    return [[uid, { own: free === true ? 0 : all ? cost : Math.max(0, cost - itself - keptLess(es, uid, cost)), by, why: all || cost === 0 ? [] : whyOf(es, uid, face, free === true, by) }] as const];
   });
   return { cards: Object.fromEntries(cards), marks: [...(next === "candle" ? [{ by: "candle" as const, n: 1, of: 1 }] : []), ...(d.first ? [{ by: "first" as const, n: 1, of: 1 }] : []), ...(d.free > 0 ? [{ by: "free" as const, n: d.free, of: d.free }] : []), ...more] };
 }
@@ -248,7 +248,7 @@ export function refused(es: EncSim, uid: CardUid, face: CardFace): string | null
   if (es.enc.player.energy > 0 && wordOn(face, "onlyEmpty") !== undefined) return "You can play this only at 0 tokens.";
   if (typeof owes === "number" && refill(es) !== null) return "There is no refill at the next clock reset to take it from.";
   if (typeof owes === "number" && comes(es) < owes) return `The next clock reset gives you only ${tokens(comes(es))}. This card takes ${owes}.`;
-  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && refill(es) === null && comes(es) < fullIn(es)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullIn(es)}.`;
+  if ((wordOn(face, "friday") !== undefined || wordOn(face, "refund") !== undefined) && refill(es) === null && comes(es) < fullOf(es.run)) return `The next clock reset gives you only ${tokens(comes(es))}, not ${fullOf(es.run)}.`;
   if (wordOn(face, "refund") !== undefined && d.back.length === 0) return "You have opened no present this turn.";
   if (wordOn(face, "memo") !== undefined && handOf(es, uid, (c) => memoable(es, c) || (wordOn(face, "memo") === 1 && cacheable(es, c))).length === 0) return "There is no card to choose.";
   if (wordOn(face, "stash") !== undefined && es.enc.piles.unseen.length + es.enc.piles.discard.length === 0 && handOf(es, uid, (c) => stashable(es, c)).length === 0) return "There is no card to put aside.";

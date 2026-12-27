@@ -7,7 +7,7 @@ import type { CardUid, EncSim, EnemyState, FoeTrait, Game, GameState, RunState }
 import { bossCase, changeEnergy, changeStacks, createLog, defeatEnemy, encSim, enemyDef, enemyId, faceOf, hesitate, showMove, staticsOf, takeCard, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { ahead } from "./ahead.ts";
 import { LIMIT, fightOf, nightOf, now, passedBy, set, turnNow, type Also, type Fight, type InBasket, type Last } from "./night.ts";
-import { fullIn, fullOf, lengthened, refill } from "./things.ts";
+import { fullOf, lengthened, refill } from "./things.ts";
 import { inParts } from "./words.ts";
 import { byClock, comesIn, hitOf, tokens, type Way } from "./foe.ts";
 
@@ -36,7 +36,7 @@ function gives(n: number, last?: Last, also?: Also): number {
   return Math.max(0, Math.min(LIMIT, plain + by));
 }
 /** What the clock reset that is there now gives: all of it in every fight but this one. */
-export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullIn(es));
+export const clockGives = (es: EncSim): number => (isLast(es) ? gives(now(es).resets, now(es).last, now(es).also) + fullOf(es.run) - LIMIT : fullOf(es.run));
 /**
  * The links he still adds before the clock resets if nothing more is done, read off the moves he makes till then: one that was put off, one begun anew and
  * a turn in which nobody acts count as they come. Regression (a reader of the text, 2026-12-25): put off by Reschedule he
