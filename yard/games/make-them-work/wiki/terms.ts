@@ -11,7 +11,7 @@ export const terms: GameTerms = {
     word("patience", "Patience", ["[Pp]atience"], "What they cost you.", "At 0 you give in, and the run is over."),
     word("shrug", "Shrug", ["[Ss]hrug(?:s|ging)?"], "Keeps that much of what they do off your patience, until your next turn."),
     word("energy", "Energy", ["energy"], "Pays for the cards you play. It comes back each turn."),
-    word("promote", "Promote", ["[Pp]romotes?"], "Makes one card better, for good. Its name gets a +."),
-    word("roster", "Roster", ["[Rr]oster"], "All the cards you have."),
+    word("underline", "Underline", ["[Uu]nderlined?"], "Makes that card better, for good. Its name gets a +."),
+    word("list", "Your list", ["[Yy]our list"], "All the cards you have, a line each.", "New ones are written under the others in another pen. What you got rid of stays on it, crossed out."),
   ],
 };

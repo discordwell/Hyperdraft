@@ -8,26 +8,32 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { EndingParts } from "../../../packages/shell/src/app/Ending.tsx";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
+import { useEscape } from "../../../packages/shell/src/ui/escape.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
-import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
+import { FRIDGE } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
 import { CITIES, DAYS, HOURS, cityOf, moreOf } from "../content/cities.ts";
-import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, RARITIES, RESTS, SHUT, STOPS, WAY, postOf, words } from "../content/words.ts";
+import { ENDINGS, FIRST_RIDE, GROUP_NAMES, MENTOR, PICKS, QUIET, RARITIES, RESTS, SHUT, STOPS, WAY, postOf, words } from "../content/words.ts";
 import { PARTNER } from "../content/who.ts";
 import { CARDS } from "../fight/cards.ts";
 import { GROUPS, PEOPLE } from "../fight/people.ts";
 import type { Fight } from "../fight/door.ts";
 import { CityPlan } from "./city.tsx";
 import type { Looks } from "./figure/index.tsx";
-import { Bedroom, BusWindow, FIRST_DAY, Face, Him, Room, Tag } from "./figure/index.tsx";
+import { Bedroom, BusWindow, FIRST_DAY, Face, Him, Kitchen, Neighbour, Room, Tag } from "./figure/index.tsx";
 import type { Model } from "./engine.ts";
+import { Foot, TheList } from "./list.tsx";
 import type { Props } from "./parts.tsx";
 import { Bar, Behind, CardButton, GoOn, Gold, Page, Pile, barOf, faceOf, key, looksOf, thingOf, uidOf } from "./parts.tsx";
 
@@ -69,13 +75,13 @@ function Told(props: { readonly w: number; readonly h: number; /** Where the pic
   );
 }
 /** On a phone a picture may lose a little of its ceiling and its floor, to be larger. */
-const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 26, y1: 192 } as const;
+const LOW_ROOM = { y0: 8, y1: 195 } as const, LOW_KITCHEN = { y0: 14, y1: 200 } as const, LOW_BUS = { y0: 22, y1: 180 } as const, LOW_NIGHT = { y0: 26, y1: 192 } as const;
 
-/** The first screen of a run: the same morning, and what it means. */
+/** The first two screens of a run: the same morning and what it means, and the list on his fridge (letter 699). */
 export function FirstMorning({ screen, box: { size: { w, h } }, skip, dots, go }: IntroDrawn) {
   const phone = useForm() === "phone";
   return (
-    <Told w={w} h={h} left={skip} right={go} picture={(w, h) => <Room at="7:00" w={w} h={h} him={FIRST_DAY} mows={[]} part={phone ? LOW_ROOM : undefined} />}>
+    <Told w={w} h={h} left={skip} right={go} picture={(w, h) => (screen.lines === FRIDGE ? <Kitchen w={w} h={h} part={phone ? LOW_KITCHEN : undefined} /> : <Room at="7:00" w={w} h={h} him={FIRST_DAY} mows={[]} part={phone ? LOW_ROOM : undefined} />)}>
       {screen.lines.map((x) => ((text) => <p key={text} style={{ margin: 0 }}>{text}</p>)(typeof x === "string" ? x : x.text))}
       {dots}
     </Told>
@@ -136,19 +142,33 @@ export const MapDrawer = (props: Props) => ((map, him, o) => (map === undefined 
 // ---------------------------------------------------------------------------
 // What a fight or a find leaves.
 
+/** On the page of a list held out of a window: how wide the window and his own list are, and what the three cards take between them. */
+const QUIET_PAGE = { desk: { window: 280, list: 262, h: 330 }, phone: { window: 150, list: 250, h: 296 } } as const, CARDS_TAKE = 3 * 210 + 2 * 24, GAPS = 2 * 32 + 40;
 export function OfferPage(props: Props) {
-  const page = askOf(props.model, "offer"), phone = useForm() === "phone";
-  if (page === null) return null;
-  const { cards, artifacts, gold } = page, signed = props.model.obs?.own.signed ?? [], last = PEOPLE[signed.at(-1) ?? ""];
+  const page = askOf(props.model, "offer"), phone = useForm() === "phone", { obs } = props.model;
+  const [next, setNext] = useState<{ readonly id: string; readonly level: number } | null>(null);
+  if (page === null || obs === null) return null;
+  const { cards, artifacts, gold } = page, { signed, crossed } = obs.own, last = PEOPLE[signed.at(-1) ?? ""], z = QUIET_PAGE[phone ? "phone" : "desk"];
+  // The window gives way where there is no room for it beside the cards. A phone's page is drawn smaller as a whole.
+  const beside = phone ? z.window : Math.min(z.window, props.box.size.w - CARDS_TAKE - z.list - GAPS);
   return (
     <Page
-      {...props} region="reward" picture="bg/offer" title={cards === null ? "Before you go out" : "Applications"}
-      says={cards === null ? "Take one thing to wear." : <>{last !== undefined && <span className="row" style={{ gap: 14, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", marginBottom: 6 }}><Face who={signed.at(-1)!} mood="glad" h={phone ? 48 : 84} /><span style={{ textAlign: "left" }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span></span>}<span className="row" style={{ gap: 18, justifyContent: "center", alignItems: "center" }}><span>They lie on the empty desk. Take one on.</span>{gold > 0 && <Gold n={`+$${gold}`} />}</span></>}
+      {...props} region="reward" picture="bg/offer" title={cards === null ? "Before you go out" : QUIET.title}
+      says={cards === null ? "Take one thing to wear." : <>{QUIET.says}{phone && gold > 0 && <span style={{ marginLeft: 14 }}><Gold n={gold} /></span>}</>}
     >
       {cards !== null && (
         <>
-          <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center" }}>{cards.map((c, i) => <span key={c.id} className="col" style={{ alignItems: "center", gap: 8 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>)}</div>
+          <div className="row" style={{ gap: phone ? 18 : 32, justifyContent: "center", alignItems: phone ? "flex-start" : "center", flexWrap: "nowrap" }}>
+            {beside >= 150 && <Neighbour w={beside} h={z.h} nth={signed.length + obs.act} tall={obs.act > 1} />}
+            <div className="row" data-region="options" style={{ gap: 24, justifyContent: "center", flexWrap: "nowrap" }}>
+              {cards.map((c, i) => (
+                <span key={c.id} className="col" onPointerEnter={() => setNext(c)} onPointerLeave={() => setNext(null)} onFocus={() => setNext(c)} onBlur={() => setNext(null)} style={{ alignItems: "center", gap: 8 }}><CardButton id={c.id} level={c.level} at={`card:${c.id}`} uid={1000 + i} zone="reward" /><Rung id={c.id} /></span>
+              ))}
+            </div>
+            <Foot deck={obs.deck} crossed={crossed} next={next} w={z.list} h={z.h} large={phone} />
+          </div>
           <GoOn at="pass" word="NONE OF THEM" />
+          {!phone && last !== undefined && <span className="row" data-words="story" style={{ gap: 14, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", fontSize: "var(--fs-lg)" }}><Face who={signed.at(-1)!} mood="glad" h={84} /><span style={{ textAlign: "left", maxWidth: 640 }}><b>{last.name}:</b> &ldquo;{postOf(signed)}&rdquo;</span>{gold > 0 && <Gold n={gold} />}</span>}
         </>
       )}
       {artifacts !== null && (
@@ -203,31 +223,33 @@ export function ShopPage(props: Props) {
         {artifacts.length > 0 && <Things ids={artifacts} at="buy" />}
       </div>
       <div className="row" style={{ gap: 16, justifyContent: "center" }}>
-        {page.removal !== null && <ActionButton actionKey="remove" reason="You don't have the money." control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />SEND ONE HOME FOR GOOD <Gold n={page.removal.price} /></span></ActionButton>}
+        {page.removal !== null && <ActionButton actionKey="remove" reason="You don't have the money." control={TAKE_OUT.open} style={{ minHeight: 52 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}><Glyph name="fire" size={22} />CROSS A LINE OFF <Gold n={page.removal.price} /></span></ActionButton>}
         <GoOn at="leave" word="GO ON" />
       </div>
     </Page>
   );
 }
 
-/** A card picked out of the deck. The way back is the run's own where it has one, and else takes back what asked for it. */
+/** A line picked on his list. The way back is the run's own where it has one, and else takes back what asked for it. */
 export function PickPage(props: Props) {
-  const page = askOf(props.model, "pick"), phone = useForm() === "phone";
-  const { obs, legal } = props.model;
+  const page = askOf(props.model, "pick"), phone = useForm() === "phone", { obs, legal } = props.model;
+  const back = (): void => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" });
+  const tip = useTip({ title: "Back", line: "The list stays as it is, and nothing is paid." });
+  useOpenedByPress();
+  useEscape(back);
   if (page === null || obs === null) return null;
+  const top = barOf(phone);
   return (
     <>
       <Behind picture="bg/shop" w={props.box.size.w} h={props.box.size.h} />
       <Bar {...props} />
-      <TakeOut
-        key={page.left}
-        top={barOf(phone)}
-        zone={page.why}
-        words={PICKS[page.why]}
-        price={page.price > 0 ? <Gold n={page.price} /> : null}
-        onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
-        cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), face: faceOf(c.id, c.level, uidOf(c.uid)), ...(page.cards.includes(c.uid) ? { key: key(`pick:${c.uid}`), ...(page.why === "upgrade" ? { becomes: faceOf(c.id, c.level + 1, uidOf(c.uid)) } : {}) } : { key: null, why: page.why === "upgrade" ? "It can't be promoted again." : null }) }))}
-      />
+      <div data-region="take-out" role="dialog" aria-label={PICKS[page.why].ask} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, display: "flex", boxSizing: "border-box", padding: phone ? 8 : "24px 32px", background: "var(--ground)" }}>
+        <TheList
+          key={`${page.why} ${page.left}`} deck={obs.deck} crossed={obs.own.crossed} zone={page.why}
+          deed={{ why: page.why, words: PICKS[page.why], price: page.price > 0 ? <Gold n={page.price} /> : null, keyOf: (uid) => (page.cards.includes(uid) ? `pick:${uid}` : null), stays: page.why === "upgrade" ? "It is underlined already." : "It stays on your list.", ...(page.why === "upgrade" ? { becomes: (l) => faceOf(l.id, l.level + 1, uidOf(l.uid)) } : {}) }}
+          back={<UiButton control={WAY_BACK} tip={tip} onClick={back} style={{ minHeight: phone ? 44 : 48, minWidth: 72 }}>Back</UiButton>}
+        />
+      </div>
     </>
   );
 }
@@ -354,7 +376,7 @@ function LastPicture(props: { readonly w: number; readonly h: number; readonly h
   return tag ? <Tag {...props} /> : <Room at="11:40" {...props} part={ENDS} />;
 }
 
-export const DeckDrawer = (props: Props) => <Pile cards={props.model.obs?.deck ?? []} zone="deck" />;
+export const DeckDrawer = ({ model: { obs } }: Props) => (obs === null ? null : <TheList deck={obs.deck} crossed={obs.own.crossed} zone="deck" />);
 /** A pile of the fight, in no order. */
 export const pileOf = (which: "draw" | "gone") => (props: Props) => {
   const f = props.model.view?.moment?.fight as Fight | undefined;

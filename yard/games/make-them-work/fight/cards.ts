@@ -1,4 +1,4 @@
-// Ten cards, a stand-in as the whole fight is: how much work a card hands over, and what it keeps off him. A card is a list of
+// A dozen cards, a stand-in as the whole fight is: how much work a card hands over, and what it keeps off him. A card is a list of
 // verbs with their numbers, and its words are made from them.
 
 import { type Card, type UseOf, verb } from "../../../packages/run/src/index.ts";
@@ -25,6 +25,8 @@ const card = (rarity: Card["rarity"], build: string, cost: number, does: Does, u
 export const CARDS: Readonly<Record<string, Card>> = {
   ask: card("starter", "starter", 1, [{ v: "hand", n: 6 }], [{ v: "hand", n: 9 }]),
   shrug: card("starter", "starter", 1, [{ v: "shrug", n: 5 }], [{ v: "shrug", n: 8 }]),
+  gutters: card("starter", "starter", 1, [{ v: "room", n: 4 }], [{ v: "room", n: 6 }]),
+  garage: card("starter", "starter", 2, [{ v: "hand", n: 13 }], [{ v: "hand", n: 18 }]),
   note: card("starter", "starter", 0, [{ v: "hand", n: 3 }], [{ v: "hand", n: 5 }]),
   otherlawn: card("common", "hand", 1, [{ v: "hand", n: 10 }], [{ v: "hand", n: 14 }]),
   reply: card("common", "room", 1, [{ v: "room", n: 5 }], [{ v: "room", n: 8 }]),

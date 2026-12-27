@@ -12,7 +12,7 @@ import { HERO, PARTNER, RIVAL } from "./who.ts";
 const RUN_VERBS = runVerbs({
   gold: (n) => `Get $${n}`, pay: (n) => `Pay $${n}`, heal: (n) => `Get ${n} patience back`, mend: (p) => `Get ${p}% of your patience back`, hurt: (n) => `Lose ${n} patience`,
   card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
-  remove: (n) => (n === 1 ? "Take a card off your roster" : `Take ${n} cards off your roster`), upgrade: (n) => (n === 1 ? "Promote a card" : `Promote ${n} cards`),
+  remove: (n) => (n === 1 ? "Cross a line off your list" : `Cross ${n} lines off your list`), upgrade: (n) => (n === 1 ? "Underline a line of your list" : `Underline ${n} lines of your list`),
   price: (p) => `Everything at a closing-down sale costs ${-p}% less`, rests: (p) => `Lying down gives ${p}% more patience`,
 }, { gold: 0.25, low: { under: 0.4, times: 1.6 }, remove: 6, upgrade: 7, price: 15, rests: 10 });
 
@@ -28,7 +28,9 @@ export const VERBS = {
 };
 
 export const NAMES: Readonly<Record<string, string>> = {
-  ask: "Could You Maybe", shrug: "Shrug", note: "Sticky Note", otherlawn: "The Other Lawn", reply: "Reply All", sowhat: "So What", nap: "Nap", lunch: "Long Lunch", allhands: "All-Hands Meeting", street: "The Whole Street",
+  // Every card is a line of his list. The first four are the owner's story's, 2026-12-27 (letter 699): The Lawn, The Gutters, The Garage, The Drawer Nobody Opens.
+  ask: "The Lawn", gutters: "The Gutters", garage: "The Garage", note: "The Drawer Nobody Opens", shrug: "Do Nothing",
+  otherlawn: "The Other Lawn", reply: "The Group Chat", sowhat: "Tomorrow", nap: "Nap", lunch: "Long Lunch", allhands: "A Friend Is Moving", street: "The Whole Street",
   visor: "Golf Visor", helmet: "Old Bike Helmet", beret: "Red Beret", fleece: "Fleece Vest", robe: "Bathrobe", jacket: "Work Jacket", chinos: "Pressed Chinos", track: "Track Pants", overalls: "Overalls",
   boat: "Boat Shoes", runners: "Running Shoes", boots: "Rubber Boots", golf: "One Golf Glove", driving: "Driving Gloves", dish: "Dish Gloves",
   accounts: "Somebody from Accounts", mirror: "The Mirrored Elevator", movers: "Forty Boxes", clipboard: "The Girl with the Clipboard", voice: "The Voice in the Elevator",
@@ -46,10 +48,10 @@ export const GROUP_NAMES: Readonly<Record<string, string>> = {
 /** The kinds of stop on the map, and what each holds. */
 export const STOPS = {
   fight: { name: "Office", says: "Strivers, at their desks since six." }, hard: { name: "Luxury apartment", says: "Somebody higher up, at home. There is always something to wear in the closet." },
-  shop: { name: "Closing-down sale", says: "Cards for sale, and one of yours can go home for good." }, rest: { name: "A bed", says: "Lie down, or give one of your cards feedback, which promotes it." },
+  shop: { name: "Closing-down sale", says: "Cards for sale, and one line of your list can be crossed off for good." }, rest: { name: "A bed", says: "Lie down, or go over your list and underline a line, which makes that card better." },
   unknown: { name: "Elevator", says: "Somebody is in it, and has thirty floors." }, boss: { name: "The last building", says: "Whoever the others get up early for." },
 } as const;
-export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Give somebody feedback" };
+export const RESTS: Readonly<Record<string, string>> = { lie: "Lie down", feedback: "Go over your list" };
 
 /** The map: its name, which way it runs, and the title of the page between two acts. */
 export const WAY = { name: "The calendar", runs: "across", seam: "The night bus" } as const;
@@ -72,11 +74,15 @@ export const ENDINGS = {
   won: { title: "Saturday, 11:40", says: `${HERO} and ${PARTNER} are watching a reel. It is ${RIVAL}, filming himself mowing ${HERO}'s lawn.` },
   lost: { title: "\"Fine. I'll download the app.\"", says: `It is five in the morning. ${HERO} is up.` },
 } as const;
-/** A card picked off the roster: the question, what comes of it, and the button. */
+/** What stands over his list, on the paper itself: the owner's story, 2026-12-27 (letter 699). */
+export const LIST = "THIS WEEKEND";
+/** After a fight its noise has stopped, and one hears the birds: "somebody holds a list of their own out of the window, draws the curtain and turns over" (letter 699). */
+export const QUIET = { title: "It is quiet.", says: "Somebody holds their own list out of the window. One line of it goes on yours." } as const;
+/** A line picked off the list: the question, what comes of it, and the button. */
 export const PICKS = {
-  remove: { ask: "Which one goes home for good?", gone: "\"I slept until ten. Is this allowed?\" Off your roster for the rest of the run.", take: "Send it home" },
-  upgrade: { ask: "Which one gets promoted?", gone: "Better for the rest of the run.", take: "Promote it" },
-  copy: { ask: "Which one do you want two of?", gone: "One more like it on your roster.", take: "Copy it" },
+  remove: { ask: "Which line do you cross off?", gone: "It is off your list for the rest of the run.", take: "Cross it off" },
+  upgrade: { ask: "Which line do you underline?", gone: "That card is better for the rest of the run.", take: "Underline it" },
+  copy: { ask: "Which line do you write twice?", gone: "One more like it on your list.", take: "Write it again" },
 };
 /** How each kind of card is played. */
 export const KINDS = { hand: "Played on one of them.", room: "Played on the room." };
@@ -86,7 +92,7 @@ export const SHUT: Readonly<Record<string, string>> = {
   remove: "You have no card to spare.", upgrade: "None of your cards gets better.", piece: "You have it already.",
 };
 /** The owner's words for the rarities, 2026-12-27: "Rarity is white collar / executive / owner instead of common/uncommon/rare." The rules keep the kit's three. */
-export const RARITIES: Readonly<Record<string, string>> = { starter: "From the first day", common: "White collar", uncommon: "Executive", rare: "Owner" };
+export const RARITIES: Readonly<Record<string, string>> = { starter: "From your fridge", common: "White collar", uncommon: "Executive", rare: "Owner" };
 
 export const words = tongue<Hands & Work & GearHands>({
   verbs: VERBS, cards: CARDS, artifacts: GEAR as Readonly<Record<string, Artifact>>, names: NAMES,

@@ -379,12 +379,12 @@ export class Figure {
     if (ch.chair) { B.away = (1 - ch.seat) * 17; chair(this, N, B, ch.chair) }
     if (ch.hold) (typeof ch.hold === 'function' ? ch.hold : pile(ch.hold[1], ch.hold[2]))(this, N, B, ch, person)
     if (person.pack) person.pack(this, N, B, ch, person)
+    if (person.loops) person.loops(this, N, B, ch, person)
     if (person.sign) person.sign(this, N, B, ch, person)
     r.resolve()
     for (const f of this.after) f()
     ;(r.zoom > 1.5 ? drawFaceNear : r.zoom < 0.8 ? drawFaceFar : drawFace)(this, N, B, ch.face, person)
     for (const g of W.top) if (g.detail) g.detail(this, N, B, g, ch)
-    if (person.loops) person.loops(this, N, B, ch, person)
     for (const e of W.extra || []) if (e.after) e.after(this, N, B, ch, person)
     if (person.after) person.after(this, N, B, ch, person)
     ;[r.lie, r.at0] = keep

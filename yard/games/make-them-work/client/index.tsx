@@ -7,7 +7,7 @@ import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { sharedAudio } from "../../../packages/shell/src/audio/shared.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
-import { OPENING } from "../content/index.ts";
+import { FRIDGE, OPENING } from "../content/index.ts";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
 import { CARDS } from "../fight/cards.ts";
@@ -19,6 +19,7 @@ import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { DeckDrawer, EndPage, EventPage, FirstMorning, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
 import { DressPage } from "./dress.tsx";
+import { linesOf } from "./list.tsx";
 import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 
@@ -40,9 +41,9 @@ function gesture(at: string, o: Pick<NonNullable<Model["obs"]>, "deck" | "page">
   const press = `[data-action-key="${at}"]`;
   if (at.startsWith("pick:") && "ask" in o.page && o.page.ask === "pick") {
     const { cards } = o.page;
-    // Equal cards stand once, in the place of the first that can be picked.
-    const picked = o.deck.find((c) => c.uid === at.slice(5)), first = o.deck.find((c) => c.id === picked?.id && c.level === picked.level && cards.includes(c.uid));
-    if (first !== undefined) return pickThen(uidOf(first.uid), `pick:${first.uid}`);
+    // Equal cards stand on one line, by the first of them.
+    const line = linesOf(o.deck).find((l) => l.uids.includes(at.slice(5)));
+    if (line !== undefined && cards.includes(line.uid)) return pickThen(uidOf(line.uid), `pick:${line.uid}`);
   }
   return { kind: "click", at: at === "back" ? `[data-control="${WAY_BACK}"]` : press };
 }
@@ -53,8 +54,8 @@ export default defineGame<Shape>({
   words: {
     title: env["VITE_YARD_TITLE"] ?? "Ground",
     hook: env["VITE_YARD_HOOK"] ?? null,
-    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }], draw: FirstMorning },
-    drawers: { deck: "Your roster", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
+    intro: { who: OPENING[0]!, doing: OPENING[1]!, screens: [{ picture: "panel/opening", lines: OPENING }, { picture: "panel/fridge", lines: FRIDGE }], draw: FirstMorning },
+    drawers: { deck: "Your list", map: WAY.name, draw: "Draw pile", gone: "Discard pile" },
     keywords: {},
     terms,
     kinds: KINDS,

@@ -28,7 +28,7 @@ const pages: readonly AskPage[] = [
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...Object.keys(CARDS).map((id) => {
     const [now, up] = [words.card(id, 0), words.more(id, 0) ? words.card(id, 1) : null];
-    return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Promoted: ${costs(up.cost)}${up.text}`])]);
+    return page("card", `c:${id}`, now.name, [`${RARITIES[now.rarity]}. ${costs(now.cost)}${now.text}`, ...(up === null ? [] : [`Underlined: ${costs(up.cost)}${up.text}`])]);
   }),
   ...Object.entries(GEAR).map(([id, piece]) => page("trophy", `r:${id}`, NAMES[id] ?? id, [`${SLOT_NAMES[piece.slot]}. ${words.artifactWords(id)}`])),
   ...Object.entries(PEOPLE).map(([id, who]) => page("foe", `e:${id}`, who.name, [`${RUNGS[who.rung]}. ${who.hours} hours free in the first act, more in each one after.`, `As you walk in: ${who.at}`, `Works for you: ${who.job}.`])),

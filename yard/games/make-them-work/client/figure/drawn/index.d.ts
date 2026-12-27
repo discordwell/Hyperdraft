@@ -16,7 +16,7 @@ export type PersonAsk = {
   /** Him only: false leaves the sign, or the tag, away. */ readonly sign?: boolean; readonly tag?: boolean;
   /** Him only: he left the house in slippers and has shoes from the second city on (day 0.245). Say it yourself if your run knows better. */ readonly slippers?: boolean;
   /** Him only: his rucksack, with a ribbon for everybody he has signed (14 at most are seen). A number, or their colours by name ("ribbon0" to "ribbon7"). Left out: no rucksack. */ readonly ribbons?: number | readonly string[];
-  /** Him only: the red lanyards of the people he has signed, slung over his near shoulder, a loop for each (12 at most are seen). */ readonly lanyards?: number;
+  /** Him only: the red lanyards of the people he has signed, slung over his near shoulder, their staff cards at the end (three can be counted, ten at most are drawn). */ readonly lanyards?: number;
 };
 export type SceneName = "first" | "last" | "tag" | "bus" | "lost" | "pass";
 export type SceneAsk = { readonly t?: number; readonly w?: number; readonly h?: number; readonly day?: number; readonly gear?: Gear; /** "last": who was signed, by the ids of fight/people.ts, the last first; nine at most are seen. */ readonly strivers?: readonly string[] };

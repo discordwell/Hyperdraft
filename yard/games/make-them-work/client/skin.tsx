@@ -5,10 +5,13 @@ import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.t
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { RARITIES } from "../content/words.ts";
+import kalam from "./fonts/kalam-400.woff2";
 
-export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a" } as const;
+export const INK = { dark: "#1c1c1c", kerb: "#3c3c3c", ground: "#6f6f6f", land: "#8a8a8a", house: "#7c7c7c", water: "#5a666e", wall: "#a9a9a9", glass: "#cfcfcf", line: "#c4c4c4", paper: "#f2f2f2", red: "#b3261e", amber: "#f0b429", moss: "#5f8f57", slate: "#5c7484", plum: "#7d4f78", lawn: "#94bf6a", list: "#ead798", listed: "#f3e6b8", pencil: "#3d3846", biro: "#2a4a94" } as const;
 
 const BODY = '"Helvetica Neue", Arial, sans-serif';
+/** What is written by hand: his list (list.tsx). */
+export const HAND = '"Kalam", "Comic Sans MS", cursive';
 
 /** The signs of the three rungs in a box of 24: a collar, a tie, a key. Each differs from the others by its shape alone. */
 const SIGNS: Readonly<Record<string, string>> = {
@@ -44,7 +47,10 @@ const grey: Skin = {
   },
   fonts: {
     faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: "Menlo, Consolas, monospace" },
-    load: (fonts) => loadFaces(fonts, []),
+    load(fonts) {
+      if (typeof FontFace !== "undefined") fonts.add(new FontFace("Kalam", `url("${kalam}") format("woff2")`, { weight: "400" }));
+      return loadFaces(fonts, ['400 20px "Kalam"']);
+    },
   },
   card: { rarity: (face) => <Rung face={face} />, rarityRoom: () => 24 },
   // The game's own, each read as `--game-<name>`: the plan's ground, houses, water and kerbs, the wall of his room, the mirror.

@@ -6,7 +6,7 @@
 import type { Die } from "./dice.ts";
 import type { FightDoor, FightResult } from "./fight-door.ts";
 import type { Hands } from "./run-verbs.ts";
-import type { Act, Artifact, Ask, Begin, Card, Chart, Difficulty, Game, Group, Happening, Its, Oddity, Place, Rank, RestOffer, RunState, Sold, Stop, StopKind, Use } from "./types.ts";
+import type { Act, Artifact, Ask, Begin, Card, CardInDeck, Chart, Difficulty, Game, Group, Happening, Its, Oddity, Place, Rank, RestOffer, RunState, Sold, Stop, StopKind, Use } from "./types.ts";
 import type { Tongue } from "./verbs.ts";
 import type { Doing } from "./work.ts";
 
@@ -68,6 +68,8 @@ type Needed<G extends Game> = {
   begin?(w: Doing<G>): void;
   /** Comes with every stop come to, an act's last too, before anything there is met: for what a game counts from stop to stop. */
   came?(w: Doing<G>): void;
+  /** Comes with every card that leaves the deck for good, the card as it was: for a game that goes on showing it. */
+  parted?(w: Doing<G>, card: CardInDeck): void;
   /** Comes with every fight won but the last, beside what the parts pay. */
   won?(w: Doing<G>, fight: { readonly rank: Rank; readonly group: string; readonly result: FightResult }): void;
 };
