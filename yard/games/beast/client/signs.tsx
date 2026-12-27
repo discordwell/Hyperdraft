@@ -824,11 +824,16 @@ function Rolls(props: { readonly n: number; readonly from: Signed; readonly to: 
   );
 }
 
-/** What SCP-738 makes of a card of his (mechanics/cage/foes/gold.ts), of the signs every play of it makes: it comes back to him, or it hits harder by `n` for the card played again. */
-export function wishOf(does: readonly FoeSign[], card: number): { readonly back: true } | { readonly harder: number } | null {
-  const harder = does.filter((s) => s.kind === "harder").reduce((n, s) => n + (s.n ?? 0), 0);
-  if (harder > 0) return { harder };
-  return does.some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
+/**
+ * What SCP-738 makes of a card of his (mechanics/cage/foes/gold.ts), by what each play of it does: every one of them has it come
+ * back to him, or it is the card handed back, and it hits harder by `n` for it played again, by any play that does not drive it in (`but`: one does).
+ * Regression (2026-12-27): with 3 of its nerve left a Surprise! aimed at it drives it in, so of two alike in his hand
+ * neither had the mark, and which of them has the price was a guess.
+ */
+export function wishOf(plays: readonly (PlayPreview | null)[], card: number): { readonly back: true } | { readonly harder: number; readonly but: boolean } | null {
+  const by = plays.map((p) => (p?.does ?? []).filter((s) => s.kind === "harder").reduce((n, s) => n + (s.n ?? 0), 0)), harder = Math.max(0, ...by);
+  if (harder > 0) return { harder, but: by.includes(0) };
+  return sureOf(plays).some((s) => s.kind === "handsBack" && "card" in s.on && s.on.card === card) ? { back: true } : null;
 }
 
 /** The slip a thing's rule puts on a card of the hand, at its top edge. */
@@ -838,7 +843,7 @@ const slipOnCard = (background: string): CSSProperties => ({ position: "absolute
 export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof wishOf>>; readonly name: string }) {
   const { wish, name } = props;
   const back = "back" in wish;
-  const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and SCP-738 hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `SCP-738 handed ${name} back. Play it again and each of its hits grows by ${wish.harder}, for the fight.` }, { focusable: false });
+  const tip = useTip(back ? { title: "Comes back to your hand", line: `${name} does all it says, and SCP-738 hands it back: it's your first card this turn.` } : { title: `It hits ${wish.harder} harder`, line: `SCP-738 handed ${name} back. Play it again and each of its hits grows by ${wish.harder} for the fight${wish.but ? ", unless that drives it in" : ""}.` }, { focusable: false });
   return (
     <span {...tip} {...(back ? { "data-comes-back": "" } : { "data-harder": String(wish.harder) })} data-preview="" role="img" aria-label={`${tip === null ? "" : name}: ${back ? "comes back to your hand" : `SCP-738 hits ${wish.harder} harder`}`} className="display" style={slipOnCard(back ? PALETTE.cream : PALETTE.lemon)}>
       {back ? (

@@ -52,7 +52,7 @@ import { HYPE_UNREAD, cageCounts } from "../mechanics/cage/counts.ts";
 import type { CageCountId } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { countedWhy } from "../mechanics/cage/moves.ts";
-import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, burstClause, burstSaid, comesThrough, dareSaid, endLine, heldIn, hitsAfter, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
+import { STAYS_OPEN, WAITS_THERE, andHits, breaksLine, bringsSaid, burstClause, burstSaid, cellBarsLine, comesThrough, dareSaid, endLine, heldIn, hitsAfter, mayBeMore, priceSaid, pricedEnd, shutSays, thenWho, tramplesSaid, walksFree } from "../mechanics/cage/end-words.ts";
 import type { DoorTrophies } from "../mechanics/cage/end-words.ts";
 import { MONEY } from "../mechanics/cage/pay-words.ts";
 import { bellyTip } from "../mechanics/cage/sign-tips.ts";
@@ -73,7 +73,7 @@ import { ENDS, ENDS_UNDER, PILL_H, UNDER_ROOM, encounterOf, endDisc, endTurnColu
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, Free, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
-import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel } from "./enamel.tsx";
+import { PLATE_FOOT, PLATE_SIDE, SCREWED, SCREW_SIDE, Screws, enamel, inTheDark } from "./enamel.tsx";
 import { GLASS, MAIN_FACE, MAIN_KEY } from "./keys.ts";
 import { HomeSign } from "./one-hand.tsx";
 import { useAwaited } from "./quiet.ts";
@@ -869,7 +869,7 @@ export function ThingLine(props: ThingLineProps) {
   ];
   const px = read(chipSize);
   const gap = compact ? FOLDED_GAP : 7;
-  const screwed = props.box.w >= SCREWED, side = screwed ? SCREW_SIDE : compact ? 3 : PLATE_SIDE;
+  const screwed = props.box.w >= SCREWED && props.waits !== true, side = screwed ? SCREW_SIDE : compact ? 3 : PLATE_SIDE;
   const rows = Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - FOLDED_GAP) / 26));
   // On a wide plate its signs go on from the end of its bar, and the row the bar stands on is one more.
   const barW = 104 + (shield === false ? 0 : 30);
@@ -877,7 +877,7 @@ export function ThingLine(props: ThingLineProps) {
     rowsOf([...(compact ? (shield === false ? [] : [28]) : [barW]), ...up.map((c) => chipWide(c, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w - 2 * side - (compact ? 3 : 4), more ? FOLDED_GAP : gap) <= (compact ? rows : rows + 1);
   const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0}`, own, props.held === true || pv !== null, fits);
   return (
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(calc(${props.box.h - PLATE_FOOT}px - 100%))` }), ...enamel(compact), display: "flex", ...(compact ? { flexDirection: "column", gap: 1, padding: `1px ${side}px` } : { flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: `0 ${gap}px`, padding: `3px ${side}px`, minHeight: PILL_H }), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(calc(${props.box.h - PLATE_FOOT}px - 100%))` }), ...(props.waits === true ? inTheDark(compact) : enamel(compact)), display: "flex", ...(compact ? { flexDirection: "column", gap: 1, padding: `1px ${side}px` } : { flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: `0 ${gap}px`, padding: `3px ${side}px`, minHeight: PILL_H }), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {screwed && <Screws />}
       <span {...tip} {...CLEAR} data-pill={fig} style={{ display: "flex", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: compact ? 2 : 5, minHeight: 24, ...(compact ? { padding: "1px 0 2px" } : { flex: `1 1 ${barW}px`, boxSizing: "border-box" }) }}>
         {!compact && shield}
@@ -1157,7 +1157,7 @@ function DoorsUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | un
 function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies; readonly fit: SignFit }) {
   const { o, then, held, fit } = props;
   if (then?.oneHand !== undefined && (then.does === "none" || then.does === "shut") && then.hits.bars === 0) return null;
-  if (then === undefined || (then.does === o.does && then.tramples === o.tramples && barsGone(then) === barsGone(o))) return <DoorDoes o={o} held={held} fit={fit} />;
+  if (then === undefined || (then.does === o.does && then.tramples === o.tramples && then.brings?.length === o.brings?.length && barsGone(then) === barsGone(o))) return <DoorDoes o={o} held={held} fit={fit} />;
   if (!doorShown(then)) return null;
   return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: signsGap(fit), borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} fit={fit} air /></span>;
 }
@@ -1166,8 +1166,8 @@ function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | und
 type SignFit = { readonly keeps: boolean; readonly size: 15 | 14 };
 const signsGap = (fit: SignFit): number => (fit.size === 14 ? 4 : 6);
 
-/** The bars that break at an end. */
-const barsGone = (o: EndOffer): number => (o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars);
+/** The bars that are gone after an end: those that break, and those the cell takes with it (2026-12-27); none once the fight is won. */
+export const barsGone = (o: EndOffer): number => (o.clears ? 0 : o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars + (o.oneHand === undefined ? o.cellBars.taken : 0));
 
 function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; readonly fit: SignFit; /** Only as the card in the air would have it: nothing is claimed of the end as it is. */ readonly air?: boolean }) {
   const { o, fit } = props;
@@ -1175,7 +1175,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
   // stands here only of what the end changes. Regression (the first player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
   // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
   const gone = barsGone(o);
-  const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" {...fit} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
+  const breaks = gone === 0 ? null : o.cellBars.taken > 0 && o.hits.bars === 0 ? <Count glyph="bars" {...fit} chip prefix="−" n={gone} attrs={{ "data-cell-takes": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar goes" : "bars go"}`, line: cellBarsLine(o, props.held.padlock) }} /> : <Count glyph="bars" tone="warn" {...fit} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
   if (o.does === "none" || o.does === "holds") return breaks;
   if (o.does === "open")
     return (
@@ -1204,6 +1204,7 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; re
     <Claimed claims={claims}>
       {/* In a room one hand long the button itself says that the door shuts. */}
       {o.oneHand === undefined && <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} {...fit} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />}
+      {o.brings !== undefined && <Count glyph="call" tone="warn" {...fit} n={o.brings.length === 1 ? null : o.brings.length} attrs={{ "data-brings": String(o.brings.length) }} tip={{ title: "Next", line: bringsSaid(o.brings) }} />}
       {breaks}
     </Claimed>
   );
@@ -1228,7 +1229,7 @@ const doorShown = (o: EndOffer): boolean => (o.does === "holds" ? o.stays!.break
 
 /** How many signs END TURN has beside its price of so much of `hp`: the prizes of a room one hand long, what the door does (there the button says that it shuts), Stampede's Fright, the bars that break, the Doorman's own door and his cell opened from inside, what stops the hits, the skull, his Hype. */
 const signsBeside = (o: EndOffer, hp: number): number =>
-  (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
+  (o.oneHand?.pays.length ?? 0) + (hypeByPrice(o, hp) ? 0 : hypeSigns(o)) + [o.does === "burst" || o.does === "open" || (o.does === "shut" && o.oneHand === undefined), o.tramples !== undefined, o.brings !== undefined, barsGone(o) > 0, o.doors !== null && o.doors.swings > 0, o.doors?.back === true, stoppedBy(o) !== null, o.endsRun].filter((on) => on).length;
 
 /**
  * The signs over an end's price, or over the card SCP-106 takes (`under`): all in one row, for the page has no room for three.

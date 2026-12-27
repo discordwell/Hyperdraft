@@ -255,7 +255,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
           </span>
           <Forged style={at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list))} />
           <span style={placed("raise")}>
-            <RaiseIt pick={held} live o={o} size={l.face} />
+            <RaiseIt pick={held} o={o} size={l.face} />
           </span>
         </div>
       )}

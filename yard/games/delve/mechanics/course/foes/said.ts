@@ -163,7 +163,7 @@ export const answerTo = (kind: SignKind): string => ANSWER[kind] ?? "";
 export const signLine = (s: Sign, names: Names): string =>
   (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : COUNT_WORDS[s.kind]?.(names.foe(s.foe), s.n ?? 1, s.off ?? 0)) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe), s.n) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe));
 /** The same, and what she can do about it. */
-export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + answerTo(s.kind);
+export const signSaid = (s: Sign, names: Names): string => signLine(s, names) + (s.turned === true ? "" : answerTo(s.kind));
 
 /** When a wave comes in and with what health. `within`: the turns until it comes with the room not cleared. */
 export const WAVE_COMES = {
