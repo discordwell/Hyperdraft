@@ -1,0 +1,1 @@
+cd ~/wt/scp; $LEAD/bin/slot python -m pytest -q tests/ai/scp/test_win.py 2>&1 | tail -3; sed -i 's/sure=3000)/sure=0)/' src/ai/scp/bot.py; $LEAD/bin/slot python -m pytest -q tests/ai/scp/test_win.py 2>&1 | grep "^FAILED\|passed" | cut -c1-200; sed -i 's/sure=0)}/sure=3000)}/' src/ai/scp/bot.py; git diff src/ai/scp/bot.py | grep sure=

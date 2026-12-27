@@ -1,0 +1,45 @@
+INFO:     Started server process [674133]
+INFO:     Waiting for application startup.
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8811 (Press CTRL+C to quit)
+Hyperdraft API Server starting...
+INFO:     127.0.0.1:37206 - "GET /health HTTP/1.1" 200 OK
+match 9558e6fe7c124467 (yugioh) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37210 - "GET /api/table/20fbd9f7cba34604?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37256 - "GET /api/table/9558e6fe7c124467?since=-1 HTTP/1.1" 200 OK
+match fc78179712e14793 (draft) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37276 - "POST /api/table/20fbd9f7cba34604/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37290 - "POST /api/table/9558e6fe7c124467/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37248 - "GET /api/table/fc78179712e14793?since=-1 HTTP/1.1" 200 OK
+match 7e6ed06d1a0e4eb3 (depths) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37314 - "POST /api/table/fc78179712e14793/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37260 - "GET /api/table/7e6ed06d1a0e4eb3?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37336 - "POST /api/table/7e6ed06d1a0e4eb3/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37232 - "GET /api/table/47bef140ac324fd8?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37358 - "POST /api/table/47bef140ac324fd8/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37300 - "GET /api/table/5efe5c1bbe2f41d5?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37308 - "GET /api/table/4c4558e4ed844bf0?since=-1 HTTP/1.1" 200 OK
+match 9175415e52874497 (hearthstone) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37220 - "GET /api/table/9175415e52874497?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37386 - "POST /api/table/5efe5c1bbe2f41d5/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37400 - "POST /api/table/4c4558e4ed844bf0/move HTTP/1.1" 200 OK
+match fda981f017854ce0 (finance) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37404 - "POST /api/table/9175415e52874497/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37372 - "GET /api/table/83cf7dfa67c24ff1?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37348 - "GET /api/table/fda981f017854ce0?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37410 - "POST /api/table/83cf7dfa67c24ff1/move HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37426 - "POST /api/table/fda981f017854ce0/move HTTP/1.1" 200 OK
+match 2787359897894874 (kindling) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37406 - "GET /api/table/2787359897894874?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37442 - "POST /api/table/2787359897894874/move HTTP/1.1" 200 OK
+match e74af67716284cb4 (pokemon) goes on from its position: its moves lead elsewhere now
+INFO:     127.0.0.1:37324 - "GET /api/table/e74af67716284cb4?since=-1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:37452 - "POST /api/table/e74af67716284cb4/move HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+StreamableHTTP session manager shutting down
+INFO:     Application shutdown complete.
+INFO:     Finished server process [674133]

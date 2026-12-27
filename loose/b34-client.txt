@@ -1,8 +1,0 @@
-type check: exit 0
- Test Files  72 passed (72)
-      Tests  585 passed | 1 skipped (586)
-   Duration  74.30s (transform 18.35s, setup 7.87s, collect 23.61s, tests 107.97s, environment 17.60s, prepare 5.97s)
- Test Files  72 passed (72)
-      Tests  681 passed (681)
-   Duration  62.17s (transform 47.03s, setup 34.46s, collect 79.71s, tests 158.54s, environment 75.80s, prepare 23.58s)
-whole output: /tmp/client-tests-O5Dvd2

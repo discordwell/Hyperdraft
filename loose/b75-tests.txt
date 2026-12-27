@@ -1,4 +1,0 @@
-FAILED tests/table/test_minecraft_rules.py::test_what_hangs_on_a_turn_is_told_without_a_word_of_the_day
-5226 tests dealt:
-2613 passed in 172.81s (0:02:52)
-1 failed, 2611 passed, 1 skipped in 212.33s (0:03:32)

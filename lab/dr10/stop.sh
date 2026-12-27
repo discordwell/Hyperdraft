@@ -1,0 +1,2 @@
+cd ~/lab/dr10
+for z in desk phone; do node look.mjs $z stop "eval document.querySelector('[data-move*=\"you:damage\"]')?.click()" "wait 1200" "drag my:Llanowar Elves > place:front" "wait 600" "btn ^Attack" "wait 2500" "shot st1" "eval [...document.querySelectorAll('.t-end,.ty-never')].map(e=>e.textContent+' = '+e.dataset.say)" "over css:.t-end" "shot st2" "lift" "over css:.ty-never" "shot st3" "lift" "drag css:.t-hand-card > my:Demon Wall" 2>&1 | cut -c1-700; done

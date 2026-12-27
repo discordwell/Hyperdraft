@@ -1,0 +1,25 @@
+- Expected
++ Received
+
+  Array [
+    "pokemon",
+    "cats",
+    "clankers",
++   "scp",
+  ]
+
+ ❯ src/components/lab/RulesSheet.test.tsx:119:73
+    117| 
+    118|   it('holds a sheet for every game but the ones whose wiki replaced it…
+    119|     expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))…
+       |                                                                         ^
+    120|   });
+    121| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 75 passed (76)
+      Tests  1 failed | 808 passed | 1 skipped (810)
+   Start at  08:00:59
+   Duration  148.47s (transform 45.55s, setup 49.93s, collect 171.68s, tests 317.98s, environment 232.88s, prepare 63.92s)
+

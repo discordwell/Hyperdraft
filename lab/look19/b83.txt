@@ -1,0 +1,50 @@
+b83 rss 192
+cold 60 at once 1.72 s cpu 1.45 {200} 1 rss 209
+cold one (hearthstone) 0.31 cpu 0.26
+mtg 200 255295 "12669dfa1d56034d7f1a8be2e89d1569" True 304: 304 0
+hearthstone 200 580623 "858ddf12a79c3c35f7f62c16c1cb1f24" True 304: 304 0
+pokemon 200 335247 "bfcbe1a4d7ba90a4dbd73e23b79a548e" True 304: 304 0
+yugioh 200 201720 "946b8f22bff5f19366684e340a01ceff" True 304: 304 0
+cats 200 154897 "bc34138dfb25b23fa78da49f3c991ff5" True 304: 304 0
+clankers 200 377726 "4f2785dc497471ce3f1620bedec70ce0" True 304: 304 0
+depths 200 158290 "cd158606975293b63ad022752d847944" True 304: 304 0
+draft 200 579106 "038b62748ab739c4ea79f99e269bee59" True 304: 304 0
+finance 200 331473 "6c43c7ad7d94e9a90139ae87a3777850" True 304: 304 0
+kindling 200 237262 "4f2e7873e493341cb1e9fb07e4e36636" True 304: 304 0
+minecraft 200 379446 "326085eb87270e00e3908305983bd69a" True 304: 304 0
+scp 200 362224 "26251f4adf23ca8153d19d0d3f019264" True 304: 304 0
+all bytes 3953309 rss 220
+plain 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.002
+origin 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'} 0.002
+origin+cookie 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'} 0.001
+304 origin 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'} 0.001
+304 origin+cookie 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'access-control-allow-origin': 'https://evil.example', 'access-control-allow-credentials': 'true', 'vary': 'Origin'} 0.003
+weak 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'vary': 'Origin'} 0.001
+zstd 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'vary': 'Origin'} 0.004
+list 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'vary': 'Origin'} 0.002
+two headers 304 0 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'vary': 'Origin'} 0.001
+star 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.003
+other game's tag 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.001
+empty 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.001
+quote 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.003
+no quotes 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.001
+bytes 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.002
+60k 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.002
+300k 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.004
+range 200 255295 {'server': 'uvicorn', 'cache-control': 'no-cache', 'etag': '"12669dfa1d56034d7f1a8be2e89d1569"', 'content-length': '255295', 'content-type': 'application/json', 'vary': 'Origin'} 0.003
+HEAD 405 0 GET
+POST 405 31 GET
+PUT 405 31 GET
+DELETE 405 31 GET
+OPTIONS 405 31 GET
+MTG 404 b'{"detail":"Unknown game."}' None
+mtg%00 404 b'{"detail":"Unknown game."}' None
+..%2fmtg 404 b'{"detail":"Not Found"}' None
+%ff 404 b'{"detail":"Unknown game."}' None
+xxxxxxxxxxxx 404 b'{"detail":"Unknown game."}' None
+about 404 b'{"detail":"Unknown game."}' None
+mtg%20 404 b'{"detail":"Unknown game."}' None
+%0d%0aX-A:b 404 b'{"detail":"Unknown game."}' None
+3000 unknown games rss 221 221
+1500 x 200 {200} 2.04 s cpu 1.5 rss 221
+1500 x 304 {304} 1.48 s cpu 1.12 rss 221

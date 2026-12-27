@@ -1,3 +1,0 @@
-4402 tests dealt:
-2200 passed, 1 skipped in 122.00s (0:02:02)
-2201 passed in 297.95s (0:04:57)

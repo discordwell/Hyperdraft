@@ -1,0 +1,7 @@
+import sys
+from pathlib import Path
+sha, checks = sys.argv[1], sys.argv[2]
+line = f"""PLAYABLE: cards/main {sha}: New: 1. Nine Fires: all nine decks can win (48 to 56 of 100 on Hard), Hard swings its weapon instead of saving it, and the first match is Paladin against Druid, an even one. 2. The Magic draft: while you hold an instant, their turn stops half as often, only where answering now is better than later, and the table keeps the land your next card needs. 3. Depths: before you let a guard go you see what gets through to your Flagship; the first match is Wolfpack against Silent Hunter. 4. All tables: a card that answers a question is given by a second touch on it, the card they play no longer hides what it hits, and the last page names the blow that won. 5. Finance: the decks stand closer together, and your own AI is asked once before it plays a clearly weak line, in every game. Weak: 6. In Nine Fires five single pairings are lopsided (Priest beats Mage 73 of 100); in Depths the Carrier beats Silent Hunter and Wolfpack 65 and 62 of 100. 7. Twelve strangers are playing today; Magic, Yu-Gi-Oh!, Cats, Clankers, SCP, Minecraft and Kindling get their mends in the next build. ({checks})"""
+p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
+i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
+p.write_text('\n'.join(L)); print(len(line))

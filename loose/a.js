@@ -1,4 +1,0 @@
-const out = []
-const each = async (n, name) => { await start("pokemon", { seed: 9000 + n }); await ready(); await wait(900); const sels = ['.pk-front[data-who=you] .pk-power', '.pk-front[data-who=you] .pk-strike', '.pk-front[data-who=foe] .pk-power', '.pk-front[data-who=foe] .pk-strike']
-  for (const [k, s] of sels.entries()) { const all = await page.locator(s).all(); for (const [j, e] of all.entries()) { const b = await e.boundingBox(); if (!b) continue; const r = await hold(b.x + b.width / 2, b.y + b.height / 2, `${name}-${k}${j}`); out.push(`${name} ${k}${j} ${r ? r.text : 'NOTHING'}`); if (touch) { await page.keyboard.press('Escape'); await wait(150) } else { await page.mouse.move(3, 60); await wait(150) } } } }
-for (const n of [0,1,2,3,4,5,6,7]) await each(n, `q${n}`); return out.join("\n") + "\n" + problems().join("\n")

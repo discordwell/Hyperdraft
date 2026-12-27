@@ -1,0 +1,21 @@
+                       rA         rC        gV1         wO         wP         sA
+corridor              53%        59%        53%        56%        59%        50%       55%
+blackfiles            16%        41%        72%        47%        66%        41%       47%
+nightshift            41%        41%        38%        75%        66%        56%       53%
+secondchance          69%        81%        53%        44%        47%        66%       60%
+bA                    38%        50%        62%        62%        66%        47%       54%
+                      43%        54%        56%        57%        61%        52%       54%  of 960
+G burned out 22%  G locked up 32%  T stolen 46%  T time 1%  
+G draw 4.33, G drop 0.64, G gain 2.10, T draw 4.29, T drop 1.47, T gain 2.89, arrest 0.05, back 1.03, bailed 0.92, break 2.59, break paid 5.38, burn 14.75, close 2.50, door cell 3.44, door office 0.37, gazed 0.05, half 18.72, heat 8.88, laid lie 7.49, laid true 5.93, leave 1.66, lie burn 7.54, lie heat 6.47, lock 1.93, look 1.96, met 6.77, moves 103.54, open lie 6.29, open office 0.45, open true 4.39, press paid 0.22, press shown 0.37, rescue 0.31, runs 12.15, runs office 0.89, slips 0.47, stays 0.04, steal cell 3.88, steal office 0.24, swap 0.89, take 2.26, way 0.96, wreck 0.66, 
+corridor: vault 0.59  zero 0.55  choir 0.55  coverstory 0.52  ocean 0.51  rain 0.49  theater 0.49  drill 0.48  budget 0.47  saint 0.47  hallway 0.45  lastdoor 0.44  team 0.44  anchor 0.39  mold 0.39  vending 0.35  clockwork 0.34  
+blackfiles: ghost 2.21  archivist 1.82  mirror 1.18  curfew 1.12  drill 1.07  broadcast 1.04  answerbox 0.98  hallway 0.93  siren 0.92  lowalarm 0.85  desk 0.83  rook 0.80  theater 0.78  saint 0.71  static_ 0.69  rain 0.69  theatre 0.68  knife 0.66  budget 0.65  coverstory 0.65  relocation 0.63  portrait 0.51  
+nightshift: drill 0.84  directive 0.78  broadcast 0.78  coverstory 0.72  labyrinth 0.72  lattice 0.68  desk 0.67  annex 0.63  intake 0.61  knife 0.60  hallway 0.59  moon 0.58  mold 0.57  static_ 0.46  colony 0.43  
+secondchance: rain 0.74  rewrite 0.72  deepwell 0.71  team 0.71  labyrinth 0.70  hallway 0.68  coverstory 0.65  guillotine 0.65  drill 0.63  ward 0.61  zero 0.61  clockwork 0.59  vending 0.56  heaven 0.55  mold 0.53  janitor 0.48  patient 0.38  
+bA: ghost 1.91  archivist 1.76  mirror 1.07  curfew 1.05  answerbox 0.98  hallway 0.93  broadcast 0.86  drill 0.85  siren 0.85  lowalarm 0.83  desk 0.82  theater 0.78  coverstory 0.76  rook 0.75  rain 0.72  relocation 0.72  static_ 0.71  knife 0.64  saint 0.62  theatre 0.59  portrait 0.48  
+rA: blackout 0.97  oracle 0.87  defector 0.57  safehouse 0.51  redstring 0.49  god 0.47  injury 0.43  press 0.41  chapel 0.37  embassy 0.33  noname 0.33  king 0.29  borrowedlock 0.29  bell 0.22  sprint 0.22  shepherd 0.20  motorcade 0.20  halokey 0.19  
+rC: oracle 0.84  blackout 0.57  redstring 0.54  defector 0.53  god 0.49  press 0.44  safehouse 0.36  chapel 0.36  noname 0.36  benefactor 0.31  embassy 0.28  injury 0.27  sprint 0.26  borrowedlock 0.24  king 0.23  bell 0.19  motorcade 0.18  shepherd 0.18  
+gV1: briefcase 0.81  oracle 0.48  safehouse 0.34  benefactor 0.34  borrowedlock 0.33  press 0.31  sideways 0.29  embassy 0.26  van 0.22  cross 0.22  sato 0.21  blackout 0.21  bell 0.15  coldtrail 0.15  sprint 0.12  noname 0.11  defector 0.11  
+wO: briefcase 1.91  oracle 0.57  photograph 0.45  press 0.35  safehouse 0.33  sato 0.32  motorcade 0.25  sprint 0.23  coldtrail 0.21  bell 0.20  van 0.20  embassy 0.19  cross 0.18  helix 0.15  fire 0.12  defector 0.09  
+wP: briefcase 2.02  oracle 0.51  photograph 0.43  press 0.37  safehouse 0.31  benefactor 0.31  sato 0.29  motorcade 0.22  van 0.22  bell 0.20  embassy 0.20  cross 0.20  sprint 0.20  helix 0.15  coldtrail 0.14  defector 0.11  fire 0.09  
+sA: briefcase 1.95  oracle 0.57  redstring 0.43  benefactor 0.42  motorcade 0.41  coldtrail 0.39  sprint 0.38  press 0.33  cross 0.33  sideways 0.31  embassy 0.31  borrowedlock 0.31  sato 0.30  photograph 0.29  noname 0.28  helix 0.25  fire 0.23  lucid 0.23  van 0.18  defector 0.16  
+139.9 s, 437.30 ms a match

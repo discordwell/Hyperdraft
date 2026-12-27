@@ -1,0 +1,99 @@
+.......F
+=================================== FAILURES ===================================
+_ test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[yugioh-0] _
+
+cls = <class 'src.table.match.Match'>, match_id = '0000000000000000'
+setup = Setup(game='yugioh', decks=('warrior', 'dragon'), you=0, level='regular', seed=30, options={}, guest=None)
+kept = {'id': '0000000000000000', 'setup': {'game': 'yugioh', 'decks': ['warrior', 'dragon'], 'you': 0, 'level': 'regular', ....e, 'log': ['summon:c0000021:', 'pick:c0000021:c000000d', 'set:c000001f:', 'set:c0000001:', 'end::', 'end::', ...], ...}
+seen = {'p1': [Step(n=0, by=None, kind='deal', label='The cards are dealt', source=None, targets=(), placement=None, board={'...False}}}, beats=[{'what': 'turn_begins', 'turn': 2, 'who': 'foe'}, {'what': 'draw', 'who': 'foe'}], undoes=None), ...]}
+game = None
+
+    @classmethod
+    def stood(cls, match_id: str, setup: Setup, kept: dict[str, Any], seen: dict[str, list[Step]], game: Optional[TableGame] = None) -> "Match":
+        """The match as it was written down (``written``), under other rules than it was played by: the position as it was, the
+        cards as they are today, and ``seen``, the steps everybody has been shown. What came before cannot be taken back.
+        Raises ``Stale`` where the position does not fit today's rules: nobody is shown another board than they left."""
+        try:
+            match = cls(match_id, setup, game)
+>           match._stand_up(kept, seen)
+
+src/table/match.py:657: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <src.table.match.Match object at 0x7b6011645190>
+kept = {'id': '0000000000000000', 'setup': {'game': 'yugioh', 'decks': ['warrior', 'dragon'], 'you': 0, 'level': 'regular', ....e, 'log': ['summon:c0000021:', 'pick:c0000021:c000000d', 'set:c000001f:', 'set:c0000001:', 'end::', 'end::', ...], ...}
+seen = {'p1': [Step(n=0, by=None, kind='deal', label='The cards are dealt', source=None, targets=(), placement=None, board={'...False}}}, beats=[{'what': 'turn_begins', 'turn': 2, 'who': 'foe'}, {'what': 'draw', 'who': 'foe'}], undoes=None), ...]}
+
+    def _stand_up(self, kept: dict[str, Any], seen: dict[str, list[Step]]) -> None:
+        if set(seen) != set(self._seen) or not all(seen.values()):
+            raise keep.Unfit("nobody knows what was seen")
+        game = self.rules.stand_up(kept, self.now.game)
+        self._game, self.ids.n, self._seen = game, kept["ids"], seen
+        self.log, self.moves, self.faults = list(kept["log"]), list(kept["moves"]), list(kept["faults"])
+        self._moved, self.broke = kept["moved"], kept["broke"]
+        self._barred = {(tuple(moves), move) for moves, move in kept["barred"]}
+        self._ended = kept["ended"] and Outcome(**kept["ended"])
+        self._listed = []
+        self._no_undo("The match is over" if self._ended else UPDATED)
+        if self._mover() != kept["mover"]:
+            raise keep.Unfit("it is somebody else's move")
+        boards = {who: self.rules.board(game, who) for who in self.seats}  # also of a side nobody looks from: all has to be there
+        for who in seen:
+            if _lying(boards[who]) != _lying(seen[who][-1].board):
+>               raise keep.Unfit("the cards do not lie where they lay")
+E               src.table.keep.Unfit: the cards do not lie where they lay
+
+src/table/match.py:680: Unfit
+
+The above exception was the direct cause of the following exception:
+
+game = 'yugioh', seed = 0
+tmp_path = PosixPath('/tmp/pytest-of-user/pytest-677/test_a_match_goes_on_under_oth0')
+other_rules = None
+
+    @pytest.mark.parametrize("seed", range(3))
+    @pytest.mark.parametrize("game", KEPT)
+    def test_a_match_goes_on_under_other_rules_from_the_board_that_was_left(game, seed, tmp_path, other_rules):
+        match, rng = begin(game, 30 + seed), random.Random(seed)
+        for turn in range(12):
+            walk(match, rng, 3)
+            store.save(match, tmp_path)
+>           again, _ = store.load(match.id, tmp_path)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/table/test_keep.py:45: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/table/store.py:160: in reading
+    return read(match_id, folder)
+           ^^^^^^^^^^^^^^^^^^^^^^
+src/table/store.py:210: in load
+    match = Match.stood(match_id, setup, record, _load_steps(_path(match_id, folder).with_suffix(".steps"), record["steps"]))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+cls = <class 'src.table.match.Match'>, match_id = '0000000000000000'
+setup = Setup(game='yugioh', decks=('warrior', 'dragon'), you=0, level='regular', seed=30, options={}, guest=None)
+kept = {'id': '0000000000000000', 'setup': {'game': 'yugioh', 'decks': ['warrior', 'dragon'], 'you': 0, 'level': 'regular', ....e, 'log': ['summon:c0000021:', 'pick:c0000021:c000000d', 'set:c000001f:', 'set:c0000001:', 'end::', 'end::', ...], ...}
+seen = {'p1': [Step(n=0, by=None, kind='deal', label='The cards are dealt', source=None, targets=(), placement=None, board={'...False}}}, beats=[{'what': 'turn_begins', 'turn': 2, 'who': 'foe'}, {'what': 'draw', 'who': 'foe'}], undoes=None), ...]}
+game = None
+
+    @classmethod
+    def stood(cls, match_id: str, setup: Setup, kept: dict[str, Any], seen: dict[str, list[Step]], game: Optional[TableGame] = None) -> "Match":
+        """The match as it was written down (``written``), under other rules than it was played by: the position as it was, the
+        cards as they are today, and ``seen``, the steps everybody has been shown. What came before cannot be taken back.
+        Raises ``Stale`` where the position does not fit today's rules: nobody is shown another board than they left."""
+        try:
+            match = cls(match_id, setup, game)
+            match._stand_up(kept, seen)
+            return match
+        except PASSING:
+            raise
+        except Exception as why:
+>           raise Stale(f"{type(why).__name__}: {why}") from why
+E           src.table.match.Stale: Unfit: the cards do not lie where they lay
+
+src/table/match.py:662: Stale
+=========================== short test summary info ============================
+FAILED tests/table/test_keep.py::test_a_match_goes_on_under_other_rules_from_the_board_that_was_left[yugioh-0]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 7 passed, 1219 deselected in 18.37s

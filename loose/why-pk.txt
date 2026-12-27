@@ -1,0 +1,26 @@
+sent {"move":"pick|b05","at":7}
+pressed b05 [{"x":492,"y":800.78125,"l":436,"w":112,"h":156.4375,"t":722.5625},{"x":492.00001525878906,"y":800.7534790039062,"l":432.4493713378906,"w":119.10128784179688,"h":166.359130859375,"t":717.5739135742188}] [["pick","Put Fezandipiti ex on the Bench"]] ["Put Fezandipiti ex on the Bench"] t-painting  < pk-scan  < t-thing t-hand-card < t-hand pk-hand
+sent {"move":"pick|b18","at":34}
+pressed b18 [{"x":639,"y":782.625,"l":570,"w":138,"h":192.75,"t":686.25},{"x":639,"y":782.625,"l":567.6826782226562,"w":142.6346435546875,"h":199.223388671875,"t":683.0133056640625}] [["part","Put Iron Hands ex on the Bench"]] ["Put Iron Hands ex on the Bench"] t-thing pk-spread-card < t-painting  < pk-scan  < t-thing pk-spread-card
+stands:[[29,"card .pk-strike-name: Amp You Very Much",[577,513,82,24]],[3,"table .pk-spread-head: Nest Ball: put a Basic Pokémon on your Bench",[436,676,519,24]],[1,"table .pk-spread-head: Tandem Unit: put up to 2 Lightning Pokémon on your Bench (1 of 2)",[369,640,762,24]],[1,"table .pk-spread-head: Arven: take an Item",[495,640,225,24]],[1,"table .pk-spread-head: Artazon: put a Basic Pokémon on your Bench",[441,640,509,24]],[1,"table .pk-looked: The top of your deck",[747,225,895,17]]]
+{
+ "game": "pokemon",
+ "size": "desk",
+ "moves": 46,
+ "over": {
+  "won": false,
+  "cause": "prizes",
+  "turns": 14,
+  "broke": false
+ },
+ "pressed": 87,
+ "previews": 121,
+ "preview_ms": {
+  "median": 63,
+  "worst": 121
+ },
+ "wrong": {
+  "a press alone played Fezandipiti ex": 1,
+  "a press alone played Iron Hands ex": 1
+ }
+}

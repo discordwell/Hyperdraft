@@ -1,0 +1,3 @@
+moved 1926M ~/lab/strong-yugioh/cc -> worker1
+moved 1578M ~/lab/strong-mtg/trees -> worker1
+moved 1159M ~/lab/strong-clankers/cc -> worker1

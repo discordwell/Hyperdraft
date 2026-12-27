@@ -1,1 +1,0 @@
-clankers desk: "moves": 60, "over": null, "pressed": 75, "previews": 56, "preview_ms": { "median": 87, "worst": 144 }, "wrong": { "off the side: Foundryman .t-thing 1490..1733": 7, "off the side: Smelter Frame .t-thing 1476..1737": 4, "off the side: Smelter Frame .t-thing 1474..1735": 1 }}

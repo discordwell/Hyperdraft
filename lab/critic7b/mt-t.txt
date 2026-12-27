@@ -1,0 +1,101 @@
+36,20 39x22 a.t-strip-name "Magic" -> NOTHING
+89,20 40x19 span.t-strip-turn "Turn 5" -> NOTHING
+639,20 1032x19 span.t-strip-said "Your turn" -> NOTHING
+1320,20 301x19 span.t-strip-decks "Golgari Midrange v Mono-Red Aggro, Regul" -> NOTHING
+1291,20 8x18 i. "v" -> NOTHING
+1502,20 36x36 button.t-icon "" -> 376ms What happened
+1552,20 36x36 button.t-icon "" -> 392ms How it plays
+1602,20 36x36 button.t-icon "" -> 412ms Sound is on
+1652,20 36x36 button.t-icon.t-air "" -> 383ms The sound of the place: as made
+1702,20 36x36 button.t-icon "" -> 339ms Menu
+280,120 46x46 div.t-thing.ty-land "" on<Mountain> -> 131ms Mountain / Basic Land — Mountain
+329,120 46x46 div.t-thing.ty-land "" on<Mountain> -> 107ms Mountain / Basic Land — Mountain
+280,163 46x46 div.t-thing.ty-land "" on<Mountain> -> 129ms Mountain / Basic Land — Mountain
+329,163 46x46 div.t-thing.ty-land "" on<Mountain> -> 114ms Mountain / Basic Land — Mountain
+304,532 46x46 div.t-thing.ty-land "" on<Overgrown Tomb> -> 111ms Overgrown Tomb / Land — Forest Swamp / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+299,527 9x10 svg. "" on<Overgrown Tomb> -> 115ms Overgrown Tomb / Land — Forest Swamp / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+309,537 9x10 svg. "" on<Overgrown Tomb> -> 127ms Overgrown Tomb / Land — Forest Swamp / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+1432,532 46x46 div.t-thing.ty-land "" on<Restless Cottage> -> 130ms Restless Cottage / Land / This land enters tapped. / ↷: Add / or / . / 2 / : This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land. / Whenever this land attacks, create a Food token and exile up to one target card from a graveyard. / FoodA token. Pay 2, tap it and give it up to gain 3 life.
+1427,527 9x10 svg. "" on<Restless Cottage> -> 110ms Restless Cottage / Land / This land enters tapped. / ↷: Add / or / . / 2 / : This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land. / Whenever this land attacks, create a Food token and exile up to one target card from a graveyard. / FoodA token. Pay 2, tap it and give it up to gain 3 life.
+1437,537 9x10 svg. "" on<Restless Cottage> -> 107ms Restless Cottage / Land / This land enters tapped. / ↷: Add / or / . / 2 / : This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land. / Whenever this land attacks, create a Food token and exile up to one target card from a graveyard. / FoodA token. Pay 2, tap it and give it up to gain 3 life.
+118,134 94x96 b. "20" on<Mono-Red Aggro: 20 life> -> NOTHING
+107,60 99x24 span.ty-speed "" on<Mono-Red Aggro: 20 life> -> 346ms Speed 3 of 4
+118,580 82x96 b. "16" on<You: 16 life> -> NOTHING
+721,286 208x67 canvas.ty-tuft "" on<Burnout Bashtronaut> -> 131ms Burnout Bashtronaut / Creature — Goblin Warrior / Menace / Start your engines! / 2: This creature gets +1/+0 until end of turn. / Max speed — This creature has double strike. / MenaceOnly two or more creatures together can block it. / Start your engines!You have a speed of 1. Once in each of your turns it goes up when they lose life, to 4 at most. / Max speedWorks while your speed is 4. / Double strikeHits twice: onc
+1031,291 182x67 canvas.ty-tuft "" on<Hexing Squelcher> -> 165ms Hexing Squelcher / Creature — Goblin Sorcerer / This spell can't be countered. / Ward—Pay 2 life. / Spells you control can't be countered. / Other creatures you control have "Ward—Pay 2 life." / WardWhoever aims at it pays this too, or nothing happens.
+588,637 216x70 canvas.ty-tuft "" on<Llanowar Elves> -> 152ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+1181,637 149x70 canvas.ty-tuft "" on<Badgermole Cub> -> 108ms Badgermole Cub / Creature — Badger Mole / When this creature enters, earthbend 1. / Whenever you tap a creature for mana, add an additional / . / EarthbendA land of yours becomes a creature with haste and gets this many +1/+1 counters. When it dies, it comes back as a land.
+844,61 52x71 svg.ty-back "" -> 126ms Burnout Bashtronaut / Creature — Goblin Warrior / Menace / Start your engines! / 2: This creature gets +1/+0 until end of turn. / Max speed — This creature has double strike. / MenaceOnly two or more creatures together can block it. / Start your engines!You have a speed of 1. Once in each of your turns it goes up when they lose life, to 4 at most. / Max speedWorks while your speed is 4. / Double strikeHits twice: onc
+884,61 52x71 div.t-thing.ty-foeback "" on<Soulstone Sanctuary> -> 164ms Soulstone Sanctuary / Land / ↷: Add C. / 4: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land. / VigilanceDoes not tap to attack, so it can still block.
+920,64 13x36 span.ty-count "2" -> 150ms Hexing Squelcher / Creature — Goblin Sorcerer / This spell can't be countered. / Ward—Pay 2 life. / Spells you control can't be countered. / Other creatures you control have "Ward—Pay 2 life." / WardWhoever aims at it pays this too, or nothing happens.
+1595,105 62x87 button.t-pile.ty-library "49" -> 378ms Their library: 49 / Whoever has to draw from an empty library loses.
+1595,165 62x27 span.t-pile-count "49" -> 362ms Their library: 49 / Whoever has to draw from an empty library loses.
+1671,105 62x87 button.t-pile.ty-grave "3" -> 158ms (the card, large) Lightning Strike / 1 / Instant / Lightning Strike deals 3 damage to any target.
+1671,165 62x27 span.t-pile-count "3" -> 161ms (the card, large) Lightning Strike / 1 / Instant / Lightning Strike deals 3 damage to any target.
+1595,605 62x87 button.t-pile.ty-library "49" -> 382ms Your library: 49 / Whoever has to draw from an empty library loses.
+1595,665 62x27 span.t-pile-count "49" -> 347ms Your library: 49 / Whoever has to draw from an empty library loses.
+1671,605 62x87 button.t-pile.ty-grave "3" -> 136ms MenaceOnly two or more creatures together can block it. / DefenderCannot attack.
+1671,665 62x27 span.t-pile-count "3" -> 203ms MenaceOnly two or more creatures together can block it. / DefenderCannot attack.
+668,314 27x27 i.ty-sign "" -> 349ms Menace: Only two or more creatures together can block it.
+698,314 27x27 i.ty-sign "" -> 412ms Ward. Whoever aims at it pays 2 life more, or nothing happens. / WardWhoever aims at it pays this too, or nothing happens.
+752,314 72x39 span.ty-pt "1 / 1" -> 170ms Burnout Bashtronaut / Creature — Goblin Warrior / Menace / Start your engines! / 2: This creature gets +1/+0 until end of turn. / Max speed — This creature has double strike. / MenaceOnly two or more creatures together can block it. / Start your engines!You have a speed of 1. Once in each of your turns it goes up when they lose life, to 4 at most. / Max speedWorks while your speed is 4. / Double strikeHits twice: onc
+738,314 14x34 b. "1" -> 124ms Burnout Bashtronaut / Creature — Goblin Warrior / Menace / Start your engines! / 2: This creature gets +1/+0 until end of turn. / Max speed — This creature has double strike. / MenaceOnly two or more creatures together can block it. / Start your engines!You have a speed of 1. Once in each of your turns it goes up when they lose life, to 4 at most. / Max speedWorks while your speed is 4. / Double strikeHits twice: onc
+767,314 14x34 b. "1" -> 133ms Burnout Bashtronaut / Creature — Goblin Warrior / Menace / Start your engines! / 2: This creature gets +1/+0 until end of turn. / Max speed — This creature has double strike. / MenaceOnly two or more creatures together can block it. / Start your engines!You have a speed of 1. Once in each of your turns it goes up when they lose life, to 4 at most. / Max speedWorks while your speed is 4. / Double strikeHits twice: onc
+721,347 150x19 span.ty-called "Burnout Bashtronaut" -> NOTHING
+992,319 27x27 i.ty-sign "" -> 369ms Ward. Whoever aims at it pays 2 life more, or nothing happens. / WardWhoever aims at it pays this too, or nothing happens.
+1047,319 72x39 span.ty-pt "2 / 2" -> 164ms Hexing Squelcher / Creature — Goblin Sorcerer / This spell can't be countered. / Ward—Pay 2 life. / Spells you control can't be countered. / Other creatures you control have "Ward—Pay 2 life." / WardWhoever aims at it pays this too, or nothing happens.
+1031,319 16x34 b. "2" -> 345ms 2 power, 2 toughness left
+1062,319 16x34 b. "2" -> 173ms Hexing Squelcher / Creature — Goblin Sorcerer / This spell can't be countered. / Ward—Pay 2 life. / Spells you control can't be countered. / Other creatures you control have "Ward—Pay 2 life." / WardWhoever aims at it pays this too, or nothing happens.
+1031,352 124x19 span.ty-called "Hexing Squelcher" -> NOTHING
+588,665 72x39 span.ty-pt "1 / 1" -> 165ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+573,665 14x34 b. "1" -> 161ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+602,665 14x34 b. "1" -> 149ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+588,698 107x19 span.ty-called "Llanowar Elves" -> 162ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+866,670 27x27 i.ty-sign "" -> 346ms Haste: Can attack and tap the turn it comes.
+921,670 72x39 span.ty-pt "1 / 1 +1" -> 123ms LIES-OVER Blooming Marsh / Land Creature / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / . / HasteCan attack and tap the turn it comes.
+906,670 14x34 b. "1" -> 123ms LIES-OVER Blooming Marsh / Land Creature / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / . / HasteCan attack and tap the turn it comes.
+935,670 14x34 b. "1" -> 109ms LIES-OVER Blooming Marsh / Land Creature / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / . / HasteCan attack and tap the turn it comes.
+960,652 30x25 em.ty-more "+1" -> 131ms Blooming Marsh / Land Creature / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / . / HasteCan attack and tap the turn it comes.
+905,703 119x19 span.ty-called "Blooming Marsh" -> NOTHING
+1181,665 72x39 span.ty-pt "2 / 2" -> 116ms Badgermole Cub / Creature — Badger Mole / When this creature enters, earthbend 1. / Whenever you tap a creature for mana, add an additional / . / EarthbendA land of yours becomes a creature with haste and gets this many +1/+1 counters. When it dies, it comes back as a land.
+1166,665 16x34 b. "2" -> 158ms Badgermole Cub / Creature — Badger Mole / When this creature enters, earthbend 1. / Whenever you tap a creature for mana, add an additional / . / EarthbendA land of yours becomes a creature with haste and gets this many +1/+1 counters. When it dies, it comes back as a land.
+1197,665 16x34 b. "2" -> 174ms Badgermole Cub / Creature — Badger Mole / When this creature enters, earthbend 1. / Whenever you tap a creature for mana, add an additional / . / EarthbendA land of yours becomes a creature with haste and gets this many +1/+1 counters. When it dies, it comes back as a land.
+1181,698 115x19 span.ty-called "Badgermole Cub" -> 142ms Badgermole Cub / Creature — Badger Mole / When this creature enters, earthbend 1. / Whenever you tap a creature for mana, add an additional / . / EarthbendA land of yours becomes a creature with haste and gets this many +1/+1 counters. When it dies, it comes back as a land.
+717,829 163x215 div.t-thing.t-hand-card "1 Bitter Triumph" on<Bitter Triumph> -> 81ms LIES-OVER (the card, large) Bitter Triumph / 1 / Instant / As an additional cost to cast this spell, discard a card or pay 3 life. / Destroy target creature or planeswalker.
+716,811 147x165 img.t-painting. "" on<Bitter Triumph> -> NOTHING
+662,736 62x33 span.mx-cost. "1" on<Bitter Triumph> -> 91ms LIES-OVER (the card, large) Bitter Triumph / 1 / Instant / As an additional cost to cast this spell, discard a card or pay 3 life. / Destroy target creature or planeswalker.
+647,737 31x31 i.mx-pip "1" on<Bitter Triumph> -> NOTHING
+677,736 24x24 svg. "" on<Bitter Triumph> -> 85ms LIES-OVER (the card, large) Bitter Triumph / 1 / Instant / As an additional cost to cast this spell, discard a card or pay 3 life. / Destroy target creature or planeswalker.
+716,911 136x45 b.ty-name "Bitter Triumph" on<Bitter Triumph> -> NOTHING
+864,826 152x207 div.t-thing.t-hand-card "1 Qarsi Revenant 3 / 3" on<Qarsi Revenant> -> 98ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+864,809 139x158 img.t-painting. "" on<Qarsi Revenant> -> NOTHING
+829,731 91x30 span.mx-cost. "1" on<Qarsi Revenant> -> 77ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+798,731 30x30 i.mx-pip "1" on<Qarsi Revenant> -> NOTHING
+860,731 23x23 svg. "" on<Qarsi Revenant> -> 125ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+859,908 134x38 b.ty-name "Qarsi Revenant" on<Qarsi Revenant> -> NOTHING
+815,873 62x35 span.ty-pt "3 / 3" on<Qarsi Revenant> -> 113ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+796,838 18x18 svg. "" on<Qarsi Revenant> -> NOTHING
+796,809 18x18 svg. "" on<Qarsi Revenant> -> 76ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+796,779 18x18 svg. "" on<Qarsi Revenant> -> NOTHING
+1011,829 163x215 div.t-thing.t-hand-card "Wastewood Verge" on<Wastewood Verge> -> 73ms LIES-OVER (the card, large) Wastewood Verge / Land / ↷: Add / . / ↷: Add / . Activate only if you control a Swamp or a Forest.
+1012,811 147x165 img.t-painting. "" on<Wastewood Verge> -> NOTHING
+1007,910 146x46 b.ty-name "Wastewood Verge" on<Wastewood Verge> -> 66ms LIES-OVER (the card, large) Wastewood Verge / Land / ↷: Add / . / ↷: Add / . Activate only if you control a Swamp or a Forest.
+1573,775 286x74 div.mg-cord "" -> 334ms LIES-OVER Attack
+1448,775 32x32 span.mg-bead-in "" -> 325ms Untap and upkeep
+1479,775 14x14 span.mg-bead-in "" -> 322ms Draw
+1511,775 36x36 span.mg-bead-in "" -> 339ms First main phase
+1542,775 14x14 span.mg-bead-in "" -> 344ms Beginning of combat
+1573,802 36x21 i.mg-flag "" -> 339ms You stop here in their turn
+1604,753 24x30 i.mg-flag "" -> 335ms You stop here in your turn
+1604,775 14x14 span.mg-bead-in "" -> 327ms Blocks
+1604,797 24x30 i.mg-flag "" -> 317ms You stop here in their turn
+1630,775 14x14 span.mg-bead-in "" -> 340ms Damage
+1661,775 32x32 span.mg-bead-in "" -> 330ms Second main phase
+1698,775 32x32 span.mg-bead-in "" -> 306ms End of turn
+1698,802 36x21 i.mg-flag "" -> 310ms You stop here in their turn
+1564,891 300x58 button.t-button.t-undo "↶ Undo" -> 353ms Take the last move back
+1529,891 23x27 span. "↶" -> 367ms Take the last move back
+733,412 62x46 img.t-painting. "" -> 153ms (the card, large) Bitter Triumph / 1 / Instant / As an additional cost to cast this spell, discard a card or pay 3 life. / Destroy target creature or planeswalker.
+899,357 242x58 p. "Choose an additional cost to cast Bitter" -> NOTHING
+853,415 149x48 button.t-button. "Discard a card" -> NOTHING
+832,471 107x48 button.t-button. "Pay 3 life" -> NOTHING

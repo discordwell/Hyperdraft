@@ -1,0 +1,1 @@
+for b in 500,98 500,104 217,116 217,135 105,431 105,435 105,453; do IFS=, read s n <<< $b; /usr/bin/time -f "%e s" curl -s -m 300 -XPOST -H 'content-type: application/json' -d "{\"seed\":$s,\"n\":$n}" 127.0.0.1:8997/api/full; done

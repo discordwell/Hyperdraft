@@ -1,4 +1,0 @@
-cats desk: "moves": 11, "over": { "won": false, "cause": "28 points to -5", "turns": 10, "broke": false }, "pressed": 28, "previews": 32, "preview_ms": { "median": 66, "worst": 87 }, "wrong": {}}
-minecraft phone: "moves": 17, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 11, "broke": false }, "pressed": 34, "previews": 28, "preview_ms": { "median": 64, "worst": 70 }, "wrong": {}}
-hearthstone phone: "moves": 20, "over": { "won": false, "cause": "the hero fell", "turns": 11, "broke": false }, "pressed": 81, "previews": 60, "preview_ms": { "median": 68, "worst": 98 }, "wrong": {}}
-pokemon desk: "moves": 38, "over": { "won": false, "cause": "prizes", "turns": 12, "broke": false }, "pressed": 87, "previews": 90, "preview_ms": { "median": 71, "worst": 175 }, "wrong": { "a press alone played Miraidon ex": 3 }}

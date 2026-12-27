@@ -1,0 +1,22 @@
+landed 52c00ee1128e1ca477310001b63ebe77f1d43043
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '500ca82d36504ee9', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+707
+put up 05:09
+waits for: another page
+live 05:38
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (12, 12), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (9, 9), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': 'efe9c4b1074e42d0', 'made': 4, 'slowest_s': 0.1, 'last': 7, 'turn': 'you', 'over': None, 'http': None, 'said': None} 17
+kindling {'id': 'e444710b59974505', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

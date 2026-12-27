@@ -1,9 +1,0 @@
-on machine 0 (0 is this one), where the line is shortest
-AssertionError: clankers: expected 'Polish: your robots fire together, th…' not to match /polish|^new\b/i
- FAIL  src/shelf/Shelf.test.tsx > the shelf > says what is new in a player's words: the page writes "New" itself, and "Polish" is the workshop's
-type check: exit 0
- Test Files  1 failed | 226 passed (227)
-      Tests  1 failed | 2156 passed (2157)
-   Duration  186.51s (transform 22.38s, setup 25.79s, collect 45.88s, tests 484.56s, environment 60.37s, prepare 18.98s)
-tests: exit 1
-whole output: /tmp/client-tests-J2rmGO

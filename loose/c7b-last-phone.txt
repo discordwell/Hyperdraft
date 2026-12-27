@@ -1,5 +1,0 @@
-paw: "Their front is empty / Wiki"
-heart: "Cackle / A small creature / When it falls: 2 damage to the enemy in front. / Shriek (free): 2 damage. / Grows into Ringmistress with / or into Jack of Knives with / . / Wiki"
-stone: "A charm / Play Night Stone: It can only be fed / Feed Night Stone: You have no creature / Fed, it gives / . / Wiki"
-wants: "A grown creature / Punchline (2 lights): 6 damage. It goes back to your hand, as the small one it was. / Grows into Old Ruin with / or into Grand Finale with / . / Wiki"
-[]

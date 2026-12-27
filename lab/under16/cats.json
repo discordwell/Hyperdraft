@@ -1,0 +1,530 @@
+{
+ "board": {
+  "turn": 10,
+  "rounds": 10,
+  "phase": "over",
+  "leader": "foe",
+  "trick": null,
+  "marks": {
+   "p2c08": {
+    "couch": 31,
+    "sunbeam": 31,
+    "bowl": 31
+   }
+  },
+  "bets": {},
+  "you": {
+   "head": {
+    "key": "karen",
+    "name": "Karen the Dignified Calico",
+    "text": "Each cat on your couch makes the others 2 better, not 1."
+   },
+   "hand": [
+    "p2c08"
+   ],
+   "hand_size": 1,
+   "library": 2,
+   "comes": 0,
+   "stays": [
+    [
+     "duchess",
+     6
+    ],
+    [
+     "inkblot",
+     6
+    ]
+   ],
+   "couch": [
+    "p2c09",
+    "p2c04",
+    "p1c08",
+    "p2c01",
+    "p1c02",
+    "p2c13",
+    "p1c07",
+    "p2c00"
+   ],
+   "sunbeam": [
+    "p2c11"
+   ],
+   "bowl": [
+    "p1c03",
+    "p1c05",
+    "p2c05",
+    "p2c06",
+    "p1c06",
+    "p2c12"
+   ],
+   "counts": {
+    "couch": 10,
+    "sunbeam": 1,
+    "bowl": 6
+   },
+   "better": 22,
+   "couch_better": 22,
+   "sun_each": 2,
+   "bowl_each": -1,
+   "holds": 4,
+   "sick": true,
+   "next": 0,
+   "points": {
+    "couch": 0,
+    "sunbeam": 2,
+    "bowl": -6,
+    "more": 0
+   },
+   "score": -4
+  },
+  "foe": {
+   "head": {
+    "key": "mayhem3",
+    "name": "Princess Mayhem the Third",
+    "text": "Their bowl holds 7."
+   },
+   "hand": [],
+   "hand_size": 1,
+   "library": 3,
+   "comes": 0,
+   "stays": [],
+   "couch": [],
+   "sunbeam": [
+    "p1c10"
+   ],
+   "bowl": [
+    "p2c10",
+    "p1c12",
+    "p2c02",
+    "p1c01",
+    "p1c13"
+   ],
+   "counts": {
+    "couch": 1,
+    "sunbeam": 1,
+    "bowl": 5
+   },
+   "better": 1,
+   "couch_better": 1,
+   "sun_each": 2,
+   "bowl_each": 3,
+   "holds": 9,
+   "sick": false,
+   "next": 0,
+   "points": {
+    "couch": 0,
+    "sunbeam": 2,
+    "bowl": 15,
+    "more": 0
+   },
+   "score": 17
+  },
+  "gone": [],
+  "cards": {
+   "~toby": {
+    "name": "Toby the Tubster",
+    "kind": "cat",
+    "key": "toby",
+    "number": 1,
+    "breed": "fluffy",
+    "text": "Counts as two cats.",
+    "says": "{head:2}Counts as two cats.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "Toby is large. Toby has feelings about this.",
+    "owner": "foe"
+   },
+   "~landlord": {
+    "name": "The Landlord",
+    "kind": "cat",
+    "key": "landlord",
+    "number": 8,
+    "breed": "sleek",
+    "text": "For each cat on your couch they get 1 point.",
+    "says": "{sofa}For each cat on your couch {plate:+1 each}they get 1 point.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "The couch is his. All couches are his.",
+    "owner": "foe"
+   },
+   "~delilah": {
+    "name": "Jealous Delilah",
+    "kind": "cat",
+    "key": "delilah",
+    "number": 7,
+    "breed": "sneaky",
+    "text": "While she is in their house, your couch helps nobody.",
+    "says": "{sofa:none}While she is in their house, your couch helps nobody.",
+    "breed_text": "Leads under a blanket: nobody sees it until it is answered.",
+    "flavor": "Your couch looks softer.",
+    "owner": "foe"
+   },
+   "~carnage": {
+    "name": "Maximum Carnage",
+    "kind": "cat",
+    "key": "carnage",
+    "number": 10,
+    "breed": "scrappy",
+    "text": "When he lands on a couch, everyone else runs off it.",
+    "says": "{nap}When he lands {sofa}on a couch, {off:all}everyone else runs off it.",
+    "breed_text": "When it leads, the smaller number wins.",
+    "flavor": "The curtains are ruined.",
+    "owner": "foe"
+   },
+   "foe_unseen": {
+    "name": "Behind the hedge",
+    "kind": "place",
+    "key": "hedge",
+    "text": "1 of these is in their hand: Maximum Carnage, The Landlord, Jealous Delilah, Toby the Tubster.",
+    "number": 1
+   },
+   "stake": {
+    "name": "The bigger number wins",
+    "kind": "sign",
+    "key": "stake",
+    "text": "The winner takes both cats home to the bowl. On a tie the cat that led wins."
+   },
+   "basket": {
+    "name": "Your basket",
+    "kind": "sign",
+    "key": "basket",
+    "text": "These two stay in the basket."
+   },
+   "clock": {
+    "name": "Round 10 of 10",
+    "kind": "sign",
+    "key": "clock",
+    "text": "Round 10 of 10. The match is over."
+   },
+   "you_head": {
+    "name": "Karen the Dignified Calico",
+    "kind": "head",
+    "key": "karen",
+    "text": "Each cat on your couch makes the others 2 better, not 1.",
+    "says": "{sofa}Each cat on your couch {brass:+2 each}makes the others 2 better, not 1.",
+    "flavor": "She would like to speak to the manager."
+   },
+   "you_couch": {
+    "name": "Your couch: +22",
+    "kind": "place",
+    "key": "couch",
+    "text": "Each cat on your couch makes your cats 2 better in a trick, Ottoman 4. Toby the Tubster counts as two. The Penumbra Twin counts here too."
+   },
+   "you_sunbeam": {
+    "name": "Your sunbeam: 2 points",
+    "kind": "place",
+    "key": "sunbeam",
+    "text": "2 points for each cat in your sunbeam."
+   },
+   "you_bowl": {
+    "name": "Your bowl: \u22126 points",
+    "kind": "place",
+    "key": "bowl",
+    "text": "6 eat at your bowl, and it holds 4: all are sick, and each costs 1 point."
+   },
+   "you_points": {
+    "name": "Your points: \u22124",
+    "kind": "place",
+    "key": "points",
+    "text": "2 in the sunbeam, -6 at the bowl.",
+    "number": -4
+   },
+   "p2c08": {
+    "name": "The Prima Donna",
+    "kind": "cat",
+    "key": "primadonna",
+    "number": 7,
+    "breed": "sleek",
+    "text": "When she wins, you lead the next round too.",
+    "says": "{rosette}When she wins, {arrow}you lead the next round too.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "She is not finished.",
+    "owner": "you"
+   },
+   "p2c09": {
+    "name": "Empress Pomf",
+    "kind": "cat",
+    "key": "pomf",
+    "number": 8,
+    "breed": "fluffy",
+    "text": "When she wins, 1 point for each cat already lying there.",
+    "says": "{rosette}When she wins, {plate:+1 each}1 point for each cat already lying there.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "The fluff has spoken.",
+    "owner": "you"
+   },
+   "p2c04": {
+    "name": "Sergeant Snuggles",
+    "kind": "cat",
+    "key": "snuggles",
+    "number": 6,
+    "breed": "fluffy",
+    "text": "The bowl he eats at holds 2 more.",
+    "says": "{room:+2}The bowl he eats at holds 2 more.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "Reporting for duty. Duty is dinner.",
+    "owner": "you"
+   },
+   "p1c08": {
+    "name": "The Bedraggled Earl",
+    "kind": "cat",
+    "key": "earl",
+    "number": 5,
+    "breed": "scrappy",
+    "text": "When he wins, you may send both cats to eat at their bowl.",
+    "says": "{rosette}When he wins, you may send both cats to eat {dish:to theirs}at their bowl.",
+    "breed_text": "When it leads, the smaller number wins.",
+    "flavor": "Title intact. Dignity, less so.",
+    "owner": "foe"
+   },
+   "p2c01": {
+    "name": "Mister Whiskers",
+    "kind": "cat",
+    "key": "whiskers",
+    "number": 7,
+    "breed": "sleek",
+    "text": "When he wins, you pick the place.",
+    "says": "{rosette}When he wins, {signpost}you pick the place.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "He has Opinions.",
+    "owner": "you"
+   },
+   "p1c02": {
+    "name": "Two Dinners",
+    "kind": "cat",
+    "key": "dinners",
+    "number": 8,
+    "breed": "sneaky",
+    "text": "Eats at both houses: counts at that place on both sides.",
+    "says": "{both}Eats at both houses: counts at that place on both sides.",
+    "breed_text": "Leads under a blanket: nobody sees it until it is answered.",
+    "flavor": "Nobody has fed him. Ask anyone.",
+    "owner": "foe"
+   },
+   "p2c13": {
+    "name": "Toby the Tubster",
+    "kind": "cat",
+    "key": "toby",
+    "number": 1,
+    "breed": "fluffy",
+    "text": "Counts as two cats.",
+    "says": "{head:2}Counts as two cats.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "Toby is large. Toby has feelings about this.",
+    "owner": "you"
+   },
+   "p1c07": {
+    "name": "Mister Whiskers",
+    "kind": "cat",
+    "key": "whiskers",
+    "number": 7,
+    "breed": "sleek",
+    "text": "When he wins, you pick the place.",
+    "says": "{rosette}When he wins, {signpost}you pick the place.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "He has Opinions.",
+    "owner": "foe"
+   },
+   "p2c00": {
+    "name": "Ottoman",
+    "kind": "cat",
+    "key": "ottoman",
+    "number": 7,
+    "breed": "fluffy",
+    "text": "On the couch he makes your cats 3 better, not 1.",
+    "says": "{sofa}On the couch {brass:+3}he makes your cats 3 better, not 1.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "People have put their feet on him.",
+    "owner": "you"
+   },
+   "p2c11": {
+    "name": "The Brigadier",
+    "kind": "cat",
+    "key": "brigadier",
+    "number": 9,
+    "breed": "sleek",
+    "text": "The other cat's power does nothing in this trick.",
+    "says": "{hushed}The other cat's power does nothing in this trick.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "A cat of considerable bearing.",
+    "owner": "you"
+   },
+   "p1c03": {
+    "name": "Loud Kevin",
+    "kind": "cat",
+    "key": "kevin",
+    "number": 7,
+    "breed": "scrappy",
+    "text": "When he lies down, the others there run on to the next place.",
+    "says": "{nap}When he lies down, {on}the others there run on to the next place.",
+    "breed_text": "When it leads, the smaller number wins.",
+    "flavor": "KEVIN.",
+    "owner": "foe"
+   },
+   "p1c05": {
+    "name": "Eclipse",
+    "kind": "cat",
+    "key": "eclipse",
+    "number": 8,
+    "breed": "scrappy",
+    "text": "The sunbeam she lies in is worth 1 less a cat.",
+    "says": "{sun}The sunbeam she lies in is worth {plate:-1 each}1 less a cat.",
+    "breed_text": "When it leads, the smaller number wins.",
+    "flavor": "She likes the window. All of it.",
+    "owner": "foe"
+   },
+   "p2c05": {
+    "name": "The Magnificent Bartholomew",
+    "kind": "cat",
+    "key": "bartholomew",
+    "number": 8,
+    "breed": "sleek",
+    "text": "When he wins, the next cat of your deck comes to lie down beside him.",
+    "says": "{rosette}When he wins, {friend}the next cat of your deck comes to lie down beside him.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "He sleeps for all of us.",
+    "owner": "you"
+   },
+   "p2c06": {
+    "name": "The Penumbra Twin",
+    "kind": "cat",
+    "key": "twin",
+    "number": 6,
+    "breed": "sneaky",
+    "text": "Counts on your couch as well, wherever she lies.",
+    "says": "{sofa:also}Counts on your couch as well, wherever she lies.",
+    "breed_text": "Leads under a blanket: nobody sees it until it is answered.",
+    "flavor": "She sleeps in both worlds.",
+    "owner": "you"
+   },
+   "p1c06": {
+    "name": "Princess Mayhem the Fourth",
+    "kind": "cat",
+    "key": "mayhem",
+    "number": 4,
+    "breed": "scrappy",
+    "text": "When she wins, first trade every cat at that place with theirs.",
+    "says": "{rosette}When she wins, {swap}first trade every cat at that place with theirs.",
+    "breed_text": "When it leads, the smaller number wins.",
+    "flavor": "The Mayhem dynasty endures.",
+    "owner": "foe"
+   },
+   "p2c12": {
+    "name": "Mittens McSophisticated",
+    "kind": "cat",
+    "key": "mittens",
+    "number": 6,
+    "breed": "sleek",
+    "text": "While she is on the couch, every cat on it is worth 2 points.",
+    "says": "{sofa}While she is on the couch, {plate:2 each}every cat on it is worth 2 points.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "The couch is HERS.",
+    "owner": "you"
+   },
+   "foe_head": {
+    "name": "Princess Mayhem the Third",
+    "kind": "head",
+    "key": "mayhem3",
+    "text": "Their bowl holds 7.",
+    "says": "{room:7 theirs}Their bowl holds 7.",
+    "flavor": "Tiny tyrant."
+   },
+   "foe_couch": {
+    "name": "Their couch: +1",
+    "kind": "place",
+    "key": "couch",
+    "text": "Each cat on their couch makes their cats 1 better in a trick. Two Dinners counts here too."
+   },
+   "foe_sunbeam": {
+    "name": "Their sunbeam: 2 points",
+    "kind": "place",
+    "key": "sunbeam",
+    "text": "2 points for each cat in their sunbeam."
+   },
+   "foe_bowl": {
+    "name": "Their bowl: 15 points",
+    "kind": "place",
+    "key": "bowl",
+    "text": "3 points for each cat at their bowl. It holds 9: with more, all are sick, and each costs 1 point."
+   },
+   "foe_points": {
+    "name": "Their points: 17",
+    "kind": "place",
+    "key": "points",
+    "text": "2 in the sunbeam, 15 at the bowl.",
+    "number": 17
+   },
+   "p1c10": {
+    "name": "Cinnamon Bun",
+    "kind": "cat",
+    "key": "cinnamon",
+    "number": 4,
+    "breed": "fluffy",
+    "text": "At the bowl he is worth 5, sick or not.",
+    "says": "{dish}At the bowl {plate:5}he is worth 5, sick or not.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "A bun, you understand.",
+    "owner": "foe"
+   },
+   "p2c10": {
+    "name": "The Cat Burglar",
+    "kind": "cat",
+    "key": "burglar",
+    "number": 3,
+    "breed": "sneaky",
+    "text": "When she wins, they take one cat from your house.",
+    "says": "{rosette}When she wins, {steal:theirs}they take one cat from your house.",
+    "breed_text": "Leads under a blanket: nobody sees it until it is answered.",
+    "flavor": "She was never here. Neither was your cat.",
+    "owner": "you"
+   },
+   "p1c12": {
+    "name": "Sergeant Snuggles",
+    "kind": "cat",
+    "key": "snuggles",
+    "number": 6,
+    "breed": "fluffy",
+    "text": "The bowl he eats at holds 2 more.",
+    "says": "{room:+2}The bowl he eats at holds 2 more.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "Reporting for duty. Duty is dinner.",
+    "owner": "foe"
+   },
+   "p2c02": {
+    "name": "Crumpet",
+    "kind": "cat",
+    "key": "crumpet",
+    "number": 4,
+    "breed": "sleek",
+    "text": "Win or lose, she sits on their couch.",
+    "says": "{sofa:to theirs}Win or lose, she sits on their couch.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "Crumpet, as is her birthright, sits.",
+    "owner": "you"
+   },
+   "p1c01": {
+    "name": "The Brigadier",
+    "kind": "cat",
+    "key": "brigadier",
+    "number": 9,
+    "breed": "sleek",
+    "text": "The other cat's power does nothing in this trick.",
+    "says": "{hushed}The other cat's power does nothing in this trick.",
+    "breed_text": "2 better when it leads.",
+    "flavor": "A cat of considerable bearing.",
+    "owner": "foe"
+   },
+   "p1c13": {
+    "name": "Empress Pomf",
+    "kind": "cat",
+    "key": "pomf",
+    "number": 8,
+    "breed": "fluffy",
+    "text": "When she wins, 1 point for each cat already lying there.",
+    "says": "{rosette}When she wins, {plate:+1 each}1 point for each cat already lying there.",
+    "breed_text": "Too heavy to take: stays with its owner when it loses.",
+    "flavor": "The fluff has spoken.",
+    "owner": "foe"
+   }
+  }
+ },
+ "moves": [],
+ "over": true
+}

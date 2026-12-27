@@ -1,0 +1,270 @@
+
+-- turn 1 GUARDS  score 0-0 money 5/5  hand G6 T5
+   hand: theater mirror knife lowalarm box archivist
+   table: vale | kane
+   [0] - heat 0 nights 1 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] - heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 1 doors:
+  G lay knife 1
+  G lay mirror 2
+  G lay archivist 3
+  G lay lowalarm 4
+  G end
+
+-- turn 1 THIEVES  score 0-0 money 5/5  hand G2 T6
+   hand: press oracle helix briefcase sato bell
+   table: vale | kane
+   [0] - heat 0 nights 1 doors: front*
+   [1] knife heat 0 nights 0 doors:
+   [2] mirror heat 0 nights 0 doors:
+   [3] archivist heat 0 nights 0 doors:
+   [4] lowalarm heat 0 nights 0 doors:
+  T run 1  {knife}
+  T run 3  {archivist}
+  T run 4  {lowalarm}
+  T end
+
+-- turn 2 GUARDS  score 0-1 money 9/5  hand G3 T2
+   hand: theater box curfew
+   table: vale | kane
+   [0] - heat 0 nights 2 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] mirror heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 1 doors:
+  G draw
+  G draw
+  G draw
+  G lay static_ 1
+  G end
+
+-- turn 2 THIEVES  score 0-1 money 9/5  hand G5 T3
+   hand: helix bell bell
+   table: vale | kane
+   [0] - heat 0 nights 2 doors: front*
+   [1] static_ heat 0 nights 0 doors:
+   [2] mirror heat 0 nights 1 doors:
+   [3] - heat 0 nights 1 doors:
+   [4] - heat 0 nights 1 doors:
+  T run 2  {mirror}
+  T gain
+  T gain
+  T end
+
+-- turn 3 GUARDS  score 0-1 money 9/9  hand G7 T3
+   hand: theater box curfew relocation mirror mirror rook
+   table: vale | kane
+   [0] - heat 0 nights 3 doors: front*
+   [1] static_ heat 0 nights 1 doors:
+   [2] - heat 0 nights 2 doors:
+   [3] - heat 0 nights 2 doors:
+   [4] - heat 0 nights 2 doors:
+  G door theater 2
+  G door rook 1
+  G heat 1
+  G lay mirror 2
+  G end
+
+-- turn 3 THIEVES  score 0-1 money 9/9  hand G4 T4
+   hand: helix bell bell motorcade
+   table: vale | kane
+   [0] - heat 0 nights 3 doors: front*
+   [1] static_ heat 1 nights 1 doors: rook
+   [2] mirror heat 0 nights 0 doors: theater
+   [3] - heat 0 nights 2 doors:
+   [4] - heat 0 nights 2 doors:
+  T run 2  {mirror}
+  G leave theater
+  T draw
+  T gain
+  T end
+
+-- turn 4 GUARDS  score 0-1 money 9/11  hand G6 T5
+   hand: box curfew relocation mirror mirror saint
+   table: vale | kane
+   [0] - heat 0 nights 4 doors: front*
+   [1] static_ heat 1 nights 2 doors: rook
+   [2] - heat 0 nights 1 doors: theater
+   [3] - heat 0 nights 3 doors:
+   [4] - heat 0 nights 3 doors:
+  G heat 1
+  G heat 1
+  G lock 1
+  G lay saint 1
+  G end
+
+-- turn 4 THIEVES  score 2-1 money 9/11  hand G5 T6
+   hand: helix bell bell motorcade cross coldtrail
+   table: vale | kane
+   [0] - heat 0 nights 4 doors: front*
+   [1] saint heat 0 nights 0 doors: rook
+   [2] - heat 0 nights 1 doors: theater
+   [3] - heat 0 nights 3 doors:
+   [4] - heat 0 nights 3 doors:
+  T run 1  {saint}
+  G close rook
+  T back
+  T play helix
+  T run 1  {saint}
+  T break helix for 3
+  T open  {saint}
+  T end
+
+-- turn 5 GUARDS  score 2-3 money 8/6  hand G6 T5
+   hand: box curfew relocation mirror mirror coverstory
+   table: vale | kane helix
+   [0] - heat 0 nights 5 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] - heat 0 nights 2 doors: theater
+   [3] - heat 0 nights 4 doors:
+   [4] - heat 0 nights 4 doors:
+  G lay curfew 1
+  G lay mirror 2
+  G heat 1
+  G draw
+  G end
+
+-- turn 5 THIEVES  score 2-3 money 8/6  hand G5 T6
+   hand: bell cross coldtrail fire helix helix
+   table: vale | kane helix
+   [0] - heat 0 nights 5 doors: front*
+   [1] curfew heat 1 nights 0 doors:
+   [2] mirror heat 0 nights 0 doors: theater
+   [3] - heat 0 nights 4 doors:
+   [4] - heat 0 nights 4 doors:
+  T run 2  {mirror}
+  G leave theater
+  T gain
+  T run 1  {curfew}
+  T end
+
+-- turn 6 GUARDS  score 2-5 money 10/8  hand G6 T6
+   hand: box relocation mirror coverstory rain lowalarm
+   table: vale | kane helix
+   [0] - heat 0 nights 6 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] - heat 0 nights 1 doors: theater
+   [3] - heat 0 nights 5 doors:
+   [4] - heat 0 nights 5 doors:
+  G lay coverstory 1
+  G heat 1
+  G lay rain 2
+  G draw
+  G end
+
+-- turn 6 THIEVES  score 2-5 money 10/8  hand G5 T7
+   hand: cross coldtrail fire helix safehouse photograph press
+   table: vale | kane helix
+   [0] - heat 0 nights 6 doors: front*
+   [1] coverstory heat 1 nights 0 doors:
+   [2] rain heat 0 nights 0 doors: theater
+   [3] - heat 0 nights 5 doors:
+   [4] - heat 0 nights 5 doors:
+  T play photograph 2
+  T run 1  {coverstory}
+  T run 2  {rain}
+  G leave theater
+  T end
+
+-- turn 7 GUARDS  score 2-7 money 12/0  hand G6 T4
+   hand: box relocation mirror lowalarm hallway desk
+   table: vale | kane helix
+   [0] - heat 0 nights 7 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] - heat 0 nights 1 doors: theater
+   [3] - heat 0 nights 6 doors:
+   [4] - heat 0 nights 6 doors:
+  G draw
+  G door desk 2
+  G door hallway 2
+  G lay mirror 2
+  G end
+
+-- turn 7 THIEVES  score 2-7 money 12/0  hand G4 T5
+   hand: cross fire safehouse press oracle
+   table: vale | kane helix
+   [0] - heat 0 nights 7 doors: front*
+   [1] - heat 0 nights 1 doors:
+   [2] mirror heat 0 nights 0 doors: hallway desk theater
+   [3] - heat 0 nights 6 doors:
+   [4] - heat 0 nights 6 doors:
+  T play oracle 2
+  G close hallway
+  T back
+  T draw
+  T draw
+  T end
+
+-- turn 8 GUARDS  score 2-7 money 11/0  hand G5 T6
+   hand: box relocation lowalarm saint siren
+   table: vale | kane helix
+   [0] - heat 0 nights 8 doors: front*
+   [1] - heat 0 nights 2 doors:
+   [2] mirror heat 0 nights 1 doors: hallway* desk theater
+   [3] - heat 0 nights 7 doors:
+   [4] - heat 0 nights 7 doors:
+  G lay lowalarm 1
+  G door siren 0
+  G heat 1
+  G heat 2
+  G end
+
+-- turn 8 THIEVES  score 2-7 money 11/0  hand G3 T7
+   hand: cross fire safehouse press fire defector fire
+   table: vale | kane helix
+   [0] - heat 0 nights 8 doors: siren front*
+   [1] lowalarm heat 1 nights 0 doors:
+   [2] mirror heat 1 nights 1 doors: hallway* desk theater
+   [3] - heat 0 nights 7 doors:
+   [4] - heat 0 nights 7 doors:
+  T draw
+  T run 1  {lowalarm}
+  T play press 2
+  G pick 0 budget
+  T end
+
+-- turn 9 GUARDS  score 2-7 money 13/0  hand G4 T5
+   hand: box relocation saint theater
+   table: vale | kane helix
+   [0] - heat 0 nights 9 doors: siren front*
+   [1] - heat 0 nights 1 doors:
+   [2] mirror heat 1 nights 2 doors: hallway* desk theater
+   [3] - heat 0 nights 8 doors:
+   [4] - heat 0 nights 8 doors:
+  G heat 2
+  G heat 2
+  G lock 2
+  G lay saint 2
+  G end
+
+-- turn 9 THIEVES  score 4-7 money 13/0  hand G3 T6
+   hand: fire safehouse fire fire sprint oracle
+   table: vale | kane helix
+   [0] - heat 0 nights 9 doors: siren front*
+   [1] - heat 0 nights 1 doors:
+   [2] saint heat 0 nights 0 doors: hallway* desk theater
+   [3] - heat 0 nights 8 doors:
+   [4] - heat 0 nights 8 doors:
+  T draw
+  T draw
+  T gain
+  T end
+  T drop embassy
+  T drop fire
+
+-- turn 10 GUARDS  score 4-7 money 13/2  hand G4 T6
+   hand: box relocation theater ghost
+   table: vale | kane helix
+   [0] - heat 0 nights 10 doors: siren front*
+   [1] - heat 0 nights 2 doors:
+   [2] saint heat 0 nights 1 doors: hallway* desk theater
+   [3] - heat 0 nights 9 doors:
+   [4] - heat 0 nights 9 doors:
+  G heat 2
+  G heat 2
+  G heat 2
+  G lock 2
+
+END GUARDS locked up 6-7 turn 10

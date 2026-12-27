@@ -1,4 +1,0 @@
-kindling phone: "moves": 18, "over": { "won": false, "cause": "The last candle went out: Gryphon Rider fell", "turns": 15, "broke": false }, "pressed": 73, "previews": 57, "preview_ms": { "median": 69, "worst": 90 }, "wrong": {}}
-yugioh desk: "moves": 7, "over": { "won": false, "cause": "no life points left", "turns": 3, "broke": false }, "pressed": 32, "previews": 25, "preview_ms": { "median": 76, "worst": 128 }, "wrong": {}}
-draft desk: "moves": 29, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 54, "previews": 39, "preview_ms": { "median": 68, "worst": 89 }, "wrong": {}}
-mtg phone: "moves": 39, "over": { "won": false, "cause": "life", "turns": 13, "broke": false }, "pressed": 36, "previews": 39, "preview_ms": { "median": 91, "worst": 739 }, "wrong": {}}

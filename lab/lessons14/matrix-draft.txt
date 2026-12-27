@@ -1,0 +1,9 @@
+draft: WG against WU (Blink): 18 of 40, middle turn 15
+draft: WG against WB (Life): 18 of 40, middle turn 14
+draft: WG against WR (All out): 17 of 40, middle turn 12
+draft: WG against UB (Ninjas): 14 of 40, middle turn 14
+draft: WG against UR (Spells): 20 of 40, middle turn 14
+draft: WG against UG (Evolve): 21 of 40, middle turn 13
+draft: WG against BR (Sacrifice): 17 of 40, middle turn 12
+draft: WG against BG (Graveyard): 23 of 40, middle turn 15
+draft: WG against RG (Heavyweights): 14 of 40, middle turn 13

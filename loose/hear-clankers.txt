@@ -1,0 +1,11 @@
+        ms  late  top at  peak   loud  level  laptop  clicks  set/drawn
+win   2300     3     420  -4.7  -16.1   -4.5     0.0           20.0/114
+loss  2400   250     815  -6.7  -18.1     -6     0.9           37.5/107
+
+late, top at: ms until it is heard and until it is loudest (that is what falls on a contact). peak dBFS, loud LUFS. laptop: what a small speaker takes off, dB.
+set/drawn: ms on the page's own thread at one go / altogether; all of it 221 ms, the longest at one go 38.
+
+Wrong:
+  loss: starts 250 ms late
+
+wavs, and all.png with every waveform and spectrum: /tmp/hear-after/clankers

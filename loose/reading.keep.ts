@@ -1,0 +1,220 @@
+/**
+ * Holding a card up to be read, and having a sign explained: a hover, a right click, the keyboard's focus, and a long press on a sign or
+ * on a card drawn in a panel. (On a thing of the board a long press is one of what a finger may turn out to be doing: `play.tsx`.)
+ */
+import { useEffect, type MutableRefObject } from 'react';
+import type { Look } from './here';
+import { boxOf, hushed, signAt, within } from './kit/signs';
+
+const REST_MS = 40; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
+const SIGN_MS = 260; // a sign is asked, and not only passed over
+const REST = 4;
+const SLIPS = 10; // px a finger that holds a sign may wander
+export const PRESS_MS = 430;
+
+/** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
+const readable = (el: Element | null): { id: string; at: HTMLElement } | null => {
+  const at = el?.closest<HTMLElement>('[data-thing], [data-look]');
+  const id = at?.dataset.thing ?? at?.dataset.look;
+  return at && id ? { id, at } : null;
+};
+/** What takes its own touch; the rest of a thing is `play.tsx`'s. */
+const OWN = 'button, a, input, select, [data-own-touch]';
+/** Held as long as one likes, by its nature. */
+const FIELD = 'input, select, textarea';
+/** Pressed beside a sheet that a finger holds open: that closes it, and what lies there under its shade can be held in the same touch, to be read next. */
+export const besideRead = (e: PointerEvent): Element | null =>
+  (e.pointerType !== 'mouse' && (e.target as Element).matches?.('.t-read-shade') ? document.elementsFromPoint(e.clientX, e.clientY).find((el) => !el.closest('.t-read-shade, .t-read')) ?? null : null);
+export const dataset = (el: Element | null, name: string) => el?.closest<HTMLElement>(`[data-${name}]`)?.dataset[name] ?? null;
+
+export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
+  /** The board, and what lies over it. */
+  parts: [HTMLElement | null, HTMLElement | null];
+  live: MutableRefObject<{ hold: unknown; looking: Look | null }>;
+  /** There is something to read of this id. */
+  isCard: (id: string) => boolean;
+  pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
+  setLooking: (look: Look | null) => void;
+  setRaised: (id: string | null) => void;
+  drop: () => void;
+}): void {
+  useEffect(() => {
+    const parts = [mount, panels].filter((p): p is HTMLElement => p !== null);
+    const page = mount?.closest<HTMLElement>('.t-table') ?? null; // with the strip at its head
+    const cardAt = (el: Element | null) => {
+      const card = readable(el);
+      return card && isCard(card.id) ? card : null;
+    };
+    const signUnder = (x: number, y: number, touch: boolean) => page && signAt(page, x, y, touch, isCard);
+    const hush = hushed();
+    let asks: ReturnType<typeof setTimeout> | undefined;
+    let hover: ReturnType<typeof setTimeout> | undefined;
+    let press: ReturnType<typeof setTimeout> | undefined;
+    let pressed = false; // the click that ends a long press is not one
+    let next: string | null = null; // the card a hover is about to open
+    /** A card of the hand comes up at once, anything else as soon as the mouse rests on it. */
+    const soon = (card: ReturnType<typeof readable>) => {
+      clearTimeout(hover);
+      const s = live.current;
+      if (s.looking?.pinned) return;
+      next = card && !s.hold ? card.id : null;
+      const open = () => {
+        next = null;
+        const t = live.current;
+        if (card && !t.hold && !t.looking?.pinned && card.at.isConnected) setLooking({ ...card, pinned: false });
+      };
+      if (card && !s.hold) {
+        if (s.looking?.id === card.id) return;
+        if (card.at.matches('.t-hand-card')) return open();
+      }
+      if (s.looking && s.looking.id !== card?.id && !(s.looking.id === '' && !card)) setLooking(null); // whether it still is on a sign, `move` says
+      if (!card || s.hold) return;
+      const rests = (x: number, y: number) => {
+        hover = setTimeout(() => (Math.hypot(at.x - x, at.y - y) > REST ? rests(at.x, at.y) : open()), REST_MS);
+      };
+      rests(at.x, at.y);
+    };
+    // A board that changes under a mouse lying still is not a mouse that points at something.
+    const at = { x: NaN, y: NaN };
+    const move = (e: PointerEvent) => {
+      Object.assign(at, { x: e.clientX, y: e.clientY });
+      if (rests?.pointer === e.pointerId && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) > SLIPS) up();
+      if (e.pointerType === 'mouse') signs(e);
+      // Put back, it is under the mouse still: it is read again as soon as that moves.
+      const s = live.current;
+      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking) {
+        const card = cardAt(e.target);
+        if (card?.at.matches('.t-hand-card')) soon(card);
+      }
+    };
+    /** A sign is told of when the mouse has come to rest on it, and until it leaves it. */
+    const signs = (e: PointerEvent) => {
+      clearTimeout(asks);
+      const read = live.current.looking, on = e.target instanceof Element && page?.contains(e.target) ? e.target : null;
+      hush(on);
+      if (read?.pinned) return;
+      if (read?.id === '') {
+        const box = read.at?.isConnected ? boxOf(read.at) : null;
+        if (on && !e.buttons && box && within(box, at.x, at.y)) return;
+        setLooking(null);
+      }
+      if (on && !e.buttons) asks = setTimeout(() => {
+        const s = live.current, sign = s.hold || s.looking ? null : signUnder(at.x, at.y, false);
+        if (sign) setLooking({ id: '', at: sign, pinned: false });
+      }, SIGN_MS);
+    };
+    const over = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const target = e.target as Element;
+      const still = e.clientX === at.x && e.clientY === at.y;
+      setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
+      const same = cardAt(target)?.id;
+      if (still && same !== undefined && (same === next || same === live.current.looking?.id)) return; // the card came up under it
+      soon(e.buttons || still || target.closest('[data-own-touch]') ? null : cardAt(target));
+    };
+    const out = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      setRaised(null);
+      soon(null);
+    };
+    /** Pressed beside the board and its panels (the log's button): what a hover was about to open must not lie over what that opens. */
+    const leave = (e: PointerEvent) => {
+      clearTimeout(asks);
+      if (e.pointerType === 'mouse' && live.current.looking?.id === '' && !live.current.looking.pinned) setLooking(null);
+      if (!parts.some((part) => part.contains(e.target as Node))) soon(null);
+    };
+    const focus = (e: FocusEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.matches?.(':focus-visible') && target.dataset.thing !== undefined) soon(cardAt(target));
+    };
+    /** A finger that lies still since it went down. */
+    let rests: { pointer: number; x: number; y: number; at: number } | null = null;
+    const down = (e: PointerEvent) => {
+      clearTimeout(hover);
+      up();
+      pressed = false;
+      pointer.current.touch = e.pointerType !== 'mouse';
+      if (e.pointerType === 'mouse') return;
+      const target = besideRead(e) ?? (e.target as Element), card = cardAt(target), { clientX: x, clientY: y, pointerId, pointerType } = e;
+      if (!target.closest(FIELD)) rests = { pointer: pointerId, x, y, at: e.timeStamp };
+      if (card?.at.dataset.thing !== undefined && !target.closest(OWN)) return;
+      press = setTimeout(() => {
+        press = undefined;
+        const sign = signUnder(x, y, true);
+        if (!sign && !card) return;
+        pressed = true;
+        pointer.current = { x, y, touch: true };
+        target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId, pointerType })); // whatever it went down on: letting go does nothing more
+        setLooking(sign ? { id: '', at: sign, pinned: true } : { ...card!, pinned: true });
+      }, PRESS_MS);
+    };
+    const up = () => {
+      clearTimeout(press);
+      press = undefined;
+      rests = null;
+    };
+    /** Held as long as a finger that asks, and lifted: that is no tap, whatever lies there and whether or not it had something to say. */
+    const lifted = (e: PointerEvent) => {
+      if (rests?.pointer !== e.pointerId || e.timeStamp - rests.at < PRESS_MS || live.current.looking?.pinned) return;
+      up();
+      pressed = true;
+      e.stopImmediatePropagation();
+      e.target!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: e.pointerId, pointerType: e.pointerType }));
+    };
+    const click = (e: MouseEvent) => {
+      if (!pressed) return;
+      pressed = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const menu = (e: MouseEvent) => {
+      const card = cardAt(e.target as Element);
+      if (!card && !mount?.contains(e.target as Element)) {
+        if (pressed) e.preventDefault(); // a held finger has had its answer
+        return; // a link in a panel keeps its own
+      }
+      e.preventDefault();
+      if (live.current.hold) drop();
+      else if (!pointer.current.touch) { // a long press has done it already
+        clearTimeout(hover);
+        setLooking(card && { ...card, pinned: true });
+      }
+    };
+    for (const part of parts) {
+      part.addEventListener('pointerover', over);
+      part.addEventListener('pointerleave', out);
+      part.addEventListener('focusin', focus);
+    }
+    page?.addEventListener('pointerdown', down);
+    page?.addEventListener('contextmenu', menu);
+    page?.addEventListener('click', click, true);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerdown', move);
+    window.addEventListener('pointerdown', leave);
+    window.addEventListener('pointerup', lifted, true);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      clearTimeout(hover);
+      clearTimeout(asks);
+      up();
+      hush(null);
+      page?.removeEventListener('pointerdown', down);
+      page?.removeEventListener('contextmenu', menu);
+      page?.removeEventListener('click', click, true);
+      for (const part of parts) {
+        part.removeEventListener('pointerover', over);
+        part.removeEventListener('pointerleave', out);
+        part.removeEventListener('focusin', focus);
+      }
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', move);
+      window.removeEventListener('pointerdown', leave);
+      window.removeEventListener('pointerup', lifted, true);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    // `live` and `pointer` are refs, the setters are React's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mount, panels, drop]);
+}

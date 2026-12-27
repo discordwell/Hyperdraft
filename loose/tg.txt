@@ -1,0 +1,31 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_a_step_points_at_no_card_only_its_mover_sees[pokemon] __________
+
+game = 'pokemon'
+
+    @pytest.mark.parametrize("game", GAMES)
+    def test_a_step_points_at_no_card_only_its_mover_sees(game):
+        """The words of a step hid the card and its ``source`` or ``targets`` held the card's id, which in some games says
+        which card it is: a cat led under a blanket, a door laid unseen (2026-12-22)."""
+        for seed in range(24, 27):
+            match, rng = seat_two(game, seed), random.Random(seed)
+            for _ in range(60):
+                if match.ended is not None:
+                    break
+                move, mover = rng.choice(moves_of(match)), match.mover
+                reader = next(s for s in match.seats if s != mover)
+                told, known, own = len(match.seen[reader]), set(match.board(seat=reader)["cards"]), set(match.board(seat=mover)["cards"])
+                assert match.act(move.id, mover) is None
+                own |= set(match.board(seat=mover)["cards"])
+                for step in match.seen[reader][told:]:
+                    if step.by == "foe":
+>                       assert not {step.source, *step.targets} & (own - known - set(step.board["cards"])), (move.label, step.label)
+E                       AssertionError: ('Take Fire Energy', 'Attach Psychic Energy')
+E                       assert not ({None, 'b15'} & (({'a06', 'a12', 'a23', 'a24', 'a28', 'a39', ...} - {'a03', 'a06', 'a12', 'a17', 'a21', 'a23', ...}) - {'a03', 'a06', 'a12', 'a17', 'a21', 'a23', ...}))
+E                        +  where {'a03', 'a06', 'a12', 'a17', 'a21', 'a23', ...} = set({'a27': {'name': 'Lightning Energy', 'kind': 'Energy', 'text': '', 'art': 'pokemon/sve-4', ...}, 'a03': {'name': 'Arve...on/sv1-249'
+
+tests/table/test_guest.py:355: AssertionError
+=========================== short test summary info ============================
+FAILED tests/table/test_guest.py::test_a_step_points_at_no_card_only_its_mover_sees[pokemon]
+1 failed, 98 deselected in 2.84s

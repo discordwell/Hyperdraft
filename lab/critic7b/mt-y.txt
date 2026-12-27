@@ -1,0 +1,156 @@
+6758c3da87ec4dc3
+[y00] ## Keep this hand
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: The first hand@69,11 ; t-strip-said: Keep this hand?@644,11 ; t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; ty-count: 6@987,44 ; t-pile-count: 53@1585,645 ; mx-pip: 2@246,450 ; ty-name: Stock Up@289,688 ; ty-name: Riverpyre Verge@455,675 ; ty-name: Hallowed Fountain@631,677 ; ty-name: Mistrise Village@772,688 ; mx-pip: 2@941,442 ; ty-name: Day of Judgment@964,674 ; mx-pip: 4@1114,441 ; ty-name: Jeskai Revelation@1133,677 ; ty-name: Hallowed Fountain@1283,686 ; mx-asked: They begin. You draw a card on your first turn.@569,391 ; t-button: Keep this hand@933,785 ; mx-new-hand: New hand@644,764 ; mx-new-hand: seven cards, and each time one goes to the bottom@617,803
+ is: t-strip-turn: Turn 1@69,11 ; t-strip-said: Your turn@616,11 ; t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; ty-count: 5@969,44 ; t-pile-count: 52@1584,645 ; mx-pip: 2@364,719 ; ty-name: Stock Up@394,894 ; ty-name: Riverpyre Verge@511,884 ; ty-name: Hallowed Fountain@635,886 ; ty-name: Mistrise Village@733,894 ; mx-pip: 2@854,713 ; ty-name: Day of Judgment@870,883 ; mx-pip: 4@976,712 ; ty-name: Jeskai Revelation@989,886 ; ty-name: Hallowed Fountain@1114,886 ; ty-name: Elegant Parlor@1227,892 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+LOG Keep this hand ; Their turn ; Play Forest ; Your turn
+[y01] ## Play Riverpyre Verge
+PROMISE was: mx-pip: 2@364,719 ; ty-name: Stock Up@394,894 ; ty-name: Riverpyre Verge@511,884 ; ty-name: Hallowed Fountain@635,886 ; ty-name: Mistrise Village@733,894 ; mx-pip: 2@854,713 ; ty-name: Day of Judgment@870,883 ; mx-pip: 4@976,712 ; ty-name: Jeskai Revelation@989,886 ; ty-name: Hallowed Fountain@1114,886 ; ty-name: Elegant Parlor@1227,892 ; t-button: End turn@1583,868
+ is: mx-pip: 2@423,738 ; ty-name: Stock Up@454,913 ; ty-name: Hallowed Fountain@575,905 ; ty-name: Mistrise Village@673,913 ; mx-pip: 2@794,731 ; ty-name: Day of Judgment@811,902 ; mx-pip: 4@916,731 ; ty-name: Jeskai Revelation@929,904 ; ty-name: Hallowed Fountain@1055,904 ; ty-name: Elegant Parlor@1168,911 ; t-button: Put back@1583,868 ; ty-name: Riverpyre Verge@803,507
+AFTER was: ty-name: Riverpyre Verge@511,884 ; ty-name: Hallowed Fountain@635,886 ; ty-name: Mistrise Village@733,894 ; mx-pip: 2@854,713 ; ty-name: Day of Judgment@870,883 ; mx-pip: 4@976,712 ; ty-name: Jeskai Revelation@989,886
+ is: ty-name: Hallowed Fountain@545,886 ; ty-name: Mistrise Village@663,894 ; mx-pip: 2@793,713 ; ty-name: Day of Judgment@795,893 ; mx-pip: 4@935,712 ; ty-name: Jeskai Revelation@936,894
+LOG Play Riverpyre Verge
+[y02] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 1@69,11 ; t-pile-count: 54@1584,145 ; t-pile-count: 52@1584,645 ; ty-name: Hallowed Fountain@545,886 ; ty-name: Mistrise Village@663,894 ; mx-pip: 2@793,713 ; ty-name: Day of Judgment@795,893 ; mx-pip: 4@935,712 ; ty-name: Jeskai Revelation@936,894 ; ty-name: Hallowed Fountain@1104,886 ; ty-name: Elegant Parlor@1227,892
+ is: t-strip-turn: Turn 2@69,11 ; t-pile-count: 53@1585,145 ; t-pile-count: 51@1585,645 ; ty-name: Hallowed Fountain@515,887 ; ty-name: Mistrise Village@613,894 ; mx-pip: 2@732,714 ; ty-name: Day of Judgment@751,883 ; mx-pip: 4@854,713 ; ty-name: Jeskai Revelation@869,886 ; ty-name: Hallowed Fountain@995,885 ; ty-name: Elegant Parlor@1091,891 ; mx-pip: 3@1221,712 ; ty-name: Ultima@1257,894
+LOG End turn ; Their turn ; Play Forest ; Your turn
+[y03] ## Play Hallowed Fountain (1 of 2)
+PROMISE was: mx-pip: 2@364,719 ; ty-name: Stock Up@394,894 ; ty-name: Hallowed Fountain@515,887 ; ty-name: Mistrise Village@613,894 ; mx-pip: 2@732,714 ; ty-name: Day of Judgment@751,883 ; mx-pip: 4@854,713 ; ty-name: Jeskai Revelation@869,886 ; ty-name: Hallowed Fountain@995,885 ; ty-name: Elegant Parlor@1091,891 ; mx-pip: 3@1221,712 ; ty-name: Ultima@1257,894 ; t-button: End turn@1583,868
+ is: mx-pip: 2@423,738 ; ty-name: Stock Up@454,913 ; ty-name: Mistrise Village@553,913 ; mx-pip: 2@672,732 ; ty-name: Day of Judgment@691,902 ; mx-pip: 4@794,731 ; ty-name: Jeskai Revelation@810,904 ; ty-name: Hallowed Fountain@935,904 ; ty-name: Elegant Parlor@1032,910 ; mx-pip: 3@1161,731 ; ty-name: Ultima@1197,912 ; t-button: Put back@1583,868 ; ty-name: Hallowed Fountain@796,509
+AFTER was: ty-name: Hallowed Fountain@515,887 ; ty-name: Mistrise Village@613,894 ; mx-pip: 2@732,714 ; ty-name: Day of Judgment@751,883 ; mx-pip: 4@854,713 ; ty-name: Jeskai Revelation@869,886 ; ty-name: Hallowed Fountain@995,885 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+ is: ty-name: Mistrise Village@523,894 ; mx-pip: 2@650,715 ; ty-name: Day of Judgment@655,892 ; mx-pip: 4@793,713 ; ty-name: Jeskai Revelation@796,894 ; ty-name: Hallowed Fountain@965,886 ; t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+LOG Play Hallowed Fountain
+[y04] ## Hallowed Fountain: Pay 2 life
+PROMISE was: 
+ is: ty-will: 18@147,522
+AFTER was: ty-num: 20@71,509 ; t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+ is: ty-num: 18@77,509 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+LOG Hallowed Fountain: Pay 2 life
+[y05] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 2@69,11 ; ty-count: 5@969,44 ; t-pile-count: 53@1585,145 ; t-pile-count: 51@1585,645 ; ty-name: Mistrise Village@523,894 ; mx-pip: 2@650,715 ; mx-pip: 4@793,713 ; ty-name: Jeskai Revelation@796,894 ; ty-name: Hallowed Fountain@965,886 ; ty-name: Elegant Parlor@1082,892 ; mx-pip: 3@1221,712 ; ty-name: Ultima@1257,894
+ is: t-strip-turn: Turn 3@69,11 ; ty-marks: 1@129,285 ; ty-count: 4@950,44 ; t-pile-count: 51@1585,145 ; t-pile-count: 50@1583,645 ; ty-pt: 2@857,289 ; ty-pt: /@875,291 ; ty-pt: 2@888,289 ; ty-more: +@909,281 ; ty-more: 2@921,281 ; ty-called: Ba Sing Se@827,332 ; ty-name: Mistrise Village@493,894 ; mx-pip: 2@609,715 ; mx-pip: 4@732,714 ; ty-name: Jeskai Revelation@750,886 ; ty-name: Hallowed Fountain@875,886 ; ty-name: Elegant Parlor@972,892 ; mx-pip: 3@1099,712 ; ty-name: Ultima@1121,892 ; ty-name: No More Lies@1232,892
+LOG End turn ; Their turn ; Play Ba Sing Se ; Cast Earthbender Ascension ; Earthbender Ascension comes into play ; Earthbender Ascension's ability goes off ; Earthbender Ascension's ability happens ; Earthbender Ascension: 2 +1/+1 counters on their Ba Sing Se ; Earthbender Ascension: their Forest comes into play, a quest counter on their Earthbender Ascension ; Earthbender Ascension's ability goes off ; Earthbender Ascension's ability: a quest counter on their Earthbender Ascension ; Your turn
+[y06] ## Play Mistrise Village
+PROMISE was: mx-pip: 2@364,719 ; ty-name: Stock Up@394,894 ; ty-name: Mistrise Village@493,894 ; mx-pip: 2@609,715 ; ty-name: Day of Judgment@631,884 ; mx-pip: 4@732,714 ; ty-name: Jeskai Revelation@750,886 ; ty-name: Hallowed Fountain@875,886 ; ty-name: Elegant Parlor@972,892 ; mx-pip: 3@1099,712 ; ty-name: Ultima@1121,892 ; ty-name: No More Lies@1232,892 ; t-button: End turn@1583,868
+ is: mx-pip: 2@423,738 ; ty-name: Stock Up@454,913 ; mx-pip: 2@549,734 ; ty-name: Day of Judgment@571,902 ; mx-pip: 4@672,732 ; ty-name: Jeskai Revelation@690,905 ; ty-name: Hallowed Fountain@815,904 ; ty-name: Elegant Parlor@912,910 ; mx-pip: 3@1039,731 ; ty-name: Ultima@1061,911 ; ty-name: No More Lies@1172,911 ; t-button: Put back@1583,868 ; ty-name: Mistrise Village@807,509
+AFTER was: ty-name: Mistrise Village@493,894 ; mx-pip: 2@609,715 ; ty-name: Day of Judgment@631,884 ; mx-pip: 4@732,714 ; ty-name: Jeskai Revelation@750,886 ; ty-name: Hallowed Fountain@875,886 ; ty-name: Elegant Parlor@972,892
+ is: mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Hallowed Fountain@825,886 ; ty-name: Elegant Parlor@942,892
+LOG Play Mistrise Village
+[y07] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 3@69,11 ; t-strip-said: Your turn@616,11 ; ty-marks: 1@129,285 ; ty-count: 4@950,44 ; t-pile-count: 51@1585,145 ; t-button: End turn@1583,868
+ is: t-strip-turn: Turn 4@69,11 ; t-strip-said: Theirs: Vivien Reid. Your answer?@536,11 ; ty-marks: 2@128,285 ; ty-count: 3@932,44 ; t-pile-count: 50@1583,145 ; mx-pip: 3@1050,351 ; ty-name: Vivien Reid@1017,513 ; t-button: Let it happen@1549,868
+LOG End turn ; Their turn ; Play Ba Sing Se ; Earthbender Ascension's ability goes off ; Earthbender Ascension's ability: a quest counter on their Earthbender Ascension ; Cast Vivien Reid
+[y08] ## Cast No More Lies on their Vivien Reid
+PROMISE was: mx-pip: 3@1078,712 ; ty-name: Ultima@1111,893 ; ty-name: No More Lies@1232,892 ; t-button: Let it happen@1549,868
+ is: mx-pip: 3@1057,731 ; ty-name: Ultima@1090,911 ; ty-name: No More Lies@1190,857 ; ty-name: No More Lies@1058,661 ; t-button: Put back@1583,868
+AFTER was: t-strip-said: Theirs: Vivien Reid. Your answer?@536,11 ; t-pile-count: 50@1583,145 ; t-pile-count: 0@1664,145 ; t-pile-count: 50@1583,645 ; t-pile-count: 0@1664,645 ; mx-pip: 3@1050,351 ; ty-name: Vivien Reid@1017,513 ; ty-name: No More Lies@1232,892 ; t-button: Let it happen@1549,868
+ is: t-strip-said: Your turn@616,11 ; t-pile-count: 50@1507,145 ; t-pile-count: 0@1588,145 ; t-pile-count: 1@1666,145 ; t-pile-count: 49@1583,645 ; t-pile-count: 1@1666,645 ; mx-pip: 3@1221,712 ; ty-name: The Unagi of Kyoshi Island@1240,889 ; ty-pt: 5@1214,849 ; ty-pt: /@1230,853 ; ty-pt: 5@1241,850 ; t-button: End turn@1583,868
+LOG Cast No More Lies on their Vivien Reid ; No More Lies: their Vivien Reid countered ; Your turn
+[y09] ## Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered.
+PROMISE was: t-button: End turn@1583,868
+ is: t-button: Put back@1583,868
+(asks first: , ↷: The next spell you cast this turn can't be countered. | Tap for )
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11
+ is: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11
+LOG Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered. ; Mistrise Village's ability happens
+[y10] ## Play Hallowed Fountain
+PROMISE was: mx-pip: 2@364,719 ; ty-name: Stock Up@404,894 ; mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Hallowed Fountain@825,886 ; ty-name: Elegant Parlor@942,892 ; mx-pip: 3@1078,712 ; ty-name: Ultima@1111,893 ; mx-pip: 3@1221,712 ; ty-name: The Unagi of Kyoshi Island@1240,889 ; ty-pt: 5@1214,849 ; ty-pt: /@1230,853 ; ty-pt: 5@1241,850 ; t-button: End turn@1583,868
+ is: mx-pip: 2@433,738 ; ty-name: Stock Up@474,912 ; mx-pip: 2@576,735 ; ty-name: Day of Judgment@584,911 ; mx-pip: 4@719,733 ; ty-name: Jeskai Revelation@726,913 ; ty-name: Elegant Parlor@872,911 ; mx-pip: 3@1009,731 ; ty-name: Ultima@1041,911 ; mx-pip: 3@1151,731 ; ty-name: The Unagi of Kyoshi Island@1170,908 ; ty-pt: 5@1145,867 ; ty-pt: /@1160,871 ; ty-pt: 5@1172,869 ; t-button: Put back@1583,868 ; ty-name: Hallowed Fountain@796,509
+AFTER was: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; mx-pip: 2@364,719 ; ty-name: Stock Up@404,894 ; mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Hallowed Fountain@825,886 ; ty-name: Elegant Parlor@942,892 ; mx-pip: 3@1078,712 ; ty-name: Ultima@1111,893 ; mx-pip: 3@1221,712 ; ty-name: The Unagi of Kyoshi Island@1240,889 ; ty-pt: 5@1214,849 ; ty-pt: /@1230,853 ; ty-pt: 5@1241,850 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+ is: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; mx-pip: 2@428,719 ; ty-name: Stock Up@470,894 ; mx-pip: 2@574,716 ; ty-name: Day of Judgment@582,892 ; mx-pip: 4@720,714 ; ty-name: Jeskai Revelation@726,894 ; ty-name: Elegant Parlor@874,892 ; mx-pip: 3@1011,712 ; ty-name: Ultima@1045,893 ; mx-pip: 3@1156,712 ; ty-name: The Unagi of Kyoshi Island@1176,889 ; ty-pt: 5@1150,849 ; ty-pt: /@1165,853 ; ty-pt: 5@1177,850 ; t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+LOG Play Hallowed Fountain
+[y11] ## Hallowed Fountain: Tapped
+PROMISE was: 
+ is: 
+AFTER was: t-button: ↶@1518,871 ; t-button: Undo@1553,871 ; mx-asked: Pay 2 life to keep this land untapped?@778,351 ; t-button: Pay 2 life@794,427 ; t-button: Tapped@910,427
+ is: mx-hidden: Keep priority after your spells@1435,840 ; t-button: ↶@1434,871 ; t-button: Undo@1468,871 ; t-button: End turn@1583,868
+LOG Hallowed Fountain: Tapped
+[y12] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 4@69,11 ; ty-marks: 2@128,285 ; ty-count: 3@932,44 ; t-pile-count: 50@1507,145 ; t-pile-count: 0@1588,145 ; t-pile-count: 49@1583,645 ; ty-pt: 2@857,289 ; ty-pt: /@875,291 ; ty-pt: 2@888,289 ; ty-more: +@909,281 ; ty-more: 2@921,281 ; ty-called: Ba Sing Se@827,332 ; mx-pip: 2@428,719 ; ty-name: Stock Up@470,894 ; mx-pip: 2@574,716 ; ty-name: Day of Judgment@582,892 ; mx-pip: 4@720,714 ; ty-name: Jeskai Revelation@726,894 ; ty-name: Elegant Parlor@874,892 ; mx-pip: 3@1011,712 ; ty-name: Ultima@1045,893 ; mx-pip: 3@1156,712 ; ty-name: The Unagi of Kyoshi Island@1176,889 ; ty-pt: 5@1150,849 ; ty-pt: /@1165,853 ; ty-pt: 5@1177,850
+ is: t-strip-turn: Turn 5@69,11 ; ty-marks: 4@128,285 ; ty-count: 2@913,44 ; t-pile-count: 48@1507,145 ; t-pile-count: 1@1590,145 ; t-pile-count: 48@1583,645 ; ty-pt: 2@524,289 ; ty-pt: /@542,291 ; ty-pt: 2@555,289 ; ty-more: +@576,281 ; ty-more: 2@588,281 ; ty-called: Ba Sing Se@494,332 ; ty-pt: 4@800,294 ; ty-pt: /@818,296 ; ty-pt: 5@831,294 ; ty-more: +@853,286 ; ty-more: 1@865,286 ; ty-called: Treefolk@778,337 ; ty-pt: 3@1134,289 ; ty-pt: /@1150,291 ; ty-pt: 4@1163,289 ; ty-called: Treefolk@1111,332 ; mx-pip: 2@364,719 ; ty-name: Stock Up@404,894 ; mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Elegant Parlor@803,893 ; mx-pip: 3@936,712 ; ty-name: Ultima@972,892 ; mx-pip: 3@1078,712 ; ty-name: The Unagi of Kyoshi Island@1094,889 ; ty-pt: 5@1074,849 ; ty-pt: /@1090,853 ; ty-pt: 5@1101,850 ; ty-name: Steam Vents@1236,893
+LOG End turn ; Their turn ; Cast Sapling Nursery ; Sapling Nursery comes into play ; Play Promising Vein ; Earthbender Ascension's ability goes off ; Sapling Nursery's ability goes off ; Sapling Nursery's ability: they make Treefolk ; Earthbender Ascension's ability: a quest counter on their Earthbender Ascension ; Promising Vein: {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. ; Promising Vein's ability happens ; Promising Vein: their Forest comes into play ; Earthbender Ascension's ability goes off ; Sapling Nursery's ability goes off ; Sapling Nursery's ability: they make Treefolk ; Earthbender Ascension's ability: a quest counter on their Earthbender Ascension ; Earthbender Ascension: a +1/+1 counter on their Treefolk, trample for their Treefolk ; Your turn
+[y13] ## Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered.
+PROMISE was: t-button: End turn@1583,868
+ is: t-button: Put back@1583,868
+(asks first: , ↷: The next spell you cast this turn can't be countered. | Tap for )
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11
+ is: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11
+LOG Mistrise Village: {U}, {T}: The next spell you cast this turn can't be countered. ; Mistrise Village's ability happens
+[y14] ## Cast Stock Up
+PROMISE was: mx-pip: 2@364,719 ; ty-name: Stock Up@404,894 ; mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Elegant Parlor@803,893 ; mx-pip: 3@936,712 ; ty-name: Ultima@972,892 ; mx-pip: 3@1078,712 ; ty-name: The Unagi of Kyoshi Island@1094,889 ; ty-pt: 5@1074,849 ; ty-pt: /@1090,853 ; ty-pt: 5@1101,850 ; ty-name: Steam Vents@1236,893 ; t-button: End turn@1583,868
+ is: mx-pip: 2@437,735 ; ty-name: Day of Judgment@445,911 ; mx-pip: 4@580,733 ; ty-name: Jeskai Revelation@587,913 ; ty-name: Elegant Parlor@733,911 ; mx-pip: 3@866,731 ; ty-name: Ultima@902,911 ; mx-pip: 3@1009,731 ; ty-name: The Unagi of Kyoshi Island@1025,907 ; ty-pt: 5@1005,867 ; ty-pt: /@1020,871 ; ty-pt: 5@1032,868 ; ty-name: Steam Vents@1166,911 ; t-button: Put back@1583,868 ; mx-pip: 2@791,322 ; ty-name: Stock Up@829,507
+AFTER was: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; t-pile-count: 1@1666,645 ; mx-pip: 2@364,719 ; ty-name: Stock Up@404,894 ; mx-pip: 2@507,717 ; ty-name: Day of Judgment@515,892 ; mx-pip: 4@650,715 ; ty-name: Jeskai Revelation@656,894 ; ty-name: Elegant Parlor@803,893 ; mx-pip: 3@936,712 ; ty-name: Ultima@972,892 ; mx-pip: 3@1078,712 ; ty-name: The Unagi of Kyoshi Island@1094,889 ; ty-pt: 5@1074,849 ; ty-pt: /@1090,853 ; ty-pt: 5@1101,850 ; ty-name: Steam Vents@1236,893 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: End turn@1583,868
+ is: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; t-pile-count: 2@1665,645 ; mx-pip: 2@428,719 ; ty-name: Day of Judgment@440,892 ; mx-pip: 4@574,716 ; ty-name: Jeskai Revelation@584,894 ; ty-name: Elegant Parlor@733,892 ; mx-pip: 3@866,713 ; ty-name: Ultima@904,892 ; mx-pip: 3@1011,712 ; ty-name: The Unagi of Kyoshi Island@1029,889 ; ty-pt: 5@1008,849 ; ty-pt: /@1023,852 ; ty-pt: 5@1035,850 ; ty-name: Steam Vents@1171,893 ; t-button: Done@1613,868 ; ty-asks: Stock Up: put two of these into your hand (the rest go to the bottom)@532,281 ; mx-pip: 4@411,327 ; ty-name: Jeskai Revelation@424,532 ; ty-name: No More Lies@619,531 ; ty-name: Floodfarm Verge@792,531 ; mx-pip: 1@971,327 ; ty-name: Get Lost@1015,531 ; mx-pip: 2@1156,327 ; ty-name: Stock Up@1197,531
+LOG Cast Stock Up ; Stock Up happens
+[y15] ## Choose Jeskai Revelation
+(asks first: 4 Jeskai Revelation | No More Lies | Floodfarm Verge | 1 Get Lost | 2 Stock Up)
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11
+ is: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; ty-chosen: ✓@554,327
+LOG Choose Jeskai Revelation
+[y16] ## Choose No More Lies
+(asks first: 4 Jeskai Revelation ✓ | No More Lies | Floodfarm Verge | 1 Get Lost | 2 Stock Up)
+(not made by hand; sent over the server)
+AFTER was: 
+ is: ty-chosen: ✓@740,327
+LOG Choose No More Lies
+[y17] ## Done: your Jeskai Revelation in the library and your No More Lies in the library
+PROMISE was: mx-pip: 2@428,719 ; ty-name: Day of Judgment@440,892 ; mx-pip: 4@574,716 ; ty-name: Jeskai Revelation@584,894 ; ty-name: Elegant Parlor@733,892 ; ty-name: Ultima@904,892 ; mx-pip: 3@1011,712 ; ty-name: The Unagi of Kyoshi Island@1029,889 ; ty-pt: 5@1008,849 ; ty-pt: /@1023,852 ; ty-pt: 5@1035,850 ; ty-name: Steam Vents@1171,893
+ is: mx-pip: 2@364,719 ; ty-name: Day of Judgment@376,892 ; mx-pip: 4@486,717 ; ty-name: Jeskai Revelation@497,894 ; ty-name: Elegant Parlor@624,892 ; mx-pip: 3@732,714 ; ty-name: Ultima@773,893 ; ty-name: The Unagi of Kyoshi Island@876,889 ; ty-pt: 5@855,849 ; ty-pt: /@870,853 ; ty-pt: 5@882,850 ; ty-name: Steam Vents@991,892 ; mx-pip: 4@1098,686 ; ty-name: Jeskai Revelation@1096,867 ; ty-chosen: ✓@1221,689 ; ty-name: No More Lies@1232,866 ; ty-chosen: ✓@1343,691
+AFTER was: t-strip-decks: Jeskai Control@1234,11 ; t-strip-decks: v@1333,11 ; t-strip-decks: Mono-Green Landfall@1344,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; t-pile-count: 48@1583,645 ; mx-pip: 2@428,719 ; ty-name: Day of Judgment@440,892 ; mx-pip: 4@574,716 ; ty-name: Jeskai Revelation@584,894 ; ty-name: Elegant Parlor@733,892 ; ty-name: Ultima@904,892 ; mx-pip: 3@1011,712 ; ty-name: The Unagi of Kyoshi Island@1029,889 ; ty-pt: 5@1008,849 ; ty-pt: /@1023,852 ; ty-pt: 5@1035,850 ; ty-name: Steam Vents@1171,893 ; t-button: Done@1613,868 ; ty-asks: Stock Up: put two of these into your hand (the rest go to the bottom)@532,281 ; mx-pip: 4@411,327 ; ty-name: Jeskai Revelation@424,532 ; ty-chosen: ✓@554,327 ; ty-name: No More Lies@619,531 ; ty-chosen: ✓@740,327 ; ty-name: Floodfarm Verge@792,531 ; mx-pip: 1@971,327 ; ty-name: Get Lost@1015,531 ; mx-pip: 2@1156,327 ; ty-name: Stock Up@1197,531
+ is: t-strip-decks: Jeskai Control@1184,11 ; t-strip-decks: v@1283,11 ; t-strip-decks: Mono-Green Landfall@1294,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; t-pile-count: 46@1583,645 ; mx-pip: 2@364,719 ; ty-name: Day of Judgment@391,885 ; mx-pip: 4@486,717 ; ty-name: Jeskai Revelation@510,887 ; ty-name: Elegant Parlor@613,892 ; mx-pip: 3@732,714 ; ty-name: Ultima@762,893 ; ty-name: The Unagi of Kyoshi Island@865,889 ; ty-pt: 5@855,849 ; ty-pt: /@870,853 ; ty-pt: 5@882,850 ; ty-name: Steam Vents@980,892 ; mx-pip: 4@1098,712 ; ty-name: Jeskai Revelation@1108,886 ; ty-name: No More Lies@1232,892 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: End turn@1583,868
+LOG Stock Up: your Jeskai Revelation and No More Lies from the library into the hand
+Play Elegant Parlor ; Keep Floodfarm Verge on top ; End turn ; Cast Day of Judgment ; Play Steam Vents ; Steam Vents: Tapped ; End turn ; OVER {"won":false,"cause":"life","turns":13,"broke":false}
+16,7 t-strip-name: Magic
+69,11 t-strip-turn: Turn 7
+1234,11 t-strip-decks: Jeskai Control
+1333,11 t-strip-decks: v
+1344,11 t-strip-decks: Mono-Green Landfall
+1482,11 t-strip-decks: ,
+1488,11 t-strip-decks: Hard
+71,63 ty-num: 20
+128,285 ty-marks: 8
+932,44 ty-count: 3
+1508,145 t-pile-count: 45
+1589,145 t-pile-count: 2
+1666,145 t-pile-count: 1
+1584,645 t-pile-count: 45
+1666,645 t-pile-count: 3
+849,289 ty-pt: 4
+867,291 ty-pt: /
+880,289 ty-pt: 5
+902,281 ty-more: +
+914,281 ty-more: 1
+913,293 ty-count: ×
+928,293 ty-count: 2
+843,332 ty-called: Treefolk
+428,719 mx-pip: 4
+442,894 ty-name: Jeskai Revelation
+575,716 mx-pip: 3
+620,893 ty-name: Ultima
+720,714 mx-pip: 3
+746,889 ty-name: The Unagi of Kyoshi Island
+723,851 ty-pt: 5
+738,854 ty-pt: /
+750,850 ty-pt: 5
+865,713 mx-pip: 4
+868,894 ty-name: Jeskai Revelation
+1020,892 ty-name: No More Lies
+1155,892 ty-name: Floodfarm Verge
+1518,871 t-button: ↶
+1553,871 t-button: Undo
+818,314 27x27 i.ty-sign "" -> 377ms Reach: Can block creatures with flying. / FlyingOnly creatures with flying or reach can block it.
+872,314 72x39 span.ty-pt "4 / 5 +1" -> 185ms Treefolk / Creature — Treefolk / ReachCan block creatures with flying.
+911,296 30x25 em.ty-more "+1" -> 150ms Treefolk / Creature — Treefolk / ReachCan block creatures with flying.
+743,874 63x36 span.ty-pt "5 / 5" on<The Unagi of Kyoshi Island> -> 59ms LIES-OVER FlashCan be cast at any time an instant could. / WardWhoever aims at it pays this too, or nothing happens. / WaterbendPay this. Every artifact and creature you tap for it pays 1.

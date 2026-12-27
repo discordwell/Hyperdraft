@@ -1,9 +1,0 @@
-on machine 1 (0 is this one), where the line is shortest
- FAIL  src/table/Match.test.tsx > a match in the page > a thing that cannot be used says why where it stands
- FAIL  src/table/Match.test.tsx > a match in the page > what is foreseen stays foreseen until the blow makes it true > and goes when it comes otherwise, or when the move is refused
-type check: exit 0
- Test Files  1 failed | 270 passed (271)
-      Tests  2 failed | 2814 passed (2816)
-   Duration  478.98s (transform 86.73s, setup 91.02s, collect 191.50s, tests 1159.01s, environment 199.33s, prepare 68.26s)
-tests: exit 1
-whole output: /tmp/client-tests-CAfsgG

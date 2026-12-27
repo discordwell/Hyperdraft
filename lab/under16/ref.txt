@@ -1,0 +1,122 @@
+== clankers you main
+   send Salvager-7 : ok
+   end - : ok
+   build Ironclad Foreman : Costs 4, you have 0
+   build Apex Hulk : Costs 6, you have 0
+   build Heavy Assembly : Costs 5, you have 0
+   act Modular Railgun : Done this turn
+   send Ironclad Foreman : Built this turn
+== depths you main
+   dive Sea Scout : ok
+   rise Sea Scout : ok
+   end - : ok
+   launch Hammerhead : Costs 4 Torpedoes. You have 0 Torpedoes and 1 Sonar
+   look - : Looking costs 2 Sonar. You have 1
+   fire Flagship Fenris : Its torpedo is gone until your next turn
+   fire Wolf Cub : Launched this turn. It fires and moves from your next turn on, and can guard before that
+   fire Sea Scout : You cannot fire at what you do not see. Looking costs 2 Sonar | Too far: each depth on the way takes 1 from its 1 power
+== draft you main
+   act Cloudgoat Ranger : ok
+   send Cloudgoat Ranger : It came this turn
+   send Kithkin Soldier : It came this turn
+   end - : ok
+   land Plains : One land a turn
+   land Forest : One land a turn
+   cast Overrun : Needs 4 more mana
+   hold - : ok
+== finance you main
+   play Charging Bull : 3 Cash short
+   play Unicorn : 4 Cash short
+   play Dove : 1 Cash short
+   play Groundhog : 1 Cash short
+   repay Bull Calf : ok
+   borrow Stag : ok
+   send Bull Calf : ok
+   borrow Bull Calf : Its Credit is used up
+   repay Stag : It has no Debt
+   send Stag : It came this turn: it can attack from the next
+   end - : ok
+== kindling you main
+   play The Archive : ok
+   lay Downy : ok
+   lay Emberchick : ok
+   attack Helmbeak : ok
+   end_turn - : ok
+   play Mending : None of your creatures is hurt
+   feed Mending : You have fed this turn
+   feed The Archive : You have fed this turn
+   feed Downy : You have fed this turn
+   feed Emberchick : You have fed this turn
+   grow Helmbeak : It has grown this turn
+   step Downy : One has stepped back this turn
+== mtg you main
+   send Hexing Squelcher : It came this turn
+   end - : ok
+   mana Mountain : ok
+   mana Soulstone Sanctuary : ok
+   cast Sunspine Lynx : Needs 2 more mana
+   land Mountain : One land a turn
+   hold - : ok
+   stop - : ok
+== pokemon you main
+   play Arven : ok
+   play Bravery Charm : ok
+   end - : ok
+   play Night Stretcher : No Pokémon or Energy in your discard pile
+   energy Lightning Energy : You attached Energy this turn
+   ability Miraidon ex : Your Bench is full
+   retreat Iron Hands ex : Retreating costs 4 Energy
+   attack Iron Hands ex : Needs 2 Lightning and 1 more Energy | Needs Lightning and 3 more Energy
+== scp you main
+   end_turn - : ok
+   gain - : ok
+   draw - : ok
+   run - : ok | There is nothing in this cell
+   play Marshal Rane Cross : ok
+   play The Cold Trail : ok | This goes on a cell, not on the office | There is nothing in this cell
+   play The Getaway Tunnel : ok
+== yugioh you main
+   attack Goblin Attack Force : ok
+   attack Elemental HERO Stratos : ok
+   end - : ok
+   no Marauding Captain : It has moved this turn
+   no Call of the Haunted : Nothing to use it on now
+== cats you main
+   lead The Penumbra Twin : ok
+   lead Madam Inkblot : ok
+   lead Toby the Tubster : ok
+   lead Ottoman : ok
+   lead Empress Pomf : ok
+   lead Mister Whiskers : ok
+== hearthstone you main
+   end - : ok
+   play Ashborn Falconer : Costs 3, you have 0
+   play Master of the Forge : Costs 5, you have 0
+   play The Wounded General : Costs 8, you have 0
+   play Stone Breaker : Costs 4, you have 0
+   play Hearth Keeper : Costs 4, you have 0
+   play Red Mask : Costs 3, you have 0
+   play Shield Rush : Costs 1, you have 0
+   burn Ashborn Falconer : One card a turn, in or out: you burned one
+   burn Master of the Forge : One card a turn, in or out: you burned one
+   burn The Wounded General : One card a turn, in or out: you burned one
+   burn Stone Breaker : One card a turn, in or out: you burned one
+   burn Hearth Keeper : One card a turn, in or out: you burned one
+   burn Red Mask : One card a turn, in or out: you burned one
+   burn Shield Rush : One card a turn, in or out: you burned one
+   take Red Sky Dragon : One card a turn, in or out: you burned one
+   take Stone Breaker : One card a turn, in or out: you burned one
+   attack Ashborn Falconer : It arrived this turn
+   attack Tetsu the Smith : Your hero has no Attack
+   power Plate Up : Costs 2, you have 0
+== minecraft you main
+   end_turn - : ok
+   play Ravager : You need 2 iron, 1 redstone more
+   play TNT Blast : You need 1 stone, 1 redstone more
+   play Enderman : You need 1 iron, 1 redstone more
+   play Creeper : You need 2 stone more
+   play Creeper Ambush : You need 1 stone, 1 redstone more
+   hit p2 : You have acted this turn
+   craft Torch : It costs 1 wood
+   craft Wall : It costs 2 stone
+   craft Iron Sword : It costs 1 wood, 2 iron

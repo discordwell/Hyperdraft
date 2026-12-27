@@ -1,0 +1,878 @@
+{
+ "board": {
+  "turn": 19,
+  "own_turn": 10,
+  "active": "you",
+  "phase": "battle",
+  "you": {
+   "life": 0,
+   "can_lose": 0,
+   "next": {
+    "monsters": [
+     3,
+     0
+    ],
+    "backs": [
+     0,
+     2
+    ]
+   },
+   "hand": [
+    "c0000016"
+   ],
+   "hand_size": 1,
+   "deck": 22,
+   "grave": [
+    "c000001b",
+    "c0000010",
+    "c0000008",
+    "c000000e",
+    "c0000018",
+    "c0000011",
+    "c000000f",
+    "c0000022",
+    "c000001f",
+    "c0000013",
+    "c0000007",
+    "c0000001",
+    "c0000003",
+    "c0000021"
+   ],
+   "banished": [],
+   "extra": [],
+   "monsters": [
+    null,
+    "c0000028",
+    "c0000014",
+    null,
+    "c0000015"
+   ],
+   "backs": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "field": null,
+   "summoned": false,
+   "guessed": false,
+   "safe": false,
+   "unhurt": false,
+   "can_summon": false,
+   "can_lay": [],
+   "striker": null,
+   "done": false
+  },
+  "foe": {
+   "life": 4600,
+   "can_lose": 0,
+   "next": {
+    "monsters": [
+     1,
+     0
+    ],
+    "backs": [
+     0,
+     2
+    ]
+   },
+   "hand": [],
+   "hand_size": 1,
+   "deck": 13,
+   "grave": [
+    "c000004f",
+    "c0000048",
+    "c0000045",
+    "c0000033",
+    "c0000035",
+    "c0000030",
+    "c000003c",
+    "c0000034",
+    "c000002d",
+    "c000004e",
+    "c0000050",
+    "c000004d",
+    "c0000040",
+    "c000004b",
+    "c000002f",
+    "c0000049",
+    "c0000046",
+    "c0000043",
+    "c000003d",
+    "c0000044",
+    "c000004a",
+    "c000004c",
+    "c000002b"
+   ],
+   "banished": [],
+   "extra": 1,
+   "monsters": [
+    null,
+    null,
+    "c000002e",
+    null,
+    "c0000039"
+   ],
+   "backs": [
+    null,
+    null,
+    null,
+    null,
+    "c0000038"
+   ],
+   "field": null,
+   "summoned": false,
+   "guessed": false,
+   "safe": false,
+   "unhurt": false,
+   "prey": []
+  },
+  "moment": null,
+  "chain": [],
+  "guess": {
+   "at": [
+    "c0000038"
+   ],
+   "cost": 1500,
+   "done": false
+  },
+  "asks": null,
+  "clashes": {},
+  "ends_battle": [],
+  "no_attack": [],
+  "unseen": [
+   {
+    "name": "Luster Dragon",
+    "kind": "monster",
+    "sub": "normal",
+    "art": "ygo/11091375.jpg",
+    "text": "",
+    "answers": [],
+    "left": 2,
+    "of": 3
+   },
+   {
+    "name": "Blizzard Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "art": "ygo/61802346.jpg",
+    "text": "Once a turn: 1 of their monsters can neither attack nor change how it stands through their next turn.",
+    "answers": [],
+    "left": 3,
+    "of": 3
+   },
+   {
+    "name": "Spear Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "art": "ygo/31553716.jpg",
+    "text": "Pierces defence. After it attacks, it turns to defence.",
+    "answers": [],
+    "left": 1,
+    "of": 3
+   },
+   {
+    "name": "Masked Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "art": "ygo/39191307.jpg",
+    "text": "When battle destroys it: you may summon a Dragon with 1500 ATK or less from your deck, in attack.",
+    "answers": [],
+    "left": 2,
+    "of": 3
+   },
+   {
+    "name": "Dragon's Mirror",
+    "kind": "spell",
+    "sub": "normal",
+    "art": "ygo/71490127.jpg",
+    "text": "Banish 5 Dragons from your side and your graveyard: Five-Headed Dragon comes from your extra deck.",
+    "answers": [],
+    "left": 1,
+    "of": 1
+   },
+   {
+    "name": "Ancient Rules",
+    "kind": "spell",
+    "sub": "normal",
+    "art": "ygo/10667321.jpg",
+    "text": "Summon a monster of level 5 or higher that has no effect from your hand.",
+    "answers": [],
+    "left": 3,
+    "of": 3
+   },
+   {
+    "name": "Lightning Vortex",
+    "kind": "spell",
+    "sub": "normal",
+    "art": "ygo/69162969.jpg",
+    "text": "Discard 1 card: destroy all their face-up monsters.",
+    "answers": [],
+    "left": 1,
+    "of": 1
+   },
+   {
+    "name": "Graceful Charity",
+    "kind": "spell",
+    "sub": "normal",
+    "art": "ygo/79571449.jpg",
+    "text": "Draw 3 cards, then discard 2.",
+    "answers": [],
+    "left": 1,
+    "of": 1
+   },
+   {
+    "name": "Mirror Force",
+    "kind": "trap",
+    "sub": "normal",
+    "art": "ygo/44095762.jpg",
+    "text": "When they attack: destroy all their monsters that stand in attack.",
+    "answers": [
+     "attack"
+    ],
+    "left": 1,
+    "of": 1
+   },
+   {
+    "name": "Torrential Tribute",
+    "kind": "trap",
+    "sub": "normal",
+    "art": "ygo/53582587.jpg",
+    "text": "When a monster is summoned: destroy every monster on the field.",
+    "answers": [
+     "summon"
+    ],
+    "left": 1,
+    "of": 1
+   }
+  ],
+  "cards": {
+   "c0000016": {
+    "name": "Nobleman of Crossout",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Banish 1 face-down monster. If it has a flip effect, every copy in both decks is banished too.",
+    "art": "ygo/71044499.jpg",
+    "answers": [],
+    "yours": true
+   },
+   "c000001b": {
+    "name": "Book of Moon",
+    "kind": "spell",
+    "sub": "quick",
+    "text": "Turn 1 face-up monster face-down in defence.",
+    "art": "ygo/14087893.jpg",
+    "answers": [
+     "attack",
+     "hit",
+     "summon"
+    ],
+    "yours": true
+   },
+   "c0000010": {
+    "name": "Mystical Space Typhoon",
+    "kind": "spell",
+    "sub": "quick",
+    "text": "Destroy 1 spell or trap.",
+    "art": "ygo/5318639.jpg",
+    "answers": [
+     "end",
+     "hit",
+     "stays"
+    ],
+    "yours": true
+   },
+   "c0000008": {
+    "name": "The A. Forces",
+    "kind": "spell",
+    "sub": "continuous",
+    "text": "Your Warriors have +200 ATK for each Warrior you have.",
+    "art": "ygo/403847.jpg",
+    "answers": [],
+    "yours": true
+   },
+   "c000000e": {
+    "name": "Warrior Lady of the Wasteland",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When battle destroys it: you may summon an EARTH Warrior with 1500 ATK or less from your deck, in attack.",
+    "art": "ygo/5438492.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1100,
+    "def": 1200,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000018": {
+    "name": "Bottomless Trap Hole",
+    "kind": "trap",
+    "sub": "normal",
+    "text": "When they summon a monster with 1500 ATK or more: banish it.",
+    "art": "ygo/29401950.jpg",
+    "answers": [
+     "summon"
+    ],
+    "yours": true
+   },
+   "c0000011": {
+    "name": "Exiled Force",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "Give it up: destroy 1 monster.",
+    "art": "ygo/74131780.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1000,
+    "def": 1000,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000000f": {
+    "name": "Marauding Captain",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When you Normal Summon it, summon a level 4 or lower monster from your hand. Your other Warriors cannot be attacked.",
+    "art": "ygo/2460565.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 3,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1200,
+    "def": 400,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000022": {
+    "name": "D.D. Warrior Lady",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When it battles a monster, you may banish them both.",
+    "art": "ygo/7572887.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "LIGHT",
+    "race": "Warrior",
+    "atk": 1500,
+    "def": 1600,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000001f": {
+    "name": "Bottomless Trap Hole",
+    "kind": "trap",
+    "sub": "normal",
+    "text": "When they summon a monster with 1500 ATK or more: banish it.",
+    "art": "ygo/29401950.jpg",
+    "answers": [
+     "summon"
+    ],
+    "yours": true
+   },
+   "c0000013": {
+    "name": "Premature Burial",
+    "kind": "spell",
+    "sub": "equip",
+    "text": "Pay 800: summon 1 monster from your graveyard in attack. If this card goes, so does the monster.",
+    "art": "ygo/70828912.jpg",
+    "answers": [],
+    "yours": true
+   },
+   "c0000007": {
+    "name": "Marauding Captain",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When you Normal Summon it, summon a level 4 or lower monster from your hand. Your other Warriors cannot be attacked.",
+    "art": "ygo/2460565.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 3,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1200,
+    "def": 400,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000001": {
+    "name": "Don Zaloog",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When it deals battle damage: they lose a random card from their hand, or the top 2 of their deck.",
+    "art": "ygo/76922029.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "DARK",
+    "race": "Warrior",
+    "atk": 1400,
+    "def": 1500,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000003": {
+    "name": "Reinforcement of the Army",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Take a level 4 or lower Warrior from your deck.",
+    "art": "ygo/32807846.jpg",
+    "answers": [],
+    "yours": true
+   },
+   "c0000021": {
+    "name": "Ring of Destruction",
+    "kind": "trap",
+    "sub": "normal",
+    "text": "Destroy 1 face-up monster. Both players take its ATK.",
+    "art": "ygo/83555666.jpg",
+    "answers": [
+     "attack",
+     "hit",
+     "summon"
+    ],
+    "yours": true
+   },
+   "c0000028": {
+    "name": "Amazoness Swords Woman",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "They take the battle damage you would take from its battles.",
+    "art": "ygo/94004268.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1500,
+    "def": 1600,
+    "tributes": 0,
+    "flips": false,
+    "stands": "atk",
+    "since": 8,
+    "printed": [
+     1500,
+     1600
+    ],
+    "held_by": [],
+    "raised_by": [],
+    "charge": 0,
+    "used": false,
+    "home": null,
+    "ready": true,
+    "why_not": null,
+    "idle": false
+   },
+   "c0000014": {
+    "name": "Elemental HERO Wildheart",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "Traps do nothing to it.",
+    "art": "ygo/86188410.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "EARTH",
+    "race": "Warrior",
+    "atk": 1500,
+    "def": 1600,
+    "tributes": 0,
+    "flips": false,
+    "stands": "atk",
+    "since": 3,
+    "printed": [
+     1500,
+     1600
+    ],
+    "held_by": [],
+    "raised_by": [],
+    "charge": 0,
+    "used": false,
+    "home": null,
+    "ready": false,
+    "why_not": "It has attacked",
+    "idle": false
+   },
+   "c0000015": {
+    "name": "Command Knight",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "Your Warriors have +400 ATK. It cannot be attacked while you have another monster.",
+    "art": "ygo/10375182.jpg",
+    "answers": [],
+    "yours": true,
+    "level": 4,
+    "attribute": "FIRE",
+    "race": "Warrior",
+    "atk": 1200,
+    "def": 1900,
+    "tributes": 0,
+    "flips": false,
+    "stands": "set",
+    "since": 17,
+    "down": true,
+    "printed": [
+     1200,
+     1900
+    ],
+    "held_by": [],
+    "raised_by": [],
+    "charge": 0,
+    "used": false,
+    "home": null,
+    "turned_up": 1600
+   },
+   "c0000038": {
+    "name": "Face-down card",
+    "hidden": true,
+    "kind": "back",
+    "up": false,
+    "since": 16,
+    "holds": null,
+    "down": true,
+    "live": true,
+    "idle": false,
+    "let_pass": [
+     [
+      "attack",
+      1500
+     ],
+     [
+      "attack",
+      1500
+     ]
+    ],
+    "ruled_out": []
+   },
+   "c000004f": {
+    "name": "Stamping Destruction",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "While you have a Dragon: destroy 1 spell or trap, and its side takes 500.",
+    "art": "ygo/81385346.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000048": {
+    "name": "Decoy Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When they attack it: your strongest Dragon of level 7 or higher comes out of your graveyard, and the attack goes at that one instead.",
+    "art": "ygo/2732323.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 2,
+    "attribute": "FIRE",
+    "race": "Dragon",
+    "atk": 300,
+    "def": 200,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000045": {
+    "name": "Cards of Consonance",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Discard a Dragon with 1000 ATK or less: draw 2 cards.",
+    "art": "ygo/39701395.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000033": {
+    "name": "Monster Reborn",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Summon 1 monster from either graveyard, in attack or defence.",
+    "art": "ygo/83764719.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000035": {
+    "name": "Cards of Consonance",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Discard a Dragon with 1000 ATK or less: draw 2 cards.",
+    "art": "ygo/39701395.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000030": {
+    "name": "Masked Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When battle destroys it: you may summon a Dragon with 1500 ATK or less from your deck, in attack.",
+    "art": "ygo/39191307.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 3,
+    "attribute": "FIRE",
+    "race": "Dragon",
+    "atk": 1400,
+    "def": 1100,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000003c": {
+    "name": "The White Stone of Legend",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.",
+    "art": "ygo/79814787.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 1,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 300,
+    "def": 250,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000034": {
+    "name": "Ring of Destruction",
+    "kind": "trap",
+    "sub": "normal",
+    "text": "Destroy 1 face-up monster. Both players take its ATK.",
+    "art": "ygo/83555666.jpg",
+    "answers": [
+     "attack",
+     "hit",
+     "summon"
+    ],
+    "yours": false
+   },
+   "c000002d": {
+    "name": "Blue-Eyes White Dragon",
+    "kind": "monster",
+    "sub": "normal",
+    "text": "",
+    "art": "ygo/89631139.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 8,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 3000,
+    "def": 2500,
+    "tributes": 2,
+    "flips": false
+   },
+   "c000004e": {
+    "name": "Trade-In",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Discard a level 8 monster: draw 2 cards.",
+    "art": "ygo/38120068.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000050": {
+    "name": "Spear Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "Pierces defence. After it attacks, it turns to defence.",
+    "art": "ygo/31553716.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 4,
+    "attribute": "WIND",
+    "race": "Dragon",
+    "atk": 1900,
+    "def": 0,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000004d": {
+    "name": "Premature Burial",
+    "kind": "spell",
+    "sub": "equip",
+    "text": "Pay 800: summon 1 monster from your graveyard in attack. If this card goes, so does the monster.",
+    "art": "ygo/70828912.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000040": {
+    "name": "Trade-In",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Discard a level 8 monster: draw 2 cards.",
+    "art": "ygo/38120068.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c000004b": {
+    "name": "Nobleman of Crossout",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Banish 1 face-down monster. If it has a flip effect, every copy in both decks is banished too.",
+    "art": "ygo/71044499.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c000002f": {
+    "name": "Heavy Storm",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Destroy every spell and trap on the field.",
+    "art": "ygo/19613556.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000049": {
+    "name": "The White Stone of Legend",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.",
+    "art": "ygo/79814787.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 1,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 300,
+    "def": 250,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000046": {
+    "name": "Spear Dragon",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "Pierces defence. After it attacks, it turns to defence.",
+    "art": "ygo/31553716.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 4,
+    "attribute": "WIND",
+    "race": "Dragon",
+    "atk": 1900,
+    "def": 0,
+    "tributes": 0,
+    "flips": false
+   },
+   "c0000043": {
+    "name": "Blue-Eyes White Dragon",
+    "kind": "monster",
+    "sub": "normal",
+    "text": "",
+    "art": "ygo/89631139.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 8,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 3000,
+    "def": 2500,
+    "tributes": 2,
+    "flips": false
+   },
+   "c000003d": {
+    "name": "Trade-In",
+    "kind": "spell",
+    "sub": "normal",
+    "text": "Discard a level 8 monster: draw 2 cards.",
+    "art": "ygo/38120068.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c0000044": {
+    "name": "Snatch Steal",
+    "kind": "spell",
+    "sub": "equip",
+    "text": "Take 1 of their face-up monsters while this card stays. They gain 1000 at the start of each of their turns.",
+    "art": "ygo/45986603.jpg",
+    "answers": [],
+    "yours": false
+   },
+   "c000004a": {
+    "name": "Luster Dragon",
+    "kind": "monster",
+    "sub": "normal",
+    "text": "",
+    "art": "ygo/11091375.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 4,
+    "attribute": "WIND",
+    "race": "Dragon",
+    "atk": 1900,
+    "def": 1600,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000004c": {
+    "name": "Call of the Haunted",
+    "kind": "trap",
+    "sub": "continuous",
+    "text": "Summon 1 monster from your graveyard in attack. If this card goes, so does the monster, and the other way round.",
+    "art": "ygo/97077563.jpg",
+    "answers": [
+     "attack",
+     "end"
+    ],
+    "yours": false
+   },
+   "c000002b": {
+    "name": "The White Stone of Legend",
+    "kind": "monster",
+    "sub": "effect",
+    "text": "When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.",
+    "art": "ygo/79814787.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 1,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 300,
+    "def": 250,
+    "tributes": 0,
+    "flips": false
+   },
+   "c000002e": {
+    "name": "Blue-Eyes White Dragon",
+    "kind": "monster",
+    "sub": "normal",
+    "text": "",
+    "art": "ygo/89631139.jpg",
+    "answers": [],
+    "yours": false,
+    "level": 8,
+    "attribute": "LIGHT",
+    "race": "Dragon",
+    "atk": 3000,
+    "def": 2500,
+    "tributes": 2,
+    "flips": false,
+    "stands": "def",
+    "since": 16,
+    "printed": [
+     3000,
+     2500
+    ],
+    "held_by": [],
+    "raised_by": [],
+    "charge": 0,
+    "used": false,
+    "home": null
+   },
+   "c0000039": {
+    "name": "Face-down monster",
+    "hidden": true,
+    "kind": "monster",
+    "stands": "set",
+    "since": 18,
+    "down": true
+   }
+  }
+ },
+ "moves": [],
+ "over": true
+}

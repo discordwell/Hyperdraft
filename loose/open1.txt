@@ -1,0 +1,27 @@
+the player's folder: ~/hands/kindling-desk    its command: ~/hands/kindling-desk/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/kindling-desk/pictures/002.jpg
+the player's folder: ~/hands/kindling-wiki    its command: ~/hands/kindling-wiki/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/kindling-wiki/pictures/002.jpg
+the player's folder: ~/hands/kindling-phone    its command: ~/hands/kindling-phone/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/kindling-phone/pictures/002.jpg
+the player's folder: ~/hands/scp-desk    its command: ~/hands/scp-desk/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/scp-desk/pictures/002.jpg
+the player's folder: ~/hands/scp-wiki    its command: ~/hands/scp-wiki/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/scp-wiki/pictures/002.jpg
+the player's folder: ~/hands/scp-phone    its command: ~/hands/scp-phone/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/scp-phone/pictures/002.jpg
+the player's folder: ~/hands/depths-desk    its command: ~/hands/depths-desk/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/depths-desk/pictures/002.jpg
+the player's folder: ~/hands/depths-wiki    its command: ~/hands/depths-wiki/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/depths-wiki/pictures/002.jpg
+the player's folder: ~/hands/depths-phone    its command: ~/hands/depths-phone/page    its paper: ~/hands/tool/PAPER.md
+did: look
+picture: ~/hands/depths-phone/pictures/002.jpg

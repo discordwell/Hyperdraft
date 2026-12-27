@@ -1,0 +1,13 @@
+== ed
+290M /tmp/hd-pictures
+296M /tmp/finlook
+387M /tmp/d
+532M /tmp/suredepths
+825M /tmp/depthsbal
+1011M /tmp/hsb
+1461M /tmp/pkmb
+      7 strong-hearthstone-out-bN
+     11 playwright-artifacts-*
+     11 playwright_chromiumdev_profile-*
+     42 *
+     42 hd-table-N

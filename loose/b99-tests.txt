@@ -1,3 +1,0 @@
-6114 tests dealt:
-3054 passed, 2 skipped, 1 xfailed in 170.07s (0:02:50)
-3055 passed, 2 skipped in 240.57s (0:04:00)

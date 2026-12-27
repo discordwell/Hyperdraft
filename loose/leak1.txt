@@ -1,0 +1,14 @@
+== cats: 65785 moves, 17168 could be taken back, 0 showed a new name
+== hearthstone: 57035 moves, 41798 could be taken back, 5 showed a new name
+   1 ('play', 'Play Moon Spark on Beetle Keeper', 'Snare') (1378, ('Mage', 'Hunter'), ['End turn', 'Burn Rising Tide', 'Play Moon Spark on Beetle Keeper (2/1)'])
+   1 ('play', 'Play Last One Standing on Blade Rat no. 2', 'Powder Keg') (1404, ('Warrior', 'Hunter'), ['Take back Patient Trapper', 'End turn', 'Play Last One Standing on Blade Rat no. 2 (4/2)'])
+   1 ('burn', 'Burn Red Sky Dragon, Ember on Beetle Keeper', 'Snare') (1511, ('Hunter', 'Shaman'), ['Play Blade Rat', 'End turn', 'Burn Red Sky Dragon, Ember on Beetle Keeper (2/2)'])
+   1 ('attack', 'Your Treant', 'Powder Keg') (1594, ('Druid', 'Hunter'), ['Play Wild Swing on Hound no. 1 (1/1)', 'Burn The Woods Walk', 'Your Treant (2/2) attacks Beetle Keeper no. 2 (2/1)'])
+   1 ('attack', 'Your Petal Beast', 'Powder Keg') (1935, ('Hunter', 'Druid'), ['Play Grandfather Tree: Draw 3 cards', 'Your Stone Breaker (4/1) attacks Hound (1/1)', 'Your Petal Beast (5/5) attacks Beetle Keeper (2/2)'])
+== pokemon: 108894 moves, 59470 could be taken back, 0 showed a new name
+== mtg: 12108 moves, 11077 could be taken back, 25 showed a new name
+   15 ('land', 'Play Multiversal Passage', 'Mountain') (1012, ('sc64_2026_02_02_7th_ub_netdeck', 'simic_ouroboroid_netdeck'), ['Stop at their main phase', 'Stop at your attack', 'Play Multiversal Passage'])
+   5 ('land', 'Play Multiversal Passage', 'Plains') (1019, ('mono_red_netdeck', 'sc64_2026_02_02_7th_ub_netdeck'), ['', 'Your turn', 'Play Multiversal Passage'])
+   2 ('land', 'Play Multiversal Passage', 'Island') (1007, ('mono_red_netdeck', 'simic_ouroboroid_netdeck'), ['Stop at your attack', 'Do not stop at their second main phase', 'Play Multiversal Passage'])
+   2 ('land', 'Play Multiversal Passage', 'Swamp') (1035, ('jeskai_control_netdeck', 'simic_ouroboroid_netdeck'), ['Your turn', 'Stop at their beginning of combat', 'Play Multiversal Passage'])
+   1 ('act', 'Map', 'Formidable Speaker') (1035, ('jeskai_control_netdeck', 'simic_ouroboroid_netdeck'), ['Do not stop at your end step', 'Map on your Multiversal Passage: {1}, {T}, Sacrifice this token: Target creature you control explores.', "Map's ability: a +1/+1 counter on your Multiversal Pass

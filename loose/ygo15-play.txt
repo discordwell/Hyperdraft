@@ -1,0 +1,2 @@
+yugioh desk: "moves": 7, "over": { "won": false, "cause": "no life points left", "turns": 3, "broke": false }, "pressed": 32, "previews": 25, "preview_ms": { "median": 67, "worst": 82 }, "wrong": {}}
+yugioh phone: "moves": 7, "over": { "won": false, "cause": "no life points left", "turns": 3, "broke": false }, "pressed": 32, "previews": 26, "preview_ms": { "median": 69, "worst": 85 }, "wrong": {}}

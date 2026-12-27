@@ -1,0 +1,17 @@
+✓ built in 18.30s
+hearthstone: compiled
+yugioh: compiled
+draft: compiled
+finance: compiled
+kindling: compiled
+minecraft: compiled
+depths: compiled
+clankers: compiled
+scp: compiled
+pokemon: compiled
+mtg: compiled
+serves 8604ec626f-224902: 200
+
+real	1m53.033s
+user	6m5.453s
+sys	0m9.239s

@@ -1,0 +1,364 @@
+## FINA_high_frequency 40 {'Flash Crash Bot': 4, 'Retail Flow Chaser': 4, 'Spoofing Algo': 3, 'Front-Running Algo': 3, 'Latency Arbitrageur': 2, 'Fill-or-Kill Executor': 2, 'Bandwidth Predator': 2, 'Dark Pool Flash Order': 4, 'Quote Stuffing Burst': 2, 'Rebalancing Halt': 2, 'HFT Feed Colocation': 2, 'Tick Data Archive': 2, 'Low-Latency Strike': 2, 'Momentum Ignition': 2, 'Direct Market Access': 1, 'Ticker Tape Derivative': 2, 'Speed Amplifier': 1}
+## FINA_derivatives 40 {'Options Desk Intern': 3, 'Underlying Asset Runner': 4, 'Exposure Manager': 2, 'Delta Hedger': 2, 'Rho Opportunist': 2, 'Theta Decay Trader': 2, 'Vega Amplifier': 2, 'Gamma Scalper': 2, 'Hedge Fund PM': 1, 'Short Squeeze': 4, 'Vega Spike': 2, 'Carry Trade': 1, 'Gamma Hedge': 2, 'Cover Short': 2, 'The Black-Scholes Model': 2, 'Derivatives Desk Console': 1, 'Theta Decay Collar': 2, 'Protective Put': 2, 'Gamma Amplifier': 1, 'Synthetic Collar': 1}
+## FINA_quant 40 {'Statistical Arb Clerk': 4, 'Factor Model Analyst': 2, 'Risk Manager': 2, 'Market Maker': 1, 'Pairs Trader': 2, 'Correlation Trader': 2, 'Mean Reversion Bot': 1, 'Portfolio Construction Desk': 2, 'Drawdown Controller': 1, 'Monopoly Position': 1, 'Quant Signal': 2, 'Rebalancing Halt': 2, 'Liquidity Provision': 2, 'Information Ratio Enforcer': 2, 'Regime Change Detection': 1, 'Portfolio Diversifier': 2, 'Sharpe Ratio Monitor': 2, 'Systematic Alpha Engine': 2, 'Risk Attribution Model': 1, 'Quant Lab': 2, 'Information Advantage': 1, 'Correlation Matrix': 1, 'Signal Processing Rig': 2}
+## FINA_dark_arbitrage 40 {'Hidden Accumulator': 4, 'Dark Inventory Position': 4, 'Stealth Position Builder': 2, 'Off-Exchange Operative': 2, 'Institutional Block Trader': 2, 'Dark Pool Architect': 2, 'Dark Pool Aggressor': 2, 'Off-Exchange Finisher': 1, 'OTC Behemoth': 1, 'Iceberg Order': 2, 'Lit-Market Decoy': 2, 'Off-Exchange Position': 2, 'Crossed Market': 2, 'Hidden Aggression': 2, 'Payment for Order Flow': 2, 'Block Trade Sweep': 2, 'Dark Flow Engine': 2, 'Principal Trading Desk': 1, 'Dark Venue Console': 1, 'Liquidity Event': 1, 'Shadow Protocol Module': 1}
+## FINM_credit_covenant 40 {'Covenant Analyst': 4, 'Covenant Associate': 4, 'Covenant Specialist': 3, 'Covenant Director': 3, 'Covenant Partner': 2, 'Covenant Architect': 2, 'Covenant Standstill': 3, 'Covenant Rescue Facility': 2, 'Covenant Debtor-in-Possession Loan': 2, 'Covenant Cramdown': 1, 'Covenant Indenture Archive': 2, 'Covenant Collateral Trustee': 2, 'Covenant Seniority Ladder': 2, 'Covenant Priming Lien': 3, 'Covenant Make-Whole Warrant': 2, 'Covenant Lien Search': 3}
+## FINM_treasury_coupon 40 {'Coupon Analyst': 2, 'Coupon Associate': 3, 'Coupon Specialist': 3, 'Coupon Director': 3, 'Coupon Partner': 2, 'Coupon Architect': 2, 'Coupon Treasury Bill': 3, 'Coupon Cash Sweep': 3, 'Coupon Bond Ladder': 2, 'Coupon Repo Window': 2, 'Coupon Reserve Drain': 2, 'Coupon Bill Vault': 3, 'Coupon Funding Desk': 2, 'Coupon Carry Warehouse': 3, 'Coupon Duration Sleeve': 3, 'Coupon Central Bank Swap Line': 1, 'Coupon Treasury Futures Pit': 1}
+## FINM_risk_hedge 40 {'Hedge Analyst': 2, 'Hedge Associate': 3, 'Hedge Specialist': 3, 'Hedge Director': 3, 'Hedge Partner': 2, 'Hedge Architect': 2, 'Hedge Stop Loss': 3, 'Hedge Variance Cap': 2, 'Hedge Tail Event Map': 2, 'Hedge VaR Breach': 2, 'Hedge Stress Scenario': 2, 'Hedge Risk Dashboard': 2, 'Hedge Control Room': 2, 'Hedge Put Spread': 2, 'Hedge Tail Hedge Sleeve': 2, 'Hedge Capital Buffer': 2, 'Hedge Catastrophe Bond': 2, 'Hedge Limit Check': 2}
+## FINM_activist_all_in 40 {'All-In Analyst': 1, 'All-In Associate': 2, 'All-In Specialist': 3, 'All-In Director': 3, 'All-In Partner': 2, 'All-In Architect': 2, 'All-In Tender Offer': 2, 'All-In Proxy Fight': 1, 'All-In Board Seat': 2, 'All-In Hostile Bid': 1, 'All-In Dawn Raid': 1, 'All-In Proxy Advisor': 2, 'All-In War Room': 1, 'All-In Voting Trust': 2, 'All-In Control Premium': 2, 'All-In Schedule 13D': 3, 'All-In White Knight Search': 3, 'All-In Settlement Agreement': 3, 'All-In Poison Pill Wrap': 2, 'All-In Control Bloc': 2}
+## FINM_distressed_restructure 40 {'Restructure Analyst': 2, 'Restructure Associate': 3, 'Restructure Specialist': 3, 'Restructure Director': 3, 'Restructure Partner': 2, 'Restructure Architect': 2, 'Restructure Fire Sale': 3, 'Restructure Asset Strip': 2, 'Restructure Debtor Rollup': 2, 'Restructure Liquidation Trust': 1, 'Restructure Workout Desk': 1, 'Restructure Claims Register': 2, 'Restructure Auction Block': 2, 'Restructure Claims Warrant': 3, 'Restructure Claim Diligence': 3, 'Restructure Plan Sponsor': 3, 'Restructure Fulcrum Security': 2, 'Restructure Bankruptcy Courtroom': 1}
+## FINM_ma_buyback 40 {'Buyback Analyst': 2, 'Buyback Associate': 3, 'Buyback Specialist': 3, 'Buyback Director': 3, 'Buyback Partner': 2, 'Buyback Architect': 2, 'Buyback Term Sheet': 3, 'Buyback Fairness Opinion': 2, 'Buyback Merger Model': 2, 'Buyback Synergy Capture': 1, 'Buyback Breakup Fee': 2, 'Buyback Data Room': 2, 'Buyback Integration Office': 2, 'Buyback Earnout Clause': 2, 'Buyback Due Diligence': 2, 'Buyback Closing Dinner': 3, 'Buyback Board Approval Room': 2, 'Buyback Roll-Up Platform': 2}
+## FINX_voltron_premium 40 {'Hedge Fund PM': 4, 'Structured Product Builder': 4, 'Underlying Asset Runner': 4, 'Protective Put': 3, 'Theta Decay Trader': 2, 'Synthetic Collar': 2, 'Theta Decay Collar': 2, 'Gamma Amplifier': 2, 'Iron Condor': 2, 'All-In Control Premium': 2, 'Position Audit': 2, 'Forced Liquidation': 2, 'The Black-Scholes Model': 2, 'Liquidity Provision': 2, 'Delta Hedger': 1, 'Delta Neutral Wrap': 1, 'Cover Short': 1, 'Derivatives Desk Console': 1, 'Short Squeeze': 1}
+Flash Crash Bot | {1} | ['FIN_TRADER'] | 2/1 | lev? | decks 1 | Alpha Strike. When this enters, gain 1 Liquidity this turn.
+Retail Flow Chaser | {1} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Alpha Strike.
+Spoofing Algo | {2} | ['FIN_TRADER'] | 2/1 | lev? | decks 1 | Alpha Strike. When this attacks alone, opponent cannot play Orders until Market Close.
+Front-Running Algo | {2} | ['FIN_TRADER'] | 2/1 | lev? | decks 1 | Alpha Strike. When this deals unblocked damage to Capital Reserve, draw a card.
+Tape Painter | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 0 | Alpha Strike. When this attacks alone, gain 1 Liquidity this turn.
+Colocation Server | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 0 | Alpha Strike. Summoning sickness does not apply to this Trader.
+Latency Arbitrageur | {3} | ['FIN_TRADER'] | 3/2 | lev? | decks 1 | Alpha Strike. When this attacks alone and deals unblocked damage, it deals 1 additional damage.
+Momentum Igniter | {3} | ['FIN_TRADER'] | 3/2 | lev? | decks 0 | Alpha Strike. When this enters, each other Trader you control gains Alpha Strike until Market Close.
+Order Router | {3} | ['FIN_TRADER'] | 2/4 | lev? | decks 0 | Alpha Strike. When this blocks, draw a card.
+Fill-or-Kill Executor | {3} | ['FIN_TRADER'] | 3/2 | lev? | decks 1 | Alpha Strike. When this attacks alone and is not blocked, gain 2 Liquidity this turn.
+Speed Advantage Desk | {4} | ['FIN_TRADER'] | 3/3 | lev? | decks 0 | Alpha Strike.
+Bandwidth Predator | {4} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Alpha Strike. When this deals damage to a Trader, that Trader does not untap next Pre-Market.
+Microwave Relay | {4} | ['FIN_TRADER'] | 3/3 | lev? | decks 0 | Alpha Strike. When this enters, if you have no other Traders, gain 2 Liquidity this turn.
+Nanosecond Assassin | {5} | ['FIN_TRADER'] | 5/3 | lev? | decks 0 | Alpha Strike. Leverage 2. Alpha Strike bonus is +4/+0 for this Trader.
+Capital Skimmer | {2} | ['FIN_TRADER'] | 1/1 | lev? | decks 0 | {T}: Deal 1 damage to target Trader or opponent.
+Tick Sniper | {1} | ['FIN_TRADER'] | 2/1 | lev? | decks 0 | Alpha Strike.
+Dark Pool Flash Order | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, deal 2 damage to target Trader.
+Sub-Penny Intercept | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Target Trader gets -2/-0 until Market Close.
+Pre-Market Raid | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | During opponent's Trading Session only: deal 1 damage to target Trader.
+Execution Glitch | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Counter target Order.
+Spoofed Bid | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Dark Pool. When this triggers, target Trader gets -3/-0 until Market Close.
+Cancel Order | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Target Trader cannot attack this turn.
+Quote Stuffing Burst | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Target Trader you control gets +3/+0 and Alpha Strike until Market Close.
+Circuit Breaker Trip | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Destroy target Trader with Aggression 4 or greater.
+Regulatory Halt | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Dark Pool. When this triggers, tap target Trader (it cannot attack this turn).
+Capital Skim | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Deal 1 damage to target Trader or opponent.
+Volatility Bomb | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Deal 3 damage to target Trader or opponent.
+Low-Latency Strike | {2} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Each of your Traders with Alpha Strike may attack this turn even if they have summoning sickness.
+Momentum Ignition | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Each of your Traders attacks this turn if able. Traders with Alpha Strike get +2/+0 until Market Close.
+Flash Crash Event | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Destroy all Traders with Defense Rating 2 or less.
+Pump-and-Dump | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Target Trader you control gets +4/+0 until Market Close. Then place 2 Leverage counters on it.
+Acceleration Protocol | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Your Traders get +2/+0 until Market Close. Each Trader with Alpha Strike gets +1/+0 additionally.
+Cascading Liquidations | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Deal damage to target opponent equal to the number of Traders in your graveyard (maximum 6).
+HFT Feed Colocation | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Static: your Traders with Alpha Strike get +1/+0.
+Tick Data Archive | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | At the start of your Pre-Market, if any of your Traders attacked alone last turn, draw a card.
+Speed Co-location Hub | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | At the start of your Trading Session, you may have one Trader lose summoning sickness this turn.
+Direct Market Access | {3} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Static: your Alpha Strike bonus is +4/+0 instead of +3/+0.
+High-Speed Network | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Activated: {2}, tap — give target Trader Alpha Strike until Market Close.
+Order Matching Engine | {2} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Tap: target Trader you control gets +2/+0 until Market Close.
+Low-Latency Exchange | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | At the start of your Trading Session, each of your Traders with Alpha Strike gets +1/+0 until Market Close.
+Ticker Tape Derivative | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: it gains Alpha Strike.
+Speed Amplifier | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: it gets +2/+0. When it attacks alone, draw a card.
+Spoof Bot Flotilla | {3} | ['FIN_TRADER'] | 2/2 | lev? | decks 0 | When this enters, your Traders with Alpha Strike get +1/+0 until Market Close. Whenever you stage a Dark Pool Order, your Traders with Alpha Strike get +1/+0 until Market Close.
+Microsecond Sniper | {2} | ['FIN_TRADER'] | 2/3 | lev? | decks 0 | Alpha Strike. Whenever you cast another Order or Strategy, this gets +1/+0 until Market Close.
+Co-Location Master Cycle | {2} | ['FIN_TRADER'] | 1/2 | lev? | decks 0 | Alpha Strike. Whenever you cast an Order, this gets +1/+0 until Market Close. When this attacks alone and damages a Capital Reserve, draw a card.
+Options Desk Intern | {1} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | When this enters, you may attach a Derivative from your Derivatives Desk to it for free.
+Underlying Asset Runner | {2} | ['FIN_TRADER'] | 3/3 | lev? | decks 2 | Leverage 1.
+Delta Hedger | {3} | ['FIN_TRADER'] | 3/4 | lev? | decks 2 | Leverage 2. When damage is dealt to this Trader, reduce it by 1 (minimum 0).
+Rho Opportunist | {3} | ['FIN_TRADER'] | 4/3 | lev? | decks 1 | Leverage 1. When a Leverage counter is added to this, draw a card.
+Theta Decay Trader | {3} | ['FIN_TRADER'] | 3/3 | lev? | decks 2 | Leverage 2. At the start of your Pre-Market, remove 1 Leverage counter from this (does not cost Capital Reserve).
+Gamma Scalper | {4} | ['FIN_TRADER'] | 3/3 | lev? | decks 1 | Leverage 3. Once per game, if the Market Close drain would reduce your Capital Reserve to 0, remove all Leverage counters instead.
+Convexity Rider | {4} | ['FIN_TRADER'] | 3/5 | lev? | decks 0 | Leverage 2. When this is Short Sold, return with 3 +1/+1 counters instead of 2.
+Vega Amplifier | {4} | ['FIN_TRADER'] | 1/3 | lev? | decks 1 | Leverage 6. Static: each other Trader you control with Leverage gets +1/+0.
+Structured Product Builder | {4} | ['FIN_TRADER'] | 4/4 | lev? | decks 1 | Leverage 2. Derivatives attached to this cost {1} less to play.
+Hedge Fund PM | {7} | ['FIN_TRADER'] | 2/4 | lev? | decks 2 | Leverage 2. When this enters, attach up to 2 Derivatives from your Derivatives Desk to this Trader.
+Synthetic Long | {5} | ['FIN_TRADER'] | 5/4 | lev? | decks 0 | Leverage 3.
+Risk-Parity Quant | {3} | ['FIN_TRADER'] | 3/3 | lev? | decks 0 | When a +1/+1 counter is placed on this, place an additional +1/+1 counter on it.
+Leveraged Buyout Specialist | {5} | ['FIN_TRADER'] | 5/5 | lev? | decks 0 | Leverage 4. When this enters, gain Liquidity equal to its Leverage count this turn.
+Exposure Manager | {2} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Leverage 1. When any Leverage counter is removed from a Trader you control, gain 1 Liquidity.
+Basis Trade Analyst | {3} | ['FIN_TRADER'] | 4/2 | lev? | decks 0 | Leverage 1. When this attacks, you may move 1 Leverage counter from it to another Trader you control.
+Short Squeeze | {2} | ['FIN_STRATEGY'] | None/None | lev? | decks 2 | Short Selling — exile target Trader you control. Return it at the start of your next Pre-Market with a +1/+1 counter.
+Vega Spike | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Place 2 Leverage counters on target Trader you control.
+Margin Call | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Each of your Traders loses all Leverage counters. For each counter removed this way, deal 1 damage to target opponent Trader.
+Capital Call | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Search your Book for a Trader with Leverage and put it into your hand. Gain Liquidity equal to its Leverage value this turn.
+Leveraged Buyout | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain control of target Trader. Place Leverage counters on it equal to its Defense Rating.
+Carry Trade | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 1 Liquidity for each Leverage counter across all Traders you control (maximum 5).
+Position Audit | {3} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Destroy all Derivatives on the battlefield (attached and unattached, both players').
+Liquidation Cascade | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Destroy up to 3 target Derivatives (attached or unattached, both players').
+Volatility Crush | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Remove all Leverage counters from target Trader. If opponent's, deal damage equal to counters removed to that Trader.
+Gamma Hedge | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Target Trader you control gets +1/+1 for each Leverage counter on it until Market Close.
+Delta Neutral | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Target Trader you control loses all Leverage counters. Remove all damage from it.
+Cover Short | {2} | ['FIN_ORDER'] | None/None | lev? | decks 2 | Return an exiled Trader you own to the Trading Floor immediately, with its counters.
+The Black-Scholes Model | {3} | ['FIN_ASSET'] | None/None | lev? | decks 2 | At the start of your Pre-Market, you may pay 1 Liquidity to remove 1 Leverage counter from any Trader you control.
+Implied Volatility Surface | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Static: Traders you control with Leverage counters get +0/+1.
+Greeks Dashboard | {4} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Activated: {2}, tap — add 1 Leverage counter to target Trader you control.
+Derivatives Desk Console | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 2 | At the start of your Pre-Market, if you have at least one Derivative on your Derivatives Desk, draw a card.
+Risk Waterfall | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | At the start of your Market Close, reduce the Capital Reserve cost of Leverage counters on one of your Traders by 1 (minimum 0 per counter).
+Theta Decay Collar | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 2 | Attach to a Trader: it gets +1/+2 and loses 1 Leverage counter at the end of each Pre-Market.
+Gamma Amplifier | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 2 | Attach to a Trader: it gets +2/+1. Its Leverage counters cost 0 Capital Reserve at Market Close this turn.
+Delta Neutral Wrap | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: remove all damage from it and it gets +0/+2.
+Iron Condor | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: when this Trader is blocked, deal 1 damage to the blocker.
+Protective Put | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 2 | Attach to a Trader: the first time this Trader would be destroyed, remove this Derivative instead.
+Covered Call | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 0 | Attach to a Trader: it gets +1/+0 and, when it attacks unblocked, gain 1 Liquidity.
+Synthetic Collar | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 2 | Attach to a Trader: it gets +1/+1 for each OTHER Derivative attached to it, up to +3/+3.
+Vega Convexity Trader | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 0 | Leverage 2. Whenever a Leverage counter is added to another Trader you control, place a Leverage counter on this Trader.
+Synthetic Reinsurance | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Each Trader you control with Leverage gains a +1/+1 counter for each Leverage counter on it. You gain 1 Capital Reserve for each +1/+1 counter placed this way (max 5).
+Tail-Risk Hedger | {2} | ['FIN_TRADER'] | 1/3 | lev? | decks 0 | Leverage 1. The first time this would be destroyed each game, prevent that destruction instead.
+Statistical Arb Clerk | {1} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Arbitrage 1. (When this enters, if you control more Traders than your opponent, gain 1 Liquidity this turn.)
+Factor Model Analyst | {2} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Arbitrage 1. When Arbitrage triggers, draw a card.
+Risk Manager | {2} | ['FIN_TRADER'] | 1/4 | lev? | decks 1 | Arbitrage 1. When this blocks, remove 1 damage from it after combat.
+Correlation Trader | {3} | ['FIN_TRADER'] | 2/4 | lev? | decks 1 | Arbitrage 1. Static: your other Traders with Defense Rating 3 or greater get +0/+1.
+Pairs Trader | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Arbitrage 2. When this attacks, if you lead in Traders, gain 1 Liquidity this turn.
+Mean Reversion Bot | {3} | ['FIN_TRADER'] | 1/4 | lev? | decks 1 | At the start of your Pre-Market, remove 1 damage from this Trader.
+Factor Exposure Desk | {4} | ['FIN_TRADER'] | 2/5 | lev? | decks 0 | Arbitrage 2. When this enters, if Arbitrage triggers, draw a card.
+Smart Beta Strategist | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Arbitrage 1. When this attacks, if your Capital Reserve is higher than your opponent's, draw a card.
+Drawdown Controller | {4} | ['FIN_TRADER'] | 2/5 | lev? | decks 1 | When this enters, remove all damage from one Trader you control.
+Portfolio Construction Desk | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Arbitrage 2. Your other Traders get +0/+1.
+Systematic Rebalancer | {5} | ['FIN_TRADER'] | 3/5 | lev? | decks 0 | Arbitrage 2. At the start of your Pre-Market, you may move 1 damage counter from one of your Traders to another.
+Cross-Sectional Alpha Machine | {6} | ['FIN_TRADER'] | 4/5 | lev? | decks 0 | Arbitrage 3. When Arbitrage triggers, also gain 1 Liquidity for each Trader you control beyond the opponent count.
+Machine Learning Optimizer | {7} | ['FIN_TRADER'] | 4/6 | lev? | decks 0 | Arbitrage 3. When this enters, draw cards equal to your Arbitrage triggers this game (maximum 4).
+Monopoly Position | {7} | ['FIN_TRADER'] | 3/5 | lev? | decks 1 | Alternate win: at the start of your Pre-Market, if your Portfolio Value counter total is 20 or greater, you win the game. When this enters, place 5 Portfolio Value counters on it. Each other Trader you control with Arbitrage places 1 Portfolio Value counter on this each Pre-Market.
+Information Ratio Enforcer | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Counter target Order or Strategy unless its controller pays {2}.
+Rebalancing Halt | {2} | ['FIN_ORDER'] | None/None | lev? | decks 2 | Tap target Trader. Draw a card.
+Efficient Frontier | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Prevent all damage to target Trader you control this turn.
+Quant Signal | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Look at the top 3 cards of your Book. Put one into your hand, the rest on the bottom.
+Sharpe Ratio Alert | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | If your Capital Reserve is at least 5 more than your opponent's, draw 2 cards.
+Regime Change Detection | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Counter target Strategy.
+Liquidity Provision | {1} | ['FIN_ORDER'] | None/None | lev? | decks 2 | Gain 2 or 3 Liquidity this turn (50/50). (Cannot exceed your Liquidity maximum.)
+Risk-Adjusted Return | {2} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain Liquidity equal to the number of Traders you control beyond your opponent's count (minimum 0, maximum 4).
+Correlation Matrix | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw cards equal to Traders you control minus opponent's Traders (minimum 0, maximum 4).
+Information Advantage | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards. If you control more Traders than your opponent, draw 3 instead.
+Factor Neutralization | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Destroy all Traders with Aggression greater than Defense Rating.
+Portfolio Stress Test | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Each player discards down to 3 cards. You draw 2 cards.
+Portfolio Diversifier | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Your Liquidity maximum is 1 higher than normal (max 11).
+Sharpe Ratio Monitor | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | At the start of your Pre-Market, if you control more Traders than your opponent, gain 1 Liquidity this turn.
+Backtesting Engine | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Activated: {1}, tap — look at the top 5 cards of your Book; put one into your hand and the rest on the bottom.
+Systematic Alpha Engine | {4} | ['FIN_ASSET'] | None/None | lev? | decks 1 | At the start of your Pre-Market, if you control more Traders than your opponent, gain 2 Liquidity this turn.
+Risk Attribution Model | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Static: your Traders with Defense Rating 4 or greater get +0/+1.
+Live P&L Dashboard | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | At the start of your Research phase, draw an additional card if you control more Traders than your opponent.
+Quant Lab | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | At the start of your Pre-Market, if you control more Traders than your opponent, gain 2 Liquidity this turn.
+Research Server Farm | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | At the start of your Research phase, draw an additional card if your Capital Reserve is 5 or more above your opponent's.
+Alpha Capture Platform | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | At the start of your Trading Session, your Traders with Arbitrage get +1/+0 until Market Close.
+Signal Processing Rig | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: it gains Arbitrage 1. When Arbitrage triggers, remove 1 damage from it.
+Portfolio Insurance Wrap | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 0 | Attach to a Trader: when this Trader would be destroyed, instead remove this Derivative and it survives with 1 Defense Rating remaining.
+Black Monday | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Destroy all Traders.
+Smart Beta Compounder | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Arbitrage 2. When this enters, place a +1/+1 counter on it for each other Trader you control.
+Monte Carlo Simulator | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | At the start of your Pre-Market, if you control more Traders than your opponent, look at the top card of your Book and put it into your hand.
+Pricing Model Oracle | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 0 | Arbitrage 1. When this enters, reveal the top card of your Book. If it is an Order or Strategy, put it into your hand.
+Hidden Accumulator | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | When you play a Dark Pool Order, this Trader gets +1/+1 until Market Close.
+Stealth Position Builder | {3} | ['FIN_TRADER'] | 2/4 | lev? | decks 1 | When a Dark Pool Order you staged triggers, draw a card.
+Off-Exchange Operative | {3} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Leverage 1. Arbitrage 1.
+Dark Flow Aggregator | {3} | ['FIN_TRADER'] | 3/2 | lev? | decks 0 | When this enters, place a Dark Pool Order from your hand into the Dark Pool zone (bypassing cost).
+Institutional Block Trader | {5} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Leverage 2. Arbitrage 1. When this enters, gain 2 Liquidity this turn.
+Principal Crossings Desk | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Leverage 2. When this attacks, if the Dark Pool slot is occupied, this gets +2/+0 until Market Close.
+Dark Pool Architect | {5} | ['FIN_TRADER'] | 4/4 | lev? | decks 1 | Leverage 2. Arbitrage 2. When this enters, you may play a Dark Pool Order from your hand at no cost.
+Dark Pool Aggressor | {7} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Leverage 3. Arbitrage 2. Alpha Strike.
+OTC Behemoth | {6} | ['FIN_TRADER'] | 5/5 | lev? | decks 1 | Leverage 3. Arbitrage 2. When this attacks alone, opponent cannot play Orders this turn.
+Internalized Flow Monster | {7} | ['FIN_TRADER'] | 6/5 | lev? | decks 0 | Leverage 4. Arbitrage 3. Alpha Strike. When this enters, trigger all Dark Pool Orders currently staged.
+Shadow Accumulation Desk | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Arbitrage 2. When this enters, look at opponent's hand.
+Dark Inventory Position | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | When this enters, search your Book for a Dark Pool Order and put it into your hand.
+Crossing Network Pilot | {4} | ['FIN_TRADER'] | 4/3 | lev? | decks 0 | Leverage 2. When this attacks, deal 1 damage to target Trader regardless of blocking.
+Off-Exchange Finisher | {5} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Leverage 2. Arbitrage 2. Alpha Strike bonus is +4/+0 for this Trader.
+Iceberg Order | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, deal 1 damage to target Trader and draw a card.
+Off-Exchange Position | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. Requires a populated Dark Pool slot to cast. When this triggers, target Trader gets -3/-0 until Market Close.
+Block Trade Sweep | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, destroy target Trader with Defense Rating 3 or less.
+Forced Liquidation | {3} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Destroy target Trader.
+Forced Unwinding | {3} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Detach all Derivatives from Traders your opponent controls. They return to that opponent's Derivatives Desk.
+Margin Squeeze | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Destroy target Trader with one or more attached Derivatives.
+Crossed Market | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, target Trader cannot attack or block this turn.
+Hidden Aggression | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, target Trader you control gets +2/+0 until Market Close.
+Lit-Market Decoy | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card. You may play a Dark Pool Order from your hand this turn without paying its cost.
+Internalization Order | {3} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Dark Pool. When this triggers, deal 3 damage to target Trader.
+Payment for Order Flow | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Dark Pool. When this triggers, gain 3 Liquidity this turn.
+Pre-Positioned Strike | {3} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Dark Pool. When this triggers, deal 2 damage to target player's Capital Reserve directly.
+Liquidity Event | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain Liquidity equal to the number of Dark Pool Orders you have played this game (maximum 5).
+Information Asymmetry | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain control of the opponent's currently staged Dark Pool Order. If they have no Dark Pool slot, draw 2 cards instead.
+Dark Liquidity Surge | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 2 Liquidity for each Dark Pool Order that has triggered this game (maximum 6).
+Capital Structure Arb | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Place 3 Leverage counters on target Trader you control.
+Spoofing Campaign | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Destroy all Traders with Aggression 2 or less.
+Principal Trading Desk | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | At the start of your Pre-Market, if the Dark Pool slot is empty, draw a card.
+Dark Venue Console | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | At the start of your Trading Session, you may pay {1} to trigger the staged Dark Pool Order immediately.
+Dark Flow Engine | {3} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Static: Dark Pool Orders you control cost {1} less to stage.
+Order Flow Analytics | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | At the start of your Pre-Market, if the Dark Pool slot is occupied, gain 2 Liquidity this turn.
+Off-Exchange Yield | {4} | ['FIN_ASSET'] | None/None | lev? | decks 0 | At the start of your Market Close, if a Dark Pool Order triggered this turn, gain 3 Capital Reserve.
+Rho Leverage Amplifier | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 0 | Attach to a Trader: it gets +1/+1 for each Dark Pool Order that has triggered this game (maximum +4/+4).
+Shadow Protocol Module | {2} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 1 | Attach to a Trader: Dark Pool Orders you stage while this Trader is on the field cost {1} less.
+Off-Exchange Boost Rig | {3} | ['FIN_DERIVATIVE'] | None/None | lev? | decks 0 | Attach to a Trader: when a Dark Pool Order triggers, this Trader gets +2/+0 until Market Close.
+Market Maker | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | When this enters, gain 1 Liquidity this turn.
+Capital Injection | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 5 Capital Reserve.
+Book Building | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Draw 2 cards. Discard 1 card.
+Phantom Pool Operator | {4} | ['FIN_TRADER'] | 3/3 | lev? | decks 0 | Leverage 2. Alpha Strike. Whenever you stage a Dark Pool Order, place a +1/+1 counter on this Trader.
+Coordinated Block Strategy | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Dark Pool. When this triggers, deal 1 damage to each of opponent's Traders. Draw a card.
+Floor Captain Caro | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Legendary. When this enters, each other Trader you control gets +1/+0 until Market Close. When this enters, gain 1 Liquidity this turn.
+Covenant Analyst | {1} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Covenant 1. At your Pre-Market, if your Capital is not ahead, gain 1 Liquidity.
+Covenant Associate | {2} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Covenant 1. At your Pre-Market, if your Capital is not ahead, gain 1 Liquidity.
+Covenant Specialist | {2} | ['FIN_TRADER'] | 1/4 | lev? | decks 1 | Covenant 2. At your Pre-Market, if your Capital is not ahead, gain 2 Liquidity.
+Covenant Director | {3} | ['FIN_TRADER'] | 3/3 | lev? | decks 1 | Covenant 2. At your Pre-Market, if your Capital is not ahead, gain 2 Liquidity.
+Covenant Partner | {3} | ['FIN_TRADER'] | 2/5 | lev? | decks 1 | Covenant 3. At your Pre-Market, if your Capital is not ahead, gain 3 Liquidity.
+Covenant Architect | {4} | ['FIN_TRADER'] | 4/4 | lev? | decks 1 | Covenant 1. At your Pre-Market, if your Capital is not ahead, gain 1 Liquidity.
+Covenant Operator | {4} | ['FIN_TRADER'] | 3/6 | lev? | decks 0 | Covenant 1. At your Pre-Market, if your Capital is not ahead, gain 1 Liquidity.
+Covenant Controller | {5} | ['FIN_TRADER'] | 5/5 | lev? | decks 0 | Covenant 2. At your Pre-Market, if your Capital is not ahead, gain 2 Liquidity.
+Covenant Broker | {6} | ['FIN_TRADER'] | 5/7 | lev? | decks 0 | Covenant 2. At your Pre-Market, if your Capital is not ahead, gain 2 Liquidity.
+Covenant Chief | {7} | ['FIN_TRADER'] | 7/7 | lev? | decks 0 | Covenant 3. At your Pre-Market, if your Capital is not ahead, gain 3 Liquidity.
+Covenant Amendment | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 1 Capital.
+Covenant Standstill | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Liquidate a small hostile Trader.
+Covenant Rescue Facility | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Covenant Creditor Committee | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 3 Capital.
+Covenant Debtor-in-Possession Loan | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 4 Liquidity this turn.
+Covenant Forbearance | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 2 Capital.
+Covenant Cramdown | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Liquidate all Traders with Defense 3 or less.
+Covenant Chapter Eleven | {6} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 4 cards.
+Covenant Indenture Archive | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 1.
+Covenant Collateral Trustee | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 1.
+Covenant Seniority Ladder | {3} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Other Traders you control get +0/+1.
+Covenant Recovery Waterfall | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Coupon 2.
+Covenant Priming Lien | {2} | ['FIN_DERIVATIVE'] | 1/2 | lev? | decks 1 | Attached Trader gets +1/+2.
+Covenant Make-Whole Warrant | {3} | ['FIN_DERIVATIVE'] | 2/1 | lev? | decks 1 | Attached Trader gets +2/+1.
+Covenant Secured Note Shell | {4} | ['FIN_DERIVATIVE'] | 1/3 | lev? | decks 0 | Attached Trader gets +1/+3.
+Covenant Distressed Exchange | {5} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Coupon 2.
+Covenant Exit Financing Desk | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Other Traders you control get +0/+2.
+Covenant Covenant-lite Package | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Covenant 1.
+Covenant Lien Search | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+Covenant Recovery Model | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 2 cards.
+Coupon Analyst | {1} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Associate | {2} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Specialist | {2} | ['FIN_TRADER'] | 1/4 | lev? | decks 1 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Director | {3} | ['FIN_TRADER'] | 2/4 | lev? | decks 1 | Coupon 2. At your Pre-Market, gain 2 Liquidity.
+Coupon Partner | {3} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Architect | {4} | ['FIN_TRADER'] | 3/5 | lev? | decks 1 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Operator | {4} | ['FIN_TRADER'] | 4/4 | lev? | decks 0 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Controller | {5} | ['FIN_TRADER'] | 4/6 | lev? | decks 0 | Coupon 2. At your Pre-Market, gain 2 Liquidity.
+Coupon Broker | {6} | ['FIN_TRADER'] | 5/7 | lev? | decks 0 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Chief | {7} | ['FIN_TRADER'] | 6/8 | lev? | decks 0 | Coupon 1. At your Pre-Market, gain 1 Liquidity.
+Coupon Treasury Bill | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Gain 1 Liquidity this turn.
+Coupon Cash Sweep | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Gain 2 Capital.
+Coupon Bond Ladder | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Coupon Repo Window | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 3 Liquidity this turn.
+Coupon Duration Match | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Liquidate a small hostile Trader.
+Coupon Convex Carry | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 5 Capital.
+Coupon Auction Calendar | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 3 cards.
+Coupon Reserve Drain | {3} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Deal 3 damage to a hostile Trader.
+Coupon Bill Vault | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 1.
+Coupon Funding Desk | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 1.
+Coupon Carry Warehouse | {4} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 2.
+Coupon Treasury Operations | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Coupon 2.
+Coupon Duration Sleeve | {2} | ['FIN_DERIVATIVE'] | 0/3 | lev? | decks 1 | Attached Trader gets +0/+3.
+Coupon Repo Haircut | {2} | ['FIN_DERIVATIVE'] | 1/1 | lev? | decks 0 | Attached Trader gets +1/+1.
+Coupon Collateral Upgrade | {3} | ['FIN_DERIVATIVE'] | 1/2 | lev? | decks 0 | Attached Trader gets +1/+2.
+Coupon Yield Curve Console | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Other Traders you control get +0/+1.
+Coupon Central Bank Swap Line | {6} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 3.
+Coupon Treasury Futures Pit | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Other Traders you control get +1/+0.
+Coupon Cash Forecast | {1} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Draw a card.
+Coupon Collateral Optimization | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 4 Liquidity this turn.
+Hedge Analyst | {1} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Associate | {2} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Specialist | {2} | ['FIN_TRADER'] | 1/4 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Director | {3} | ['FIN_TRADER'] | 2/5 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Partner | {3} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Architect | {4} | ['FIN_TRADER'] | 3/6 | lev? | decks 1 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Operator | {4} | ['FIN_TRADER'] | 4/5 | lev? | decks 0 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Controller | {5} | ['FIN_TRADER'] | 4/7 | lev? | decks 0 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Broker | {6} | ['FIN_TRADER'] | 5/8 | lev? | decks 0 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Chief | {7} | ['FIN_TRADER'] | 6/9 | lev? | decks 0 | Hedge 1. Once each turn, prevent 1 damage to this Trader.
+Hedge Stop Loss | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Liquidate a small hostile Trader.
+Hedge Variance Cap | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Gain 2 Capital.
+Hedge Tail Event Map | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Hedge VaR Breach | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Liquidate all Traders with Defense 3 or less.
+Hedge Stress Scenario | {3} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Deal 3 damage to a hostile Trader.
+Hedge Risk Committee | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 3 cards.
+Hedge Insurance Premium | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 2 Capital.
+Hedge Model Override | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Liquidate a medium hostile Trader.
+Hedge Risk Dashboard | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Other Traders you control get +0/+1.
+Hedge Control Room | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 1.
+Hedge Insurance Book | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Coupon 1.
+Hedge Capital Buffer | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 2.
+Hedge Put Spread | {2} | ['FIN_DERIVATIVE'] | 0/2 | lev? | decks 1 | Attached Trader gets +0/+2.
+Hedge Tail Hedge Sleeve | {3} | ['FIN_DERIVATIVE'] | 1/3 | lev? | decks 1 | Attached Trader gets +1/+3.
+Hedge Stop-Out Harness | {2} | ['FIN_DERIVATIVE'] | 1/1 | lev? | decks 0 | Attached Trader gets +1/+1.
+Hedge Scenario Library | {4} | ['FIN_ASSET'] | None/None | lev? | decks 0 | When this enters, draw a card.
+Hedge Chief Risk Office | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Other Traders you control get +0/+2.
+Hedge Catastrophe Bond | {5} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 2.
+Hedge Limit Check | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+Hedge Exposure Report | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 2 cards.
+All-In Analyst | {1} | ['FIN_TRADER'] | 1/1 | lev? | decks 1 | All-In 1. When this enters with no Liquidity remaining, it gets +1/+0 until Market Close and can attack this turn.
+All-In Associate | {2} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | All-In 1. When this enters with no Liquidity remaining, it gets +1/+0 until Market Close and can attack this turn.
+All-In Specialist | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | All-In 2. When this enters with no Liquidity remaining, it gets +2/+0 until Market Close and can attack this turn.
+All-In Director | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | All-In 2. When this enters with no Liquidity remaining, it gets +2/+0 until Market Close and can attack this turn.
+All-In Partner | {3} | ['FIN_TRADER'] | 3/3 | lev? | decks 1 | All-In 3. When this enters with no Liquidity remaining, it gets +3/+0 until Market Close and can attack this turn.
+All-In Architect | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | All-In 1. When this enters with no Liquidity remaining, it gets +1/+0 until Market Close and can attack this turn.
+All-In Operator | {4} | ['FIN_TRADER'] | 4/4 | lev? | decks 0 | All-In 1. When this enters with no Liquidity remaining, it gets +1/+0 until Market Close and can attack this turn.
+All-In Controller | {5} | ['FIN_TRADER'] | 4/5 | lev? | decks 0 | All-In 2. When this enters with no Liquidity remaining, it gets +2/+0 until Market Close and can attack this turn.
+All-In Broker | {6} | ['FIN_TRADER'] | 5/5 | lev? | decks 0 | All-In 2. When this enters with no Liquidity remaining, it gets +2/+0 until Market Close and can attack this turn.
+All-In Chief | {7} | ['FIN_TRADER'] | 6/6 | lev? | decks 0 | All-In 3. When this enters with no Liquidity remaining, it gets +3/+0 until Market Close and can attack this turn.
+All-In Tender Offer | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Deal 2 damage to a hostile Trader.
+All-In Proxy Fight | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Deal 3 damage to a hostile Trader.
+All-In Board Seat | {2} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+All-In Hostile Bid | {3} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Liquidate a medium hostile Trader.
+All-In Poison Pill | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 2 Capital.
+All-In Dawn Raid | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Liquidate all Traders with Defense 3 or less.
+All-In Consent Solicitation | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Draw 3 cards.
+All-In Greenmail Exit | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 3 Liquidity this turn.
+All-In Proxy Advisor | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Other Traders you control get +1/+0.
+All-In War Room | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Other Traders you control get +1/+0.
+All-In Voting Trust | {3} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 1.
+All-In Boardroom Floor | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Coupon 2.
+All-In Control Premium | {2} | ['FIN_DERIVATIVE'] | 2/0 | lev? | decks 2 | Attached Trader gets +2/+0.
+All-In Poison Pill Wrap | {3} | ['FIN_DERIVATIVE'] | 1/2 | lev? | decks 1 | Attached Trader gets +1/+2.
+All-In Golden Parachute | {4} | ['FIN_DERIVATIVE'] | 2/2 | lev? | decks 0 | Attached Trader gets +2/+2.
+All-In Activist Letter | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Buyback 2.
+All-In Settlement Agreement | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 2.
+All-In Control Bloc | {5} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Other Traders you control get +2/+0.
+All-In Schedule 13D | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+All-In White Knight Search | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Restructure Analyst | {1} | ['FIN_TRADER'] | 1/1 | lev? | decks 1 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Associate | {2} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Specialist | {2} | ['FIN_TRADER'] | 1/3 | lev? | decks 1 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Director | {3} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Partner | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Restructure 2. When this is liquidated, regain 2 Liquidity.
+Restructure Architect | {4} | ['FIN_TRADER'] | 3/3 | lev? | decks 1 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Operator | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 0 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Controller | {5} | ['FIN_TRADER'] | 4/4 | lev? | decks 0 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Broker | {6} | ['FIN_TRADER'] | 5/5 | lev? | decks 0 | Restructure 1. When this is liquidated, regain 1 Liquidity.
+Restructure Chief | {7} | ['FIN_TRADER'] | 6/6 | lev? | decks 0 | Restructure 2. When this is liquidated, regain 2 Liquidity.
+Restructure Fire Sale | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Deal 2 damage to a hostile Trader.
+Restructure Asset Strip | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Liquidate a small hostile Trader.
+Restructure Debtor Rollup | {2} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 2 Liquidity this turn.
+Restructure Liquidation Trust | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 3 cards.
+Restructure Stalking Horse | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Draw 2 cards.
+Restructure Foreclosure Wave | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Liquidate all Traders with Defense 3 or less.
+Restructure Haircut Notice | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Deal 3 damage to a hostile Trader.
+Restructure Claims Trade | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Gain 4 Liquidity this turn.
+Restructure Claims Register | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 1.
+Restructure Auction Block | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Other Traders you control get +1/+0.
+Restructure Workout Desk | {3} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Covenant 1.
+Restructure Liquidation Court | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Coupon 2.
+Restructure Claims Warrant | {2} | ['FIN_DERIVATIVE'] | 1/1 | lev? | decks 1 | Attached Trader gets +1/+1.
+Restructure DIP Rollup Sleeve | {3} | ['FIN_DERIVATIVE'] | 2/1 | lev? | decks 0 | Attached Trader gets +2/+1.
+Restructure Credit Bid Token | {4} | ['FIN_DERIVATIVE'] | 3/0 | lev? | decks 0 | Attached Trader gets +3/+0.
+Restructure Distress Screen | {4} | ['FIN_ASSET'] | None/None | lev? | decks 0 | When this enters, draw a card.
+Restructure Bankruptcy Courtroom | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Other Traders you control get +2/+0.
+Restructure Fulcrum Security | {5} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Coupon 2.
+Restructure Claim Diligence | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+Restructure Plan Sponsor | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Buyback Analyst | {1} | ['FIN_TRADER'] | 1/1 | lev? | decks 1 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Associate | {2} | ['FIN_TRADER'] | 1/2 | lev? | decks 1 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Specialist | {2} | ['FIN_TRADER'] | 2/2 | lev? | decks 1 | Buyback 4. Each 4th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Director | {3} | ['FIN_TRADER'] | 2/3 | lev? | decks 1 | Buyback 4. Each 4th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Partner | {3} | ['FIN_TRADER'] | 2/4 | lev? | decks 1 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Architect | {4} | ['FIN_TRADER'] | 3/4 | lev? | decks 1 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Operator | {4} | ['FIN_TRADER'] | 3/5 | lev? | decks 0 | Buyback 4. Each 4th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Controller | {5} | ['FIN_TRADER'] | 4/5 | lev? | decks 0 | Buyback 4. Each 4th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Broker | {6} | ['FIN_TRADER'] | 5/5 | lev? | decks 0 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Chief | {7} | ['FIN_TRADER'] | 6/6 | lev? | decks 0 | Buyback 3. Each 3th Order or Strategy you cast gives this a +1/+1 counter.
+Buyback Term Sheet | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+Buyback Fairness Opinion | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw 2 cards.
+Buyback Merger Model | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Draw 2 cards.
+Buyback Synergy Capture | {4} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 4 Liquidity this turn.
+Buyback Breakup Fee | {2} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Deal 2 damage to a hostile Trader.
+Buyback Regulatory Approval | {5} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Liquidate a medium hostile Trader.
+Buyback Take-Private | {6} | ['FIN_STRATEGY'] | None/None | lev? | decks 0 | Liquidate all Traders with Defense 4 or less.
+Buyback Accretion Math | {2} | ['FIN_ORDER'] | None/None | lev? | decks 0 | Gain 2 Liquidity this turn.
+Buyback Data Room | {2} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Buyback 2.
+Buyback Integration Office | {3} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Other Traders you control get +0/+1.
+Buyback Synergy Ledger | {3} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Coupon 1.
+Buyback Deal Desk | {4} | ['FIN_STRUCTURE'] | None/None | lev? | decks 0 | Other Traders you control get +1/+0.
+Buyback Earnout Clause | {2} | ['FIN_DERIVATIVE'] | 1/1 | lev? | decks 1 | Attached Trader gets +1/+1.
+Buyback Bridge Loan | {3} | ['FIN_DERIVATIVE'] | 2/1 | lev? | decks 0 | Attached Trader gets +2/+1.
+Buyback Synergy Harness | {4} | ['FIN_DERIVATIVE'] | 2/2 | lev? | decks 0 | Attached Trader gets +2/+2.
+Buyback Board Approval Room | {5} | ['FIN_STRUCTURE'] | None/None | lev? | decks 1 | Coupon 2.
+Buyback Roll-Up Platform | {5} | ['FIN_ASSET'] | None/None | lev? | decks 1 | Other Traders you control get +0/+2.
+Buyback Tender Mechanics | {2} | ['FIN_ASSET'] | None/None | lev? | decks 0 | Buyback 1.
+Buyback Due Diligence | {1} | ['FIN_ORDER'] | None/None | lev? | decks 1 | Draw a card.
+Buyback Closing Dinner | {3} | ['FIN_STRATEGY'] | None/None | lev? | decks 1 | Gain 3 Capital.

@@ -1,0 +1,109 @@
+[g00] ## Summon Sinister Serpent
+(no place on the page for atk)
+PROMISE was: yg-chip: next turn@150,521 ; yg-chip: 300@731,885 ; yg-chip: 450@852,885 ; yg-chip: 300@973,885 ; yg-chip: 1400@1094,885 ; t-button: End turn@1520,838 ; t-banner: Your turn@695,401
+ is: t-then: 1500@153,510 ; yg-chip: next turn@263,520 ; yg-pad-top: 300@837,589 ; yg-pad-top: Attack@825,659 ; t-now: 250@1027,515 ; yg-chip: 450@792,890 ; yg-chip: 300@913,890 ; yg-chip: 1400@1034,890 ; t-button: Put back@1522,838
+AFTER was: t-now: 2700@44,510 ; yg-chip: 300@731,885 ; yg-chip: 450@852,885 ; yg-chip: 300@973,885 ; yg-chip: 1400@1094,885 ; t-banner: Your turn@695,401
+ is: t-now: 1500@44,510 ; t-now: 250@1030,538 ; yg-chip: 450@792,885 ; yg-chip: 300@913,885 ; yg-chip: 1400@1034,885
+LOG Set Sinister Serpent face-down
+[g01] ## Play Nobleman of Crossout on Sinister Serpent
+PROMISE was: yg-chip: next turn@146,521 ; t-button: End turn@1520,838
+ is: t-then: 2700@149,510 ; yg-chip: next turn@263,520 ; yg-pad-top: Face-down@818,461 ; t-button: Put back@1522,838
+AFTER was: t-now: 1500@44,510 ; t-now: 250@1030,538 ; yg-chip: 450@792,885 ; yg-chip: 300@913,885 ; yg-chip: 1400@1034,885
+ is: t-now: 2700@44,510 ; t-pile-count: 1@1645,569 ; t-pile-count: 1@1628,652 ; yg-chip: 450@731,885 ; yg-chip: 300@852,885 ; yg-chip: 1400@973,885
+LOG Play Nobleman of Crossout on Sinister Serpent
+[g02] ## Set Call of the Haunted face-down
+PROMISE was: yg-chip: 450@731,885 ; yg-chip: 300@852,885 ; yg-chip: 1400@973,885 ; t-button: End turn@1520,838
+ is: yg-chip: 450@671,890 ; yg-chip: 300@792,890 ; yg-chip: 1400@913,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 450@731,885 ; yg-chip: 300@852,885 ; yg-chip: 1400@973,885
+ is: yg-chip: 450@670,885 ; yg-chip: 300@792,885 ; yg-chip: 1400@913,885
+LOG Set Call of the Haunted face-down
+[g03] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 1@125,11 ; t-now: 8000@1,557 ; yg-count: 35@1531,176 ; yg-count: 34@1528,513 ; t-pile-count: 1@1645,569 ; yg-chip: 450@670,885 ; yg-chip: 300@792,885 ; yg-chip: 1400@913,885
+ is: t-strip-turn: Your turn 2@125,11 ; t-now: 3000@2,557 ; yg-count: 34@1530,177 ; t-pile-count: 1@1640,238 ; yg-count: 33@1528,513 ; t-pile-count: 2@1643,569 ; t-now: 0@1015,208 ; yg-chip: 450@609,885 ; yg-chip: 300@731,885 ; yg-chip: 1400@852,885
+LOG End turn ; Summon Goblin Attack Force ; Goblin Attack Force 2300 attacks directly ; D.D. Warrior Lady 1500 attacks directly ; Marauding Captain 1200 attacks directly ; Play Heavy Storm ; Set a card face-down ; End turn
+[g04] ## Play Scapegoat
+PROMISE was: yg-chip: 450@609,885 ; yg-chip: 300@731,885 ; yg-chip: 1400@852,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: Play@612,461 ; yg-chip: 450@670,890 ; yg-chip: 300@791,890 ; yg-chip: 1400@913,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 450@609,885 ; yg-chip: 300@731,885 ; yg-chip: 1400@852,885
+ is: yg-chip: 450@670,885 ; yg-chip: 300@792,885 ; yg-chip: 1400@913,885
+LOG Set Scapegoat face-down
+[g05] ## Summon Man-Eater Bug
+(no place on the page for atk)
+PROMISE was: yg-chip: next turn@150,521 ; yg-chip: 450@670,885 ; yg-chip: 300@792,885 ; yg-chip: 1400@913,885 ; t-button: End turn@1520,838
+ is: t-then: 1500@153,510 ; yg-chip: next turn@263,520 ; yg-pad-top: 450@837,589 ; yg-pad-top: Attack@825,659 ; t-now: 600@1027,515 ; yg-chip: 300@731,890 ; yg-chip: 1400@852,890 ; t-button: Put back@1522,838
+AFTER was: t-now: 2700@44,510 ; yg-chip: 450@670,885 ; yg-chip: 300@792,885 ; yg-chip: 1400@913,885
+ is: t-now: 1500@44,510 ; t-now: 600@1030,538 ; yg-chip: 300@730,885 ; yg-chip: 1400@852,885
+LOG Set Man-Eater Bug face-down
+[g06] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 2@125,11 ; t-now: 1500@44,510 ; yg-chip: next turn@146,521 ; yg-count: 34@1530,177 ; t-now: 1500@564,212 ; t-now: 600@1030,538 ; yg-chip: 300@730,885 ; yg-chip: 1400@852,885 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+ is: t-strip-turn: Their turn 3@125,11 ; t-strip-said: Your answer@696,11 ; yg-count: 33@1530,178 ; yg-big: 1500@970,469 ; yg-big: 600@983,550 ; yg-says: D.D. Warrior Lady attacks Man-Eater Bug@1364,595 ; t-button: Let it happen@1513,735
+LOG End turn ; Let it happen ; D.D. Warrior Lady 1500 attacks the face-down monster
+[g07] ## Answer with Scapegoat
+PROMISE was: yg-says: D.D. Warrior Lady attacks Man-Eater Bug@1364,595 ; t-button: Let it happen@1513,735
+ is: t-then: 0@761,484 ; t-then: 0@504,484 ; t-then: 0@246,484 ; t-then: 0@1262,484 ; yg-says: Scapegoat@962,596 ; yg-says: Four Sheep (0/0) come to your side in defence. On the turn you play it you summon no other monster; you may still set one.@962,596 ; t-button: Put back@1492,757
+AFTER was: t-pile-count: 2@1643,569 ; yg-big: 1500@970,469 ; yg-big: 600@983,550 ; yg-says: D.D. Warrior Lady attacks Man-Eater Bug@1364,595 ; t-button: Let it happen@1513,735
+ is: t-pile-count: 4@1643,569 ; t-now: 1500@564,212 ; t-now: 0@778,534 ; t-now: 0@521,534 ; t-now: 0@264,534 ; t-now: 0@1279,534 ; yg-chip: 300@730,885 ; yg-chip: 1400@852,885 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884 ; yg-says: Man-Eater Bug@649,404 ; yg-says: Destroy which?@866,404
+LOG Answer with Scapegoat ; Let it happen ; Banish neither
+[g08] ## Destroy Marauding Captain
+PROMISE was: 
+ is: t-read-name: Marauding Captain@505,276 ; t-read-line: Level 3 · EARTH · Warrior@505,300 ; ATK 1200 DEF 400@0,0 ; t-read-text: When you@505,347 ; t-term: Normal Summon@587,347 ; t-read-text: it, summon a level 4 or lower monster from your hand. They cannot attack your other Warriors.@505,347
+(not made by hand; sent over the server)
+AFTER was: t-strip-turn: Their turn 3@125,11 ; t-strip-said: Your answer@696,11 ; t-strip-decks: Goat Control@1270,11 ; t-strip-decks: v@1353,11 ; t-strip-decks: Warriors@1363,11 ; t-strip-decks: ,@1417,11 ; t-strip-decks: Regular@1424,11 ; t-pile-count: 1@1640,238 ; yg-count: 33@1528,513 ; t-now: 1200@801,216 ; yg-chip: 300@730,885 ; yg-chip: 1400@852,885 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884 ; yg-says: Man-Eater Bug@649,404 ; yg-says: Destroy which?@866,404
+ is: t-strip-turn: Your turn 3@125,11 ; t-strip-decks: Goat Control@1320,11 ; t-strip-decks: v@1403,11 ; t-strip-decks: Warriors@1413,11 ; t-strip-decks: ,@1467,11 ; t-strip-decks: Regular@1474,11 ; t-pile-count: 2@1638,238 ; yg-count: 32@1528,514 ; yg-chip: 300@670,885 ; yg-chip: 1400@792,885 ; yg-chip: 1600@913,885 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+LOG Destroy Marauding Captain ; End turn
+[g09] ## the 1st Sheep Token to attack
+PROMISE was: t-now: 0@778,534 ; t-button: End turn@1520,838
+ is: t-now: 0@44,509 ; t-then: 2300@86,510 ; yg-chip: next turn@201,520 ; yg-chip: 0@868,722 ; t-place: To attack@811,776 ; t-now: 0@778,663 ; t-button: Put back@1522,838
+AFTER was: t-strip-decks: Goat Control@1320,11 ; t-strip-decks: v@1403,11 ; t-strip-decks: Warriors@1413,11 ; t-strip-decks: ,@1467,11 ; t-strip-decks: Regular@1474,11 ; t-now: 0@778,534
+ is: t-strip-decks: Goat Control@1270,11 ; t-strip-decks: v@1353,11 ; t-strip-decks: Warriors@1363,11 ; t-strip-decks: ,@1417,11 ; t-strip-decks: Regular@1424,11 ; t-now: 2300@44,510 ; yg-chip: next turn@151,521 ; t-now: 0@796,513
+LOG the 1st Sheep Token to attack
+[g10] ## the 1st Sheep Token 0 attacks D.D. Warrior Lady 1500
+PROMISE was: t-now: 1500@564,212 ; t-now: 0@796,513 ; t-button: End turn@1520,838
+ is: yg-loss: -1500@16,673 ; yg-big: 1500@686,189 ; yg-big: 0@739,270 ; t-button: Put back@1522,838
+AFTER was: t-now: 3000@2,557 ; t-now: 2300@44,510 ; yg-chip: next turn@151,521 ; t-now: 0@796,513
+ is: t-now: 1500@9,557
+LOG the 1st Sheep Token 0 attacks D.D. Warrior Lady 1500 ; Let it happen ; Banish neither
+[g11] ## Guess the face-down card: it answers an attack
+PROMISE was: t-button: End turn@1520,838
+ is: t-button: Put back@1522,838
+(asks first: An attack 6 of their cards | A summon 4 of their cards | Neither 11 of their cards)
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Goat Control@1270,11 ; t-strip-decks: v@1353,11 ; t-strip-decks: Warriors@1363,11 ; t-strip-decks: ,@1417,11 ; t-strip-decks: Regular@1424,11 ; t-pile-count: 2@1638,238
+ is: t-strip-decks: Goat Control@1320,11 ; t-strip-decks: v@1403,11 ; t-strip-decks: Warriors@1413,11 ; t-strip-decks: ,@1467,11 ; t-strip-decks: Regular@1474,11 ; t-pile-count: 3@1638,238
+LOG Guess the face-down card: it answers an attack
+[g12] ## the 2nd Sheep Token to attack
+PROMISE was: t-now: 0@264,534 ; t-button: End turn@1520,838
+ is: t-now: 0@44,509 ; t-then: 2300@86,510 ; yg-chip: next turn@201,520 ; yg-chip: 0@354,722 ; t-place: To attack@297,776 ; t-now: 0@257,663 ; t-button: Put back@1522,838
+AFTER was: t-strip-decks: Goat Control@1320,11 ; t-strip-decks: v@1403,11 ; t-strip-decks: Warriors@1413,11 ; t-strip-decks: ,@1467,11 ; t-strip-decks: Regular@1474,11 ; t-now: 0@264,534
+ is: t-strip-decks: Goat Control@1270,11 ; t-strip-decks: v@1353,11 ; t-strip-decks: Warriors@1363,11 ; t-strip-decks: ,@1417,11 ; t-strip-decks: Regular@1424,11 ; t-now: 2300@44,510 ; yg-chip: next turn@151,521 ; t-now: 0@280,513
+LOG the 2nd Sheep Token to attack
+[g13] ## Summon Magician of Faith
+(no place on the page for atk)
+PROMISE was: yg-chip: 300@670,885 ; yg-chip: 1400@792,885 ; yg-chip: 1600@913,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: 300@837,589 ; yg-pad-top: No attack this turn@752,659 ; t-now: 400@1027,515 ; yg-chip: 1400@731,890 ; yg-chip: 1600@852,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 300@670,885 ; yg-chip: 1400@792,885 ; yg-chip: 1600@913,885
+ is: t-now: 400@1030,538 ; yg-chip: 1400@730,885 ; yg-chip: 1600@852,885
+LOG Set Magician of Faith face-down
+[g14] ## the 3rd Sheep Token to attack
+PROMISE was: yg-chip: next turn@151,521 ; t-now: 0@1279,534 ; t-button: End turn@1520,838
+ is: t-then: 3800@154,510 ; yg-chip: next turn@271,520 ; yg-chip: 0@1382,722 ; t-place: To attack@1325,776 ; t-now: 0@1286,663 ; t-button: Put back@1522,838
+AFTER was: t-now: 2300@44,510 ; t-now: 0@1279,534
+ is: t-now: 3800@44,510 ; t-now: 0@1295,513
+LOG the 3rd Sheep Token to attack
+[g15] ## the 1st Sheep Token to attack
+PROMISE was: t-now: 0@521,534 ; t-button: End turn@1520,838
+ is: yg-chip: 0@611,722 ; t-place: To attack@554,776 ; t-now: 0@519,663 ; t-button: Put back@1522,838
+AFTER was: t-now: 0@521,534
+ is: t-now: 0@538,513
+LOG the 1st Sheep Token to attack
+[g16] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 3@125,11 ; t-now: 1500@9,557 ; t-now: 3800@44,510 ; yg-chip: next turn@153,521 ; yg-count: 33@1530,178 ; t-button: ↶@1390,817 ; t-button: Undo@1375,862 ; t-button: End turn@1520,838
+ is: t-strip-turn: Their turn 4@125,11 ; yg-life-floor: 0@83,557 ; yg-life-floor: 0@85,566 ; yg-count: 32@1529,179 ; t-button: ↶@1632,838 ; t-button: Undo@1617,884
+LOG End turn ; D.D. Warrior Lady 1500 attacks the 1st Sheep Token 0 ; no life points left OVER {"won":false,"cause":"no life points left","turns":7,"broke":false}
+OVER {"won":false,"cause":"no life points left","turns":7,"broke":false}

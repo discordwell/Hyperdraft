@@ -1,0 +1,87 @@
+far: three heavy things run on machine 4, yours waits for a place
+== pokemon phone
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Festival puts Applin on the Bench | Now it is their turn.
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+DARK Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn. | [
+  '[data-thing="a26"]:not([data-ghost], [data-raised], [data-move',
+  '[data-move="energy|a26|a24"]:not([data-ghost], [data-raised], '
+] a30,a13,a58,a26,End turn
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+
+== scp desk
+      SCP: Subvert Round 1 of 30 The Black Files lays a card in cell 1 The Graves Job  | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 1 not there: [data-move="run:1"]:not([data-ghost], [data-raised],
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+STUCK
+

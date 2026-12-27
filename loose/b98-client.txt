@@ -1,7 +1,0 @@
-on machine 0 (0 is this one), where the line is shortest
-type check: exit 0
- Test Files  271 passed (271)
-      Tests  2824 passed (2824)
-   Duration  193.62s (transform 17.22s, setup 28.20s, collect 46.96s, tests 495.45s, environment 67.89s, prepare 21.51s)
-tests: exit 0
-whole output: /tmp/client-tests-Zyx5ek

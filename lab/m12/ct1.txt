@@ -1,0 +1,6 @@
+type check: exit 0
+ Test Files  27 passed (27)
+      Tests  408 passed (408)
+   Duration  103.22s (transform 24.22s, setup 5.45s, collect 16.90s, tests 163.99s, environment 12.62s, prepare 4.31s)
+tests: exit 0
+whole output: /tmp/client-tests-u77nib

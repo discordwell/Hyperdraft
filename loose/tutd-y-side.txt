@@ -1,0 +1,13 @@
+packet {"say":"Tear your pack open, and look for two cards you want.","step":"Step 1 of 7","lit":[],"go":"Open it *"}
+pick 1 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Glorybringer","Ajani's Pridemate"],"go":"Take two"}
+  taken {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Glorybringer","Ajani's Pridemate"],"go":"Take two"}
+pick 2 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Glorybringer","Ajani's Pridemate"],"go":"Take two"}
+pick 3 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+pick 4 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+pick 5 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+  taken {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+pick 6 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+pick 7 {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+second {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+alone {"say":"Take two cards you like, because your deck is built from them.","step":"Step 2 of 7","lit":["Ajani's Pridemate"],"go":"One more"}
+[ 'the page is 844 wide in 390' ]

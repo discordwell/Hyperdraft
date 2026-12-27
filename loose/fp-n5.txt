@@ -1,0 +1,7 @@
+depths phone: "moves": 24, "over": { "won": false, "cause": "The Flagship was sunk by Rubber Decoy", "turns": 8, "broke": false }, "pressed": 98, "previews": 53, "preview_ms": { "median": 77, "worst": 223 }, "wrong": {}}
+depths desk: "moves": 24, "over": { "won": false, "cause": "The Flagship was sunk by Rubber Decoy", "turns": 8, "broke": false }, "pressed": 98, "previews": 49, "preview_ms": { "median": 87, "worst": 164 }, "wrong": {}}
+finance phone: "moves": 40, "over": null, "pressed": 50, "previews": 26, "preview_ms": { "median": 100, "worst": 219 }, "wrong": { "only in the frame's panel: keep": 1, "could not be made on the board: keep (Keep this hand)": 1, "only in the frame's panel: fight": 1, "could not be made on the board: fight (Attack with Bear Cub)": 1 }}
+yugioh phone: "moves": 29, "over": { "won": false, "cause": "no life points left", "turns": 14, "broke": false }, "pressed": 70, "previews": 29, "preview_ms": { "median": 133, "worst": 310 }, "wrong": { "a press alone played Amazoness Swords Woman": 1 }}
+kindling desk: "moves": 22, "over": { "won": false, "cause": "The last candle went out: Lamplighter fell", "turns": 19, "broke": false }, "pressed": 76, "previews": 23, "preview_ms": { "median": 103, "worst": 226 }, "wrong": { "off the side: 52": 1, "could not be made on the board: play (Play Sudden Spring on their Cackle on the bench (2): it becomes Ringmistress)": 1 }}
+$LEAD/bin/far-play: line 9: /tmp/far-play-door/minecraft-desk-7.said: No such file or directory
+minecraft desk: 

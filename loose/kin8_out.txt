@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/tmp/kin8_try.py", line 2, in <module>
+    from src.table.games.kindling import GAME, board, SIDE
+  File "~/wt/mend2-kindling/src/table/games/kindling.py", line 7, in <module>
+    from src.ai.core.port import Action
+  File "~/wt/mend2-kindling/src/ai/core/__init__.py", line 2, in <module>
+    from src.ai.core.fork import (Mold, closure_census, fork, fork_for_seat, game_ids, redeal_pools, renumber,
+  File "~/wt/mend2-kindling/src/ai/core/fork.py", line 54, in <module>
+    import cloudpickle
+ModuleNotFoundError: No module named 'cloudpickle'

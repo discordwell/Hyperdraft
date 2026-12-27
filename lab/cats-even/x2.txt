@@ -1,7 +1,0 @@
-start 0.2211
-0 Greg's Diary + ['hairball', 'tabitha'] - ['biscuit', 'inkblot'] 0.214
-0 Naptime Denial + ['phantom'] - ['doctor'] 0.2119
-
-### 9 Couch: +twin -biscuit; Naptime: +crumpet -cinnamon; Snack: +landlord -eduardo; Shadow: +landlord +loafington -delilah -dinners; Greg's: +burglar +tabitha -biscuit -inkblot; Naptime: +pancake +tufts -doctor -landlord
-  Hard    worst 57 (expected 61), mean off 3.5; decks Empire 51 Tyrant 49 Rush 50 Cats 55 Diary 47 Denial 49 | EmTy 55 EmRu 51 EmCa 43 EmDi 54 EmDe 52 TyRu 52 TyCa 47 TyDi 55 TyDe 44 RuCa 49 RuDi 51 RuDe 50 CaDi 57 CaDe 56 DiDe 53
-  Regular worst 59 (expected 60), mean off 4.5; decks Empire 55 Tyrant 49 Rush 51 Cats 43 Diary 49 Denial 52 | EmTy 55 EmRu 57 EmCa 58 EmDi 56 EmDe 49 TyRu 52 TyCa 55 TyDi 47 TyDe 47 RuCa 59 RuDi 50 RuDe 54 CaDi 46 CaDe 42 DiDe 46

@@ -1,0 +1,4 @@
+18335 56 pictures/s, each 14.0 ms, 7.8 passes, 16 quads; raster 0 ms/s; main 4/s   as it is
+18335 55 pictures/s, each 14.8 ms, 8.0 passes, 18 quads; raster 0 ms/s; main 6/s   as it is
+18335 39 pictures/s, each 21.6 ms, 10.4 passes, 30 quads; raster 28 ms/s; main 38/s   as it is
+18335 38 pictures/s, each 23.1 ms, 10.7 passes, 34 quads; raster 16 ms/s; main 38/s   as it is

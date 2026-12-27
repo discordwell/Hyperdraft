@@ -1,0 +1,23 @@
+
+**20:05 (24 December). Counts:** one count at a time for each of you, on one worker and not on both, and in pieces of under five minutes (two counts of four threads held a place on both workers for 45 minutes while a build waited). Start it as `heavy nice -n 5 …` or `HEAVY_LONG=1`. New in `heavy`: a build that has waited half a minute borrows a count's place; the count stands still meanwhile and goes on by itself, so a count's clock time says nothing: measure processor time.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '5fa301552d3a4224', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1296
+put up 20:20
+waits for: Each deck’s strongest creature stands at the door
+live 20:30
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (12, 12), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (9, 9), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': 'db67c1238ddc40b2', 'made': 4, 'slowest_s': 0.2, 'last': 7, 'turn': 'you', 'over': None, 'http': None, 'said': None} 17
+kindling {'id': '72f14bc7a1934026', 'made': 4, 'slowest_s': 0.4, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

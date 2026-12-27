@@ -1,3 +1,0 @@
-mtg desk: "moves": 60, "over": null, "pressed": 40, "previews": 104, "preview_ms": { "median": 67, "worst": 348 }, "wrong": {}}
-yugioh phone: "moves": 7, "over": { "won": false, "cause": "no life points left", "turns": 3, "broke": false }, "pressed": 32, "previews": 25, "preview_ms": { "median": 64, "worst": 76 }, "wrong": {}}
-kindling desk: "moves": 18, "over": { "won": false, "cause": "The last candle went out: Gryphon Rider fell", "turns": 15, "broke": false }, "pressed": 73, "previews": 52, "preview_ms": { "median": 69, "worst": 83 }, "wrong": {}}

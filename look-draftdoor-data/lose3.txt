@@ -1,0 +1,66 @@
+3s ['["keep"]', '["mulligan"]'] -> ["keep"]
+7s ['["land","c49"]', '["land","c74"]', '["land","c62"]', '["land","c58"]', '["land","c76"]', '["land","c43"]', '["land","c65"]', '["land","c41"]', 'go:end'] -> go:end
+10s ['["pick","c49"]', '["pick","c74"]', '["pick","c62"]', '["pick","c58"]', '["pick","c76"]', '["pick","c43"]', '["pick","c65"]', '["pick","c41"]'] -> ["pick","c41"]
+14s ['["land","c49"]', '["land","c74"]', '["land","c62"]', '["land","c58"]', '["land","c76"]', '["land","c43"]', '["land","c65"]', '["land","c73"]', 'go:end'] -> go:end
+17s ['["pick","c49"]', '["pick","c74"]', '["pick","c62"]', '["pick","c58"]', '["pick","c76"]', '["pick","c43"]', '["pick","c65"]', '["pick","c73"]'] -> ["pick","c73"]
+20s ['["land","c49"]', '["land","c74"]', '["land","c62"]', '["land","c58"]', '["land","c76"]', '["land","c43"]', '["land","c65"]', '["land","c55"]', 'go:end'] -> go:end
+24s ['["pick","c49"]', '["pick","c74"]', '["pick","c62"]', '["pick","c58"]', '["pick","c76"]', '["pick","c43"]', '["pick","c65"]', '["pick","c55"]'] -> ["pick","c55"]
+27s ['["land","c49"]', '["land","c74"]', '["land","c62"]', '["land","c58"]', '["land","c76"]', '["land","c43"]', '["land","c65"]', '["land","c78"]', 'go:end'] -> go:end
+30s ['["pick","c49"]', '["pick","c74"]', '["pick","c62"]', '["pick","c58"]', '["pick","c76"]', '["pick","c43"]', '["pick","c65"]', '["pick","c78"]'] -> ["pick","c78"]
+34s ['["land","c49"]', '["land","c74"]', '["land","c62"]', '["land","c58"]', '["land","c76"]', '["land","c43"]', '["land","c65"]', '["land","c57"]', 'go:end'] -> go:end
+37s ['["pick","c49"]', '["pick","c74"]', '["pick","c62"]', '["pick","c58"]', '["pick","c76"]', '["pick","c43"]', '["pick","c65"]', '["pick","c57"]'] -> ["pick","c57"]
+51s DECK  not blocked: 0 damage gets through
+  [t105] Zombie attacks you, not blocked: 0 damage gets through
+  [t110] Ragavan attacks you, not blocked: 0 damage gets through
+
+The match is over. You lost (Out of life).
+
+The table: Ada 1-0, Bruno 1-0, You 0-1, Cleo 0-1.
+Your deck for the match against Cleo: 0 spells (23 is the usual number), 0 of them creatures, and 40 Plains.
+Not in it: Control Magic 5.2, Blade Splicer 4.9, Luminarch Aspirant 4.9, Angel of Invention 4.7, Judith, the Scourge Diva 4.6, Archangel of Thune 4.6, Fallen Shinobi 4.5, Banisher Priest 4.5, Figure of Destiny 4.4, Charming Prince 4.4, Hellrider 4.1, Swords to Plowshares 4.0, Attended Knight 4.0, Throat Slitter 4.0, Flickerwisp 4
+96s DECK d: 0 damage gets through
+  [c29] Thragtusk attacks you, not blocked: 0 damage gets through
+  [c9] Bloodrage Brawler attacks you, not blocked: 0 damage gets through
+
+The match is over. You lost (Out of life).
+
+The table: Ada 2-0, Bruno 1-1, Cleo 1-1, You 0-2.
+Your deck for the match against Bruno: 0 spells (23 is the usual number), 0 of them creatures, and 40 Plains.
+Not in it: Control Magic 5.2, Blade Splicer 4.9, Luminarch Aspirant 4.9, Angel of Invention 4.7, Judith, the Scourge Diva 4.6, Archangel of Thune 4.6, Fallen Shinobi 4.5, Banisher Priest 4.5, Figure of Destiny 4.4, Charming Prince 4.4, Hellrider 4.1, Swords to Plowshares 4.0, Attended Knight 4.0, Throat Slitter 4.0, Flickerwisp 4
+137s OVER ill to be played.
+ Their creatures:
+  [c53] Augur of Bolas 3/3, trample, tapped
+  [c64] Prosperous Thief 3/2, tapped
+  [c63] Slither Blade 1/2, can't be blocked, tapped
+  [c65] Jadelight Ranger 4/3, +1/+1 2 counters, tapped
+ Their other permanents:
+  [c77] Skullclamp
+  [c43] Rancor, on [c53] Augur of Bolas
+  [t94] Treasure, token
+ Cards you have seen in their hand:
+  [c81] Call of the Herd {2}{G}
+  [c58] Zegana, Utopian Speaker {2}{G}{U}
+ Their graveyard (1): Chart a Course
+Their attack (done):
+  [c53] Augur of Bolas attacks you, not blocked: 0 damage gets through
+  [c64] Prosperous Thief attacks you, not blocked: 0 damage gets through
+  [c63] Slither Blade attacks you, not blocked: 0 damage gets through
+  [c65] Jadelight Ranger attacks you, not blocked: 0 damage gets through
+
+The match is over. You lost (Out of life).
+
+The table: Ada 3-0, Bruno 2-1, Cleo 1-2, You 0-3.
+The draft is over.
+137s calls 43
+wait after: The table: Ada 3-0, Bruno 2-1, Cleo 1-2, You 0-3.
+The draft is over.
+play after: It was not your move.
+
+The table: Ada 3-0, Bruno 2-1, Cleo 1-2, You 0-3.
+The draft is over.
+sit after: t Ninjas; Against Spells; Against Evolve; Against Sacrifice; Against Graveyard; Against Heavyweights. It also takes a card's name.
+
+The table: Ada 3-0, Bruno 2-1, Cleo 1-2, You 0-3.
+The draft is over.
+try after: `play` your changes: the deck is only dealt when you say "begin".
+over [{'foe': 1, 'match': '0944f21c84e34ff5', 'won': False, 'took': None, 'name': 'Ada'}, {'foe': 3, 'match': '5e7e526414254a5f', 'won': False, 'took': None, 'name': 'Cleo'}, {'foe': 2, 'match': '1b3738203edf4697', 'won': False, 'took': None, 'name': 'Bruno'}] [{'won': 'Bruno', 'lost': 'Cleo', 'took': 'Call of the Herd'}, {'won': 'Ada', 'lost': 'Bruno', 'took': 'Ornithopter'}, {'won': 'Ada', 'lost': 'Cleo', 'took': None}] [{'seat': 1, 'name': 'Ada', 'won': 3, 'lost': 0, 'colours': 'BR', 'prize': 'Ornithopter'}, {'seat': 2, 'name': 'Bruno', 'won': 2, 'lost': 1, 'colours': 'UG', 'prize': 'Call of the Herd'}, {'seat': 3, 'name': 'Cleo', 'won': 1, 'lost': 2, 'colours': 'RG', 'prize': None}, {'seat': 0, 'name': 'You', 'won': 0, 'lost': 3, 'colours': 'W', 'prize': None}]

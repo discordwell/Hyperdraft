@@ -1,0 +1,219 @@
+=== hearthstone
+## For whoever builds on
+
+- **A new card has three other places beside its class's file.** `CHOOSY` in `src/ai/hearthstone/win.py`, if what it does hangs on the card that is chosen for it: left out, Hard may call a win sure that rests on a card it has not seen. `COUNTS` and `MAKES` in `src/table/games/hearthstone.py`, if it counts something or asks for a stone or a card: left out, its number is missing on the page.
+- **`worth=` on a card does nothing any more.** What a card is worth is learned and lies in `src/ai/hearthstone/judge.json`; one that is not in there counts by its Attack, health and cost alone.
+- **That a stone gets 1 cheaper each turn (`MELLOW`) is what makes burning a choice.** Without it, and without Ember, Glow and Trap, a bot that chose what to burn won 45 of 100 against one that burned the cheapest; with them 66. On Hard one that burns by lot wins 20.
+- **The opening hands, 4 and 6 cards and 1 more mana for the second, are counted.** With 3 and 6 the one who begins won 39 of 100 on Hard, now 48 to 54 (1,000 matches a count).
+- **Smoke Drinker is 1/3 and Twin Knives deals 2 on purpose.** At 1/4 a first hand with him won 5.7 more of 100 than its deck does; at 3 damage the Rogue won 10 more.
+- **Hard and a visiting AI weigh a position with two files, and that is meant:** `judge.json` and `guide.json`. The decks were evened with the first.
+- **The red number at your hero leaves your own face-down traps out,** since a trap may not spring. It is too high about once in 40 positions, and that is no fault.
+
+**Tried, and did not work**
+
+- More thinking for Hard: five times the positions, deeper looks at the answer, a small search instead of the quick player, 49 to 52 of 100 each; a Hard that sees every hidden card, 48. What limits it is how it judges a position, not how far it looks.
+- Fitting `judge.json` again on who won, after cards had changed: 47 of 100 against the old file (1,000 matches), and 38 (294) although it foretold the winners better. Let a new one play the old one before it goes in.
+- Counting decks with a quicker Hard: a third of its tries gave the Rogue 52 where the real one gave 72. What a changed card is worth carries over from Regular to about 0.8 of its size, so look for changes with Regular and count the table with Hard.
+- More swaps to even the decks: Priest and Paladin win 44 and 46 on Hard and 56 and 58 on Regular, so what helps on one level hurts on the other. They need a class card that only a strong player uses well.
+- Mending one pairing by one card: The Last Fire as a minion that stands a turn first cost the Warlock 20 of 100 against everybody, The Moon Queen for 10 mana cost 9, most where the Mage needs help.
+
+=== kin
+## For whoever builds on
+
+- **What the quick player never does, Hard hardly ever thinks of.** Hard makes up its turns with the rules of thumb in `src/ai/kindling/quick.py` and then plays them on. If it plays oddly, or never uses a new card well, look in `pick`, `_use` and `_rest` first, and not at its effort: mending them there won it 61.5 of 100 at the same effort (400 matches).
+- **No script in the repository makes `src/ai/kindling/worths.json`,** what a position is worth. It was fitted on who won some thousand matches of Hard with itself; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/kindling/`. A creature that is not in the file counts by its size, its lights and its health alone.
+- **Regular misses wins of several moves, and that is meant:** it looks for a sure win of one move only, and plays on one turn where Hard plays on two.
+- **Hard keeps small creatures in its hand when few candles are left, and is right:** a small one on the bench is a candle that its own Grand Finale puts out (79 wins of 150 with them kept, 52 with them laid).
+- **Small creatures attack for free, so that a turn seldom ends without a blow:** 3.6 such turns a match, before 6.9, and the match is no shorter.
+- **Sparkwright stings only from the front.** From the bench she was the engine of Storm in a Jar: 72 of 100, and 56 since.
+- **Behind Acornguard the bench is not offered as a target, for a charm either.** A card let go there goes back to the hand without a word: no fault, only the sentence is missing.
+
+**Tried, and did not work**
+
+- More thinking for Hard: four turns ahead and not two, 50.5 of 100 (400 matches); one that sees every hidden card, 41 (120). After a turn little can be known.
+- A cure for the circle Orchard beats Tent beats Thieves beats Orchard: some 100 cards and 40 numbers changed by lot, 121,000 matches. Thieves against Fen and Storm against Thieves add up to about 122 whatever one does, so 61 to 39 each is the best with these cards. It takes a new kind of card.
+- Counting decks with Regular: the Orchard is the strongest deck there (62) and the weakest on Hard (43). A Hard with `turns=24, deals=4, again=16` takes a fifth of the time and gives nearly Hard's table.
+- A blow that takes the ghost in place of the candles, and a ghost that helps the front as long as it lies there: never right the one, only more to read the other (720 matches each).
+- Dust in the light: nobody saw it, and without a graphics card it cost half the pictures a second.
+
+=== cats
+## For whoever builds on
+
+- **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking does in none of the other games.
+- **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.
+- **The even table of the decks was counted before Hard had that judge:** 48 to 52 a deck, no pairing beyond 59 (6,404 matches). With it only 384 matches over all pairings are counted.
+- **Who leads names the place, not who won the last trick.** When the winner picked it, the lead won 26 to 36 of 100 and the bowl never overflowed between good players; now the lead wins 60, and who only rushes the couch 1 to 4.
+- **Fluffy cats have low numbers on purpose** (4.9, the others 5.4 to 6.3): to stay at home after a lost trick is worth a lot. Naptime Tyrants won 68 of 100 with it and 24 without.
+- **The second click, "Lie down here", is meant.** Undo could take back only 33 of 140 such picks.
+- **Shadow Cats are weak on Regular because of the bot, not of their list:** it looks one trick ahead and hardly uses the hand they see. Lists that were even on Regular gave Couch against Shadow 33 of 100 on Hard.
+
+**Tried, and did not work**
+
+- Other ways to spend the same looks: play-outs mixed into the estimate 47.7 of 100, play-outs alone 49.8, more curiosity 47, less 52 (576 matches each).
+- An exact search for sure wins at the end: in the last two rounds Hard already keeps 468 of 470.
+- Evening the decks with a quick Hard, or by adding up single swaps: lists that were even at 600 looks had a pairing of 68 at 10,000. Two swaps can be worth more together than each alone.
+- Cats on your couch may be played again: who leads at half time then wins 73 of 100, as the rules are 64. One bowl for both houses: 70, and the Snack deck dies.
+
+=== scp
+## For whoever builds on
+
+- **Nothing in the repository can teach the bots' three nets again** (`net.json`, `guest.json`, `read.json` in `src/ai/scp`). They were fitted on matches of a copy of the game in C++, which is on the branch `saved/cards-labs`, `coordinator/reports/next/kept/scp/`. Each reads a fixed row of numbers (`facts` and `more` in `value.py`, `facts` in `read.py`): another row or order there makes it wrong without an error.
+- **A lie has to cost the one who opens it** (`LIE_BURNS`, and one more card for each heat). When it cost nothing the thieves opened every cell and the guards won none. Now guards who never lie win 32 of 100 and those who lie 49: count these two again after a change to the rules.
+- **The thieves need 9 points and both sides start with 5 cards:** with 8 and 6 the guards won 39 of 100, with these 49 (320 matches each).
+- **Three lists are as they are on purpose.** The Black Files hold one Black Vault: without it they lost up to 32 of 100 more, with two they won too much. The Red Rite has no Red-String Office, which is the card against the Black Files (37 against it, 62 without). The Wrecking Crew has nobody who breaks an alarm: with Agent No-Name the Black Files won 26 against it.
+- **A move that points at a hidden card names its place, never the card's number,** as The Burning Elevator does. The bot thinks in dealt worlds, where another card lies in that place; with a number Hard thought the move did nothing.
+
+**Tried, and did not work**
+
+- More tries for Hard: four times as many, 49 of 100 (216 matches). One that sees every hidden card wins 61. A search tree over its own turn: 47 to 51.
+- Counting decks with few tries: the Corridor won 71 of 100 against the Wreckers at 400 tries and 58 to 60 at 2,000 to 4,000. A count that stands for Hard needs 2,000 at least.
+- Letting Regular look further: guards who look one turn on win 45 of 100 against Hard, for 23 without. That is a second Hard.
+- Mending Regular's two uneven pairings by one card (Corridor against Red Rite 35, Night Shift against Wreckers 65): some 130 swaps, and the best two made Hard worse.
+- Heat that stays in the cell when the guards swap the card, for all: 88 of 100 opened cards were lies then. It lives on in the Night-Shift Archivist.
+
+=== depths
+## For whoever builds on
+
+- **Do not write over `src/ai/depths/judge.json` with what `scripts/table/learn.py` gives alone.** A second step came after it, which the repository does not hold: the weights shaken at random in 4,248 quick matches, and who won fitted on the shake. That took the hoarding out, and the result won 55 of 100 on Hard against the weights before it (292 matches). The scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/depths/` (`es2.py`, `esfit.py`).
+- **Charge Pattern cannot be aimed at the Surface,** where all boats of the Carrier fleet live: the Carrier won 32 of 100 when it could, 43 since. It costs 1 Torpedo and 1 Sonar on purpose, to be payable beside a boat: it is Deep Strike's answer to the one big turn of the Wolfpack (33 of 100 at a dearer price, 43 at this one).
+- **The Flagship hides, and starts at Mid.** From the Surface 72 of 100 shots went at it and hiding had no point; from Mid it is 53.
+- **Income is a flat 3 Torpedoes a turn.** With 2 the hands clogged and cards of 5 and more were never launched; with one more for each depth of light the hands ran empty.
+- **A Listening Post takes a torpedo only from a boat launched at its depth,** not from one that moves there: when it took from both, Silent won 71 to 79 of 100 against the Wolfpack.
+- **Do not take cards from the old set as they are** (`src/cards/depths/submarine_fleet`): it has names of real officers, and paintings with eagles and iron crosses. That is why many cards wear a painting made for another card.
+
+**Tried, and did not work**
+
+- Keeping the Flagship down or in the dark: a price on every rise into sight 42 and 44 of 100 on Hard, a ban on Regular 41 (512 matches). Only a rise for a shot of 1 has a price, and only on Hard.
+- A small net as the judge: it foretells the winner better and wins 49 (100 matches). A Hard that sees everything wins 52, a search for the enemy's win 46 and took half as much time again.
+- Counting pairings without play-outs: Carrier against Wolfpack 46 of 100, with the real Hard 66. The fast table tells which way a card pushes, not where a pairing stands.
+- Weakening Wolf Admiral to hold the Wolfpack: 61 of 100 after 64. Answers in the other fleets work; but a third Bathyscaphe in Deep Strike took the Carrier from 37 to 15 against it.
+- Choosing cards by "won with this card in the opening hand": off by 13 to 20 points by chance alone.
+
+=== clankers
+## For whoever builds on
+
+- **What is left of a hit goes on into the workshop, blocked or not, and there is no limit to robots. The two belong together.** Without the first the matches stalled and one tall robot won 0 to 4 of 100 against a swarm, with it 71; a limit of five robots brought the stalls back.
+- **A chassis has little power for its price, about a half for each compute, and a drone built alone costs 1 more** (`DRONE_ALONE`). That is what makes welding worth it: without the extra 1 a Mirth that never welds won 53 to 62 of 100. A new chassis with good power for its price undoes this.
+- **The hand is filled to six every turn** (`HAND`). So a card that draws a card is worth next to nothing, and a cheap card has to be a worse rate than a dear one, since cheap ones never run out.
+- **Two pairs of cards belong together.** Foundryman at 3 compute and Containment Baffle at 2: change one, and count Forge against Ethos and against Bulwark. Workshop Sprinkler's four attacks (`WATER`) and the 1 damage of Repair Subroutine: the Sprinkler alone used to decide the match against Mirth (86 of 100 or 13), now it is 71 or 50.
+- **The bot's opening numbers for Foundryman, Containment Baffle and Sparkbot are older than what these cards cost or hit for now** (`keep.*` in `src/ai/clankers/judge.json`). Run `scripts/table/clankers_learn.py hand` before judging a deck by how its bot opens.
+
+**Tried, and did not work**
+
+- A judge learned from 4,000 matches: it foretells the winner better and won 41 to 49 of 100. More tries, longer play-outs and a better quick player: no more than today's 60 tries over 4 turns. A Hard that sees everything wins 48 (120).
+- A robot that may block one more attacker for each part on it, to hold Mirth: 4.4 blocks a match after 4.2, and Mirth won as much.
+- Tungsten Carapace for 2: Forge 45 of 100 against Ethos, but 70 against Bulwark. What saves the tall robot from the one saves it from the other.
+- A faster Hard for counting pairings: Ethos against Forge 55 and 56, with the real Hard 64 (250).
+- Lifting Mirth by one more body on a card: 42 to 43 of 100 after 42 (1,200 matches each). Only the second power of Sparkbot moved it. A single swap in Forge's list is worth 1 to 2 points at most.
+
+=== finance
+## For whoever builds on
+
+- **The bot's judge is older than the rules it judges.** `src/ai/finance/judge.json` was learned with 1 Cash on the first turn (`FIRST_CASH` is 2). A card that is not in the file looks worthless to the bot, in the hand and on the floor: after a new card run `scripts/table/learn.py play finance` and `fit finance`, and let the new judge play the old one.
+- **Regular blocks by a simple rule on purpose.** This is its weakness against Hard, chosen because it costs all six decks about the same. When it tried every block as Hard does, the decks that attack fell behind, Quick Money to 42 of 100. Hard wins 75 against it.
+- **A change to a deck has to be counted on both levels,** which play the same lists as two different games: a swap that made Hard's table more even put Bear Raid at 61 on Regular. The lists in `DECKS` were picked for both at once.
+- **Hard with 60 tries stands in for the site's Hard when decks are counted:** `python scripts/yardstick.py finance hard:tries=60`. Fewer tries are good for a first look only.
+- **A Trader's Credit is at most one below its cost, and tokens have none.** With more a Trader pays for itself and a hand is empty on the second turn. The four exceptions are meant: Day Trader, Bull Calf, Unicorn, Zombie Company.
+- **The pump and the coin are the only places with `meant`** (`Till.tsx`, `Place` in `kit/things.tsx`). A finger reaches 34 px round itself, so a Trader the coin would not have went to the pump beside it, and borrowed instead of paying back. `meant` says: what is pointed at is meant, also when it refuses.
+- **The files in `assets/card_art/finance/fina/` are coloured squares that hold a place.** Every card that is served is drawn by `scripts/art/finance/make.py`.
+
+**Tried, and did not work**
+
+- Foreclose in Vulture Fund for its two Crash: 80 of 100 against Old Money, 77 against Bear Raid. No Crash at all is wrong too: 30 against the Deep End.
+- Monopoly with a rent of 2, two copies, to lift Old Money: 62 over all, 76 against Bear Raid. One copy was never counted.
+- A second Compound Interest in Bear Raid: it helps on Hard, and on Regular Bear Raid then wins 69 against Old Money.
+- Choosing a list by 45 matches a pairing: three that looked mended fell back by 10 to 25 points on fresh deals. Take 100, and prove the pick on deals it was not picked by.
+- A mood for Regular, its weights a little off in each match: the table no more even over 9,000 matches, and Regular weaker.
+- More care before a face-down order on Hard: sending the cheapest Trader first is worth 6.7 points of chance less than what it does.
+
+=== minecraft
+## For whoever builds on
+
+- **The bot's weights cannot be made again from the repository** (`W`, `KEY`, `SPECIAL`, `MAT` in `src/ai/minecraft/bot.py`). They were fitted to who won in quick matches, then some were changed by hand; the scripts are on the branch `saved/cards-labs`, `coordinator/reports/next/kept/minecraft/`. Two things made the fit work: ten cards drawn at random in each match got another worth, or a card the bot never plays never gets one; and the weights were judged by matches, not by how well they foretold.
+- **A Creeper is worth -6 to the bot, and that is meant.** It goes up with its first strike. When it was worth more alive, a ready one inside a base struck 116 times of 214; now 99 of 113.
+- **A Lost Soul is worth 0.7 in the hand beside its price** (`HELD`). At 0 the bot throws it into lit lanes without a torch, at 1.5 it sits on it.
+- **Builder against Box of Horrors lies on two sides of even:** the Builder wins 59 of 100 on Hard and 44 on Regular. Whatever the lists, the two levels are 15 to 20 points apart there: count both before you touch either deck. The Builder's one Snow Golem is part of it; with two he won 69 on Hard.
+- **Count decks compiled and at the site's speed.** With a sixth of its time Hard plays another game: the Builder won 75 of 100 and the Raider 33.
+- **There is no recipe for a Bed.** When there was one, Beds were built by the score and matches stalled. The Bed has 6 health, since one TNT took a Bed of 4 by itself.
+- **After a change to `scene/land.js` or to the cameras in `scene/places.ts` run `scripts/minecraft-art/door.mjs` again.** Until the land is built in the browser, and wherever there is no WebGL, a painting of it made by that script stands there, and figures and squares are laid over it.
+
+**Tried, and did not work**
+
+- One world to dig through in place of the three lanes: whoever began won 92 of 100, or half the matches never ended.
+- Tuning the bot's weights by small random steps against itself: after 10,200 matches 42 of 100 against the ones set by hand. A second fit on twice the matches: 48 (2,464 matches).
+- A third Explore Map in the Miner for his third Strip Mine: 61 of 100 against the Builder on Hard, 39 against the Horrors on Regular.
+- Cards that need no dark, so that the Horrors are stuck less: they are, and win 47 of 100 on Regular after 54.
+- Naming a bad pairing after 100 matches: two that stood at 64 and 62 came to 56 and 54 after 290.
+
+=== pokemon
+## For whoever builds on
+
+- **What the bot never thinks of is cut away by card names.** `options()` in `src/ai/pokemon/think.py` drops moves before the policy sees them, on both levels and in every play-on; `MAIN` in `facts.py` names the attack a Pokémon is built up to where that is not its strongest. A new card needs a look at both, or the bot plays it badly and the deck looks weak: Chien-Pao once counted 20 points too low for it.
+- **Hard's Energy goes to whoever needs none when it is stalled and losing, and the cause is not in `weigh`.** All its play-ons are lost there, so every move is worth 0 and the policy's first thought decides. That policy does not know how to stall; it would have to be taught.
+- **Dragapult plays two Dragapult ex and three Night Stretcher, not three and two.** With the third it won 64 of 100 against Festival, so 57 (500 matches).
+- **For a first count of a list let the policy play alone:** `hard:deals=0` in `scripts/pokemon_lab.py`, 2,000 matches in 40 seconds compiled. For a single card it is a hint only, up to ten points off: prove a swap on Hard.
+- **A question with one answer is answered by the table** (`Pokemon.only`), but two kinds stay questions on purpose: whatever lays a Pokémon on the Bench, since its Prize cards lie there from then on, and "up to two".
+- **Charizard ex is a Darkness Pokémon, weak to Grass, in a deck of Fire Energy.** That is the printed card, and no slip.
+- **A new card whose picture stands in a frame goes into `FRAMED` in `Ground.tsx`,** with how far across the Pokémon stands. One that is missing there is cut and laid out as a picture that fills the card.
+
+**Tried, and did not work**
+
+- More thinking for Hard: four times the deals 48 of 100, twice the first moves 51, four turns ahead 54 (76 to 120 matches).
+- Weights fitted to who won, for a bot that adds up what lies on the table: 32 of 100 against the ones set by hand. What worked was a policy that learns from its own matches move by move (`pokemon_teach.py climb`).
+- One Mimikyu for the third Dragapult ex: Festival came to 56, and Charizard fell to 35. One bad pairing for another.
+- Mending Festival against Dragapult in Festival's own list: Precious Trolley 38, an Iono for a Nest Ball 38, two Iono 32, Fezandipiti ex for Arven 39, as served 36 (240 matches each). Its thin Bench of small Pokémon is what loses.
+- A rule that keeps Regular from standing with an empty Bench: 47 of 100 against the bot without it (440 matches).
+
+=== mtg
+## For whoever builds on
+
+- **Landfall keeps its four Earthbender Ascension, though it is the strongest deck on Hard** (about 60 of 100). Without them it wins 24 of 99 on Regular, and on Hard still 31 of 45 against Izzet, Dimir, Jeskai and Azorius. Four Sentinel of the Nameless City in their place made it weaker, and not evener.
+- **A card's effect must never find its own spell by asking "is this the same function".** A move is tried on a copy of the game, which has copied functions: the answer is no, and the card does nothing. `make_tiered_resolve` in `src/engine/tiered.py` still asks so in two places. No card at the table uses it; the first one with Tiered needs it mended first, by name, as `src/engine/spree.py` does it.
+- **"End the turn" on Ultima is done in `_end_the_turn` in `src/ai/mtg/port.py`, and only there.** `src/engine/turn.py` does not know it: whoever compares the two leaves matches with Ultima out.
+- **A new creature needs two entries that belong together:** `src/server/printings.json` names the printing its painting comes from, `frontend/src/table/games/mtg/outlines.json` holds the outline cut from that very painting. With another printing the outline cuts through the figure; without an outline the whole painting stands in a round.
+- **Whether a person is asked for an answer is read from the words of their card.** `src/ai/mtg/answers.py` sorts instants and abilities by patterns in the rules text; words it does not know count as a strike. Look up every new instant there, or the table stops at the wrong moments.
+- **Two orders are not asked of the player:** that of own abilities which trigger together, and that of cards put on the bottom by Stock Up and Accumulate Wisdom. Everything else is meant to do what is printed.
+- **Azorius and Jeskai lose to Dimir with an empty library, and not through weak play:** Dimir's demon leaves each side six cards, and the slow decks have drawn more.
+
+**Tried, and did not work**
+
+- Four times the search in its own turn: 27 of 60 against 28 of 60 on the same deals. Sixteen new worths for cards, lands and answers at once: none clear of luck (101 matches).
+- A judge learned from quick matches: it named the winner 70 times of 100 there and the hand-made one 61, and was worse on positions from Hard's own matches.
+- Elixir against the empty library: Azorius 47 of 100 against Dimir and not 28, but 5 to 7 points less against creature decks, and no better over the field (branch `saved/cards-mtg-design`).
+- Another list for Izzet: twelve lists, 38 to 43 of 100 over the field. What helps against creatures hurts against control.
+- A stricter or looser mulligan: hands with two to four lands that the rule sends back win 44 of 100 when kept and 41 when sent back (470 deals).
+
+=== draft
+## For whoever builds on
+
+- **The draft has a rules core of its own, `src/engine/draft_core.py`, and does not run on Magic's engine,** on which one match of Hard against Hard took 196 s. A rule or a card mended in one of them is not mended in the other. Only the page is shared, `frontend/src/table/magic/`.
+- **The levels differ at the draft as much as at the table.** A drafter with better ratings won 61.6 of 100 against the same player with the old ones (800 matches), while a Hard that saw the other hand won no more than one that did not. To make a level stronger or weaker begin with `EYES` in `src/ai/draft/drafter.py`.
+- **The ratings are fitted on how the decks lay before the first move** (`order` in the lines of `scripts/cube/play.py`). What a side has drawn by the end tells who won, since who lives longer draws more.
+- **Hard's attack with everything from a losing position is meant.** Played on 60 times each way, 72 such attacks won 55 of 100 and holding back 51.
+- **A new moment in the core's `STOPS` changes the computer's play too,** since the core asks both sides there. What only a person should be asked, or not be asked, belongs in `src/ai/draft/stops.py`.
+- **What the rules leave out:** X cannot be 0, and the order of own abilities that trigger together and of cards put on the bottom is not asked.
+
+**Tried, and did not work**
+
+- Playing matches on at random to choose between Hard's best lines: 50 of 100, and silly moves when it was trusted much. A deeper search, six guessed hands and eight replies against two and five: 49.6 (238 matches).
+- New weights for the worth of a position: one fit named the winner 70 times of 100 where the old one named 64, and won 54.6 (238 matches); a later one won 48.1 (1,222).
+- Another number of spells in a deck: 24 won 48.8, 22 won 48.6; twice the bonus for its plan 44.8 (1,040 matches each).
+- The same deal numbers for every pairing of the ready decks: a deck then has the same first hand against all nine others, and a number about opening hands rests on a ninth of the matches (one fell from 69 to 48).
+
+=== yugioh
+## For whoever builds on
+
+- **Hard hardly believes in a face-down Raigeki Break.** The card is in Goat Control, but the learned files do not know it, so Hard holds it for about ten times less likely than Bottomless Trap Hole. After every change of a deck run `scripts/table/duel_learn.py` again, and let the new files play the old ones.
+- **No deck holds Pot of Greed, on purpose.** There is no choice in it: Hard played it on the first turn from 99 of 100 first hands, and it is worth about ten matches of 100 to any deck.
+- **You can guess only at a card that has let something pass, and a wrong guess costs 1500.** When every face-down card could be guessed at each turn for 1000, it was done by reflex, three times a match, and right 47 times of 100.
+- **Hard sometimes leaves its field empty although it holds a monster, and that is right.** Stealth Bird held back won 73 of 100 and laid 60, Goblin Attack Force 18 and 6 (240 matches a move). So no rule "lay one on an empty field".
+- **Judge the decks only with the table's Hard, 300 tries.** The more the computer thinks, the less Burn wins: 70 of 100 with the quick player, 64 with 60 tries, 51 with 300.
+- **There are two sets of rules files with cards of the same names.** The table runs on `yugioh_core.py` and `yugioh_strike.py` in `src/engine/`, with `core_cards.py` and `core_decks.py`. `yugioh_turn.py`, `yugioh_combat.py` and `ygo_optimized.py` serve only the old sessions: a card mended there changes nothing at the table.
+
+**Tried, and did not work**
+
+- More tries for Hard: 1,200 against 150, 49 of 100. A tree over its own next moves 44, looking six turns ahead and not three 51 (240 matches).
+- A judge that knows which two decks play: it foretold the winner better and won 49 (320 matches).
+- Raigeki Break in Burn, to help Goat Control: on Regular Goat went from 31 to 36 against it, on Hard Warriors then won 66 of 163 against Burn.
+- A third Nobleman of Crossout in Goat Control: 38 to 41 against Burn, and Warriors against it from 54 to 61.
+- Swapping single cards and counting a small trial: one card is worth 1 to 3 points, so a hundred matches show nothing. Dragons against Monarchs stayed near 33 in eight versions of the list.

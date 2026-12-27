@@ -1,0 +1,911 @@
+{
+ "board": {
+  "turn": 21,
+  "active": "you",
+  "step": "attackers",
+  "you": {
+   "id": "p1",
+   "life": 9,
+   "hand": [
+    "c32",
+    "c17",
+    "c38"
+   ],
+   "hand_size": 3,
+   "library": 23,
+   "top": [],
+   "creatures": [
+    "c13",
+    "c40"
+   ],
+   "lands": [
+    "c22",
+    "c9",
+    "c24",
+    "c20",
+    "c19",
+    "c7",
+    "c10"
+   ],
+   "others": [],
+   "graveyard": [
+    "c14",
+    "c37",
+    "c27"
+   ],
+   "exile": [
+    "c23",
+    "c11"
+   ],
+   "pool": {},
+   "mana": {
+    "total": 4,
+    "W": 2,
+    "G": 2
+   },
+   "land_drop": true,
+   "bodies": [
+    "c32",
+    "c38"
+   ],
+   "first_lands": [
+    "c17"
+   ]
+  },
+  "foe": {
+   "id": "p2",
+   "life": 20,
+   "hand": [],
+   "hand_size": 2,
+   "library": 20,
+   "top": [],
+   "creatures": [
+    "c70",
+    "c59",
+    "c50",
+    "c72",
+    "t112",
+    "c54"
+   ],
+   "lands": [
+    "c62",
+    "c66",
+    "c56",
+    "c80",
+    "c43",
+    "c60",
+    "c53",
+    "c69",
+    "c48"
+   ],
+   "others": [
+    "c74"
+   ],
+   "graveyard": [
+    "c46",
+    "c41",
+    "c63"
+   ],
+   "exile": [],
+   "pool": {},
+   "mana": {
+    "total": 5,
+    "W": 3,
+    "U": 2
+   },
+   "land_drop": false,
+   "bodies": [],
+   "first_lands": []
+  },
+  "stack": [],
+  "combat": {
+   "by": "you",
+   "stage": "placing",
+   "lanes": [],
+   "result": {
+    "you": 9,
+    "foe": 20,
+    "dies": []
+   },
+   "strikes": [],
+   "could": [
+    {
+     "blocker": "c59",
+     "attacker": "c13",
+     "blocker_dies": true,
+     "attacker_dies": false
+    },
+    {
+     "blocker": "c54",
+     "attacker": "c13",
+     "blocker_dies": true,
+     "attacker_dies": false
+    }
+   ]
+  },
+  "ask": {
+   "kind": "attack",
+   "prompt": "",
+   "source": null,
+   "options": [],
+   "picked": [],
+   "least": 1,
+   "most": 1
+  },
+  "stops": {
+   "hold": true,
+   "you": [],
+   "foe": []
+  },
+  "cards": {
+   "c32": {
+    "name": "Banisher Priest",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Cleric",
+    "text": "When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.",
+    "cost": "{1}{W}{W}",
+    "value": 3,
+    "colors": [
+     "W"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/06823bf8-2fca-49e1-ba40-9b61c9ae55b3",
+    "face": "/api/pic/cube/face/06823bf8-2fca-49e1-ba40-9b61c9ae55b3",
+    "artist": "Willian Murai",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ]
+   },
+   "c17": {
+    "name": "Forest",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Forest",
+    "text": "({T}: Add {G}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "artist": "Christopher Rush"
+   },
+   "c38": {
+    "name": "Scavenging Ooze",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Ooze",
+    "text": "{G}: Exile target card from a graveyard. If it was a creature card, put a +1/+1 counter on this creature and you gain 1 life.",
+    "cost": "{1}{G}",
+    "value": 2,
+    "colors": [
+     "G"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/371ceb58-f498-4616-a7f0-eb118fe2e4ff",
+    "face": "/api/pic/cube/face/371ceb58-f498-4616-a7f0-eb118fe2e4ff",
+    "artist": "Austin Hsu",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "uses": [
+     {
+      "label": "Exile a card",
+      "cost": "{G}",
+      "tap": false
+     }
+    ]
+   },
+   "c13": {
+    "name": "Verdurous Gearhulk",
+    "types": [
+     "Artifact",
+     "Creature"
+    ],
+    "line": "Artifact Creature \u2014 Construct",
+    "text": "Trample\nWhen this creature enters, distribute four +1/+1 counters among any number of target creatures you control.",
+    "cost": "{3}{G}{G}",
+    "value": 5,
+    "colors": [
+     "G"
+    ],
+    "rarity": "special",
+    "art": "/api/pic/cube/art/39997212-6943-4094-a9f7-cbdfa8938090",
+    "face": "/api/pic/cube/face/39997212-6943-4094-a9f7-cbdfa8938090",
+    "artist": "Zack Stella",
+    "power": 8,
+    "toughness": 8,
+    "base": [
+     4,
+     4
+    ],
+    "keywords": [
+     "trample"
+    ],
+    "damage": 0,
+    "counters": {
+     "+1/+1": 4
+    }
+   },
+   "c40": {
+    "name": "Good-Fortune Unicorn",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Unicorn",
+    "text": "Whenever another creature you control enters, put a +1/+1 counter on that creature.",
+    "cost": "{1}{G}{W}",
+    "value": 3,
+    "colors": [
+     "W",
+     "G"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/49d68905-e13e-4751-b028-90c795c11cd5",
+    "face": "/api/pic/cube/face/49d68905-e13e-4751-b028-90c795c11cd5",
+    "artist": "Kee Lo",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "sick": true,
+    "damage": 0
+   },
+   "c22": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c9": {
+    "name": "Forest",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Forest",
+    "text": "({T}: Add {G}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "artist": "Christopher Rush",
+    "damage": 0,
+    "tapped": true
+   },
+   "c24": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c20": {
+    "name": "Forest",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Forest",
+    "text": "({T}: Add {G}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "artist": "Christopher Rush",
+    "damage": 0
+   },
+   "c19": {
+    "name": "Forest",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Forest",
+    "text": "({T}: Add {G}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "face": "/api/pic/cube/face/f20c89d9-71c9-45f5-a9cb-6e253b0a7cca",
+    "artist": "Christopher Rush",
+    "damage": 0
+   },
+   "c7": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c10": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c14": {
+    "name": "Swords to Plowshares",
+    "types": [
+     "Instant"
+    ],
+    "line": "Instant",
+    "text": "Exile target creature. Its controller gains life equal to its power.",
+    "cost": "{W}",
+    "value": 1,
+    "colors": [
+     "W"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/386ea9eb-abc1-4862-aa2d-8fb808d79490",
+    "face": "/api/pic/cube/face/386ea9eb-abc1-4862-aa2d-8fb808d79490",
+    "artist": "Jeff A. Menges"
+   },
+   "c37": {
+    "name": "Luminarch Aspirant",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Cleric",
+    "text": "At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/fe964e7e-e2c5-4263-889d-0a531eb51442",
+    "face": "/api/pic/cube/face/fe964e7e-e2c5-4263-889d-0a531eb51442",
+    "artist": "Mads Ahm",
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ]
+   },
+   "c27": {
+    "name": "Overrun",
+    "types": [
+     "Sorcery"
+    ],
+    "line": "Sorcery",
+    "text": "Creatures you control get +3/+3 and gain trample until end of turn. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)",
+    "cost": "{2}{G}{G}{G}",
+    "value": 5,
+    "colors": [
+     "G"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/0ad7a961-d3a1-471a-8472-8407d1057de0",
+    "face": "/api/pic/cube/face/0ad7a961-d3a1-471a-8472-8407d1057de0",
+    "artist": "Jeff Miracola"
+   },
+   "c23": {
+    "name": "Llanowar Elves",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Elf Druid",
+    "text": "{T}: Add {G}.",
+    "cost": "{G}",
+    "value": 1,
+    "colors": [
+     "G"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb",
+    "face": "/api/pic/cube/face/d4f1cc9e-4f99-4c26-ac1b-8ef069fa8ceb",
+    "artist": "Anson Maddocks",
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ]
+   },
+   "c11": {
+    "name": "Charming Prince",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Noble",
+    "text": "When this creature enters, choose one \u2014\n\u2022 Scry 2.\n\u2022 You gain 3 life.\n\u2022 Exile another target creature you own. Return it to the battlefield under your control at the beginning of the next end step.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "face": "/api/pic/cube/face/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "artist": "Randy Vargas",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "held_by": "Journey to Nowhere"
+   },
+   "c70": {
+    "name": "Thraben Inspector",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Soldier",
+    "text": "When this creature enters, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+    "cost": "{W}",
+    "value": 1,
+    "colors": [
+     "W"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/d140c3b7-ca78-483d-baeb-307b624fea8b",
+    "face": "/api/pic/cube/face/d140c3b7-ca78-483d-baeb-307b624fea8b",
+    "artist": "Matt Stewart",
+    "power": 1,
+    "toughness": 2,
+    "base": [
+     1,
+     2
+    ],
+    "damage": 0,
+    "tapped": true
+   },
+   "c59": {
+    "name": "Wall of Omens",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Wall",
+    "text": "Defender\nWhen this creature enters, draw a card.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/6e3510f5-e450-400b-98ea-341dbf212054",
+    "face": "/api/pic/cube/face/6e3510f5-e450-400b-98ea-341dbf212054",
+    "artist": "James Paick",
+    "power": 0,
+    "toughness": 4,
+    "base": [
+     0,
+     4
+    ],
+    "keywords": [
+     "defender"
+    ],
+    "damage": 0
+   },
+   "c50": {
+    "name": "Charming Prince",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Noble",
+    "text": "When this creature enters, choose one \u2014\n\u2022 Scry 2.\n\u2022 You gain 3 life.\n\u2022 Exile another target creature you own. Return it to the battlefield under your control at the beginning of the next end step.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "face": "/api/pic/cube/face/dcb94950-3f3e-4876-84f8-d5e4d9cfecee",
+    "artist": "Randy Vargas",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "damage": 0,
+    "tapped": true
+   },
+   "c72": {
+    "name": "Whirler Rogue",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Rogue Artificer",
+    "text": "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn.",
+    "cost": "{2}{U}{U}",
+    "value": 4,
+    "colors": [
+     "U"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/0feb66d2-c50f-4296-af2f-b374c57443b0",
+    "face": "/api/pic/cube/face/0feb66d2-c50f-4296-af2f-b374c57443b0",
+    "artist": "Winona Nelson",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "damage": 0,
+    "tapped": true,
+    "uses": [
+     {
+      "label": "Tap two artifacts: cannot be blocked",
+      "cost": "",
+      "tap": false
+     }
+    ]
+   },
+   "t112": {
+    "name": "Thopter",
+    "types": [
+     "Artifact",
+     "Creature"
+    ],
+    "line": "Token Artifact Creature \u2014 Thopter",
+    "text": "Flying",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/8f4e230e-f604-4803-9cbd-fd08d2863db4",
+    "face": "/api/pic/cube/face/8f4e230e-f604-4803-9cbd-fd08d2863db4",
+    "artist": "Volkan Ba\u01f5a",
+    "token": true,
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ],
+    "keywords": [
+     "flying"
+    ],
+    "damage": 0,
+    "tapped": true
+   },
+   "c54": {
+    "name": "Restoration Angel",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Angel",
+    "text": "Flash\nFlying\nWhen this creature enters, you may exile target non-Angel creature you control, then return that card to the battlefield under your control.",
+    "cost": "{3}{W}",
+    "value": 4,
+    "colors": [
+     "W"
+    ],
+    "rarity": "rare",
+    "art": "/api/pic/cube/art/c2ad8639-e586-47f4-baca-2a1af5aa281b",
+    "face": "/api/pic/cube/face/c2ad8639-e586-47f4-baca-2a1af5aa281b",
+    "artist": "Johannes Voss",
+    "power": 3,
+    "toughness": 4,
+    "base": [
+     3,
+     4
+    ],
+    "sick": true,
+    "keywords": [
+     "flash",
+     "flying"
+    ],
+    "damage": 0
+   },
+   "c62": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0,
+    "tapped": true
+   },
+   "c66": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole",
+    "damage": 0,
+    "tapped": true
+   },
+   "c56": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole",
+    "damage": 0,
+    "tapped": true
+   },
+   "c80": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole",
+    "damage": 0,
+    "tapped": true
+   },
+   "c43": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c60": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c53": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole",
+    "damage": 0
+   },
+   "c69": {
+    "name": "Plains",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Plains",
+    "text": "({T}: Add {W}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "face": "/api/pic/cube/face/b1623d57-4729-4796-b3f7-f1837a05c6ed",
+    "artist": "Jesper Myrfors",
+    "damage": 0
+   },
+   "c48": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "rarity": "common",
+    "art": "/api/pic/cube/art/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "face": "/api/pic/cube/face/90a57c0e-fa61-45ef-955d-d296403967d5",
+    "artist": "Mark Poole",
+    "damage": 0
+   },
+   "c74": {
+    "name": "Journey to Nowhere",
+    "types": [
+     "Enchantment"
+    ],
+    "line": "Enchantment",
+    "text": "When this enchantment enters, exile target creature.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "cost": "{1}{W}",
+    "value": 2,
+    "colors": [
+     "W"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/09cfe585-8a55-4b27-89e0-dfb6946fe1f3",
+    "face": "/api/pic/cube/face/09cfe585-8a55-4b27-89e0-dfb6946fe1f3",
+    "artist": "Warren Mahy",
+    "damage": 0,
+    "held": [
+     "c11"
+    ]
+   },
+   "c46": {
+    "name": "Attended Knight",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Knight",
+    "text": "First strike\nWhen this creature enters, create a 1/1 white Soldier creature token.",
+    "cost": "{2}{W}",
+    "value": 3,
+    "colors": [
+     "W"
+    ],
+    "rarity": "common",
+    "art": "/api/pic/cube/art/c0f5cb3f-c27d-4b35-930f-00d806393796",
+    "face": "/api/pic/cube/face/c0f5cb3f-c27d-4b35-930f-00d806393796",
+    "artist": "Seb McKinnon",
+    "power": 2,
+    "toughness": 2,
+    "base": [
+     2,
+     2
+    ],
+    "keywords": [
+     "first strike"
+    ]
+   },
+   "c41": {
+    "name": "Reflector Mage",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Human Wizard",
+    "text": "When this creature enters, return target creature an opponent controls to its owner's hand. That creature's owner can't cast spells with the same name as that creature until your next turn.",
+    "cost": "{1}{W}{U}",
+    "value": 3,
+    "colors": [
+     "W",
+     "U"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/9473fe01-83f6-4432-ab01-f7953d2ca904",
+    "face": "/api/pic/cube/face/9473fe01-83f6-4432-ab01-f7953d2ca904",
+    "artist": "Willian Murai",
+    "power": 2,
+    "toughness": 3,
+    "base": [
+     2,
+     3
+    ]
+   },
+   "c63": {
+    "name": "Soulherder",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Spirit",
+    "text": "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on this creature.\nAt the beginning of your end step, you may exile another target creature you control, then return that card to the battlefield under its owner's control.",
+    "cost": "{1}{W}{U}",
+    "value": 3,
+    "colors": [
+     "W",
+     "U"
+    ],
+    "rarity": "uncommon",
+    "art": "/api/pic/cube/art/ea23111b-ccc1-4d5c-a9d2-9db14c728820",
+    "face": "/api/pic/cube/face/ea23111b-ccc1-4d5c-a9d2-9db14c728820",
+    "artist": "Seb McKinnon",
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "send:c13",
+   "label": "Verdurous Gearhulk attacks",
+   "kind": "send",
+   "source": "c13",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "go:attack",
+   "label": "No attack",
+   "kind": "attack",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"cast\",\"c32\"]",
+   "label": "Cast Banisher Priest",
+   "kind": "cast",
+   "source": "c32",
+   "targets": [],
+   "disabled_reason": "Not during the fight"
+  },
+  {
+   "id": "[\"land\",\"c17\"]",
+   "label": "Play Forest",
+   "kind": "land",
+   "source": "c17",
+   "targets": [],
+   "disabled_reason": "Not during the fight"
+  },
+  {
+   "id": "[\"cast\",\"c38\"]",
+   "label": "Cast Scavenging Ooze",
+   "kind": "cast",
+   "source": "c38",
+   "targets": [],
+   "disabled_reason": "Not during the fight"
+  },
+  {
+   "id": "hold",
+   "label": "Ask you only where it matters",
+   "kind": "hold",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  }
+ ],
+ "over": false
+}

@@ -1,0 +1,22 @@
+far: three heavy things run on machine 4, yours waits for a place
+You can still pay for Buzzsaw Arm, so weld it on too.
+c56 0..108 656..752
+c58 94..202 656..752
+c79 188..296 656..752
+c41 282..390 656..752
+x 20: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 44: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 68: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 92: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 116: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 140: under c56, down raises c56, up leaves  | Costs 6, you have 1
+x 164: under c58, down raises c58, up leaves  | 
+x 188: under c58, down raises c58, up leaves  | 
+x 212: under c58, down raises c58, up leaves  | 
+x 236: under c79, down raises c79, up leaves  | Costs 4, you have 1
+x 260: under c79, down raises c79, up leaves  | Costs 4, you have 1
+x 284: under c79, down raises c79, up leaves  | Costs 4, you have 1
+x 308: under c41, down raises c41, up leaves  | Costs 2, you have 1
+x 332: under c41, down raises c41, up leaves  | Costs 2, you have 1
+x 356: under c41, down raises c41, up leaves  | Costs 2, you have 1
+x 380: under t-hand clk-hand, down raises c41, up leaves  | Costs 2, you have 1

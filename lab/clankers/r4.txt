@@ -1,1 +1,0 @@
-hard:tries=60,ahead=2,end=j1_30.json v hard (mirror): 0.500 +-0.112 of 80 | bulwark 0.40(20) ethos 0.60(20) forge 0.60(20) mirth 0.40(20) | turns 11 | ms/move 23 (longest 1103) v 6 (longest 521) | 28s

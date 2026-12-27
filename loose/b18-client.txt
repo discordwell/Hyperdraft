@@ -1,9 +1,0 @@
- FAIL  src/table/magic/board.test.tsx > mtg, while it waits for your answer > the line from their ability to your creature lies in no box of the board, which may be moved or filtered and would carry it off
-type check: exit 0
- Test Files  1 failed | 57 passed (58)
-      Tests  1 failed | 596 passed | 1 skipped (598)
-   Duration  135.90s (transform 106.56s, setup 85.66s, collect 200.09s, tests 316.98s, environment 160.77s, prepare 50.03s)
- Test Files  57 passed (57)
-      Tests  458 passed (458)
-   Duration  83.78s (transform 68.11s, setup 52.89s, collect 88.12s, tests 219.02s, environment 109.03s, prepare 32.29s)
-whole output: /tmp/client-tests-lEjN40

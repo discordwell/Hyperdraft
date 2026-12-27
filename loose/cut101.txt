@@ -1,5 +1,0 @@
-build 101 = a4f753c566307450548ccccd8a392df4931dc8cd
-changed on the server: src/wiki/about/scp.py src/wiki/scp.py 
-older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
-0 names gone from all of src/cards
-matches: cats phone depths desk scp phone clankers desk finance phone minecraft desk kindling phone draft desk hearthstone phone pokemon desk mtg phone yugioh desk

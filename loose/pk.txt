@@ -1,0 +1,12 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.evaluate: Target page, context or browser has been closed
+    at now (~/tools/play.mjs:21:24)
+    at mine (~/tools/play.mjs:22:76)
+    at ~/tools/play.mjs:59:13 {
+  log: []
+}
+
+Node.js v24.24.0

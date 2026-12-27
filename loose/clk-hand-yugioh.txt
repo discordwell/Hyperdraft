@@ -1,8 +1,0 @@
-dealt {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ Undo | Next","marked":0}
-6 cards
-first {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ UndoNothing to undo | Put back","marked":0}
-three {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ UndoNothing to undo | Put back","marked":0}
-third taken off {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ UndoNothing to undo | Put back","marked":0}
-pressed {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ UndoNothing to undo | End turn","marked":0}
-after {"last":7,"hand":["Elemental HERO Wildheart","Ring of Destruction","Don Zaloog","Premature Burial","Heavy Storm","Elemental HERO Stratos"],"moves":"summon,set,play,end","end":"↶ UndoNothing to undo | End turn","marked":0}
-problems []

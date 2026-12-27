@@ -1,0 +1,28 @@
+{
+  "seed": 226,
+  "before": [{ "kind": "done" }],
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Burn Golden Oath, and it gives 1 mana every turn.", "do": { "kind": "burn", "card": "Golden Oath" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "Burn a card, and it gives 1 mana every turn.", "do": { "kind": "burn" } }] },
+    { "say": "Spend that mana on one of the cards you kept.", "do": { "kind": "play", "at": "table" }, "or": [{ "kind": "play" }] },
+    { "say": "Burn Muster, and its Ember puts a small soldier on your side.", "do": { "kind": "burn", "card": "Muster" }, "or": [{ "kind": "burn" }],
+      "else": [{ "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You can burn only one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Burn a third card, because you still have little mana.", "do": { "kind": "burn" },
+      "else": [{ "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You can burn only one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Take {card} back, for each turn in the hearth made it 1 cheaper.", "do": { "kind": "take", "card": "you.back" }, "or": [{ "kind": "take" }],
+      "else": [
+        { "say": "You have mana left, so play another card.", "do": { "kind": "play", "at": "table" } },
+        { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
+        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
+    { "say": "Its mana is gone now, so play {card} on a minion of yours.", "do": { "kind": "play", "card": "it", "at": "you.minions" },
+      "else": [{ "say": "Its mana is gone now, so play {card}.", "do": { "kind": "play", "card": "it" } }] }
+  ]
+}

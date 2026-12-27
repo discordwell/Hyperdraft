@@ -1,6 +1,0 @@
-mtg-02 desk
-mtg-04 desk
-mtg-06 phone
-draft-05 desk
-draft-04 desk
-draft-02 phone

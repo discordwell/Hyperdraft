@@ -1,9 +1,0 @@
-cats-ticket [~+4|] 25x16 @256,110 -> With this move their house gets 4 to 8 points, mostly 4. It hangs on the cat that meets yours.
-cats-more [|] 21x12 @225,89 -> they choose +4 to 8 With this move their house gets 4 to 8 points. They still choose something then.
-cats-ticket [they choose +4 to 8|] 48x48 @195,118 -> they choose +4 to 8 With this move their house gets 4 to 8 points. They still choose something then.
-cats-next [|] 28x34 @116,79 -> Their next cat: +2 It is 2 better, in the next trick alone.
-cats-more [|] 32x16 @145,327 -> Your points: 4 4 from what cats did in earlier rounds.
-B [beaten by 3/3|] 68x26 @38,269 -> beaten by 3/3 3 of the 3 cats that may lie under the blanket beat yours here.
-cats-rival [Madam Inkblot|] 30x30 @89,269 -> Madam Inkblot Sneaky: Leads under a blanket: nobody sees it until it is answered. When she wins, they may send one of their cats away for 4 points. Sacrifices were made.
-cats-rival [Knives|] 30x30 @119,269 -> Knives Sneaky: Leads under a blanket: nobody sees it until it is answered. When she loses, your cat that beat her runs off. Yes, the name fits. No, do not pet her.
-cats-rival [The Cat Burglar|] 30x30 @148,269 -> The Cat Burglar Sneaky: Leads under a blanket: nobody sees it until it is answered. When she wins, they take one cat from your house. She was never here. Neither was your cat.

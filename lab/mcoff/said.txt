@@ -1,0 +1,9 @@
+1 off the side: 21Ravager44 .t-thing -50..36
+2 off the side: 21Ravager44 .t-thing -50..36
+3 off the side: 21Ravager44 .t-thing -50..36
+4 off the side: 21Ravager44 .t-thing -50..36
+5 off the side: 21Ravager44 .t-thing -50..36
+6 off the side: 21Ravager44 .t-thing -107..-21 | off the side: 21Ravager44 .t-thing -49..36
+7 off the side: 21Ravager44 .t-thing -165..-79 | off the side: 21Ravager44 .t-thing -108..-22 | off the side: 1Zombie23 .t-thing -50..36
+8 off the side: 21Ravager44 .t-thing -165..-79 | off the side: 21Ravager44 .t-thing -108..-22 | off the side: 1Zombie23 .t-thing -50..36
+9 off the side: 11Creeper Ambush .t-thing 353..439

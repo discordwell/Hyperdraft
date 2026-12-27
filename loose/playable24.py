@@ -1,0 +1,7 @@
+import sys
+from pathlib import Path
+sha, checks = sys.argv[1], sys.argv[2]
+line = f"""PLAYABLE: cards/main {sha}: no page blinks any more, and every game is heard. New: 1. From the shelf to a door to a table one page opens out of the last; no blank or dark page stands between, and the end of a match stands up from the table. 2. Magic (loom, shears, a fire in a stone hall) and the draft (rails, china, cards on linen in the dining car) have sounds of their own: all twelve do now. 3. The first hand is dealt card by card in Nine Fires, Pokemon, Finance and Yu-Gi-Oh!, each heard as it touches. 4. Clankers begins with a first lesson on the table, six small steps with Skip (as Kindling does); robots walk to their places, land with their weight and stand on springs. 5. Cats: five houses trade a cat or two, no house beats another more than 59 of 100 on Hard; the losing house goes dark. 6. Yu-Gi-Oh!: your turn comes over the court as light, a stone turned up turns over. Finance: a Trader comes down limp and fills with air. Depths: the boats come up out of the dark. SCP: heat is seen to come. 7. Nine Fires on Fast: their hero's blow is drawn again. Weak: 8. The sounds are still a little soft beside another game in the next tab, and short blows thin: a second pass is at work. 9. Cats on Regular: Shadow Cats win 38 of 100. ({checks})"""
+p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
+i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
+p.write_text('\n'.join(L)); print(len(line))

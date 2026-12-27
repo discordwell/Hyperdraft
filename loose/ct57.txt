@@ -1,8 +1,0 @@
-AssertionError: expected 'That shadow is a boat of theirs, so s…' to match /look at it/
- FAIL  src/table/games/depths/told.test.ts > tells somebody who is fired at what to do, at whatever step the first lesson stands
-type check: exit 0
- Test Files  1 failed | 29 passed (30)
-      Tests  1 failed | 368 passed (369)
-   Duration  24.22s (transform 12.88s, setup 4.53s, collect 23.68s, tests 40.65s, environment 10.18s, prepare 2.79s)
-tests: exit 1
-whole output: /tmp/client-tests-fpjYLQ

@@ -1,9 +1,0 @@
-on machine 1 (0 is this one), where the line is shortest
-AssertionError: expected [ 'Bolt', undefined ] to deeply equal [ 'Rock', undefined ]
- FAIL  src/table/Match.test.tsx > a match in the page > a finger that reads a card and goes on along the hand reads the next, and up out of it takes that one
-type check: exit 0
- Test Files  1 failed | 131 passed (132)
-      Tests  1 failed | 1405 passed (1406)
-   Duration  171.27s (transform 19.91s, setup 25.06s, collect 53.89s, tests 448.05s, environment 50.68s, prepare 16.28s)
-tests: exit 1
-whole output: /tmp/client-tests-ceMDZ9

@@ -1,4 +1,0 @@
-FAILED tests/finance/test_wiki.py::test_the_signs_as_the_wiki_tells_it - Asse...
-5353 tests dealt:
-1 failed, 2676 passed in 636.33s (0:10:36)
-2675 passed, 1 skipped in 263.71s (0:04:23)

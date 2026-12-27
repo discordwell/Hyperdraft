@@ -1,4 +1,0 @@
-won desk seed 2 turn 11 d7cf642ec1414500
-  over {"won":true,"cause":"Salvager-7","turns":11,"broke":false}
-  told: You wonSalvager-7 brought Bulwark's workshop downSalvager-7 2 hits their workshop for 4Again on RegularOther decksLook back
-  log: 

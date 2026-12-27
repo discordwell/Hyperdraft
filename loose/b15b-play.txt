@@ -1,4 +1,0 @@
-pokemon desk: "moves": 48, "over": { "won": false, "cause": "prizes", "turns": 15, "broke": false }, "pressed": 78, "previews": 51, "preview_ms": { "median": 79, "worst": 140 }, "wrong": {}}
-pokemon phone: "moves": 55, "over": { "won": false, "cause": "prizes", "turns": 17, "broke": false }, "pressed": 84, "previews": 68, "preview_ms": { "median": 74, "worst": 98 }, "wrong": { "could not be made on the board: attack (Photon Blaster: 220 damage to Gardevoir ex (270 → 50))": 1 }}
-pokemon phone: node:internal/modules/run_main:107 triggerUncaughtException( ^page.waitForSelector: Timeout 20000ms exceeded.Call log: - waiting for locator('.t-play') to be visible at ~/tools/play.mjs:19:51 { log: [ " - waiting for locator('.t-play') to be visible" ], name: 'TimeoutError'}Node.js v24.24.0
-kindling desk: "moves": 40, "over": null, "pressed": 100, "previews": 42, "preview_ms": { "median": 98, "worst": 159 }, "wrong": {}}

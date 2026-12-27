@@ -1,0 +1,42 @@
+
+ RUN  v2.1.9 ~/wt/mend2-draft/frontend
+
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/table/games/draft/run/piles.test.tsx (1 test) 304ms
+   ✓ shows the card itself in the pile until the picture of its slice has come 303ms
+stderr | src/shelf/Shelf.test.tsx > the shelf > has the roguelikes first, then the card games under the link to them
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/draft/run/touch.test.tsx (5 tests) 1232ms
+   ✓ a finger that stays on a sign is told what it means, and presses nothing 607ms
+stderr | src/table/games/draft/run/tutorial.test.tsx > lights the colours one has, and lets the others be taken as well
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+stderr | src/table/games/draft/run/Build.test.tsx > the card that was won cannot be put into the deck
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/table/games/draft/run/Build.test.tsx (3 tests) 1939ms
+   ✓ the card that was won cannot be put into the deck 1508ms
+   ✓ a finger sees the card before it moves it, and what that does to the lands; Undo takes it back 371ms
+ ✓ src/table/games/draft/run/tutorial.test.tsx (4 tests) 3179ms
+   ✓ lights the colours one has, and lets the others be taken as well 2210ms
+   ✓ is said in no other draft, and one press of Skip ends it for good 943ms
+ ✓ src/shelf/Shelf.test.tsx (34 tests) 9367ms
+   ✓ the shelf > has the roguelikes first, then the card games under the link to them 1852ms
+   ✓ the shelf > has the best large, whatever the site lists first, and the rest small after them, a new one last 578ms
+   ✓ the shelf > stands with every card game that has a board when nothing on the server answers 450ms
+   ✓ the shelf > says under its picture what is new in a game, until it is opened, and again when something newer comes 831ms
+   ✓ the shelf > tells somebody who comes for the first time nothing of what is new, and which game to press 1110ms
+   ✓ a card game on the shelf > begins a draft with its packs, and goes on at its table between two matches 1629ms
+
+ Test Files  5 passed (5)
+      Tests  47 passed (47)
+   Start at  06:02:35
+   Duration  19.07s (transform 13.24s, setup 2.64s, collect 34.24s, tests 16.02s, environment 5.06s, prepare 1.81s)
+
+exit 0

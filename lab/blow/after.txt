@@ -1,4 +1,0 @@
-== hearthstone
-41 movements, 16 of attackers; begins late by (0, 54, 152, 'over 50:', 8)
-== yugioh
-291 movements, 9 of attackers; begins late by (18, 49, 64, 'over 50:', 3)

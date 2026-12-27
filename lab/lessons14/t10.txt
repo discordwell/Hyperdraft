@@ -1,0 +1,70 @@
+  (1) Burn The Field Marshal, and it gives 1 mana every turn.   [2 moves]
+      you: Burn The Field Marshal no. 1
+  (2) Spend that mana on one of the cards you kept.   [4 moves]
+      you: Play Silver Lancer
+  (3) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Burn Thorn or Seed
+      foe: Play Hearth Keeper
+      foe: Burn Wild Swing
+      foe: End turn
+  (3) Burn Golden Oath, and its Ember makes your minion stronger   [1 moves]
+      you: Burn Golden Oath, Ember on your Silver Lancer (3/1)
+  (4) You have mana left, so play another card.   [6 moves]
+      you: Play Candle Priestess
+  (4) Your minion can attack now, their minions or their hero.   [2 moves]
+      you: Your Silver Lancer (4/2) attacks the enemy hero
+  (4) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Play Wild Swing on Candle Priestess (2/4)
+      foe: Burn Red Sky Dragon, Ember on Silver Lancer (4/2)
+      foe: Take back Shape Walker
+      foe: Play Shape Walker: 4/7 with Taunt
+      foe: Its own Hearth Keeper (3/5) attacks Lady Shirogane
+      foe: End turn
+  (4) Burn a third card, because you still have little mana.   [8 moves]
+      you: Burn Banner Bearer
+  (5) You have mana left, so play another card.   [11 moves]
+      you: Play Wandering Healer no. 1 on your hero
+  (5) You have mana left, so play another card.   [1 moves]
+      you: Play Loyal Hound
+  (5) You burn or take back one card a turn, so end your turn.   [1 moves]
+      you: End turn
+      foe: Its own Shape Walker (4/7) attacks Wandering Healer (3/3)
+      foe: Its own Hearth Keeper (3/5) attacks Loyal Hound (1/2)
+      foe: Play Ashborn Falconer
+      foe: Burn The Old River
+      foe: Burn Forest Kirin
+      foe: Play Ember Mountain
+      foe: End turn
+  (5) Take The Field Marshal back, for each turn in the hearth made it 1 cheaper.   [1 moves]
+      you: Take back The Field Marshal
+  (6) Its mana is gone now, so play The Field Marshal.   [1 moves]
+      you: Play The Field Marshal no. 2
+ME  End turn life 30 26 mana 0 0
+      THEY Take back The Old River life 30 26 mana 0 7
+      THEY Play The Old River life 30 26 mana 0 6
+      THEY Its own Ember Mountain (8/8) attacks The Field Marshal (5/5) life 30 26 mana 0 0
+      THEY Its own Shape Walker (4/4) attacks Lady Shirogane life 30 26 mana 0 0
+      THEY Burn Spring Rain life 26 26 mana 0 0
+      THEY Its own Hearth Keeper (3/4) attacks Lady Shirogane life 26 26 mana 0 1
+      THEY Its own Ashborn Falconer (3/2) attacks Lady Shirogane life 23 26 mana 0 1
+      THEY End turn life 20 26 mana 0 1
+ME  Play Lay Down Arms on The Old River (9/9) life 20 26 mana 3 0
+ME  Burn Wandering Healer life 20 26 mana 1 0
+ME  Play Banner Bearer life 23 26 mana 2 0
+ME  End turn life 23 26 mana 0 0
+      THEY Play Grandfather Tree: Restore 8 Health to your hero life 23 26 mana 0 7
+      THEY Its own Ember Mountain (8/3) attacks Lady Shirogane life 23 30 mana 0 2
+      THEY Its own Shape Walker (4/4) attacks Lady Shirogane life 15 30 mana 0 2
+      THEY Its own Hearth Keeper (3/4) attacks Lady Shirogane life 11 30 mana 0 2
+      THEY Its own Ashborn Falconer (3/2) attacks Lady Shirogane life 8 30 mana 0 2
+      THEY Its own The Old River (1/1) attacks Lady Shirogane life 5 30 mana 0 2
+      THEY End turn life 4 30 mana 0 2
+ME  Play Break of Day life 4 30 mana 4 0
+ME  Burn Coal Thrower, Ember on Ember Mountain (8/1) life 4 28 mana 0 0
+ME  Play Loyal Hound life 4 28 mana 1 0
+ME  Its own Banner Bearer (2/2) attacks Shape Walker (4/2) life 4 28 mana 0 0
+ME  End turn life 4 28 mana 0 0
+      THEY Play The Green Star life 4 28 mana 0 8
+False

@@ -1,0 +1,6 @@
+type check: exit 0
+ Test Files  20 passed (20)
+      Tests  416 passed (416)
+   Duration  61.57s (transform 9.19s, setup 1.68s, collect 6.12s, tests 91.44s, environment 3.59s, prepare 1.13s)
+tests: exit 0
+whole output: /tmp/client-tests-90a9nN

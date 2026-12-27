@@ -1,0 +1,775 @@
+{
+ "board": {
+  "turn": 8,
+  "round": 4,
+  "active": "you",
+  "depths": [
+   {
+    "name": "Surface",
+    "lit": true,
+    "look": 0,
+    "cold": [],
+    "flare": false
+   },
+   {
+    "name": "Periscope",
+    "lit": false,
+    "look": 1,
+    "cold": [],
+    "flare": false
+   },
+   {
+    "name": "Mid",
+    "lit": false,
+    "look": 2,
+    "cold": [],
+    "flare": false
+   },
+   {
+    "name": "Deep",
+    "lit": false,
+    "look": 3,
+    "cold": [],
+    "flare": false
+   },
+   {
+    "name": "Crush",
+    "lit": false,
+    "look": 4,
+    "cold": [],
+    "flare": false
+   }
+  ],
+  "light": 0,
+  "light_sinks_in": 3,
+  "room": 6,
+  "cap": 10,
+  "you": {
+   "flagship": "f1",
+   "flagship_at": "depth_2",
+   "hull": 21,
+   "hull_max": 25,
+   "torpedoes": 7,
+   "sonar": 3,
+   "torpedoes_a_turn": 3,
+   "sonar_a_turn": 2,
+   "hand": [
+    "b6",
+    "b7",
+    "b9"
+   ],
+   "hand_size": 3,
+   "library": 21,
+   "boats": [
+    "f1",
+    "b5",
+    "b8",
+    "b4"
+   ],
+   "standing": [],
+   "wreck": [
+    "b3",
+    "b2",
+    "b1"
+   ],
+   "shots": 0,
+   "unguarded": false,
+   "stand_ins": [
+    "b6"
+   ]
+  },
+  "foe": {
+   "flagship": "f0",
+   "flagship_at": "depth_3",
+   "hull": 24,
+   "hull_max": 25,
+   "torpedoes": 5,
+   "sonar": 5,
+   "torpedoes_a_turn": 3,
+   "sonar_a_turn": 2,
+   "hand": [],
+   "hand_size": 4,
+   "library": 21,
+   "boats": [
+    "f0",
+    "a4",
+    "a2"
+   ],
+   "standing": [
+    "a6"
+   ],
+   "wreck": [
+    "a7",
+    "a5"
+   ],
+   "shots": 0,
+   "unguarded": false
+  },
+  "shot": null,
+  "cards": {
+   "b6": {
+    "name": "Long Hunter",
+    "kind": "boat",
+    "torpedoes": 5,
+    "sonar": 0,
+    "power": 5,
+    "hull": 5,
+    "top": 0,
+    "floor": 3,
+    "keys": [
+     "Homing"
+    ],
+    "text": "When you fire it and it hits the Flagship, draw 2 cards.",
+    "art": "card/depths/submarine_fleet/type_ix_long_hunter.png",
+    "price": [
+     5,
+     0
+    ],
+    "waits": true,
+    "there": [
+     {
+      "power": 5,
+      "left": 5,
+      "loaded": true,
+      "seen": true
+     },
+     {
+      "power": 6,
+      "left": 5,
+      "loaded": true,
+      "seen": false
+     },
+     {
+      "power": 5,
+      "left": 5,
+      "loaded": true,
+      "seen": false
+     },
+     {
+      "power": 5,
+      "left": 5,
+      "loaded": true,
+      "seen": false
+     },
+     null
+    ]
+   },
+   "b7": {
+    "name": "Periscope Sweep",
+    "kind": "order",
+    "torpedoes": 0,
+    "sonar": 1,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "Find a dark boat. Draw a card.",
+    "art": "card/depths/submarine_fleet/periscope_sweep.png",
+    "price": [
+     0,
+     1
+    ],
+    "waits": false
+   },
+   "b9": {
+    "name": "Wolfpack Doctrine",
+    "kind": "standing",
+    "torpedoes": 3,
+    "sonar": 0,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "All your boats have +1 power for each shot your side has already fired this turn, on top of Pack.",
+    "art": "card/depths/submarine_fleet/pack_mind_officer.png",
+    "price": [
+     3,
+     0
+    ],
+    "waits": false
+   },
+   "f1": {
+    "name": "Flagship Fenris",
+    "kind": "boat",
+    "torpedoes": 0,
+    "sonar": 0,
+    "power": 2,
+    "hull": 25,
+    "top": 0,
+    "floor": 3,
+    "keys": [
+     "Pack"
+    ],
+    "text": "",
+    "art": "card/depths/submarine_fleet/shadow_vector.png",
+    "depth": 2,
+    "seen": true,
+    "known": true,
+    "contact": 0,
+    "damage": 4,
+    "loaded": true,
+    "paid": [
+     0,
+     0
+    ],
+    "look": 0,
+    "flagship": true,
+    "left": 21,
+    "fresh": false,
+    "moved": false,
+    "waits": false,
+    "aims": {
+     "f0": {
+      "damage": 1,
+      "loss": 1,
+      "hull_left": {
+       "f0": 23
+      },
+      "steps_in": false,
+      "guards": {
+       "a2": {
+        "takes": 1,
+        "back": 1,
+        "hull_left": {
+         "f1": 20,
+         "a2": 1
+        }
+       }
+      }
+     },
+     "a2": {
+      "damage": 1,
+      "loss": 1,
+      "hull_left": {
+       "a2": 1
+      },
+      "steps_in": false,
+      "guards": {
+       "a2": {
+        "takes": 1,
+        "back": 1,
+        "hull_left": {
+         "f1": 20,
+         "a2": 1
+        }
+       }
+      }
+     }
+    },
+    "dive": 1,
+    "they_know_it": true,
+    "steps_in": true
+   },
+   "b5": {
+    "name": "Sea Scout",
+    "kind": "boat",
+    "torpedoes": 1,
+    "sonar": 0,
+    "power": 1,
+    "hull": 1,
+    "top": 0,
+    "floor": 3,
+    "keys": [],
+    "text": "When launched, find a dark boat.",
+    "art": "card/depths/submarine_fleet/sea_wolf_scout.png",
+    "depth": 0,
+    "seen": true,
+    "known": true,
+    "contact": 1,
+    "damage": 0,
+    "loaded": true,
+    "paid": [
+     1,
+     0
+    ],
+    "look": 0,
+    "flagship": false,
+    "left": 1,
+    "fresh": false,
+    "moved": false,
+    "waits": false,
+    "aims": {
+     "a4": {
+      "damage": 1,
+      "loss": 0,
+      "hull_left": {
+       "a4": 0
+      },
+      "steps_in": false,
+      "guards": {}
+     }
+    },
+    "dive": 1,
+    "they_know_it": true,
+    "steps_in": true
+   },
+   "b8": {
+    "name": "Pack Leader",
+    "kind": "boat",
+    "torpedoes": 3,
+    "sonar": 0,
+    "power": 2,
+    "hull": 4,
+    "top": 0,
+    "floor": 3,
+    "keys": [],
+    "text": "Your other boats at its depth have +1 power.",
+    "art": "card/depths/submarine_fleet/diesel_electric_sub.png",
+    "depth": 1,
+    "seen": false,
+    "known": true,
+    "contact": 2,
+    "damage": 0,
+    "loaded": true,
+    "paid": [
+     3,
+     0
+    ],
+    "look": 1,
+    "flagship": false,
+    "left": 4,
+    "fresh": false,
+    "moved": true,
+    "waits": false,
+    "aims": {
+     "a4": {
+      "damage": 1,
+      "loss": 1,
+      "hull_left": {
+       "a4": 0
+      },
+      "steps_in": false,
+      "guards": {}
+     }
+    },
+    "dive": 1,
+    "they_know_it": true,
+    "steps_in": true
+   },
+   "b4": {
+    "name": "Wolf Cub",
+    "kind": "boat",
+    "torpedoes": 1,
+    "sonar": 0,
+    "power": 1,
+    "hull": 2,
+    "top": 0,
+    "floor": 3,
+    "keys": [
+     "Pack"
+    ],
+    "text": "",
+    "art": "card/depths/submarine_fleet/u_boat_wolf_cub.png",
+    "depth": 3,
+    "seen": false,
+    "known": true,
+    "contact": 4,
+    "damage": 0,
+    "loaded": true,
+    "paid": [
+     1,
+     0
+    ],
+    "look": 3,
+    "flagship": false,
+    "left": 2,
+    "fresh": true,
+    "moved": false,
+    "waits": true,
+    "aims": {},
+    "dive": 1,
+    "they_know_it": false,
+    "steps_in": true
+   },
+   "b3": {
+    "name": "Saturation Strike",
+    "kind": "order",
+    "torpedoes": 0,
+    "sonar": 1,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "This turn nobody can guard against your shots.",
+    "art": "card/depths/submarine_fleet/torpedo_spread.png",
+    "price": [
+     0,
+     1
+    ],
+    "waits": false
+   },
+   "b2": {
+    "name": "Saturation Strike",
+    "kind": "order",
+    "torpedoes": 0,
+    "sonar": 1,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "This turn nobody can guard against your shots.",
+    "art": "card/depths/submarine_fleet/torpedo_spread.png",
+    "price": [
+     0,
+     1
+    ],
+    "waits": false
+   },
+   "b1": {
+    "name": "Sea Scout",
+    "kind": "boat",
+    "torpedoes": 1,
+    "sonar": 0,
+    "power": 1,
+    "hull": 1,
+    "top": 0,
+    "floor": 3,
+    "keys": [],
+    "text": "When launched, find a dark boat.",
+    "art": "card/depths/submarine_fleet/sea_wolf_scout.png",
+    "price": [
+     1,
+     0
+    ],
+    "waits": true
+   },
+   "f0": {
+    "name": "Flagship Umbra",
+    "kind": "boat",
+    "torpedoes": 0,
+    "sonar": 0,
+    "power": 2,
+    "hull": 25,
+    "top": 0,
+    "floor": 3,
+    "keys": [
+     "Silent"
+    ],
+    "text": "Your other boats have +2 power while they are dark.",
+    "art": "card/depths/submarine_fleet/pressure_hull_veteran.png",
+    "across": "Their other boats have +2 power while they are dark.",
+    "depth": 3,
+    "seen": true,
+    "known": true,
+    "contact": 0,
+    "damage": 1,
+    "loaded": false,
+    "paid": [
+     0,
+     0
+    ],
+    "look": 0,
+    "flagship": true,
+    "left": 24,
+    "fresh": false,
+    "moved": false,
+    "waits": false
+   },
+   "a4": {
+    "name": "Rubber Decoy",
+    "kind": "boat",
+    "torpedoes": 1,
+    "sonar": 0,
+    "power": 0,
+    "hull": 1,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "When it is found, it is gone: the enemy loses 2 Sonar and you draw a card.",
+    "art": "card/depths/submarine_fleet/decoy_buoy.png",
+    "across": "When it is found, it is gone: you lose 2 Sonar and they draw a card.",
+    "depth": 0,
+    "seen": true,
+    "known": true,
+    "contact": 1,
+    "damage": 0,
+    "loaded": true,
+    "paid": [
+     1,
+     0
+    ],
+    "look": 0,
+    "flagship": false,
+    "left": 1,
+    "fresh": false,
+    "moved": false,
+    "waits": false
+   },
+   "a2": {
+    "name": "Diesel Whisper",
+    "kind": "boat",
+    "torpedoes": 2,
+    "sonar": 0,
+    "power": 2,
+    "hull": 3,
+    "top": 0,
+    "floor": 3,
+    "keys": [],
+    "text": "When it is found, draw 2 cards.",
+    "art": "card/depths/submarine_fleet/diesel_whisper.png",
+    "across": "When it is found, they draw 2 cards.",
+    "depth": 3,
+    "seen": true,
+    "known": true,
+    "contact": 2,
+    "damage": 1,
+    "loaded": true,
+    "paid": [
+     2,
+     0
+    ],
+    "look": 0,
+    "flagship": false,
+    "left": 2,
+    "fresh": false,
+    "moved": false,
+    "waits": false
+   },
+   "a6": {
+    "name": "Black Sea Doctrine",
+    "kind": "standing",
+    "torpedoes": 3,
+    "sonar": 0,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "At the end of your turn, 1 damage to the enemy Flagship for each of your dark boats.",
+    "art": "card/depths/submarine_fleet/black_sea_doctrine.png",
+    "across": "At the end of their turn, 1 damage to your Flagship for each of their dark boats.",
+    "price": [
+     3,
+     0
+    ],
+    "waits": false,
+    "next": {
+     "hits": 0
+    }
+   },
+   "a7": {
+    "name": "Nightfall",
+    "kind": "order",
+    "torpedoes": 0,
+    "sonar": 1,
+    "power": 0,
+    "hull": 0,
+    "top": 0,
+    "floor": 4,
+    "keys": [],
+    "text": "The light goes back up one depth. Draw a card.",
+    "art": "card/depths/submarine_fleet/acoustic_decoy.png",
+    "across": "The light goes back up one depth. They draw a card.",
+    "price": [
+     0,
+     1
+    ],
+    "waits": false
+   },
+   "a5": {
+    "name": "Magnetic Mine",
+    "kind": "mine",
+    "torpedoes": 1,
+    "sonar": 0,
+    "power": 0,
+    "hull": 1,
+    "top": 0,
+    "floor": 3,
+    "keys": [],
+    "text": "At the start of your turn it takes the enemy boat with the most hull at its depth: 5 damage, and the mine is gone.",
+    "art": "card/depths/submarine_fleet/sonar_buoy.png",
+    "across": "At the start of their turn it takes your boat with the most hull at its depth: 5 damage, and the mine is gone.",
+    "price": [
+     1,
+     0
+    ],
+    "waits": false
+   }
+  }
+ },
+ "moves": [
+  {
+   "id": "fire:f1:f0",
+   "label": "Your Flagship fires at their Flagship: 1 damage (24 \u2192 23) unless it is guarded",
+   "kind": "fire",
+   "source": "f1",
+   "targets": [
+    "f0"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "fire:f1:a2",
+   "label": "Your Flagship fires at their Diesel Whisper: 1 damage (2 \u2192 1) unless it is guarded",
+   "kind": "fire",
+   "source": "f1",
+   "targets": [
+    "a2"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "dive:f1",
+   "label": "Your Flagship dives to Deep (1 Sonar)",
+   "kind": "dive",
+   "source": "f1",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "rise:f1",
+   "label": "Your Flagship rises to Periscope",
+   "kind": "rise",
+   "source": "f1",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "fire:b5:a4",
+   "label": "Your Sea Scout fires at their Rubber Decoy: 1 damage (1 \u2192 0, sinks)",
+   "kind": "fire",
+   "source": "b5",
+   "targets": [
+    "a4"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "dive:b5",
+   "label": "Your Sea Scout dives to Periscope (1 Sonar)",
+   "kind": "dive",
+   "source": "b5",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "fire:b8:a4",
+   "label": "Your Pack Leader fires at their Rubber Decoy: 1 damage (1 \u2192 0, sinks)",
+   "kind": "fire",
+   "source": "b8",
+   "targets": [
+    "a4"
+   ],
+   "disabled_reason": null
+  },
+  {
+   "id": "launch:b6@0",
+   "label": "Launch Long Hunter at the Surface",
+   "kind": "launch",
+   "source": "b6",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "launch:b6@1",
+   "label": "Launch Long Hunter at Periscope",
+   "kind": "launch",
+   "source": "b6",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "launch:b6@2",
+   "label": "Launch Long Hunter at Mid",
+   "kind": "launch",
+   "source": "b6",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "launch:b6@3",
+   "label": "Launch Long Hunter at Deep",
+   "kind": "launch",
+   "source": "b6",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "play:b9",
+   "label": "Play Wolfpack Doctrine",
+   "kind": "play",
+   "source": "b9",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "end",
+   "label": "End the turn",
+   "kind": "end",
+   "source": null,
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "play:b7",
+   "label": "Periscope Sweep",
+   "kind": "play",
+   "source": "b7",
+   "targets": [],
+   "disabled_reason": "The enemy has no dark boat"
+  },
+  {
+   "id": "fire:b4",
+   "label": "Your Wolf Cub",
+   "kind": "fire",
+   "source": "b4",
+   "targets": [],
+   "disabled_reason": "Launched this turn. It fires and moves from your next turn on, and can guard before that"
+  },
+  {
+   "id": "fire:f1:a4",
+   "label": "Your Flagship at their Rubber Decoy",
+   "kind": "fire",
+   "source": "f1",
+   "targets": [
+    "a4"
+   ],
+   "disabled_reason": "Too far: each depth on the way takes 1 from its 2 power"
+  },
+  {
+   "id": "fire:b5:f0",
+   "label": "Your Sea Scout at their Flagship",
+   "kind": "fire",
+   "source": "b5",
+   "targets": [
+    "f0"
+   ],
+   "disabled_reason": "Too far: each depth on the way takes 1 from its 1 power"
+  },
+  {
+   "id": "fire:b5:a2",
+   "label": "Your Sea Scout at their Diesel Whisper",
+   "kind": "fire",
+   "source": "b5",
+   "targets": [
+    "a2"
+   ],
+   "disabled_reason": "Too far: each depth on the way takes 1 from its 1 power"
+  },
+  {
+   "id": "fire:b8:f0",
+   "label": "Your Pack Leader at their Flagship",
+   "kind": "fire",
+   "source": "b8",
+   "targets": [
+    "f0"
+   ],
+   "disabled_reason": "Too far: each depth on the way takes 1 from its 2 power"
+  },
+  {
+   "id": "fire:b8:a2",
+   "label": "Your Pack Leader at their Diesel Whisper",
+   "kind": "fire",
+   "source": "b8",
+   "targets": [
+    "a2"
+   ],
+   "disabled_reason": "Too far: each depth on the way takes 1 from its 2 power"
+  }
+ ],
+ "over": false
+}

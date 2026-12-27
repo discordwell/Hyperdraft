@@ -1,0 +1,132 @@
+1157,303 39x39 svg.yg-sign. "" on<Spirit Reaper> -> NOTHING
+534,905 22x22 svg.yg-sign. "" on<Caius the Shadow Monarch> -> 91ms LIES-OVER Caius the Shadow Monarch / Level 6 · DARK · Fiend / When Tribute Summoned: banish 1 card. If it is a DARK monster, they take 1000.
+658,901 20x20 svg.yg-sign. "" on<Caius the Shadow Monarch> -> 71ms LIES-OVER Mystical Space Typhoon / Quick spell / Answers the end of a turn, a card that stays or being hit itself / Destroy 1 spell or trap. / QuickCan also be played in the battle, or set face-down as an answer.
+651,766 20x20 svg.yg-sign. "" on<Mystical Space Typhoon> -> NOTHING
+676,766 20x20 svg.yg-sign. "" on<Mystical Space Typhoon> -> 68ms LIES-OVER Mystical Space Typhoon / Quick spell / Answers the end of a turn, a card that stays or being hit itself / Destroy 1 spell or trap. / QuickCan also be played in the battle, or set face-down as an answer.
+702,765 20x20 svg.yg-sign. "" on<Mystical Space Typhoon> -> NOTHING
+776,903 22x22 svg.yg-sign. "" on<Mystic Tomato> -> 76ms LIES-OVER Mystic Tomato / Level 4 · DARK · Plant / When battle destroys it: you may summon a DARK monster with 1500 ATK or less from your deck, in attack.
+901,891 24x24 svg.yg-sign. "" on<Thestalos the Firestorm Monarch> -> 143ms LIES-OVER Thestalos the Firestorm Monarch / Level 6 · FIRE · Pyro / It needs a tribute / When Tribute Summoned: they lose a random card from their hand. If it is a monster, they take 100 for each of its levels.
+1030,896 22x22 svg.yg-sign. "" on<Thestalos the Firestorm Monarch> -> 62ms LIES-OVER Dekoichi the Battlechanted Locomotive / Level 4 · DARK · Machine / Flip: draw 1 card.
+1170,814 22x22 svg.yg-sign. "" on<Dekoichi the Battlechanted Locomotive> -> 114ms LIES-OVER Dark Hole / Spell / Destroy every monster on the field.
+=====
+[k00] ## Summon Mystic Tomato
+(no place on the page for atk)
+PROMISE was: yg-chip: next turn@129,521 ; yg-chip: 2400@488,885 ; yg-chip: 1400@731,885 ; yg-chip: 2400@852,885 ; yg-chip: 1400@973,885 ; t-button: End turn@1520,838
+ is: t-then: 0@142,510 ; yg-chip: next turn@199,520 ; yg-pad-top: 1400@825,589 ; yg-pad-top: Attack@825,659 ; t-now: 1100@1027,515 ; yg-chip: 2400@549,890 ; yg-chip: 2400@792,890 ; yg-chip: 1400@913,890 ; t-button: Put back@1522,838
+AFTER was: t-now: 300@44,510 ; yg-chip: next turn@129,521 ; yg-chip: 2400@488,885 ; yg-chip: 1400@731,885 ; yg-chip: 2400@852,885 ; yg-chip: 1400@973,885
+ is: t-now: 1100@1030,538 ; yg-chip: 2400@549,885 ; yg-chip: 2400@792,885 ; yg-chip: 1400@913,885
+LOG Set Mystic Tomato face-down
+[k01] ## Play Mystical Space Typhoon on the 1st face-down card
+PROMISE was: t-button: End turn@1520,838
+ is: yg-pad-top: Face-down@818,461 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 2400@549,885 ; yg-chip: 2400@792,885 ; yg-chip: 1400@913,885
+ is: t-pile-count: 1@1640,238 ; t-pile-count: 1@1645,569 ; yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885
+LOG Play Mystical Space Typhoon on the 1st face-down card ; Let it happen
+[k02] ## Play Dark Hole
+PROMISE was: yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: Play@612,461 ; yg-chip: 2400@670,890 ; yg-chip: 2400@791,890 ; yg-chip: 1400@913,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885
+ is: yg-chip: 2400@670,885 ; yg-chip: 2400@792,885 ; yg-chip: 1400@913,885
+LOG Set Dark Hole face-down
+[k03] ## Play Dark Hole
+PROMISE was: t-button: End turn@1520,838
+ is: t-button: Put back@1522,838
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-pile-count: 1@1640,238 ; t-pile-count: 1@1645,569 ; t-now: 300@802,225 ; t-now: 1100@1030,538
+ is: t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-pile-count: 2@1638,238 ; t-pile-count: 3@1643,569
+LOG Play Dark Hole
+[k04] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 1@125,11 ; t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; yg-count: 35@1531,176 ; yg-count: 34@1528,513 ; yg-chip: 2400@670,885 ; yg-chip: 2400@792,885 ; yg-chip: 1400@913,885
+ is: t-strip-turn: Your turn 2@125,11 ; t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; yg-count: 34@1530,177 ; yg-count: 33@1528,513 ; yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885
+LOG End turn ; Let it happen ; Set a card face-down ; End turn
+[k05] ## Summon Dekoichi the Battlechanted Locomotive
+(no place on the page for atk)
+PROMISE was: yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885 ; t-button: End turn@1520,838
+ is: yg-pad-top: 1400@825,589 ; yg-pad-top: Attack@825,659 ; t-now: 1000@1027,515 ; yg-chip: 2400@670,890 ; yg-chip: 2400@791,890 ; t-button: Put back@1522,838
+AFTER was: yg-chip: 2400@609,885 ; yg-chip: 2400@731,885 ; yg-chip: 1400@852,885
+ is: t-now: 1000@1030,538 ; yg-chip: 2400@670,885 ; yg-chip: 2400@792,885
+LOG Set Dekoichi the Battlechanted Locomotive face-down
+[k06] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 2@125,11 ; t-now: 8000@1,557 ; yg-count: 34@1530,177 ; yg-count: 33@1528,513 ; t-pile-count: 3@1643,569 ; t-now: 1000@1030,538
+ is: t-strip-turn: Your turn 3@125,11 ; t-now: 7700@5,557 ; t-now: 300@44,510 ; yg-chip: next turn@129,521 ; yg-count: 31@1531,179 ; t-pile-count: 2@1623,317 ; yg-count: 31@1529,514 ; t-pile-count: 4@1643,569 ; t-pile-count: 2@1627,652 ; t-now: 300@802,225
+LOG End turn ; Answer with Call of the Haunted on Spirit Reaper ; Let it happen ; Play Nobleman of Crossout on the face-down monster ; Spirit Reaper 300 attacks directly ; End turn
+[k07] ## Play Enemy Controller: turn Spirit Reaper
+PROMISE was: yg-chip: next turn@129,521 ; t-button: End turn@1520,838
+ is: t-then: 0@142,510 ; yg-chip: next turn@199,520 ; yg-pad-top: Face-down@818,461 ; t-button: Put back@1522,838
+AFTER was: t-now: 300@44,510 ; yg-chip: next turn@129,521 ; t-pile-count: 2@1638,238 ; t-pile-count: 4@1643,569 ; t-now: 300@802,225 ; yg-chip: 2400@670,885 ; yg-chip: 2400@792,885
+ is: t-pile-count: 4@1638,238 ; t-pile-count: 5@1643,569 ; yg-chip: 2400@730,885 ; yg-chip: 2400@852,885
+LOG Play Enemy Controller: turn Spirit Reaper
+[k08] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 3@125,11 ; t-now: 8000@11,130 ; t-now: 7700@5,557 ; yg-count: 31@1531,179 ; t-pile-count: 4@1638,238 ; yg-count: 31@1529,514 ; t-pile-count: 5@1643,569 ; yg-chip: 2400@852,885
+ is: t-strip-turn: Your turn 4@125,11 ; t-now: 7200@14,130 ; t-now: 7400@2,557 ; t-now: 300@44,510 ; yg-chip: next turn@129,521 ; yg-count: 30@1527,180 ; t-pile-count: 3@1638,238 ; yg-count: 30@1526,515 ; t-pile-count: 6@1642,569 ; t-now: 300@802,225
+LOG End turn ; Let it happen ; Play Premature Burial on Spirit Reaper ; Spirit Reaper 300 attacks directly ; End turn
+[k09] ## Play Monster Reborn on Caius the Shadow Monarch, in attack
+PROMISE was: t-button: End turn@1520,838
+ is: yg-pad-top: Face-down@818,461 ; t-button: Put back@1522,838 ; yg-tray-head: Monster Reborn@670,67 ; t-button: See the table@919,72 ; yg-tray-cards: Your graveyard@670,114 ; yg-chip: 2400@699,254 ; yg-answer-name: Caius the Shadow Monarch@674,299 ; yg-chip: 1400@831,254 ; yg-answer-name: Mystic Tomato@815,299
+(asks first: In attack | In defence)
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 300@44,510 ; yg-chip: next turn@129,521 ; yg-chip: 2400@730,885
+ is: t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 2100@57,246 ; yg-chip: this turn@159,257 ; yg-let: 2400@616,278 ; t-now: 2400@793,491 ; yg-chip: 2400@792,885
+LOG Play Monster Reborn on Caius the Shadow Monarch, in attack ; Let it happen
+[k10] ## Caius the Shadow Monarch 2400 attacks Spirit Reaper 300
+PROMISE was: t-now: 2100@57,246 ; yg-chip: this turn@159,257 ; t-now: 300@802,225 ; t-now: 2400@793,491 ; t-button: End turn@1520,838
+ is: yg-loss: -2100@300,164 ; yg-big: 300@721,203 ; yg-big: 2400@701,284 ; t-button: Put back@1522,838
+AFTER was: t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 7200@14,130 ; t-now: 2100@57,246 ; yg-chip: this turn@159,257 ; yg-let: 2400@616,278
+ is: t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 5100@20,130 ; yg-let: 2400@570,278 ; yg-let: 2400@663,278
+LOG Caius the Shadow Monarch 2400 attacks Spirit Reaper 300 ; Let it happen
+[k11] ## Guess the face-down card: it answers a summon
+PROMISE was: t-button: End turn@1520,838
+ is: t-button: Put back@1522,838 ; yg-let: 2400@803,384 ; yg-let: 2400@899,384
+(asks first: An attack 9 of their cards | A summon 4 of their cards | Neither 9 of their cards)
+(not made by hand; sent over the server)
+AFTER was: t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-now: 7400@2,557 ; yg-let: 2400@570,278 ; yg-let: 2400@663,278
+ is: t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-now: 5900@2,557 ; yg-let: 2400@597,278
+LOG Guess the face-down card: it answers a summon
+[k12] ## Set Thestalos the Firestorm Monarch face-down for Caius the Shadow Monarch
+(no place on the page for set)
+PROMISE was: yg-chip: 2400@792,885 ; t-button: End turn@1520,838
+ is: t-now: 1000@1027,515 ; yg-chip: 2400@782,853 ; t-button: Put back@1522,838
+AFTER was: t-strip-decks: Monarchs@1328,11 ; t-strip-decks: v@1393,11 ; t-strip-decks: Goat Control@1403,11 ; t-strip-decks: ,@1483,11 ; t-strip-decks: Hard@1490,11 ; t-pile-count: 6@1642,569 ; t-now: 2400@793,491 ; yg-chip: 2400@792,885
+ is: t-strip-decks: Monarchs@1278,11 ; t-strip-decks: v@1343,11 ; t-strip-decks: Goat Control@1353,11 ; t-strip-decks: ,@1433,11 ; t-strip-decks: Hard@1440,11 ; t-pile-count: 7@1643,569 ; t-now: 1000@1030,538
+LOG Set Thestalos the Firestorm Monarch face-down for Caius the Shadow Monarch
+[k13] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Your turn 4@125,11 ; yg-count: 30@1527,180 ; yg-count: 30@1526,515
+ is: t-strip-turn: Your turn 5@125,11 ; t-now: 2100@57,246 ; yg-chip: this turn@159,257 ; yg-count: 29@1527,181 ; yg-count: 29@1525,516 ; yg-chip: 1000@792,885
+LOG End turn ; Let it happen ; End turn
+=====
+143,186 241x90 span.t-stat. "5100" -> 351ms Their life 5100
+138,266 240x46 span.yg-chip.yg-danger "2100 THIS TURN" -> 360ms LIES-OVER Your monsters can take 2100 from them this turn as they stand, if nothing answers
+39,266 25x25 svg.yg-sign. "" -> 326ms Your monsters can take 2100 from them this turn as they stand, if nothing answers
+101,266 87x40 span.t-stat. "2100" -> 340ms Your monsters can take 2100 from them this turn as they stand, if nothing answers
+121,610 235x85 span.t-stat. "5900" -> 339ms Your life 5900
+1583,76 262x60 div.yg-theirs "" -> NOTHING
+1545,172 111x106 button.yg-pile.yg-deck "29" -> 356ms 29 left in their deck. Whoever must draw from an empty deck loses.
+1545,194 54x35 span.yg-count "29" -> 339ms 29 left in their deck. Whoever must draw from an empty deck loses.
+1645,196 111x104 button.t-pile. "3" -> 125ms Call of the Haunted / Continuous trap / Answers an attack or the end of a turn / Summon 1 monster from your graveyard in attack. If this card goes, so does the monster, and the other way round. / ContinuousStays on the field, and works for as long as it does.
+1645,248 27x28 span.t-pile-count "3" -> 144ms Call of the Haunted / Continuous trap / Answers an attack or the end of a turn / Summon 1 monster from your graveyard in attack. If this card goes, so does the monster, and the other way round. / ContinuousStays on the field, and works for as long as it does.
+1629,304 72x60 button.t-pile. "2" -> 149ms Dekoichi the Battlechanted Locomotive / Level 4 · DARK · Machine / Flip: draw 1 card.
+1629,328 27x28 span.t-pile-count "2" -> 122ms Dekoichi the Battlechanted Locomotive / Level 4 · DARK · Machine / Flip: draw 1 card.
+1543,503 117x114 button.yg-pile.yg-deck "29" -> 338ms 29 left in your deck. Whoever must draw from an empty deck loses.
+1543,529 54x35 span.yg-count "29" -> 318ms 29 left in your deck. Whoever must draw from an empty deck loses.
+1650,522 117x112 button.t-pile. "7" -> 104ms Caius the Shadow Monarch / Level 6 · DARK · Fiend / When Tribute Summoned: banish 1 card. If it is a DARK monster, they take 1000.
+1650,580 27x28 span.t-pile-count "7" -> 107ms Caius the Shadow Monarch / Level 6 · DARK · Fiend / When Tribute Summoned: banish 1 card. If it is a DARK monster, they take 1000.
+1633,636 76x64 button.t-pile. "2" -> 150ms Dekoichi the Battlechanted Locomotive / Level 4 · DARK · Machine / Flip: draw 1 card.
+1633,663 27x28 span.t-pile-count "2" -> 123ms Dekoichi the Battlechanted Locomotive / Level 4 · DARK · Machine / Flip: draw 1 card.
+781,250 30x30 svg.yg-sign. "" on<Spirit Reaper> -> 127ms Spirit Reaper / Level 3 · DARK · Zombie / ATK 300 DEF 200 / Battle cannot destroy it. Aimed at by a card, it is destroyed. When it hits the other player directly, they lose a random card from their hand.
+843,250 82x48 span.t-stat. "300" on<Spirit Reaper> -> 141ms Spirit Reaper / Level 3 · DARK · Zombie / ATK 300 DEF 200 / Battle cannot destroy it. Aimed at by a card, it is destroyed. When it hits the other player directly, they lose a random card from their hand.
+629,370 23x23 svg.yg-sign. "" on<Face-down card> -> 124ms Face-down card / Works now / It let pass: another card being played, the end of a turn, a summon of 2400, an attack of 2400. / It does not answer a summon. / Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose 1500. / It let this pass / It does not answer this
+609,287 87x25 span.yg-let "2400" on<Face-down card> -> 95ms Face-down card / Works now / It let pass: another card being played, the end of a turn, a summon of 2400, an attack of 2400. / It does not answer a summon. / Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose 1500. / It let this pass / It does not answer this
+583,288 20x20 svg.yg-sign. "" on<Face-down card> -> 112ms Face-down card / Works now / It let pass: another card being played, the end of a turn, a summon of 2400, an attack of 2400. / It does not answer a summon. / Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose 1500. / It let this pass / It does not answer this
+675,287 34x25 span.yg-out "" on<Face-down card> -> 127ms Face-down card / Works now / It let pass: another card being played, the end of a turn, a summon of 2400, an attack of 2400. / It does not answer a summon. / Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose 1500. / It let this pass / It does not answer this
+675,288 20x20 svg.yg-sign. "" on<Face-down card> -> 106ms Face-down card / Works now / It let pass: another card being played, the end of a turn, a summon of 2400, an attack of 2400. / It does not answer a summon. / Guess what it answers, on your turn. Right: it is destroyed. Wrong: you lose 1500. / It let this pass / It does not answer this
+1008,562 30x30 svg.yg-sign. "" on<Thestalos the Firestorm Monarch> -> 147ms Thestalos the Firestorm Monarch / Level 6 · FIRE · Pyro / ATK 2400 DEF 1000 / When Tribute Summoned: they lose a random card from their hand. If it is a monster, they take 100 for each of its levels.
+1082,562 105x48 span.t-stat. "1000" on<Thestalos the Firestorm Monarch> -> 171ms Thestalos the Firestorm Monarch / Level 6 · FIRE · Pyro / ATK 2400 DEF 1000 / When Tribute Summoned: they lose a random card from their hand. If it is a monster, they take 100 for each of its levels.
+776,903 22x22 svg.yg-sign. "" on<Sangan> -> 110ms LIES-OVER Sangan / Level 3 · DARK · Fiend / When it goes from the field to the graveyard, take 1 monster with 1500 ATK or less from your deck.

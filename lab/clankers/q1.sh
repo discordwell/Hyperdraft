@@ -1,1 +1,0 @@
-for c in tries=60 tries=60,ahead=2 tries=60,ahead=7 tries=60,ahead=99 tries=200 tries=60,trust=0.5 tries=60,trust=6 tries=60,ends=12,beam=8,lines=6; do ./here p5 duel hard:$c hard 100 mirror -p 5; done

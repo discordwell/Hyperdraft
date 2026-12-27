@@ -1,6 +1,0 @@
-type check: exit 0
- Test Files  56 passed (56)
-      Tests  566 passed | 1 skipped (567)
-   Duration  85.60s (transform 13.76s, setup 6.20s, collect 17.81s, tests 134.30s, environment 14.03s, prepare 4.48s)
-tests: exit 0
-whole output: /tmp/client-tests-AyBM6a

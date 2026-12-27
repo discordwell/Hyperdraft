@@ -1,0 +1,23 @@
+## 12:26 (24 December), from depths-15: what changes in the frame, before I do it
+Where they only answer what you did in your own turn (a guard, a block, a pass), nothing blinks any more for a short answer. Today every one of them puts out all that could be used, turns "End turn" into "Thinking" and then "Next", drops a click and writes "… is thinking" over it, also for a tenth of a second. From then on, for the first half second they think and while an answer without a card is told: what could be used stays lit, "End turn" stays, a click or a press on it is kept and has its turn afterwards (as it is today while your own move is on its way). After that, and for a card that is held up, all as before. New field `table.answers` in `useTable.ts`, read in `play.tsx`, `kit/things.tsx` (Controls) and `Match.tsx` (Strip); `table.thinking` and `table.watching` stay what they were, so no board of yours changes. Other games in which Hard answers in your turn (middle, longest of a few matches): Finance a block 1.95 s, Clankers a block 0.0 to 2.0, Depths a guard 0.8 to 2.2 (mended in its bot: a quarter second where the shot does 1), Yu-Gi-Oh! 0.0 to 0.2, Magic 0.03, Kindling 0.03.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '2c0db4700f5a4dca', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+806
+put up 12:41
+waits for: Ask the wiki how to lay a card face-down
+live 12:53
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+yugioh {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (14, 14), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': '4d85a631d1954f89', 'made': 4, 'slowest_s': 0.2, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': '919d027f53ae4bc1', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21

@@ -1,0 +1,43 @@
+.ty-marks null
+.ty-num null
+.ty-num null
+.ty-more "1 +1/+1 counters"
+Keep this hand ; Play Overgrown Tomb ; Overgrown Tomb: Tapped ; End turn ; Cast Llanowar Elves ; Play Blooming Marsh ; End turn ; Cast Bitter Triumph on their Burnout Bashtronaut ; Bitter Triumph: discard a card ; Choose your Deep-Cavern Bat (1 of 2) in hand ; Play Restless Cottage ; End turn ; Cast Deep-Cavern Bat ; Exile nothing ; End turn ; Cast Demon Wall ; Play Wastewood Verge ; Cast Badgermole Cub ; Choose your Blooming Marsh ; End turn ; Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn. ; Play Blooming Marsh ; End turn ; Cast Qarsi Revenant ; Play Overgrown Tomb ; Overgrown Tomb: Tapped ; End turn ; Restless Cottage: {2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn. ; Cast Llanowar Elves ; End turn
+.ty-num null
+.ty-num null
+.ty-through "Hexing Squelcher / Creature — Goblin Sorcerer / This spell can't be countered. / Ward—Pay 2 life. / Spells you control can't be countered. / Other creatures you control have \"Ward—Pay 2 life.\" / WardWhoever aims at it pays this too, or nothing happens."
+.ty-through "Hired Claw / Creature — Lizard Mercenary / Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent. / 1 / : Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn."
+.ty-will null
+.ty-more "1 +1/+1 counters"
+.ty-snail "It came this turn: it cannot attack yet"
+.t-controls button "The other side has moved"
+.t-controls button null
+.ty-speed "Speed 4 of 4"
+guard:c0000026>c00000aa | guard | Badgermole Cub blocks Hexing Squelcher | src=c0000026 place=null to=c00000aa
+guard:c0000026>c00000b0 | guard | Badgermole Cub blocks Hired Claw | src=c0000026 place=null to=c00000b0
+guard:c0000026>c00000e1 | guard | Badgermole Cub blocks Soulstone Sanctuary | src=c0000026 place=null to=c00000e1
+guard:c0000026>c00000f5 | guard | Badgermole Cub blocks Tersa Lightshatter | src=c0000026 place=null to=c00000f5
+guard:c000004c>c00000aa | guard | Llanowar Elves blocks Hexing Squelcher | src=c000004c place=null to=c00000aa
+guard:c000004c>c00000b0 | guard | Llanowar Elves blocks Hired Claw | src=c000004c place=null to=c00000b0
+guard:c000004c>c00000e1 | guard | Llanowar Elves blocks Soulstone Sanctuary | src=c000004c place=null to=c00000e1
+guard:c000004c>c00000f5 | guard | Llanowar Elves blocks Tersa Lightshatter | src=c000004c place=null to=c00000f5
+go:block | block | No blocks | src=null place=null to=
+hold | hold | Keep priority after your spells | src=null place=null to=
+[z00] ## Badgermole Cub blocks Hexing Squelcher
+PROMISE was: ty-through: 2@513,538 ; ty-will: 7@152,522 ; t-button: No blocks@1575,868
+ is: ty-will: 9@150,522 ; t-button: Put back@1583,868
+AFTER was: t-strip-decks: Golgari Midrange@1219,11 ; t-strip-decks: v@1337,11 ; t-strip-decks: Mono-Red Aggro@1348,11 ; t-strip-decks: ,@1461,11 ; t-strip-decks: Regular@1467,11 ; ty-through: 2@513,538 ; ty-will: 7@152,522 ; ty-pt: 1@738,755 ; ty-pt: /@754,757 ; ty-more: +@789,747 ; ty-more: 1@801,747 ; ty-pt: 2@843,755 ; ty-pt: /@861,757 ; ty-pt: 2@874,755 ; ty-pt: /@1004,757 ; ty-pt: 1@1017,755 ; t-button: No blocks@1575,868
+ is: t-strip-decks: Golgari Midrange@1169,11 ; t-strip-decks: v@1287,11 ; t-strip-decks: Mono-Red Aggro@1298,11 ; t-strip-decks: ,@1411,11 ; t-strip-decks: Regular@1417,11 ; ty-will: 9@150,522 ; ty-pt: /@803,757 ; ty-pt: 1@816,755 ; ty-more: +@838,747 ; ty-more: 1@850,747 ; ty-pt: 1@939,755 ; ty-pt: /@955,757 ; ty-pt: 2@477,639 ; ty-pt: /@495,641 ; ty-pt: 2@508,639 ; ty-called: Badgermole Cub@443,682 ; t-button: Block@1608,868
+LOG Badgermole Cub blocks Hexing Squelcher
+[z01] ## Declare the blocks: Badgermole Cub
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 8@69,11 ; t-strip-said: They attack@600,11 ; ty-through: 1@803,538 ; ty-through: 3@1062,541 ; ty-through: 3@1268,541 ; ty-num: 16@62,509 ; ty-will: 9@150,522 ; t-pile-count: 5@1666,145 ; t-pile-count: 46@1583,645 ; t-pile-count: 6@1665,645 ; ty-pt: 1@787,755 ; ty-pt: /@803,757 ; ty-pt: 1@816,755 ; ty-more: +@838,747 ; ty-more: 1@850,747 ; ty-pt: 1@939,755 ; ty-pt: /@955,757 ; ty-pt: 1@968,755 ; ty-pt: 2@493,423 ; ty-pt: /@511,425 ; ty-pt: 2@524,423 ; ty-called: Hexing Squelcher@438,466 ; ty-pt: 2@477,639 ; ty-pt: /@495,641 ; ty-pt: 2@508,639 ; ty-called: Badgermole Cub@443,682 ; ty-pt: 1@781,423 ; ty-pt: /@797,425 ; ty-pt: 2@810,423 ; ty-called: Hired Claw@749,466 ; ty-pt: 3@1058,423 ; ty-pt: /@1074,425 ; ty-pt: 3@1087,423 ; ty-called: Soulstone Sanctuary@976,466 ; ty-pt: 3@1264,423 ; ty-pt: /@1280,425 ; ty-pt: 3@1293,423 ; ty-called: Tersa Lightshatter@1191,466 ; mx-hidden: Keep priority after your spells@1435,840 ; t-button: Block@1608,868
+ is: t-strip-turn: Turn 9@69,11 ; t-strip-said: Your turn@609,11 ; ty-num: 9@96,509 ; t-pile-count: 6@1665,145 ; t-pile-count: 45@1584,645 ; t-pile-count: 7@1665,645 ; ty-pt: 2@647,289 ; ty-pt: /@665,291 ; ty-pt: 3@678,289 ; ty-more: +@699,281 ; ty-more: 1@711,281 ; ty-called: Hired Claw@631,332 ; ty-pt: 3@928,294 ; ty-pt: /@944,296 ; ty-pt: 3@957,294 ; ty-called: Soulstone Sanctuary@861,337 ; ty-pt: 3@1122,289 ; ty-pt: /@1138,291 ; ty-pt: 3@1151,289 ; ty-called: Tersa Lightshatter@1064,332 ; ty-pt: 1@678,640 ; ty-pt: /@694,642 ; ty-pt: 1@707,640 ; ty-more: +@729,632 ; ty-more: 1@741,632 ; ty-called: Blooming Marsh@624,683 ; ty-pt: 1@1001,645 ; ty-pt: /@1017,647 ; ty-pt: 1@1030,645 ; ty-called: Llanowar Elves@969,688 ; ty-name: Llanowar Elves@806,893 ; ty-pt: 1@796,850 ; ty-pt: /@810,853 ; ty-pt: 1@822,850 ; mx-pip: 1@253,803 ; ty-name: Qarsi Revenant@260,902 ; ty-pt: 3@253,878 ; ty-pt: /@262,879 ; ty-pt: 3@269,878 ; t-button: All attack@1437,821 ; t-button: To combat@1563,821 ; mx-hidden: Keep priority after your spells@1693,840 ; t-button: End turn@1583,868
+LOG Badgermole Cub blocks Hexing Squelcher ; Combat damage: you take 7 ;  ;  ; Hired Claw: {1}{R}: Put a +1/+1 counter on this creature. ; Hired Claw's ability: a +1/+1 counter on their Hired Claw ; Your turn
+[z02] ## Go to combat without attacking yet
+PROMISE was: 
+ is: 
+AFTER was: mx-pip: 1@253,803 ; ty-name: Qarsi Revenant@260,902 ; ty-pt: 3@253,878 ; ty-pt: /@262,879 ; ty-pt: 3@269,878 ; t-button: All attack@1437,821 ; t-button: To combat@1563,821 ; t-button: End turn@1583,868
+ is: t-button: All attack@1502,821 ; t-button: No attack@1576,868
+LOG Go to combat without attacking yet

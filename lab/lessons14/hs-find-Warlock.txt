@@ -1,0 +1,2 @@
+2: 12 and 11 of 12 won, but on Hard the match is over before step 5: Take {card} back, for each turn in the hearth made it 1 cheaper.
+23 of 50 can be followed

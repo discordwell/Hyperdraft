@@ -1,4 +1,0 @@
-2116 tests dealt:
-705 passed in 28.59s
-706 passed in 25.49s
-705 passed in 42.18s

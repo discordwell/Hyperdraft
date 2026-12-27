@@ -1,1 +1,0 @@
-await page.goto('http://127.0.0.1:18878/'); await wait(1500); await page.click('text=Continue Yu-Gi-Oh!').catch(async()=>{ await page.locator('a:has-text("Continue")').last().click() }); await wait(4000); await shot('yg-8'); return things()

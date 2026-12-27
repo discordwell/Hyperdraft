@@ -1,0 +1,128 @@
+Done: your Quantum Riddler in the library and your Qarsi Revenant in the library
+go:end | end | End turn | src=null place=null to=
+hold | hold | Keep priority after your spells | src=null place=null to=
+stop:you:upkeep | stop | Stop at your upkeep | src=null place=you:upkeep to=
+stop:you:begin | stop | Stop at your beginning of combat | src=null place=you:begin to=
+stop:you:attackers | stop | Stop at your attack | src=null place=you:attackers to=
+stop:you:blockers | stop | Do not stop at your blocks | src=null place=you:blockers to=
+stop:you:damage | stop | Stop at your combat damage | src=null place=you:damage to=
+stop:you:end | stop | Stop at your end step | src=null place=you:end to=
+stop:foe:upkeep | stop | Stop at their upkeep | src=null place=foe:upkeep to=
+stop:foe:draw | stop | Stop at their draw step | src=null place=foe:draw to=
+stop:foe:main1 | stop | Stop at their main phase | src=null place=foe:main1 to=
+stop:foe:begin | stop | Stop at their beginning of combat | src=null place=foe:begin to=
+stop:foe:attackers | stop | Do not stop at their attack | src=null place=foe:attackers to=
+stop:foe:blockers | stop | Do not stop at their blocks | src=null place=foe:blockers to=
+stop:foe:damage | stop | Stop at their combat damage | src=null place=foe:damage to=
+stop:foe:main2 | stop | Stop at their second main phase | src=null place=foe:main2 to=
+stop:foe:end | stop | Do not stop at their end step | src=null place=foe:end to=
+36,20 39x22 a.t-strip-name "Magic" -> NOTHING
+89,20 40x19 span.t-strip-turn "Turn 3" -> NOTHING
+673,20 1099x19 span.t-strip-said "Your turn" -> NOTHING
+1378,20 284x19 span.t-strip-decks "Dimir Excruciator v Simic Ouroboroid, Ha" -> NOTHING
+1360,20 8x18 i. "v" -> NOTHING
+1552,20 36x36 button.t-icon "" -> 300ms What happened
+1602,20 36x36 button.t-icon "" -> 327ms How it plays
+1652,20 36x36 button.t-icon "" -> 306ms Sound is on
+1702,20 36x36 button.t-icon "" -> 301ms Menu
+304,141 46x46 div.t-thing.ty-land "" on<Botanical Sanctum> -> 128ms Botanical Sanctum / Land / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / .
+300,146 8x8 svg. "" on<Botanical Sanctum> -> 122ms Botanical Sanctum / Land / This land enters tapped unless you control two or fewer other lands. / ↷: Add / or / .
+1432,141 46x46 div.t-thing.ty-land "" on<Breeding Pool> -> 123ms Breeding Pool / Land — Forest Island / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+1428,146 8x8 svg. "" on<Breeding Pool> -> 119ms Breeding Pool / Land — Forest Island / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+1408,532 46x46 div.t-thing.ty-land "" on<Swamp> -> 131ms Swamp / Basic Land — Swamp
+1457,532 46x46 div.t-thing.ty-land "" on<Swamp> -> 130ms Swamp / Basic Land — Swamp
+304,532 46x46 div.t-thing.ty-land "" on<Watery Grave> -> 130ms Watery Grave / Land — Island Swamp / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+300,536 8x7 svg. "" on<Watery Grave> -> 128ms Watery Grave / Land — Island Swamp / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+118,134 94x96 b. "20" on<Simic Ouroboroid: 20 life> -> NOTHING
+118,580 82x96 b. "16" on<You: 16 life> -> NOTHING
+590,287 214x104 canvas.ty-tuft "" on<Llanowar Elves> -> 104ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+864,198 192x218 div.t-thing.ty-fig "" on<Gene Pollinator> -> 134ms Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+864,292 141x67 canvas.ty-tuft "" on<Gene Pollinator> -> 133ms LIES-OVER Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+1141,287 205x67 canvas.ty-tuft "" on<Llanowar Elves> -> 153ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+823,60 54x73 svg.ty-back "" -> 320ms 3 cards in their hand
+864,61 50x70 svg.ty-back "" -> 322ms 3 cards in their hand
+905,60 54x73 svg.ty-back "" -> 329ms 3 cards in their hand
+937,64 11x36 span.ty-count "3" -> 330ms 3 cards in their hand
+1595,105 62x87 button.t-pile.ty-library "51" -> 365ms Their library: 51 / Whoever has to draw from an empty library loses.
+1595,165 62x27 span.t-pile-count "51" -> 339ms Their library: 51 / Whoever has to draw from an empty library loses.
+1671,105 62x87 button.t-pile.ty-grave "1" -> 112ms (the card, large) Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color. / 1/2
+1671,165 62x27 span.t-pile-count "1" -> 125ms (the card, large) Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color. / 1/2
+1595,605 62x87 button.t-pile.ty-library "48" -> 317ms Your library: 48 / Whoever has to draw from an empty library loses.
+1595,665 62x27 span.t-pile-count "48" -> 343ms Your library: 48 / Whoever has to draw from an empty library loses.
+1671,605 62x87 button.t-pile.ty-grave "2" -> 139ms (the card, large) Stock Up / 2 / Sorcery / Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
+1671,665 62x27 span.t-pile-count "2" -> 156ms (the card, large) Stock Up / 2 / Sorcery / Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.
+587,314 72x39 span.ty-pt "1 / 1" -> 139ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+573,314 14x34 b. "1" -> 121ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+602,314 14x34 b. "1" -> 115ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+587,347 107x19 span.ty-called "Llanowar Elves" -> 133ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+864,319 72x39 span.ty-pt "1 / 2" -> 137ms LIES-OVER Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+849,319 14x34 b. "1" -> 150ms LIES-OVER Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+879,319 16x34 b. "2" -> 152ms LIES-OVER Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+864,352 110x19 span.ty-called "Gene Pollinator" -> 147ms LIES-OVER Gene Pollinator / Artifact Creature — Insect Robot / ↷, Tap an untapped permanent you control: Add one mana of any color.
+1141,314 72x39 span.ty-pt "1 / 1" -> 129ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+1127,314 14x34 b. "1" -> 113ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+1156,314 14x34 b. "1" -> 139ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+1141,347 107x19 span.ty-called "Llanowar Elves" -> 139ms Llanowar Elves / Creature — Druid Elf / ↷: Add / .
+441,829 163x215 div.t-thing.t-hand-card "Swamp" on<Swamp> -> 98ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+440,811 147x165 img.t-painting. "" on<Swamp> -> NOTHING
+439,911 134x45 b.ty-name "Swamp" on<Swamp> -> 93ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+582,828 159x212 div.t-thing.t-hand-card "Restless Reef" on<Restless Reef> -> 101ms LIES-OVER DeathtouchAny damage it does to a creature kills it. / MillPut cards from the top of a library into the graveyard.
+581,810 144x163 img.t-painting. "" on<Restless Reef> -> NOTHING
+578,909 133x43 b.ty-name "Restless Reef" on<Restless Reef> -> 123ms LIES-OVER DeathtouchAny damage it does to a creature kills it. / MillPut cards from the top of a library into the graveyard.
+723,827 156x210 div.t-thing.t-hand-card "Swamp" on<Swamp> -> 96ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+723,809 141x160 img.t-painting. "" on<Swamp> -> NOTHING
+718,909 132x40 b.ty-name "Swamp" on<Swamp> -> 56ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+864,826 152x207 div.t-thing.t-hand-card "Swamp" on<Swamp> -> 78ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+864,809 139x158 img.t-painting. "" on<Swamp> -> NOTHING
+858,908 132x38 b.ty-name "Swamp" on<Swamp> -> 57ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+1005,827 156x210 div.t-thing.t-hand-card "Swamp" on<Swamp> -> 64ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+1005,809 141x160 img.t-painting. "" on<Swamp> -> NOTHING
+997,908 132x40 b.ty-name "Swamp" on<Swamp> -> 122ms LIES-OVER (the card, large) Swamp / Basic Land — Swamp / (↷: Add / .)
+1146,828 159x212 div.t-thing.t-hand-card "3 1 Quantum Riddler 4 / 6" on<Quantum Riddler> -> 126ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1147,810 144x163 img.t-painting. "" on<Quantum Riddler> -> NOTHING
+1115,731 92x33 span.mx-cost. "3" on<Quantum Riddler> -> 74ms FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1084,730 31x31 i.mx-pip "3" on<Quantum Riddler> -> NOTHING
+1145,732 24x24 svg. "" on<Quantum Riddler> -> 103ms FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1104,763 73x26 span.ty-also "1" on<Quantum Riddler> -> NOTHING GREY:"Or for its warp cost: then it leaves at end of turn"
+1080,762 19x19 svg. "" on<Quantum Riddler> -> 150ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1116,763 49x25 span.mx-cost. "1" on<Quantum Riddler> -> NOTHING GREY:"Or for its warp cost: then it leaves at end of turn"
+1128,763 19x19 svg. "" on<Quantum Riddler> -> 66ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1137,909 133x43 b.ty-name "Quantum Riddler" on<Quantum Riddler> -> NOTHING
+1095,873 63x37 span.ty-pt "4 / 6" on<Quantum Riddler> -> 59ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / WarpCast it for this cost: at the end of the turn it goes into exile, and you may cast it from there on a later turn.
+1078,837 19x19 svg. "" on<Quantum Riddler> -> NOTHING
+1287,829 163x215 div.t-thing.t-hand-card "1 Qarsi Revenant 3 / 3" on<Qarsi Revenant> -> 55ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+1288,811 147x165 img.t-painting. "" on<Qarsi Revenant> -> NOTHING
+1257,732 93x35 span.mx-cost. "1" on<Qarsi Revenant> -> 41ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+1227,730 31x31 i.mx-pip "1" on<Qarsi Revenant> -> NOTHING
+1288,734 24x24 svg. "" on<Qarsi Revenant> -> 95ms LIES-OVER FlyingOnly creatures with flying or reach can block it. / DeathtouchAny damage it does to a creature kills it. / LifelinkYou gain as much life as the damage it does. / RenewFrom your graveyard: pay this and exile the card, and it does what stands here.
+1283,910 146x46 b.ty-name "Qarsi Revenant" on<Qarsi Revenant> -> NOTHING
+[w00] ## Keep priority after your spells
+PROMISE was: 
+ is: t-read-text: Keep priority after your spells@1489,821
+AFTER was: t-strip-decks: Dimir Excruciator@1236,11 ; t-strip-decks: v@1356,11 ; t-strip-decks: Simic Ouroboroid@1367,11 ; t-strip-decks: ,@1482,11 ; t-strip-decks: Hard@1488,11 ; mx-hidden: Keep priority after your spells@1435,840
+ is: t-strip-decks: Dimir Excruciator@1186,11 ; t-strip-decks: v@1306,11 ; t-strip-decks: Simic Ouroboroid@1317,11 ; t-strip-decks: ,@1432,11 ; t-strip-decks: Hard@1438,11 ; mx-hidden: Let your own spells resolve by themselves@1435,840
+LOG Keep priority after your spells
+[w01] ## Let your own spells resolve by themselves
+PROMISE was: 
+ is: t-read-text: Let your own spells resolve by themselves@1094,821
+AFTER was: mx-hidden: Let your own spells resolve by themselves@1435,840
+ is: mx-hidden: Keep priority after your spells@1435,840
+LOG Let your own spells resolve by themselves
+[w02] ## Keep priority after your spells
+PROMISE was: 
+ is: t-read-text: Keep priority after your spells@1489,821
+AFTER was: mx-hidden: Keep priority after your spells@1435,840
+ is: mx-hidden: Let your own spells resolve by themselves@1435,840
+LOG Keep priority after your spells
+[w03] ## End turn
+PROMISE was: 
+ is: 
+AFTER was: t-strip-turn: Turn 3@69,11 ; ty-num: 16@77,509 ; t-pile-count: 51@1585,145 ; t-pile-count: 48@1583,645 ; ty-pt: 1@566,289 ; ty-pt: /@582,291 ; ty-pt: 1@595,289 ; ty-called: Llanowar Elves@534,332 ; ty-pt: 1@1120,289 ; ty-pt: /@1136,291 ; ty-pt: 1@1149,289 ; ty-called: Llanowar Elves@1088,332 ; ty-name: Restless Reef@528,892 ; ty-name: Swamp@690,893 ; ty-name: Swamp@830,893 ; ty-name: Swamp@969,892 ; mx-pip: 3@1078,712 ; mx-pip: 1@1100,748 ; ty-name: Quantum Riddler@1073,891 ; ty-pt: 4@1073,849 ; ty-pt: 6@1102,850 ; mx-pip: 1@1221,712 ; ty-name: Qarsi Revenant@1225,892 ; ty-pt: 3@1214,849 ; ty-pt: /@1230,853 ; ty-pt: 3@1241,850
+ is: t-strip-turn: Turn 4@69,11 ; ty-num: 15@78,509 ; t-pile-count: 49@1507,145 ; t-pile-count: 1@1590,145 ; t-pile-count: 47@1583,645 ; ty-pt: 1@510,289 ; ty-pt: /@526,291 ; ty-pt: 1@539,289 ; ty-more: +@561,281 ; ty-more: 1@573,281 ; ty-called: Botanical Sanctum@449,332 ; ty-pt: 1@682,294 ; ty-pt: /@698,296 ; ty-pt: 1@711,294 ; ty-called: Llanowar Elves@650,337 ; ty-pt: 1@1029,294 ; ty-pt: /@1045,296 ; ty-pt: 1@1058,294 ; ty-called: Llanowar Elves@997,337 ; ty-pt: 2@1202,289 ; ty-pt: /@1220,291 ; ty-pt: 2@1233,289 ; ty-called: Badgermole Cub@1168,332 ; ty-name: Restless Reef@498,893 ; ty-name: Swamp@640,893 ; ty-name: Swamp@760,893 ; ty-name: Swamp@879,892 ; mx-pip: 3@977,712 ; mx-pip: 1@999,748 ; ty-name: Quantum Riddler@992,883 ; ty-pt: 4@973,849 ; ty-pt: /@990,853 ; ty-pt: 6@1002,850 ; mx-pip: 1@1099,712 ; ty-name: Qarsi Revenant@1110,883 ; ty-pt: 3@1094,849 ; ty-pt: 3@1121,850 ; mx-pip: 3@1221,712 ; ty-name: Deadly Cover-Up@1220,892
+LOG End turn ; Their turn ; Cast Quantum Riddler (warp {1}{U}) ; Quantum Riddler comes into play ; Quantum Riddler's ability goes off ; Quantum Riddler's ability: they draw a card ; Cast Badgermole Cub ; Badgermole Cub comes into play ; Badgermole Cub's ability goes off ; Badgermole Cub's ability happens ; Badgermole Cub: a +1/+1 counter on their Botanical Sanctum ;  ; Attack with Gene Pollinator ; Combat damage: you take 1 ; Your turn
+[w04] ## Cast Quantum Riddler (warp {1}{U})
+PROMISE was: ty-name: Swamp@400,894 ; ty-name: Restless Reef@498,893 ; ty-name: Swamp@640,893 ; ty-name: Swamp@760,893 ; ty-name: Swamp@879,892 ; mx-pip: 3@977,712 ; mx-pip: 1@999,748 ; ty-name: Quantum Riddler@992,883 ; ty-pt: 4@973,849 ; ty-pt: /@990,853 ; ty-pt: 6@1002,850 ; mx-pip: 1@1099,712 ; ty-name: Qarsi Revenant@1110,883 ; ty-pt: 3@1094,849 ; ty-pt: /@1110,853 ; ty-pt: 3@1121,850 ; mx-pip: 3@1221,712 ; ty-name: Deadly Cover-Up@1220,892 ; t-button: End turn@1583,868
+ is: ty-pt: 4@857,640 ; ty-pt: /@875,642 ; ty-pt: 6@888,640 ; ty-leaves: Warp@779,561 ; mx-pip: 1@827,568 ; ty-leaves: Leaves at end of turn@759,588 ; ty-leaves: Cast it again later@761,611 ; ty-name: Swamp@460,913 ; ty-name: Restless Reef@558,911 ; ty-name: Swamp@699,912 ; ty-name: Swamp@819,911 ; ty-name: Swamp@939,911 ; mx-pip: 1@1039,731 ; ty-name: Qarsi Revenant@1050,902 ; ty-pt: 3@1035,867 ; ty-pt: /@1050,871 ; ty-pt: 3@1062,868 ; mx-pip: 3@1161,731 ; ty-name: Deadly Cover-Up@1160,910 ; t-button: Put back@1583,868 ; mx-pip: 3@791,322 ; mx-pip: 1@815,359 ; ty-name: Quantum Riddler@798,507 ; ty-pt: 4@791,463 ; ty-pt: /@808,466 ; ty-pt: 6@821,463
+AFTER was: t-pile-count: 47@1583,645 ; mx-pip: 3@977,712 ; mx-pip: 1@999,748 ; ty-name: Quantum Riddler@992,883 ; ty-pt: 4@973,849 ; ty-pt: 6@1002,850 ; mx-pip: 1@1099,712 ; ty-name: Qarsi Revenant@1110,883 ; ty-pt: 3@1094,849 ; ty-pt: /@1110,853 ; ty-pt: 3@1121,850 ; mx-pip: 3@1221,712 ; ty-name: Deadly Cover-Up@1220,892
+ is: t-pile-count: 46@1583,645 ; ty-pt: 4@879,640 ; ty-pt: /@897,642 ; ty-pt: 6@910,640 ; ty-leaves: Leaves at end of turn@801,611 ; ty-called: Quantum Riddler@803,683 ; mx-pip: 1@977,712 ; ty-name: Qarsi Revenant@991,883 ; ty-pt: 3@975,849 ; ty-pt: 3@1001,849 ; mx-pip: 3@1099,712 ; ty-name: Deadly Cover-Up@1111,883 ; ty-name: Requiting Hex@1229,892
+LOG Cast Quantum Riddler (warp {1}{U}) ; Quantum Riddler comes into play ; Quantum Riddler's ability goes off ; Quantum Riddler's ability: you draw a card

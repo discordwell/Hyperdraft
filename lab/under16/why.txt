@@ -1,0 +1,3 @@
+12 tests dealt:
+6 passed in 77.08s (0:01:17)
+6 passed in 8.05s

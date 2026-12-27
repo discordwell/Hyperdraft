@@ -1,3 +1,0 @@
-elec-desk no button Done|This|OK
-elec-desk main 1 you cast Cast Electrolyze (1 and 1) → their Blade Splicer and their Soul Warden [] / 2 you resolve Electrolyze: you draw a card [falls] | moves: Play Island ; Play Plains ; Attended Knight attacks ; Go to combat without attacking yet ; End turn ; Ask you every time you could answer
-elec-desk problems []

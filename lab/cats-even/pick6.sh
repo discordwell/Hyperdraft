@@ -1,1 +1,0 @@
-cd ~/lab/cats-even; /tmp/even-sp/bin/python fit.py $LEAD/reports/even/cats.py b/pr1.jsonl b/p1.jsonl b/h1.jsonl out/c2.jsonl out/q6b.jsonl b/c1.jsonl b/q6.jsonl out/rg3.jsonl b/rg1.jsonl b/rg2.jsonl b/q0.jsonl --main 10000 --like 600 --beside 0=0.4 --pick $1 --most 3 $2 $3 $4 $5

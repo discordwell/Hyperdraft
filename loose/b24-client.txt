@@ -1,8 +1,0 @@
-type check: exit 0
- Test Files  64 passed (64)
-      Tests  660 passed | 1 skipped (661)
-   Duration  90.62s (transform 32.22s, setup 17.56s, collect 45.08s, tests 165.46s, environment 34.65s, prepare 12.64s)
- Test Files  64 passed (64)
-      Tests  504 passed (504)
-   Duration  14.22s (transform 13.73s, setup 8.79s, collect 21.33s, tests 27.50s, environment 17.91s, prepare 6.05s)
-whole output: /tmp/client-tests-UGcimU

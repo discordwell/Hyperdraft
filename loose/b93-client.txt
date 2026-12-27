@@ -1,7 +1,0 @@
-on machine 0 (0 is this one), where the line is shortest
-type check: exit 0
- Test Files  264 passed (264)
-      Tests  2775 passed (2775)
-   Duration  172.69s (transform 16.15s, setup 25.23s, collect 39.16s, tests 440.43s, environment 56.78s, prepare 17.55s)
-tests: exit 0
-whole output: /tmp/client-tests-sCwsuf

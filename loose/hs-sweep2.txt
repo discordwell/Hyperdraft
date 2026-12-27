@@ -1,0 +1,25 @@
+== hard:nodes=5000,width=28
+180 of 180 matches in 259s; turns 17.3; first wins 66% +-7; {'the hero fell': 145, 'the deck ran out': 35}
+seconds: a match 2.54, a turn 0.147, slowest move 0.76
+hard:nodes=5000,width=28 v hard 94 of 180 52% +-7
+  Druid 50/20  Hunte 45/20  Mage 60/20  Palad 40/20  Pries 40/20  Rogue 65/20  Shama 65/20  Warlo 45/20  Warri 60/20
+== hard:finals=16,worlds=6
+180 of 180 matches in 430s; turns 17.4; first wins 67% +-7; {'the hero fell': 150, 'the deck ran out': 30}
+seconds: a match 4.68, a turn 0.269, slowest move 1.23
+hard:finals=16,worlds=6 v hard 94 of 180 52% +-7
+  Druid 50/20  Hunte 60/20  Mage 45/20  Palad 50/20  Pries 45/20  Rogue 50/20  Shama 45/20  Warlo 65/20  Warri 60/20
+== hard:answer=400
+180 of 180 matches in 431s; turns 18.0; first wins 69% +-7; {'the hero fell': 141, 'the deck ran out': 39}
+seconds: a match 3.81, a turn 0.212, slowest move 1.96
+hard:answer=400 v hard 93 of 180 52% +-7
+  Druid 55/20  Hunte 55/20  Mage 50/20  Palad 50/20  Pries 50/20  Rogue 50/20  Shama 60/20  Warlo 45/20  Warri 50/20
+== hard:plays=100,ahead=3
+139 of 180 matches in 540s; turns 16.7; first wins 67% +-8; {'the hero fell': 122, 'the deck ran out': 17}
+seconds: a match 6.11, a turn 0.366, slowest move 1.93
+hard:plays=100,ahead=3 v hard 82 of 139 59% +-8
+  Druid 56/16  Hunte 69/16  Mage 69/16  Palad 50/16  Pries 56/16  Rogue 50/16  Shama 57/14  Warlo 60/15  Warri 64/14
+== hard:plays=60
+51 of 180 matches in 544s; turns 17.0; first wins 69% +-13; {'the hero fell': 42, 'the deck ran out': 9}
+seconds: a match 17.55, a turn 1.031, slowest move 4.20
+hard:plays=60 v hard 30 of 51 59% +-14
+  Druid 50/6  Hunte 83/6  Mage 83/6  Palad 50/6  Pries 33/6  Rogue 67/6  Shama 40/5  Warlo 50/6  Warri 75/4

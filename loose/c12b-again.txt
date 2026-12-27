@@ -1,8 +1,0 @@
-72 played then: ['fight', 'block c47 c4', 'hold', 'run c39', 'yard c62 c9', 'run c40', 'yard c28 c9', 'end']
-    0 ['run c39', 'run c40', 'yard c18 c4', 'yard c62 c4', 'send c8', 'send c9', 'fight']
-    1 ['run c39', 'run c40', 'yard c18 c4', 'yard c62 c4', 'send c8', 'fight']
-    2 ['run c39', 'run c40', 'yard c18 c4', 'yard c62 c4', 'send c8', 'send c9', 'fight']
-69 played then: ['run c38 c50', 'run c36 c43', 'send c4', 'fight', 'block c47 c4', 'hold', 'run c39', 'yard c62 c9']
-    0 ['build c13', 'run c38 c47', 'yard c59 c13', 'end']
-    1 ['build c13', 'run c38 c47', 'yard c59 c13', 'end']
-    2 ['build c13', 'run c38 c47', 'yard c59 c8', 'end']
