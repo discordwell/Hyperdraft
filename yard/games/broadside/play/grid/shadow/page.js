@@ -360,7 +360,7 @@ function told(t, f, what) {
   if (what.startsWith('clamp:')) return clampBox(f, what.slice(6))
   if (what.startsWith('next:')) return nextBox(t, f, what.slice(5))
   if (what.startsWith('late:')) return lateBox(t, f, what.slice(5))
-  if (/^less:(me|him):spent$/.test(what)) return `<h3>${what.includes('me') ? 'Bow' : 'His bow'}<span>−1</span></h3><p>The armor there stops it, and wears by it: one plate is gone for the rest of the match, and it stops one less.</p>`
+  if (/^less:(me|him):spent$/.test(what)) return `<h3>${what.includes('me') ? 'Bow' : 'His bow'}<span>−1</span></h3><p>The armor there stops it, and wears by it: one plate is gone for the rest of the fight, and it stops one less.</p>`
   const [kind, to, place] = what.split(':'), m = kind === 'less' && taken(f).marks.find((q) => q.to === to && String(q.place) === place); if (!m) return null
   const { title, lines, stops } = boxOf(f, m, WORDS, rules.gripped)
   return `<h3>${plussed(title)}<span>${m.of ? `${m.took} of ${m.of}` : amount(m)}</span></h3>${lines.map((l) => `<p class="does">${plussed(l)}</p>`).join('')}${stops ? `<p>${plussed(stops)}</p>` : ''}`
