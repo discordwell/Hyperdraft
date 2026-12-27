@@ -11,16 +11,16 @@ import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { DEVELOPERS, type Developer } from "../content/developers.ts";
+import { type Developer, devOf } from "../content/developers.ts";
 import { LIMIT } from "../content/limit.ts";
 import type { Model } from "./engine.tsx";
-import { presentsLeft } from "../content/signs.ts";
+import { NOT_HERE, presentsLeft } from "../content/signs.ts";
 import { Hint } from "./hints.tsx";
 import type { Size } from "./ink.tsx";
 import { Falls, Fir, Ink, Page, rnd } from "./ink.tsx";
 import { LimitStrip } from "./light.tsx";
 import { painted } from "./painted.ts";
-import { Parcel } from "./presents.tsx";
+import { Parcel, Tag } from "./presents.tsx";
 import { faceOf } from "./table.tsx";
 
 export type DeskAt = { readonly who: Developer; readonly leave: HubView | null; readonly keep: HubView; readonly sack: number };
@@ -37,8 +37,8 @@ export function firstOf(m: Pick<Model, "obs" | "shown">): ReadonlyMap<number, Ac
 }
 /** Who sleeps at the desk of the fight just won, from the moment it is won. */
 export function sleeperOf(m: Pick<Model, "obs" | "shown">): { readonly who: Developer; readonly sack: number } | null {
-  const at = (m.shown ?? m.obs) as unknown as { readonly desk?: string; readonly sack?: number } | null, who = DEVELOPERS.find((d) => d.id === at?.desk);
-  return who === undefined ? null : { who, sack: at?.sack ?? 0 };
+  const at = (m.shown ?? m.obs) as unknown as { readonly desk?: string; readonly sack?: number; readonly names?: Readonly<Record<string, string>> } | null, who = devOf(at?.desk, at?.names);
+  return who === null ? null : { who, sack: at?.sack ?? 0 };
 }
 
 export type Phase =
@@ -166,8 +166,9 @@ export const TakeIt = () => <span className="i-takes display">Take it</span>;
 
 /** The sack as it is now: a parcel for each he can still give, and the one at the bottom with a name on it. */
 export function SackRow(props: { readonly n: number; readonly s: number }) {
-  const { n, s } = props, tip = useTip(presentsLeft(n), { page: "t:present" });
-  return <span {...tip} role="img" aria-label={n === 1 ? "1 present left" : `${n} presents left`} style={{ display: "inline-flex", gap: 7 * s, flex: "none", opacity: n === 0 ? 0.4 : 1 }}>{Array.from({ length: Math.max(1, n) }, (_, i) => <Parcel key={i} w={52 * s} />)}</span>;
+  const { n, s } = props, tip = useTip(n === 0 ? NOT_HERE : presentsLeft(n), { page: "t:present" });
+  if (n === 0) return <span {...tip} role="img" aria-label={`${NOT_HERE.title}. ${NOT_HERE.line}`} style={{ display: "inline-flex", alignItems: "flex-end", gap: 12 * s, flex: "none", cursor: "help" }}><Parcel w={52 * s} /><Tag w={30 * s} /></span>;
+  return <span {...tip} role="img" aria-label={n === 1 ? "1 present left" : `${n} presents left`} style={{ display: "inline-flex", gap: 7 * s, flex: "none" }}>{Array.from({ length: n }, (_, i) => <Parcel key={i} w={52 * s} />)}</span>;
 }
 
 export function DeskPage(props: { readonly size: Size; readonly phone: boolean; readonly act: number; readonly who: Developer; readonly sack: number; readonly paid: number | null; readonly phase: Phase }) {
@@ -176,7 +177,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
   // The open drawer's width: his list is as wide as that leaves it.
   const drawer = phase.at === "drawer" ? Math.min((phone ? 440 : 610) * kx, phase.things.length * (phone ? 290 : 296) + (phone ? 40 : 90)) : 0, strip = Math.min(tw * kx, drawer === 0 ? Infinity : Math.max(190, size.w - (tx + 38) * kx - drawer));
   // The place for a present, pressed: it is left there where that is asked, and before that it says what comes first and lights it.
-  const store = useStore(), leave = phase.at === "ask" ? phase.leave : null, [called, setCalled] = useState(0), first = phase.at === "notes" ? "First choose a card." : phase.at === "ask" && leave === null ? "You have no present." : null;
+  const store = useStore(), leave = phase.at === "ask" ? phase.leave : null, [called, setCalled] = useState(0), first = phase.at === "notes" ? "First choose a card." : phase.at === "ask" && leave === null ? NOT_HERE.line : null;
   useEffect(() => setCalled(0), [phase.at]);
   useEffect(() => { if (called === 0) return; const t = setTimeout(() => setCalled(0), 1800); return () => clearTimeout(t); }, [called]);
   const place = useTip(first === null ? { title: "Give a present", line: `${who.name} gets it, and you get what the note says. In the last fight, they send you 1 token.` } : { title: "The place for a present", line: first });
@@ -217,7 +218,7 @@ export function DeskPage(props: { readonly size: Size; readonly phone: boolean; 
           {/* (for the owner, 2026-12-25) These words. */}{phase.leave !== null && <p className="d-words" data-words="back" style={{ fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", marginTop: phone ? 2 : 6 }}>In the last fight, they send you 1 token.</p>}
           <div className="row" style={{ gap: 10, margin: phone ? "6px 0" : "16px 0 18px", alignItems: "center", flexWrap: "nowrap" }}><SackRow n={sack} s={phone ? 0.52 : 0.92} /></div>
           <div className="row" style={{ gap: phone ? 10 : 12, flexWrap: "nowrap", justifyContent: "flex-start" }}>
-            <ActionButton actionKey={phase.leave} className="i-press" reason="You have no present." control="desk-leave" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Give a present</ActionButton>
+            <ActionButton actionKey={phase.leave} className="i-press" reason={NOT_HERE.line} control="desk-leave" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Give a present</ActionButton>
             <ActionButton actionKey={phase.keep} className="i-press" moveOn="leave" attrs={{ "data-quiet": "" }} control="desk-keep" style={phone ? { padding: "5px 12px", fontSize: "var(--fs-lg)" } : { padding: `9px ${Math.round(17 * kx)}px 10px` }}>Go on</ActionButton>
           </div>
         </>,

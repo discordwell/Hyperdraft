@@ -81,7 +81,7 @@ export function keepersWords(o: DelveObs): TipWords {
   return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
 }
 
-/** The act's place, as the act's opening names it ("The King's Stair"), or null for an act the content does not name. */
+/** The act's place, as the act's opening names it ("Where the Houses Go"), or null for an act the content does not name. */
 function placeOf(o: DelveObs): string | null {
   return playedGame(o.inner).content.acts.find((a) => a.act === o.inner.run.act)?.name ?? null;
 }

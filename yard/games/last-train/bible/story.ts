@@ -187,8 +187,8 @@ const act1: Scene[] = [
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
       // He asks for a lift: nobody had seen him before.
       say("ox", "Room for one more? I'm Buck. I laid this track. It goes up, and out over the Devil's cattle guard."),
-      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
-      say("ox", "This was lying by the switch. Couple it on and see what it does."),
+      // Over the three cards he holds out, of which she takes one (mechanics/train/runstate.ts `BUCKS_CARDS`).
+      say("ox", "These were lying by the switch. Take one, couple it on and see what it does."),
     ],
   },
   // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts), and the one fight
@@ -467,13 +467,13 @@ const act3: Scene[] = [
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "You Can Stop Now", fight: false,
     states: ["end.guard"],
     lines: [
-      shown("the first picture: the train rolls out over the guard, with the cows aboard who would not step on it, and the Devil on foot behind it stops short at the first bar"),
+      shown("the first picture: the train rolls out over the guard, with the cows aboard who would not step on it, the six men wave, and the Devil runs after it on his hooves, out of his boots, for his coat hangs on the caboose's lamp"),
       say("retired", "That's a pasture.", { when: "the line ends in a field", only: "ezra" }),
       say("stoker", "You can stop now.", { when: "the second picture: the line ends in a field, and she has a hoof in the grass" }),
       say("ox", "Well, the cows came home.", { when: "the third picture: the herd steps down, and the brands fade in the sun" }),
-      say("villain", "Ma'am, that is adding insult to injury.", { when: "the fourth picture: across the guard, on foot, looking at his coat on its last post" }),
+      say("villain", "Ma'am, that is adding insult to injury.", { when: "the fourth picture: before the bars, which no hoof can cross, looking at his coat on the last post" }),
       // He was forced to learn it, and now that nobody makes him he can't stop. (Bernadotte, a marshal of Napoleon's, was chosen in 1810.)
-      say("stoker", "And then Sweden picks one of Napoleon's guys to be king. And he's good at it!", { when: "the last picture: the two of them in the grass, he on his back with a smoke, and the men all over the cold engine behind them" }),
+      say("stoker", "And then Sweden picks one of Napoleon's guys to be king. And he's good at it!", { when: "the last picture: the two of them in the grass, he on his back with a smoke, the men all over the cold engine behind them, and up the hill the shut gate of Cow Heaven with a long line before it" }),
     ],
   },
 

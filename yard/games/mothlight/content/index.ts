@@ -6,7 +6,7 @@ import { acts, enemies, fights, leads } from "./coasts.ts";
 import { DECK_KINDS } from "./deck-kinds.ts";
 import { MONEY, economy } from "./economy.ts";
 import { lanterns, relics } from "./relics.ts";
-import { road } from "./road.ts";
+import { asks, road } from "./road.ts";
 import { foes } from "../mechanics/foes.ts";
 import { UNSEEN } from "../mechanics/tells.ts";
 import { WICK_TUNING, wick } from "../mechanics/wick.ts";
@@ -23,7 +23,7 @@ const content: Content = {
   name: "mothlight", acts, cards: indexById(cards), relics: indexById(relics), enemies: indexById(enemies), cases: indexById(fights), leads: indexById(leads), flags: {}, people: {},
   firstChoice: { at: "start", relics: lanterns.map(lantern => lantern.id), drawRelics: 3 },
   starterDeck: ["beam", "beam", "beam", "wake", "wake", "fold", "fold", "fold", "fold", "dust"].map(cardKey), hardJunk: cardKey("soot"),
-  economy, map: road,
+  economy, map: { ...road, asks },
   tuning,
 };
 

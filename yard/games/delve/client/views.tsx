@@ -84,7 +84,7 @@ import { EventPlace, keysOn } from "./places.tsx";
 import { BossPacks } from "./boss-page.tsx";
 import { KingSign } from "./king-sign.tsx";
 import { bossAsked, leaveBoss, startOf } from "./boss-start.ts";
-import { Climbs, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
+import { Climbs, LampHome, LitHouse, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
 import { RUN } from "./skin.tsx";
 import type { Reads } from "./reads.ts";
@@ -185,6 +185,8 @@ export type ForgeOffer = {
   readonly ore: OrePrice | null;
   /** Its price in each metal that may pay for it here (`ForgeRaise`), where the page has asked. */
   readonly ways?: readonly Way[];
+  /** Whether the forge here takes the card no higher after this raise (`ForgeRaise`), where the page has asked. */
+  readonly ends?: boolean;
 };
 
 /** So much ore of a metal, as a raise's price; and that with what the pack holds of the metal. */
@@ -226,7 +228,7 @@ const otherWays = (ore: OrePrice | null | undefined, ways: readonly Way[]): stri
     .join("");
 
 /** What a forge tile's words read from: its card, and the forge's own name, price and words for the raise (core `HubOffer`). */
-type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
+type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes it to (`raisedTier`); 0 with no card. */ readonly to: number; /** The tier it fires at then (`firesAtMetal`). */ readonly fires: number; /** Whether the forge here takes it no higher after this. */ readonly ends?: boolean; readonly hub: { readonly name: string; readonly price: string; readonly gives?: string }; readonly ore?: OrePrice | null; readonly ways?: readonly Way[] };
 
 /**
  * A forge offer's words: what it costs, then what the card will read (T7 r7 fixer, 2026-12-10, looker-first-timer F5:
@@ -236,8 +238,10 @@ type RaiseWords = { readonly card: CardView | null; /** The tier the raise takes
 export function offerWords(offer: RaiseWords): { readonly title: string; readonly line: string; readonly reads: string } {
   const c = offer.card;
   const cost = `It costs ${offer.hub.price}.${otherWays(offer.ore, offer.ways ?? [])}`;
-  // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing).
-  const top = c !== null && offer.to === TOP_TIER ? ` Level ${TOP_TIER} is as high as a card goes.` : "";
+  // A raise to the top of the ladder says so: it is the ladder's jump (screens.json, Smithing). One to the top of its act
+  // too, before it is paid for (a player, 2026-12-27: with 6 ore left, neither of two raised cards was on the shelf again,
+  // and nothing had said why).
+  const top = c === null ? "" : offer.to === TOP_TIER ? ` Level ${TOP_TIER} is as high as a card goes.` : offer.ends === true ? ` Level ${offer.to} is as high as it goes in this act.` : "";
   const more = `${offer.fires > offer.to ? ` ${liftWords(offer.fires - offer.to)}` : ""}${top}`;
   return {
     title: c === null ? offer.hub.name : raiseName(c.name, offer.to),
@@ -307,8 +311,11 @@ export function forgeRaises(o: DelveObs): readonly ForgeRaise[] {
     }
     return best === undefined ? undefined : { ...best.r, ways };
   };
+  const plenty = Object.fromEntries(metals.map((m) => [String(m), PLENTY]));
+  // Whether the same menu has nothing more for the card once it stands at the raise's level.
+  const ends = (r: ForgeRaise): boolean => forgeMenu(played, { ...run, deck: { [r.card.uid]: { ...run.deck[r.card.uid]!, tier: r.to } } } as RunState, { ore: plenty } as Json).length === 0;
   // In the module's order (best first), as asked with ore of every metal.
-  return raisesWith(Object.fromEntries(metals.map((m) => [String(m), PLENTY]))).map((r) => nearest(r.card.uid) ?? r);
+  return raisesWith(plenty).map((r) => ({ ...(nearest(r.card.uid) ?? r), ...(ends(r) ? { ends: true } : {}) }));
 }
 
 /** A tile of the forge: a raise the ore reaches (its offer, a control) or one it does not (short, no control). */
@@ -328,7 +335,7 @@ export function forgeTiles(o: DelveObs | null, legal: readonly Legal<Shape>[]): 
     if (open === undefined) return { short: r };
     listed.add(open);
     // A raise owed for nothing takes no ore, whatever the pack holds.
-    return { open: open.ore === null ? open : { ...open, ways: r.ways } };
+    return { open: { ...open, ...(open.ore === null ? {} : { ways: r.ways }), ...(r.ends === true ? { ends: true } : {}) } };
   });
   return [...tiles, ...offers.filter((f) => !listed.has(f)).map((f) => ({ open: f }))];
 }
@@ -1263,6 +1270,7 @@ function Ending(props: Props) {
         <Climbs climb={climb} measure={measure}>
           <DigPicture dug={dug} {...measure} />
           {lit && <LitHouse measure={measure} />}
+          {won && <LampHome measure={measure} />}
           <div style={{ position: "absolute", left: from, right: "8%", top: 0, height: sky, display: "flex", alignItems: "center", justifyContent: "center", color: won ? "var(--ink)" : "var(--paper)" }}>{words}</div>
           <DigSpots o={o} {...measure} form={form} />
         </Climbs>

@@ -115,7 +115,8 @@ export const stage: StageTable = {
   idleEvery: 125,
   poses: (key) => ["idle", ...Object.keys(key === "hero" ? HIS : THEIRS).filter((p) => p !== "idle" && (p !== "gone" || key === "enemy/heisenbug") && posed(key, p) !== undefined)],
   // From pose to pose is a cut, as from one drawing to the next: nothing is ever half one and half another.
-  looks: (key) => ({ hit: "flash", defeat: "ink", rigid: true, ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
+  // Krampus sits at the edge of the last roof: he goes over it, and in the next picture hangs from the gutter (won.tsx).
+  looks: (key) => ({ hit: "flash", rigid: true, ...(key.startsWith("enemy/krampus") ? { defeat: "slides" as const, passes: "off" as const } : { defeat: "ink" as const }), ...(key.includes("~") ? { floor: false as const, enters: "stands" as const } : {}) }),
   backdrop: () => ({ drawn: bare }),
   pool: null,
 };

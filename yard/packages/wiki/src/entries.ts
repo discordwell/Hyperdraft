@@ -589,6 +589,7 @@ export function entryFaults(e: Entries): string[] {
     if (w.shows !== undefined && !/^[cervs]:/.test(w.shows)) out.push(`t:${w.id}: is shown by ${w.shows}, which has no picture of its own`);
     leads(`t:${w.id}`, w.shows === undefined ? [] : [w.shows]);
     if (w.plain !== undefined && w.plain.length > PLAIN_MOST) out.push(`t:${w.id}: its plain words take ${w.plain.length} letters, more than two sentences`);
+    if (w.plain !== undefined && /\[|\b[a-z]:\w/.test(w.plain)) out.push(`t:${w.id}: its plain words read out an address: ${w.plain.slice(0, 60)}`);
   }
   for (const d of e.decks) { texts(`d:${d.id}`, ...(d.text ?? [])); leads(`d:${d.id}`, d.cards.map((c) => `c:${c.id}`)); }
   for (const p of e.pages) texts(`u:${p.id}`, ...p.text);
