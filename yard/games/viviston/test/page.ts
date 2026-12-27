@@ -92,7 +92,8 @@ export function browser(): void {
     })) vi.stubGlobal(name, is);
     vi.spyOn(console, "warn").mockImplementation(no);
     ({ Stage: Made } = await import("../client/fight/stage.ts")); ({ whale } = await import("../look/index.ts"));
-  }, 60_000);
+    // On a machine with much to do a minute was too short: every test of the file was left out then, and that read like a pass (found 2026-12-27).
+  }, 300_000);
   afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 }
 

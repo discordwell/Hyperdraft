@@ -97,7 +97,7 @@ import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { inStack, stack, stackSize } from "./stack.ts";
 import { Unspent } from "./unspent.ts";
-import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, clings, crates, endsOf, fewerIn, fewerSaid, foeOf, goesIn, handOf, handsOn, hersIn, holds, isShutIn, isWound, meets, moveOf, outFor, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
+import { RIBS, asItLay, benched, bledIn, boxesIn, caughtIn, clings, crates, endsOf, fewerIn, fewerSaid, foeOf, goesIn, handOf, handsOn, hersIn, holds, isShutIn, isWound, actIn, meets, moveOf, outFor, stowedIn, thingOf, untouched, withAll } from "./seam.ts";
 import { does, idles, turnedOn } from "./foretell.ts";
 import type { Over } from "./arrival.ts";
 import { Arrival } from "./arrival.ts";
@@ -1919,12 +1919,14 @@ export class Stage {
   }
   /** Whether the window is divided into fields for what is up. */
   get byFields(): boolean { return FIELDS && this.trial; }
+  /** The fight once this is done, also with the act of a hand taken back for it: asked of the rules alone such a key is no act, and no picture was finished as long as a gift lay over another hand (found 2026-12-27). */
+  private doneBy(key: string): Fight { const { see, since } = this.shown!; return tries(this.o.rules, see, since, key).state; }
   /** The things in the hand of another that the one that is up takes over, and does not hold as well: two hands on one are only worth it where the rules of a part say so (the owner, 2026-12-27: "take over from a hand!" was one circle too many). */
   private takesOver(v: Fight, moves: readonly Move[]): ReadonlySet<string> {
-    const end = (key: string): Fight => this.o.rules.ends(this.o.rules.tries(v, key).state).state, sum = (all: readonly { readonly n?: number; readonly hull?: number }[], of: "n" | "hull"): number => all.reduce((k, q) => k + (q[of] ?? 0), 0);
+    const end = (key: string): Fight => this.o.rules.ends(this.doneBy(key)).state, sum = (all: readonly { readonly n?: number; readonly hull?: number }[], of: "n" | "hull"): number => all.reduce((k, q) => k + (q[of] ?? 0), 0);
     /** Something comes of both of them holding it: less blood lost, more done to them, more left of it. */
     const better = (too: string, over: string): boolean => { const a = end(too), b = end(over); return a.blood > b.blood || sum(a.foes, "hull") < sum(b.foes, "hull") || sum(a.things, "n") > sum(b.things, "n"); };
-    return new Set(moves.flatMap((m) => { const over = m.verb !== "pass" || handOf(v, m.to) === undefined ? undefined : m.key.split(":")[2], too = over === undefined || thingOf(v, over) === undefined ? undefined : moves.find((q) => q.to === over && TAKES_HOLD.has(q.verb)); return over === undefined || thingOf(v, over) === undefined || (too !== undefined && better(too.key, m.key)) ? [] : [over]; }));
+    return new Set(moves.flatMap((m) => { const over = m.verb !== "pass" || handOf(v, m.to) === undefined ? undefined : actIn(m.key).split(":")[2], too = over === undefined || thingOf(v, over) === undefined ? undefined : moves.find((q) => q.to === over && TAKES_HOLD.has(q.verb)); return over === undefined || thingOf(v, over) === undefined || (too !== undefined && better(too.key, m.key)) ? [] : [over]; }));
   }
   /** The field the pointer is in. Null: there are none, `undefined` beside it: nothing is there. */
   private get field(): Field | null { const q = this.ground; return q === null ? null : fieldAt(q.g, q.up, this.mouse); }
@@ -2007,7 +2009,7 @@ export class Stage {
   /** The number that decides about an act: the ring it leaves, the grip that hand has then, what it takes off a hull or closes of a wound. */
   private decides(m: Move): string {
     if (this.worths.see !== this.shown!.see) this.worths = { see: this.shown!.see, says: new Map() }; const { says } = this.worths, had = says.get(m.key); if (had !== undefined) return had;
-    const { rules } = this.o, see = this.shown!.see, then = tries(rules, see, this.shown!.since, m.key), v = then.state, to = m.verb === "pass" ? m.key.split(":")[2]! : m.to, was = foeOf(see, to), is = foeOf(v, to), b = handOf(see, to), n = ((): string => {
+    const { rules } = this.o, see = this.shown!.see, then = tries(rules, see, this.shown!.since, m.key), v = then.state, to = m.verb === "pass" ? actIn(m.key).split(":")[2]! : m.to, was = foeOf(see, to), is = foeOf(v, to), b = handOf(see, to), n = ((): string => {
       if (was !== undefined && ["strike", "use", "throw"].includes(m.verb)) { const by = was.hull - (is?.hull ?? 0); return by > 0 ? `−${by}` : ""; }
       if (is !== undefined) { const pull = rules.pull(v, is); return pull === null ? "" : `${rules.gripOn(v, is.id)}/${pull}`; }
       if (b !== undefined) {
@@ -2141,12 +2143,12 @@ export class Stage {
     const f = this.ground === null ? undefined : this.field, bay = f === undefined ? this.inFrameOf(this.carried) : /^r\d$/.test(f?.on ?? "") ? Number(f!.on!.slice(1)) : undefined, rib = bay, to = f !== undefined ? (f?.on == null || handOf(see, f.on) !== undefined ? undefined : f.on) : rib !== undefined ? `r${rib}` : this.hullAt(this.mouse, 0)?.id, m = to === undefined ? null : this.whoTakes(id); if (to === undefined || m === null) return null;
     // On to her: the hand that takes it brings it in, to the cubicle nearest to where it is let go of, or changes it there for a container.
     if (to === "n") {
-      if (this.intoHer?.see !== see || this.intoHer.by !== m.key) { const { rules } = this.o, then = rules.tries(see, m.key).state; this.intoHer = { see, by: m.key, all: (rules.stows?.(then) ?? []).filter((key) => key.startsWith(`stow:${id}:`)), no: rules.refuses(then, id, "n")?.text ?? "" }; }
+      if (this.intoHer?.see !== see || this.intoHer.by !== m.key) { const { rules } = this.o, then = this.doneBy(m.key); this.intoHer = { see, by: m.key, all: (rules.stows?.(then) ?? []).filter((key) => key.startsWith(`stow:${id}:`)), no: rules.refuses(then, id, "n")?.text ?? "" }; }
       const { all, no } = this.intoHer, off = (key: string): number => { const p = this.o.her.place(`cubicle:${key.split(":")[2]}`); return p === null ? Infinity : Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y); }, key = all.toSorted((a, b) => off(a) - off(b))[0];
       return key === undefined ? { key: `stow:${id}`, to, no } : { key, to: `n${key.split(":")[2]}`, no: null };
     }
     if (this.onTo?.see !== see || this.onTo.by !== m.key || this.onTo.to !== to) {
-      const { rules } = this.o, key = rib !== undefined ? `put:${id}:${rib}` : `throw:${id}:${to}`, then = rules.tries(see, m.key).state, why = (): string => rules.refuses(then, id, to)?.text ?? "";
+      const { rules } = this.o, key = rib !== undefined ? `put:${id}:${rib}` : `throw:${id}:${to}`, then = this.doneBy(m.key), why = (): string => rules.refuses(then, id, to)?.text ?? "";
       this.onTo = { see, by: m.key, to, is: rib !== undefined && thingOf(then, id)?.rib === rib ? null : { key, to, no: rules.can(then, key) ? null : rib !== undefined ? why() || "It can't stand before a bay." : /can be thrown next turn/.test(why()) ? "Bring it to a hand or a bay. Next turn it can be thrown." : why() || "Bring it to a hand or a bay." } };
     }
     return this.onTo.is;
@@ -4582,7 +4584,7 @@ export class Stage {
   /** What the hand of a field would grip with, once the one that is up is on it: "→19". */
   private gets(m: Move): string {
     const q = this.grounds; if (q === null || q.up.what !== "gift" || handOf(q.see, m.to) === undefined) return "";
-    let says = q.gets.get(m.key); if (says === undefined) { const { rules } = this.o, a = handOf(q.see, m.to)!, then = rules.tries(q.see, m.key).state, b = handOf(then, a.id), was = rules.power(q.see, a), is = b === undefined ? was : rules.power(then, b); q.gets.set(m.key, (says = is === was ? "" : `→${is}`)); }
+    let says = q.gets.get(m.key); if (says === undefined) { const { rules } = this.o, a = handOf(q.see, m.to)!, then = this.doneBy(m.key), b = handOf(then, a.id), was = rules.power(q.see, a), is = b === undefined ? was : rules.power(then, b); q.gets.set(m.key, (says = is === was ? "" : `→${is}`)); }
     return says;
   }
   /** The fields of what is up: the one under the pointer lit, the others only their edges. */
@@ -4684,7 +4686,7 @@ export class Stage {
   /** The bays before which this can stand once a hand has it. */
   private standsAt(id: string, all: readonly Move[]): readonly Move[] {
     const { see } = this.shown as Shown, by = all.find((m) => m.verb === "grab"), { rules } = this.o; if (by === undefined || thingOf(see, id) === undefined) return all;
-    if (this.stands_?.see !== see || this.stands_.id !== id) { const then = rules.tries(see, by.key).state, own = thingOf(then, id)?.rib; this.stands_ = { see, id, all: Array.from({ length: RIBS }, (_, rib) => ({ key: `put:${id}:${rib}`, verb: "put", who: id, to: `r${rib}` })).filter((m, rib) => rib === own || rules.can(then, m.key)) }; }
+    if (this.stands_?.see !== see || this.stands_.id !== id) { const then = this.doneBy(by.key), own = thingOf(then, id)?.rib; this.stands_ = { see, id, all: Array.from({ length: RIBS }, (_, rib) => ({ key: `put:${id}:${rib}`, verb: "put", who: id, to: `r${rib}` })).filter((m, rib) => rib === own || rules.can(then, m.key)) }; }
     return this.stands_.all;
   }
   private stands_: { readonly see: Fight; readonly id: string; readonly all: readonly Move[] } | null = null;

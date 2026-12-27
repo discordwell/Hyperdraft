@@ -7,6 +7,7 @@ import type { Doing } from "../../fight/whose.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { bayAt } from "../../rules/cubicles.ts";
+import { TAKE_BACK } from "../../rules/fight-door.ts";
 import type { Plus } from "../../rules/plus.ts";
 export type { Seating };
 
@@ -250,6 +251,8 @@ export type Refusal = { readonly text: string; readonly light: readonly string[]
 
 /** A key of the fight, as a drag does it: what is taken up, and what it is brought to. `to` null: it is let go. */
 export type Move = { readonly key: string; readonly verb: string; readonly who: string; readonly to: string | null };
+/** The key of what is done, without the act that is taken back for it: only then are its words where they are looked for. */
+export const actIn = (key: string): string => (key.startsWith(TAKE_BACK) ? key.split(":").slice(2).join(":") : key);
 export function moveOf(key: string): Move | null {
   const [verb = "", a = "", b = ""] = key.split(":");
   switch (verb) {

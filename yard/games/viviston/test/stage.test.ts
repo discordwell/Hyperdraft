@@ -321,6 +321,13 @@ test("the number of a hand never takes back what is done, and all that can do so
   for (const q of caps()) if (caps().filter((r) => Math.abs(r.x - q.x) < 2).length > 5) rows.set(q.s, q.y); expect([...rows].toSorted((a, b) => a[1] - b[1]).map(([n]) => n)).toEqual(["8", "2", "3", "4", "5", "6", "7"]); stage.dispose();
 });
 
+// A gift that lay on one hand was pulled on to another in the same turn, and no picture was finished as long as it was over that one: 49 errors in a whole run by mouse (found 2026-12-27).
+test.each(phones)("a hand that has acted is carried over all there is, and so is a container in her when every hand has acted, and every picture is finished, on %s", async (_, phone) => {
+  const s = board({ hand: ["hatStand", "palm", "palm"], foes: ["picket", "bumboat"], on: { a1: "f1", a2: "f2" }, crates: 3, turn: 3 }), door = makeDoor(BOOK), key = "grab:a0:a1", since = door.noted(s, door.read(s, key)!, undefined), now = step(K, s, key).state, { stage, done, shows } = await page(s, { phone }); shows(now, { since } as never); draw(20);
+  const over = (id: string, on: string): string | null => { const p = stage.p(on), at = { x: p.x, y: p.y }; goes(stage, spot(stage.p(id)), at); draw(3); const is = stage.over()?.key ?? null; stage.cancel(); draw(3); return is; };
+  expect(over("a0", "a2")).toMatch(/^back:a0:/); for (const on of ["f1", "f2", "a1", "a2"]) for (const id of ["a0", "a1", "a2", "c0", "c1"]) if (id !== on) over(id, on); expect(done).toEqual([]); stage.dispose();
+});
+
 // An Override hung on a ship nothing can catch, nothing came of it, and no word said so (found 2026-12-27).
 test.each(phones)("a hand whose rule can do nothing where it is brought says so before it is let go of, and only there, on %s", async (_, phone) => {
   const s = board({ hand: ["captainsChair", "kettleLid"], foes: [{ kind: "picket", pull: 9999 }, "bumboat"], things: [{ kind: "wreck" }], crates: 3, turn: 3 }), { stage, written } = await page(s, { phone }), wreck = s.things.at(-1)!.id;
