@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import random
 from dataclasses import asdict, dataclass, field, fields
+from statistics import pstdev
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from src.table.game import LEVELS, TableGame
 
 MATCHES, LOSSES, OFFERS = 6, 2, 2
+UNSURE = 0.4  # of how far apart cards lie in worth: so far a deck one meets misjudges them
 
 Swap = tuple[str, str]  # the card taken, and the one given up for it
 Held = tuple[str, Optional[str]]  # a card of a deck, and out of whose deck it was taken (None: it was there from the start)
@@ -138,12 +140,17 @@ class Walk:
         cards: list[Held] = [(card, None) for card in self.way.list_of(deck)]
         others = [d.id for d in self.rules.decks() if d.id != deck]
         for other in dice.sample(others, min(beaten, len(others))):
-            _swapped(cards, self.best([card for card, _ in cards], self.way.list_of(other)), other)
+            _swapped(cards, self.best([card for card, _ in cards], self.way.list_of(other), dice), other)
         return {"deck": deck, "cards": [card for card, _ in cards], "took": [list(held) for held in cards if held[1]]}
 
-    def best(self, cards: Sequence[str], lying: Iterable[str]) -> list[Swap]:
-        """What whoever holds ``cards`` takes out of ``lying`` when they go by worth alone: the best of theirs for the worst of its own."""
-        worth, cards, out = self.way.worth, list(cards), []
+    def best(self, cards: Sequence[str], lying: Sequence[str], dice: Optional[random.Random] = None) -> list[Swap]:
+        """What whoever holds ``cards`` takes out of ``lying`` when they go by worth alone: the best of theirs for the worst of its own. With
+        ``dice`` they are not quite sure of it, and two of them do not take the same."""
+        known, cards, out = {c: self.way.worth(c) for c in {*cards, *lying}}, list(cards), []
+        if dice is not None:
+            unsure = pstdev(known.values()) * UNSURE
+            known = {c: known[c] + dice.gauss(0, unsure) for c in sorted(known)}
+        worth = known.__getitem__
         own = sorted(cards, key=lambda c: (worth(c), c))
         for take in sorted(lying, key=lambda c: (-worth(c), c)):
             if len(out) == self.way.takes or worth(take) <= worth(own[len(out)]):

@@ -4,7 +4,7 @@
     python scripts/table/road_learn.py fit GAME OUT... [--to FILE]     src/ai/GAME/road.json
 
 A deck is one of the game's with up to as many cards changed as a road can change, each for any card of any deck. Run both again when cards
-or decks have changed. ``fit`` needs numpy. Compile the cores first (``scripts/compile_cores.py``)."""
+or decks have changed. Compile the cores first (``scripts/compile_cores.py``)."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,7 @@ import json
 import random
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from multiprocessing import Pool
 from pathlib import Path
 from typing import Any
@@ -56,25 +56,47 @@ def matches(ask: tuple[str, str, int, float]) -> int:
 
 def fit(files: list[str]) -> tuple[dict[str, float], float, int]:
     """Least squares of who won on how many more of each card the first deck held, drawn a little towards nothing; and the usual error."""
-    import numpy as np
-    rows = [json.loads(line) for file in files for line in open(file)]
-    names = sorted({c for _, a, _, b, _ in rows for c in (*a, *b)} | {f"deck {d}" for a, _, b, _, _ in rows for d in (a, b)})
-    at = {name: n for n, name in enumerate(names)}
-    x, y = np.zeros((len(rows), len(names))), np.array([0.5 - winner for *_, winner in rows])
-    for n, (a, mine, b, theirs, _) in enumerate(rows):
-        for sign, deck, cards in ((1, a, mine), (-1, b, theirs)):
-            x[n, at[f"deck {deck}"]] += sign
-            for card in cards:
-                x[n, at[card]] += sign
-    square = x.T @ x + 30 * np.eye(len(names))
-    found = np.linalg.solve(square, x.T @ (y - y.mean()))
-    error = float(np.median(0.5 * np.sqrt(np.diag(np.linalg.inv(square)))))
-    cards = [name for name in names if not name.startswith("deck ")]
-    middle = float(np.mean([found[at[c]] for c in cards]))
-    for name in names:
-        if name.startswith("deck "):
-            print(f"{name:24} {found[at[name]]:+.3f}")
-    return {c: round(float(found[at[c]]) - middle, 4) for c in cards}, error, len(rows)
+    at: dict[str, int] = {}
+    square: dict[tuple[int, int], int] = defaultdict(int)
+    side: dict[int, float] = defaultdict(float)
+    n = 0
+    for file in files:
+        for line in open(file):
+            a, mine, b, theirs, winner = json.loads(line)
+            more = Counter([f"deck {a}", *mine])
+            more.subtract([f"deck {b}", *theirs])
+            row = sorted((at.setdefault(name, len(at)), k) for name, k in more.items() if k)
+            for i, k in row:
+                side[i] += k * (0.5 - winner)
+                for j, m in row:
+                    if j <= i:
+                        square[i, j] += k * m
+            n += 1
+    found, spread = solved([[square[i, j] + (30 if i == j else 0) for j in range(i + 1)] for i in range(len(at))], [side[i] for i in range(len(at))])
+    cards = [name for name in at if not name.startswith("deck ")]
+    middle = sum(found[at[c]] for c in cards) / len(cards)
+    for name in sorted(set(at) - set(cards)):
+        print(f"{name:24} {found[at[name]]:+.3f}")
+    return {c: round(found[at[c]] - middle, 4) for c in cards}, 0.5 * sorted(spread)[len(spread) // 2] ** 0.5, n
+
+
+def solved(lower: list[list[float]], side: list[float]) -> tuple[list[float], list[float]]:
+    """x of ``lower @ x = side``, of which only the lower half is given (it is symmetric), and what stands along the middle of its inverse."""
+    n = len(side)
+    for i in range(n):  # Cholesky
+        for j in range(i + 1):
+            left = lower[i][j] - sum(lower[i][k] * lower[j][k] for k in range(j))
+            lower[i][j] = left ** 0.5 if i == j else left / lower[j][j]
+
+    def down(b: list[float]) -> list[float]:
+        out: list[float] = []
+        for i in range(n):
+            out.append((b[i] - sum(lower[i][k] * out[k] for k in range(i))) / lower[i][i])
+        return out
+    x = down(side)
+    for i in reversed(range(n)):
+        x[i] = (x[i] - sum(lower[k][i] * x[k] for k in range(i + 1, n))) / lower[i][i]
+    return x, [sum(v * v for v in down([float(i == k) for k in range(n)])) for i in range(n)]
 
 
 def main() -> None:

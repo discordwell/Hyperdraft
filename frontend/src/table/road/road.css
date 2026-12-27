@@ -13,6 +13,11 @@
 .rd-lost svg { width: 20px; height: 20px; fill: none; stroke: color-mix(in srgb, var(--t-ink) 34%, transparent); stroke-width: 3; stroke-linecap: round; }
 .rd-lost svg[data-is=lost] { stroke: #ff6d5e; }
 
+/* ---- on the door: the best there has been */
+.rd-far { display: inline-flex; align-items: center; gap: 8px; }
+.rd-far > i { width: 12px; height: 12px; margin-left: -4px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; opacity: .6; }
+.rd-far > i[data-is=beaten] { background: currentColor; opacity: 1; }
+
 /* ---- a card */
 .rd-rows { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--gap); min-width: 0; min-height: 0; padding: var(--gap); }
 .rd-card { position: relative; display: block; width: var(--w); cursor: pointer; }
@@ -21,6 +26,7 @@
 .rd-place.t-place[data-can=spot]:not([data-aimed])::after { box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-can) 60%, transparent); opacity: 1; }
 .rd-take .rd-card[data-can=held]:not(.t-held-card) { opacity: .45; }
 .t-held-card > :is(.rd-n, .rd-whose) { display: none; } /* one of them is held */
+.rd-take .rd-theirs .rd-card[data-can=no] .rd-face { opacity: .5; } /* the deck has its two of it, or three are taken */
 .rd-hole { opacity: .16; filter: grayscale(1); }
 .rd-n { position: absolute; right: -4%; top: -3%; z-index: 4; min-width: 26px; padding: 1px 5px 2px; border-radius: 9px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 1px 4px rgb(0 0 0 / .45); font: 700 16px/1.25 var(--t-font); text-align: center; pointer-events: none; }
 .rd-whose { position: absolute; left: 50%; top: -5%; z-index: 4; width: max(20px, calc(var(--w) * .25)); aspect-ratio: 1; margin-left: calc(max(20px, var(--w) * .25) / -2); overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px var(--t-can), 0 2px 6px rgb(0 0 0 / .5); }
@@ -31,7 +37,7 @@
 .rd-theirs, .rd-mine, .rd-made { display: grid; grid-template: minmax(0, 1fr) / 100%; position: relative; }
 .rd-theirs { grid-area: theirs; background: color-mix(in srgb, #000 18%, transparent); }
 .rd-mine { grid-area: mine; }
-.rd-take h2, .rd-made h2 { position: absolute; left: 14px; top: 6px; z-index: 2; font-size: 20px; pointer-events: none; }
+.rd-take h2 { position: absolute; left: 14px; top: 6px; z-index: 2; font-size: 20px; pointer-events: none; }
 .rd-place { display: block; border-radius: 8px; }
 .rd-place.t-place[data-can]::after, .rd-place.t-place[data-aimed]::after { border-radius: 8px; }
 .rd-pairs { grid-area: pairs; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 12px 14px 130px; --w: min(104px, 6vw, 12vh); }
@@ -87,11 +93,10 @@
   .rd-best { --w: 62px; } .rd-took, .rd-took[data-many] { --w: 38px; }
   .rd-over { padding: 12px 12px 8px; } .rd-over > header { grid-template-columns: 100%; } .rd-over .t-ways { grid-area: auto; margin-top: 10px; }
   .rd-beaten.rd-beaten { gap: 8px 14px; } .rd-beaten li { --w: 40px; gap: 6px; } .rd-beaten li b { display: none; } .rd-portrait { width: 40px; height: 40px; }
-  .rd-made { grid-template: auto minmax(0, 1fr) / 100%; } .rd-made h2 { position: static; }
 }
 @media (max-height: 500px) and (min-width: 501px) {
   .rd-take { grid-template-columns: minmax(0, 1fr) 176px; }
-  .rd-take h2, .rd-made h2 { left: 8px; top: 2px; font-size: 16px; }
+  .rd-take h2 { left: 8px; top: 2px; font-size: 16px; }
   .rd-pairs { --w: 58px; gap: 6px; padding: 4px 4px 62px; } .rd-take .t-controls { right: 8px; bottom: 8px; }
   .rd-offer { gap: 6px; padding: 8px 16px 10px; } .rd-offer header h2 { font-size: 30px; } .rd-offer header p { margin-top: 2px; font-size: 16px; line-height: 1.2; } .rd-offer h3 { margin-bottom: 6px; font-size: 16px; }
   .rd-best { --w: 64px; } .rd-took, .rd-took[data-many] { --w: 34px; } .rd-offer .t-start { min-height: 46px; }

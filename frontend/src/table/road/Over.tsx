@@ -38,7 +38,7 @@ export function Over({ road, game, strip, opening: { busy, open } }: { road: Roa
             ))}
           </ol>
         )}
-        <section className="rd-made" aria-label="Your deck"><h2>Your deck</h2><Rows n={piles.length}>{piles.map((p) => <span key={p.id} className="rd-place"><RoadCard id={p.id} n={p.n} whose={p.whose ? decks[p.whose] : undefined} /></span>)}</Rows></section>
+        <section className="rd-made" aria-label="Your deck"><Rows n={piles.length}>{piles.map((p) => <span key={p.id} className="rd-place"><RoadCard id={p.id} n={p.n} whose={p.whose ? decks[p.whose] : undefined} /></span>)}</Rows></section>
       </div>
     </Laid>
   );

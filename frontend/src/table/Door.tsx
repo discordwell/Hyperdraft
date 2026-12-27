@@ -18,6 +18,7 @@ import { Painting } from './kit/face';
 import { BookSign } from './kit/icons';
 import { Ways } from './Ways';
 import { roadOf, roads, roadsOf } from './road/api';
+import { Farthest } from './road/Farthest';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
 const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
@@ -101,7 +102,7 @@ export function Door({ game, served, ahead = false }: { game: GameModule; served
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
-        <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
+        <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} />{served.road && <Farthest game={game.id} />}</div>
       </header>
       {DoorTop && (
         <div className="t-door-top">

@@ -77,6 +77,8 @@ interface Kept {
   at?: Standing;
   /** The furthest, at each level: how many decks were beaten. */
   best: Partial<Record<Level, number>>;
+  /** Of so many. */
+  of?: number;
 }
 const all = (): Record<string, Kept> => read<Record<string, Kept>>(KEPT, {});
 export const roadsOf = (game: string): Kept => all()[game] ?? { best: {} };
@@ -86,9 +88,9 @@ export function keepRoad(road: Road): void {
   const far = road.level && { ...best, [road.level]: Math.max(won, best[road.level] ?? 0) };
   const goes = road.phase !== 'over' && (road.level !== null || !at || at.id === road.id); // one just looked at does not take the place of one that is under way
   const now = goes ? { id: road.id, won, lost, of: road.matches } : at?.id === road.id ? undefined : at;
-  write(KEPT, { ...all(), [road.game]: { at: now, best: far || best } });
+  write(KEPT, { ...all(), [road.game]: { at: now, best: far || best, of: road.matches } });
 }
 export function dropRoad(game: string, id: string): void {
-  const { at, best } = roadsOf(game);
-  if (at?.id === id) write(KEPT, { ...all(), [game]: { best } });
+  const { at, ...rest } = roadsOf(game);
+  if (at?.id === id) write(KEPT, { ...all(), [game]: rest });
 }
