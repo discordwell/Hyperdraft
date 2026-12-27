@@ -65,7 +65,7 @@ import { HAND, SPINE_CSS } from "./spine.ts";
 import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
-import { goes, went } from "./went.ts";
+import { went } from "./went.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
@@ -162,6 +162,19 @@ function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit,
   );
 }
 
+/** What lies there in the bar, on a slip that hangs from it, on the very first map: whoever saw that row for the first time took it for their cards (found by eight of eight, 2026-12-26). */
+function Cargo({ box, n }: { readonly box: DesignBox; readonly n: number }) {
+  const at = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    const el = at.current, quay = document.querySelector(".hf-bar .hf-quay")?.getBoundingClientRect(), head = document.querySelector(".pl-head span")?.getBoundingClientRect(); if (el === null || quay === undefined) return;
+    /* against the page, that is still on its way in */ const page = el.offsetParent?.getBoundingClientRect(), x = (px: number): number => (px - (page?.left ?? 0)) / box.scale, from = Math.max(x(quay.left), head === undefined ? 0 : x(head.right) + 26), /* the page begins under the bar */ top = isPhone(box) ? 6 : 12;
+    el.style.top = `${top}px`;
+    // Along the row it hangs where no ship of the map is under it.
+    const there = [...document.querySelectorAll(".pl-craft, .pl-stop")].map((q) => q.getBoundingClientRect()), last = x(quay.right) - 18, bare = (at: number): boolean => { el.style.left = `${at}px`; const r = el.getBoundingClientRect(); return there.every((q) => q.width === 0 || q.right < r.left || q.left > r.right || q.top > r.bottom + 3 || q.bottom < r.top); };
+    if (!Array.from({ length: Math.max(1, Math.ceil((last - from) / 12)) }, (_, i) => from + 12 * i).some(bare)) el.style.left = `${from}px`; el.style.setProperty("--up", `${top - (quay.bottom - (page?.top ?? 0)) / box.scale}px`);
+  }, [box, n]);
+  return <p ref={at} className="pl-cargo">{CHART.cargo(n)}</p>;
+}
 type Tapped = { readonly open: string | null; readonly under: string | null; readonly ms: number };
 /** A stop the mouse is crossing while the card of another is open, and where on it the mouse is. */
 /** The stop that a finger is on, or on the ships that lie there: resting on them it got no word, and tapping on them neither (found by both who played on a phone, 2026-12-26). */
@@ -201,7 +214,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void theShips(); }, 400); return () => clearTimeout(wait); }, []);
   const gone = obs !== null && hasGone(obs);
-  useEffect(() => { if (gone) goes(); }, [gone]);
+  const first = obs !== null && seen === undefined && obs.act === 1 && !went() && !gone;
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
@@ -373,6 +386,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       </div>
       {feed !== null && sails === null && seen === undefined && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {trial && sails === null && seen === undefined && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
+      {first && to === null && sails === null && obs.containers > 0 && <Cargo box={box} n={obs.containers} />}
       {/* She has chosen: the card would lie over the city while its lights go out (asked for so, 2026-12-24). */}
       {sails === null && <Told box={box} stop={to} obs={obs} phone={l.phone} goes={touch && seen === undefined} read={() => stood() >= UNREAD} left={to !== null && spot(to.id).x > box.size.w * 0.5} send={send} />}
     </Page>
