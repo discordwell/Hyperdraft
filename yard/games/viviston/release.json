@@ -1,14 +1,14 @@
 {
- "commit": "984738425047a498cf41493b2de7d2e5de0b9638",
+ "commit": "c014a454c106dfa02ddd08b1a77b5ae18c0ed084",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "yes, send HOLD FAST. I'm going to play it right now!",
   "at": "2026-12-22T16:49:00Z"
  },
- "moved": "2026-12-27T03:01:21Z",
+ "moved": "2026-12-27T05:54:26Z",
  "news": {
-  "said": "HOLD FAST has a mute button on every page now. The S key does the same.",
-  "at": "2026-12-27T03:01:21Z"
+  "said": "HOLD FAST: no more tiny circles. Drag to the big areas: up is them, down is you. Wrecks go in wherever you drop them on your ship.",
+  "at": "2026-12-27T05:54:26Z"
  }
 }
