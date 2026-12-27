@@ -184,6 +184,8 @@ export interface Rules {
   forHand(hand: Hand): boolean;
   /** What the city did to the flagship before her first turn, for the lights she landed with, as if it had been told (rules/siege.ts). */
   strikesFirst?(f: Fight): readonly Ev[];
+  /** Why a Chain Flail can't throw its chain at this ship: the chain holds it, or it was hung there only now. null: it can, or it is none. */
+  flails(f: Fight, hand: string, to: string | null): "held" | "next" | null;
   /** What a hand gives to another it holds besides more grip: "" where that is nothing. */
   lends(before: Fight, then: Fight, held: string): string;
   /** Whether nothing comes of the rule of this hand where it is brought: "ships": it is for ships; "caught": it wants a caught one, and nothing catches this; "hook", "choke": the same for the two that do nothing but catch. null: it does something, or may. */

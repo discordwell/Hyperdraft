@@ -336,3 +336,17 @@ test.each(phones)("in the battle over the city its lights stand over her blood w
     expect(left).toContain(String(lights)); if (then !== lights) expect(left).toContain(`→${then}`); stage.dispose();
   }
 });
+
+// "with the hatbox one I like the idea of some crazy combo strat that's just hands holding hands; you just need to be able to actually make it happen!" (the owner, 2026-12-27).
+test("with the pointer resting on a chain each number adds its hand at the end, and the number of a hand in it does nothing", async () => {
+  let s = board({ hand: ["palm", "palm", "palm", "palm", "palm"], foes: [{ kind: "picket", hull: 108, pull: 60 }, "bumboat"], people: ["oksana"], on: { a0: "f1" }, crates: 3, turn: 3 }); const { stage, done, shows } = await page(s), at = spot(stage.drawn.get("a0")!.palm); stage.move(at); draw(20);
+  for (const [n, key] of [[2, "grab:a1:a0"], [3, "grab:a2:a1"], [4, "grab:a3:a2"]] as const) { stage.point(n); expect(done.splice(0)).toEqual([key]); s = step(K, s, key).state; shows(s); stage.move(at); draw(20); }
+  for (const n of [1, 2, 3, 4]) { stage.point(n); expect([n, done.splice(0), stage.holding]).toEqual([n, [], false]); }
+  stage.point(5); expect(done.splice(0)).toEqual(["grab:a4:a3"]); stage.dispose();
+});
+
+// The Chain Flail was brought to another ship, let go of its chain and held that ship as a plain hand (players, 2026-12-27).
+test.each(phones)("a Chain Flail brought to another ship throws its chain there, on %s", async (_, phone) => {
+  let s = board({ hand: ["palm:9", "palm:9", "somebodysAnchor:9"], deck: ["palm"], foes: [{ kind: "picket", hull: 90, pull: 60, acts: [] }, { kind: "bumboat", hull: 70, pull: 9, acts: [] }], crates: 3, turn: 3 }); for (const key of ["grab:a0:f1", "grab:a1:a0", "grab:a2:a1", "end"]) s = step(K, s, key).state;
+  const { stage, done } = await page(s, { phone }), to = spot(stage.p("f2")); goes(stage, spot(stage.p("a2")), to); draw(20); expect(stage.over()?.key).toBe("use:a2:f2"); stage.up(to); expect(done.splice(0)).toEqual(["use:a2:f2"]); stage.dispose();
+});

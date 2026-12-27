@@ -419,6 +419,11 @@ export const rules: Rules = {
     if (rules.pull(f, foe) !== null || foe.kind === "cable") return null;
     return a.card === "coatHooks" ? "hook" : a.card === "hug" && !has(a.way, "metal") ? "choke" : ["gullet", "keelhaul", "convoyLine"].includes(a.card) || (a.card === "holdStill" && !has(a.way, "metal")) || (a.card === "captainsChair" && !has(a.way, "own") && /* the Absolute: its open shutters strike it */ foe.kind !== "everythingInItsPlace") ? "caught" : null;
   },
+  flails(f, id, to) {
+    const a = handOf(f, id); if (a?.card !== "somebodysAnchor" || handOf(f, a.on) === undefined || foeOf(f, to) === undefined) return null;
+    let on = a.on; for (let i = 0; i < 60 && handOf(f, on) !== undefined; i++) on = handOf(f, on)!.on; if (on === to) return "held";
+    return (new Engine(door.known, state(f)).hand(id)?.turns ?? 1) < 1 ? "next" : null;
+  },
   strikesFirst(f) {
     const many = Math.floor((f.battle?.stormed ?? 0) / PER), ship = f.foes.find((x) => KINDS[x.kind]?.storms !== undefined); if (many === 0 || f.turn !== 1 || ship === undefined) return [];
     const all = (KINDS[ship.kind]!.storms === "itself" ? [ship] : f.foes.filter((x) => x.memo?.["blood"] !== undefined)).map((x) => ({ id: x.id, n: stormOf(x.max), left: x.hull, max: x.max })).filter((x) => x.left + many * x.n <= x.max);

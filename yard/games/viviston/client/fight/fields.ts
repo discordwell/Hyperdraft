@@ -91,7 +91,9 @@ const from = (f: Field, q: Q): Field => (q.up.relieves && f.move?.verb === "pass
 /** All that can be done to this, one of each kind: to hold it comes first. Taking over from the hand that has it is no choice beside holding it: the rules say which of the two there is. */
 function doable(q: Q, id: string): readonly Move[] {
   const all = q.up.moves.filter((m) => m.to === id), hold = relief(q, id) ?? (q.up.over.has(id) ? overFrom(q, id) : undefined) ?? all.find((m) => TAKES.includes(m.verb)) ?? all.find((m) => m.verb === "pass");
-  return [...(hold === undefined ? [] : [hold]), ...all.filter((m) => m !== hold && m.verb !== "pass" && !TAKES.includes(m.verb))];
+  // One that is for a hand, and does something to a ship from there, is brought to that ship for this: the Chain Flail let go of its chain to hold the ship as a plain hand (2026-12-27).
+  const rest = all.filter((m) => m !== hold && m.verb !== "pass" && !TAKES.includes(m.verb)), first = q.up.what === "gift" && rest.some((m) => m.verb === "use");
+  return [...(first ? rest : []), ...(hold === undefined ? [] : [hold]), ...(first ? [] : rest)];
 }
 /** What a hand comes to that holds the same: a thing in the hand of another is taken over from that hand, by the name of either. */
 const overFrom = (q: Q, id: string): Move | undefined => { const held = q.g.arms.filter((a) => a.on === id); return q.up.moves.find((m) => m.verb === "pass" && held.some((a) => a.id === m.to)); };
