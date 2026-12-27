@@ -31,6 +31,8 @@ const grown = (ids: readonly string[]): RunState => { const s = at(1, (x) => ({ 
 export const ROAD_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries(fights.flatMap(([id, g]) => Object.entries(ARMED).map(([name, who]) => [`${name}-${id}`, () => armed(at(g.act, (x) => ({ ...x, kind: g.rank, group: id })), who)]))),
   ...Object.fromEntries(fights.map(([id, g]) => [`road-${id}`, () => at(g.act, (x) => ({ ...x, kind: g.rank, group: id }))])),
+  // `bled-<group>`: the same with so little blood that an open wound kills her in the first turn.
+  ...Object.fromEntries(fights.map(([id, g]) => [`bled-${id}`, (): RunState => ({ ...at(g.act, (x) => ({ ...x, kind: g.rank, group: id })), blood: 5, begins: ["wounded"] })])),
   ...Object.fromEntries(fives.map((ids, i) => [`own-${i}`, () => grown(ids)])),
   // With the arm more that the Shoulder on the Shelf gives: eight in the last act, the most there are.
   ...Object.fromEntries(fights.filter(([, g]) => g.act === 3).map(([id, g]) => [`eight-${id}`, (): RunState => { const s = at(3, (x) => ({ ...x, kind: g.rank, group: id })); return { ...s, arms: [...s.arms, "plain"] }; }])),

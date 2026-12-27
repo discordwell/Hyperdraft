@@ -441,12 +441,13 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "won": s.homeward(takes / 1000); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
-    case "dark": case "lights": if (e.left !== undefined) v.lights = e.left; break;
+    case "lights": s.lights_(e); if (e.left !== undefined) v.lights = e.left; break;
+    case "dark": if (e.left !== undefined) v.lights = e.left; break;
     // She goes for the ship that is held out before her brow, and the hurt that comes next is the blow itself (Dead Ahead: asked for so, 2026-12-24).
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
     case "city": if (called(events, e)) s.revolts(e.to ?? "", events.find((q) => q.t === "use")?.who ?? "", takes / 1000); else s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
     case "blast": { s.goesOff(id); s.jolt(1); const hit = later.find((q) => HITS.has(q.e.t) && q.e.by === id); if (hit !== undefined) seen.add(hit.e); /* its blow needs no mark */ break; }
-    case "storm": s.storms((e.to ?? []) as unknown as readonly string[], takes / 1000); break;
+    case "storm": s.storms((e.to ?? []) as unknown as readonly string[], takes / 1000, e.at); break;
     case "block": case "blank": case "wound": case "batter": {
       if (ribAt !== null) s.fallen(e.by ?? "", ribAt);
       if (rib === null || ribAt === null) break;

@@ -1,7 +1,8 @@
 // Where the hands of a chain are. Each holds the wrist of the one before it, and only the arm of the last one goes back to her: so they hang as one string from the hand on the ship, in an open curve through the sky that is free
 // (asked for so by the owner's coordinator, 2026-12-27, of "hands holding hands": they had lain in a stack, each with its own long arm, and nobody saw a hand).
-import type { Spot } from "./arms-types.ts";
-import type { Mark } from "./marks.ts";
+// The page's own `Spot` and `Mark`, said here once more so that a test can take this without the page.
+type Spot = { readonly x: number; readonly y: number };
+type Mark = Spot & { readonly r: number };
 
 /** In halves of a palm: from the middle of a hand to the ends of its fingers, and as far to its wrist; how much of its forearm is seen between that and the fingers of the next; and from the palm of the first one, that lies on a ship, to its wrist. */
 export const HALF = 1.7, WRIST = 0.55, FIRST = 2.05;

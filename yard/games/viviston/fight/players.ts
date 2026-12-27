@@ -54,6 +54,8 @@ export const WORTH = {
   next: 0.8,
   /** The last battle: what a turn of it is worth, in what still stands; so many times longer than by growth alone the lights take to come on; and what the fall of the city costs. */
   pace: 37, shaded: 1.7, falls: 300,
+  /** Of a ship beside the flagship, which runs as that breaks: so much of what its hull would count elsewhere. */
+  beside: 0.3,
   /** A turn let go by, with nothing done though a hand was free, and no foe the worse for it: the board after it looks as good as before, turn after turn. */
   idle: 6,
 } as const;
@@ -104,10 +106,12 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
   /** A foe that is still to come. */
   let stands = 0;
   const owed = (id: string, blood?: number): number => { const kind = kindIn(k, s, id, blood); return kind === undefined ? 0 : kind.bars ? Math.min(w.lengths, kind.hull) * haul * kind.bars : w.foe + kind.hull * hull; };
+  /** With the flagship there nobody else has to be broken: what they do to her is counted as with any ship, and of their hull only a part. */
+  const crown = s.battle !== undefined && s.foes.some((x) => f.kind(x).storms === "itself"), share = (kind: { readonly storms?: unknown }): number => (crown && kind.storms === undefined ? w.beside : 1);
   for (const x of s.comes ?? []) stands += owed(x.kind, x.blood);
   for (const x of s.foes) {
     const kind = f.kind(x);
-    for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) stands += owed(id);
+    for (const id of kind.hooks.owes?.(f, x, kind.n) ?? []) stands += crown ? w.beside * owed(id) : owed(id);
     if (kind.bars && !f.caught(x)) stands += Math.min(w.lengths, x.hull) * haul * kind.bars;
     if (kind.meek) continue;
     let g = 0;
@@ -120,7 +124,7 @@ export function value(k: Known, s: State, w: { readonly [K in keyof typeof WORTH
     const pull = f.pullOf(x);
     // One that strikes though it is caught is no quieter for it.
     const fast = x.acts.some((act) => act.always === true && act.t === "shot") ? 0 : f.caught(x) ? 1 : pull > 0 ? Math.min(0.8, (0.8 * g) / pull) ** 2 : 0;
-    stands += w.foe + x.hull * hull + 3 * x.has.length - Math.min(more * w.grip, x.hull * 0.6) * hull;
+    stands += share(kind) * (w.foe + x.hull * hull + 3 * x.has.length - Math.min(more * w.grip, x.hull * 0.6) * hull);
     v -= x.most * w.shot * (1 - fast);
     if (fast < 1) for (const act of x.acts) if (act.in === 1 && act.n !== undefined) v -= act.n * w.soon;
     for (const act of x.acts) if (fast < 1 && act.rib === null && act.n !== undefined && (act.in ?? 0) <= 0 && f.drawnTo(x) === null) v -= act.n * w.blind;

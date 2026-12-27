@@ -24,7 +24,7 @@ const battle = (group: string, lights: number) => (): RunState => {
   return press({ ...press(s, `go:${stop}`), lights }, "on");
 };
 /* the last two are one turn before the end: every light lit, or every one black */
-const LIGHTS = { lit25: 25, lit8: 8, black10: -10, lit39: 39, black39: -39 } as const, LAST = bosses.filter((id) => GROUPS[id]?.act === book.numbers.acts);
+const LIGHTS = { lit25: 25, /* the city strikes as one ship more is caught */ lit29: 29, lit8: 8, black10: -10, lit39: 39, black39: -39 } as const, LAST = bosses.filter((id) => GROUPS[id]?.act === book.numbers.acts);
 export const BOSS_STARTS: Readonly<Record<string, () => RunState>> = {
   ...Object.fromEntries([...bosses.map((id) => [id, id] as const), ...Object.entries(KNOWN)].map(([name, id]) => [name, before(id)])),
   ...Object.fromEntries(Object.entries(LIGHTS).flatMap(([name, n]) => [[name, battle(KNOWN["absolute"] as string, n)] as const, ...LAST.map((id) => [`${name}-${id}`, battle(id, n)] as const)])),

@@ -3,6 +3,7 @@
 
 import type { Asked, Seating } from "../../fight/door.ts";
 import type { Did, Pieces } from "../../fight/types.ts";
+import type { Doing } from "../../fight/whose.ts";
 import type { Icon } from "../../look/icons.ts";
 import type { Habit, Since } from "../../rules/fight-door.ts";
 import { bayAt } from "../../rules/cubicles.ts";
@@ -91,6 +92,10 @@ export type Battle = NonNullable<ReturnType<Asked["battle"]>> & { readonly light
 export interface Rules {
   /** What an act comes to, as far as she can know it: nothing that was hidden is in it. */
   tries(f: Fight, key: string): Tried;
+  /** Who of those aboard does something by this act, and where that is seen. */
+  doings(f: Fight, key: string, events: readonly Ev[]): readonly Doing[];
+  /** And who has done something before her first act. */
+  begun(f: Fight): readonly Doing[];
   /** Whether the act can be done now. */
   can(f: Fight, key: string): boolean;
   /** The fight without the last act of this hand: what can be done there, the key of that act, whose acts go with it, and what is called otherwise there, by the name it has now. null: it has done nothing that can be taken back (asked for so, 2026-12-24). */
@@ -185,6 +190,8 @@ export interface Rules {
   forHand(hand: Hand): boolean;
   /** What the city did to the flagship before her first turn, for the lights she landed with, as if it had been told (rules/siege.ts). */
   strikesFirst?(f: Fight): readonly Ev[];
+  /** Whether a ship of this kind is a flagship: with it gone the battle is won. */
+  crown(kind: string): boolean;
   /** Why a Chain Flail can't throw its chain at this ship: the chain holds it, or it was hung there only now. null: it can, or it is none. */
   flails(f: Fight, hand: string, to: string | null): "held" | "next" | null;
   /** What a hand gives to another it holds besides more grip: "" where that is nothing. */

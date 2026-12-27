@@ -43,7 +43,7 @@ export function outcomesOf(id: string): readonly Outcome[] {
     const pages = [...c.gain.flatMap((u) => (u.v === "leads" ? (u["to"] as readonly string[]).map((signal): Follow => ({ signal, ifFirst: false, at: { of: null } })) : [])), ...c.price.flatMap((u): Follow[] => (u.v === "risk" ? [{ signal: String(u["to"]), ifFirst: false, at: { of: Number(u["of"]) } }] : []))];
     const later = [...promised.map((signal) => ({ signal, ifFirst: false, there: COMES_BACK.there(signal) })), ...own.map((signal) => ({ signal, ifFirst: true, there: COMES_BACK.there(signal) }))], follows: readonly Follow[] = [...pages, ...later];
     return {
-      id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise")), follows,
+      id: c.id, label: tale.choices[c.id] ?? c.id, price: tongue.words(c.price), gain: tongue.words(c.gain.filter((u) => u.v !== "promise"), undefined, c.price.length === 0), follows,
       dear: c.price.flatMap(moreOf),
       more: [
         ...c.gain.flatMap(moreOf), ...(six.length === 0 ? [] : [own.length > 0 ? SAY.oneWrites(six.length) : SAY.writes(six.length, signalName(signals[six[0] as string]?.after as string))]),

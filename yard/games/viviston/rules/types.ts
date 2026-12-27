@@ -168,7 +168,7 @@ export type Known = "lifeboat" | "ports" | "graveyard" | "weak";
 export type Meets = Exclude<StopKind, "gate" | "signal" | "boss">;
 /** When somebody comes back: in the next act, or so many days later in this one. `at`: the kind of stop they are met at, the best first. */
 export type Back = { readonly when: "act" | number; readonly at: readonly [Meets, ...Meets[]] };
-/** What an event may ask for before it comes: a part off a wreck (`taken`), anybody aboard (`person`), or somebody by their id. */
+/** What an event may ask for before it comes: a part off a wreck (`taken`), a container (`cargo`), anybody aboard (`person`), or somebody by their id. */
 export type Needs = string;
 
 /** A signal: a short story with a choice. */

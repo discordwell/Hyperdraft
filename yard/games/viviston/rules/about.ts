@@ -2,7 +2,7 @@
 // It is settled as she comes to the event, said by name in its first sentence (`{who}` in story/signals-3.ts), carried on to whoever comes back for it, and kept with what she chose, for the comic. Whoever has nothing of the kind yet is told the event without a name.
 
 import type { Book } from "./book.ts";
-import { type Die, pick } from "./dice.ts";
+import { type Die, loose, pick } from "./dice.ts";
 import { foesIn, joinedParts } from "./reckon.ts";
 import { strongest } from "./run-verbs.ts";
 import type { Choice, RunState, Signal, Use } from "./types.ts";
@@ -43,6 +43,9 @@ export function settled(book: Book, s: RunState, id: string, d: Die, had: About 
   const kinds = book.signals[id]?.about ?? [], out = kinds.reduce<About>((so, kind) => (kind in had ? { ...so, [kind]: had[kind], ...((kind === "part" || kind === "best") && had.uid !== undefined ? { uid: had.uid } : {}) } : { ...so, ...one(book, s, kind, d) }), {});
   return Object.keys(out).length === 0 ? undefined : out;
 }
+
+/** The same, by the die of its own that belongs to the event here: out of the seed and the way she has come, and no roll of the run goes for it. */
+export const aboutHere = (book: Book, s: RunState, id: string, had?: About): About | undefined => settled(book, s, id, loose(s.dice.seed + 7919 * s.day + s.shown.signals.filter((x) => x !== id).length + 1), had);
 
 const NAMED = /^\{(\w+)\}$/;
 /** What is written `{who}` in a price or a gain is whoever it is about; null: there is nobody. A use in which nothing is written so is itself. */
