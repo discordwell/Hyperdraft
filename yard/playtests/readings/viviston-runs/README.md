@@ -1,6 +1,8 @@
 # Runs of HOLD FAST behind its readings
 
-Runs of test players on Regular: A to E on build 562f6fb25c5d99e01d7bac345b860336df39912f, F to H on 07dfa6cc86e552d556cc734f922b204f95a1f74a. No run of anybody else goes in here. 07dfa6cc86 accepts all eight, order by order.
+Runs of test players: A to E on build 562f6fb25c5d99e01d7bac345b860336df39912f, F to H on 07dfa6cc86e552d556cc734f922b204f95a1f74a, I to M on 290aae7a84c73ec1733c0d064821d99edd7faeb0. A to K are on Regular, L and M on Hard. No run of anybody else goes in here. 07dfa6cc86 accepts A to H, order by order, and 290aae7a84 accepts I to M.
+
+What each player called the worst moment, and who mattered to them: [worst.md](worst.md).
 
 - `A.jsonl`: act 1 ends at the Muster, day 11. The page after it told no worst moment; it was day 6, 6 blood from the Lurker's missiles.
 - `B.jsonl`: act 1 ends at The Forty, day 11. All 3 blood of the act came from a Lurker's missile in the first fight.
@@ -10,6 +12,11 @@ Runs of test players on Regular: A to E on build 562f6fb25c5d99e01d7bac345b86033
 - `F.jsonl`: act 1 ends at The Winch, day 10, and nothing cost blood. The Ram Head did 29 at the Flayer, day 5. Four came aboard; the page leaves out Ulla Brandt, freed in that same fight.
 - `G.jsonl`: act 1 ends at the Muster, day 13. The only loss was day 5, a wound of 5 by the Ambush that a hand held down to 2. Norm did 31 at the Muster.
 - `H.jsonl`: act 1 ends at The Winch, day 16. The only loss was day 8, 4 blood by the Snatcher. The Slow Fuse did 50 on day 10: the Grinder thrown at the Snatcher, 25 to each. The page draws a Raider there, which came only later in that fight.
+- `I.jsonl`: act 1 ends at the Muster, day 10. All 4 blood that fights cost came there, in its first two turns.
+- `J.jsonl`: act 1 ends at The Forty, day 12, on a phone. Fights cost 8 blood: 4 by the Mocker on day 4, 4 at The Forty.
+- `K.jsonl`: act 1 ends at the Muster, day 11. Fights cost 8 blood: 6 from the Lurker's missiles on day 2, 2 by the Flayer on day 6.
+- `L.jsonl`: Hard, not over yet: act 3, day 31, in a fight. Act 1 ended at the Muster, day 11; act 2 at the Shieldwall, day 21.
+- `M.jsonl`: Hard, not over yet: act 2, day 24, at the Shieldwall. Act 1 ended at the Muster, day 13.
 
 C and E lost on purpose: from act 3 on their players had been asked to end every turn at once, so that somebody would read the last pages. Nothing before act 3 was played that way.
 
