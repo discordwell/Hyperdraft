@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Beam</title>
+<style>
+:root{--ink:#26262b;--paper:#e8e3d8;--him:#1f7f86;--her:#b23c6e;--red:#c8322b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:600 15px/1.2 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;width:100%;display:block}
+#hand{position:absolute;left:0;right:0;bottom:0;height:var(--handH);display:flex;justify-content:center;align-items:flex-end;gap:10px;padding:0 190px 12px 190px;pointer-events:none}
+.card{pointer-events:auto;position:relative;width:148px;height:176px;border-radius:12px;background:#fffdf8;border:2px solid #cfc8b8;box-shadow:0 3px 8px #0002;padding:12px 12px 8px;cursor:grab;display:flex;flex-direction:column;transition:transform .12s;flex:0 1 148px;min-width:0}
+.card.on{transform:translateY(-14px);border-color:var(--ink)}
+.card.no{opacity:.45;cursor:default}
+.card.drag{position:fixed;z-index:9;transition:none;pointer-events:none;opacity:.9}
+.card .bar{position:absolute;left:0;top:0;bottom:0;width:8px;border-radius:10px 0 0 10px;background:var(--him)}
+.card.w1 .bar{left:auto;right:0;border-radius:0 10px 10px 0;background:var(--her)}
+.card.w2 .bar{width:100%;bottom:auto;height:8px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,var(--him) 50%,var(--her) 50%)}
+.card .cost{display:flex;gap:4px;height:14px;margin-bottom:6px}
+.card.w1 .cost{justify-content:flex-end}
+.dot{width:13px;height:13px;border-radius:50%;background:var(--him)}.dot.h{background:var(--her)}
+.card b{font-size:18px;line-height:1.1}
+.card.w1{text-align:right}
+.card p{margin:8px 0 0;font-weight:500;font-size:14px;line-height:1.25;color:#444}
+.card .k{position:absolute;bottom:5px;left:14px;font-size:11px;color:#999}
+.card.w1 .k{left:auto;right:14px}
+.card .stay{position:absolute;bottom:5px;right:12px;font-size:11px;color:#8a6a1c}
+.card.w1 .stay{right:auto;left:12px}
+#btns{position:absolute;right:18px;bottom:14px;display:flex;flex-direction:column;gap:10px;width:154px}
+button{font:700 16px system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;height:52px;background:#fffdf8;color:var(--ink);box-shadow:0 2px 6px #0002;cursor:pointer}
+button:disabled{opacity:.35}
+#end{background:var(--ink);color:#fff;height:66px}#end.bad{background:var(--red)}
+#menu{position:absolute;right:14px;top:12px;display:flex;gap:8px;align-items:center}
+#menu select,#menu button{height:34px;font:600 14px system-ui;border-radius:8px;border:0;background:#fffdf8;padding:0 8px;color:var(--ink)}
+#stays{position:absolute;left:16px;top:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+#stays span{background:#f7e9bf;border-radius:8px;padding:6px 10px;font-size:13px}
+#tip{position:absolute;pointer-events:none;background:#26262bee;color:#fff;border-radius:8px;padding:8px 11px;font-size:14px;max-width:260px;display:none;z-index:8;line-height:1.35}
+#over,#teach{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#fffdf8;border-radius:14px;padding:18px 24px;box-shadow:0 8px 30px #0003;text-align:center;font-size:20px;z-index:7;max-width:min(680px,90vw)}
+#teach{top:58px;padding:12px 18px;font-size:18px;display:flex;gap:16px;align-items:center;text-align:left}
+#over button{background:var(--ink);color:#fff;margin:12px 6px 0}
+#teach button{height:34px;font-size:13px;box-shadow:none;background:#ece6d8}
+[hidden]{display:none!important}
+@media (max-height:500px){
+ #hand{gap:5px;padding:0 100px 5px 8px;justify-content:flex-start}
+ .card{width:104px;height:104px;padding:7px 9px 4px 14px;border-radius:9px;flex-basis:104px}.card.w1{padding:7px 14px 4px 9px}
+ .card b{font-size:13px}.card p{font-size:11px;margin-top:3px;line-height:1.15}.card .cost{height:10px;margin-bottom:2px}.dot{width:9px;height:9px}.card .k{display:none}.card .stay{bottom:2px;font-size:9px}
+ .card.on{transform:translateY(-6px)}
+ #btns{right:8px;bottom:5px;width:86px;gap:5px}button{height:42px;font-size:13px;padding:0 6px}#end{height:56px}
+ #menu{right:8px;top:5px}#menu select,#menu button{height:26px;font-size:12px}#stays{left:8px;top:5px}#stays span{font-size:11px;padding:4px 7px}
+ #teach{top:36px;font-size:14px;padding:7px 12px}#teach button{height:28px}#over{font-size:16px;padding:12px 18px}
+}
+</style></head><body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="stays"></div>
+<div id="menu"><select id="fight"><option value="first">First</option><option value="hard">Hard</option><option value="boss">Boss</option></select><select id="deck"><option value="plain">Plain deck</option><option value="swing">To and fro</option><option value="boxes">Boxes</option><option value="music">Music</option></select><button id="seed">New</button><button id="learn">Learn</button></div>
+<div id="hand"></div>
+<div id="btns"><button id="undo">UNDO</button><button id="end">END TURN</button></div>
+<div id="tip"></div><div id="teach" hidden></div><div id="over" hidden></div>
+<script type="module">
+/*RULES*/
+/*PAGE*/
+</script></body></html>

@@ -222,7 +222,7 @@ export const FAR_SAY = (n: number, share: string): string => `${days(n)} from th
 
 export const HOW_SAY = { words: "The words on a part", turn: { hers: "Your turn", ends: "When you end the turn, in this order" }, turnOf: "How a turn goes",
   // 2026-12-22: "far clearer than the mouse. Why does the page never tell me these keys?" (client/fight/mount.ts)
-  keysOf: "By keys", keys: ["1 to 9 take up the hand with that number.", "The arrows carry it from place to place, and each place says what would come of it.", "Enter lets go there. Escape takes it back.", "Space ends the turn. Ctrl+Z, on a Mac Command+Z, is Undo."],
+  keysOf: "By keys", keys: ["Point where, press who: with the pointer on something, 1 to 9 send the hand with that number there. What it holds it throws at that ship, sets before that bay, or brings in.", "With the pointer on nothing they take that hand up.", "E brings in the container or wreck the pointer is on.", "The arrows carry it from place to place, and each place says what would come of it.", "Enter lets go there. Escape takes it back.", "Space ends the turn. Ctrl+Z, on a Mac Command+Z, is Undo."],
 } as const;
 
 // ---------------------------------------------------------------------------

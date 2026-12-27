@@ -1,0 +1,104 @@
+// Two movers, a grand piano, forty floors. The run is a Book for packages/run: what stands in it the game has,
+// and what does not it has not (packages/run/README.md lists the parts). The fight stands behind `door` (../fight).
+
+import type { Book, RunState } from "../../../packages/run/src/index.ts";
+import { lookOf, restsOf, rows, runOf } from "../../../packages/run/src/index.ts";
+import { CARDS } from "../fight/cards.ts";
+import { door } from "../fight/door.ts";
+import { GROUPS } from "../fight/foes.ts";
+import { ARTIFACTS } from "./artifacts.ts";
+import { EVENTS } from "./events.ts";
+import { BOOK, FLOORS, STARTER } from "./house.ts";
+import { words } from "./words.ts";
+
+/**
+ * There is no money: the run's `gold` is what is left of the morning, in minutes, from seven till noon. A stop's things take some of
+ * it, and so does every turn of a fight. `late`: it is all gone, people have come home, and each floor has one more of them.
+ * `floor`: how many floors lie behind them; the higher up, the more everybody wants it put down (../fight/door.ts `wants`).
+ */
+export type Mine = { readonly gold: true; readonly own: { late: boolean; floor: number }; readonly place: { readonly at: "rest" }; readonly hands: {} };
+export const MORNING = 60 * BOOK.hours;
+/** It was 5 while a floor took two turns; with four of them every third run was late, and lost at the lift for it. */
+export const TURN_MINUTES = BOOK.turn;
+/** The last floor on which the wedding comes down the stairs, and the one on which its cake is handed in. */
+const WEDDING = 7, TABLE = FLOORS;
+/** The keys one would know this game by: whoever plays for the first time has them among the first three offered (asked for on 12-24). */
+export const MEETS = ["bestseat", "racket"];
+/** Who gives in to the first thing one tries: an act's first stop, and never a later one. */
+const SOFT = Object.keys(GROUPS).filter((id) => GROUPS[id]!.soft);
+/** What can be done where nobody is home: the cake is handed in on one floor alone, by whoever still has it. */
+const offeredAt = (book: Book<Mine>, s: RunState<Mine>) => restsOf(book, s).filter((r) => (r.id === "cake" ? s.path.length === TABLE && s.artifacts.some((a) => a.id === "cake") : r.id === "breath" ? s.gold < DOWN : r.id !== "down" || s.gold >= DOWN));
+/** What it takes to put it down where nobody is home, in minutes. With fewer left they only stand still for a breath, once, and go on: a stranger came to the last floor before the lift with his minutes spent and found a page on which nothing could be done (12-24). */
+const DOWN = BOOK.rest.minutes;
+
+export const book: Book<Mine> = {
+  tongue: words, cards: CARDS, groups: GROUPS, door,
+  starter: STARTER,
+  // Twelve floors and the boss on the thirteenth: every floor is somebody's, so every floor is a stop. The fifth is the shop and on the eighth
+  // nobody is home, whichever way one goes; between them the ways part and meet at nearly every floor. They lay slanting across the house
+  // before, which left most runs one single way from the third floor on, and up to five floors without a fight (a stranger, 12-23).
+  map: rows({
+    rows: FLOORS, ends: [3], wide: [3], ways: { apart: 0, fork: 1, join: 1 }, whole: { 0: "fight", [BOOK.door - 1]: "shop", 7: "rest", [FLOORS - 1]: "rest" },
+    others: { fight: { weight: 5 }, unknown: { weight: 3 }, hard: { weight: 2, from: 4 }, find: { weight: 1, from: 2 } },
+    promises: [{ kinds: ["fight", "hard"], least: 5, most: 7 }, { kinds: ["fight"], least: 3, most: 6 }, { kinds: ["hard"], least: 0, most: 2, some: [0, 2] }, { kinds: ["unknown"], least: 1, most: 3 }], once: ["shop", "hard", "find", "rest"], running: 3, forks: "differ",
+  }),
+  numbers: {
+    acts: 1, health: BOOK.rungs,
+    // `offer` is the run's. The rest is the fight's own (fight/door.ts), and an artifact may bend any of them.
+    rules: { offer: 3, cards: BOOK.draws, his: 6, hers: 5, far: 0, straps: 0, skate: 0, bowl: 0, cake: 0, spare: 0, beat: 0, brings: 0 },
+    foeHits: { regular: 0.45, hard: 1.2 },
+  },
+  gold: { start: MORNING, won: { fight: [0, 0], hard: [0, 0], boss: [0, 0] } },
+  own: () => ({ late: false, floor: 0 }),
+  won(w, { rank, result }) {
+    // One of two, as on a landing: a single one was handed over, and was often of no use to the deck (a stranger, 12-24: "no use at all to my deck, no choice").
+    // And before the keys: after every other fight they are the last thing before the map, and a page that came behind them was gone through unread (12-24).
+    if (rank === "hard") {
+      w.offerArtifact("find");
+      w.s.asks.unshift(...w.s.asks.splice(-1));
+    }
+    w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
+    // The cake slid off.
+    if (!(result.own as { readonly lid: readonly string[] }).lid.includes("cake")) w.s.artifacts = w.s.artifacts.filter((a) => a.id !== "cake");
+  },
+  // Nobody gets married above the seventh floor: from there on the wedding counts as met. And so do the first floor's people from the second on.
+  hands(w) {
+    const { groups } = w.s.shown;
+    w.s.own.floor = w.s.path.length;
+    // Read as it is, before anything is done: minutes spent at the open door or on the stairs did not make anybody late (12-24).
+    w.s.own.late = w.s.gold === 0;
+    if (w.s.path.length > 0) groups.unshift(...SOFT.filter((id) => !groups.includes(id)));
+    if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
+    return {};
+  },
+  // The first three offered pay for three of the five ways: what a deck can be about is seen before anything is taken. From then on one of the three offered is of the way the deck holds most of.
+  offers: { uncommon: { fight: 35, hard: 60 }, rare: { start: 4, climb: 2, hard: 8 }, upgraded: [0.1], first: ["rock", "longway", "tune", "bestseat", "racket", "worn"], leans: 1 },
+  shop: {
+    price: { card: { common: 20, uncommon: 30, rare: 45 }, artifact: 50, vary: 0.1, sale: 0.5 },
+    shelf: { common: 2, uncommon: 2, rare: 1, artifacts: 1, build: { n: 1, odds: { common: 1, uncommon: 1 } } }, removal: { price: BOOK.out, more: 10 },
+  },
+  artifacts: ARTIFACTS, prizes: { find: 2, instead: [{ v: "gold", n: 30 }] },
+  // Nobody home. What is done there takes its minutes and can be done as often as the morning lasts: only going on leaves.
+  rest: [{ id: "down", does: [{ v: "pay", n: DOWN }, { v: "heal", n: BOOK.rest.rungs }] }, { id: "breath", does: [{ v: "heal", n: 2 }] }, { id: "tune", does: [{ v: "pay", n: 30 }, { v: "upgrade", n: 1 }] }, { id: "cake", does: [{ v: "upgrade", n: 3 }] }],
+  places: {
+    rest: {
+      legal: (book, s) => [...offeredAt(book, s).filter((r) => book.tongue.can(r.does, lookOf(book, s))).map((r) => ({ key: `rest:${r.id}`, do: "rest", id: r.id }) as const), { key: "leave", do: "leave" }],
+      act(w, a) {
+        if (a.do !== "rest") return w.leave();
+        if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
+        w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
+        if (a.id === "breath") w.leave();
+      },
+      see: (book, s, _at, can) => ({
+        at: "rest",
+        offers: offeredAt(book, s).map((r) => ({ id: r.id, words: book.tongue.words(book.tongue.comes(r.does, lookOf(book, s))), open: can.has(`rest:${r.id}`), shut: book.tongue.shut(r.does, lookOf(book, s)), mends: Math.min(s.healthMax - s.health, r.does.reduce((n, u) => n + (u.v === "heal" ? Number(u["n"]) : 0), 0)) })),
+      }),
+    },
+  },
+  events: EVENTS, unknown: { event: 5, fight: 1 },
+};
+
+export const game = { content: book, rules: runOf(book) };
+
+/** What the rules' panel in the page and the wiki beside it say. */
+export { ask } from "../wiki/pages.ts";
