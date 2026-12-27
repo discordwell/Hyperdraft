@@ -67,6 +67,7 @@ they belong and take the next free number. **F** is the fight's, **P** the pages
 ## The figure (main's drawing, client/figure/drawn/)
 
 - D1. Once many have signed, the staff cards at his neck read as one red rag that ends in a white crumpled lump with a single card on it, "a mop or a wound", large in the mirror. Three or four square cards, fanned, would be read as cards.
+- D2. The Pressed Chinos have the very colour of his hands: in the mirror, and more so in the small pictures, he looks as if he had no trousers on. And they are as creased as his old ones.
 
 ## The pages
 
