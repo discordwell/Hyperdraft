@@ -497,6 +497,14 @@ const RULES: Readonly<Record<string, () => readonly Row[]>> = {
     const f = at("catcher", "regular"), g = at("a3_dogs", "hard"), soon = press(g).after;
     return [[f, null, { "data-tip^Next: ": next(f), "data-coming-hit": [] }], [g, null, { "data-tip^Next: ": next(g), "data-coming-hit": [] }], [soon, null, { "data-tip^Next: ": next(soon), "data-coming-hit": [thingFigure(comingOf(storeAt(soon.s).getSnapshot().model as Model)[0]!.uid)] }], [at("moths", "regular"), null, { "data-tip^Next: ": [] }]];
   },
+  // Regression (2026-12-27): a man stood in the dark behind the first thing with no plate; as it was shut in he was the next one to fight, and 24 bars were gone.
+  "whoever waits in the dark, and that he comes in and the bars go once the last one here is in": () => {
+    const f = asFight(encounterState(game, { caseId: caseId("beast_drains"), difficulty: "regular", soured: false, deck: deckOf(...Array<KindKey>(10).fill("surprise")), relics: [], flags: [], hp: 70 }, 1)), [first] = read(f.s, game).enc.enemies, him = thingFigure(comingOf(storeAt(f.s).getSnapshot().model as Model)[0]!.uid);
+    const near = { ...f, s: edit(f.s, (es, cage) => (void (es.enc.enemies[0]!.hp = 3), void (cage.bars = 24)), game) }, shut = { ...f, s: edit(f.s, (es, cage) => (putIn(es, cage, first!.uid), void (cage.bars = 24)), game) }, { after } = press(shut), came = read(after.s, game).enc.enemies.length;
+    expect([came, viewOf(after).bars]).toEqual([1, 0]);
+    const plate = `data-thing-line^${him}`;
+    return [[f, null, { [plate]: [him], "data-comes-now": [], "data-brings": [], "data-cell-takes": [] }], [near, 0, { [plate]: [him], "data-comes-now": [will("held")] }], [shut, null, { [plate]: [him], "data-comes-now": ["comes"], "data-brings": [came], "data-cell-takes": [24] }], [after, null, { [plate]: [], "data-comes-now": [], "data-brings": [] }]];
+  },
   "the room's bonus: open, lit once he has it, and gone once he can't": () => {
     const f = asFight(encounterState(game, { caseId: fightId("chairs"), difficulty: "regular", soured: false, deck: deckOf("duck"), relics: [], flags: [], hp: 70 }, 1));
     // It asks for a Little Bear in the first cell.
