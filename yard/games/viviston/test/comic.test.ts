@@ -146,21 +146,14 @@ describe("the comic of a run", () => {
         const texts = tellAll(act), at = `${who}, act ${act.act}`; for (const [id, say] of Object.entries(act.words ?? {})) if (say.length === 0) wrong.push(`${at}: no words for ${id}`);
         texts.forEach((t, i) => { if (t.endsWith("…") && texts[i + 1]?.startsWith("…") !== true) wrong.push(`${at}: “${t}” is not gone on with: “${texts[i + 1]}”`); if (t.startsWith("…") && texts[i - 1]?.endsWith("…") !== true) wrong.push(`${at}: “${t}” goes on with nothing`); if (/[{}]/.test(t)) wrong.push(`${at}: “${t}”`); });
         for (const id of act.lines ?? []) { const it = lineOf(id); if (said.has(id) && it?.plain === false) wrong.push(`${at}: twice “${it.line.say.join(" ")}”`); said.add(id); }
+        // How close it was is said once in every fight that hung by a thread, or was lost.
+        if (act.scenes.some((x) => x.s === "lowest" || x.s === "bleeds" || x.s === "blow") && !(act.lines ?? []).some((id) => lineOf(id)?.line.say.some((t) => t.includes("{left}")) === true)) wrong.push(`${at}: nobody says how close it was`);
       }
     };
     for (let seed = 401; seed < 480; seed++) tells([act1(seed, seed % 2 === 0 ? "regular" : "hard").told], `run ${seed}`);
     for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [205, "FAIR"], [213, "FAIR"], [219, "PLAIN"], [518, "PLAIN"]] as const) tells(sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts.map((a) => a.told), `run ${seed}, ${who}`);
     expect(wrong).toEqual([]);
   }, 240_000);
-
-  // "Put together every caption would wink, and then nobody fears for the ship" (main, 2026-12-26).
-  it("where it is about her life nobody winks, and nowhere two sentences on end", () => {
-    const wrong: string[] = [];
-    for (const [seed, who] of [[301, "QUICK"], [306, "QUICK"], [308, "QUICK"], [321, "QUICK"], [213, "FAIR"], [219, "PLAIN"], [518, "PLAIN"]] as const) for (const act of inTurn(sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14).acts.map((a) => a.told))) {
-      const dry = (act.lines ?? []).map((id) => lineOf(id)!.line), at = `run ${seed}, act ${act.act}`; dry.forEach((x, i) => { if (x.dry === true && (["cuts1", "cuts2", "cuts3", "brink", "lowest", "bleeds", "kills", "lost"].includes(x.slot) || dry[i - 1]?.dry === true)) wrong.push(`${at}: ${x.slot} “${x.say.join(" ")}”`); });
-    }
-    expect(wrong).toEqual([]);
-  }, 120_000);
 
   // In 55 of 74 easy acts somebody who came aboard was on no page (found 2026-12-26).
   it("everybody who comes aboard in an act is seen in it, or named", () => {

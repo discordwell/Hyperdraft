@@ -10,7 +10,7 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Arrival } from "../../story/comic/pages/arrival.ts";
 import { type Act, comesTo, kept, toldSoFar } from "./chapter/keep.ts";
 import type { Page } from "./page.ts";
-import { type Open, READER, album, closeAlbum, gone, hear, introRead, openAlbum, readIntro } from "./album.ts";
+import { type Open, READER, TELLER, album, closeAlbum, gone, hear, introRead, openAlbum, readIntro } from "./album.ts";
 
 export const COMIC_WORDS = {
   intro: { title: "The comic", line: "How it began, in nine pages." },
@@ -34,15 +34,19 @@ export const readsIntro = (): void => void READER.want().then((came) => { if (ca
 
 /** Nobody waits longer than this for a page's pictures, ms: it comes with those that are here. */
 const WAITS = 4000;
-let over: Act | null = null, landed: Arrival | null = null;
+let over: Act | null = null, telling = 0, landed: Arrival | null = null;
+/** Asked after every step: in the fight with an act's boss, or in one that goes badly, the storyteller is fetched, so that it is here when the act is over. */
+export function mayEnd({ page, bloodMax }: Observation): void { if ("at" in page && page.at === "fight" && (page.rank === "boss" || (page.fight as { readonly blood: number }).blood < bloodMax / 2)) void TELLER.want(); }
+/** Both that a run is told with; false: one of them does not come. */
+const teller = async (): Promise<boolean> => (await Promise.all([READER.want(), TELLER.want()])).every((came) => came);
 /** An act has ended, and its page waits for the page of the game that it belongs to. */
 export const actIsOver = (act: Act): void => { over = act; };
 export const actWaits = (): boolean => over !== null;
 /** Its pages, or where the run ended with it how that came and the last one, and then what comes after them (that a run's end tells itself: asked for so by main, 2026-12-26). One that does not come holds nobody up. */
 export function tellsAct(then: () => void): void {
-  const act = over; over = null;
+  const act = over, mine = ++telling; over = null;
   if (act === null) return then();
-  void READER.want().then((came) => { if (!came) return then(); const it = READER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.pages.slice(run.at), { why: "tells", on: COMIC_WORDS.goes, then }); });
+  void teller().then((came) => { /* the run has gone on, and something later is told now */ if (!came || mine !== telling) return then(); const it = TELLER.now().it!, run = act.over ? it.runPages(act.log, act.end) : null; void opens(run === null ? it.actEnds(act) : run.pages.slice(run.at), { why: "tells", on: COMIC_WORDS.goes, then }); });
 }
 /** Opens these as soon as the first of them can be seen whole. */
 async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise<void> {
@@ -51,7 +55,7 @@ async function opens(pages: readonly Page[], more: Omit<Open, "pages">): Promise
   openAlbum({ pages, ...more });
 }
 /** All pages of this run, to be read again, from the first; with the last one, and to be saved, where it is over. */
-export const readsRun = (obs: Observation | null = null): void => void READER.want().then((came) => { if (came) void opens(READER.now().it!.runPages(kept(), obs).pages, { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
+export const readsRun = (obs: Observation | null = null): void => void teller().then((came) => { if (came) void opens(TELLER.now().it!.runPages(kept(), obs).pages, { why: "again", on: COMIC_WORDS.closes, ...(obs === null ? {} : { saves: `Hold Fast, day ${obs.day}` }) }); });
 /** She has come to the city. */
 export function hasLanded({ cargo, lights, flagship }: Pick<Arrival, "cargo" | "lights" | "flagship">, { chart }: Observation): void {
   const back = chart.stops.find((s) => s.group === flagship)?.back?.map((b) => b.kind).slice(-3), came: Arrival = { cargo, lights, flagship, ...(back === undefined ? {} : { back }) };

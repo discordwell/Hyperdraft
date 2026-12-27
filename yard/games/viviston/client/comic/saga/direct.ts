@@ -22,6 +22,8 @@ export function caption(text: string, [x, y, w, h]: Box, at: At, slant: readonly
   if (bw > w - 26) { it = { ...it, wide: w - 56, size: 0.85 }; [, , bw, bh] = boxOf(lay(it)); }
   return { ...it, at: [at[1] === "l" ? x + 13 + slant[0] + bw / 2 : x + w - 13 - slant[1] - bw / 2, at[0] === "t" ? y + 13 + bh / 2 : y + h - 13 - bh / 2] };
 }
+/** Where something is cut into the lower right corner nothing is said there: it goes to the left. */
+const beside = (it: Places): Places => ({ ...it, at: it.at.map((q) => (q === "br" ? "bl" : q)), ...(it.one === "br" ? { one: "bl" as const } : {}), wide: it.wide === undefined ? 0.58 : it.wide > 1 ? it.wide : Math.min(0.58, it.wide) });
 const placed = (say: readonly string[], box: Box, { at, one, wide }: Places, lean: readonly [number, number]): readonly Balloon[] => say.map((text, i) => caption(text, box, say.length === 1 ? (one ?? at[0]!) : (at[i] ?? at.at(-1)!), lean, wide));
 /** How much too large these words are for their picture: 0 where they have room, clear of each other. In shares of its height. */
 function tooLarge(say: readonly string[], box: Box, places: Places, lean: readonly [number, number]): number {
@@ -195,7 +197,7 @@ export function make(x: Scene, how: How): Make {
     case "sum": {
       // The second time it is those who are aboard: each in a door of the long passage.
       if (x.way % 2 === 1 && x.people.length > 0) { const doors: readonly (readonly [Point, number])[] = [[[0.115, 0.95], 0.6], [[0.885, 0.95], 0.6], [[0.25, 0.82], 0.42], [[0.75, 0.82], 0.42], [[0.335, 0.73], 0.29], [[0.665, 0.73], 0.29]]; return { of: { of: "passage-lit", lays: slimFirst([...new Set([...(x.guests ?? []).map((g) => g.slice(2)), ...x.people])].slice(0, 6)).map((id, i) => stands(id, doors[i]![0], doors[i]![1]).lay).toReversed() }, says: { at: ["tl", "br"], one: "tl", wide: 0.62, high: 0.42 }, sees: "The long passage in her, doors on both sides, and somebody in every door." }; }
-      return x.way % 2 === 1 ? { of: "whole-asleep", says: { at: ["tl", "br"], one: "br" }, sees: SEES.rests } : { of: { ...calm(how), ...(x.guests === undefined ? {} : { lays: x.guests.map((g, i, all) => stands(g.slice(2), [Math.min(0.635 + 0.13 * i, 0.42 + Math.min(1, ((w / h) * 941) / 1672) / 2 - 0.09 * (all.length - 1 - i)), 0.93 + 0.03 * i], 0.56, 1672 / 941).lay) }) }, says: { at: ["tl", w < 800 ? "bl" : "br"], one: w < 800 ? "bl" : "br", wide: 0.66, high: 0.33 }, sees: SEES.calm };
+      return x.way % 2 === 1 ? { of: "whole-asleep", says: { at: ["tl", "br"], one: "br" }, sees: SEES.rests } : { of: { ...calm(how), ...(x.guests === undefined && x.seen === undefined ? {} : { lays: (x.guests ?? [x.seen!]).map((g, i, all) => stands(g.slice(2), [Math.min(0.635 + 0.13 * i, 0.42 + Math.min(1, ((w / h) * 941) / 1672) / 2 - 0.09 * (all.length - 1 - i)), 0.93 + 0.03 * i], 0.56, 1672 / 941).lay) }) }, says: { at: ["tl", w < 800 ? "bl" : "br"], one: w < 800 ? "bl" : "br", wide: 0.66, high: 0.33 }, sees: SEES.calm };
     }
     case "thrown": return { of: "bays", says: { at: ["tl"] }, sees: "" };
     case "waits": {
@@ -209,10 +211,11 @@ export function make(x: Scene, how: How): Make {
 export type Placed = { readonly scene: Scene; readonly id: string; readonly box: Box; readonly corners?: readonly Point[]; readonly cut?: true; readonly inset?: number; readonly nth: number };
 const madeOf = ({ scene, box, cut, nth }: Placed, told: Told): Make => make(scene, { w: box[2], h: box[3], act: told.act, seed: told.seed + nth * 7, ...(cut === true ? { cut } : {}) });
 const leanOf = ({ box, corners }: Placed): readonly [number, number] => (corners === undefined ? [0, 0] : [Math.max(0, corners.at(-1)![0] - box[0], corners[0]![0] - box[0]), Math.max(0, box[0] + box[2] - corners[1]![0], box[0] + box[2] - corners[2]![0])]);
+const placesOf = ({ cut }: Placed, { says = { at: ["tl"] } }: Make): Places => (cut === true ? beside(says) : says);
 /** Whether these words have room in it: 0, or by how much they are too large. */
-export const tooMuch = (q: Placed, told: Told, say: readonly string[]): number => tooLarge(say, q.box, madeOf(q, told).says ?? { at: [] }, leanOf(q));
+export const tooMuch = (q: Placed, told: Told, say: readonly string[]): number => tooLarge(say, q.box, placesOf(q, madeOf(q, told)), leanOf(q));
 /** The scene as a panel, with its words. */
 export function panelOf(q: Placed, told: Told, say: readonly string[]): Panel {
-  const it = madeOf(q, told); return { id: q.id, box: q.box, ...(q.corners === undefined ? {} : { corners: q.corners }), ...(q.inset === undefined ? {} : { inset: q.inset }), picture: typeof it.of === "string" ? { of: it.of } : it.of, sees: it.sees, says: placed(say, q.box, it.says ?? { at: ["tl"] }, leanOf(q)) };
+  const it = madeOf(q, told); return { id: q.id, box: q.box, ...(q.corners === undefined ? {} : { corners: q.corners }), ...(q.inset === undefined ? {} : { inset: q.inset }), picture: typeof it.of === "string" ? { of: it.of } : it.of, sees: it.sees, says: placed(say, q.box, placesOf(q, it), leanOf(q)) };
 }
 export { shaken };

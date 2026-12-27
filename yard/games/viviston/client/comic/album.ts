@@ -37,6 +37,8 @@ export function gone(): void { if (open?.leaves !== true) return; open = null; t
 export const CLEARS = 240;
 
 export const READER = later(() => import("./reader.tsx"));
+/** Who tells a run, with all the lines there are to tell it in (160 KB packed, 2026-12-27): a file of its own, for the intro needs nothing of it. */
+export const TELLER = later(() => import("./chapter/told.ts"));
 
 const KEY = ownKey("comic");
 /** Whether the intro was read, or skipped, on this device. */

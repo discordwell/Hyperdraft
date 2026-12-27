@@ -1,5 +1,5 @@
-// An act's end, and a run's, from what was written of it to the pages that open. It comes with the reader (`album.ts`
-// READER), since nothing of it is wanted before.
+// An act's end, and a run's, from what was written of it to the pages that open. It is a file of its own (`album.ts`
+// TELLER), fetched when an act may end soon.
 
 import { book, tongue } from "../../../content/game.ts";
 import type { Observation } from "../../../rules/observe.ts";

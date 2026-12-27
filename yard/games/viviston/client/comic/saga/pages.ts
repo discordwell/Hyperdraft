@@ -60,7 +60,7 @@ const BROAD = 800;
 /** What waits is cut into the last picture, at its lower right, where that is broad enough; and nothing is said under it. */
 function cutIn(sheet: Sheet, waits: Scene | null): Sheet {
   const under = sheet.places.at(-1); if (waits === null || under === undefined || under.box[2] < BROAD) return sheet;
-  const [x, y, w, h] = under.box, iw = Math.round(Math.min(370, w * 0.36)), ih = Math.round(Math.min(300, h * 0.52)); return { ...sheet, places: [...sheet.places, { scene: waits, id: `${sheet.id}-waits`, box: [x + w - iw - 22, y + h - ih - 22, iw, ih], nth: 40, inset: 10 }] };
+  const [x, y, w, h] = under.box, iw = Math.round(Math.min(370, w * 0.36)), ih = Math.round(Math.min(300, h * 0.52)); return { ...sheet, places: [...sheet.places.slice(0, -1), { ...under, cut: true }, { scene: waits, id: `${sheet.id}-waits`, box: [x + w - iw - 22, y + h - ih - 22, iw, ih], nth: 40, inset: 10 }] };
 }
 /** What is left out first, where a page would have more on it than it can hold. */
 const SPARE: readonly Scene["s"][] = ["rests", "holds", "near", "cell", "before"];
@@ -126,20 +126,27 @@ function strolled(told: Told, waits: Scene | null): readonly Sheet[] {
 /** Where little came after the worst of it, that is told small, and all of it is one page. */
 const SHORT = 900, small = (rows: readonly Scene[]): readonly Row[] => rowsOf(rows).flatMap((r): Row[] => (r.scenes.length === 1 && ["breaks", "earns"].includes(r.scenes[0]!.s) ? [{ ...r, high: 330 }] : [r]));
 function paired(scenes: readonly Scene[]): readonly Row[] { const [a, b, ...more] = scenes; return a !== undefined && b !== undefined && more.length === 0 ? [{ scenes: [a, b], high: 360 }] : small(scenes); }
+/** So much more than a page a page may be pressed from; more than that, and its words lie on one another. */
+const PRESSED = 1.2;
+const parted = (rows: readonly Row[]): readonly (readonly Row[])[] => (highOf(rows) <= H * PRESSED || rows.length < 2 ? [rows] : split(rows).flatMap(parted));
+/** These groups of rows as pages, one or more each. */
+function bound(groups: readonly (readonly Row[])[], told: Told, cut: boolean): readonly Sheet[] {
+  let from = 0; const all = groups.filter((g) => g.length > 0).flatMap(parted);
+  return all.map((rows, i) => { const it = laid(rows, told, `act${told.act}${i === 0 ? "" : "abcdef"[i]}`, from, cut && i === all.length - 1); from += rows.reduce((n, r) => n + r.scenes.length, 0); return it; });
+}
 function laidOut(told: Told, waits: Scene | null): readonly Sheet[] {
-  const cut = waits !== null, full = (rows: readonly Row[]): readonly Row[] => beside(rows, waits);
-  const at = told.scenes.findIndex((s) => ["lowest", "blow", "bleeds"].includes(s.s)), id = `act${told.act}`, whole = rowsOf(told.scenes);
+  const cut = waits !== null, full = (rows: readonly Row[]): readonly Row[] => beside(rows, waits), whole = rowsOf(told.scenes), at = told.scenes.findIndex((s) => ["lowest", "blow", "bleeds"].includes(s.s));
   // All of it on one page, where it finds room there without being pressed.
-  if (at < 0 || highOf(whole) <= H * 1.1) return highOf(whole) <= H * 1.22 ? [laid(full(whole), told, id, 0, cut)] : split(full(whole)).map((rows, i, all) => laid(rows, told, i === 0 ? id : `${id}${"abc"[i]}`, all.slice(0, i).reduce((n, r) => n + r.reduce((m, q) => m + q.scenes.length, 0), 0), cut && i === all.length - 1));
+  if (at < 0 || highOf(whole) <= H * 1.1) return bound([full(whole)], told, cut);
   const first = rowsOf(thinned(told.scenes.slice(0, at + 1))), after = told.scenes.slice(at + 1), then = rowsOf(thinned(after));
   // Where her lowest came after the last ship had broken, all of the fight stands before it: that is more than one page, and the second begins where a row does, with the large one on it.
   if (told.scenes[at]!.s === "bleeds" && highOf(first) > H * 1.1) {
-    const rows = [...first, ...rowsOf(thinned(after.filter((s) => s.s !== "rests" || after.length < 4)))], till = rows.reduce((n, _, i) => (highOf(rows.slice(0, i + 1)) <= H * 1.1 && i < first.length - 1 ? i + 1 : n), 1), a = rows.slice(0, till), b = rows.slice(till), count = a.reduce((n, r) => n + r.scenes.length, 0);
-    return [laid(a, told, id, 0), laid(full(b), told, `${id}b`, count, cut)];
+    const rows = [...first, ...rowsOf(thinned(after.filter((s) => s.s !== "rests" || after.length < 4)))], till = rows.reduce((n, _, i) => (highOf(rows.slice(0, i + 1)) <= H * 1.1 && i < first.length - 1 ? i + 1 : n), 1);
+    return bound([rows.slice(0, till), full(rows.slice(till))], told, cut);
   }
-  if (then.length === 0) return [laid(full(first), told, id, 0, cut)];
-  if (highOf(then) < SHORT) { const all = [...rowsOf(thinned(told.scenes.slice(0, at + 1), 1)), ...paired(after)]; return [laid(full(all), told, id, 0, cut)]; }
-  return [laid(first, told, id, 0), laid(full(then), told, `${id}b`, at + 1, cut)];
+  // The page ends with the large one, and what came of it is on the next; where that is little, all of it is one page, or, where it has no room there, two that are even.
+  if (highOf(then) >= SHORT) return bound([first, full(then)], told, cut);
+  return bound([full([...rowsOf(thinned(told.scenes.slice(0, at + 1), 1)), ...paired(after)])], told, cut);
 }
 /** What waits stands beside the last ones, where those are two halves. */
 const beside = (rows: readonly Row[], waits: Scene | null): readonly Row[] => { const last = rows.at(-1); return waits === null || last === undefined || (last.scenes.length < 2 && last.scenes[0]!.s !== "sum") || last.scenes.length > 2 ? rows : [...rows.slice(0, -1), { ...last, high: Math.max(last.high, 340), scenes: [...last.scenes, waits] }]; };
