@@ -59,12 +59,12 @@ function bands({ im }: Portrait, n: number): readonly { readonly line: readonly 
 
 export class Freed {
   readonly canvas = document.createElement("canvas");
-  private readonly g: CanvasRenderingContext2D; private readonly o: Freeing; private readonly t: Times; private readonly from: number;
+  private readonly g: CanvasRenderingContext2D; private readonly o: Freeing; private readonly t: Times;
   /** She and her arms, which go up and grow small before the city: how each of them was. */ private readonly hers: readonly HTMLElement[];
   private readonly city = new CityCanvas(); private fire: Painting | null = null; private readonly heard = new Set<string>();
   private readonly pieces: ReturnType<typeof bands>; /** The hand all large words of the page are in. */ private readonly letters: string;
-  constructor(host: HTMLElement, o: Freeing, now: number, hers: readonly HTMLElement[]) {
-    this.o = o; this.from = now; this.t = o.falls === undefined ? TIMES[o.why] : { ...TIMES[o.why], says: o.falls }; this.hers = hers; this.pieces = o.why === "broken" && o.crown !== null && "im" in o.crown ? bands(o.crown, 7) : [];
+  constructor(host: HTMLElement, o: Freeing, hers: readonly HTMLElement[]) {
+    this.o = o; this.t = o.falls === undefined ? TIMES[o.why] : { ...TIMES[o.why], says: o.falls }; this.hers = hers; this.pieces = o.why === "broken" && o.crown !== null && "im" in o.crown ? bands(o.crown, 7) : [];
     const { canvas } = this, d = Math.min(2, devicePixelRatio || 1); canvas.className = "hff-freed"; canvas.width = Math.round(o.page.w * d); canvas.height = Math.round(o.page.h * d); canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; this.g = canvas.getContext("2d") as CanvasRenderingContext2D; host.append(canvas);
     document.body.dataset["freed"] = o.why; for (const by of ["pointerdown", "keydown"] as const) addEventListener(by, this.rush, true); void cityComes("near"); void picture("fire").then((im) => { this.fire = im; }).catch(() => undefined);
     this.letters = getComputedStyle(document.querySelector(".hf") ?? document.body).getPropertyValue("--font-display").trim() || "serif";
@@ -72,7 +72,7 @@ export class Freed {
     for (const el of hers) { el.style.transformOrigin = "50% 55.5%"; el.style.transition = o.calm ? "none" : `transform ${RISES}s cubic-bezier(.35,0,.2,1) ${this.t.rises}s`; el.style.transform = o.page.phone ? "translate(0,-20%) scale(.5)" : "translate(0,-20.5%) scale(.54)"; }
   }
   /** Pressed, or a key: whoever has seen enough has the end of it, and the words, at once; the page goes on by itself. */
-  private readonly rush = (): void => { if (performance.now() - this.began > 350) this.rushed = true; }; private rushed = false; private readonly began = performance.now();
+  private readonly rush = (): void => { if (performance.now() - this.began > 350) this.rushed = true; }; private rushed = false; /** By the real clock, as the page goes by it: the board's own loses time where a picture takes half a second, and there the page turned before a word was said (2026-12-27). */ private readonly began = performance.now();
   /** The page turns. All of it stands as it is until the comic's first page lies there, for between the two there was an empty sky with her in it (2026-12-27); without a comic it goes after a while. */
   lingers(): void {
     const { canvas, g, o } = this, { w, h } = o.page, d = canvas.width / w;
@@ -93,8 +93,8 @@ export class Freed {
   /** Each sound of it once, as its moment comes. */
   private says(name: string, at: number, t: number, what: () => void): void { if (t < at || this.heard.has(name)) return; this.heard.add(name); if (t - at < 0.4) what(); }
 
-  draw(now: number): void {
-    const { g, o, t: at } = this, { w, h, z, phone } = o.page, d = this.canvas.width / w, t = o.calm || this.rushed ? 99 : now - this.from; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = "high";
+  draw(): void {
+    const { g, o, t: at } = this, { w, h, z, phone } = o.page, d = this.canvas.width / w, t = o.calm || this.rushed ? 99 : (performance.now() - this.began) / 1000; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = "high";
     const wide = phone ? 1.2 * h : Math.min(0.72 * w, 1.24 * h), px = wide / 1000, up = smooth(at.rises, RISES, t), mid = { x: w / 2, y: h * 1.045 - 272 * px + (1 - up) * 0.75 * h };
     if (up > 0) this.viviston(mid, px, up, t);
     this.flagship(t); for (const [i, one] of o.small.entries()) this.leaves(one, t - at.runs - NEXT * (i + (o.why === "lit" ? 1 : 0)), i + 1);

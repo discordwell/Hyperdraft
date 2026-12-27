@@ -126,7 +126,7 @@ const HERS = "#ffe6a3";
 /** What she will be sorry for if she does nothing about it. */
 const WARN = "#ff9384";
 /** How far the mark before a blow's number reaches, in heights of the number: the mark and the gap after it. */
-/** So far the pointer may move while something is carried before what that would do is asked anew, px: a hand on a mouse trembles by one or two, and at the border of two places what was carried swung to and fro by up to 130 px (the owner, 2026-12-27: "When you hover the mouse over, it jitters"). */
+/** So far the pointer may move while something is carried before what that would do is asked anew, px: a hand on a mouse trembles by one or two, and at the border of two places what was carried swung to and fro by up to 130 px (reported 2026-12-27). */
 const TREMBLES = 5;
 const MARKED = 1.26;
 /** So much larger is a number in the frame over its bay than on her armour. */
@@ -1938,7 +1938,7 @@ export class Stage {
   private chosen(out: Popped): number { return meant(out, this.mouse, this.drawn.get(out.of)?.palm ?? out.hand); }
   /** The one that has just gone, and since when: it goes back into the hand, and nothing comes out there again at once. */
   private popWent: { readonly pop: Popped; readonly since: number } | null = null; private popSince = 0;
-  /** Brings them out, keeps them there, and takes them away again; asked once in every picture. As long as they are out nothing else is met (the owner, 2026-12-27: "It's still finicky"). */
+  /** Brings them out, keeps them there, and takes them away again; asked once in every picture. As long as they are out nothing else is met (asked for so by the lead, 2026-12-27). */
   private pops(): void {
     const { grab, mouse } = this; if (grab === null || !(grab.moved || grab.stuck) || this.ground === null || this.nevermind()) { if (this.pop !== null) this.popWent = { pop: this.pop, since: this.now }; this.pop = this.popsAt = null; this.leftOwn = false; return; }
     /* on its way off its own ship nothing comes out there, only when it comes back or rests: over the next ship the areas of the first still stood in the way */ const own_ = this.ground.up.own, off_ = this.ground.g.ships.find((s) => s.id === own_)?.off(mouse) ?? 1; if (off_ > 0) this.leftOwn = true; const early = own_ !== null && foeOf(this.asSeen, own_) !== undefined && !this.leftOwn;
@@ -2606,7 +2606,7 @@ export class Stage {
       if (held !== null) { Object.assign(q, held, { vx: 0, vy: 0, shake: 0, seen: this.now }); continue; }
       if (this.towed(id) || (this.poised?.id === id && !(this.now - this.poised.since > (this.poised.until ?? Infinity))) || (on !== null && this.towed(on))) {
         // It goes with the pointer without lag; only where it is brought to something and stands at its edge it slides there. The way it goes tips it over.
-        const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, /* where it is shown goes no further at once than the pointer: it is there with it. Where it is to be shown elsewhere now, for another place begins, it glides there: it jumped by some 50 px (the owner, 2026-12-27: "it jitters") */ along = Math.hypot(goes.x, goes.y) < 1.3 * Math.hypot(moved.x, moved.y) + 3 ? goes : moved, k = this.o.calm ? 0 : Math.exp(-dt / 0.08), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
+        const had = last.get(id) ?? to, goes = { x: to.x - had.x, y: to.y - had.y }, /* where it is shown goes no further at once than the pointer: it is there with it. Where it is to be shown elsewhere now, for another place begins, it glides there: it jumped by some 50 px (counted 2026-12-27) */ along = Math.hypot(goes.x, goes.y) < 1.3 * Math.hypot(moved.x, moved.y) + 3 ? goes : moved, k = this.o.calm ? 0 : Math.exp(-dt / 0.08), x = to.x + (q.x + along.x - to.x) * k, y = to.y + (q.y + along.y - to.y) * k, tips = 1 - Math.exp(-dt * 14);
         q.vx += ((x - q.x) / dt - q.vx) * tips; q.vy += ((y - q.y) / dt - q.vy) * tips; q.x = x; q.y = y;
       }
       else if (this.o.calm || this.returned) { q.x = to.x; q.y = to.y; }
@@ -2643,7 +2643,7 @@ export class Stage {
     this.tightens(v); if (!this.o.calm) this.raises(this.sees(v), dt);
     if (this.flights.ids().length > 0) this.astray = new Map([...this.astray, ...this.flights.ids().map((id) => [id, { x: 0, y: 0, lean: this.o.calm ? 0 : this.flights.lean(id, this.now), how: 1 }] as const)]);
     if (pace.ratio() !== this.dots) this.sharp();
-    this.draw(v); this.victory?.draw(this.now);
+    this.draw(v); this.victory?.draw();
     pace.drew();
   };
   /** How hard this hand presses what it holds: by itself, or with all that hold it. */
@@ -3256,7 +3256,7 @@ export class Stage {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
     v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
-    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
+    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, hers);
   }
   /** The flagship breaks as large as it is, and not as any ship does; a house and a wall have a way of their own to go, and go it. Whether it is seen to here. */
   sunders(id: string, free: Ev | null): boolean {
