@@ -218,6 +218,8 @@ export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
   const q: Q = { g, up, at, bay: bayOf(g, at.x) };
   const its = zoneAt(g, at);
   const meant = (z: Zone): Field | null => { for (const rule of TABLE[up.what][z]) { const f = rule(q); if (f !== null) return from(f, q); } return null; }, f = meant(its);
+  // Nothing can be done here, and a ship is seen that has a use for it: a great one before a bay hangs over the next bay, and there it was that bay (counted 2026-12-27).
+  if (f !== null && f.move === null && f.key !== "back" && f.on !== "n" && f.on !== up.own && g.ships.some((s) => s.id !== up.id && s.id !== up.own && s.off(at) <= 0 && doable(q, s.id).length > 0)) { const s = ship(q); if (s?.move != null) return from(s, q); }
   // Just over the strip, where the sky has no use for it: it is still brought before the bay.
   if (its === "them" && (f === null || (f.move === null && f.key !== "back")) && at.y > g.top - 0.55 * g.least && !g.ships.some((s) => s.id !== up.id && s.off(at) <= 0.3 * g.least) && up.moves.some((m) => m.verb === "put") && zoneAt({ ...g, top: g.top - 0.55 * g.least }, at) === "cover") { const under = meant("cover"); if (under?.move?.verb === "put") return under; }
   return f;
@@ -225,13 +227,20 @@ export function fieldAt(g: Ground, up: Up, at: Spot): Field | null {
 
 /** What is seen of a field: its edges, and where in it there is most room for a word. */
 export type Area = { readonly field: Field; readonly edges: readonly (readonly Spot[])[]; readonly word: Spot; /** How far it is from there to its edge. */ readonly room: number };
-/** All fields, asked for at every `step` px: so what is drawn is what is meant. */
+/** So many cells are asked for by the one in their middle, each way, before their edges are looked for. */
+const BLOCK = 3;
+/** All fields, to `step` px: so what is drawn is what is meant. Inside one, where the blocks round it all say the same, only every ninth cell is asked for: all of them were, and the page stood still as a hand was lifted (reported 2026-12-27). */
 export function areas(g: Ground, up: Up, from: number, step: number): readonly Area[] {
   const cols = Math.ceil(g.w / step), rows = Math.ceil((g.h - from) / step), wide = cols + 2, names: string[] = [""], fields = new Map<string, Field>(), grid = new Uint16Array(wide * (rows + 2));
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const f = fieldAt(g, up, { x: (i + 0.5) * step, y: from + (j + 0.5) * step }); if (f === null || f.key === "home" || f.key === "back") continue;
-    let n = names.indexOf(f.key); if (n < 0) { n = names.push(f.key) - 1; fields.set(f.key, f); } grid[(j + 1) * wide + i + 1] = n;
-  }
+  const ask = (i: number, j: number): number => {
+    const f = fieldAt(g, up, { x: (i + 0.5) * step, y: from + (j + 0.5) * step }); if (f === null || f.key === "home" || f.key === "back") return 0;
+    let n = names.indexOf(f.key); if (n < 0) { n = names.push(f.key) - 1; fields.set(f.key, f); } return n;
+  };
+  const over = Math.ceil(cols / BLOCK), down = Math.ceil(rows / BLOCK), mid = (b: number, of: number): number => Math.min(of - 1, b * BLOCK + 1), says = Array.from({ length: down }, (_, b) => Array.from({ length: over }, (_, a) => ask(mid(a, cols), mid(b, rows))));
+  says.forEach((row, b) => row.forEach((n, a) => {
+    const plain = [-1, 0, 1].every((y) => [-1, 0, 1].every((x) => (says[b + y]?.[a + x] ?? n) === n));
+    for (let j = b * BLOCK; j < Math.min(rows, (b + 1) * BLOCK); j++) for (let i = a * BLOCK; i < Math.min(cols, (a + 1) * BLOCK); i++) grid[(j + 1) * wide + i + 1] = plain ? n : ask(i, j);
+  }));
   return names.slice(1).map((key, k) => {
     const n = k + 1, is = (i: number, j: number): boolean => grid[j * wide + i] === n, next = new Map<number, number[]>(), at = (i: number, j: number): number => j * (wide + 1) + i, put = (a: number, b: number): void => { const had = next.get(a); if (had === undefined) next.set(a, [b]); else had.push(b); };
     // Every cell's sides that no other cell of it shares, each with the field at its right hand.

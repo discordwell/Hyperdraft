@@ -13,7 +13,7 @@ const elsewhere = (c: C, f: SeenFoe): boolean => { const { what } = mostOf(habit
 const SIGNS: ReadonlySet<string> = new Set(["threw", "held", "kept", "past"]);
 const sign = (t: string): Act => ({ t, always: true, sign: true });
 const none = (): void => {};
-const STORMED = strikes("his ship", "its");
+const STORMED = strikes("his ship", "its", "it");
 
 /** How do you surprise somebody who has seen everything you do? */
 export const talok = foe({

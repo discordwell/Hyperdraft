@@ -1,4 +1,4 @@
-// Never the same set twice (the owner, 2026-12-27: "I feel like every time I've played I've gotten that Will event chain [...] I just don't want to get it every time").
+// Never the same set twice (asked for so by the owner, 2026-12-27).
 // A profile that goes from run to run, as the page keeps it, and runs that are played by any legal press.
 
 import { expect, test } from "vitest";

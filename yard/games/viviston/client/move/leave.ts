@@ -46,7 +46,7 @@ export function pictureOf(host: HTMLElement): HTMLCanvasElement | null {
 }
 /** A fight's board, ships and hands and numbers, goes the same way: as one picture, before it is cleared. It is dark where she died. */
 export function boardGoes(host: HTMLElement): void {
-  const k = opening(); if (k === 0 || document.hidden || host.dataset["over"] === "lost" || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
+  const k = opening(); if (k === 0 || document.hidden || host.dataset["over"] === "lost" || /* the end of the battle over the city stands by itself until the comic lies there */ host.querySelector(".hff-freed") !== null || /* it was put away before */ getComputedStyle(host).opacity === "0") return;
   const it = pictureOf(host); if (it !== null) fade(it, under().front, TURN.goes * k);
 }
 /** The scenery of a place, behind all that is in its layer, goes as softly as its page does. Where the next page is at the same place it has put in its own, and nothing goes. */

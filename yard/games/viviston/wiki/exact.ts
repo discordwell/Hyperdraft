@@ -383,9 +383,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Hands that hold hands. A chain is all hands that hang together, two at least: said here once, and at each of them in the rulings.
   fingerLadder: {
-    as: "Each time it grabs. A Finger has a grip of 1 and takes no place. Only the last hand of a chain loses grip, so the ladder loses one Finger a turn, from its end, and this hand loses none until the last is gone. Put a hand on the last Finger, and the Fingers stay.",
+    as: "It comes before any other hand is drawn, and takes a place as any does. Its grip is higher for each hand in its chain, itself and the Fingers too, for as long as they hang there. The Fingers come each time it grabs. A Finger has a grip of 1 and takes no place. Only the last hand of a chain loses grip, so the ladder loses one Finger a turn, from its end, and this hand loses none until the last is gone. Put a hand on the last Finger, and the Fingers stay.",
     own: "As your turn begins, if this hand holds something. It climbs onto whatever hand is the last of the chain then, a Finger or not.",
-    metal: "The grip this hand has when it grabs, with all it has gained for the fight.",
+    metal: "The number on this hand when it grabs, with all it has gained for the fight, and without what its chain gives it.",
   },
   graspReflex: {
     as: "A hand joins when it takes hold of a hand of the chain. This hand itself joining a chain counts too. A hand that has joined takes no place until it lets go. The new hand comes from your deck, beside all the others, however many there are. Fingers that climb on do not count.",

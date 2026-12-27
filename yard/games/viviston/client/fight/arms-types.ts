@@ -93,6 +93,10 @@ export type Reach = {
   readonly palmOut?: boolean;
   /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */
   readonly wrist?: number;
+  /** It is one of a chain and holds the wrist of the hand before it: where its fingers are, and which hand of the chain it is, counted from the one on the ship. */
+  readonly link?: { readonly to: Spot; readonly nth: number; /** On which side its number stands: 1 to the right of the way from the ship along the chain. */ readonly side: 1 | -1 };
+  /** The next hand of the chain has it by its forearm: that goes from its wrist to there and no farther, and what is beyond lies under the fingers of the other, a hand with the part `by`, half of its palm `size`, whose arm goes on along `way`. It has no arm of its own to her (asked for so, 2026-12-27: "hands holding hands"). */
+  readonly held?: { readonly at: Spot; readonly way: number; readonly size: number; readonly by: string };
   /** The same in the new look, where an arm also takes the shade of that hand. */
   readonly cuff?: Cuff;
 };

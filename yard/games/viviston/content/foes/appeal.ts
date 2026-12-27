@@ -33,7 +33,7 @@ function eases(c: C, f: SeenFoe): void {
 }
 
 
-const STORMED = strikes("whoever is out", "its");
+const STORMED = strikes("whoever is out", "its", "all {ships:word}");
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, storms: "its ships", pull: 20, wreck: 20, parts: [], n: { ships: 3, turns: 3, armour: 140, more: 15, weighs: 20, ...MARKS }, meek: true,
