@@ -238,7 +238,7 @@ export function Board(props: { readonly s: Scene; readonly l: Lay; readonly wind
       <div style={band(l.his, "color-mix(in srgb, var(--game-week) 26%, transparent)")} />
       <Tray f={s.then ?? f} side={1} l={l} />
       <Tray f={s.then ?? f} side={0} l={l} />
-      <Building s={s} l={l} windows={props.windows} />
+      {f.lift.length > 0 && <Building s={s} l={l} windows={props.windows} />}
       <Lines f={s.then ?? f} l={l} />
       {all.map(({ m, i, side, of }) => <Somebody key={m.id} s={s} l={l} m={m} side={side} i={i} of={of} me={me} pointed={pointed === m.id && !s.playing} onPoint={onPoint} />)}
       {s.ghost !== null && <Somebody key="ghost" s={s} l={l} m={{ ...s.ghost, cans: 0 }} side={0} i={f.crew.length} of={desks} me={null} pointed={false} onPoint={() => {}} ghost />}

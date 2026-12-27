@@ -84,7 +84,8 @@ export default defineGame<Shape>({
     cancel: (local) => (local.up === null ? null : local.first === null ? { up: null, first: null } : { ...local, first: null }),
   },
   // The fight's moments stand as long as they say; everything else is there at once.
-  cues: { panels: () => [], beats: (cue) => (cue.t === "event" && cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : []) },
+  // What comes after a moment holds too, if for no time: a cue with no beat of its own would come with the moment and not after it.
+  cues: { panels: () => [], beats: (cue) => (cue.t !== "event" ? [] : cue.event.e === "moment" ? [{ beat: "hold", ms: cue.event.shown.ms }] : cue.event.e === "now" ? [{ beat: "hold", ms: 0 }] : []) },
   gestures: (l, o) => gesture(l.key, o),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: (o) => ({ health: o.health, gold: o.gold, deck: o.deck.length }), reach: [], pending: ({ page }) => ("ask" in page ? page.ask : null) },

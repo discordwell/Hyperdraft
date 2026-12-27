@@ -19,16 +19,20 @@ const RUN_VERBS = runVerbs({
 /** What a piece bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
 const bends = (rule: string, says: (n: number) => string, each: number) => verb<{ readonly n: number }>({ rule: (r, p) => void (r[rule] = (r[rule] ?? 0) + p.n), words: (p) => says(p.n), worth: (p) => p.n * each });
 
-export const VERBS = {
-  ...RUN_VERBS, ...FIGHT_VERBS, piece: gearVerb,
+/** What is said of what he wears. No name of these may be one of a card's or of the run's: the later would stand in the place of the earlier. */
+type Taken = keyof typeof RUN_VERBS | keyof typeof FIGHT_VERBS;
+const named = <T extends object>(verbs: T & { readonly [K in keyof T]: K extends Taken ? never : unknown }): T => verbs;
+const WORN = named({
+  piece: gearVerb,
   louder: bends("louder", (n) => `A card that hands somebody hours hands over ${n} more`, 6),
   thicker: bends("thicker", (n) => `A card that shrugs shrugs off ${n} more`, 6),
   ready: bends("ready", (n) => `Begin each fight shrugging off ${n}`, 2),
   early: bends("early", (n) => `Draw ${n} more ${n === 1 ? "card" : "cards"} on the first day of a fight`, 6),
-  cans: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
+  firstcans: bends("cans", (n) => `On the first day of a fight everybody has ${n === 1 ? "a can" : `${n} cans`} more`, 16),
   welcome: bends("welcome", (n) => `Whoever signs first each day brings ${n === 1 ? "a can" : `${n} cans`}`, 18),
   comfy: bends("comfy", (n) => `${HERO}'s own work costs him ${n} patience less for each step he is on`, 20),
-};
+});
+export const VERBS = { ...RUN_VERBS, ...FIGHT_VERBS, ...WORN };
 
 export const NAMES: Readonly<Record<string, string>> = {
   // The first four are the owner's story's, 2026-12-27 (letter 699): lines from THIS WEEKEND, the list on his fridge.

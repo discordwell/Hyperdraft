@@ -187,7 +187,7 @@ function Says({ l, w, model: { obs }, f, far }: { readonly l: Lay; readonly w: n
     return () => clearTimeout(wait);
   }, [said]);
   if (obs === null || (l.phone && w < 760)) return null;
-  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + l.cell * 0.8, top: l.his.y + 10, maxWidth: 250 };
+  const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : { left: l.x0 + l.cell * 0.92, top: l.his.y + 8, maxWidth: 270 };
   return (
     <div style={{ position: "absolute", ...where, opacity: quiet ? 0 : 1, transition: "opacity .6s", pointerEvents: "none", zIndex: 7 }}>
       <Talk key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} now={now} phone={l.phone} />
