@@ -43,7 +43,7 @@ export function Talk(props: { readonly nth: number; readonly act: number; readon
   }, [moment]);
   return (
     <div data-region="talk" data-words="story" className="col" style={{ gap: phone ? 0 : 6, alignItems: "flex-start", fontSize: phone ? 13 : 16, lineHeight: 1.15, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .6s" }}>
-      {asks !== null && !phone && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", borderRadius: "10px 10px 10px 0" }}>{says}</span>}
+      {asks !== null && !phone && asking ? <span style={{ background: "var(--game-kerb)", color: "var(--paper)", padding: "5px 9px", borderRadius: 10 }}>{asks}</span> : <span style={{ background: "var(--paper)", color: "var(--ink)", padding: phone ? "3px 8px" : "6px 9px", position: "relative", borderRadius: phone ? "10px 10px 10px 0" : 10 }}>{!phone && <svg aria-hidden="true" width="16" height="16" style={{ position: "absolute", left: -11, top: 8 }}><path d="M16 1L0 9l16 5z" fill="var(--paper)" /></svg>}{says}</span>}
     </div>
   );
 }

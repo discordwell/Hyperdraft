@@ -22,7 +22,7 @@ export const lastNight = ({ act, chart: { at, stops } }: Obs): boolean => act ==
 
 /** Where a fight is, by its name in fight/people.ts: an apartment where somebody higher up is at home, and else an office, but for these. */
 const ELSEWHERE: Readonly<Record<string, PlaceName>> = {
-  lawn: "street", lunch: "terrace", villa: "terrace", breakfast: "terrace", pool: "terrace", garden: "roof", rooflawn: "roof",
+  lawn: "street", smoothie: "apartment", lunch: "terrace", villa: "terrace", breakfast: "terrace", pool: "terrace", garden: "roof", rooflawn: "roof",
   retreat: "apartment", calmvoice: "apartment", posted: "apartment", lighthouse: "apartment",
 };
 export const placeOfFight = (group: string): PlaceName => ELSEWHERE[group] ?? (GROUPS[group]?.rank === "hard" ? "apartment" : "office");

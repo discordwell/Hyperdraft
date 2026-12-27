@@ -53,6 +53,16 @@ export class Flying {
     };
   }
 
+  /** One loud word, for a moment. */
+  word(says: string, [x, y]: At, size: number): void {
+    const el = document.createElement("b"), way = (by: number, lean: number): string => `translate(${x}px,${y}px) translate(0,-50%) rotate(${lean}deg) scale(${by})`;
+    el.className = "display";
+    el.textContent = says;
+    el.style.cssText = `position:absolute;left:0;top:0;color:var(--focus);font-size:${size}px;font-style:italic;line-height:1;-webkit-text-stroke:${size / 7}px var(--ink);paint-order:stroke fill;transform-origin:0 50%`;
+    this.layer.append(el);
+    el.animate([{ transform: way(0.3, -14) }, { transform: way(1.1, -6), offset: 0.15 }, { transform: way(1, -8), offset: 0.3 }, { transform: way(1.04, -6), offset: 0.6 }, { transform: way(1, -7), offset: 0.85, opacity: 1 }, { transform: way(1, -7), opacity: 0 }], { duration: 1300 }).onfinish = () => el.remove();
+  }
+
   /** Somebody of the board, by their id, does something. */
   move(id: number, how: "works" | "hit" | "step" | "anew"): void {
     const el = this.layer.parentElement?.querySelector<HTMLElement>(`[data-man="${id}"] [data-figure]`);

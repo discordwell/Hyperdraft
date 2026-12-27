@@ -27,7 +27,7 @@ export function lay(ev: readonly Ev[], over: "won" | "lost" | null): Laid {
       case "make": t += b * 0.35; break;
       case "step": t += b * 0.5; break;
       case "card": t += 60; break;
-      case "horn": t += 900; break;
+      case "horn": t += 1250; break;
       case "sits": t += 150; break;
       case "aim": t += 60; break;
       case "full": t += night ? 260 : 420; break;

@@ -20,7 +20,7 @@ const BUDGET = 6;
 
 export type Look = {
   readonly who: string;
-  readonly pose: "work" | "wait" | "signed" | "mows";
+  readonly pose: "work" | "wait" | "signed" | "mows" | "sleeps";
   /** How long somebody on a chair has been waiting, from 0 to 1: the knee goes faster. */
   readonly wait: number;
   /** How much of the colour is gone. */
@@ -28,6 +28,8 @@ export type Look = {
 };
 /** Whoever works for the others has turned away from him, in degrees. */
 const AWAY = -72;
+/** The second of the pose of sitting at which somebody has nodded off. */
+const ASLEEP = 3;
 /** In quarters, so that a week that fills changes a few pictures and not a hundred. */
 const quarter = (n: number): number => Math.round(Math.max(0, Math.min(1, n)) * 4) / 4;
 
@@ -47,7 +49,9 @@ function drawn({ frames, ask, zoom }: Loop, i: number): HTMLCanvasElement {
   const had = frames[i];
   if (had) return had;
   const sheet = document.createElement("canvas");
-  if (ask.pose === "mows") drawMower(sheet, ask.who, { seed: 0, t: i / RATE, zoom });
+  // Asleep on a chair is the middle of sitting down for good: the chin is on the chest and the eyes are shut.
+  if (ask.pose === "sleeps") drawPerson(sheet, ask.who, { pose: "sit", grey: ask.grey, zoom, t: ASLEEP });
+  else if (ask.pose === "mows") drawMower(sheet, ask.who, { seed: 0, t: i / RATE, zoom });
   else drawPerson(sheet, ask.who, { pose: ask.pose, wait: ask.wait, grey: ask.grey, zoom, t: i / RATE, ...(ask.pose === "work" ? { yaw: AWAY } : {}) });
   return (frames[i] = sheet);
 }

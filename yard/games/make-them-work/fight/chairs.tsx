@@ -13,11 +13,11 @@ import { HERO } from "../content/who.ts";
 import { ASKS_ALONG } from "../content/words.ts";
 import { Face, Him } from "../client/figure/index.tsx";
 import type { Props } from "../client/parts.tsx";
-import { Bar, Behind, GoOn, barOf, key, looksOf } from "../client/parts.tsx";
+import { Bar, Behind, GoOn, PLATE, barOf, key, looksOf } from "../client/parts.tsx";
 import { CHAIRS } from "./along.ts";
 import { Bits } from "./board.tsx";
 import { One, useDot } from "./crowd.tsx";
-import { PEOPLE } from "./people.ts";
+import { PEOPLE, inSentence } from "./people.ts";
 import { jobOf, signsOf } from "./says.ts";
 
 /** Who is held: one who signed, or one of the chairs. */
@@ -60,32 +60,31 @@ export function ChairsPage(props: Props) {
     onClickCapture: (e: { stopPropagation(): void; preventDefault(): void }) => void (dragged.current && (e.stopPropagation(), e.preventDefault(), (dragged.current = false))),
   });
   const top = barOf(phone), wide = Math.min(phone ? 104 : 176, (w - 40) / Math.max(4, page.from.length)), figure = phone ? 76 : 150, seat = { w: phone ? 124 : 210, figure: phone ? 82 : 176 };
-  const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${PEOPLE[came]!.name} comes along.` : "Your row";
+  const title = page.from.length > 0 ? "One of them comes along." : came !== null ? `${inSentence(came)} comes along.` : "Your row";
   return (
     <div data-region="chairs" style={{ position: "absolute", inset: 0 }}>
       <Behind {...props} at="street" />
       <Bar {...props} />
       <div className="col" style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, alignItems: "center", justifyContent: "space-evenly", gap: phone ? 2 : 12, padding: phone ? "2px 8px" : "12px 24px", boxSizing: "border-box" }}>
-        <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
+        <div className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap", height: phone ? 30 : 66, flex: "none", ...PLATE }}>
           <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{title}</h1>
           {page.from.length > 0 && first !== undefined && !phone && <span className="row" data-words="story" style={{ gap: 10, alignItems: "center", flexWrap: "nowrap", fontSize: 18 }}><Face who={first} mood="glad" h={64} /><span style={{ maxWidth: 460 }}>&ldquo;{ASKS_ALONG[signed.length % ASKS_ALONG.length]}&rdquo;</span></span>}
         </div>
-        {page.from.length > 0 && (
-          <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", flexWrap: "nowrap" }}>
-            {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
-          </div>
-        )}
+        {/* It keeps its room once somebody sits, so that nothing under it moves. */}
+        <div className="row" data-region="who-signed" style={{ gap: phone ? 2 : 8, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap", height: figure + (phone ? 50 : 98), flex: "none" }}>
+          {page.from.map((who) => <Signed key={who} who={who} w={wide} h={figure} phone={phone} picked={held?.who === who && held.chair === null} faint={drag?.who === who && drag.chair === null} onPick={() => hold(held?.who === who && held.chair === null ? null : { who, chair: null })} takes={takes({ who, chair: null })} />)}
+        </div>
         <div className="row" data-region="row" style={{ gap: phone ? 6 : 14, justifyContent: "center", alignItems: "flex-end", flexWrap: "nowrap" }}>
           <div className="col" style={{ alignItems: "center", gap: 2, width: phone ? 70 : 130 }}>
             <Him {...looks} sign={false} h={seat.figure} dot={phone ? 1 : 2} /><b style={{ fontSize: phone ? 12 : 17 }}>{HERO}</b>
           </div>
           {Array.from({ length: CHAIRS }, (_, i) => {
             const who = along[i] ?? null, can = busy !== null && legal.has(keyOf(busy, i)), over = drag?.over === i;
-            const says = busy === null || !can ? null : busy.chair !== null ? "Changes places" : along.length < CHAIRS ? (who === null ? "Sits down here" : "The others move on") : `${PEOPLE[who!]!.name} goes home`;
-            return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
+            const says = busy === null || !can ? null : busy.chair !== null ? "Changes places" : along.length < CHAIRS ? (who === null ? "Sits down here" : `Before ${inSentence(who).replace("The ", "the ")}`) : `${inSentence(who!)} goes home`;
+            return <Chair key={i} nth={i} who={who} w={seat.w} h={seat.figure} phone={phone} act={can ? keyOf(busy!, i) : null} over={over} says={says} picked={held?.chair === i} faint={drag?.chair === i} dim={who === null && (page.from.length === 0 || i > along.length)} onPick={() => who !== null && along.length > 1 && hold(held?.chair === i ? null : { who, chair: i })} onSeated={() => hold(null)} takes={who === null || along.length < 2 ? {} : takes({ who, chair: i })} />;
           })}
         </div>
-        <span style={{ fontSize: phone ? 12 : 17 }}>{along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
+        <span style={{ ...PLATE, fontSize: phone ? 12 : 17 }}>{along.length > 1 ? "They work from left to right. Drag them to change places." : "They work from left to right, from the first day of every fight."}</span>
       </div>
       <div className="row" style={{ position: "absolute", right: phone ? 8 : 40, bottom: phone ? 6 : 28, gap: 10, flexWrap: "nowrap", alignItems: "center" }}><UndoButton /><GoOn at="done" word={page.from.length > 0 ? "NOBODY" : "GO ON"} /></div>
       {drag !== null && <div aria-hidden="true" style={{ position: "absolute", left: drag.x - 60, top: drag.y - figure * 0.6, width: 120, height: figure, pointerEvents: "none", zIndex: 50, opacity: 0.9 }}><Standing who={drag.who} h={figure} pose="signed" phone={phone} /></div>}
@@ -112,19 +111,19 @@ function Signed(props: { readonly who: string; readonly w: number; readonly h: n
     </span>
   );
 }
-function Chair(props: { readonly nth: number; readonly who: string | null; readonly w: number; readonly h: number; readonly phone: boolean; /** The act of letting go here whoever is held. */ readonly act: string | null; readonly over: boolean; readonly says: string | null; readonly picked: boolean; readonly faint: boolean; readonly onPick: () => void; readonly onSeated: () => void; readonly takes: Takes }) {
+function Chair(props: { readonly nth: number; readonly who: string | null; readonly w: number; readonly h: number; readonly phone: boolean; /** The act of letting go here whoever is held. */ readonly act: string | null; readonly over: boolean; readonly says: string | null; readonly picked: boolean; readonly faint: boolean; /** Nobody can sit down on it yet. */ readonly dim: boolean; readonly onPick: () => void; readonly onSeated: () => void; readonly takes: Takes }) {
   const { nth, who, w, h, phone, act, says } = props;
   const tip = useTip(who === null ? { title: `Chair ${nth + 1}`, line: "Nobody sits here." } : wordsOf(who));
   const inside = (
     <>
       {who === null ? <span style={{ position: "relative", display: "block", width: "100%", height: h }}><Empty h={h} /></span> : <Standing who={who} h={h} pose="wait" phone={phone} />}
       <span style={{ ...plate(phone), visibility: who === null ? "hidden" : undefined }}><Bits of={who === null ? [{ n: "0" }] : signsOf(who, 1, 0)} size={phone ? 11 : 17} /></span>
-      <b style={{ fontSize: phone ? 12 : 17, lineHeight: 1.1, minHeight: "1.1em" }}>{who === null ? "" : PEOPLE[who]!.name}</b>
+      <b style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, height: phone ? 24 : 34, display: "grid", placeItems: "center", textAlign: "center", whiteSpace: "normal" }}>{who === null ? "" : PEOPLE[who]!.name}</b>
     </>
   );
   const look = { width: "100%", padding: phone ? 3 : 8, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 1 : 5, textTransform: "none", minWidth: 0, background: "color-mix(in srgb, var(--game-week) 22%, transparent)", color: "var(--paper)", border: `3px ${act !== null ? "dashed var(--focus)" : "solid var(--game-kerb)"}`, ...(props.over && act !== null ? { borderStyle: "solid", background: "color-mix(in srgb, var(--focus) 34%, transparent)" } : {}), ...(props.picked ? { outline: "4px solid var(--focus)" } : {}) } as const;
   return (
-    <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint ? 0.4 : 1 }}>
+    <span data-drop={`chair:${nth}`} {...(who === null ? {} : { "data-chair": nth })} {...props.takes} style={{ position: "relative", display: "block", width: w, touchAction: "none", opacity: props.faint || props.dim ? 0.35 : 1 }}>
       {act !== null && !props.picked ? <ActionButton actionKey={act} tip={tip} onPressed={props.onSeated} style={look}>{inside}</ActionButton> : <UiButton control={`chair:${nth}`} tip={tip} label={who === null ? `Chair ${nth + 1}, empty` : PEOPLE[who]!.name} onClick={props.onPick} style={look}>{inside}</UiButton>}
       {says !== null && <span className="display" style={{ position: "absolute", left: 6, right: 6, top: 6, background: props.over ? "var(--focus)" : "var(--ink)", color: props.over ? "var(--ink)" : "var(--paper)", padding: "3px 4px", fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", pointerEvents: "none" }}>{says}</span>}
     </span>

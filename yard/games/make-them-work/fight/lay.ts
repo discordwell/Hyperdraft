@@ -51,5 +51,7 @@ export function cellOf(l: Lay, side: 0 | 1, i: number, n: number): Rect {
   const row = side === 1 ? l.theirs : l.his, room = (side === 1 ? l.building.x : l.his.w) - l.x0 - (l.phone ? 4 : 12), w = Math.min(l.cell, room / Math.max(1, n));
   return { x: l.x0 + i * w, y: row.y, w, h: row.h };
 }
+/** Somebody has so little room that what stands beside them goes. */
+export const isTight = (l: Lay, r: Rect): boolean => r.w < l.cell * 0.72;
 /** The middle of somebody's figure in their place, for what flies to them. */
 export const heart = (l: Lay, r: Rect): readonly [number, number] => [r.x + r.w / 2, r.y + l.number + l.figure * 0.45];
