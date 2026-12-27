@@ -108,7 +108,7 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
   }
   if (c.t === "event" && c.event.e === "mech" && c.event.by === LINE) {
     const ev = SAID_TO_READ[c.event.ev];
-    if (ev !== undefined) return { ev, n: c.event.n };
+    if (ev !== undefined) return { ev, n: c.event.n, ...(c.event.told === undefined ? {} : { told: c.event.told }) };
   }
   if (said === null) return null;
   if (toRead(said)) return d.beats.some((b) => b.beat === "cut") ? null : said;

@@ -47,7 +47,6 @@ import { setLinePoints } from "../mechanics/line/counts.ts";
 import { cardFxOf, cardLineOf, isPlain } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
 import { ONCE_DONE, clauseWords } from "../mechanics/line/effects.ts";
-import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { againLine, wornFx } from "../mechanics/line/stale.ts";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
@@ -711,7 +710,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
     case "receiver":
       return [...lastWords("holder"), { by: null, text: PARK_RULE.receiver }];
     case "enough":
-      return ENOUGH_SAYS.map((text) => ({ by: null, text }));
+      return (said.told ?? "").split(/(?<=\.) /).map((text) => ({ by: null, text }));
   }
 }
 
