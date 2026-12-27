@@ -355,7 +355,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
         ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: placed && fit.k < 1 ? "0 100%" : "50% 100%",
-        visibility: placed ? "visible" : "hidden",
+        // Unset once it is placed, and never "visible": that would show it in a layer that has left (styles.ts, `[data-ends]`).
+        visibility: placed ? undefined : "hidden",
         // One with a box to press in it over the next man's, whose chips are pressed a little beside themselves too (TapPad.tsx).
         zIndex: props.door === true ? "var(--comes-z, 1)" : props.tail === undefined ? "var(--z-live)" : "calc(var(--z-live) + 1)",
         cursor: props.cursor,
