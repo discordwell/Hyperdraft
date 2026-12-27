@@ -19,10 +19,10 @@ export const talok = foe({
   text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Every {every:nth} turn he calls a Raider, up to {most:word}. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   // These, and those of the other two on Hard: one last ship and no longer two, and the expert wins about 55 to 60 of 100 (asked for so, counted 2026-12-26).
   // Held in front of a bay with a Lure Magnet on it, his ship took all of his own blows, and the strongest lost no blood to him from the first turn to the last: 27 of 30 won. More hull and more pieces only made that
-  // longer (counted, 2026-12-27).
+  // longer. Past his own ship altogether he beat most who go by looks, for they cover one of his blows with it (29 of 100 won, before 60): so it still covers its bay, and nothing draws the others there (counted, 2026-12-27).
   hard: {
-    hull: 1100, pieces: 6, past: true, n: { hit: 24, every: 2, pieces: 6 },
-    text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, past his own ship, and after every {every:word} turns one more. Every {every:nth} turn he calls a Raider, up to {most:word}. His hull is {pieces:word} pieces, and a turn breaks one at most.",
+    hull: 1100, aims: true, n: { hit: 29, every: 2 },
+    text: "Talok is ready for what you did most last turn: throwing, holding ships, or guarding yourself. If you do something else most, his ship is hurt {twice:times} as much. Caught or not, he strikes {blows:word} bays, and after every {every:word} turns one more. Nothing draws his blows to another bay. Every {every:nth} turn he calls a Raider, up to {most:word}. His hull is {pieces:word} pieces, and a turn breaks one at most.",
   },
   plan: (_f, turn, roll, n) => {
     // Held by Swarmers alone he never struck at all, and what he is ready for asked nothing (counted 2026-12-26): so his blows land, caught or not.

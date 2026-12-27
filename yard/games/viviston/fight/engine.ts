@@ -1087,7 +1087,7 @@ export class Fight implements C {
   hit(rib: number, n: number, by: string, blunt = false): void {
     const { s } = this;
     if (this.all("blanks", rib, n, by) === true) return void this.ev.push({ t: "blank", by, rib, n });
-    const stands = this.front(rib), x = stands !== undefined && stands.id === by && "hull" in stands && this.kind(stands).past === true ? undefined : stands;
+    const x = this.front(rib);
     let through = n;
     if (x) {
       const f = "hull" in x ? x : null;
@@ -2588,6 +2588,7 @@ export class Fight implements C {
   }
   /** Where a shot at this rib would go now. */
   aimedAt(rib: number, f: SeenFoe): number {
+    if (this.kind(f).aims === true) return rib;
     let r = this.s.lure ?? rib;
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.aimed !== undefined) r = d.on.aimed(this, a, d.n, r, f);
     for (const m of this.crew) if (m.d.on.aimed !== undefined) r = m.d.on.aimed(this, null, m.d.n, r, f);
