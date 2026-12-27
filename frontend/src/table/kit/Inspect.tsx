@@ -158,7 +158,7 @@ export function Inspect() {
     const say = pinned ? ask : undefined;
     return {
       name: said.includes('name') || !card.name ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
-      why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
+      why: table.yours && !table.lookingBack ? refusalOf(table.moves, id, game.refusal) : null,
       means: about.glance && !pinned ? [] : [...listed, ...asked.filter((t) => !listed.includes(t))].map((term) => ({
         term, words: <Words text={means(term)} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
       })),
