@@ -132,7 +132,7 @@ export const EMPTY: Log = { v: 2, act: 0, whole: false, from: "", steps: [], pas
 
 /** One step as the page has it. */
 export type Taken = { readonly key: string; readonly before: Observation; readonly after: Observation; readonly events: readonly PageEvent[] };
-type Ev = { readonly t: string; readonly who?: string; readonly at?: number; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly why?: string; readonly hands?: readonly (readonly [string | null, number])[] };
+type Ev = { readonly t: string; readonly who?: string; readonly back?: number; readonly at?: number; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly why?: string; readonly hands?: readonly (readonly [string | null, number])[] };
 
 /** Where she stands, in eight signs. */
 export function print(obs: Observation): string {
@@ -214,7 +214,8 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
       case "aim": case "wound": case "batter": fired.add(e.by ?? ""); if (e.t === "wound" && e.by != null && arms.has(e.by)) own.push([arms.get(e.by)!, e.n ?? 0]); break;
       case "knit": { const id = `w${e.rib}`; if (person !== null) put(`p:${person}`, "closed", e.n ?? 0); else share(id, "closed", e.n ?? 0); break; }
       case "storm": if (e.at !== undefined) storm = e.at; break;
-      case "leave": if ((was.foes.find((f) => f.id === e.id)?.has.length ?? 0) > 0) robbed.push(kinds.get(e.id!)!); break;
+      // With the flagship gone the others run, and have robbed nobody.
+      case "leave": if (!said.some((q) => q.t === "flees") && (was.foes.find((f) => f.id === e.id)?.has.length ?? 0) > 0) robbed.push(kinds.get(e.id!)!); break;
       default: break;
     }
   }
@@ -276,7 +277,7 @@ const RESTS = 8;
 function leftAt(was: Seen, said: readonly Ev[], group: string): { readonly fled?: readonly string[]; readonly held?: readonly string[] } {
   const its = was.foes.find((f) => f.kind === group)?.id, gone = new Set<string | undefined>(), holds = new Map(was.arms.map((a) => [a.id, a.on])), cards = new Map(was.arms.map((a) => [a.id, a.card])); let held: readonly string[] | null = null;
   const now = (): readonly string[] => [...holds].flatMap(([a, on]) => (on !== null && on === its ? [cards.get(a)!] : []));
-  for (const e of said) { if (e.t === "break") { if (e.id === its) held ??= now(); gone.add(e.id); } if ((e.t === "grab" || e.t === "pass") && e.arm !== undefined) holds.set(e.arm, e.to ?? e.id ?? null); if (e.t === "letgo" && e.arm !== undefined) holds.set(e.arm, null); }
+  for (const e of said) { if (e.t === "break" && e.back === undefined) { if (e.id === its) held ??= now(); gone.add(e.id); } if ((e.t === "grab" || e.t === "pass") && e.arm !== undefined) holds.set(e.arm, e.to ?? e.id ?? null); if (e.t === "letgo" && e.arm !== undefined) holds.set(e.arm, null); }
   const fled = was.foes.flatMap((f) => (f.id === its || gone.has(f.id) ? [] : [f.kind])), all = held ?? now(); return { ...(fled.length === 0 ? {} : { fled }), ...(all.length === 0 ? {} : { held: all }) };
 }
 /** The log after one step. */
