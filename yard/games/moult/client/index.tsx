@@ -73,6 +73,8 @@ const client: GameClient<Shape> = {
     // What Hard does, from the pack's economy (hard.ts), on the title and where Hard is pointed at.
     hard: hardLine(game.content.economy),
     starts: { regular: "Easier fights. Good for a first run.", hard: hardLine(game.content.economy) },
+    // 2026-12-27: what the last fight's page says before any other opens.
+    over: { won: "Dame Gunnora Tull is back.", lost: "Dame Gunnora Tull is dead." },
   },
   engine: taught,
   // The Tutorial: the lesson's six steps, whose words and buttons are on the game's own slip (lesson/Lesson.tsx).
