@@ -63,6 +63,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? manifest.title,
   hook: (env["VITE_YARD_HOOK"] ?? manifest.hook).split(/(?<=[.!?]) /)[0]!,
+  // Its last page is the same water, and says it there.
+  over: { won: null, lost: null },
   ...GAME_WORDS,
   credits: CREDITS,
   terms: { ...terms, names: thingNames(game) },
