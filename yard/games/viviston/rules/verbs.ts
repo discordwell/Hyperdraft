@@ -18,6 +18,8 @@ export type Look = {
   readonly knowable: readonly string[];
   /** Whether somebody who is promised now can still come back. */
   comes(id: string): boolean;
+  /** What the best choice on the page of that event is worth to her as she is now. For the test players; no rule reads it. */
+  page(id: string): number;
   readonly deck: readonly CardInDeck[];
   readonly people: readonly string[];
   readonly arms: readonly string[];
