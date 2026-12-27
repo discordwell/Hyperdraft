@@ -191,10 +191,11 @@ type WayOn = {
 };
 /** With an explanation open a tap on one of them is that press, and not only the end of the explanation (`data-tip-through`; asked for so, 2026-12-23). A key that is held down presses once. */
 function Way({ words, control, steel, lit = false, taken = false, sure = false, row = 0, small, onClick }: WayOn) {
+  /* The wins in a row, in words: a bare 1 said nothing (2026-12-27). */ const under = small ?? (row > 0 ? <small>{TITLE_WORDS.row(row)}</small> : undefined);
   const tip = useTip(words);
   return (
     <button type="button" className={`${lit ? "hf-go" : "hf-plain"} hf-start`} {...tip} data-control={control} data-tip-through="" {...(sure ? { "data-sure": "" } : {})} {...(taken ? { "data-taken": "" } : {})} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onClick}>
-      {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{/* a bare 1 said nothing (2026-12-27) */ row > 0 && <small>{TITLE_WORDS.row(row)}</small>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
+      {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{under === undefined ? words.title : <span className="hf-which">{words.title}{under}</span>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
     </button>
   );
 }
