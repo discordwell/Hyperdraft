@@ -15,8 +15,8 @@ import type { ActionKey } from "../packages/shell/src/engine.ts";
 import { rand } from "../packages/sim/src/index.ts";
 import type { Heads } from "./heads.ts";
 import { coreIn, headsOf } from "./heads.ts";
-import type { E, S } from "./own-player.ts";
-import { anyPick } from "./own-player.ts";
+import type { E, Pick, S } from "./own-player.ts";
+import { anyPick, endOf, legalOf } from "./own-player.ts";
 
 export type Moment = { readonly n: number; readonly name: string; readonly state: S; /** Actions taken before it. */ readonly after: number };
 export type Walked = { readonly seed: number; readonly moments: readonly Moment[]; readonly end: "won" | "lost" | "cut"; /** Whether the hero was healed on the way, as no run is. */ readonly healed: boolean };
@@ -82,8 +82,13 @@ export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o
     return keys[0] !== undefined && !e.step(s, keys[0]).ok ? any(s) : keys;
   };
   const fit = (s: S): S => (o.heal === true ? healed(e, s) : s);
+  yield* playOn(e, content, e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh), pick, fit);
+}
+
+/** Every state from `s` on as `pick` plays it, in turn; `fit`: what is done to one before it is gone on from. */
+function* playOn(e: E, content: unknown, from: S, pick: Pick, fit = (s: S): S => s): Generator<Step, void> {
   const did: ActionKey[] = [];
-  let s = fit(e.newRun({ seed, difficulty: "regular", variant: o.variant ?? null }, e.profiles.fresh));
+  let s = fit(from);
   for (let n = 0; n < CAP; ) {
     const name = nameOf(e, s, content);
     yield { name, state: s, after: n, did, end: null };
@@ -100,6 +105,12 @@ export function* walkSteps(e: E, heads: Heads, content: unknown, seed: number, o
     }
     s = fit(s);
   }
+}
+
+function within(ms: number, steps: Iterable<Step>): readonly Step[] {
+  const until = performance.now() + ms, all: Step[] = [];
+  for (const x of steps) if (all.push(x), performance.now() > until) break;
+  return all;
 }
 
 /** One run, every moment of it. */
@@ -138,6 +149,15 @@ export class Runs {
     const w = walkMoments(this.e, this.heads, this.content, seed);
     this.walked.push(w);
     return w;
+  }
+
+  /** Every state of the run of `seed`, its hero healed on the way; cut short after `ms`. */
+  healed(seed: number, ms: number): readonly Step[] {
+    return within(ms, walkSteps(this.e, this.heads, this.content, seed, { heal: true }));
+  }
+  /** What comes of a fight whose hero only lets the turns go by. */
+  idle(from: Step, ms: number): readonly Step[] {
+    return within(ms, playOn(this.e, this.content, from.state, (s) => [endOf(this.e, s) ?? legalOf(this.e, s)[0]].filter((k) => k !== undefined)));
   }
 
   /** The first run that comes to such a moment, from seed 1 on; where none does in time, one whose hero is healed on the way. */
