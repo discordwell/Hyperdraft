@@ -213,5 +213,4 @@ export function Reader({ open, motion = 1 }: { readonly open: Open; readonly mot
   );
 }
 export { INTRO };
-export { actEnds, runPages } from "./chapter/told.ts";
 export { arrival } from "../../story/comic/pages/arrival.ts";

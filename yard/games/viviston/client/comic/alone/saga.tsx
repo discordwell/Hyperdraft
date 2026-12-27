@@ -5,7 +5,8 @@ import { album, hear, openAlbum } from "../album.ts";
 import { artOf, ready } from "../art.ts";
 import { drawn } from "../draw.ts";
 import type { Page } from "../page.ts";
-import { pagesOf } from "../saga/pages.ts";
+import { inTurn, pagesOf } from "../saga/pages.ts";
+import { NOTHING, gotOut } from "../saga/voice.ts";
 import type { Told } from "../saga/story.ts";
 import { type Last, lastPage } from "../../../story/comic/pages/last.ts";
 import { Reader, comes } from "../reader.tsx";
@@ -17,7 +18,7 @@ const asked = new URLSearchParams(location.search), only = asked.get("only")?.sp
 function Saga() {
   const open = useSyncExternalStore(hear, album, album), [{ title, note, all }, set] = useState<{ readonly title: string; readonly note?: string; readonly all: readonly One[] }>({ title: "", all: [] });
   useEffect(() => { void (async () => {
-    const got = (await (await fetch(`./${asked.get("of") ?? "saga.json"}`)).json()) as { readonly title: string; readonly all: readonly Given[] }, mine = (only === null ? got.all : got.all.filter((_, i) => only.includes(i))).map((r): One => ({ ...r, pages: [...(r.pages ?? (r.told ?? []).flatMap(pagesOf)), ...(r.last === undefined ? [] : [lastPage(r.last)])] }));
+    const got = (await (await fetch(`./${asked.get("of") ?? "saga.json"}`)).json()) as { readonly title: string; readonly all: readonly Given[] }, mine = (only === null ? got.all : got.all.filter((_, i) => only.includes(i))).map((r): One => ({ ...r, pages: [...(r.pages ?? inTurn(r.told ?? []).flatMap((t) => pagesOf(t))), ...(r.last === undefined ? [] : [lastPage({ ...r.last, out: gotOut(r.last.form ?? 0, NOTHING).say[0]! })])] }));
     await comes(mine[0]?.pages[0]); await Promise.all(mine.flatMap((r) => r.pages).map(ready)); set({ ...got, all: mine }); document.title = "ready";
   })(); }, []);
   return (
