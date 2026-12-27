@@ -68,3 +68,20 @@ A deck is fourteen different cats and a head, whose rule holds all match.
 - Their hand, as far as you see it (always, with Gary at the head). Hovering over the ears behind the hedge names the cats still to come.
 - At the end, the ten rounds side by side: how far each went your way or theirs, and the one that turned the match.
 - Whose lead it is, the round out of ten, and that five more cats come after the fifth.
+
+## For whoever builds on
+
+- **Hard still gets stronger with more looks, and Cats is not compiled** (`CORES` in `scripts/compile_cores.py`). With 10,000 looks it won 57 of 100 against 2,600, and a move takes .67 s. A quicker core would make it stronger, which more thinking did in none of the games where it was counted.
+- **The judge was fitted on other lists than the ones served.** `python scripts/table/learn.py` makes `src/ai/cat_house/judge.json` anew in a few minutes (`play cats`, then `fit cats`); let the new one play the old one before it goes in.
+- **The even table of the decks was counted before Hard had that judge:** 48 to 52 a deck, no pairing beyond 59 (6,404 matches). With it only 384 matches over all pairings are counted.
+- **Who leads names the place, not who won the last trick.** When the winner picked it, the lead won 26 to 36 of 100 and the bowl never overflowed between good players; now the lead wins 60, and who only rushes the couch 1 to 4.
+- **Fluffy cats have low numbers on purpose** (4.9, the others 5.4 to 6.3): to stay at home after a lost trick is worth a lot. Naptime Tyrants won 68 of 100 with it and 24 without.
+- **The second click, "Lie down here", is meant.** Undo could take back only 33 of 140 such picks.
+- **Shadow Cats are weak on Regular because of the bot, not of their list:** it looks one trick ahead and hardly uses the hand they see. Lists that were even on Regular gave Couch against Shadow 33 of 100 on Hard.
+
+**Tried, and did not work**
+
+- Other ways to spend the same looks: play-outs mixed into the estimate 47.7 of 100, play-outs alone 49.8, more curiosity 47, less 52 (576 matches each).
+- An exact search for sure wins at the end: in the last two rounds Hard already keeps 468 of 470.
+- Evening the decks with a quick Hard, or by adding up single swaps: lists that were even at 600 looks had a pairing of 68 at 10,000. Two swaps can be worth more together than each alone.
+- Cats on your couch may be played again: who leads at half time then wins 73 of 100, as the rules are 64. One bowl for both houses: 70, and the Snack deck dies.
