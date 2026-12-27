@@ -47,7 +47,7 @@ const cast: Bible["cast"] = [
     id: "augie", name: "Augie Sloane", role: "detective", born: 1890,
     want: "One honest act that counts in Harrow: Dot home, and his name off her mother's note.",
     fear: "That nothing he does sticks, and that Ida learns whose name is under her mark.",
-    voice: ["I signed the Ragman's papers for two years and never read one.", "I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
+    voice: ["I signed the Ragman's papers for two years and never read one.", "Then I swore to what I'd witnessed, and the court threw out every debt in the Trust's books."],
   },
   {
     id: "dot", name: "Dot Pruitt", role: "ally", born: 1912,
