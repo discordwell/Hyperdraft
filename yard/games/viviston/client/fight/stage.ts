@@ -3211,16 +3211,16 @@ export class Stage {
   /** The battle over the city is won, and its end is drawn by itself (`freed.ts`; asked for so, 2026-12-27). */
   private victory: Freed | null = null;
   /** Everybody lets go, what is left of the ships is taken over as it hangs there, and nothing speaks of them any more. */
-  private endsIt(why: "lit" | "broken", crown: ConstructorParameters<typeof Freed>[1]["crown"], others: readonly string[]): void {
+  private endsIt(why: "lit" | "broken", crown: ConstructorParameters<typeof Freed>[1]["crown"], others: readonly string[], falls?: number): void {
     if (this.victory !== null) return; const v = this.view as Fight, small = others.flatMap((id) => { const it = this.hulls?.portrait?.(id) ?? null; return it === null ? [] : [it]; }).toSorted((a, b) => a.at.x - b.at.x), root = this.host.parentElement;
     v.arms = v.arms.map((a) => (a.on === null ? a : { ...a, on: null })); v.foes = v.foes.filter((f) => !others.includes(f.id) && !(this.o.rules.crown(f.kind) && f.kind !== HAS_WALL && f.kind !== HAS_GATES && (why === "lit" || crown !== null))); this.fx = []; this.hushed = true;
     const hers = [...(root?.querySelectorAll<HTMLElement>(":scope > :is(.hf-hold, .hf-her, .hf-front)") ?? []), ...this.host.querySelectorAll<HTMLElement>(":scope > :is(.hff-look:not([data-fleet]), .hff-arms)")];
-    this.victory = new Freed(this.host, { why, crown, small, page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
+    this.victory = new Freed(this.host, { why, crown, small, ...(falls === undefined ? {} : { falls }), page: { w: this.w, h: this.h, z: this.z, phone: this.phone }, calm: this.o.calm || this.o.brief?.() === true, words: FREE, stays: this.shown?.played?.key !== "end" }, this.now, hers);
   }
   /** The flagship breaks as large as it is, and not as any ship does; a house and a wall have a way of their own to go, and go it. Whether it is seen to here. */
   sunders(id: string, free: Ev | null): boolean {
     const v = this.view as Fight, f = foeOf(v, id); if (free === null || free.id !== id || f === undefined) return false; const it = f.kind === HAS_WALL || f.kind === HAS_GATES ? null : (this.hulls?.portrait?.(id) ?? null);
-    this.endsIt("broken", it, runningIn(free)); if (it === null) this.back.style.clipPath = `inset(0 0 ${Math.max(0, this.h - 1.07 * (f.kind === HAS_WALL ? wallFoot(this.page) : footOf(this.page)))}px 0)`; else this.back.style.visibility = "hidden"; return it !== null;
+    this.endsIt("broken", it, runningIn(free), f.kind === HAS_WALL ? 5.15 : f.kind === HAS_GATES ? 4.4 : undefined); if (it === null) this.back.style.clipPath = `inset(0 0 ${Math.max(0, this.h - 1.07 * (f.kind === HAS_WALL ? wallFoot(this.page) : footOf(this.page)))}px 0)`; else this.back.style.visibility = "hidden"; return it !== null;
   }
   frees(e: Ev): void {
     const v = this.view as Fight, f = e.id === undefined ? undefined : foeOf(v, e.id); if (e.why !== "lit") return this.endsIt("broken", null, runningIn(e));

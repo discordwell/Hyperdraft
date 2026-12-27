@@ -18,6 +18,7 @@ export type Freeing = {
   readonly crown: Portrait | { readonly wall: HTMLCanvasElement; readonly rises: "house" | "wall" } | null;
   readonly small: readonly Portrait[];
   readonly page: { readonly w: number; readonly h: number; readonly z: number; readonly phone: boolean };
+  /** Where the board breaks it: seconds until nothing of it is there any more, for no word lies on what still falls. */ readonly falls?: number;
   /** Nothing moves: how it is in the end stands there at once. */ readonly calm: boolean;
   readonly words: readonly string[];
   /** He was broken in the middle of her turn: the page stays afterwards, and she goes in when she likes. */ readonly stays: boolean;
@@ -63,7 +64,7 @@ export class Freed {
   private readonly city = new CityCanvas(); private fire: Painting | null = null; private readonly heard = new Set<string>();
   private readonly pieces: ReturnType<typeof bands>; /** The hand all large words of the page are in. */ private readonly letters: string;
   constructor(host: HTMLElement, o: Freeing, now: number, hers: readonly HTMLElement[]) {
-    this.o = o; this.from = now; this.t = o.why === "broken" && o.crown === null ? { ...TIMES.broken, /* a house and a wall take longer to fall, and no word lies on them */ says: 5.15 } : TIMES[o.why]; this.hers = hers; this.pieces = o.why === "broken" && o.crown !== null && "im" in o.crown ? bands(o.crown, 7) : [];
+    this.o = o; this.from = now; this.t = o.falls === undefined ? TIMES[o.why] : { ...TIMES[o.why], says: o.falls }; this.hers = hers; this.pieces = o.why === "broken" && o.crown !== null && "im" in o.crown ? bands(o.crown, 7) : [];
     const { canvas } = this, d = Math.min(2, devicePixelRatio || 1); canvas.className = "hff-freed"; canvas.width = Math.round(o.page.w * d); canvas.height = Math.round(o.page.h * d); canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none"; this.g = canvas.getContext("2d") as CanvasRenderingContext2D; host.append(canvas);
     document.body.dataset["freed"] = o.why; for (const by of ["pointerdown", "keydown"] as const) addEventListener(by, this.rush, true); void cityComes("near"); void picture("fire").then((im) => { this.fire = im; }).catch(() => undefined);
     this.letters = getComputedStyle(document.querySelector(".hf") ?? document.body).getPropertyValue("--font-display").trim() || "serif";
