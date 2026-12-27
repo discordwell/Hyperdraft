@@ -4,7 +4,8 @@
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
 import { freshest } from "./fresh.ts";
-import { comesTo, foesIn, joinedParts, rulesOf, standsIn } from "./reckon.ts";
+import { aboutHere } from "./about.ts";
+import { canChoose, comesTo, foesIn, joinedParts, offersOf, rulesOf, standsIn } from "./reckon.ts";
 import { isOpen } from "./returns.ts";
 import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
@@ -141,9 +142,10 @@ const bringsBack = (book: Book, id: string): boolean => book.signals[id]?.choice
  * A signal this run has not shown, of those for the act she is in; null when none is left. As long as somebody is to come back for a
  * choice of this act, none is drawn that brings another back: sooner one of another act that is whole in itself (asked for so, 2026-12-24).
  * Of those that may come, one that no run before this had, or the one that was the longest ago (`fresh.ts`).
+ * Never one in which she could do nothing as she is now (asked for so, 2026-12-27: "in every state an event can be met in, at least one choice can be paid and does something").
  */
 export function anySignal(book: Book, s: RunState): string | null {
-  const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => !s.shown.signals.includes(id));
+  const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => { if (s.shown.signals.includes(id)) return false; const about = aboutHere(book, s, id); return canChoose(book, s, offersOf(book, s, about === undefined ? { id } : { id, about })); });
   const here = fresh.filter((id) => (book.signals[id]?.acts ?? [s.act]).includes(s.act));
   const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
   const pools = isOpen(s) ? [whole(here), whole(fresh), here] : [here];

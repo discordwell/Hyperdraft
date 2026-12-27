@@ -28,8 +28,8 @@ function tray(g: CanvasRenderingContext2D): void {
 export const tableLaid: Call = {
   pictures: () => ['sentence-page', inked ? 'mess-hall' : 'sentence-block', 'appeal-shut', 'loose-command'],
   hears: [{ at: DOOR.from, say: () => sound.ajar({ gain: 2, rate: 0.7 }) }],
-  desk: { mid: [1080, 216], unit: 1, her: lies, words: 560, answers: { eat: { at: [96, 212, 400], thing: inked ? [788, 104, 424, 200, 4.9] : [840, 108, 340, 200, 4.9] }, chair: { at: [96, 346, 340], thing: [1284, 192, 110, 110, 4.9] } } },
-  phone: { mid: [560, 104], unit: 0.42, words: 330, answers: { eat: { at: [16, 111, 210], thing: inked ? [436, 56, 180, 88, 4.9] : [458, 58, 144, 88, 4.9] }, chair: { at: [16, 188, 210], thing: [646, 94, 48, 48, 4.9] } } },
+  desk: { mid: [1080, 216], unit: 1, her: lies, words: 560, answers: { eat: { at: [96, 212, 400], thing: inked ? [788, 104, 424, 200, 4.9] : [840, 108, 340, 200, 4.9] }, chair: { at: [96, 372, 340], thing: [1284, 192, 110, 110, 4.9] } } },
+  phone: { mid: [560, 104], unit: 0.42, words: 330, answers: { eat: { at: [16, 111, 210], thing: inked ? [436, 56, 180, 88, 4.9] : [458, 58, 144, 88, 4.9] }, chair: { at: [16, 198, 210], thing: [646, 94, 48, 48, 4.9] } } },
   at({ mid, unit, now, of }, t, moved) {
     const q = comes(0, 900, t), k = SLAB.k * unit, at = { x: mid.x + 90 * (1 - q) * unit, y: mid.y + (6 * Math.sin(now * 0.21) - 24 * (1 - q)) * unit }, turn = SLAB.turn + 0.014 * Math.sin(now * 0.16), on = placed(at, turn, k, SLAB.mid as P);
     const open = soft(DOOR.from, DOOR.to, t), out = moved?.id === 'eat' ? moved : null, torn = moved?.id === 'chair' ? moved : null, store = inked ? on(SLAB.door[0] + ((HALL.tray[0] + HALL.tray[2] / 2) * SLAB.door[2]) / HALL.w, SLAB.door[1] + ((HALL.tray[1] + 24) * SLAB.door[3]) / HALL.h) : on(...seat(...TAKEN)), [bx, by, bw, bh] = SLAB.block, block = on(bx + bw / 2, by + bh / 2), back = of('rib:2') ?? mid;

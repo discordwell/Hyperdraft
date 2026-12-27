@@ -2,11 +2,11 @@
 // wreck will show, what a port will want) is not in the state either, until it is shown.
 
 import type { Book } from "./book.ts";
-import { type About, choicesOf } from "./about.ts";
+import type { About } from "./about.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting, Since } from "./fight-door.ts";
 import { rollAt } from "./dice.ts";
-import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, pickable, relitAt, rulesOf } from "./reckon.ts";
+import { asked, backIn, broughtBy, choiceNo, daysMore, eatOf, fedBy, foesIn, furtherable, freeRacks, grafted, groupOn, healOf, homeFor, joinedParts, liftOf, landsWith, lightsIn, meetingOf, offersOf, pickable, relitAt, rulesOf } from "./reckon.ts";
 import { comingBy } from "./returns.ts";
 import { WHOLE, fallen, harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner, showsIn } from "./stock.ts";
@@ -380,7 +380,7 @@ function pageOf(book: Book, s: RunState, press: Press): Page {
     case "signal":
       return {
         at: "signal", id: place.id, ...(place.about === undefined ? {} : { about: place.about }),
-        choices: choicesOf(book.signals[place.id], place.about).map((c) => {
+        choices: offersOf(book, s, place).map((c) => {
           const r = press(`choose:${c.id}`);
           const no = choiceNo(book, s, c), gain = atOnce(c.gain);
           return { id: c.id, brings: comingBy(book, s, [...c.price, ...c.gain]), price: comes(book, press, r, c.price), gain: no === "nothing" ? tongue.words(gain, gain.map(() => CAME_TO_NOTHING)) : comes(book, press, r, gain), pays: c.price, gives: c.gain, after: afterPress(r), ...can(no) };

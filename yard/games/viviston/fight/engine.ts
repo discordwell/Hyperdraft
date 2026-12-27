@@ -202,6 +202,10 @@ export class Fight implements C {
   readonly ev: Json[];
   /** The end of a turn is only being looked at: what nobody can know yet stays unknown. */
   peek = false;
+  /** `forecast`, for whoever looks: her death is no end of it. */
+  past = false;
+  /** Her blood has run out in such a look ahead, and whatever is told since then comes too late for her. */
+  dead = false;
   /** Something hidden has been shown: a card of the deck, or a die. */
   showed = false;
   /** A turn is ending: hands that come now are there for the next. */
@@ -1399,6 +1403,7 @@ export class Fight implements C {
   grips(a: Hand, id: string): boolean { return holds(a, id) || (a.on?.charCodeAt(0) === 97 && this.tugged(a).includes(id)); }
   /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
   private tugged(a: Hand): readonly string[] {
+    if (a.on === null || (a.on.charCodeAt(0) !== 97 && a.also.length === 0)) return NONE;
     const on = heldBy(a).flatMap((id) => (id.charCodeAt(0) === 97 ? (this.hand(id) ?? []) : []));
     if (on.length === 0 || !this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true))) return NONE;
     for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
@@ -1841,7 +1846,7 @@ export class Fight implements C {
     this.s.carry = { ...this.s.carry, [key]: value };
   }
   win(): void {
-    if (this.owed()) return;
+    if (this.owed() || this.dead) return;
     const caught = this.caughtNow();
     for (const f of this.s.foes.slice()) if (this.s.foes.includes(f) && caught.has(f.id)) this.breaks(f, "win");
     this.s.foes = [];
@@ -1894,13 +1899,14 @@ export class Fight implements C {
    * reach it (2026-12-26): then it lies there for one turn more, with new hands, and that one ends the fight and does nothing else.
    */
   private wins(): void {
+    if (this.dead) return;
     const { s } = this, lies = s.follows === undefined && s.battle === undefined && !(s.act === 3 && s.rank === "boss") && this.fell.some((id) => { const x = this.thing(id); return x !== undefined && x.home === null && !this.isHeld(id) && x.memo["pays"] !== 0; });
     if (!lies) return this.won();
     this.getsBack();
     s.remains = true;
   }
   private won(): void {
-    if (this.s.over !== null) return;
+    if (this.s.over !== null || this.dead) return;
     this.getsBack();
     this.all("fightEnd");
     for (const card of [...this.hers(), ...(this.s.flown ?? NONE)]) { const d = this.def(card); if (d.on.won !== undefined) this.call(d, "won", card, null); }
@@ -2438,7 +2444,7 @@ export class Fight implements C {
     this.bleed();
     // Who has broken the last ship is not killed by the same turn's end (2026-12-22: the ship was gone, and the fight went on to her death).
     if (s.blood <= 0 && this.isWon()) s.blood = 1;
-    if (this.lost()) return false;
+    if (this.lost(true)) return false;
     // 4. Is it won?
     if (!this.isWon()) return true;
     this.wins();
@@ -2479,7 +2485,7 @@ export class Fight implements C {
     this.ev.push({ t: "lights", was, grows: growsAt(was), by, left: s.lights });
     if (s.lights >= WHOLE) this.won();
     else if (this.storms(was)) this.won();
-    else if (fallen(s.lights)) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
+    else if (fallen(s.lights) && !this.dead) { s.over = "lost"; this.ev.push({ t: "lost", city: true }); }
     return s.over === null;
   }
   /** The city storms at each mark that its lights have reached for the first time. true: the battle is won by it. */
@@ -2555,11 +2561,13 @@ export class Fight implements C {
     this.sent = null;
     this.ending = false;
   }
-  /** Her blood has run out, and nobody could help. */
-  private lost(): boolean {
+  /** Her blood has run out, and nobody could help. `bled`: by her wounds, before any ship has struck. */
+  private lost(bled = false): boolean {
     const { s } = this;
+    if (this.dead) return false;
     if (s.blood <= 0) this.dies();
     if (s.blood > 0) return false;
+    if (this.past) { this.dead = true; this.ev.push({ t: "lost", ...(bled ? { why: "bled" } : {}) }); return false; }
     s.blood = 0;
     s.over = "lost";
     this.ev.push({ t: "lost" });
@@ -3031,12 +3039,18 @@ export function step(k: Known, s: State, key: string, mute = false): Stepped {
   f.press(key);
   return { state: f.s, events: f.ev, showed: f.showed };
 }
-/** The end of the turn, up to where the next one would begin: the same code, on a copy. */
-export function forecast(k: Known, s: State): Stepped {
+/**
+ * The end of the turn, up to where the next one would begin: the same code, on a copy. `past`: where her blood runs out on the way, all that comes after that is told as well, as it would come if she lived, and
+ * the state is lost with 0 blood in the end. For whoever looks at it: with her wounds alone enough to kill her the page showed no blow at all, and one closed wounds with nine orders and died of a 36 and a 16
+ * that had stood nowhere (a player, 2026-12-27).
+ */
+export function forecast(k: Known, s: State, past = false): Stepped {
   const f = new Fight(k, copy(s));
   if (s.over === null) {
     f.peek = true;
+    f.past = past;
     f.night();
+    if (f.dead) { f.s.over = "lost"; f.s.blood = 0; }
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
