@@ -18,6 +18,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { DEPTHS } from "../content/cities.ts";
+import { beginsWith, saidAt } from "../content/says.ts";
 import { ENDINGS, GROUP_NAMES } from "../content/words.ts";
 import { wornOf } from "../content/gear.ts";
 import { PARTNER } from "../content/who.ts";
@@ -28,7 +29,7 @@ import { glyphs } from "../client/glyphs.tsx";
 import type { Props } from "../client/parts.tsx";
 import { Bar, Behind, barOf, faceOf, key, looksOf, uidOf } from "../client/parts.tsx";
 import { follows } from "../client/sound.ts";
-import { type Heard, Talk } from "../client/talk.tsx";
+import { ASKS, type Heard, Talk } from "../client/talk.tsx";
 import { placeOfFight } from "../client/town.ts";
 import { Board, type Scene, count, placeOf, placesOf } from "./board.tsx";
 import { CARDS, dropOn } from "./cards.ts";
@@ -153,6 +154,14 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
   const plain = of(sums), turn = over !== null ? withSigned(of(over)!, f, with_!) : ghost !== null && plain !== null ? withGhost(plain, of(ahead(moved(f, at_!.id)))!, f, at_!.id) : plain;
   const scene: Scene = { f: with_ !== null && over !== null ? withCard(f, with_) : f, turn, plain: turn === plain ? null : plain, then: over !== null ? withCard(f, with_!) : null, ghost, night, playing: now.playing || !can, first: can ? m.local.first : null, goes: seated, late, now: with_ !== null && at_held !== null ? { id: at_held, n: hoursNow(f, holds!.slice(FIGHT.length)) } : null };
 
+  // The last building of a city: first it says so, and only then does anybody speak.
+  const opening = m.obs !== null && m.shell.coached === null && page !== undefined && "at" in page && page.at === "fight" && page.rank === "boss" && f.day === 1, [opened, open] = useState(false);
+  useEffect(() => {
+    if (!opening) return;
+    const wait = setTimeout(() => open(true), OPENS_MS);
+    return () => clearTimeout(wait);
+  }, [opening]);
+
   useShown(can, send);
 
   // As many windows as people were upstairs on the first day.
@@ -168,9 +177,9 @@ function Fought(props: Props & { readonly l: Lay; readonly shown: Shown; readonl
       <Side l={l} f={f} then={over !== null ? with_ : null} turn={over !== null ? turn : plain} send={send} />
       <Stays l={l} f={f} />
       {f.day < DUE && !night && <Gift l={l} f={f} />}
-      {m.obs !== null && m.shell.coached === null && m.obs.page !== undefined && "at" in m.obs.page && m.obs.page.at === "fight" && m.obs.page.rank === "boss" && f.day === 1 && <Opens l={l} w={w} f={f} last={m.obs.act === DEPTHS.length} />}
-      <BossSays l={l} f={f} won={seated} hidden={night || up} />
-      {m.obs !== null && m.shell.coached === null && f.over === null && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
+      {opening && <Opens l={l} w={w} f={f} last={m.obs?.act === DEPTHS.length} gone={opened} />}
+      {(opened || !opening) && <BossSays l={l} f={f} won={seated} hidden={night || up} asks={opening ? saidAt(beginsWith(0, m.obs?.act ?? 1, true), 0).asks : null} />}
+      {m.obs !== null && m.shell.coached === null && f.over === null && (opened || !opening) && <Says l={l} w={w} model={m} f={f} far={props.looks.far} hidden={night || up} />}
       {horn > 0 && <Honks key={horn} l={l} />}
       {night && <Night l={l} r={now.night!} total={now.total} />}
       <Ends l={l} f={f} sums={sums} over={over} onLate={setLate} night={night} />
@@ -197,12 +206,8 @@ const withBoss = (f: Fight): Fight => ({ ...f, crew: [...f.crew, ...f.room.filte
 
 /** The last building of a city is said to be so, for a moment as one walks in; and the last one of all to be the last. */
 const OPENS_MS = 2900;
-function Opens({ l, w, f, last }: { readonly l: Lay; readonly w: number; readonly f: Fight; readonly last: boolean }) {
-  const [gone, go] = useState(false), [boss] = readWho(buildingOf(f).top[0]), { phone } = l;
-  useEffect(() => {
-    const wait = setTimeout(() => go(true), OPENS_MS);
-    return () => clearTimeout(wait);
-  }, []);
+function Opens({ l, w, f, last, gone }: { readonly l: Lay; readonly w: number; readonly f: Fight; readonly last: boolean; readonly gone: boolean }) {
+  const [boss] = readWho(buildingOf(f).top[0]), { phone } = l;
   return (
     <div data-region="opens" style={{ position: "absolute", left: 0, width: w, top: l.his.y - (phone ? 40 : 84), height: phone ? 80 : 168, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: phone ? 1 : 4, background: "var(--ink)", color: "var(--paper)", zIndex: 25, pointerEvents: "none", opacity: gone ? 0 : 1, transition: "opacity .5s", textAlign: "center" }}>
       <b className="display" style={{ fontSize: phone ? 30 : 60, lineHeight: 1, color: "var(--focus)", whiteSpace: "nowrap" }}>{PEOPLE[boss]!.name}</b>
@@ -213,15 +218,15 @@ function Opens({ l, w, f, last }: { readonly l: Lay; readonly w: number; readonl
 
 /** What a boss says as he comes down, for a while, and as he sits down in the row. */
 const HEARD = 5200;
-function BossSays({ l, f, won, hidden }: { readonly l: Lay; readonly f: Fight; readonly won: boolean; readonly hidden: boolean }) {
+function BossSays({ l, f, won, hidden, asks }: { readonly l: Lay; readonly f: Fight; readonly won: boolean; readonly hidden: boolean; /** What he asks Doug as the fight begins, in place of his own words. */ readonly asks: string | null }) {
   const boss = (won ? f.crew : f.room).findLast((m) => m.top === true && BOSS_SAYS[m.who] !== undefined), [quiet, setQuiet] = useState(false), { phone } = l;
   useEffect(() => {
     if (boss === undefined) return;
     setQuiet(false);
-    const wait = setTimeout(() => setQuiet(true), HEARD);
+    const wait = setTimeout(() => setQuiet(true), asks === null ? HEARD : ASKS);
     return () => clearTimeout(wait);
   }, [boss?.id, won]);
-  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x.signs : row.filter((m) => m.top === true).length > 1 ? (x.next ?? x.comes) : x.comes))(BOSS_SAYS[boss.who]!);
+  const side = won ? 0 : 1, row = won ? f.crew : f.room, words = boss === undefined ? undefined : ((x) => (won ? x.signs : asks !== null ? asks : row.filter((m) => m.top === true).length > 1 ? (x.next ?? x.comes) : x.comes))(BOSS_SAYS[boss.who]!);
   if (boss === undefined || words === undefined || hidden) return null;
   return (
     <span data-region="boss-says" data-words="story" style={{ position: "absolute", ...onBody(l, cellOf(l, side, row.indexOf(boss), row.length), l.his.w), zIndex: 7, pointerEvents: "none", opacity: quiet ? 0 : 1, transition: "opacity .5s" }}>
@@ -319,7 +324,7 @@ function Says({ l, w, model: { obs }, f, far, hidden }: { readonly l: Lay; reado
   const where = l.phone ? { left: 340, right: 262, top: 0, height: barOf(true), display: "grid", alignItems: "center" } : onBody(l, cellOf(l, 0, 0, f.crew.length), w);
   return (
     <div style={{ position: "absolute", ...where, opacity: hidden ? 0 : 1, transition: "opacity .4s", pointerEvents: "none", zIndex: 7 }}>
-      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} />
+      <Talk hush={hidden} key={`${obs.act}:${obs.chart.at}`} nth={nth(obs)} act={obs.act} last={obs.chart.stops.find((x) => x.id === obs.chart.at)?.kind === "boss"} far={far} gear={wornOf(obs.artifacts)} now={now} phone={l.phone} asked={f.day === 1 && f.room.some((x) => x.top === true && BOSS_SAYS[x.who] !== undefined)} />
     </div>
   );
 }
