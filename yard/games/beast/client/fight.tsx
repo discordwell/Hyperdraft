@@ -2019,7 +2019,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Where a cell just shut is on its way from the cage's place to its own.
   const [door, setDoor] = useState<Door>(null);
   const shutNow = justShut(m);
-  const won = fightWon(m), ended = won ? "won" : fell(m) ? "fell" : null;
+  const won = isWon(m), ended = won ? "won" : fell(m) ? "fell" : null;
   // What the Doorman pays is counted once it is over with him: nothing moves before that (table.tsx `inForGood`).
   const counted = useCounted(inForGood(m) === "still" ? 0 : shutNow?.prices.length ?? 0, (n) => send({ kind: "local", msg: { t: "heard", what: "counts", step: n - 1 } }));
   const places = useRef<Places | null>(null), handRead = useRef<HandRead | null>(null);
@@ -2868,6 +2868,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   );
 }
 
+/** Whether it is won, on its page: from the blow that decides it, or from the slam of the door where that is what does. */
+const isWon = (m: Model): boolean => m.shell.decided?.how === "won" || fightWon(m);
+
 /**
  * The fight's keys: E presses the next-video disc, H holds the door while the pack offers it; each key is named in its
  * control's tooltip (cage.tsx `Ends`). Never while the run's introduction stands over the fight.
@@ -2878,7 +2881,7 @@ export const fightKeys: Keys = (e, m, send) => {
   const k = e.key.toLowerCase();
   const key = k === "e" ? endTurnKey(m.legal) : k === "h" ? holdKey(m.legal) : null;
   if (key === null) return false;
-  if (fightWon(m)) {
+  if (isWon(m)) {
     send({ kind: "skip" });
     return true;
   }

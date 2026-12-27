@@ -106,6 +106,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
+  // 2026-12-27: what the last fight's page says before the gate opens, or the tape runs back.
+  over: { won: "Everybody's back in.", lost: "They got you." },
   // G2: the cover's two drawers (history.tsx); the history unit settles their words.
   drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book", draw: "Draw pile", discard: "Discard pile" },
   block: { word: "Block", line: BLOCK_LINE },

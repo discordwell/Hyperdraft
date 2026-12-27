@@ -132,10 +132,13 @@ function comesDown(page: HTMLElement, clock: Clock, pace: number): () => void {
   return plays([...desk.map((d) => drops({ ...d, far, from, ms: DESK.falls })), ...plates.map((d, i) => drops({ ...d, from: from + DESK.each * i, ms: DESK.plates }))], clock, pace);
 }
 
-/** The pegs open, and what hung there falls out of the picture one after the other, and the ends of the turn after it. */
+/** What goes with his hand: the piles, what was played, UNDO and the ends of the turn. What the run keeps, his money and his deck, stays where it is. */
+const TABLE_PIECES = `[${HANGS}], [data-next-card], [data-zone="draw"], [data-zone="discard"], [data-zone="exhausted"], [data-zone="played"], [data-control="undo"], [data-region="ends"]`;
+
+/** The pegs open, and what hung there falls out of the picture one after the other, and the rest of the table with it. */
 function letsGo(page: HTMLElement, clock: Clock, pace: number): () => void {
   const pegs = [...page.querySelectorAll<SVGElement>('[data-zone="hand"] [data-peg]')];
-  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, `[${HANGS}], [data-next-card], [data-region="ends"]`).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
+  return plays([...pegs.map((peg) => peg.animate([{ scale: "1 1" }, { scale: "1.5 1" }, { scale: "1 1" }], { duration: LETS_GO.opens })), ...piecesOf(page, TABLE_PIECES).map((d, i) => drops({ ...d, from: LETS_GO.each * i, ms: LETS_GO.falls }))], clock, pace);
 }
 
 /** How a fight is over while its page still stands: he has `fell`, or the door that wins it has slammed. */
@@ -147,7 +150,7 @@ type Over = "fell" | "won";
  * (filmed on a Mac, 2026-12-23): the hand and the desk were gone in one cut, under the sound of something falling with
  * nothing falling.
  *
- * From the slam of the door that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
+ * From the blow that wins it the pegs let his hand go, the ends of the turn fall with it, and a press anywhere
  * off the bar hurries his win on (as asked, 2026-12-23). Regression (filmed, 2026-12-23): they hung there dead for the two
  * seconds of his win, and a second press on END TURN did nothing.
  */
@@ -182,7 +185,7 @@ export function FightPage(props: { readonly over: Over | null; readonly send: Se
     if ((e.target as Element).closest('[data-region="run-bar"]') === null) send({ kind: "skip" });
   };
   return (
-    <div ref={page} {...clicks} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
+    <div ref={page} {...clicks} {...(moves ? { "data-ends": "own" } : {})} style={{ display: "contents" }} onClick={over === "won" ? hurries : undefined}>
       {props.children}
     </div>
   );
