@@ -12,7 +12,7 @@ import { entry, headOf } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 /**
- * How many of a way's first cards stand with it, each whole. Regression (two newcomers to Santa Claude, 2026-12-27): they lay over each other, so that of
+ * How many of a way's first cards stand with it, each whole. Regression (two newcomers, 2026-12-27): they lay over each other, so that of
  * three cards one could be read, and the mark in the corner of one stood on the cost of the next.
  */
 const BEGINS = 3;
