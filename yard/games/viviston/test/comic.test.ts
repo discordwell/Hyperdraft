@@ -195,12 +195,16 @@ describe("the comic of a run", () => {
 
   // Four readers looked for their own run in it, and found what was not so (2026-12-27): "the comic told a wound that I never had"; the ship that they had just broken strikes, whole; "I looked for Nadia in it, and found Breshka".
   it("tells of no blow that cost nothing, of no ship that strikes after it was broken, and shows nobody alone where the words are about somebody else", () => {
-    const wrong: string[] = []; let blows = 0, took = 0;
-    for (const [seed, who] of [...SEEDS, [505, "PLAIN"], [519, "PLAIN"], [531, "PLAIN"], [533, "PLAIN"]] as const) for (const { told } of runOf(seed, who).acts) told.scenes.forEach((x, i) => {
+    const wrong: string[] = []; let blows = 0;
+    for (const [seed, who] of SEEDS) for (const { told } of runOf(seed, who).acts) told.scenes.forEach((x, i) => {
       const at = `run ${seed}, act ${told.act}`; if (x.s === "worst") { blows++; const opened = x.turn.cut.reduce((n, c, rib) => n + Math.max(0, c - x.turn.open[rib]!), 0); if (x.turn.blood >= x.turn.was && opened < 5) wrong.push(`${at}, day ${x.day}: a blow by ${x.by.map(([k]) => k).join()} that cost nothing`); }
-      if (x.s === "blow") { const left = x.turn.foes.filter(([, k]) => k === x.kind).length - (x.turn.fell ?? []).filter((k) => k === x.kind).length; if (x.took === true) { took++; if (told.scenes[i - 1]?.s !== "breaks") wrong.push(`${at}: it does not say how the ${x.kind} broke`); } else if (left <= 0) wrong.push(`${at}: the ${x.kind} strikes, and is broken`); }
+      if (x.s === "blow") { const left = x.turn.foes.filter(([, k]) => k === x.kind).length - (x.turn.fell ?? []).filter((k) => k === x.kind).length; if (x.took === true) { if (told.scenes[i - 1]?.s !== "breaks") wrong.push(`${at}: it does not say how the ${x.kind} broke`); } else if (left <= 0) wrong.push(`${at}: the ${x.kind} strikes, and is broken`); }
     });
-    expect(blows).toBeGreaterThan(8); expect(took).toBeGreaterThan(0); expect(wrong).toEqual([]);
+    expect(blows).toBeGreaterThan(8); expect(wrong).toEqual([]);
+    // She breaks it, and her wounds are the end of her in that same turn.
+    const turn = (n: number, was: number, blood: number, open: number): object => ({ n: "turn", it: { n, was, blood, max: 70, open: [0, open, 0, 0, 0], cut: [0, open, 0, 0, 0], foes: n === 1 ? [["f1", "bouncer", 40, 90], ["f2", "picket", 30, 30]] : [["f2", "picket", 30, 30]], hands: [["greatArm", "f1"]], boxes: [], hits: [["bouncer", 1, open, 0]], cost: [["bouncer", was - blood, 1]], due: 0 } });
+    const died = storyOf(read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes: [{ n: "begun", group: "lanesReceipt", rank: "fight", day: 4, blood: 40, max: 70 }, turn(1, 40, 12, 20), { n: "act", did: [["c:greatArm", "broke", 1]], broke: ["bouncer"], ends: [["bouncer", "c:greatArm"]] }, turn(2, 12, 0, 20), { n: "lost", day: 4 }] }] }), engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), STARTER, null).scenes;
+    expect(died.at(-2)).toMatchObject({ s: "breaks", kind: "bouncer", by: "c:greatArm" }); expect(died.at(-1)).toMatchObject({ s: "blow", took: true });
     const shown = (id: string, people: readonly string[]): number => { const scene: Scene = { s: "event", day: 5, id, room: "tanks", people }; return pagesOf({ act: 2, shape: "fair", seed: 3, day: 9, scenes: [scene, { s: "cabin", how: "calm" }] }).flatMap((p) => p.panels).find((p) => p.picture.of.startsWith("room"))!.picture.lays?.length ?? 0; };
     expect(ofOthers("nadiaBack.city")).toBe(true); expect(shown("nadiaBack.city", ["breshka"])).toBe(0); expect(shown("harvest.city", ["breshka"])).toBe(1);
   }, 300_000);
