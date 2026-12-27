@@ -16,7 +16,7 @@ What each player called the worst moment, and who mattered to them: [worst.md](w
 - `J.jsonl`: act 1 ends at The Forty, day 12, on a phone. Fights cost 8 blood: 4 by the Mocker on day 4, 4 at The Forty.
 - `K.jsonl`: act 1 ends at the Muster, day 11. Fights cost 8 blood: 6 from the Lurker's missiles on day 2, 2 by the Flayer on day 6.
 - `L.jsonl`: Hard, lost in act 3 on day 33, against Absolute. Act 1 ended at the Muster, day 11; act 2 at the Shieldwall, day 21. Sentence on day 28 cost 51 blood, the fight on day 31 cost 37.
-- `M.jsonl`: Hard, not over yet: act 2, day 24, at the Shieldwall. Act 1 ended at the Muster, day 13.
+- `M.jsonl`: Hard, lost in act 3 on day 33, against Talok: 60 blood came out of two wounds, and there were 59. Act 1 ended at the Muster, day 13; act 2 at the Shieldwall, day 24.
 
 C and E lost on purpose: from act 3 on their players had been asked to end every turn at once, so that somebody would read the last pages. Nothing before act 3 was played that way.
 

@@ -1,4 +1,4 @@
-# Santa Claude on Hard and Regular (live b24863ecbc since 09:55 UTC), read by 09:57 UTC on 26 December 2026
+# Santa Claude on Hard and Regular (live 7c51eef66b since 04:48 UTC on 27 December; it plays as b24863ecbc did), read by 09:57 UTC on 26 December 2026
 
 - **On Regular it is right:** 17 of 40 first runs won by somebody who knows such games and has never seen this one; 35 to 40 of 100 is the aim. 7 ended in Act 1, 5 in Act 2, 7 in Act 3 and 4 at Krampus.
 - **On Hard a first run is at the lower edge of what is wanted:** 2 of 40, where 5 to 10 of 100 is the aim. 5 ended in Act 1, 14 in Act 2, 16 in Act 3 and 3 at Krampus.
