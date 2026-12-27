@@ -52,10 +52,10 @@ const BRASS = "var(--game-brass, var(--hot))";
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: over her, where she lies across the place from him. */
+/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `beside`: between them, where she lies across the place from him. Regression (2026-12-27): they began at the left edge, over her, and over his face where he had come to her all the same. */
 const WORDS: Readonly<Record<Ending | "beside", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
   lost: { from: 0.6, to: 0.975, title: [168, 74] },
-  beside: { from: 0.025, to: 0.5, title: [150, 62] },
+  beside: { from: 0.29, to: 0.665, title: [150, 62] },
   won: { from: 0.54, to: 0.975, title: [190, 84] },
   deals: { from: 0.335, to: 0.978, title: [104, 38] },
 };
@@ -174,7 +174,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
   useLargest(props.at);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
+    <div ref={props.at} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: phone && props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 8) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)", ...(waits ? { opacity: 0, transition: `opacity ${PACE.short}ms` } : {}) }}>
       {props.children}
     </div>
   );
@@ -196,7 +196,7 @@ const KEEP = { keep: "KEEP\nTHIS RUN", open: "OPEN\nTHIS RUN", file: "SAVE AS\nA
  * Where the browser has no room, that is said in its place, with the file beside it.
  */
 export function Keeps(props: { readonly box: DesignBox; readonly on: "kerb" | "top" }) {
-  const { w } = props.box.size, at: CSSProperties | undefined = props.on === "kerb" ? undefined : { position: "absolute", left: Math.round(w * WORDS.beside.from), top: 5 };
+  const { w } = props.box.size, at: CSSProperties | undefined = props.on === "kerb" ? undefined : { position: "absolute", left: Math.round(w * 0.025), top: 5 };
   return <div data-region="keeps" data-on={props.on} style={at}><KeepRun labels={KEEP} className="keep" box={{ gap: 12 }} /></div>;
 }
 

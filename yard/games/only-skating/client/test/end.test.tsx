@@ -25,6 +25,7 @@ import { NextUp } from "../next-up.tsx";
 import { markBurns, overNeeds, overPictures, toldAs } from "../over.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { seamFromContent } from "../slice.tsx";
+import { laidEnd, roomTo } from "../stood.ts";
 import { FORMS, boxAt, elements, frame, live, markup, scripted, storeAt } from "./page.tsx";
 
 const desk = boxAt("desk"), hardRun = (n: number, profile = NEW_PROFILE): GameState => newRun(game, { seed: seed(n), difficulty: "hard", profile });
@@ -71,6 +72,20 @@ it("what beat her is whoever's blow took her last health, however much a bigger 
   expect([order[0], order.at(-1), order.length > 2]).toEqual(["The foes closing in", last, true]);
   // They closed in: no foe's blow, and no name.
   expect(beat.map((x, i) => (x === "The foes closing in" ? told[i] === undefined : told[i]?.startsWith(x!) === true))).toEqual(beat.map(() => true));
+});
+
+// Regression (2026-12-27): the words began at the page's left edge, and her biggest landing lay over her.
+it.each(FORMS)("where he is across the place from her as a run is lost, the last page's words stand between them (%s)", (form) => {
+  const s = structuredClone(fightOf(game, fight("a1-clock"), ["kickflip", "kickflip", "ollie", "ollie", "ollie"]));
+  s.run.hp = 1;
+  const page = storeAt(s), box = boxAt(form);
+  page.press("endTurn:ride");
+  page.settleNow();
+  const at = laidEnd(page.getSnapshot().model, "lost", box), on = (x: number): number => ((x - at.part.x) * box.size.w) / at.part.w;
+  const words = elements(markup(page, box)).find((e) => e.tag === "h1")!.up!, px = (what: string): number => Number(new RegExp(`(?:^|;)${what}:([\\d.]+)px`).exec(words.attrs["style"]!)![1]);
+  expect(at.beside).toBe(true);
+  expect(px("left")).toBeGreaterThan(on(at.her.feet.x + 0.05 * at.her.height));
+  expect(px("left") + px("width")).toBeLessThan(on(2 * at.him!.feet.x - roomTo(at.him!)));
 });
 
 it("a run won at the Last Park ends on the secret page where the line skated with Velvet, else on Down at Last, and is told it each time; a scene of the road is told once in a browser", () => {
