@@ -4,7 +4,7 @@
 
 import { type Box, PAGE, type Page, type Point } from "../page.ts";
 import { type Placed, panelOf, tooMuch } from "./direct.ts";
-import type { Scene, Told } from "./story.ts";
+import { type Scene, type Told, atLanding } from "./story.ts";
 import { type Memory, NOTHING, compose } from "./voice.ts";
 
 const M = 48, GAP = 18, W = PAGE.w - 2 * M, H = PAGE.h - 2 * M;
@@ -13,7 +13,7 @@ type Room = { readonly is: "strip" | "half" | "third" | "wide" | "large"; readon
 const ROOM: Readonly<Record<Scene["s"], Room>> = {
   opens: { is: "strip", high: 196 }, joins: { is: "half", high: 372, share: 0.44 }, before: { is: "half", high: 372, share: 0.44 }, meets: { is: "half", high: 372, share: 0.55 }, holds: { is: "half", high: 372, share: 0.45 },
   near: { is: "wide", high: 330 }, worst: { is: "half", high: 372, share: 0.58 }, spared: { is: "half", high: 420, share: 0.6 }, beat: { is: "third", high: 300 }, lowest: { is: "large", high: 582 }, bleeds: { is: "large", high: 582 }, blow: { is: "large", high: 582 }, earns: { is: "wide", high: 430 }, breaks: { is: "wide", high: 410 }, cabin: { is: "half", high: 372, share: 0.58 }, cell: { is: "half", high: 372, share: 0.42 },
-  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 300 }, sum: { is: "wide", high: 500, share: 0.64 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 },
+  rests: { is: "strip", high: 186 }, boss: { is: "wide", high: 482 }, easy: { is: "third", high: 300 }, sum: { is: "wide", high: 500, share: 0.64 }, thrown: { is: "half", high: 330 }, waits: { is: "half", high: 330, share: 0.36 }, shone: { is: "half", high: 400, share: 0.55 }, storm: { is: "half", high: 400, share: 0.55 }, allLit: { is: "large", high: 640 },
 };
 const roomOf = (x: Scene): Room => (x.s === "sum" && x.stays === true ? { is: "half", high: 330, share: 0.62 } : (x.s === "earns" || x.s === "boss") && x.small === true ? { is: "half", high: 344, share: 0.52 } : x.s === "earns" && x.meets !== undefined ? { is: "wide", high: 390 } : ROOM[x.s]);
 type Row = { readonly scenes: readonly Scene[]; readonly high: number; /** Of the width, by scene; left out: as much as each wants. */ readonly shares?: readonly number[] };
@@ -72,9 +72,17 @@ function thinned(scenes: readonly Scene[], most = 1.16): readonly Scene[] { let 
 
 /** Where every scene of an act stands: its pages, with the scene of each picture. */
 export function sheetsOf(given: Told): readonly Sheet[] {
+  if (given.crown !== undefined) { const [first, then] = given.landed === true ? [null, given] : atLanding(given, given.crown); return [...(first === null ? [] : sheetsOf(first)), crowned(then)]; }
   const waits = given.scenes.at(-1)?.s === "waits" ? given.scenes.at(-1)! : null, told: Told = { ...given, scenes: waits === null ? given.scenes : given.scenes.slice(0, -1) };
   if (given.shape === "stroll" && given.scenes[0]?.s === "opens") return strolled(told, waits);
   const pages = laidOut(told, waits); return [...pages.slice(0, -1), cutIn(pages.at(-1)!, waits)];
+}
+/** The last battle of a run that was won has a page to itself: its pictures in pairs, and how it ended is the largest of them. */
+function crowned(told: Told): Sheet {
+  const all = told.scenes, rows: Row[] = [], bled = all.at(-1)?.s === "bleeds" && all.length > 2, till = all.length - (bled ? 2 : 1);
+  for (let i = 0; i < till; i += 2) rows.push(i + 1 < till ? { scenes: [all[i]!, all[i + 1]!], high: 400 } : { scenes: [all[i]!], high: 380 });
+  if (bled) rows.push({ scenes: [all[till]!], high: 540 });
+  return laid([...rows, { scenes: all.slice(-1), high: Math.max(540, H - highOf(rows) - GAP) }], told, `act${told.act}x`, 0);
 }
 /** An act with its words: found once, by what else has been said, and kept with it, so that it is the same when it is read again. */
 export function narrated(told: Told, memory: Memory = NOTHING): Told {

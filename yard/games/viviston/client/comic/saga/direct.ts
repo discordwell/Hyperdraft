@@ -8,7 +8,7 @@ import { WAITING } from "../chapter/waits.ts";
 import { slimFirst, stands } from "../chapter/figures.ts";
 import { boxOf, lay, shaken } from "../draw.ts";
 import type { Balloon, Box, Panel, Picture, Point } from "../page.ts";
-import type { Turn } from "./log.ts";
+import type { Turn, Who } from "./log.ts";
 import { aShip, gang, nameOf, theShip, upper } from "./names.ts";
 import { type Hand, type Shot, type Sky, type Thing, nameOfShot, shapeOf } from "./shot.ts";
 import type { Scene, Told } from "./story.ts";
@@ -16,7 +16,7 @@ import type { Scene, Told } from "./story.ts";
 /** A caption in a corner of its panel. */
 type At = "tl" | "tr" | "bl" | "br";
 /** Where the words of a picture may stand, one after another, so that they lie on no face, on nothing that breaks and on nothing that waits; `one`: where a single one does; how much of the width they may have (from 1 on: a band along the edge, 1.8 for eight tenths), and of the height, each of them. */
-export type Places = { readonly at: readonly At[]; readonly one?: At; readonly wide?: number | readonly number[]; /** The most that one of them may have of its height, and all of them together. */ readonly high?: number; readonly all?: number };
+export type Places = { readonly at: readonly At[]; readonly one?: At; readonly wide?: number | readonly number[]; /** The most that one of them may have of its height, and all of them together. */ readonly high?: number; readonly all?: number; /** So far from the right edge: on a small phone the button for the sound lies on that corner of a picture that fills it. */ readonly clear?: number };
 const wideOf = (wide: Places["wide"], i: number): number | undefined => (typeof wide === "number" || wide === undefined ? wide : (wide[i] ?? wide.at(-1)));
 export function caption(text: string, [x, y, w, h]: Box, at: At, slant: readonly [number, number] = [0, 0], narrow = 1): Balloon {
   let it: Balloon = { who: "", kind: "tell", text, at: [0, 0], wide: Math.min(narrow > 1 ? 880 : w > 860 ? 560 : 430, (narrow > 1 ? narrow - 1 : narrow) * w, w - 60 - Math.abs(slant[0]) - Math.abs(slant[1])) }, [, , bw, bh] = boxOf(lay(it));
@@ -25,7 +25,7 @@ export function caption(text: string, [x, y, w, h]: Box, at: At, slant: readonly
 }
 /** Where something is cut into the lower right corner nothing is said there: it goes to the left. */
 const beside = (it: Places): Places => ({ ...it, at: it.at.map((q) => (q === "br" ? "bl" : q)), ...(it.one === "br" ? { one: "bl" as const } : {}), wide: typeof it.wide === "object" ? it.wide.map((n) => Math.min(0.58, n)) : it.wide === undefined ? 0.58 : it.wide > 1 ? it.wide : Math.min(0.58, it.wide) });
-const placed = (say: readonly string[], box: Box, { at, one, wide }: Places, lean: readonly [number, number]): readonly Balloon[] => say.map((text, i) => caption(text, box, say.length === 1 ? (one ?? at[0]!) : (at[i] ?? at.at(-1)!), lean, wideOf(wide, i)));
+const placed = (say: readonly string[], box: Box, { at, one, wide, clear = 0 }: Places, lean: readonly [number, number]): readonly Balloon[] => say.map((text, i) => caption(text, box, say.length === 1 ? (one ?? at[0]!) : (at[i] ?? at.at(-1)!), [lean[0], lean[1] + clear], wideOf(wide, i)));
 /** How much too large these words are for their picture: 0 where they have room, clear of each other. In shares of its height. */
 function tooLarge(say: readonly string[], box: Box, places: Places, lean: readonly [number, number]): number {
   if (say.length === 0) return 0; if (say.length > Math.max(1, places.at.length)) return 2;
@@ -53,6 +53,8 @@ function strikes(kind: string, at: Point, long: number, turn: number, dark = fal
   const k = faceOf(kind), s = shapeOf(k), [bx, by] = turned(s === null ? [-0.4, 0.2] : [s.bow[0] * long, s.bow[1] * long], turn);
   return { t: "ship", kind: k, at: [at[0] - bx, at[1] - by], long, turn, as: "strikes", ...(dark ? { dark: true } : {}) };
 }
+/** Of these the two halves are painted. */
+const HALVES: ReadonlySet<string> = new Set(["talok"]);
 const BIG: ReadonlySet<string> = new Set(["greatArm"]);
 const sizeOf = (card: string): number => (BIG.has(card) ? 210 : card === "palm" || card === "pinkie" ? 118 : 138);
 const partOf = (card: string): string => (card === "palm" ? "plain-hold" : card);
@@ -101,6 +103,19 @@ function ram([x0, y0]: Point, [x1, y1]: Point, wide: number): readonly Thing[] {
   const l = Math.hypot(x1 - x0, y1 - y0) || 1, [ux, uy] = [(x1 - x0) / l, (y1 - y0) / l], at = (along: number, side: number): Point => [x0 + ux * along - uy * side, y0 + uy * along + ux * side], quad = (a: number, b: number, s: number, t: number): readonly Point[] => [at(a, s), at(b, s), at(b, t), at(a, t)], w = wide / 2, head = l - 1.15 * wide;
   const field = (points: readonly Point[], fill: string, line = true): Thing => ({ t: "field", points, fill, ...(line ? { line: true as const } : {}) });
   return [field(quad(0, head, -w, w), "#efece2"), field(quad(0, head, 0.35 * w, w), "#c5c8c4", false), field(quad(head - 0.5 * wide, head, -1.15 * w, 1.15 * w), "#a9aeac"), field(quad(head, l, -1.45 * w, 1.45 * w), "#efece2"), field(quad(head, l, 0.5 * w, 1.45 * w), "#c5c8c4", false)];
+}
+/** The end of the last battle, seen from far off: the city along the foot of the picture, she over it, small, with her hands up, and over her, as wide as there is sky, the ship; its words have the two corners at the top. */
+function lastly(how: How, kind: string): { readonly k: number; readonly over: number; readonly ship: (as: "whole" | "left" | "right") => Thing; readonly she: (t: { readonly boxes: readonly number[] } | null, by: Who | null, broke?: boolean) => Thing; readonly city: (lights: number) => Thing } {
+  const k = Math.max(how.w / 2900, how.h / 1800), foot = how.h / k / 2, high = shapeOf(kind)?.high ?? 0.3, long = /* its niches are to be seen, which stand high in it */ kind === "appeal" ? 1300 : high > 0.6 ? 2000 : Math.min(2500, 620 / high), low = foot - (high > 0.6 ? 1010 : 960), y = low - (high * long) / 2, halves = HALVES.has(kind);
+  return {
+    k, over: low,
+    ship: (as) => { if (as === "whole") return { t: "ship", kind, at: [0, y], long }; const side = as === "left" ? -1 : 1; return { t: "ship", kind, at: halves ? [side * 0.3 * long, y + (side < 0 ? 130 : 60)] : [side * 0.09 * long, y + (side < 0 ? 50 : -30)], long, turn: side * (halves ? 14 : 6), as: halves ? (side < 0 ? "bow" : "stern") : as }; },
+    she: (t, by, broke = false) => {
+      const arms = [4, 3, 2, 1, 0].map((i, nth): Hand => { const own = by !== null && by.startsWith("c:") && i === 2, u = (i - 2) / 2, /* what broke is in her hands */ far = (broke ? -290 : -60) * u; return { part: own ? partOf(by.slice(2)) : nth % 2 === 0 || broke ? "plain-hold" : "plain-fist", from: [RIBS[i]!, 210], bend: [RIBS[i]! - (broke ? 150 : 90) * u + (i === 2 ? 60 : 0), 20], to: [RIBS[i]! + far, own ? -230 : (broke ? -190 : -130) - 30 * (nth % 2)], turn: -90 - (broke ? 26 : 10) * u, size: own ? 230 : 128 }; });
+      return her({ at: [-868 * 0.62, foot - 860], k: 0.62, boxes: t?.boxes ?? [], lid: 1, looks: [-0.3, -1], arms: arms.toSorted((a, b) => b.size - a.size) });
+    },
+    city: (lights) => ({ t: "city", lights, at: [0, foot + 70], wide: 2680 }),
+  };
 }
 export function make(x: Scene, how: How): Make {
   const { w, h, act, seed } = how, sky = skyOf(act), way = seed % 2 === 0 ? 1 : -1;
@@ -181,9 +196,27 @@ export function make(x: Scene, how: How): Make {
       const others = (x.turn?.hands ?? []).filter(([c, o]) => c !== id && o !== null && o.startsWith("f")).slice(0, 1).map(([c]): Thing => ({ t: "hand", part: partOf(c), from: [640, 600], bend: [780, 330], to: [540, 130], turn: -160, size: sizeOf(c) * 1.15 }));
       return { of: shot(how, { sky: "warm", at: [0, 0], k: covers(how, 1500, 640), turn: -6 * way, things: [{ t: "ship", kind, at: [110, -20], long, turn: -8 }, { t: "bits", at: [80, 30], n: 24, far: 720, of: whose(kind), size: 62, seed }, ...others, { t: "hand", part: id, from: [-600, 560], bend: [-440, 340], to: [-230, 140], turn: -38, size: 250 }] }), says: { at: ["tl", "br"], wide: 0.6 }, sees };
     }
+    case "shone": {
+      // The city below, as far as it was lit by then, and over it her belly and her arms, that go up out of the picture to what she holds. The words lie under the city; where the picture is low, beside her.
+      const broad = w > 2 * h, k = broad ? covers(how, 2700, 1000) : covers(how, 1500, 1000), top = -h / k / 2, x0 = broad ? -330 : -760, posts = [0, 2, 4].map((i): Hand => ({ part: "plain-hold", from: [RIBS[i]!, 210], bend: [RIBS[i]! + (i === 4 ? -90 : 70), -60], to: [RIBS[i]! + (i === 4 ? -30 : 20), -330], turn: -84, size: 138 }));
+      return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [{ t: "city", lights: x.lit, at: [0, broad ? -top + 60 : 240], wide: broad ? 2350 : 1560 }, her({ at: [x0, top - (broad ? 130 : 165)], k: 0.88, turn: 1.5, boxes: x.turn?.boxes ?? [], lid: 1, looks: [0, 1], arms: posts })] }), says: broad ? { at: ["tl"], wide: 0.29, high: 0.6 } : { at: ["bl"], high: 0.42, wide: 0.9 }, sees: SEES.shone.replace("{foe}", theShip(faceOf(x.kind))) };
+    }
+    case "storm": {
+      // Under the ship that hangs over them the districts fire, all that have risen: their shells are on the way up, and the first have struck.
+      const kind = faceOf(x.kind), k = covers(how, 1900, 1330), top = -h / k / 2, high = shapeOf(kind)?.high ?? 0.3, long = high > 0.6 ? 1500 : 1700, low = top + (high > 0.6 ? 400 : 430), foot = top + 990;
+      return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [{ t: "city", lights: x.lit, at: [0, foot], wide: 1700 }, { t: "ship", kind, at: [0, low - (high * long) / 2], long }, { t: "bits", at: [0, low - 30], n: 18, far: 700, of: whose(kind), size: 54, seed, way: [0, 0.12] }, { t: "shells", from: [0, foot - 330], wide: 1500, to: [0, low - 40], narrow: 1050, n: 11, size: 72, seed }] }), says: { at: ["bl"], high: 0.42, wide: 0.9 }, sees: SEES.storm.replace("{foe}", theShip(kind)) };
+    }
+    case "allLit": {
+      // All forty quarters, she over them with her hands up, and over her the ship that has nothing left to do: whole.
+      const { k, ship, she, city } = lastly(how, faceOf(x.kind));
+      return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [city(40), ship("whole"), she(x.turn, null)] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.allLit.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
+    }
     case "breaks": {
+      if (x.crown !== undefined) {
+        const { k, over, ship, she, city } = lastly(how, faceOf(x.kind)); return { of: shot(how, { sky: "dawn", at: [0, 0], k, things: [city(x.crown.lights), { t: "bits", at: [0, over - 200], n: 30, far: 1250, of: whose(faceOf(x.kind)), size: 74, seed }, ...(x.by === "storm" ? [{ t: "shells", from: [0, over + 700], wide: 2300, to: [0, over - 60], narrow: 1500, n: 16, size: 76, seed } as Thing] : []), ship("left"), ship("right"), she({ boxes: x.crown.boxes }, x.by, true)] }), says: { at: ["tl", "tr"], wide: 0.44, high: 0.3, all: 0.7, clear: 66 }, sees: SEES.breaks.replace("{Foe}", upper(theShip(faceOf(x.kind)))) };
+      }
       const kind = faceOf(x.kind), long = Math.min(1500, Math.max(1050, longOf(kind)));
-      const by: readonly Thing[] = x.by === "box" ? [{ t: "goes", from: [-760, 420], to: [-140, 90], wide: 110, n: 5 }, { t: "box", n: seed % 6, at: [-20, 30], size: 190, turn: 22 }] : x.by === null || x.by === "ship" || x.by.startsWith("p:") ? [] : [{ t: "hand", part: x.by === "c:palm" ? "plain-fist" : x.by.slice(2), from: [320, 640], bend: [170, 420], to: [70, 210], turn: -104, size: 290 }];
+      const by: readonly Thing[] = x.by === "box" ? [{ t: "goes", from: [-760, 420], to: [-140, 90], wide: 110, n: 5 }, { t: "box", n: seed % 6, at: [-20, 30], size: 190, turn: 22 }] : x.by === null || x.by === "ship" || x.by === "storm" || x.by.startsWith("p:") ? [] : [{ t: "hand", part: x.by === "c:palm" ? "plain-fist" : x.by.slice(2), from: [320, 640], bend: [170, 420], to: [70, 210], turn: -104, size: 290 }];
       return { of: shot(how, { sky, /* the hand is seen whole: it comes from below, and under a caption at the top it stands lower */ at: [0, by.some((x) => x.t === "hand") && how.n === 2 ? -55 : 10], k: covers(how, 1700, 660), things: [{ t: "bits", at: [0, 0], n: 26, far: 800, of: whose(kind), size: 72, seed }, { t: "ship", kind, at: [-0.44 * long, 70], long, turn: -22, as: "bow" }, { t: "ship", kind, at: [0.46 * long, -80], long, turn: 16, as: "stern" }, ...by] }), says: { at: ["tl", "br"], ...(by.some((x) => x.t === "hand") ? { one: "bl" as const } : {}), wide: 1.8 }, sees: SEES.breaks.replace("{Foe}", upper(theShip(x.kind))) };
     }
     // In a narrow panel it is the chair that is seen, with what sits in it whole.
