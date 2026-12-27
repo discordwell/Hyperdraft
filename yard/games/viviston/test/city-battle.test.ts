@@ -30,6 +30,8 @@ describe("the lights", () => {
   test("all 40 lit wins, whatever still stands; all 40 black loses, whatever blood she has", () => {
     const at = (lights: number) => end(board({ hand: ["palm"], foes: [ship(3, true), ship(3, true)], battle: "f1", lights }));
     expect([at(37), at(35)].map((s) => [s.over, s.lights, s.foes.length])).toEqual([["won", 40, 2], [null, 39, 2]]);
+    // Whoever draws it is told by which way it is won, and who is left to turn and run.
+    expect(events(board({ hand: ["palm"], foes: ["talok", ship(3, true)], battle: "f2", lights: 38 }), "end").find((e) => (e as { t: string }).t === "flees")).toEqual({ t: "flees", id: "f1", to: ["f2"], why: "lit" });
     expect([at(-37), at(-35)].map((s) => [s.over, s.lights])).toEqual([["lost", -40], [null, -39]]);
   });
 });
@@ -65,6 +67,24 @@ describe("for every 10 lights the city strikes the flagship once", () => {
   test("what hurts a shutter hurts the Absolute as much", () => {
     const s = board({ hand: ["palm:5"], foes: ["everythingInItsPlace", "station"], on: { a0: "f2" }, battle: "f1", lights: 0, blood: 900 });
     expect(hull(s) - hull(end(s))).toBe(5);
+  });
+});
+
+// One broke Talok's ship, did not know whether that wins, and bled to death before the Maul and the Looter in that same turn (a player, 2026-12-27).
+describe("with the flagship gone the battle is won, whoever is left", () => {
+  const others = ["ram", { hull: 90, pull: 9, acts: [{ t: "shot", rib: 1, n: 30 }] }] as const;
+  test("broken in her own turn, the others run at once, nobody strikes any more, and the turn's end wins", () => {
+    const s = board({ hand: ["palm"], foes: [{ kind: "talok", hull: 5 }, ...others], on: { a0: "c0" }, crates: 3, battle: "f1", lights: 0, blood: 30, wounds: { 2: 8 }, habit: { threw: 0, held: 5, kept: 0 } });
+    const broke = press(s, "throw:c0:f1"), runs = events(s, "throw:c0:f1").find((e) => (e as { t: string }).t === "flees");
+    expect([broke.foes, broke.over, runs]).toEqual([[], null, expect.objectContaining({ id: "f1", to: ["f2", "f3"] })]);
+    expect([end(broke).over, end(broke).blood]).toEqual(["won", 30 - 8]);
+  });
+  test("broken by the squeeze as the turn ends, before her wounds bleed: she lives, and has won", () => {
+    const s = board({ hand: ["palm:9"], foes: [{ kind: "talok", hull: 5 }, ...others], on: { a0: "f1" }, battle: "f2", lights: 5, blood: 6, wounds: { 2: 8 }, habit: { threw: 0, held: 0, kept: 5 } }), won = end(s);
+    expect([won.over, won.blood]).toEqual(["won", 1]);
+  });
+  test("any other ship that breaks makes nobody run", () => {
+    expect(end(board({ hand: ["palm:9"], foes: ["talok", { hull: 3, pull: 2, acts: [] }], on: { a0: "f2" }, battle: "f1", lights: 5, blood: 60 })).foes.map((f) => f.kind)).toContain("talok");
   });
 });
 

@@ -279,7 +279,7 @@ export const ARRIVAL = {
 /** The battle over the city (the owner's rules, 2026-12-26). */
 export const BATTLE = {
   swarmers: (n: number): string => (n === 1 ? "Swarmer" : "Swarmers"),
-  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to one thing each turn: a ship, a wound, or you.", { each: EACH }) },
+  who: { title: "Swarmers", line: fill("The people of Viviston come out to help you, one for every {each:word} lights. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }) },
   /** `takes`: so many hold it by themselves; null: nothing holds it. `go`: so many of `n` go there. Three of five sent all to a ship that lacked 1 grip, and waited for the rest to go elsewhere (found 2026-12-26). */
   ship: (n: number, takes: number | null, go: number): string => `${takes === null ? "Nothing holds this ship." : `It takes ${takes} Swarmers to hold this ship: they count as if no hand of yours were on it.`} ${go >= n ? (n === 1 ? "The one you have goes to it." : `${n === 2 ? "Both" : `All ${n}`} go to it, and none to another.`) : `${go} go to it, and the other ${n - go} spread over the other ships.`} Each squeezes for 1.`,
   /** At the few that are on a ship, a wound or her, beside what they do there. */
@@ -293,7 +293,9 @@ export const BATTLE = {
   // These words (asked for so, 2026-12-26).
   theirs: { title: "Their Swarmers", line: (n: number): string => `As this turn ends they take ${n} blood and open a wound of ${n} somewhere at random. It can't be blocked.` },
   /** Said once each, in the first and in the second turn of the first such battle. */
-  first: fill(`With all ${WHOLE} lights lit you win, whatever still stands. Every {each:word} of them are one Swarmer. Send them to one thing each turn: a ship, a wound, or you.`, { each: EACH }),
+  /* "one thing each turn" was said, and then they went to several (a player, 2026-12-27) */ first: fill("Every {each:word} lights are one Swarmer for you. Send them to a ship, a wound or you. Those it doesn't need go to the others.", { each: EACH }),
+  /** The two ways to win, in sight for the whole battle: one had broken his ship and did not know whether that wins, and the owner had won by the lights without knowing it (asked for so by the lead, 2026-12-27). */
+  wins: (kind: string): string => `Break ${kind === "talok" ? "his ship" : kind === "appeal" ? "all of its ships" : "the wall"} or light all ${WHOLE}: either wins.`,
   city: "Each turn more lights come on, and each loose ship puts some out.",
   none: "No Swarmers. With so few lights nothing grows.",
   lights: (itsShips: boolean): string => `At ${STORMS.slice(0, -1).join(", ")} and ${STORMS.at(-1)} the city strikes ${itsShips ? "the Appeal's ships" : "the flagship"}, at ${WHOLE} you have won. With all ${WHOLE} black it has fallen.`,
