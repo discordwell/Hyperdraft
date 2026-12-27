@@ -394,3 +394,13 @@ test.each(phones)("over a full hold a hand keeps what no cubicle takes, and says
   for (const from of [stage.drawn.get("a0")!.palm, stage.p(id)]) { goes(stage, spot(from), her); draw(4); expect(stage.over()).toBeNull(); expect(written().map((q) => q.s).join(" ")).toMatch(/No cubicle is free/); stage.up(her); expect(done.splice(0)).toEqual([]); stage.cancel(); draw(20); }
   const beside = { x: phone ? 40 : 90, y: phone ? 300 : 760 }; goes(stage, spot(stage.drawn.get("a0")!.palm), beside); draw(4); expect(stage.over()?.key).toBe("drop:a0"); stage.dispose();
 });
+
+// Of ten hands in a chain every second was missed: from eight on, a new one joins at the end, wherever on the chain it is let go of, and at once (measured by the mouse, 2026-12-27).
+test.each(phones)("a hand let go of anywhere on a long chain joins its end, also in one quick pull, and on a short one the hand that is pointed at, on %s", async (_, phone) => {
+  for (const many of [4, 9]) {
+    let s = board({ hand: Array.from({ length: many + 1 }, () => "palm"), foes: [{ kind: "picket", hull: 90, pull: 60 }, "bumboat"], crates: 3, turn: 3 }); s = step(K, s, "grab:a0:f1").state; for (let i = 1; i < many; i++) s = step(K, s, `grab:a${i}:a${i - 1}`).state;
+    const { stage, done, shows } = await page(s, { phone }), up = `a${many}`; draw(20);
+    for (const on of [1, many - 2, many - 1]) for (const waits of [1, 20]) { const to = spot(stage.drawn.get(`a${on}`)!.palm); goes(stage, spot(stage.p(up)), to); draw(waits); stage.up(to); const [key] = done.splice(0); expect([many, on, waits, many < 8 && key !== `grab:${up}:a${on}` ? key : "as meant"]).toEqual([many, on, waits, "as meant"]); if (many >= 8) expect(key).toBe(`grab:${up}:a${many - 1}`); stage.cancel(); shows(s); draw(20); }
+    stage.dispose();
+  }
+});

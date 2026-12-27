@@ -14,6 +14,7 @@ import { FIGHT, fightKeys } from "./engine.ts";
 import { counts, fighting } from "./bar.ts";
 import type { Living } from "./fight/board.tsx";
 import { Board, ms, stageNow, useLifted } from "./fight/board.tsx";
+import { Doers } from "./fight/doers.tsx";
 import { Swarm } from "./fight/swarm.tsx";
 import { useSetDown } from "../look/brings.ts";
 import { brings, hasCome } from "../look/needs.ts";
@@ -21,7 +22,7 @@ import { wanted } from "../look/wanted.ts";
 import { drowns } from "./fight/entry.ts";
 import { Onward, STANDS } from "./fight/onward.ts";
 import { rules } from "./fight/rules.ts";
-import type { Fight } from "./fight/seam.ts";
+import type { Ev, Fight } from "./fight/seam.ts";
 import { bledIn, untouched } from "./fight/seam.ts";
 import { leads } from "./fight/teach.ts";
 import type { Told } from "./ship.ts";
@@ -169,6 +170,7 @@ export function FightPage(props: Props) {
         living={(now, { blood: _, ...goes }) => { counts.says(now); tell({ now, goes }); }}
       />
       {fight?.battle !== undefined && up && <Swarm fight={fight} legal={fightKeys(model)} stage={stageNow} phone={phone} busy={model.shell.busy || model.shell.inert || over === "in"} ends={fight.over !== null || (next !== undefined && !("at" in next && next.at === "fight"))} act={(key) => send({ kind: "act", key: `${FIGHT}${key}` as ActionKey })} />}
+      {fight !== null && <Doers key={page.group} fight={fight} played={model.local.played === null ? null : { n: model.local.played.n, key: model.local.played.step.key, events: model.local.played.step.events as readonly Ev[] }} stage={stageNow} phone={phone} />}
       <Dark of={model.obs} up={up} lift={clears} />
       <Numbers />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}

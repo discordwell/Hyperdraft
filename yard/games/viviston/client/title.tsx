@@ -133,7 +133,7 @@ export function Title({ box, model, send }: Props) {
   const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{/* what that far ship is was asked by three of four (2026-12-27): it says so, and without a run to speak of it is not there */ last !== null && kept !== null && "at" in kept.page && kept.page.at === "end" && <figure className="hf-last"><img src={last} alt="" /><figcaption>{TITLE_WORDS.last(kept.page.won, kept.day)}</figcaption></figure>}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={told && leaves === null} /></>}
       {shown !== null ? newBody ? told && <Asleep body={body} leaves={leaves !== null} /> : <AtWork body={body} leaves={leaves} /> : from !== null && <from.Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
@@ -194,7 +194,7 @@ function Way({ words, control, steel, lit = false, taken = false, sure = false, 
   const tip = useTip(words);
   return (
     <button type="button" className={`${lit ? "hf-go" : "hf-plain"} hf-start`} {...tip} data-control={control} data-tip-through="" {...(sure ? { "data-sure": "" } : {})} {...(taken ? { "data-taken": "" } : {})} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onClick}>
-      {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{row > 0 && <small>{row}</small>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
+      {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{/* a bare 1 said nothing (2026-12-27) */ row > 0 && <small>{TITLE_WORDS.row(row)}</small>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
     </button>
   );
 }

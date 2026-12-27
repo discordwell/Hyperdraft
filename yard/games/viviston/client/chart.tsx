@@ -20,6 +20,7 @@ import type { Cost } from "../fight/cost.ts";
 import { repays } from "../fight/types.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { BackFace } from "./back.tsx";
+import { otherWay } from "./helps.ts";
 import { useRest } from "./behind.ts";
 import { Craft, Wreck as Halves, turnedBy } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
@@ -66,7 +67,7 @@ import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
 import { went } from "./went.ts";
-import { ABOARD, ARRIVAL, CHART, SAID, STOPS, days } from "./words.ts";
+import { ABOARD, ARRIVAL, CHART, FURTHER, SAID, STOPS, days } from "./words.ts";
 import { volleysAt } from "../rules/siege.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
@@ -124,7 +125,7 @@ function holdOf(obs: Observation): People | null {
 const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <Node className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
-  readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; /** Where the face lies of whoever has come back and stands there. */ readonly face: At | undefined; /** What one of its ships asks for. */ readonly sign: Signed | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
+  readonly stop: SeenStop; readonly act: number; readonly at: At; /** Where its ships lie. */ readonly ships: Moored | undefined; /** Where the face lies of whoever has come back and stands there. */ readonly face: At | undefined; /** Whoever aboard could do something there now. */ readonly helps?: string | undefined; /** What one of its ships asks for. */ readonly sign: Signed | undefined; readonly phone: boolean; readonly live: boolean; readonly touch: boolean; /** A press goes there. */ readonly goes: boolean;
   /** She goes there, or would. */
   readonly lit: boolean;
   /** While another is pointed at: whether it can be gone to from there in one press. */
@@ -133,7 +134,7 @@ type StopProps = {
   readonly onLook: (id: string, mouse?: PointerEvent) => void;
   readonly onLeave: () => void;
 };
-function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit, next, onLook, onLeave }: StopProps) {
+function Stop({ stop, act, at, ships, face, helps, sign, phone, live, touch, goes, lit, next, onLook, onLeave }: StopProps) {
   const { kind } = stop;
   const boss = kind === "boss", /** Who lies there is the stop. */ lead = boss ? (stop.foes[0]?.id ?? null) : null;
   const size = badgeSize(kind, phone), n = ships?.at.length ?? 0, mark = markOf(kind, n, phone);
@@ -148,6 +149,7 @@ function Stop({ stop, act, at, ships, face, sign, phone, live, touch, goes, lit,
       {lead !== null ? <span className="pl-sign"><span className="pl-floats" style={{ ...floats(`${act}/${stop.id}`, endWide(phone), phone), display: "block" }}><Craft own afar id={lead} w={endWide(phone)} /></span></span> : isLight(kind, n) ? <Light className="pl-sign" size={mark[0]} /> : <Sign kind={kind} size={size} whose={boss || kind === "hard" ? peopleOf(stop.foes[0]?.id ?? "") : null} />}
       {sign !== undefined && <span className="pl-sought" style={{ left: `calc(50% + ${sign.x - at.x}px)`, top: `calc(50% + ${sign.y - at.y}px)`, fontSize: sign.px }}>{inked ? CHART.sought(sign.icon, sign.n) : <><Icon id={sign.icon} size={sign.px} />{sign.n}</>}</span>}
       {back}
+      {helps !== undefined && back === false && <span className="pl-face" style={{ left: `calc(50% + ${0.42 * mark[0]}px)`, top: `calc(50% + ${0.42 * mark[1]}px)` }}><Face id={helps} size={Math.round(0.8 * faceWide(phone))} /></span>}
     </>
   );
   const attrs = { "data-stop": stop.id, "data-kind": kind, "data-been": String(stop.been), "data-lit": String(lit), "data-here": String(stop.here), ...(next === null || lit || stop.been ? {} : { "data-next": String(next), "data-off": String(!next) }) };
@@ -341,7 +343,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
   // The made-up run has a way out into a real one (asked for so, 2026-12-23).
   const trial = stops.some((s) => s.group === CALLS);
   // She came along these.
-  const { trail } = obs.chart;
+  const { trail } = obs.chart, other = otherWay(obs);
   const came = new Set(trail.slice(1).flatMap((b, i) => pairs(journeys(obs.chart, trail[i] as string, trail.slice(0, i + 1)).get(b)?.way ?? [])));
   const flowOf = (a: string, b: string): Flow => {
     const lit = on(a, b), name = pair(a, b);
@@ -362,7 +364,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
       }} data-still={calm() || pace() === 0 || undefined} style={{ top: -l.bar, "--space": obs.act === 3 ? HAND.cone : HAND.space[obs.act - 1] } as CSSProperties}>
         {!l.phone && <header className="pl-head" style={{ left: 40, right: box.size.w * 0.24, top: l.bar + 10 }}><h1>{CHART.act[obs.act - 1]}</h1><span>{CHART.sheet(obs.difficulty === "hard", obs.act)}</span>{told}</header>}
         {l.phone && told}
-        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
+        <CityOnMap box={box} obs={obs} lights={model.purse.lights} to={to === null ? null : to.after.lights} landed={to === null ? null : to.after.relit} brings={obs.containers * book.numbers.relights} her={sails === null ? null : berthAt(sails.way.at(-1) ?? "")} stop={end === undefined || end.group === null ? null : lightAtStop(end.group, spot(end.id), endWide(l.phone), turnedBy(end.foes[0]!.id))} at={cityAt(obs.act, box.size, l)} over={overCity} phone={l.phone} />
         <svg className="pl-ways" width={box.size.w} height={box.size.h} aria-hidden="true" data-pointed={to !== null}>
           {fine.map((d) => <path key={d} d={d} className="v-twig" />)}
           {flows.map((x) => {
@@ -380,7 +382,7 @@ export function ChartPage({ seen, ...props }: Props & { readonly seen?: { readon
           })}
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
-        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} face={faces.get(s.id)} sign={signs.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} goes={seen === undefined} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
+        {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} face={faces.get(s.id)} helps={s.kind === "quiet" ? other?.who : undefined} sign={signs.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} goes={seen === undefined} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
         {ends !== null && <b className="pl-ends" aria-hidden="true" style={{ left: ends.x, top: ends.y, fontSize: endLetters(l.phone) }}>{called}</b>}
         {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
         {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}>{to.kind === "boss" ? null : <b>{stopName(to.kind, obs.act)}</b>}<Days n={to.days} /></span>}
@@ -455,7 +457,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
     return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark} </b>}{begins.map((b) => <b key={b.is}><Begins of={b} /> </b>)}{/* Only on the first run, as she first sets out (asked for so, 2026-12-24). */ obs.act === 1 && obs.lights > 0 && begins.length === 0 && !went() && !hasGone(obs) && CHART.point}</p>;
   }
-  const { pays } = stop;
+  const { pays } = stop, other = otherWay(obs);
   const last = stop.kind === "boss" && obs.act === obs.acts, hull = hullOf(stop.foes[0]?.id ?? "", obs.rules.foeHull, obs.difficulty);
   // Who stands there takes what room it needs, and what they carry has the rest.
   const foes = whoOf(stop.foes);
@@ -496,6 +498,7 @@ export function Told({ box, stop, obs, phone, goes, read = () => true, left, sen
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
         {cost !== null ? <Costs of={cost} /> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b.is}><Begins of={b} /> </em>)}</p>}
+        {stop.kind === "quiet" && other !== null && <p className="pl-comes"><Face id={other.who} size={phone ? 24 : 34} />{FURTHER.other.stop(other.many, other.days)}</p>}
         {stop.returns !== null && <p className="pl-comes"><BackFace id={stop.returns} size={phone ? 24 : 34} />{COMES_BACK.line(stop.returns)}</p>}
         {goes && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>

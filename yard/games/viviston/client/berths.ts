@@ -58,9 +58,9 @@ export type Nearness = "far" | "middle" | "near";
 export type CityHangs = At & { readonly near: Nearness; readonly w: number; readonly number: At };
 /** It comes nearer from act to act (asked for so, 2026-12-24). In the first two it hangs in the lower right corner, under the planet, where no stop and no way ever lies; a phone has no room under the planet of the first, so there it is left of that one's lower edge. On a phone it is too small in the second for more than its forty lights. In the third it stands behind the last stops. */
 export function cityAt(act: number | undefined, { w, h }: Size, l: Layout): CityHangs {
-  if (act === 3) return l.phone ? { near: "near", x: w - 262, y: 206, w: 500, number: { x: w - 30, y: h - 20 } } : { near: "near", x: w * 0.68, y: l.y + l.h * 0.52, w: w * 0.6, number: { x: w - 84, y: h - l.strip - 6 } };
-  if (act === 2) return l.phone ? { near: "far", x: w - 66, y: h - 66, w: 120, number: { x: w - 66, y: h - 14 } } : { near: "middle", x: w - 204, y: h - 159, w: 360, number: { x: w - 204, y: h - 34 } };
-  return l.phone ? { near: "far", x: w - 118, y: h - 53, w: 89, number: { x: w - 118, y: h - 16 } } : { near: "far", x: w - 120, y: h - 187, w: 197, number: { x: w - 120, y: h - 109 } };
+  if (act === 3) return l.phone ? { near: "near", x: w - 262, y: 206, w: 500, number: { x: w - 30, y: h - 20 } } : { near: "near", x: w * 0.68, y: l.y + l.h * 0.52, w: w * 0.6, number: { x: w - 108, y: h - l.strip - 26 } };
+  if (act === 2) return l.phone ? { near: "far", x: w - 66, y: h - 66, w: 120, number: { x: w - 66, y: h - 14 } } : { near: "middle", x: w - 204, y: h - 180, w: 360, number: { x: w - 204, y: h - 56 } };
+  return l.phone ? { near: "far", x: w - 118, y: h - 53, w: 89, number: { x: w - 118, y: h - 16 } } : { near: "far", x: w - 132, y: h - 187, w: 197, number: { x: w - 132, y: h - 109 } };
 }
 /** So far before the city on her side, in its own widths, whoever lies before it reaches (`look/city/before.ts`). */
 export const AHEAD = 0.14;

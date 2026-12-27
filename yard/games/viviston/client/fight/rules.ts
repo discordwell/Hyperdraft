@@ -4,6 +4,7 @@
 import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
 import { makerOf, orders } from "../../content/parts/peoples.ts";
+import { begun, doings } from "../../fight/whose.ts";
 import { KINDS } from "../../content/foes.ts";
 import { glassOn, lastOfRow } from "../../content/foes/glasshouse.ts";
 import { book, tongue } from "../../content/game.ts";
@@ -350,6 +351,7 @@ function awaited(f: Fight, id: string): string {
 /** A hand by name in the middle of a sentence. */
 const named = (a: Hand): string => { const name = partName(a as unknown as Arm); return /^The /.test(name) ? name : `the ${name}`; };
 export const rules: Rules = {
+  doings: (f, key, events) => doings(door.known, state(f), key, events), begun: (f) => begun(door.known, state(f)),
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
   takesBack(since, hand) {
