@@ -395,7 +395,7 @@ export class Fight implements C {
   }
   gripOn(id: string): number {
     let g = 0;
-    for (const a of this.s.arms) if (holds(a, id)) g += this.power(a, id);
+    for (const a of this.s.arms) if (this.grips(a, id)) g += this.power(a, id);
     return g + this.moored(id);
   }
   /** Where her Swarmers go, and how many: by a ship's id, `w0` to `w4`, or `her` for those that only give blood. */
@@ -446,7 +446,7 @@ export class Fight implements C {
       let g = this.moored(f.id);
       let held = g > 0;
       for (const a of this.s.arms) {
-        if (!holds(a, f.id) || without.includes(a.id)) continue;
+        if (!this.grips(a, f.id) || without.includes(a.id)) continue;
         held = true;
         for (const d of this.defs(a)) if (d.on.catches?.(this, a, d.n, f)) yes = true;
         for (const m of this.crew) if (m.d.on.catches?.(this, a, m.d.n, f)) yes = true;
@@ -860,7 +860,7 @@ export class Fight implements C {
       if (w) this.trade(first, f.id, w.id);
       else this.release(first, [f.id], "gone");
     } else if (w) this.adrifts(w);
-    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length };
+    const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length, slot: f.slot };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
   }
@@ -1097,9 +1097,12 @@ export class Fight implements C {
   blunt(f: Foe, act: Act): boolean {
     return act.blunt ?? this.kind(f).blunt ?? false;
   }
-  hit(rib: number, n: number, by: string, blunt = false): void {
+  hit(rib: number, whole: number, by: string, blunt = false): void {
     const { s } = this;
-    if (this.all("blanks", rib, n, by) === true) return void this.ev.push({ t: "blank", by, rib, n });
+    if (this.all("blanks", rib, whole, by) === true) return void this.ev.push({ t: "blank", by, rib, n: whole });
+    const n = this.softer(rib, whole, by);
+    if (n < whole) this.all("softened", whole - n, rib, by);
+    if (n <= 0) return void this.ev.push({ t: "blank", by, rib, n: whole });
     const x = this.front(rib);
     let through = n;
     if (x) {
@@ -1132,6 +1135,13 @@ export class Fight implements C {
     }
     this.ev.push({ t: "batter", by, rib, n: through });
     this.lose(through);
+  }
+  /** How large a blow of `x` still is as it lands there. */
+  softer(rib: number, x: number, by: string): number {
+    let y = x;
+    for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.softens !== undefined) y = d.on.softens(this, a, d.n, y, rib, by);
+    for (const m of this.crew) if (m.d.on.softens !== undefined) y = m.d.on.softens(this, null, m.d.n, y, rib, by);
+    return Math.max(0, Math.floor(y));
   }
   /** The hand that makes a wound of a blunt blow of `x` there, and how large a one. Null: the blow takes the blood. */
   bruises(rib: number, x: number, by: string): { readonly hand: Arm; readonly n: number } | null {
@@ -1310,7 +1320,7 @@ export class Fight implements C {
     this.ev.push({ t: "again", arm: a.id });
   }
   squeeze(a: Hand, more = 0): void {
-    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) { const g = this.power(a, id) + more, x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
+    for (const id of [...heldBy(a), ...this.tugged(a)]) if (this.inPlay(a) && this.grips(a, id)) { const g = this.power(a, id) + more, x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
   }
   become(h: Hand, card: string, way: Face): void {
     const a = h as Arm;
@@ -1384,6 +1394,15 @@ export class Fight implements C {
   squeezes(a: Hand, f: SeenFoe, x: number): number {
     const y = this.squeezeOn(a, f, x);
     return y > 0 ? this.hurt(f, y, a, y, true) : 0;
+  }
+  /** Whether it has a grip on this: it holds it, or its chain does and somebody's words have every hand in it pull there. */
+  grips(a: Hand, id: string): boolean { return holds(a, id) || (a.on?.charCodeAt(0) === 97 && this.tugged(a).includes(id)); }
+  /** What it grips though it holds a hand: whatever its chain holds in the end, where somebody's words have it so (`tugs`). */
+  private tugged(a: Hand): readonly string[] {
+    const on = heldBy(a).flatMap((id) => (id.charCodeAt(0) === 97 ? (this.hand(id) ?? []) : []));
+    if (on.length === 0 || !this.s.arms.some((b) => this.defs(b).some((d) => d.on.tugs?.(this, b, d.n, a) === true))) return NONE;
+    for (let i = 0; i < on.length && i < 60; i++) for (const id of heldBy(on[i] as Arm)) if (id.charCodeAt(0) === 97) { const b = this.hand(id); if (b && !on.includes(b)) on.push(b); }
+    return [...new Set(on.flatMap((b) => heldBy(b).filter((id) => id.charCodeAt(0) !== 97)))];
   }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {
@@ -2387,10 +2406,10 @@ export class Fight implements C {
   }
   private workAll(when: "end" | "late" | "dawn"): void {
     const jobs: { a: Arm; id: string; g: number }[] = [];
-    for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
+    for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of [...heldBy(a), ...this.tugged(a)]) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, { n: number; hands: Given }>();
     const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
-    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
+    for (const { a, id, g } of jobs) if (this.grips(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
     if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }

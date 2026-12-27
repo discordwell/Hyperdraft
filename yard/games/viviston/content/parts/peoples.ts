@@ -7,9 +7,9 @@ import type { C, Hand } from "../../fight/types.ts";
 export type Maker = "melk" | "bitaxi" | "court";
 /** Nobody's here: her own, and what was Viviston's before somebody stole it (Rebel Radio, Ship Hook). */
 export const MADE: Readonly<Record<Maker, readonly string[]>> = {
-  melk: ["bagOfBolts", "bootScraper", "cargoVise", "coldHands", "dogLead", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "halfABridge", "jackInTheBox", "keelhaul", "niceGun", "pileUp", "politeCough", "readingLamp", "somebodysAnchor", "stillTicking", "teaUrn", "wrongWayUp"],
+  melk: ["bagOfBolts", "bootScraper", "cargoVise", "coldHands", "dogLead", "fishSlice", "frontDoor", "goodBoots", "goodSilver", "halfABridge", "jackInTheBox", "keelhaul", "niceGun", "pileUp", "politeCough", "readingLamp", "somebodysAnchor", "stillTicking", "teaUrn", "wrongWayUp", "tugOfWar"],
   bitaxi: ["bigLoudOne", "churchOrgan", "hatStand", "inTow", "longNose", "looseOne", "paperweight", "sorryGun", "tinOpener"],
-  court: ["bilgePump", "captainsChair", "convoyLine", "dinnerGong", "doorstop", "kettleLid", "letterbox", "oneWithButtons", "sundayBest"],
+  court: ["bilgePump", "captainsChair", "convoyLine", "dinnerGong", "doorstop", "kettleLid", "letterbox", "oneWithButtons", "sundayBest", "trapeze"],
 };
 export const CITYS: readonly string[] = ["burningGlass", "coatHooks"];
 

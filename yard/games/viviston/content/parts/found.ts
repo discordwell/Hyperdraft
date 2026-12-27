@@ -7,7 +7,7 @@ import type { StopKind } from "../../rules/types.ts";
 
 /** Parts that several kinds of wreck may carry, and that ports and signals may show too. */
 export type Common = "readingLamp" | "dogLead" | "coatHooks" | "doorstop" | "frontDoor" | "bootScraper" | "letterbox" | "sorryGun" | "looseOne" | "kettleLid" | "coldHands" | "wrongWayUp" | "jackInTheBox" | "pileUp";
-export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise" | "keelhaul";
+export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise" | "keelhaul" | "tugOfWar" | "trapeze";
 export type Rare = "halfABridge" | "somebodysAnchor" | "stillTicking" | "captainsChair" | "bilgePump" | "inTow";
 /** Parts that few carry, each with places of its own. */
 export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver" | "fishSlice" | "afterYou" | "wisdomTooth" | "churchOrgan" | "neverLetGo" | "lap";
@@ -17,9 +17,10 @@ export type FoundId = Common | Uncommon | Rare | Placed;
 /**
  * Parts that rest: no wreck, port, graveyard or signal offers them at present, because the test players left them lying (players/captain.ts).
  * A run that has one keeps it. Take one out of here, and it is on its ship below again, and everywhere else that shows parts.
+ * Perch and Chain Flail rested too, until 2026-12-27: they are two of the few parts for hands that hold hands, and who wanted such a deck could find neither.
  * (Asked for so, 2026-12-23.) Training Fibre is her own: Swing Gate came for it, and three others with a grip of 1 end as one large number, too (2026-12-24).
  */
-export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge", "somebodysAnchor", "hatStand"];
+export const RESTS: readonly (FoundId | "itchyPalm")[] = ["itchyPalm", "churchOrgan", "wrongWayUp", "halfABridge"];
 export const rests = (id: string): boolean => (RESTS as readonly string[]).includes(id);
 
 /**
@@ -29,8 +30,8 @@ export const rests = (id: string): boolean => (RESTS as readonly string[]).inclu
  */
 const ROWS = {
   // Melk of the Approach.
-  picket: ["bootScraper", "coldHands", "pileUp", "goodBoots"],
-  grinder: ["frontDoor", "goodSilver", "dogLead"],
+  picket: ["bootScraper", "coldHands", "pileUp", "goodBoots", "tugOfWar"],
+  grinder: ["frontDoor", "goodSilver", "dogLead", "tugOfWar"],
   bailiff: ["keelhaul", "coatHooks", "coldHands", "looseOne"],
   tagalong: ["niceGun", "bagOfBolts", "stillTicking", "bigLoudOne"],
   bumboat: ["bagOfBolts", "readingLamp", "longNose", "tinOpener"],
@@ -38,43 +39,43 @@ const ROWS = {
   limpet: ["keelhaul", "coldHands", "jackInTheBox"],
   fireship: ["dogLead", "stillTicking", "burningGlass"],
   // Melk in Bitaxi pay.
-  boom: ["keelhaul", "dogLead", "pileUp", "halfABridge", "somebodysAnchor"],
+  boom: ["keelhaul", "dogLead", "pileUp", "halfABridge", "somebodysAnchor", "tugOfWar"],
   loft: ["jackInTheBox", "dogLead", "bagOfBolts"],
   bouncer: ["bootScraper", "frontDoor", "readingLamp"],
   tick: ["niceGun", "coatHooks", "teaUrn"],
-  pressBoat: ["keelhaul", "coldHands", "readingLamp"],
+  pressBoat: ["keelhaul", "coldHands", "readingLamp", "tugOfWar"],
   // Bitaxi.
   greaser: ["sorryGun", "looseOne", "bigLoudOne", "hatStand"],
   kettle: ["longNose", "inTow", "bigLoudOne"],
   cutter: ["tinOpener", "looseOne", "sorryGun"],
-  bosun: ["looseOne", "longNose", "sorryGun"],
+  bosun: ["looseOne", "longNose", "sorryGun", "hatStand"],
   // The Court, and two kinds of Melk.
-  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "dinnerGong"],
+  monitor: ["burningGlass", "kettleLid", "oneWithButtons", "dinnerGong", "trapeze"],
   oyster: ["letterbox", "convoyLine", "captainsChair"],
   hospital: ["bilgePump", "doorstop", "letterbox"],
   blockship: ["doorstop", "convoyLine", "kettleLid"],
-  duellist: ["sundayBest", "letterbox", "oneWithButtons"],
-  relief: ["captainsChair", "doorstop", "oneWithButtons"],
+  duellist: ["sundayBest", "letterbox", "oneWithButtons", "trapeze"],
+  relief: ["captainsChair", "doorstop", "oneWithButtons", "trapeze"],
   ram: ["bootScraper", "readingLamp", "pileUp", "goodBoots"],
   lighter: ["cargoVise", "keelhaul", "jackInTheBox", "tinOpener"],
   // Ships with a prisoner.
   seenAndNotHeard: ["niceGun", "frontDoor", "teaUrn", "letterbox"],
   ifEveryoneDidThat: ["goodBoots", "dogLead", "pileUp", "sorryGun"],
-  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul"],
+  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul", "tugOfWar"],
   knowYourStation: ["politeCough", "coldHands", "goodBoots"],
-  thankYouForWaiting: ["sundayBest", "oneWithButtons", "doorstop"],
+  thankYouForWaiting: ["sundayBest", "oneWithButtons", "doorstop", "trapeze"],
   leastSaid: ["paperweight", "inTow", "tinOpener"],
-  lightsOutAtNine: ["convoyLine", "kettleLid", "bilgePump", "dinnerGong"],
+  lightsOutAtNine: ["convoyLine", "kettleLid", "bilgePump", "dinnerGong", "trapeze"],
   wipeYourFeet: ["bilgePump", "letterbox", "convoyLine"],
   weDontDoThatHere: ["kettleLid", "captainsChair", "oneWithButtons"],
   sentence: ["doorstop", "captainsChair", "kettleLid"],
   // At the end of an act.
-  usualChannels: ["niceGun", "frontDoor", "stillTicking", "captainsChair"],
-  capstan: ["keelhaul", "coldHands", "cargoVise", "goodBoots"],
+  usualChannels: ["niceGun", "frontDoor", "stillTicking", "captainsChair", "somebodysAnchor"],
+  capstan: ["keelhaul", "coldHands", "cargoVise", "goodBoots", "tugOfWar"],
   muster: ["bootScraper", "bagOfBolts", "jackInTheBox", "oneWithButtons"],
   properDistance: ["longNose", "inTow", "bigLoudOne", "sorryGun", "churchOrgan"],
   orchard: ["cargoVise", "coatHooks", "teaUrn", "burningGlass"],
-  glasshouse: ["bootScraper", "frontDoor", "pileUp"],
+  glasshouse: ["bootScraper", "frontDoor", "pileUp", "somebodysAnchor"],
   // Those that come only when they are called, and the line to The Heron.
   clerk: ["bootScraper", "frontDoor", "jackInTheBox"],
   porter: ["looseOne", "tinOpener", "longNose"],

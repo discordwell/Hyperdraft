@@ -7,6 +7,7 @@ import { book, tongue } from "../../../content/game.ts";
 import EVENTS from "../../../story/comic/event-lines.json" with { type: "json" };
 import LINES from "../../../story/comic/lines.json" with { type: "json" };
 import PEOPLE from "../../../story/comic/people-lines.json" with { type: "json" };
+import PARTS from "../../../story/comic/part-lines.json" with { type: "json" };
 import { PLAIN } from "../../../story/comic/plain.ts";
 import { filledBy } from "./about.ts";
 import type { Turn, Who } from "./log.ts";
@@ -28,7 +29,7 @@ export const NOTHING: Memory = { said: new Set(), heard: new Set() };
 const BY = new Map<string, { readonly line: Line; readonly id: string; readonly plain: boolean }[]>();
 /** A line by a short name of its own, the same as long as its words are. */
 function idOf({ slot, key, say }: Line): string { let h = 0x811c9dc5; for (const c of `${slot}|${key}|${say.join("|")}`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h.toString(36); }
-for (const [all, plain] of [[LINES as readonly Line[], false], [EVENTS as readonly Line[], false], [PEOPLE as readonly Line[], false], [PLAIN, true]] as const) for (const line of all) { const k = `${line.slot}|${line.key}`, had = BY.get(k); if (had === undefined) BY.set(k, [{ line, id: idOf(line), plain }]); else had.push({ line, id: idOf(line), plain }); }
+for (const [all, plain] of [[LINES as readonly Line[], false], [EVENTS as readonly Line[], false], [PEOPLE as readonly Line[], false], [PARTS as readonly Line[], false], [PLAIN, true]] as const) for (const line of all) { const k = `${line.slot}|${line.key}`, had = BY.get(k); if (had === undefined) BY.set(k, [{ line, id: idOf(line), plain }]); else had.push({ line, id: idOf(line), plain }); }
 /** The words of a line that hardly any other has: where one of them was heard already in this act, the same joke would come twice ("ninety shutters", in the first picture of a fight and in its last). */
 const wordsOf = (line: Line): readonly string[] => [...new Set(line.say.join(" ").match(/\b[a-z]{5,}\b/g) ?? [])];
 const OFTEN = new Map<string, number>(); for (const all of BY.values()) for (const { line } of all) for (const w of wordsOf(line)) OFTEN.set(w, (OFTEN.get(w) ?? 0) + 1);
