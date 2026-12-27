@@ -40,14 +40,14 @@ export const EVENTS = {
   plumberRises: { file: 'event-plumber-rises', size: [1672, 941], round: [0.323, 0.135, 0.11] },
   plumberKhan: { file: 'event-plumber-khan', size: [1024, 1536], round: [0.513, 0.535, 0.27] },
   sonsLetPass: { file: 'event-sons-let-pass', size: [1536, 1024], round: [0.5, 0.3, 0.3] },
-  unionHelps: { file: 'event-union-helps', size: [1536, 1024], round: [0.5, 0.3, 0.3] },
+  unionHelps: { file: 'event-union-helps', size: [1536, 1024], round: [0.498, 0.143, 0.22] },
   pilotStays: { file: 'event-pilot-stays', size: [1672, 941], round: [0.5, 0.3, 0.3] },
   radioTwo: { file: 'event-radio-two', size: [1536, 1024], round: [0.417, 0.055, 0.2] },
   radioThree: { file: 'event-radio-three', size: [1024, 1536], round: [0.552, 0.625, 0.24] },
   bribePaid: { file: 'event-bribe-paid', size: [1536, 1024], round: [0.45, 0.17, 0.19] },
   harvest: { file: 'event-harvest', size: [1536, 1024], round: [0.495, 0.16, 0.15] },
-  motherLeads: { file: 'event-mother-leads', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
-  jennifer: { file: 'event-jennifer', size: [1024, 1536], round: [0.5, 0.3, 0.3] },
+  motherLeads: { file: 'event-mother-leads', size: [1024, 1536], round: [0.493, 0.127, 0.17] },
+  jennifer: { file: 'event-jennifer', size: [1024, 1536], round: [0.425, 0.165, 0.33] },
 } as const satisfies Readonly<Record<string, EventShot>>;
 export type EventId = keyof typeof EVENTS;
 /** Each is whole to its very edges, and nothing is laid on it. */
