@@ -295,8 +295,9 @@ export interface GameModule<B extends Board = Board> {
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
    * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
-   * button then says ("Put back 2"). */
-  gathers?: { kind: string; word: (n: number) => string };
+   * button then says ("Put back 2"). `most`: so many must go and no more, and there is no move of its own ("Throw away 2" at the end of a turn);
+   * until as many are marked the button says how many are (`word(1, 2)`). Where it is one, it is pointed out and given like anything else. */
+  gathers?: { kind: string; word: (n: number, most: number) => string; most?: (board: B) => number };
   /** A question that comes again and again for the same things ("put 6 damage counters on their Bench"), or null. It is laid out
    * first: a press on a thing lays one more there, `play.lay(id, true)` takes one back, Undo the last, and the big button
    * makes them all, one after another. Only that is final. `laid`: how many lie on each thing. */

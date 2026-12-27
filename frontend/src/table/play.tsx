@@ -287,15 +287,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
     });
   }, [act, line, whole, note, clear, keep, el, rest]);
 
-  const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && can(m), [game]);
+  const most = (board && game.gathers?.most?.(board)) ?? Infinity;
+  const gathers = useCallback((m: Move) => m.kind === game.gathers?.kind && most > 1 && can(m), [game, most]);
   /** Marks a card for the move that takes one of several, or takes the mark off; false if it has none. */
   const gather = useCallback((id: string | null): boolean => {
     if (id === null || !live.current.moves.some((m) => m.source === id && gathers(m))) return false;
-    setGathered((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
+    setGathered((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id].slice(-most))); // one too many takes the place of the first
     return true;
-  }, [gathers]);
-  const makeAll = useCallback((then: Move) => {
-    for (const m of [...live.current.moves.filter((o) => gathers(o) && gathered.has(o.source!)), then]) keep(m.id, 'move');
+  }, [gathers, most]);
+  const makeAll = useCallback((then?: Move) => {
+    for (const m of [...live.current.moves.filter((o) => gathers(o) && gathered.has(o.source!)), ...(then ? [then] : [])]) keep(m.id, 'move');
   }, [gathers, gathered, keep]);
   useLayoutEffect(() => {
     if (table.yours && !moves.some(gathers)) setGathered(NONE);
