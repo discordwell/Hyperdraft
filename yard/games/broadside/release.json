@@ -1,14 +1,14 @@
 {
- "commit": "a7cbad6292fc381c007bc8cf0fea5f046db2271c",
+ "commit": "7ec8639f97296f75d4f2c934b576897b1cf45306",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-27T21:49:32Z",
+ "moved": "2026-12-27T23:36:32Z",
  "news": {
-  "said": "The freighters and The Other One have their names on the page.",
-  "at": "2026-12-27T21:49:32Z"
+  "said": "The last page tells you what sank her, and a card goes into the bay you let it go on.",
+  "at": "2026-12-27T23:36:32Z"
  }
 }
