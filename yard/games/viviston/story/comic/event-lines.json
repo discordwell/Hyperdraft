@@ -22,7 +22,7 @@
 {"slot":"event","key":"inesKin.side","say":["Ines came with her husband's clan. We paid them, and they landed to fight for Viviston."],"dry":false},
 {"slot":"event","key":"inesKin.side","say":["Ines's in-laws changed sides for two containers and the promise of a decent breakfast."],"dry":true},
 {"slot":"event","key":"inesKin.hunt","say":["Ines and her in-laws broke two ships with us, and we bled for it."],"dry":false},
-{"slot":"event","key":"inesKin.hunt","say":["Other people play cards with their in-laws. We went out and broke two ships."],"dry":true},
+{"slot":"event","key":"inesKin.hunt","say":["Other people go out to dinner with their in-laws. We went out and broke two ships."],"dry":true},
 {"slot":"event","key":"brunoCooks.eat","say":["Bruno had gone home and opened a restaurant. We went, all of us, and he cried."],"dry":false},
 {"slot":"event","key":"brunoCooks.eat","say":["Bruno can only cook for four hundred. That evening, for once, nothing was left over."],"dry":true},
 {"slot":"event","key":"brunoCooks.move","say":["Bruno's restaurant stood empty, so we sent him where people were hungry, to Viviston."],"dry":false},
