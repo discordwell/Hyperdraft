@@ -86,3 +86,33 @@ test("without WebGL there is a stage all the same", async ({ page }) => {
   await expect(page.locator("[data-stage=fallback]")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// Regression (a cold reader, 2026-12-27): the page after Act 2's boss shows the paybook with "Ashworth Trust" stamped on both
+// pages, and both stamps stood empty. The picture comes up out of the case's folder from small, and its words kept that size.
+test("the words set on a found picture stand on it once it has come up", async ({ page }) => {
+  const errors = await open(page);
+  // The jungle's clipping, with its headline: the first case whose found picture has words.
+  await load(page, { firstTurn: "the_jungle_under_the_viaduct", cards: Array.from({ length: 14 }, () => "case_file") });
+  const act = (want: string): Promise<boolean> =>
+    page.evaluate((want) => {
+      const y = (window as unknown as { __yard: { observation(): { legal: readonly { key: string }[] }; act(k: string): Promise<unknown> } }).__yard;
+      const key = y.observation().legal.map((l) => l.key).filter((k) => new RegExp(want).test(k)).sort((a, b) => b.split(",").length - a.split(",").length)[0];
+      if (key === undefined) return false;
+      void y.act(key);
+      return true;
+    }, want);
+  const words = page.locator(".close-found [data-set-words]");
+  for (let i = 0; i < 24 && (await words.count()) === 0; i++) {
+    // Every turn's whole hand goes to the case; then the first of whatever is offered.
+    if (!(await act("^endTurn:"))) if (!(await act("^take|^skip|^leave|^close"))) await page.mouse.click(700, 500);
+    await page.waitForTimeout(900);
+  }
+  await expect(words).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  const off = await words.evaluate((svg) => {
+    const p = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll("text")].map((t) => t.getBoundingClientRect()).filter((r) => r.left < p.left || r.right > p.right || r.top < p.top || r.bottom > p.bottom).length;
+  });
+  expect(off).toBe(0);
+  expect(errors).toEqual([]);
+});
