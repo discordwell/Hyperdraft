@@ -1804,12 +1804,16 @@ export class Stage {
   private upAs(v: Fight, moves: readonly Move[]): Up | null {
     const { grab } = this; if (grab === null) return null; const a = handOf(v, grab.by), it = foeOf(v, grab.by) ?? thingOf(v, grab.by), beside = grab.beside !== undefined && grab.id !== grab.hand ? grab.beside : { x: 0, y: 0 };
     if (a === undefined && it === undefined && !isWound(grab.by)) return null;
-    const by = a ?? handOf(v, grab.hand), hand = { moves, beside: { x: 0, y: 0 }, orders: new Set(by === undefined ? [] : v.arms.filter((b) => b.id !== by.id && this.o.rules.orders(v, by, b)).map((b) => b.id)), home: this.letsGo(grab.by), hauls: by !== undefined && this.o.rules.hauls(v, by) };
+    const by = a ?? handOf(v, grab.hand), hand = { moves, beside: { x: 0, y: 0 }, orders: new Set(by === undefined ? [] : v.arms.filter((b) => b.id !== by.id && this.o.rules.orders(v, by, b)).map((b) => b.id)), home: this.letsGo(grab.by), seat: by === undefined ? null : (this.seat(by.id) ?? null), over: this.takesOver(v, moves), hauls: by !== undefined && this.o.rules.hauls(v, by) };
     if (a !== undefined && grab.only !== "throw") return { ...hand, what: this.o.rules.forHand(a) ? "gift" : "hand", id: a.id, own: a.on };
     if (it !== undefined && a === undefined && this.isStowed(grab.by)) return { ...hand, what: "aboard", id: grab.by, own: null, home: null };
     // What can go nowhere itself is pulled for the hand on it.
     if (a === undefined && !moves.some((m) => m.who === grab.by && ["throw", "put", "stow"].includes(m.verb))) return by === undefined ? null : { ...hand, what: "hand", id: by.id, own: grab.by };
     return { ...hand, beside, what: "load", id: grab.by, own: null, home: null };
+  }
+  /** The things in the hand of another that the one that is up takes over, and does not hold as well: two hands on one are only worth it where the rules of a part say so (the owner, 2026-12-27: "take over from a hand!" was one circle too many). */
+  private takesOver(v: Fight, moves: readonly Move[]): ReadonlySet<string> {
+    return new Set(moves.flatMap((m) => { const over = m.verb !== "pass" || handOf(v, m.to) === undefined ? undefined : m.key.split(":")[2], too = over === undefined || thingOf(v, over) === undefined ? undefined : moves.find((q) => q.to === over && TAKES_HOLD.has(q.verb)); return over === undefined || thingOf(v, over) === undefined || (too !== undefined && this.o.rules.best(v, [m.key, too.key]) === too.key) ? [] : [over]; }));
   }
   /** The field the pointer is in. Null: there are none, `undefined` beside it: nothing is there. */
   private get field(): Field | null { const q = this.ground; return q === null ? null : fieldAt(q.g, q.up, this.mouse); }

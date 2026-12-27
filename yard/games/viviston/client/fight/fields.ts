@@ -41,6 +41,10 @@ export type Up = {
   readonly moves: readonly Move[];
   /** Hands it orders about, though its gift is not for a hand. */
   readonly orders: ReadonlySet<string>;
+  /** Where it hangs by itself, for a hand: there it is at home, and not at the one beside it. */
+  readonly seat: Spot | null;
+  /** The things in the hand of another that this one takes over. All others that it can have it holds as well: where two hands on one are worth something by the rules. */
+  readonly over: ReadonlySet<string>;
   /** It drags along her bays what it has hold of, once that is caught: until then it is told so there. */
   readonly hauls: boolean;
   /** What letting go of it at home comes to. */
@@ -57,6 +61,8 @@ type Rule = (q: Q) => Field | null;
 const TAKES: readonly string[] = ["grab", "move"], THROWN: readonly string[] = ["throw"];
 /** How far from an arm it is still that arm, and how far a hand that is for a hand looks for one: in parts of the least a field is wide. */
 const SLEEVE = 1 / 3, SEEKS = 2.2;
+/** So much of the strip, over her roof, is the bays' in any case, in the same parts: what hangs down into it from the row of ships is ship only over that. */
+const SILL = 0.62;
 const between = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 const far = (p: Spot, a: Spot, b: Spot): number => { const x = b.x - a.x, y = b.y - a.y, t = between(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1); return Math.hypot(p.x - a.x - t * x, p.y - a.y - t * y); };
 const offArm = ({ line }: Arm, at: Spot): number => line.reduce((least, p, i) => Math.min(least, i === 0 ? Math.hypot(at.x - p.x, at.y - p.y) : far(at, line[i - 1]!, p)), Infinity);
@@ -66,7 +72,7 @@ const to = (q: Q, id: string, verbs: readonly string[]): Move | undefined => q.u
 
 /** All that can be done to this, one of each kind: to hold it comes first. Taking over from the hand that has it is no choice beside holding it: the rules say which of the two there is. */
 function doable(q: Q, id: string): readonly Move[] {
-  const all = q.up.moves.filter((m) => m.to === id), hold = all.find((m) => TAKES.includes(m.verb)) ?? all.find((m) => m.verb === "pass");
+  const all = q.up.moves.filter((m) => m.to === id), hold = (q.up.over.has(id) ? overFrom(q, id) : undefined) ?? all.find((m) => TAKES.includes(m.verb)) ?? all.find((m) => m.verb === "pass");
   return [...(hold === undefined ? [] : [hold]), ...all.filter((m) => m !== hold && m.verb !== "pass" && !TAKES.includes(m.verb))];
 }
 /** What a hand comes to that holds the same: a thing in the hand of another is taken over from that hand, by the name of either. */
@@ -81,8 +87,12 @@ const ship: Rule = (q) => {
   const { s, can, own } = it, does: readonly (Move | null)[] = own ? [null, ...can.filter((m) => !TAKES.includes(m.verb))] : can, n = Math.max(1, does.length), half = Math.max(g.least / 2, 0.6 * g.pitch), i = n === 1 ? 0 : between(Math.floor(((at.x - s.at.x) / (2 * half) + 0.5) * n), 0, n - 1);
   return { key: `${s.id}/${i}`, on: s.id, move: does[i] ?? null, ...(n === 1 ? {} : { of: [i, n] as const }) };
 };
-/** Where a ship was that is itself up: there it is only put back. */
+/** Where a thing or a ship was that is itself up: there it is only put back. */
 const back: Rule = ({ g, up, at }) => { const s = g.ships.find((x) => x.id === up.id), x = s === undefined ? g.things.find((q) => q.id === up.id && !q.aboard) : undefined; return (s !== undefined && s.off(at) <= 0) || (x !== undefined && offBox(x, at) <= 0) ? { key: "back", on: null, move: null } : null; };
+/** What is seen of a ship where it hangs down into the strip. A container brought right on to one is meant for it: on a phone it went to the bay under it (2026-12-26). */
+const hangsLow: Rule = (q) => (q.at.y < q.g.roof(q.at.x) - SILL * q.g.least && q.g.ships.some((s) => s.id !== q.up.id && s.bay === null && s.depth === 0 && s.off(q.at) <= 0) ? ship(q) : null);
+/** What this hand has hold of is large, or hangs low: on all of it, it stays there. */
+const stays: Rule = ({ g, up, at }) => (up.own !== null && (g.ships.find((s) => s.id === up.own)?.off(at) ?? 1) <= 0 ? { key: `${up.own}/0`, on: up.own, move: null } : null);
 /** The ship that stands before this bay: what is brought there is brought to it. A container brought on to it changed places with it, and nothing was thrown (2026-12-26). */
 const guards: Rule = (q) => { const s = q.g.ships.find((x) => x.bay === q.bay && x.id !== q.up.id), can = s === undefined ? [] : doable(q, s.id); return s === undefined ? null : { key: `${s.id}/0`, on: s.id, move: can[0] ?? null }; };
 /** The strip over a bay: there it stands before it. */
@@ -110,19 +120,24 @@ const thing = (bay: boolean): Rule => (q) => {
   if (it == null) return null;
   const m = doable(q, it.id)[0] ?? overFrom(q, it.id) ?? null; return m === null && it.id !== q.up.own && !bay ? null : { key: it.id, on: it.id, move: m };
 };
-/** A blow that a hand can take, over the bay it comes to. */
+/** A blow that a hand can take: its number. */
+const mark: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.to[0] === "x" && to(q, s.to, TAKES) !== undefined), (s) => Math.hypot(s.at.x - q.at.x, s.at.y - q.at.y), 0.4 * q.g.least); return it === null ? null : { key: it.to, on: it.to, move: to(q, it.to, TAKES)! }; };
+/** The same, wherever over the bay it comes to. */
 const blow: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.bay === q.bay && to(q, s.to, TAKES) !== undefined), (s) => Math.abs(s.at.x - q.at.x)); return it === null ? null : { key: it.to, on: it.to, move: to(q, it.to, TAKES)! }; };
 /** A face, a pile, a place. */
 const sign: Rule = (q) => { const it = least(q.g.signs.filter((s) => s.bay === null && q.up.moves.some((m) => m.to === s.to)), (s) => Math.hypot(s.at.x - q.at.x, s.at.y - q.at.y) / Math.max(s.r, q.g.least / 2), 1); return it === null ? null : { key: it.to, on: it.to, move: q.up.moves.find((m) => m.to === it.to)! }; };
 /** A hand at work: its arm, between what it holds and her roof. What is seen of a ship is the ship. */
 const sleeve: Rule = (q) => {
   if (q.g.ships.some((s) => s.id !== q.up.id && s.off(q.at) <= 0)) return null;
-  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! };
+  /* what it has comes along to a bay, with every hand on it */ const comes = q.up.moves.some((m) => m.verb === "put");
+  const it = least(q.g.arms.filter((a) => a.on !== null && a.id !== q.up.id && !(comes && a.on === q.up.own) && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SLEEVE * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! };
 };
+/** A hand that is on her herself, at a wound: only on its arm, for the bay is the wound's. */
+const shut: Rule = (q) => { const it = least(q.g.arms.filter((a) => a.on?.[0] === "w" && a.id !== q.up.id && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), (SLEEVE / 2) * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
 /** A hand that hangs under her: it and all round it, to the middle between it and the next. */
 const hanging: Rule = (q) => {
   if (q.at.y <= q.g.belly) return null;
-  const it = least(q.g.arms.filter((a) => a.on === null && a.id !== q.up.id && to(q, a.id, [...TAKES, "pass"]) !== undefined), (a) => offArm(a, q.at), q.g.least / 2); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, [...TAKES, "pass"])! };
+  const own = q.up.seat === null ? Infinity : Math.abs(q.up.seat.x - q.at.x), it = least(q.g.arms.filter((a) => a.on === null && a.id !== q.up.id && to(q, a.id, [...TAKES, "pass"]) !== undefined), (a) => offArm(a, q.at), Math.min(own, q.g.least / 2)); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, [...TAKES, "pass"])! };
 };
 /** For one whose gift is for a hand: every hand that may have it, from its shoulder to its fingers, and all round it. */
 const anyHand: Rule = (q) => { const it = least(q.g.arms.filter((a) => a.id !== q.up.id && to(q, a.id, TAKES) !== undefined), (a) => offArm(a, q.at), SEEKS * q.g.least); return it === null ? null : { key: it.id, on: it.id, move: to(q, it.id, TAKES)! }; };
@@ -133,10 +148,10 @@ const home: Rule = ({ up }) => ({ key: "home", on: null, move: up.home });
 type Zone = "them" | "cover" | "us";
 /** The one table: what a point means, by what is up and by where it is. The first that has an answer is it. */
 const TABLE: Readonly<Record<What, Readonly<Record<Zone, readonly Rule[]>>>> = {
-  load: { them: [back, ship], cover: [guards, cover], us: [wound(THROWN), sign, stow] },
-  aboard: { them: [ship], cover: [guards, cover], us: [hanging, home] },
-  hand: { them: [ordered, thing(false), ship], cover: [ordered, guards, thing(true), sleeve, blow, thing(false), along, itself, ship], us: [ordered, hanging, sign, stowed, wound(TAKES), container, itself, home] },
-  gift: { them: [anyHand, thing(false), ship], cover: [anyHand, guards, thing(true), blow, thing(false), ship], us: [anyHand, sign, wound(TAKES), container, itself, home] },
+  load: { them: [back, ship], cover: [guards, hangsLow, cover], us: [wound(THROWN), sign, stow] },
+  aboard: { them: [ship], cover: [guards, hangsLow, cover], us: [hanging, home] },
+  hand: { them: [ordered, mark, thing(false), ship], cover: [stays, ordered, mark, guards, thing(true), sleeve, blow, thing(false), along, itself, ship], us: [stays, ordered, mark, thing(false), hanging, sign, stowed, shut, wound(TAKES), container, itself, home] },
+  gift: { them: [anyHand, mark, thing(false), ship], cover: [anyHand, mark, guards, thing(true), blow, thing(false), ship], us: [anyHand, mark, thing(false), sign, wound(TAKES), container, itself, home] },
 };
 
 /** Which of the three it is. */
