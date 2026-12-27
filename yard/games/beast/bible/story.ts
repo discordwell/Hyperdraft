@@ -356,15 +356,20 @@ const act3: Scene[] = [
     lines: [say("keeper", "I'll do that one on Monday."), host("Monday's good!")],
   },
   {
+    // Every cell of his block is shut and has somebody in it, and one stands open and empty (2026-12-27). It is his. Nobody says so.
+    key: "a3-end-last", act: 3, day: 13.05, slot: "ending", title: "One Left",
+    lines: [say("keeper", "There's still one out there.", { when: "her list ticked off, looking up at him" }), host("Where?")],
+  },
+  {
     key: "a3-end-inside", act: 3, day: 13.1, slot: "ending", title: "After You",
-    lines: [say("villain", "After you, sir.", { when: "holding the cell door open, from the inside" }), host("Oh, I'm not going anywhere.")],
+    lines: [say("villain", "After you, sir.", { when: "behind his own bars across the corridor, his arm holding the Beast's door open" }), host("Oh, I'm not going anywhere.")],
   },
   // Later that night, without a word: he looks at the sole of his sneaker, and there is wet grass on it, and a daisy.
   { key: "a3-end-grass", act: 3, day: 13.2, slot: "ending", title: "A Daisy", lines: [] },
   {
-    // In the morning, only where an SCP he walked past was never shut in.
+    // In the morning, only where an SCP he walked past was never shut in: it is named there (content/act3 `STILL_OUT`).
     key: "a3-end-one-out", act: 3, day: 13.3, slot: "ending", title: "Part Two",
-    lines: [say("keeper", "There's still one out there."), host("That's part two!")],
+    lines: [say("keeper", "Something is still out there."), host("That's part two!")],
   },
   {
     key: "a3-end-morning", act: 3, day: 13.3, slot: "ending", title: "Day One Hundred",
