@@ -165,6 +165,8 @@ function actOf(was: Seen, now: Seen | null, said: readonly Ev[], ends: boolean):
         else if (first === "a") { put(hand(by), "hull", n); if (person !== null) put(`p:${person}`, "hull", n); struck = { id: e.id ?? "", by: hand(by) }; }
         else {
           const what: Who | null = first === "f" ? "ship" : things.get(by) === "crate" || first === "c" ? "box" : null;
+          // A ship that strikes one of its own because Lucian has put our name on it.
+          if (first === "f" && person === "lucian") { put("p:lucian", "blows", 1); put("p:lucian", "stopped", n); }
           put(what, "hull", n); if (thrower !== null) put(hand(thrower), "hull", n); struck = { id: e.id ?? "", by: what ?? hand(thrower) };
         }
         fell.set(struck.id, struck.by);

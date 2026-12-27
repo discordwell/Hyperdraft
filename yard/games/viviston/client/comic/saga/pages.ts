@@ -31,10 +31,14 @@ function rowsOf(scenes: readonly Scene[]): readonly Row[] {
   return rows;
 }
 const highOf = (rows: readonly Row[]): number => rows.reduce((n, r) => n + r.high, 0) + GAP * (rows.length - 1);
+const TALL = 1000;
 /** A strip keeps its height longer than a picture does, whichever way the page is pressed. */
 function fitted(rows: readonly Row[]): readonly number[] {
   const room = H - GAP * (rows.length - 1), over = room - rows.reduce((n, r) => n + r.high, 0), firm = rows.map((r) => (ROOM[r.scenes[0]!.s].is === "strip" ? 0.35 : ROOM[r.scenes[0]!.s].is === "large" ? (over > 0 ? 1.25 : 0.55) : 1)), all = rows.reduce((n, r, i) => n + r.high * firm[i]!, 0);
-  const highs = rows.map((r, i) => Math.round(r.high + (over * r.high * firm[i]!) / all)); highs[highs.length - 1]! += room - highs.reduce((a, b) => a + b, 0); return highs;
+  const highs = rows.map((r, i) => Math.round(r.high + (over * r.high * firm[i]!) / all)); highs[highs.length - 1]! += room - highs.reduce((a, b) => a + b, 0);
+  // Higher than this its words are too small on a phone held across: the rest goes to the others.
+  const tall = highs.findIndex((x) => x > TALL); if (tall >= 0 && highs.length > 1) { const more = highs[tall]! - TALL, share = Math.floor(more / (highs.length - 1)); highs.forEach((x, i) => { highs[i] = i === tall ? x - share * (highs.length - 1) : x + share; }); }
+  return highs;
 }
 const LEAN = 30;
 /** A page before its words are found. */
@@ -63,11 +67,10 @@ function cutIn(sheet: Sheet, waits: Scene | null): Sheet {
   const [x, y, w, h] = under.box, iw = Math.round(Math.min(370, w * 0.36)), ih = Math.round(Math.min(300, h * 0.52)); return { ...sheet, places: [...sheet.places.slice(0, -1), { ...under, cut: true }, { scene: waits, id: `${sheet.id}-waits`, box: [x + w - iw - 22, y + h - ih - 22, iw, ih], nth: 40, inset: 10 }] };
 }
 /** What is left out first, where a page would have more on it than it can hold. */
-const SPARE: readonly Scene["s"][] = ["rests", "holds", "cell", "before"];
+const SPARE: readonly Scene["s"][] = ["rests", "holds", "before"];
 function thinned(scenes: readonly Scene[], most = 1.16): readonly Scene[] { let all = scenes; for (const s of SPARE) if (highOf(rowsOf(all)) > H * most) all = all.filter((x) => x.s !== s); return all; }
 
-/** Where every scene of an act stands. */
-/** The pages with the scene of each picture. */
+/** Where every scene of an act stands: its pages, with the scene of each picture. */
 export function sheetsOf(given: Told): readonly Sheet[] {
   const waits = given.scenes.at(-1)?.s === "waits" ? given.scenes.at(-1)! : null, told: Told = { ...given, scenes: waits === null ? given.scenes : given.scenes.slice(0, -1) };
   if (given.shape === "stroll" && given.scenes[0]?.s === "opens") return strolled(told, waits);
@@ -114,7 +117,7 @@ function broken(scenes: readonly Scene[], high: number): Tried | null {
     const shares = cut.map(sharesOf); if (shares.some((x) => x === null)) continue;
     const sums = cut.map((row) => row.reduce((n, x) => n + weighs(x)[0], 0)), tall = sums.map((n) => Math.min(4.8, Math.max(2.6, n))), unit = (high - GAP * (cut.length - 1)) / tall.reduce((a, b) => a + b, 0), highs = tall.map((n) => unit * n);
     const areas = cut.flatMap((row, r) => row.map((x, i) => ({ x, area: shares[r]![i]! * highs[r]! }))), top = Math.max(...areas.filter((q) => chief(q.x)).map((q) => q.area), 0), second = Math.max(...areas.filter((q) => !chief(q.x)).map((q) => q.area));
-    const cost = cut.reduce((n, row, r) => n + 0.3 * (sums[r]! - 3.8) ** 2 + (row.length === 1 && sums[r]! < 2.2 ? 3 : 0) + (row.length === 3 && row.some(chief) ? 1 : 0) + (highs[r]! < leastOf(row) ? 3 : 0) + Math.max(0, (highs[r]! - 520) / 100) ** 2, 0) + (top > 0 && top < 1.05 * second ? 12 : 0);
+    const cost = cut.reduce((n, row, r) => n + 0.3 * (sums[r]! - 3.8) ** 2 + (row.length === 1 && sums[r]! < 2.2 ? 5 : 0) + (row.length === 3 && row.some(chief) ? 1 : 0) + (highs[r]! < leastOf(row) ? 3 : 0) + Math.max(0, (highs[r]! - (row.some(chief) ? 640 : 520)) / 100) ** 2, 0) + (top > 0 && top < 1.05 * second ? 12 : 0);
     if (best === null || cost < best.cost) best = { cost, rows: cut.map((row, r) => ({ scenes: row, high: highs[r]!, shares: shares[r]! })) };
   }
   return best;
@@ -137,7 +140,7 @@ const parted = (rows: readonly Row[]): readonly (readonly Row[])[] => (highOf(ro
 /** These groups of rows as pages, one or more each. */
 function bound(groups: readonly (readonly Row[])[], told: Told, cut: boolean): readonly Sheet[] {
   let from = 0; const all = groups.filter((g) => g.length > 0).flatMap(parted);
-  return all.map((rows, i) => { const it = laid(rows, told, `act${told.act}${i === 0 ? "" : "abcdef"[i]}`, from, cut && i === all.length - 1); from += rows.reduce((n, r) => n + r.scenes.length, 0); return it; });
+  return all.map((rows, i) => { const it = laid(rows, told, `act${told.act}${told.landed === true ? "x" : ""}${i === 0 ? "" : "abcdef"[i]}`, from, cut && i === all.length - 1); from += rows.reduce((n, r) => n + r.scenes.length, 0); return it; });
 }
 function laidOut(told: Told, waits: Scene | null): readonly Sheet[] {
   const cut = waits !== null, full = (rows: readonly Row[]): readonly Row[] => beside(rows, waits), whole = rowsOf(told.scenes), at = told.scenes.findIndex((s) => ["lowest", "blow", "bleeds"].includes(s.s));

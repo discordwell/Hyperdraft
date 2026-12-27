@@ -170,7 +170,7 @@
 {"slot":"lowest","key":"","say":["Somebody called out {left}, and then had to shout it, because it was on us again…"],"dry":false},
 {"slot":"lowest","key":"","say":["It came back for more. We had {left}, and no intention of sharing…"],"dry":true},
 {"slot":"lowest","key":"","needs":["close"],"say":["It hit us, and everybody looked at the gauge: {left}. Then everybody looked away…"],"dry":true},
-{"slot":"lowest","key":"","needs":["hurt"],"say":["We closed one wound, and it opened the next. That left us with {left}…"],"dry":false},
+{"slot":"lowest","key":"","needs":["hurt","torn"],"say":["We closed one wound, and it opened the next. That left us with {left}…"],"dry":false},
 {"slot":"lowest","key":"","needs":["hurt"],"say":["With {left} we were still a ship, if one did not look too closely. It looked closely…"],"dry":true},
 {"slot":"lowest","key":"","needs":["hurt"],"say":["It had gotten into rooms that we had been meaning to tidy for years…"],"dry":true},
 {"slot":"lowest","key":"","needs":["hurt"],"say":["It was going to be us or it, and so far it had been us…"],"dry":true},
@@ -409,7 +409,7 @@
 {"slot":"lost","key":"","say":["We called for help while we still had {left}, and out there nobody answers…","…but {foe} had heard us."],"dry":false},
 {"slot":"lost","key":"","say":["We had {left}, and we were being careful…","…but {foe} was not."],"dry":true},
 {"slot":"lost","key":"","needs":["struck"],"say":["We had {left} and several plans…","…and {foe} had only one, but it had already begun."],"dry":true},
-{"slot":"lost","key":"","needs":["struck"],"say":["One can still fly a ship with {left}, if nobody interrupts…","…and {foe} interrupted."],"dry":true},
+{"slot":"lost","key":"","needs":["struck"],"say":["We had {left}, and one can fly a ship on that, if nobody interrupts…","…and {foe} interrupted."],"dry":true},
 {"slot":"lost","key":"","say":["That left us with {left} and a very good idea…","…which we have since told everybody in the pods."],"dry":true},
 {"slot":"lost","key":"","needs":["struck"],"say":["Word went around that with {left} in us we could still win…","…and had gotten as far as the captain when {foe} came through the wall."],"dry":true},
 {"slot":"lost","key":"","say":["We agreed to make {left} last until morning…","…but nobody had asked {foe}."],"dry":true},
@@ -5338,5 +5338,11 @@
 {"slot":"byThrow","key":"","say":["we picked it up and threw it at {foe}, and…","…it came to pieces against the other's side."],"dry":false},
 {"slot":"byThrow","key":"","say":["it was in our hands by then, and we threw it at {foe}…","…which is hard on both of them, and harder on the one that flies."],"dry":true},
 {"slot":"byThrow","key":"","say":["we swung it around once and let go of it in front of {foe}…","…and it came apart on arrival."],"dry":true},
-{"slot":"byThrow","key":"","say":["we had it by the middle, and there was {foe} to throw it at…","…and the one that broke was the one we had thrown."],"dry":false}
+{"slot":"byThrow","key":"","say":["we had it by the middle, and there was {foe} to throw it at…","…and the one that broke was the one we had thrown."],"dry":false},
+{"slot":"landed","key":"","say":["We left the city below us and went up to meet {foe}."],"dry":false},
+{"slot":"landed","key":"","say":["We had seen the city, and now we went up again, to {foe}."],"dry":false},
+{"slot":"landed","key":"","say":["{Foe} was waiting above the city, and we went up."],"dry":false},
+{"slot":"landed","key":"","say":["It is a short way from the field up to {foe}. We took it slowly."],"dry":true},
+{"slot":"landed","key":"","say":["We would have liked to stay the night. {Foe} would not hear of it."],"dry":true},
+{"slot":"landed","key":"","say":["Everybody on the field waved. We waved back, with all we had, and went up to {foe}."],"dry":true}
 ]

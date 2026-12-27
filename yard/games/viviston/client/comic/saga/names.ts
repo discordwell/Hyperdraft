@@ -18,7 +18,7 @@ export const nth = (n: number): string => spell(n).replace(/^a /, "").replace(/[
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** Bosses and ships with a name of their own go without an article, or bring their own. */
 const OWN: ReadonlySet<string> = new Set(["everythingInItsPlace", "appeal", "talok", "knowYourStation"]), ONE: ReadonlySet<string> = new Set(["turretA", "turretB", "turretC", "turretD", "clerk", "chain", "cable"]);
-export const theShip = (kind: string): string => { const name = tongue.name(kind); return kind === "talok" ? `the ${name}` : OWN.has(kind) ? name : /^The /.test(name) ? `the ${name.slice(4)}` : `the ${name}`; };
+export const theShip = (kind: string): string => { const name = tongue.name(kind); /* nobody knows what his ship is called, and all that is told of it is told of him */ return kind === "talok" ? "Talok" : OWN.has(kind) ? name : /^The /.test(name) ? `the ${name.slice(4)}` : `the ${name}`; };
 /** `of`: the fight it is in. A ship with a name of its own that somebody else brings along (Appeal does) is one of its kind, and not the one we broke. */
 export const aShip = (kind: string, of?: string): string => { const name = tongue.name(kind), rank = book.groups[kind]?.rank, own = rank === "hard" || rank === "boss"; return (own && (of === undefined || of === kind || OWN.has(kind) || /^The /.test(name))) || ONE.has(kind) ? theShip(kind) : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`; };
 const many = (name: string): string => (/(s|sh|ch|x)$/.test(name) ? `${name}es` : `${name}s`);

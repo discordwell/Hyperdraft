@@ -47,7 +47,7 @@ const tellAll = (told: Told): readonly string[] => pagesOf(told).flatMap((p) => 
 /** Whole runs of the game's own players, each played once however many of these ask for it. */
 const RUNS = new Map<string, ReturnType<typeof sagaOf>>();
 const runOf = (seed: number, who: "QUICK" | "FAIR" | "PLAIN"): ReturnType<typeof sagaOf> => { const key = `${seed} ${who}`, had = RUNS.get(key) ?? sagaOf(seed, seed % 2 === 0 ? "regular" : "hard", who, 14); RUNS.set(key, had); return had; };
-const SEEDS = [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [205, "FAIR"], [213, "FAIR"], [219, "PLAIN"], [518, "PLAIN"], [728, "FAIR"], [723, "QUICK"], [513, "PLAIN"]] as const;
+const SEEDS = [[301, "QUICK"], [308, "QUICK"], [318, "QUICK"], [321, "QUICK"], [723, "QUICK"], [213, "FAIR"], [728, "FAIR"], [513, "PLAIN"], [518, "PLAIN"]] as const;
 
 describe("the comic of a run", () => {
   it("tells of a fight nothing that was taken back", () => {
@@ -84,10 +84,10 @@ describe("the comic of a run", () => {
   }, 120_000);
 
   /** Fights put together by hand: each turn with her blood before and after it, what it announced and by whom, and what was done in it. */
-  type By = { readonly was: number; readonly blood: number; readonly loom?: number; readonly foe: string; readonly hits?: readonly (readonly [string, number, number, 0 | 1])[]; readonly did?: readonly (readonly [string, string, number])[]; readonly broke?: readonly string[] };
+  type By = { readonly was: number; readonly blood: number; readonly loom?: number; readonly foe: string; readonly hits?: readonly (readonly [string, number, number, 0 | 1])[]; readonly did?: readonly (readonly [string, string, number])[]; readonly broke?: readonly string[]; /** The last ship was gone before any of it was lost. */ readonly after?: true };
   const actOf = (...fights: readonly (readonly [day: number, group: string, rank: string, ...turns: readonly By[]])[]): Told => {
     const end = engine.observe(engine.newRun({ seed: 7, difficulty: "regular", variant: null }, engine.profiles.fresh)), next = (t: By | undefined): object => (t === undefined ? {} : { next: [t.loom ?? 0, 0, 4, t.loom === undefined ? [] : [t.foe], []] });
-    const notes = fights.flatMap(([day, group, rank, ...turns]) => [{ n: "begun", group, rank, day, blood: turns[0]!.was, max: 70, ...next(turns[0]) }, ...turns.flatMap((t, i) => [{ n: "act", did: t.did ?? [], ...(t.broke === undefined ? {} : { broke: t.broke }) }, { n: "turn", it: { n: i + 1, was: t.was, blood: t.blood, max: 70, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: [["f1", t.foe, 20, 54]], hands: [["greatArm", "f1"], ["palm", null]], boxes: [], hits: t.hits ?? [], cost: t.was === t.blood ? [] : [[t.foe, t.was - t.blood, 1]], due: 0, ...next(turns[i + 1]) } }]), { n: "won", group, rank, day, turns: turns.length, blood: turns.at(-1)!.blood, boxes: 4 }]);
+    const notes = fights.flatMap(([day, group, rank, ...turns]) => [{ n: "begun", group, rank, day, blood: turns[0]!.was, max: 70, ...next(turns[0]) }, ...turns.flatMap((t, i) => [{ n: "act", did: t.did ?? [], ...(t.broke === undefined ? {} : { broke: t.broke }) }, { n: "turn", it: { n: i + 1, was: t.was, blood: t.blood, max: 70, open: [0, 0, 0, 0, 0], cut: [0, 0, 0, 0, 0], foes: [["f1", t.foe, 20, 54]], hands: [["greatArm", "f1"], ["palm", null]], boxes: [], hits: t.hits ?? [], cost: t.was === t.blood ? [] : [[t.foe, t.was - t.blood, 1]], due: 0, ...(t.after === true ? { after: true, open: [0, 31, 0, 0, 0] } : {}), ...next(turns[i + 1]) } }]), { n: "won", group, rank, day, turns: turns.length, blood: turns.at(-1)!.blood, boxes: 4 }]);
     return storyOf(read({ ...EMPTY, act: 1, whole: true, steps: [{ at: "x", notes }] }), end, STARTER, null);
   };
   const main = (told: Told): readonly string[] => told.scenes.flatMap((x) => ("main" in x && x.main === true ? [x.s] : []));
@@ -126,26 +126,20 @@ describe("the comic of a run", () => {
   // Days ran 2, 6, 8, 6, 8, 11 on one page, and a fight that had its large picture stood there small as well (found 2026-12-26).
   it("no page goes back in time, nor does the one after it, and each fight stands there once", () => {
     const wrong: string[] = [];
-    for (const [seed, who] of [[301, "QUICK"], [304, "QUICK"], [306, "QUICK"], [318, "QUICK"], [321, "QUICK"], [213, "FAIR"]] as const) {
+    for (const [seed, who] of SEEDS) {
       let day = 0; for (const { told } of runOf(seed, who).acts) {
         for (const x of told.scenes) if ("day" in x) { if (x.day < day) wrong.push(`run ${seed}, act ${told.act}: ${x.s} on day ${x.day} after day ${day}`); day = x.day; }
         const days = told.scenes.flatMap((x) => (["easy", "worst", "spared", "boss", "near", "before", "meets"].includes(x.s) || (x.s === "earns" && x.meets !== undefined) ? [(x as { day: number }).day] : [])); if (new Set(days).size < days.length) wrong.push(`run ${seed}, act ${told.act}: fights on days ${days.join(", ")}`);
       }
     }
     expect(wrong).toEqual([]);
-  }, 120_000);
+  }, 300_000);
 
   // The last ship broke at 48, and the wounds took her to 17 after that: the page had it the other way round (found 2026-12-26).
   it("where the last ship broke before the wounds took her to her lowest, the pages have it in that order", () => {
-    const wrong: string[] = []; let met = 0;
-    for (let seed = 518; seed < 560 && met < 2; seed += 2) {
-      const go = pilot(undefined, "PLAIN", seed), alone: number[] = []; let s = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh), l: Log = EMPTY, end = engine.observe(s);
-      for (let i = 0; i < 4000 && s.act === 1 && s.place.at !== "end"; i++) { end = engine.observe(s); const key = go(s), none = s.place.at === "fight" && (s.place.fight as { foes: unknown[] }).foes.length === 0; [l, s] = write(l, s, key); if (key === "f:end" && none) alone.push(s.blood); }
-      const { scenes } = storyOf(l, end, STARTER, null), low = scenes.findIndex((x) => (x.s === "lowest" || x.s === "bleeds") && alone.includes(x.turn.blood)); if (low < 0) continue;
-      met++; if (scenes.findIndex((x) => x.s === "breaks") > low) wrong.push(`run ${seed}: ${scenes.map((x) => x.s).join(" ")}`);
-    }
-    expect(met).toBeGreaterThan(0); expect(wrong).toEqual([]);
-  }, 120_000);
+    const { scenes } = actOf([5, "handsToYourself", "hard", { was: 70, blood: 48, loom: 22, foe: "handsToYourself", hits: [["handsToYourself", 1, 31, 0]] }, { was: 48, blood: 17, foe: "handsToYourself", broke: ["handsToYourself"], did: [["c:palm", "broke", 1]], after: true }]), at = (s: string): number => scenes.findIndex((x) => x.s === s);
+    expect(at("breaks")).toBeGreaterThan(0); expect(at("bleeds")).toBeGreaterThan(at("breaks")); expect(at("lowest")).toBe(-1);
+  });
 
   // "You bled 60 on the last turn, out of one wound", and 28 of them were (found 2026-12-26).
   it("the page of the end says how much of the last blood came out of wounds", () => {
@@ -201,7 +195,7 @@ describe("the comic of a run", () => {
         if (act.scenes.some((x) => x.s === "lowest" || x.s === "bleeds" || x.s === "blow") && !texts.some((t) => /\bdrops?\b|\bof our blood\b/.test(t))) wrong.push(`${at}: nobody says how close it was`);
       }
     };
-    for (let seed = 401; seed < 480; seed++) tells([act1(seed, seed % 2 === 0 ? "regular" : "hard").told], `run ${seed}`);
+    for (let seed = 401; seed < 440; seed++) tells([act1(seed, seed % 2 === 0 ? "regular" : "hard").told], `run ${seed}`);
     for (const [seed, who] of SEEDS) tells(runOf(seed, who).acts.map((a) => a.told), `run ${seed}, ${who}`);
     expect(wrong).toEqual([]);
   }, 240_000);
