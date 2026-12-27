@@ -14,7 +14,7 @@ import { BEFORE_LAST } from "../content/act3/index.ts";
 import { AFTER_THE_DOORMAN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { FINAL_URLS, art, deepOf, look } from "./art.tsx";
-import { fightsNext, type Meets } from "./engine.tsx";
+import { engine, fightsNext, type Meets } from "./engine.tsx";
 import { INTRO } from "./intro.tsx";
 import { ruthComesTo } from "./ruth-there.ts";
 import type { BeastObs } from "./shape.tsx";
@@ -64,7 +64,7 @@ const atItsBoss = (o: BeastObs | null): boolean => o !== null && (o.run.onward !
 /** What a fight is drawn with on the 3D stage, Ruth with it where she comes along. */
 const photosIn = (o: BeastObs, { fight, stand }: Meets): ReturnType<typeof photosOf> => photosOf(look.backdrop(fight), [...stand.map(look.figureArt), ...(ruthComesTo(fight, o) ? [RUTH_ART] : [])]);
 
-/** Has what the fight he comes into is drawn with come at once, the Beast before all others: as its run is dealt, while the story stands and the stage's part of the script is on its way. */
+/** Has what the fight he comes into is drawn with come at once, the Beast before all others. */
 export function photosNow(o: BeastObs | null): void {
   if (unavailable() || HIM === null) return;
   void photo(HIM);
@@ -72,6 +72,16 @@ export function photosNow(o: BeastObs | null): void {
   const { now } = fightsNext(o);
   if (now !== null) for (const url of photosIn(o, now).first) void photo(url);
 }
+
+/** The engine as the page plays by it: as a run is dealt, what its first fight is drawn with comes, while the story stands and the stage's part of the script is on its way. */
+export const dealing: typeof engine = {
+  ...engine,
+  newRun: (setup, profile) => {
+    const state = engine.newRun(setup, profile);
+    if (!unavailable()) setTimeout(() => photosNow(engine.observe(state) as BeastObs));
+    return state;
+  },
+};
 
 /** The same for what he meets next, in its turn: him, who is in every fight; what those in the room turn into; and each fight he can go to from here. */
 function photosNext(o: BeastObs | null): readonly Picture[] {

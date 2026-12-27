@@ -72,15 +72,14 @@ export function FilmPages(props: {
   const lifted = useRef<number | null>(null);
   /** The page whose film runs, and the one whose painting came too late for its words to wait. */
   const [runs, setRuns] = useState<string | null>(null), [late, setLate] = useState<string | null>(null);
-  /** No film draws here, and the painting itself stands there; and which of them has come whole. */
-  const [flat, setFlat] = useState(!moves), [whole, setWhole] = useState<string | null>(null);
+  /** Which painting has come whole: it stands under the film, and where none draws. Regression (a slow line, 2026-12-27): it waited for the film with its painting here, and both pages of the opening were read through a blur. */
+  const [whole, setWhole] = useState<string | null>(null);
 
   // Every painting of it is asked for at once, this one first; until one is here its blurred copy stands there.
   useLayoutEffect(() => {
-    if (!moves || canvas.current === null) return setFlat(true);
+    if (!moves || canvas.current === null) return;
     const made = filmOn(canvas.current);
     film.current = made;
-    setFlat(made === null);
     if (made === null) return;
     void (async () => {
       for (const picture of new Set([...pages.slice(n), ...pages.slice(0, n)].map((p) => p.picture))) await fetched(made, picture);
@@ -97,7 +96,7 @@ export function FilmPages(props: {
     let waited = false;
     if (was.picture !== page.picture) began.current = { picture: page.picture, at: start, was: was.picture === null ? null : { picture: was.picture, ms: start - was.at } };
     lifted.current = null;
-    if (film.current !== null) void fetched(film.current, page.picture).then((here) => here || !on || setFlat(true));
+    if (film.current !== null) void fetched(film.current, page.picture);
     let on = true, told = 0, stood = !moves;
     const sparks = new SparksOn(shot);
     store.clock.loop(() => {
