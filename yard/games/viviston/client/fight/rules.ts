@@ -158,6 +158,10 @@ const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
 /** Why not, and what to do instead. */
 /** Whoever lets something be done only so often says that it has been done; its own line is about the turn as a whole (asked for so by the lead, 2026-12-22). */
 const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whether it holds, throws or hits. It has had its one.", cable: "Only hands haul it in.", /* on Hard, the turn after it went by */ wipeYourFeet: "No hand can grab it this turn." };
+/** What somebody aboard says to a hand that may not. */
+const whyNot = (id: string): string | undefined => (PEOPLE as Readonly<Record<string, { readonly fight?: { readonly asks?: { readonly no?: string } } }>>)[id]?.fight?.asks?.no;
+/** Somebody of ours is in this ship, and until she is out it is not thrown (Moira Finch, 2026-12-27). It is said as soon as she is in, and not when the throw is refused. */
+const boarded = (f: Fight, foe: Foe): readonly Sign[] => { const since = foe.memo?.["moira"]; return typeof since !== "number" || f.turn > since + 1 ? [] : [{ icon: "noThrow", says: whyNot("moira") ?? "" }]; };
 /** The parts that take hold of a bare bay, and what else each of them asks of it. */
 const OF_BAYS: Readonly<Record<string, string | null>> = { thickSkin: "No blow comes to this bay.", falseRib: "Fewer than {ships:word} ships strike this bay.", cork: null, nip: null };
 /** Whether this hand could do it, empty as it came, if it had not done it in this fight already (2026-12-27: a Shutter Trap that had had its blow was told that there was nothing to hold). */
@@ -189,7 +193,9 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const empty = able("grab"), others = [...new Set([...empty, ...able("move")])];
   // Two turns were planned on a throw of Cold Hands (2026-12-22).
   const load = a === undefined ? who : a.on, never = foe === undefined || load === null || isWound(load) || (foe.id === load) ? null : e.neverThrown(load);
-  if (never !== null) return no(never.who === null ? `${called(never.hand)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
+  if (never !== null) return no(never.who === null ? `${called(never.hand)} can't throw what it holds.` : (whyNot(never.who) ?? `${tongue.name(never.who)} never lets that hand let go.`));
+  // Somebody aboard who lets no hand near this (2026-12-27).
+  if (a !== undefined && who !== to) { const by = e.keepsFrom(a, to), why = by === null ? undefined : whyNot(by); if (why !== undefined) return no(why); }
   if (a !== undefined) {
     const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
     if (a.waits !== null) return else_("It does that next turn.");
@@ -450,7 +456,7 @@ export const rules: Rules = {
     return often.length === 0 ? null : often.join(" ");
   },
   signs(f, foe, end) {
-    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe)], words: string[] = [];
+    const caught = ask(f).caught(foe.id), icons: Sign[] = [...(PARTS_OF[foe.kind]?.(foe, lineIn(f, foe), caught) ?? []), ...hardens(f, foe), ...spared(f, foe), ...boarded(f, foe)], words: string[] = [];
     for (const a of foe.acts) {
       if (SHOWN.has(a.t) || end === null || (a.in ?? 0) > 0 || !does(foe, a, end, ask(f).caught)) continue;
       const text = actOf(f, foe, a, a.t === "call" && !caught), icon = ICON_OF[a.t]; if (text === "") continue;

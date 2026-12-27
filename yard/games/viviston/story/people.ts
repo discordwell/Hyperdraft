@@ -17,7 +17,8 @@ export const PEOPLE = {
   pim: { name: "Jane Novak", was: "freighter captain, threw her cargo at pirates", from: "hard" },
   ulla: { name: "Ulla Brandt", was: "moored ships with her own arms", from: "hard" },
   keepDry: { name: "Orrek", was: "carried containers, two at a time", from: "hard" },
-  sixtieth: { name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard" },
+  // Asked for so by the owner, 2026-12-27: that she is a Bitaxi is read at once, and her name is one as they have them (Poy Ty Ruy). She was "The Sixtieth".
+  sixtieth: { name: "Koy Ra Tey", was: "a Bitaxi, told ships when to strike", from: "hard" },
   lunt: { name: "Miss Lunt", was: "heard where a hull was thin", from: "anywhere" },
   bashir: { name: "Bashir Noor", was: "lit dark districts with his hands", from: "hard" },
   colin: { name: "Colin", was: "grew green skin for burn wards", from: "hard" },
@@ -49,6 +50,20 @@ export const PEOPLE = {
   junho: { name: "Jun-ho Baek", was: "circus catcher, never missed a throw", from: "anywhere" },
   wiebke: { name: "Wiebke Harms", was: "butcher, split every wreck in two", from: "anywhere" },
   norm: { name: "Norm", was: "shoved ships around in dry dock", from: "anywhere" },
+
+  // Asked for so by the owner, 2026-12-27: more people, so that a run meets others than the last one.
+  oksana: { name: "Oksana Bilyk", was: "bottom of a nineteen-person human pyramid", from: "anywhere" },
+  achille: { name: "Achille Fontenot", was: "taught ballroom dancing for sixty years", from: "anywhere" },
+  dot: { name: "Dot Kowalski", was: "knocked ships down with other ships", from: "anywhere" },
+  tariq: { name: "Tariq Benali", was: "juggler, nine things in the air", from: "anywhere" },
+  gwen: { name: "Gwen Pritchard", was: "union steward, called out whole harbors", from: "anywhere" },
+  kostas: { name: "Kostas Vellis", was: "smuggled weapons into the dark city", from: "anywhere" },
+  buzz: { name: "Buzz Halloran", was: "sports announcer, now on Rebel Radio", from: "anywhere" },
+  haroldIris: { name: "Harold and Iris", was: "married forty years, share one body", from: "anywhere" },
+  verity: { name: "Verity Cole", was: "lawyer, sued whole fleets for damages", from: "anywhere" },
+  ambrose: { name: "Ambrose Toller", was: "mushroom farmer, grew them on himself", from: "anywhere" },
+  breshka: { name: "Breshka", was: "boarded ships for Talok, never paid", from: "anywhere" },
+  moira: { name: "Moira Finch", was: "inspected pipes from the inside", from: "anywhere" },
 } as const satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE

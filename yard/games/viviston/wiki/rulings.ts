@@ -121,6 +121,15 @@ export const RULED_PEOPLE: Readonly<Record<string, readonly string[]>> = {
   usher: ["A hand that is let go of, or thrown from, is not one of these. If no hand's grip runs out in a turn, nothing comes back."],
   wilf: ["Not a ship. If the first container, wreck or missile thrown comes back by itself, that was the one. One with the number 1 does not come back."],
   ifeoma: ["A missile that is on its way already still lands.", "On a Cradle she keeps one turn more."],
+  oksana: ["A hand that lets go of a hand by a throw brings the chain down, too."],
+  achille: ["With Oksana Bilyk a chain of any length takes one place and pulls with all its grip."],
+  dot: ["Beside Tariq Benali the first throw of the ship is worth half its hull, the second three times, the third four times."],
+  tariq: ["On a Cradle the first throw is worth a quarter, the second nine times, every one after it sixteen times."],
+  buzz: ["On a Cradle a whole point for every light."],
+  haroldIris: ["A line of Ulla Brandt's or a docker on that ship is no hand."],
+  verity: ["A wound that a missile or a burn made has no ship: the ship with the least hull pays."],
+  breshka: ["On a Cradle 4 grip for each ship."],
+  moira: ["On a Cradle the first two ships."],
 };
 export const RULED_ARMS: Readonly<Record<string, readonly string[]>> = {
   davit: ["If a ship cuts its grip to nothing, it holds on at 1."],

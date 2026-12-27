@@ -24,7 +24,7 @@ export const RULES = {
   crate: 7,
   /** Places that no foe can take. */
   least: 2,
-  /** Hands at once that hold no ship, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). Those on a ship lie along it and not in her row:
+  /** Hands at once that hold no ship, nor a hand that does, those that have come back among them: no new one comes beyond that. More could not be told apart on a phone (2026-12-26). Those on a ship lie along it and not in her row:
    * counted with the others they stopped new ones from coming for whoever holds on, and a limit made for the page decided battles (asked for so by the lead, 2026-12-26). */
   hands: 10,
   /** Foes at once. */
@@ -527,6 +527,8 @@ export class Fight implements C {
     }
     return first;
   }
+  /** Whoever aboard lets this hand take no hold of this; null: nobody. */
+  keepsFrom(a: Arm, id: string): string | null { return this.crew.find((m) => m.d.on.canGrab?.(this, a, m.d.n, id) === false)?.id ?? null; }
   /** Whose words keep this from standing before that rib: a hand's (its id; what it holds) or somebody's aboard. Null: nobody's. */
   keepsOff(id: string, rib: number): string | null {
     for (const a of this.s.arms) for (const d of this.defs(a)) if (d.on.canStand?.(this, a, d.n, id, rib) === false) return a.id;
@@ -1144,9 +1146,11 @@ export class Fight implements C {
   // -------------------------------------------------------------------------
   // Hands: coming, going, changing.
 
+  /** Whether it is on a ship, or in a chain of hands that ends on one: there the whole chain is drawn out in the sky, and not in her row. */
+  private outThere(a: Arm, deep = 0): boolean { return deep < 40 && heldBy(a).some((id) => { const b = this.hand(id); return b === undefined ? this.foe(id) !== undefined : this.outThere(b, deep + 1); }); }
   /** Fills her places from the deck. */
   private fill(upto: number): void {
-    while (this.taken() < upto && this.s.arms.filter((a) => !this.s.foes.some((f) => holds(a, f.id))).length < RULES.hands) if (!this.next()) return;
+    while (this.taken() < upto && this.s.arms.filter((a) => !this.outThere(a)).length < RULES.hands) if (!this.next()) return;
   }
   /** One new hand: from the deck, or as the place it goes to has it. */
   private next(): Arm | undefined {
@@ -1395,8 +1399,10 @@ export class Fight implements C {
   weighs(id: string, hs: readonly Arm[] = this.holders(id)): number {
     const live = this.foe(id), k = live && this.kind(live), own = this.thing(id)?.n ?? live?.hull ?? this.hand(id)?.grip ?? (id.charCodeAt(0) === 119 ? (this.s.wounds[ribOf(id)]?.n ?? 0) : 0);
     const all = (on: "multiplies" | "adds", other: "multipliesOther" | "addsOther"): readonly number[] => this.s.arms.flatMap((a) => this.defs(a).flatMap((d) => d.on[hs.includes(a) ? on : other]?.(this, a, d.n, id) ?? []));
-    const n = all("multiplies", "multipliesOther").reduce((p, x) => p * x, live && k?.hooks.weight !== undefined ? k.hooks.weight(this, live, k.n, own) : own);
-    return Math.max(0, Math.floor(all("adds", "addsOther").reduce((p, x) => p + x, n)));
+    // Whoever is aboard, too, for any throw of hers, held or not.
+    const crew = (on: "multiplies" | "adds"): readonly number[] => this.crew.flatMap((m) => (m.d.on[on] === undefined ? [] : Array.from({ length: this.times(m) }, () => m.d.on[on]?.(this, null, m.d.n, id) as number)));
+    const n = [...all("multiplies", "multipliesOther"), ...crew("multiplies")].reduce((p, x) => p * x, live && k?.hooks.weight !== undefined ? k.hooks.weight(this, live, k.n, own) : own);
+    return Math.max(0, Math.floor([...all("adds", "addsOther"), ...crew("adds")].reduce((p, x) => p + x, n)));
   }
   hurl(id: string, to: string, times = 1): void {
     this.toss(id, to, times, null);
@@ -1490,9 +1496,11 @@ export class Fight implements C {
         whole ||= r === "whole";
       }
     }
-    if (live && live.hull <= did) back = null;
+    /** It loses nothing by being thrown (`spares`). */
+    const spared = live !== undefined && hs[0] !== undefined && this.crew.some((m) => m.d.on.spares?.(this, hs[0] as Arm, m.d.n, id) === true);
+    if (live && live.hull <= did && !spared) back = null;
     /** The hands stay on this ship while it flies, and the one that threw it has had its act (asked for so, 2026-12-24). */
-    const swung = live !== undefined && s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true));
+    const swung = live !== undefined && (s.arms.some((a) => this.defs(a).some((d) => d.on.keepsHold?.(this, a, d.n, id) === true)) || (hs[0] !== undefined && this.crew.some((m) => m.d.on.keepsHold?.(this, hs[0] as Arm, m.d.n, id) === true)));
     /** What it was thrown at, when nothing is left of it: it has broken on that. */
     let spentAt: string | null = null;
     this.ev.push({ t: "throw", id, to: at, n: way[0]?.m ?? 0 });
@@ -1502,7 +1510,7 @@ export class Fight implements C {
     // Last, so that whoever let go of it with this hand holds nothing by now.
     const again = held.length === 0 || swung ? by : back;
     if (again) this.threwOnly(again, id);
-    if (live) this.hurt(live, did, at);
+    if (live) { if (!spared) this.hurt(live, did, at); }
     else if (x) {
       if (back || (there && left > 0)) {
         x.n = whole ? x.n + gathered : Math.min(way.some((w) => w.took) ? left : x.n, left);
@@ -1898,7 +1906,7 @@ export class Fight implements C {
   /** Whether a hand hangs, through what it holds, on this one. */
   private hangs(b: Arm, on: Arm, deep = 0): boolean {
     if (b === on) return true;
-    if (deep > 12) return true;
+    if (deep > 40) return true;
     for (const id of heldBy(b)) {
       const next = id.charCodeAt(0) === 97 ? this.hand(id) : undefined;
       if (next && this.hangs(next, on, deep + 1)) return true;

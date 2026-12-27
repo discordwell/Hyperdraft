@@ -253,7 +253,7 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Claire | princess of the Court, came as cargo | They all want her back without a scratch, the Court for herself and the Melk for the reward: so nobody strikes where she stands, until they have found out that she is not where she stood. |
 | Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she puts one of them round the ship as a line, and it holds until that ship is gone. |
 | Orrek | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and when they break he has hold of one of them still, and puts it back. |
-| The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
+| Koy Ra Tey | a Bitaxi, told ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
 | Miss Lunt | heard where a hull was thin | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
 | Bashir Noor | lit dark districts with his hands | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
@@ -277,6 +277,18 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Jun-ho Baek | circus catcher, never missed a throw | With four hands he catches whatever is loose, with the scrap round it, and puts it into the nearest empty hand without asking. |
 | Wiebke Harms | butcher, split every wreck in two | Her nail is a boning knife, and a wreck that is held on two sides she cuts into two, each half as heavy. |
 | Norm | shoved ships about in dry dock | He is the largest terrato there is. When something hits a ship he puts his shoulder to it from behind and shoves it into our hands. |
+| Oksana Bilyk | bottom of a nineteen-person human pyramid | She teaches our hands to stand on each other, and what stands on another hand needs no shoulder of its own. If the top one jumps, all of them come down, as in any pyramid. |
+| Achille Fontenot | taught ballroom dancing for sixty years | He has our hands lead and follow: each passes on what it feels, so the one on the ship pulls with all of them. Whoever has a partner by the hand can't throw. |
+| Dot Kowalski | knocked ships down with other ships | She did it for a living: one holds the ship by the stern, where it is strong, and never lets go. It is hard on the fingers. |
+| Tariq Benali | juggler, nine things in the air | The first throw is for the rhythm and is thrown short; from then on each has the swing of the one before. |
+| Gwen Pritchard | union steward, called out whole harbors | A district that still fights sends its dockers out when she calls, and its light is out while they are with us. |
+| Kostas Vellis | smuggled weapons into the dark city | What we leave lying of a warship is saws, blades and plate. He gets it past the siege, and a district that has weapons lights up again. |
+| Buzz Halloran | sports announcer, now on Rebel Radio | Every district with light hears him, and four hundred people throw harder when a city is listening. With nothing to report they switch off. |
+| Harold and Iris | married forty years, share one body | They know how two hands do one thing. Two of ours pull as they do; a third gets between them. |
+| Verity Cole | lawyer, sued whole fleets for damages | She holds each ship to what it has done to us, and collects when the wound has closed and the damage can be reckoned. |
+| Ambrose Toller | mushroom farmer, grew them on himself | He has sown our containers: they are full of feedstock, and what he sows grows faster every day in it. It needs a little of our blood each time. |
+| Breshka | boarded ships for Talok, never paid | She knows where a hull is thin, and shows our hands after each one that breaks. She opens with an attack, always, and will not see it wasted on cargo. |
+| Moira Finch | inspected pipes from the inside | She goes in through a vent as soon as the ship is held still, and closes what she finds. She comes out the way she went in, and until then nobody throws her about. |
 | Doreen Akintola, Nasrin Vahidi | | They have no rule and do not come aboard yet. |
 
 ## The ships
