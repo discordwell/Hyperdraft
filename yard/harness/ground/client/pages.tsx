@@ -44,7 +44,7 @@ export function mapOf(m: Model): MapFacts | undefined {
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
     paths: o.chart.stops.flatMap((s) => s.next.map((n) => [s.id, n] as const)),
     next: o.chart.stops.filter((s) => s.open).map((s) => s.id),
-    stops: o.chart.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, says: says(s), ...(s.been === "ahead" ? {} : { been: s.been }), ...(s.pays === null ? {} : { pays: { gold: s.pays.gold[1], relic: s.pays.artifact, card: s.pays.cards > 0, takes: [] } }) })),
+    stops: o.chart.stops.map((s) => ({ id: s.id, kind: s.kind, row: s.row, col: s.col, says: says(s), ...(s.id === o.chart.at && "at" in o.page && o.page.at === "event" ? { name: words.name(o.page.id) } : {}), ...(s.been === "ahead" ? {} : { been: s.been }), ...(s.pays === null ? {} : { pays: { gold: s.pays.gold[1], relic: s.pays.artifact, card: s.pays.cards > 0, takes: [] } }) })),
   };
 }
 

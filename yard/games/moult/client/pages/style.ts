@@ -207,6 +207,8 @@ const MAP = `
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
+/* What lies under the list can be pressed; a line of it has its own words. */
+.m-map[data-form="desk"] .m-ahead li { pointer-events: auto; }
 
 .m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
@@ -282,6 +284,7 @@ const EVENT = `
 
 const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-relics"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
+[data-region^="drawer-"] > .row:first-child button { background: transparent; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
 .m-means { margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); line-height: 1.25; }

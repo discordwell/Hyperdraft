@@ -92,7 +92,7 @@ function sideways(W: number, H: number, from: number): Parts {
   const shell = Math.min(SHELL_H, counters - 4 - top - PLATE_H - TAP - 4);
   return {
     upright: false, hand, feet, stands: feet,
-    health: { x: EDGE, y: top, w: her, h: PLATE_H },
+    health: { x: EDGE, y: top, w: her - 6, h: PLATE_H },
     shell: { x: EDGE, y: counters - 4 - shell, w: her, h: shell },
     counters: { x: EDGE, y: counters, w: her, h: COUNTERS_H },
     end: { x: W - EDGE - end, y: H - EDGE - Math.max(END_H, handH), w: end, h: Math.max(END_H, handH) },
